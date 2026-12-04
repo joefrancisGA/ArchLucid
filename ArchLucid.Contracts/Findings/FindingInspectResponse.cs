@@ -35,6 +35,10 @@ public sealed class FindingInspectResponse
     [JsonIgnore]
     public string? FindingType { get; init; }
 
+    /// <summary>An explicit conclusion hold from the scoped retained finding. Null does not attest coherence.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TemporalConclusionHold { get; init; }
+
     /// <summary>Structured finding payload when relational <c>PayloadJson</c> was persisted; otherwise JSON null.</summary>
     public JsonElement? TypedPayload
     {
@@ -404,7 +408,7 @@ public sealed class FindingInspectResponse
 
     /// <summary>Copies this response with the computed trust label and run-mode display fields.</summary>
     public FindingInspectResponse CopyWithTrustPresentation(
-        string label,
+        string? label,
         string? reason,
         string? runModeLabel,
         string? runModeDetail)

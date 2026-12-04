@@ -5,7 +5,7 @@ namespace ArchLucid.Application.InfraEvidence.Temporal;
 /// <summary>A monotonic hold for temporal evidence on a not-yet-sealed, otherwise conclusive finding.</summary>
 internal static class TemporalConclusionGate
 {
-    internal const string HoldProperty = "Evidence.TemporalConclusionHold.v1";
+    internal const string HoldProperty = FindingTemporalConclusionHold.PropertyKey;
 
     internal static void MarkConclusiveFinding(Finding finding, TemporalEvidence.Assessment evidence)
     {
@@ -18,12 +18,12 @@ internal static class TemporalConclusionGate
             return;
 
         string newHold = evidence.Status == TemporalEvidence.Outcome.Incompatible
-            ? "incompatible"
-            : "unknown";
+            ? FindingTemporalConclusionHold.Incompatible
+            : FindingTemporalConclusionHold.Unknown;
 
         // Monotonic hold semantics:
         // - Don't overwrite/downgrade an existing hold.
-        // - Allow an upgrade from "unknown" -> "incompatible".
+        // - Allow an upgrade from FindingTemporalConclusionHold.Unknown -> FindingTemporalConclusionHold.Incompatible.
         // - Malformed/unknown values are treated as holds and must not be replaced here.
         if (!finding.Properties.TryGetValue(HoldProperty, out string? existingHold) || existingHold is null)
         {
@@ -31,20 +31,21 @@ internal static class TemporalConclusionGate
             return;
         }
 
-        if (existingHold == "incompatible")
+        if (existingHold == FindingTemporalConclusionHold.Incompatible)
             return;
 
-        if (existingHold == "unknown" && newHold == "incompatible")
-            finding.Properties[HoldProperty] = "incompatible";
+        if (existingHold == FindingTemporalConclusionHold.Unknown && newHold == FindingTemporalConclusionHold.Incompatible)
+            finding.Properties[HoldProperty] = FindingTemporalConclusionHold.Incompatible;
     }
 
     internal static string? BlockingReason(Finding finding)
     {
-        if (!finding.Properties.TryGetValue(HoldProperty, out string? hold))
+        string? hold = FindingTemporalConclusionHold.Read(finding);
+        if (hold is null)
             return null;
 
         // Unknown versions or malformed values do not clear a hold.
-        return hold == "incompatible"
+        return hold == FindingTemporalConclusionHold.Incompatible
             ? $"Finding '{finding.FindingId}' has incompatible evidence times and cannot support a conclusive decision."
             : $"Finding '{finding.FindingId}' has unresolved evidence timing and cannot support a conclusive decision.";
     }

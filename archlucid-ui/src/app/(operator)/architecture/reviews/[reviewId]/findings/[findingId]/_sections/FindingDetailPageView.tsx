@@ -1,6 +1,7 @@
 "use client";
 
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import { FindingTemporalConclusionHoldView } from "@/components/findings/FindingTemporalConclusionHoldView";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { SecurityEvidencePathInspectPanel } from "@/components/security/SecurityEvidencePathInspectPanel";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
@@ -66,6 +67,16 @@ export function FindingDetailPageView(props: Props) {
   } = model;
 
   const { productLine } = useProductLine();
+  const { isWorkingMode } = useWorkspaceMode();
+  const findingsQueueNavHref = resolveFindingsQueueNavHref({
+    findingsQueueRunId,
+    architectureId: parentArchitectureId,
+    isWorkingMode,
+    productLine,
+  });
+  if (inspectPayload?.temporalConclusionHold != null) {
+    return <FindingTemporalConclusionHoldView payload={inspectPayload} backHref={findingsQueueNavHref} />;
+  }
   const showSecureNowPathInspect = isSecureNowProductLine(productLine);
   const labels = inspectPayload !== null ? findingInspectPrimaryLabels(inspectPayload) : null;
 
@@ -96,13 +107,6 @@ export function FindingDetailPageView(props: Props) {
     inspectPayload !== null ? resolvePolicyTraceExcerptFromInspect(inspectPayload) : null;
 
   const inspectHref = getFindingEvidenceTraceHref(runId, decodedFindingId, findingsQueueRunId);
-  const { isWorkingMode } = useWorkspaceMode();
-  const findingsQueueNavHref = resolveFindingsQueueNavHref({
-    findingsQueueRunId,
-    architectureId: parentArchitectureId,
-    isWorkingMode,
-    productLine,
-  });
   const workingBackInput = { reviewId: runId, architectureId: parentArchitectureId };
   const reviewFindingsHref = resolveWorkingReviewFindingsBackHref(workingBackInput);
   const reviewPackageHref = isDemoRunIdEligibleForStaticFallback(runId)

@@ -51,6 +51,8 @@ public sealed partial class DapperFindingInspectReadRepository
         {
             FindingId = FindingInspectReadRepositoryCore.NormalizeFindingId(row.FindingId),
             FindingType = row.FindingType,
+            TemporalConclusionHold = row.TemporalConclusionHold is { } hold
+                ? FindingTemporalConclusionHold.NormalizePresentMarker(hold) : null,
             Severity = recordSeverity,
             SeverityStored = severityStored,
             TypedPayload = typed,
@@ -94,6 +96,8 @@ public sealed partial class DapperFindingInspectReadRepository
     private sealed class MainRow
     {
         public string? FindingType { get; init; }
+
+        public string? TemporalConclusionHold { get; init; }
 
         public string FindingId
         {

@@ -108,6 +108,7 @@ public sealed class InMemoryFindingInspectReadRepository(IAuthorityQueryService 
         {
             FindingId = FindingInspectReadRepositoryCore.NormalizeFindingId(match.FindingId),
             FindingType = match.FindingType,
+            TemporalConclusionHold = FindingTemporalConclusionHold.Read(match),
             Severity = match.Severity,
             SeverityStored = true,
             TypedPayload = typed,

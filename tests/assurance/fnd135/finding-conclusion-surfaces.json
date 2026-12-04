@@ -1,0 +1,34 @@
+[
+  {
+    "name": "never-coexistent",
+    "markerPresent": true,
+    "storedValue": "incompatible",
+    "expectedHold": "incompatible",
+    "expectedCsvRow": false,
+    "expectedUiReason": "The evidence does not support a common time window."
+  },
+  {
+    "name": "missing-observation",
+    "markerPresent": true,
+    "storedValue": "unknown",
+    "expectedHold": "unknown",
+    "expectedCsvRow": false,
+    "expectedUiReason": "The available evidence does not establish when the required conditions were true."
+  },
+  {
+    "name": "unrecognized-stored-marker",
+    "markerPresent": true,
+    "storedValue": "future-marker",
+    "expectedHold": "unknown",
+    "expectedCsvRow": false,
+    "expectedUiReason": "The available evidence does not establish when the required conditions were true."
+  },
+  {
+    "name": "legacy-unmarked",
+    "markerPresent": false,
+    "storedValue": null,
+    "expectedHold": null,
+    "expectedCsvRow": true,
+    "expectedUiReason": null
+  }
+]
