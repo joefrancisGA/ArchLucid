@@ -259,6 +259,43 @@ public sealed class DigestDeliveryDispatcherTests
             Times.Once);
     }
 
+    [Fact]
+    public async Task DeliverAsync_WhenChannelCancels_PropagatesWithoutRecordingFailure()
+    {
+        ArchitectureDigest digest = CreateDigest();
+        DigestSubscription subscription = new()
+        {
+            SubscriptionId = Guid.NewGuid(),
+            TenantId = digest.TenantId,
+            WorkspaceId = digest.WorkspaceId,
+            ProjectId = digest.ProjectId,
+            ChannelType = DigestDeliveryChannelType.Email,
+            Destination = "ops@example.com",
+        };
+        using CancellationTokenSource cancellation = new();
+        CancellationToken token = cancellation.Token;
+        Mock<IDigestSubscriptionRepository> subscriptions = new();
+        subscriptions.Setup(x => x.ListEnabledByScopeAsync(
+                digest.TenantId, digest.WorkspaceId, digest.ProjectId, token))
+            .ReturnsAsync([subscription]);
+        Mock<IDigestDeliveryAttemptRepository> attempts = new();
+        Mock<IDigestDeliveryChannel> channel = new();
+        channel.Setup(x => x.ChannelType).Returns(DigestDeliveryChannelType.Email);
+        channel.Setup(x => x.SendAsync(It.IsAny<DigestDeliveryPayload>(), token))
+            .ThrowsAsync(new OperationCanceledException(token));
+        Mock<IAuditService> audit = new();
+        DigestDeliveryDispatcher sut = CreateSut([channel.Object], subscriptions.Object, attempts.Object, audit.Object);
+
+        Func<Task> act = () => sut.DeliverAsync(digest, token);
+
+        (await act.Should().ThrowAsync<OperationCanceledException>())
+            .Which.CancellationToken.Should().Be(token);
+        attempts.Verify(x => x.CreateAsync(
+            It.Is<DigestDeliveryAttempt>(a => a.Status == DigestDeliveryStatus.Started), token), Times.Once);
+        attempts.Verify(x => x.UpdateAsync(It.IsAny<DigestDeliveryAttempt>(), It.IsAny<CancellationToken>()), Times.Never);
+        audit.Verify(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private static DigestDeliveryDispatcher CreateSut(
         IEnumerable<IDigestDeliveryChannel> channels,
         IDigestSubscriptionRepository subscriptionRepository,
