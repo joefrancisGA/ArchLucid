@@ -149,6 +149,23 @@ export async function fetchRemediationInstances(
   });
 }
 
+function mapDeploymentProof(value: unknown): RemediationInstanceDetail["deploymentProof"] {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const verified = typeof row.verifiedArtifactSha256 === "string" && /^[a-f0-9]{64}$/.test(row.verifiedArtifactSha256)
+    ? row.verifiedArtifactSha256 : null;
+  const observed = typeof row.observedArtifactSha256 === "string" && /^[a-f0-9]{64}$/.test(row.observedArtifactSha256)
+    ? row.observedArtifactSha256 : null;
+  const observedUtc = typeof row.observedUtc === "string" && Number.isFinite(Date.parse(row.observedUtc))
+    ? row.observedUtc : null;
+  if (!verified) return null;
+  const state = !observed || !observedUtc ? "unknown" : observed === verified ? "current" : "stale";
+  return {
+    state: row.state === state ? state : "unknown",
+    verifiedArtifactSha256: verified, observedArtifactSha256: observed, observedUtc,
+  };
+}
+
 export async function fetchRemediationInstanceDetail(instanceId: string): Promise<RemediationInstanceDetail> {
   const raw = await proxyJsonGet<Record<string, unknown>>(
     `${INSTANCES_PATH}/${encodeRequiredPathSegment(instanceId, "instanceId")}`,
@@ -165,6 +182,7 @@ export async function fetchRemediationInstanceDetail(instanceId: string): Promis
 
   return {
     instance,
+    deploymentProof: mapDeploymentProof(raw.deploymentProof),
     finding:
       findingRaw == null
         ? null

@@ -77,6 +77,12 @@ export type RemediationInstanceDetail = {
   activeMatch: RemediationPatternMatchSummary | null;
   evidence: RemediationInstanceEvidenceSummary[];
   verifiedRemediationAssociations: VerifiedRemediationAssociationIdentifier[];
+  deploymentProof?: {
+    state: "current" | "stale" | "unknown";
+    verifiedArtifactSha256: string;
+    observedArtifactSha256: string | null;
+    observedUtc: string | null;
+  } | null;
   timingAdvisory?: {
     recommendation: string;
     window: string;
