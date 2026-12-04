@@ -9,6 +9,7 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
+using ArchLucid.Host.Core.Auth.Services;
 using ArchLucid.Persistence.Tenancy;
 
 using Microsoft.AspNetCore.Authorization;
@@ -92,26 +93,7 @@ public sealed class SignedReviewedOperationalPlanSourceTests
     {
         using Fixture f = new();
         f.Publish(f.Proof);
-        var scopeProvider = new Mock<IScopeContextProvider>();
-        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
-        {
-            TenantId = f.Scope.TenantId, WorkspaceId = f.Scope.WorkspaceId, ProjectId = f.Scope.ProjectId,
-        });
-        var actors = new Mock<IActorContext>();
-        actors.Setup(s => s.GetActorId()).Returns(f.Reviewer);
-        var authorization = new Mock<IAuthorizationService>();
-        authorization.Setup(a => a.AuthorizeAsync(f.Http.HttpContext!.User,
-            new EvidenceReadResource(f.Scope.TenantId, f.Scope.WorkspaceId, f.Scope.ProjectId, f.PlanId),
-            ArchLucidPolicies.ExecuteAuthority)).ReturnsAsync(AuthorizationResult.Success());
-        var settingsRepository = new Mock<ITenantSettingsRepository>();
-        settingsRepository.Setup(r => r.ReadOperationalSafetySettingsAsync(f.Scope.TenantId, It.IsAny<string>(),
-            It.IsAny<string?>(), CancellationToken.None))
-            .ReturnsAsync(new TenantOperationalSafetySettingValues(OperationalSafetyPolicyCodec.Encode(f.Policy), null));
-        var settings = new OperationalSafetyPolicySettings(settingsRepository.Object, scopeProvider.Object,
-            Mock.Of<IArchLucidUnitOfWorkFactory>(), Mock.Of<ArchLucid.Core.Audit.IAuditService>(),
-            NullLogger<OperationalSafetyPolicySettings>.Instance);
-        var authority = new HostOperationalPlanReviewAuthority(f.Http, scopeProvider.Object, actors.Object,
-            authorization.Object, settings, f.Source);
+        var authority = CreateStagingHost(f);
 
         var review = await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
             null, CancellationToken.None);
@@ -124,6 +106,85 @@ public sealed class SignedReviewedOperationalPlanSourceTests
         File.Delete(f.Path);
         Assert.Null(await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
             null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Staging_owner_and_reviewer_use_separate_grants_and_recovery_expiry_holds_the_same_signed_plan()
+    {
+        using Fixture f = new();
+        DateTimeOffset recoveryExpiry = f.Now.AddMinutes(2);
+        var dossier = f.Proof.Dossier with
+        {
+            Receipts = f.Proof.Dossier.Receipts.Select(receipt => receipt.Kind == EvidenceKind.Recovery
+                ? receipt with { ExpiresUtc = recoveryExpiry }
+                : receipt).ToArray(),
+        };
+        var pin = Assert.IsType<AuthorityPin>(PinReviewedDossier(dossier));
+        f.Publish(f.Proof with
+        {
+            Dossier = dossier,
+            Pin = pin,
+            Grants = [new(f.Owner, OperationalPlanReviewIntent.Prepare), new(f.Reviewer, OperationalPlanReviewIntent.Approve)],
+        });
+
+        var authority = CreateStagingHost(f);
+        f.SetPrincipal(owner: true);
+        Assert.NotEqual(f.Owner, f.Reviewer);
+        Assert.Equal(f.Owner, dossier.Plan.PreparedByActorKey);
+        var prepared = await authority.ResolveAsync(f.Scope, f.PlanId, f.Owner, OperationalPlanReviewIntent.Prepare,
+            null, CancellationToken.None);
+        Assert.NotNull(prepared);
+        Assert.Equal(pin, prepared.Pin);
+        Assert.Null(await authority.ResolveAsync(f.Scope, f.PlanId, f.Owner, OperationalPlanReviewIntent.Approve,
+            null, CancellationToken.None));
+
+        f.SetPrincipal();
+        Assert.Null(await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Prepare,
+            null, CancellationToken.None));
+        var current = await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
+            null, CancellationToken.None);
+        Assert.NotNull(current);
+        var ready = Evaluate(current.Pin, current.Dossier, f.Now);
+        Assert.Equal(State.ReadyForHumanReview, ready.State);
+        Assert.Equal(recoveryExpiry, ready.ReviewBeforeUtc);
+        Assert.False(ready.AuthorizesExecution);
+
+        // Leave the original signed bytes and reviewer grant in place. Only recovery evidence expires.
+        f.Clock.Now = recoveryExpiry;
+        var stale = await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
+            null, CancellationToken.None);
+        Assert.NotNull(stale);
+        Assert.Equal(pin, stale.Pin);
+        var held = Evaluate(stale.Pin, stale.Dossier, f.Now);
+        Assert.Equal(State.CandidateAdvice, held.State);
+        Assert.Contains(held.Issues, issue => issue.Code == "stale_or_future_recovery_evidence");
+        Assert.False(held.AuthorizesExecution);
+
+        File.Delete(f.Path);
+        Assert.Null(await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
+            null, CancellationToken.None));
+    }
+
+    private static HostOperationalPlanReviewAuthority CreateStagingHost(Fixture f)
+    {
+        var scopeProvider = new Mock<IScopeContextProvider>();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
+        {
+            TenantId = f.Scope.TenantId, WorkspaceId = f.Scope.WorkspaceId, ProjectId = f.Scope.ProjectId,
+        });
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(a => a.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(),
+            new EvidenceReadResource(f.Scope.TenantId, f.Scope.WorkspaceId, f.Scope.ProjectId, f.PlanId),
+            ArchLucidPolicies.ExecuteAuthority)).ReturnsAsync(AuthorizationResult.Success());
+        var settingsRepository = new Mock<ITenantSettingsRepository>();
+        settingsRepository.Setup(r => r.ReadOperationalSafetySettingsAsync(f.Scope.TenantId, It.IsAny<string>(),
+            It.IsAny<string?>(), CancellationToken.None))
+            .ReturnsAsync(new TenantOperationalSafetySettingValues(OperationalSafetyPolicyCodec.Encode(f.Policy), null));
+        var settings = new OperationalSafetyPolicySettings(settingsRepository.Object, scopeProvider.Object,
+            Mock.Of<IArchLucidUnitOfWorkFactory>(), Mock.Of<ArchLucid.Core.Audit.IAuditService>(),
+            NullLogger<OperationalSafetyPolicySettings>.Instance);
+        return new HostOperationalPlanReviewAuthority(f.Http, scopeProvider.Object, new HttpActorContext(f.Http),
+            authorization.Object, settings, f.Source);
     }
 
     [Fact]
@@ -164,10 +225,13 @@ public sealed class SignedReviewedOperationalPlanSourceTests
         private readonly ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         private readonly Guid identityTenant = Guid.NewGuid();
         private readonly Guid identityObject = Guid.NewGuid();
-        internal DateTimeOffset Now { get; } = new(2026, 12, 3, 12, 0, 0, TimeSpan.Zero);
+        private readonly Guid ownerObject = Guid.NewGuid();
+        internal StagingClock Clock { get; } = new(new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero));
+        internal DateTimeOffset Now => Clock.GetUtcNow();
         internal ProjectScopeKey Scope { get; } = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         internal Guid PlanId { get; } = Guid.NewGuid();
         internal string Reviewer => $"jwt:{identityTenant:D}:{identityObject:D}";
+        internal string Owner => $"jwt:{identityTenant:D}:{ownerObject:D}";
         internal string ConfigurationScope => $"Scopes:{Scope.TenantId:N}:{Scope.WorkspaceId:N}:{Scope.ProjectId:N}";
         internal string Path { get; }
         internal HttpContextAccessor Http { get; } = new();
@@ -203,7 +267,7 @@ public sealed class SignedReviewedOperationalPlanSourceTests
             var stage = new Stage("stage", new(Now.AddHours(1), Now.AddHours(2)),
                 [new("step", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), [])],
                 new(hash, "Checks pass", "Checks fail"), new(RecoveryKind.Rollback, hash, "Restore baseline", 60));
-            var plan = new Plan(PlanId, snapshot, context.Environment, $"jwt:{identityTenant:D}:{Guid.NewGuid():D}",
+            var plan = new Plan(PlanId, snapshot, context.Environment, Owner,
                 context.Source, [context.ServiceId], [stage]);
             string planHash = Assert.IsType<string>(DescribePlan(plan));
             Receipt ReceiptFor(EvidenceKind kind, string? stageId = null) =>
@@ -219,12 +283,12 @@ public sealed class SignedReviewedOperationalPlanSourceTests
             Proof = new(SignedReviewedOperationalPlanSource.Purpose, 1, Now.AddMinutes(-2), Now.AddMinutes(10),
                 Assert.IsType<AuthorityPin>(PinReviewedDossier(dossier)), dossier,
                 [new(Reviewer, OperationalPlanReviewIntent.Approve)]);
-            Source = new(Configuration, Http, new FixedClock(Now));
+            Source = new(Configuration, Http, Clock);
         }
 
-        internal void SetPrincipal(bool delegated = true, bool workload = false)
+        internal void SetPrincipal(bool delegated = true, bool workload = false, bool owner = false)
         {
-            List<Claim> claims = [new("tid", identityTenant.ToString("D")), new("oid", identityObject.ToString("D"))];
+            List<Claim> claims = [new("tid", identityTenant.ToString("D")), new("oid", (owner ? ownerObject : identityObject).ToString("D"))];
             if (delegated)
                 claims.Add(new("scp", "user_impersonation"));
             if (workload)
@@ -249,8 +313,9 @@ public sealed class SignedReviewedOperationalPlanSourceTests
         }
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    private sealed class StagingClock(DateTimeOffset now) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        internal DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }
