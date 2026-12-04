@@ -209,7 +209,8 @@ class AlBugCrockpot:
             find_only=self._find_only,
             refresh=self._refresh,
         )
-        # Push onto master (same as Invoke-AlBugApi.ps1 -WorkOnCurrentBranch).
+        # PUSH_TO_BRANCH sets work_on_current_branch=True via LaunchTarget property
+        # (same as Invoke-AlBugApi.ps1 -WorkOnCurrentBranch / autoCreatePR=false).
         target = LaunchTarget(starting_ref=self._branch, delivery_mode=DeliveryMode.PUSH_TO_BRANCH)
 
         if self._launcher is not None:

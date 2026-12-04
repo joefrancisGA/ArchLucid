@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 _CI_ROOT = Path(__file__).resolve().parent.parent
 if str(_CI_ROOT) not in sys.path:
     sys.path.insert(0, str(_CI_ROOT))
 
-from al_bug_crockpot import AlBugCrockpot, build_al_bug_prompt, decide  # noqa: E402
+from al_bug_crockpot import AlBugCrockpot, build_al_bug_prompt, decide, main  # noqa: E402
 from evergreen.launch_target import DeliveryMode, LaunchTarget  # noqa: E402
 
 _NOW = datetime(2026, 12, 4, 2, 0, tzinfo=timezone.utc)
@@ -112,6 +114,47 @@ class TestAlBugCrockpotTick(unittest.TestCase):
         self.assertEqual(result["action"], "launch")
         self.assertNotIn("launched", result)
         self.assertFalse(result["apply"])
+
+
+class TestMainCli(unittest.TestCase):
+    def test_disabled_env_forces_idle(self) -> None:
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_DISABLED": "true"}, clear=False):
+            code = main(["--repository", "o/r", "--apply"])
+
+        self.assertEqual(code, 0)
+
+    def test_missing_repository_exits(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k not in {"GITHUB_REPOSITORY", "AL_BUG_CROCKPOT_DISABLED"}}
+        with mock.patch.dict(os.environ, env, clear=True):
+            with self.assertRaises(SystemExit) as raised:
+                main([])
+
+        self.assertNotEqual(raised.exception.code, 0)
+
+    def test_minutes_since_last_from_env(self) -> None:
+        captured: list[dict[str, Any]] = []
+
+        class FakeCrockpot:
+            def __init__(self, **kwargs: Any) -> None:
+                captured.append(kwargs)
+
+            def tick(self, *, apply: bool) -> dict[str, Any]:
+                return {"action": "wait", "apply": apply, "reason": "spaced", "cache_key": "k"}
+
+        with mock.patch.dict(
+            os.environ,
+            {
+                "GITHUB_REPOSITORY": "o/r",
+                "AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": "12",
+                "AL_BUG_CROCKPOT_DISABLED": "",
+            },
+            clear=False,
+        ):
+            with mock.patch("al_bug_crockpot.AlBugCrockpot", FakeCrockpot):
+                code = main([])
+
+        self.assertEqual(code, 0)
+        self.assertEqual(captured[0]["minutes_since_last_launch"], 12.0)
 
 
 if __name__ == "__main__":

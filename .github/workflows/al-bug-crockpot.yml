@@ -64,25 +64,36 @@ jobs:
       - name: Unit tests for al-bug crockpot
         run: python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot.py' -v
 
+      - name: UTC day for cache scope
+        id: day
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Restore today's launch markers
         id: cache
         uses: actions/cache/restore@v6
         with:
           path: .al-bug-crockpot/
-          key: al-bug-crockpot-${{ github.run_id }}
+          # Prefer today's date-scoped entry; do not restore cross-day marker piles.
+          key: al-bug-crockpot-${{ steps.day.outputs.today }}-${{ github.run_id }}
           restore-keys: |
-            al-bug-crockpot-${{ github.run_id }}
-            al-bug-crockpot-
+            al-bug-crockpot-${{ steps.day.outputs.today }}-
 
       - name: Count today's launches and last launch age
         id: tally
         run: |
           set -euo pipefail
           mkdir -p .al-bug-crockpot
-          today="$(date -u +%F)"
+          today="${{ steps.day.outputs.today }}"
+          shopt -s nullglob
+          # Defense in depth: drop any non-today markers if an odd restore landed them.
+          for stale in .al-bug-crockpot/launch-*.json; do
+            case "$(basename "$stale")" in
+              launch-"${today}"-*) ;;
+              *) rm -f "$stale" ;;
+            esac
+          done
           count=0
           newest_epoch=0
-          shopt -s nullglob
           for f in .al-bug-crockpot/launch-"${today}"-*.json; do
             count=$((count + 1))
             mtime=$(date -u -r "$f" +%s 2>/dev/null || stat -c %Y "$f")
