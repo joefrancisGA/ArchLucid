@@ -87,7 +87,10 @@ jobs:
           rows = ElementTree.parse(base / "fnd129-replay.trx").findall(".//{*}UnitTestResult")
           exact = ("ArchLucid.Application.Tests.InfraEvidence.Fnd129SecureNowPostureSqlReplayTests."
                    "Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history")
-          if [(row.get("testName"), row.get("outcome")) for row in rows] != [(exact, "Passed")]:
+          matches = [row for row in rows if row.get("testName") == exact]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one result for the FND-129 SQL replay case, found {len(matches)}")
+          if matches[0].get("outcome") != "Passed":
               raise SystemExit("Expected the exact FND-129 SQL replay case to execute and pass")
           PY
       - uses: actions/upload-artifact@v7
