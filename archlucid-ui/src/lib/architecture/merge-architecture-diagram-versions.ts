@@ -107,8 +107,16 @@ export function mergeArchitectureDiagramVersions(input: {
     seenLabels.set(labelKey, incomingNode.id);
   }
 
+  const incomingLabelKeys = new Set<string>(
+    incomingNodes.map((node) => normalizeLabel(node.label)),
+  );
+
   for (const userNode of userNodes) {
-    if (!incomingMap.has(userNode.id)) {
+    const userLabelKey = normalizeLabel(userNode.label);
+
+    // Nodes are de-duped by normalized label earlier, so a user node is "represented"
+    // by incoming if either the same id exists, or an incoming node shares its label.
+    if (!incomingMap.has(userNode.id) && !incomingLabelKeys.has(userLabelKey)) {
       userOnlyNodeIds.push(userNode.id);
     }
   }
