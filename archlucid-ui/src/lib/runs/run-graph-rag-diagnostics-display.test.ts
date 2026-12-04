@@ -9,6 +9,12 @@ import {
 } from "@/lib/runs/run-graph-rag-diagnostics-display";
 
 describe("run-graph-rag-diagnostics-display", () => {
+  it("shows a recorded zero neighbor hit rate instead of missing-data copy", () => {
+    expect(formatGraphRagNeighborHitRate(0)).toBe("0%");
+    expect(formatGraphRagNeighborHitRate("0")).toBe("0%");
+    expect(formatGraphRagNeighborHitRate(null)).toBe("Not returned");
+  });
+
   it("labels missing counts as not returned", () => {
     expect(formatGraphRagDiagnosticCount(undefined)).toBe("Not returned");
     expect(formatGraphRagPilotFloorDisposition(null)).toBe("Not returned");
