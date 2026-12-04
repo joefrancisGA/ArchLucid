@@ -25,4 +25,16 @@ public sealed class DiagramAstGeneratorFileNameTests
         using JsonDocument json = JsonDocument.Parse(artifact.Content);
         Assert.Equal(title, json.RootElement.GetProperty("Title").GetString());
     }
+
+    [Fact]
+    public async Task GenerateAsync_explains_an_unrecorded_title_in_name_and_content()
+    {
+        var manifest = new ManifestDocument { Metadata = new ManifestMetadata { Name = "   " } };
+
+        var artifact = await new DiagramAstGenerator().GenerateAsync(manifest, CancellationToken.None);
+
+        Assert.Equal("review-name-not-stored-diagram-ast.json", artifact.Name);
+        using JsonDocument json = JsonDocument.Parse(artifact.Content);
+        Assert.Equal("Review name was not stored.", json.RootElement.GetProperty("Title").GetString());
+    }
 }
