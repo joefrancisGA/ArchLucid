@@ -13,6 +13,7 @@ public sealed class FindingEngineArchitecturePillarResolverTests
     [InlineData("Compliance", "DataAndCompliance")]
     [InlineData("Cost", "CostEffectiveness")]
     [InlineData("CostOptimization", "CostEffectiveness")]
+    [InlineData("  cOsToPtImIzAtIoN  ", "CostEffectiveness")]
     public void TryResolveStorageKey_maps_architecture_categories(string category, string expectedKey)
     {
         bool resolved = FindingEngineArchitecturePillarResolver.TryResolveStorageKey(category, out string storageKey);
