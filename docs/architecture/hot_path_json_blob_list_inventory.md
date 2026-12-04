@@ -50,6 +50,31 @@
 
 Qualitative expectation: operator trace list and trust-card count avoid shipping/deserializing full `TraceJson` per row into the app; cost rollups prefer typed token columns. Before/after SQL duration + response payload size should be captured on the next staging load test (not in scope for this pass).
 
+For a smaller first measurement, run the [input-token projection benchmark](../../scripts/assurance/benchmark_trace_input_token_scalar.sql)
+on a disposable SQL Server connection. It compares the old `JSON_VALUE` projection with the already-shipped
+`InputTokenCount` column on the same 2,500 synthetic rows, including absent and nonnumeric values.
+It checks equal row values before measuring and warms both paths before four alternating pairs. Capture each
+projection's logical reads (including LOB reads), execution CPU, and elapsed time from the SQL messages.
+Report the per-pair values and median, along with the engine version and compatibility level. The temporary
+table and small synthetic covering index isolate the projection tradeoff. They are not a production plan,
+workload baseline, or evidence for an additional schema change.
+
+**Disposable SQL replay (2026-12-04).** SQL Server 2022 Developer CU20 (`16.0.4205.1`), Linux,
+current database context compatibility level 160 (`tempdb` for this replay), `MAXDOP 1`. Both projections matched 2,500 rows and summed
+to 2,303,000 tokens. Values below exclude parse and compile time.
+
+| Pair | JSON logical / LOB reads | JSON CPU / elapsed (ms) | Typed logical / LOB reads | Typed CPU / elapsed (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 2,515 / 0 | 188 / 189 | 9 / 0 | 0 / 0 |
+| 2 | 2,515 / 0 | 171 / 172 | 9 / 0 | 0 / 0 |
+| 3 | 2,515 / 0 | 180 / 176 | 9 / 0 | 0 / 0 |
+| 4 | 2,515 / 0 | 171 / 172 | 9 / 0 | 0 / 0 |
+| Median | 2,515 / 0 | 175.5 / 174 | 9 / 0 | 0 / 0 |
+
+Zero milliseconds means below the engine's reported timing resolution. This comparison supports
+keeping the existing typed projection and covering index. It does not motivate another migration
+or quantify the expected change on staging or production data.
+
 ## Files changed (TB-929 / TB-931)
 
 - `ArchLucid.Persistence/Migrations/294_AgentExecutionTraces_HotScalarColumns.sql` + `ArchLucid.sql` brownfield ALTERs
