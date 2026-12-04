@@ -14,7 +14,14 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
         int? ExposureCount, int? BaselineDelta, int? WindowDelta, double? ChangePerDay,
         TimeSpan? ObservedAboveBaselineSpan, Guid[] NewlyExposedAssets);
 
+    internal sealed record ScopedResult(Result Trend, ProjectScopeKey Scope, Guid SubscriptionId,
+        DateTime? ObservedUtc, string? ProjectionSha256);
+
     public async Task<Result> ReadAsync(Guid subscriptionId, Guid designation, DateTime asOfUtc,
+        TimeSpan window, TimeSpan maxGap, CancellationToken ct) =>
+        (await ReadScopedAsync(subscriptionId, designation, asOfUtc, window, maxGap, ct)).Trend;
+
+    internal async Task<ScopedResult> ReadScopedAsync(Guid subscriptionId, Guid designation, DateTime asOfUtc,
         TimeSpan window, TimeSpan maxGap, CancellationToken ct)
     {
         Validate(asOfUtc, window, maxGap);
@@ -22,12 +29,18 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
         var baseline = await ledger.ReadAcceptanceAsync(scope, subscriptionId, designation, ct);
         var observations = await ledger.ListAsync(scope, subscriptionId, asOfUtc - window - maxGap,
             asOfUtc, MaxObservations, ct);
-        return Assess(subscriptionId, baseline, observations, asOfUtc, window, maxGap);
+        Result trend = AssessCore(subscriptionId, baseline, observations, asOfUtc, window, maxGap, out var latest);
+        return new(trend, scope, subscriptionId, latest?.EffectiveUtc, latest?.ProjectionSha256);
     }
 
     internal static Result Assess(Guid subscription, Accepted? accepted, IReadOnlyList<Observation> history,
-        DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
+        DateTime asOfUtc, TimeSpan window, TimeSpan maxGap) =>
+        AssessCore(subscription, accepted, history, asOfUtc, window, maxGap, out _);
+
+    private static Result AssessCore(Guid subscription, Accepted? accepted, IReadOnlyList<Observation> history,
+        DateTime asOfUtc, TimeSpan window, TimeSpan maxGap, out Observation? comparableObservation)
     {
+        comparableObservation = null;
         Validate(asOfUtc, window, maxGap);
         ArgumentNullException.ThrowIfNull(history);
         if (subscription == Guid.Empty)
@@ -81,6 +94,7 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
         TimeSpan? observedSpan = delta <= 0 ? null : latest.EffectiveUtc - comparable.TakeWhile(item =>
             item.EffectiveUtc >= baseline.EffectiveUtc && item.Exposures.Length > baseline.Exposures.Length).Last().EffectiveUtc;
 
+        comparableObservation = latest;
         return new(Status.Known, hasWindow ? "comparable" : "window_coverage_unavailable", latest.CaptureId, designation,
             count, delta, windowDelta, rate, observedSpan, newlyExposed);
     }
