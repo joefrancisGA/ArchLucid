@@ -25,7 +25,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
-public sealed class EvidenceContradictionReporterTests
+public sealed partial class EvidenceContradictionReporterTests
 {
     private static DateTimeOffset Instant => new(2026, 12, 2, 0, 0, 0, TimeSpan.Zero);
 
