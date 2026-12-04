@@ -80,6 +80,9 @@ jobs:
 
       - name: Count today's launches and last launch age
         id: tally
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           mkdir -p .al-bug-crockpot
@@ -92,15 +95,40 @@ jobs:
               *) rm -f "$stale" ;;
             esac
           done
-          count=0
+          marker_count=0
           newest_epoch=0
           for f in .al-bug-crockpot/launch-"${today}"-*.json; do
-            count=$((count + 1))
+            marker_count=$((marker_count + 1))
             mtime=$(date -u -r "$f" +%s 2>/dev/null || stat -c %Y "$f")
             if [[ "$mtime" -gt "$newest_epoch" ]]; then
               newest_epoch=$mtime
             fi
           done
+          # Durable fallback: Actions cache can be evicted. Count today's *launch*
+          # artifacts only (idle ticks do not upload), so the daily cap cannot reset
+          # to zero after eviction without counting every scheduled tick as a launch.
+          artifact_count=0
+          artifact_newest_epoch=0
+          if command -v gh >/dev/null 2>&1; then
+            prefix="al-bug-crockpot-launch-${today}-"
+            artifact_json=$(gh api \
+              "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select(.expired == false) | select(.name | startswith(\"${prefix}\"))]" \
+              || echo '[]')
+            artifact_count=$(python3 -c 'import json,sys; print(len(json.loads(sys.argv[1])))' "$artifact_json")
+            artifact_newest=$(python3 -c 'import json,sys; items=json.loads(sys.argv[1]); print(max((a.get("created_at") or "" for a in items), default=""))' "$artifact_json")
+            if [[ -n "$artifact_newest" ]]; then
+              artifact_newest_epoch=$(date -u -d "$artifact_newest" +%s 2>/dev/null || python3 -c 'from datetime import datetime; import sys; print(int(datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")).timestamp()))' "$artifact_newest")
+            fi
+          fi
+          if [[ "$artifact_count" -gt "$marker_count" ]]; then
+            count=$artifact_count
+          else
+            count=$marker_count
+          fi
+          if [[ "$artifact_newest_epoch" -gt "$newest_epoch" ]]; then
+            newest_epoch=$artifact_newest_epoch
+          fi
           now_epoch=$(date -u +%s)
           minutes_since=""
           if [[ "$newest_epoch" -gt 0 ]]; then
@@ -109,7 +137,7 @@ jobs:
           echo "launches_today=${count}" >> "$GITHUB_OUTPUT"
           echo "minutes_since_last=${minutes_since}" >> "$GITHUB_OUTPUT"
           echo "today=${today}" >> "$GITHUB_OUTPUT"
-          echo "Today's launches: ${count}; minutes since last: ${minutes_since:-none}"
+          echo "Today's launches: ${count} (markers=${marker_count}, artifacts=${artifact_count}); minutes since last: ${minutes_since:-none}"
 
       - name: Observe or launch hunt
         id: tick
@@ -165,6 +193,16 @@ jobs:
         with:
           path: .al-bug-crockpot/
           key: ${{ steps.tick.outputs.cache_key }}
+
+      # Survives cache eviction; tally prefers max(markers, these artifacts).
+      - name: Upload launch marker artifact
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-bug-crockpot-launch-${{ steps.tally.outputs.today }}-${{ github.run_id }}
+          path: .al-bug-crockpot/launch-*.json
+          retention-days: 2
+          if-no-files-found: error
 
       - name: Summary
         if: always()

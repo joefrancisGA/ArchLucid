@@ -244,6 +244,30 @@ def _append_github_output(values: dict[str, str]) -> None:
             handle.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
 
 
+def _env_int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+
+    if not raw:
+        return default
+
+    try:
+        return int(raw)
+    except ValueError as error:
+        raise SystemExit(f"{name} must be an integer (got {raw!r})") from error
+
+
+def _env_optional_float(name: str) -> float | None:
+    raw = os.environ.get(name, "").strip()
+
+    if not raw:
+        return None
+
+    try:
+        return float(raw)
+    except ValueError as error:
+        raise SystemExit(f"{name} must be a number of minutes (got {raw!r})") from error
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""), help="owner/name")
@@ -253,14 +277,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hint", default="")
     parser.add_argument("--find-only", action="store_true")
     parser.add_argument("--refresh", action="store_true")
-    parser.add_argument("--max-per-day", type=int, default=int(os.environ.get("AL_BUG_CROCKPOT_MAX_PER_DAY", str(DEFAULT_MAX_PER_DAY))))
-    parser.add_argument(
-        "--min-interval-minutes",
-        type=int,
-        default=int(os.environ.get("AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES", str(DEFAULT_MIN_INTERVAL_MINUTES))),
-    )
-    parser.add_argument("--model", default=os.environ.get("AL_BUG_CROCKPOT_MODEL") or os.environ.get("EVERGREEN_MODEL") or DEFAULT_MODEL)
-    parser.add_argument("--launches-today", type=int, default=int(os.environ.get("AL_BUG_CROCKPOT_LAUNCHES_TODAY", "0")))
+    parser.add_argument("--max-per-day", type=int, default=None)
+    parser.add_argument("--min-interval-minutes", type=int, default=None)
+    parser.add_argument("--model", default=None)
+    parser.add_argument("--launches-today", type=int, default=None)
     parser.add_argument(
         "--minutes-since-last-launch",
         type=float,
@@ -284,22 +304,27 @@ def main(argv: list[str] | None = None) -> int:
     if not repo_url:
         raise SystemExit("--repo-url or --repository / GITHUB_REPOSITORY is required")
 
-    minutes_env = os.environ.get("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST", "").strip()
     minutes_since = args.minutes_since_last_launch
 
-    if minutes_since is None and minutes_env:
-        minutes_since = float(minutes_env)
+    if minutes_since is None:
+        minutes_since = _env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST")
 
     crockpot = AlBugCrockpot(
         repo_url=repo_url,
         branch=args.branch,
-        max_per_day=args.max_per_day,
-        min_interval_minutes=args.min_interval_minutes,
-        model=args.model,
+        max_per_day=args.max_per_day if args.max_per_day is not None else _env_int("AL_BUG_CROCKPOT_MAX_PER_DAY", DEFAULT_MAX_PER_DAY),
+        min_interval_minutes=(
+            args.min_interval_minutes
+            if args.min_interval_minutes is not None
+            else _env_int("AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES", DEFAULT_MIN_INTERVAL_MINUTES)
+        ),
+        model=args.model or os.environ.get("AL_BUG_CROCKPOT_MODEL") or os.environ.get("EVERGREEN_MODEL") or DEFAULT_MODEL,
         hint=args.hint,
         find_only=args.find_only,
         refresh=args.refresh,
-        launches_today=args.launches_today,
+        launches_today=(
+            args.launches_today if args.launches_today is not None else _env_int("AL_BUG_CROCKPOT_LAUNCHES_TODAY", 0)
+        ),
         minutes_since_last_launch=minutes_since,
     )
     result = crockpot.tick(apply=args.apply)

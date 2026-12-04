@@ -17,6 +17,8 @@ if str(_CI_ROOT) not in sys.path:
 from al_bug_crockpot import (  # noqa: E402
     AlBugCrockpot,
     _append_github_output,
+    _env_int,
+    _env_optional_float,
     build_al_bug_prompt,
     decide,
     main,
@@ -184,6 +186,42 @@ class TestMainCli(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertEqual(captured[0]["minutes_since_last_launch"], 12.0)
+
+    def test_invalid_max_per_day_env_exits_clearly(self) -> None:
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MAX_PER_DAY": "six"}, clear=False):
+            with self.assertRaises(SystemExit) as raised:
+                main(["--repository", "o/r"])
+
+        self.assertIn("AL_BUG_CROCKPOT_MAX_PER_DAY", str(raised.exception))
+        self.assertIn("six", str(raised.exception))
+
+    def test_invalid_minutes_since_env_exits_clearly(self) -> None:
+        with mock.patch.dict(
+            os.environ,
+            {
+                "GITHUB_REPOSITORY": "o/r",
+                "AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": "soon",
+                "AL_BUG_CROCKPOT_DISABLED": "",
+            },
+            clear=False,
+        ):
+            with self.assertRaises(SystemExit) as raised:
+                main([])
+
+        self.assertIn("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST", str(raised.exception))
+
+
+class TestEnvParsers(unittest.TestCase):
+    def test_env_int_default_and_valid(self) -> None:
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MAX_PER_DAY": ""}, clear=False):
+            self.assertEqual(_env_int("AL_BUG_CROCKPOT_MAX_PER_DAY", 6), 6)
+
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MAX_PER_DAY": "9"}, clear=False):
+            self.assertEqual(_env_int("AL_BUG_CROCKPOT_MAX_PER_DAY", 6), 9)
+
+    def test_env_optional_float_blank_is_none(self) -> None:
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": ""}, clear=False):
+            self.assertIsNone(_env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST"))
 
 
 if __name__ == "__main__":
