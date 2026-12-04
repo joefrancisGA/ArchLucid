@@ -1,5 +1,7 @@
 using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Application.Governance;
+using ArchLucid.Persistence.Models;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -35,6 +37,27 @@ public sealed class TemporalPathConclusionReviewTests
             Task.FromResult<TemporalPathConclusionReview.AuthorizedInputs?>(Inputs(fixture, overlap: true)));
         Assert.Equal(Outcome.Coherent, later.Status);
         Assert.Equal("incompatible", finding.Properties[TemporalConclusionGate.HoldProperty]);
+    }
+
+    [Fact]
+    public async Task Never_coexisted_timeline_holds_the_actual_shared_commit_and_finalization_validator()
+    {
+        // Independent FND-135 never-coexisted fixture: [0,4) and [4,9) touch but never overlap.
+        var fixture = new Fixture();
+        var finding = new Finding { FindingId = "never-coexisted", Severity = FindingSeverity.Critical };
+        var inputs = Inputs(fixture, overlap: false);
+        var control = inputs.Manifest.AdditionalRequirements.Single();
+
+        // Construct the timeline explicitly so this test doesn't depend on Inputs(...) internals.
+        var exact = inputs with { Observations = [Observe(Hop, 0, 4), Observe(control, 4, 9)] };
+        var result = await fixture.Review.AssessAndMarkAsync(Scope, PathId, finding,
+            (_, _, _) => Task.FromResult<TemporalPathConclusionReview.AuthorizedInputs?>(exact));
+
+        Assert.Equal(Outcome.Incompatible, result.Status);
+        Assert.Contains("incompatible evidence times",
+            Assert.Single(FindingEvidenceReferentialIntegrityValidator.GetBlockingReasons(new RunRecord(), [finding])));
+        var independent = new Finding { FindingId = "unaffected", Severity = FindingSeverity.Critical };
+        Assert.Empty(FindingEvidenceReferentialIntegrityValidator.GetBlockingReasons(new RunRecord(), [independent]));
     }
 
     [Fact]
