@@ -52238,9 +52238,11 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Size estimate:** S.
 
-## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **Open**
+## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **Done** (2026-12-04)
 
-**Ship:** V1.1. Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Prerequisites Done: **OP-01**–**OP-06** (capability map, ratchet, product-line signal, route gate, composition facades, worker map).
+**Status:** **Done** (2026-12-04) — `build/compile-checks/secure-now/` (`SecureNow.Api.csproj`, `SecureNow.CompileFacades`) proves a facade-only web host compiles; `scripts/ci/check_tb2400_secure_now_compile_boundary.sh` + `.github/workflows/tb2400-secure-now-compile-boundary.yml` fail CI on `AddAuthorityCapability` / `Application.Runs` references. No second production Container App, Worker, or SQL catalog.
+
+**Ship:** V1.1 compile proof only. Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Prerequisites Done: **OP-01**–**OP-06**.
 
 ## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **Done** (2026-12-04)
 

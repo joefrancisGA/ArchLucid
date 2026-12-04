@@ -14,12 +14,12 @@
 
 | ID | Title | Quality | Pri | Window | Size |
 | --- | --- | --- | --- | --- | --- |
-| TB-2400 | Second HTTP host compile check (`SecureNow.Api` facade-only references) | Architectural integrity | P2 | V1.1 | L |
+| TB-2400 | Second HTTP host compile check (`SecureNow.Api` facade-only references) — **Done** 2026-12-04 | Architectural integrity | P2 | V1.1 | L |
 | TB-2401 | Product-line catalog / DDL split (integration contract **Done** 2026-12-04; physical DDL gated) | Architectural integrity | P2 | V2 | XL |
 
 ---
 
-## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **V1.1**
+## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **Done** (2026-12-04)
 
 **Window:** V1.1 — post-modularization extract option. **Not** V1 GA scope.
 
