@@ -95,7 +95,7 @@ public sealed class GovernedAdvisoryPreviewTests
         var before = WaiverReconsiderationPreview.Plan(Scope, waivers, signals, clock.GetUtcNow());
         Assert.Equal([expiring.RiskExceptionId, unaffected.RiskExceptionId], before.Select(row => row.WaiverId));
 
-        clock.Advance(TimeSpan.FromMinutes(2));
+        clock.Advance(TimeSpan.FromMinutes(2) + TimeSpan.FromTicks(1));
         var after = WaiverReconsiderationPreview.Plan(Scope, waivers, signals, clock.GetUtcNow());
         var current = Assert.Single(after);
         Assert.Equal(unaffected.RiskExceptionId, current.WaiverId);
