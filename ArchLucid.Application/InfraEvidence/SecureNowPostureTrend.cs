@@ -34,7 +34,7 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
             throw new ArgumentException("An exact subscription is required.", nameof(subscription));
 
         Guid? designation = accepted?.DesignationId;
-        if (history.Count >= MaxObservations || history.Any(item => item.SubscriptionId != subscription) ||
+        if (history.Count > MaxObservations || history.Any(item => item.SubscriptionId != subscription) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscription))
             return Unavailable(Status.Unknown, "observation_history_unbounded_or_foreign", null, designation);
         var ordered = history.Where(item => item.EffectiveUtc <= asOfUtc)
