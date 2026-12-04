@@ -54,25 +54,22 @@ public sealed class HostOperationalPlanReviewAuthority(
         // those settings are still effective. Check each exact service against current FND-120
         // settings. The bound approval path calls this authority again after its audit write.
         var project = new OperationalDependencyScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
-        Dictionary<string, PinnedOperationalSafetyPolicy> current = new(StringComparer.Ordinal);
+        HashSet<string> validatedServiceIds = new(StringComparer.Ordinal);
         foreach (var stage in capture.Dossier.Assessments)
         {
             if (stage.Context.Scope != project || !OperationalSafetyPolicyRules.Matches(stage.Policy, stage.Context))
                 return null;
 
-            string serviceId = stage.Context.ServiceId;
-            if (!current.TryGetValue(serviceId, out var effective))
-            {
-                effective = await policySettings.PinAsync(stage.Context, cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                current.Add(serviceId, effective);
-            }
+            var effective = await policySettings.PinAsync(stage.Context, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (effective.UnavailableReason is not null || !string.Equals(effective.Pin, stage.Policy.Pin, StringComparison.Ordinal))
                 return null;
+
+            validatedServiceIds.Add(stage.Context.ServiceId);
         }
 
-        return current.Count == capture.Dossier.Plan.AffectedServiceIds.Count
+        return validatedServiceIds.Count == capture.Dossier.Plan.AffectedServiceIds.Count
             ? reviewed with { Dossier = capture.Dossier }
             : null;
     }
