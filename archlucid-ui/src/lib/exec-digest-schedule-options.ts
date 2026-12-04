@@ -56,120 +56,94 @@ export function formatExecDigestLiveScheduleSummary(
   return configured;
 }
 
-type ZonedDateParts = {
+type ZonedDateTimeParts = {
   readonly year: number;
   readonly month: number;
   readonly day: number;
-  readonly weekday: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly second: number;
 };
 
-function weekdayFromShortName(short: string): number {
-  switch (short) {
-    case "Sun":
-      return 0;
-    case "Mon":
-      return 1;
-    case "Tue":
-      return 2;
-    case "Wed":
-      return 3;
-    case "Thu":
-      return 4;
-    case "Fri":
-      return 5;
-    case "Sat":
-      return 6;
-    default:
-      return 0;
-  }
-}
-
-function getZonedDateParts(instant: Date, timeZoneId: string): ZonedDateParts {
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    timeZone: timeZoneId,
-    weekday: "short",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hourCycle: "h23",
-  });
+function getZonedDateTimeParts(instant: Date, formatter: Intl.DateTimeFormat): ZonedDateTimeParts {
   const parts = Object.fromEntries(formatter.formatToParts(instant).map((part) => [part.type, part.value]));
 
   return {
     year: Number(parts.year),
     month: Number(parts.month),
     day: Number(parts.day),
-    weekday: weekdayFromShortName(parts.weekday ?? "Sun"),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+    second: Number(parts.second),
   };
 }
 
-function zonedWallTimeToUtc(
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function zonedWallHourStart(
   year: number,
   month: number,
   day: number,
   hour: number,
-  timeZoneId: string,
-): Date {
-  const desiredAsUtcMs = Date.UTC(year, month - 1, day, hour, 0, 0);
+  formatter: Intl.DateTimeFormat,
+): Date | null {
+  const nominalUtc = Date.UTC(year, month - 1, day, hour);
+  let earliest: Date | null = null;
 
-  const offsetAt = (utcMs: number): number => {
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone: timeZoneId,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    const parts = Object.fromEntries(formatter.formatToParts(new Date(utcMs)).map((part) => [part.type, part.value]));
-    const asUtc = Date.UTC(
-      Number(parts.year),
-      Number(parts.month) - 1,
-      Number(parts.day),
-      Number(parts.hour),
-      Number(parts.minute),
-      Number(parts.second),
-    );
+  // Try offsets on both sides of a clock change. Round-tripping rejects a skipped hour,
+  // keeps a partially skipped hour (for example 02:30), and picks the first repeated hour.
+  for (const probeUtc of [nominalUtc - DAY_MS, nominalUtc, nominalUtc + DAY_MS]) {
+    const probe = getZonedDateTimeParts(new Date(probeUtc), formatter);
+    const offset = Date.UTC(probe.year, probe.month - 1, probe.day, probe.hour, probe.minute, probe.second) - probeUtc;
+    const candidate = new Date(nominalUtc - offset);
+    const local = getZonedDateTimeParts(candidate, formatter);
 
-    return asUtc - utcMs;
-  };
+    if (
+      local.year === year && local.month === month && local.day === day && local.hour === hour
+      && (earliest === null || candidate.getTime() < earliest.getTime())
+    ) {
+      earliest = candidate;
+    }
+  }
 
-  let utcMs = desiredAsUtcMs - offsetAt(desiredAsUtcMs);
-  utcMs = desiredAsUtcMs - offsetAt(utcMs);
-
-  return new Date(utcMs);
+  return earliest;
 }
 
-/**
- * Next send instant for the configured local day/hour in `ianaTimeZoneId`.
- * Uses Intl offsets so daylight-saving transitions are not hard-coded.
- */
+/** Next configured local send hour, skipping a week when that wall-clock hour does not exist. */
 export function computeExecDigestNextSendInstant(
   form: Pick<ExecDigestScheduleFormState, "dayOfWeek" | "hourOfDay" | "ianaTimeZoneId">,
   from: Date = new Date(),
 ): Date | null {
   const timeZoneId = form.ianaTimeZoneId.trim() || DEFAULT_IANA_TIME_ZONE_ID;
-  const fromParts = getZonedDateParts(from, timeZoneId);
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZoneId,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const fromParts = getZonedDateTimeParts(from, formatter);
 
-  for (let offset = 0; offset < 14; offset += 1) {
-    const probeUtc = new Date(Date.UTC(fromParts.year, fromParts.month - 1, fromParts.day + offset, 12, 0, 0));
-    const probeParts = getZonedDateParts(probeUtc, timeZoneId);
+  // UTC fields are only a calendar-numbering device here, not instants in the target zone.
+  for (let offset = 0; offset <= 14; offset += 1) {
+    const localDate = new Date(Date.UTC(fromParts.year, fromParts.month - 1, fromParts.day + offset));
 
-    if (probeParts.weekday !== form.dayOfWeek) {
+    if (localDate.getUTCDay() !== form.dayOfWeek) {
       continue;
     }
 
-    const candidate = zonedWallTimeToUtc(
-      probeParts.year,
-      probeParts.month,
-      probeParts.day,
+    const candidate = zonedWallHourStart(
+      localDate.getUTCFullYear(),
+      localDate.getUTCMonth() + 1,
+      localDate.getUTCDate(),
       form.hourOfDay,
-      timeZoneId,
+      formatter,
     );
 
-    if (candidate.getTime() > from.getTime()) {
+    if (candidate !== null && candidate.getTime() > from.getTime()) {
       return candidate;
     }
   }
