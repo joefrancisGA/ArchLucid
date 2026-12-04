@@ -10563,6 +10563,15 @@ BEGIN
 END;
 GO
 
+-- Migration 273 adds the column before migration 320 widens its taxonomy.
+IF OBJECT_ID(N'dbo.PolicyPacks', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.PolicyPacks', N'QualityDimension') IS NULL
+BEGIN
+    ALTER TABLE dbo.PolicyPacks
+        ADD QualityDimension NVARCHAR(64) NULL;
+END;
+GO
+
 IF OBJECT_ID(N'dbo.PolicyPacks', N'U') IS NOT NULL
    AND EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_PolicyPacks_QualityDimension')
 BEGIN
