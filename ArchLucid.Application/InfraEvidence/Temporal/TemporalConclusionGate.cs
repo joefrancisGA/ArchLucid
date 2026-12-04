@@ -11,12 +11,31 @@ internal static class TemporalConclusionGate
     {
         ArgumentNullException.ThrowIfNull(finding);
         ArgumentNullException.ThrowIfNull(evidence);
+
         // Never remove an existing hold or grant readiness. New evidence must be collected and the
         // finding rebuilt on the normal scoped path. Existing advice-only findings need no stamp.
-        if (evidence.Status != TemporalEvidence.Outcome.Coherent)
-            finding.Properties[HoldProperty] = evidence.Status == TemporalEvidence.Outcome.Incompatible
-                ? "incompatible"
-                : "unknown";
+        if (evidence.Status == TemporalEvidence.Outcome.Coherent)
+            return;
+
+        string newHold = evidence.Status == TemporalEvidence.Outcome.Incompatible
+            ? "incompatible"
+            : "unknown";
+
+        // Monotonic hold semantics:
+        // - Don't overwrite/downgrade an existing hold.
+        // - Allow an upgrade from "unknown" -> "incompatible".
+        // - Malformed/unknown values are treated as holds and must not be replaced here.
+        if (!finding.Properties.TryGetValue(HoldProperty, out string? existingHold) || existingHold is null)
+        {
+            finding.Properties[HoldProperty] = newHold;
+            return;
+        }
+
+        if (existingHold == "incompatible")
+            return;
+
+        if (existingHold == "unknown" && newHold == "incompatible")
+            finding.Properties[HoldProperty] = "incompatible";
     }
 
     internal static string? BlockingReason(Finding finding)
