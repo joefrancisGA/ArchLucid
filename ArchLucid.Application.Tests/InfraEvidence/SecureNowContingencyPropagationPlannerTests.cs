@@ -40,7 +40,7 @@ public sealed class SecureNowContingencyPropagationPlannerTests
     }
 
     [Fact]
-    public void Propagate_depth_two_runs_two_waves_when_patterns_differ()
+    public void Propagate_depth_two_does_not_create_additional_steps_when_only_one_hypothesis_matches()
     {
         Guid path1 = Guid.Parse("11111111-1111-1111-1111-111111111111");
         Guid path2 = Guid.Parse("22222222-2222-2222-2222-222222222222");
