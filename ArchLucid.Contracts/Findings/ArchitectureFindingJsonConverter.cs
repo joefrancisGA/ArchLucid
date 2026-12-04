@@ -390,8 +390,11 @@ public sealed class ArchitectureFindingJsonConverter : JsonConverter<Architectur
 
     private static string? ReadOptionalStringProperty(JsonElement root, string propertyName)
     {
-        if (!TryGetPropertyIgnoreCase(root, propertyName, out JsonElement property) || property.ValueKind == JsonValueKind.Null)
+        if (!TryGetPropertyIgnoreCase(root, propertyName, out JsonElement property)
+            || property.ValueKind != JsonValueKind.String)
+        {
             return null;
+        }
 
         return property.GetString();
     }
