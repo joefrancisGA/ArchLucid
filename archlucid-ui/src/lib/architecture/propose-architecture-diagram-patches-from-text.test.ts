@@ -54,4 +54,16 @@ describe("proposeArchitectureDiagramPatchesFromText", () => {
 
     expect(result.patches).toHaveLength(0);
   });
+
+  it("proposes add-node and edge for add … and connect it to …", () => {
+    const result = proposeArchitectureDiagramPatchesFromText(
+      "add a Key Vault and connect it to the API",
+      model,
+    );
+
+    expect(result.patches).toHaveLength(2);
+    expect(result.patches[0]?.kind).toBe("add-node");
+    expect(result.patches[1]?.kind).toBe("add-edge");
+    expect(result.patches[1]).toMatchObject({ sourceId: expect.stringMatching(/^patch-/), targetId: "a" });
+  });
 });
