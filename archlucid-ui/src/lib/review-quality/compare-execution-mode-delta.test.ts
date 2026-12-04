@@ -25,7 +25,9 @@ describe("buildCompareExecutionModeDeltaView", () => {
     );
     const view = buildCompareExecutionModeDeltaView(honesty);
 
+    expect(view?.baseline.modeLabel).toBe("Simulator");
     expect(view?.target.modeLabel).toBe("Execution mode was not stored.");
+    expect(view?.advisoryParagraph).toContain("Execution mode metadata was not available");
   });
 
   it("labels Simulator vs Real and marks changed", () => {
