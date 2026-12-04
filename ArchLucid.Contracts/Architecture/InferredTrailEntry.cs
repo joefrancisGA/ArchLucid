@@ -65,19 +65,21 @@ public sealed class InferredTrailEntry
     ///     <c>scale.requestsPerSecond</c>).
     /// </summary>
     [JsonPropertyName("key")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Key
     {
         get;
         set;
-    } = string.Empty;
+    } = null!; // Missing persisted text must not become a stored empty string.
 
     /// <summary>The value ArchLucid inferred for <see cref="Key" />.</summary>
     [JsonPropertyName("value")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Value
     {
         get;
         set;
-    } = string.Empty;
+    } = null!; // Missing persisted text must not become a stored empty string.
 
     /// <summary>
     ///     Confidence that this inference is correct (1 = very uncertain, 100 = high certainty).

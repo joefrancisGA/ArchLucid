@@ -103,12 +103,12 @@ internal static class ArchitectureSealDeltaComparer
     {
         Dictionary<string, string> baselineMap = ToTrailMap(
             baseline.Inferred,
-            static entry => entry.Key,
+            static entry => entry.Key ?? string.Empty,
             static entry => $"{entry.Value} (confidence {entry.Confidence})");
 
         Dictionary<string, string> currentMap = ToTrailMap(
             current.Inferred,
-            static entry => entry.Key,
+            static entry => entry.Key ?? string.Empty,
             static entry => $"{entry.Value} (confidence {entry.Confidence})");
 
         CompareTrailMaps(diffs, "Inferred", baselineMap, currentMap);
