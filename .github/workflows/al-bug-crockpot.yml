@@ -113,13 +113,57 @@ jobs:
           artifact_newest_epoch=0
           if command -v gh >/dev/null 2>&1; then
             prefix="al-bug-crockpot-launch-${today}-"
-            # Paginate: a busy repo can push today's launch markers off the first page.
-            artifact_json=$(gh api --paginate --slurp \
-              "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
-              --jq "[.[] | .artifacts[] | select(.expired == false) | select(.name | startswith(\"${prefix}\"))]" \
-              || echo '[]')
-            artifact_count=$(python3 -c 'import json,sys; print(len(json.loads(sys.argv[1])))' "$artifact_json")
-            artifact_newest=$(python3 -c 'import json,sys; items=json.loads(sys.argv[1]); print(max((a.get("created_at") or "" for a in items), default=""))' "$artifact_json")
+            # Page newest-first; stop once a page is entirely older than today (no giant argv/slurp).
+            artifact_stats=$(
+              TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" python3 <<'PY'
+import json
+import os
+import subprocess
+
+today = os.environ["TODAY"]
+prefix = os.environ["PREFIX"]
+repo = os.environ["GITHUB_REPOSITORY"]
+count = 0
+newest = ""
+page = 1
+while page <= 50:
+    proc = subprocess.run(
+        ["gh", "api", f"repos/{repo}/actions/artifacts?per_page=100&page={page}"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        break
+    artifacts = (json.loads(proc.stdout or "{}").get("artifacts") or [])
+    if not artifacts:
+        break
+    saw_today_or_newer = False
+    for artifact in artifacts:
+        if artifact.get("expired"):
+            continue
+        created = artifact.get("created_at") or ""
+        day = created[:10]
+        if day > today:
+            saw_today_or_newer = True
+            continue
+        if day < today:
+            continue
+        saw_today_or_newer = True
+        name = artifact.get("name") or ""
+        if name.startswith(prefix):
+            count += 1
+            if created > newest:
+                newest = created
+    # API is newest-first: once a full page has nothing from today/future, older pages cannot help.
+    if not saw_today_or_newer or len(artifacts) < 100:
+        break
+    page += 1
+print(json.dumps({"count": count, "newest": newest}))
+PY
+            )
+            artifact_count=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("count", 0))' "$artifact_stats")
+            artifact_newest=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("newest", ""))' "$artifact_stats")
             if [[ -n "$artifact_newest" ]]; then
               artifact_newest_epoch=$(date -u -d "$artifact_newest" +%s 2>/dev/null || python3 -c 'from datetime import datetime; import sys; print(int(datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")).timestamp()))' "$artifact_newest")
             fi
