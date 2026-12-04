@@ -88,4 +88,23 @@ public sealed class ArtifactSynthesisPackageCoverageBatchRc29cTests
         DocxStyleIds.BodyText.Should().Be("BodyText");
         DocxStyleIds.TableHeader.Should().Be("TableHeader");
     }
+
+    [Fact]
+    public void DocxExportRequest_ForArchitecturePackage_keeps_the_supplied_career_disclaimer()
+    {
+        const string disclaimer = "This is rehearsal material, not a record of a live review.";
+
+        DocxExportRequest request = DocxExportRequest.ForArchitecturePackage(
+            Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            "Practice review",
+            "Generated for review",
+            manifestComparison: null,
+            comparisonExplanation: null,
+            runExplanation: null,
+            findingsSnapshot: null,
+            careerExportHonestyPlainText: disclaimer);
+
+        request.CareerExportHonestyPlainText.Should().Be(disclaimer);
+    }
 }
