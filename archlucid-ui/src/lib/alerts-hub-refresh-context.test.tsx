@@ -117,6 +117,54 @@ describe("alerts-hub-refresh-context", () => {
     expect(screen.getByTestId("freshness")).toHaveTextContent(OPERATOR_NOT_REFRESHED_LABEL);
   });
 
+  it("ignores an earlier tab's completion while the active tab is still refreshing", async () => {
+    const previousLoad = Promise.withResolvers<void>();
+    const activeLoad = Promise.withResolvers<void>();
+
+    function RefreshProbe(): React.JSX.Element {
+      const ctx = useAlertRulesHubRefresh();
+
+      return (
+        <>
+          <output data-testid="freshness">{ctx.lastRefreshedAt === null ? "unset" : "refreshed"}</output>
+          <output data-testid="loading">{ctx.refreshing ? "refreshing" : "idle"}</output>
+          <button
+            type="button"
+            onClick={() => {
+              ctx.registerTabLoader("rules", () => previousLoad.promise);
+              ctx.registerTabLoader("notifications", () => activeLoad.promise);
+            }}
+          >
+            register
+          </button>
+          <button type="button" onClick={ctx.requestRefresh}>refresh</button>
+        </>
+      );
+    }
+
+    const { rerender } = render(
+      <AlertRulesHubRefreshProvider activeTab="rules"><RefreshProbe /></AlertRulesHubRefreshProvider>,
+    );
+    act(() => {
+      screen.getByRole("button", { name: "register" }).click();
+      screen.getByRole("button", { name: "refresh" }).click();
+    });
+
+    rerender(
+      <AlertRulesHubRefreshProvider activeTab="notifications"><RefreshProbe /></AlertRulesHubRefreshProvider>,
+    );
+    act(() => screen.getByRole("button", { name: "refresh" }).click());
+    await act(async () => previousLoad.resolve());
+
+    expect(screen.getByTestId("freshness")).toHaveTextContent("unset");
+    expect(screen.getByTestId("loading")).toHaveTextContent("refreshing");
+
+    await act(async () => activeLoad.resolve());
+
+    expect(screen.getByTestId("freshness")).toHaveTextContent("refreshed");
+    expect(screen.getByTestId("loading")).toHaveTextContent("idle");
+  });
+
   it("stamps freshness after requestRefresh completes the registered loader", async () => {
     const loader = vi.fn(async () => {
       /* noop */

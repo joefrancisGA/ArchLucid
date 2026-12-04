@@ -4,7 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -41,15 +41,19 @@ export type AlertRulesHubRefreshProviderProps = {
 /** Coordinates page-header refresh with the active alert-rules hub tab loader. */
 export function AlertRulesHubRefreshProvider(props: AlertRulesHubRefreshProviderProps): React.JSX.Element {
   const loadersRef = useRef<Partial<Record<AlertRulesHubTabId, TabLoader>>>({});
+  const activeTabRef = useRef(props.activeTab);
+  const activeRefreshRef = useRef<symbol | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const [tabCounts, setTabCounts] = useState<Partial<Record<AlertRulesHubTabId, number>>>({});
   const [rulesConfigChange, setRulesConfigChange] = useState<AlertRulesConfigChange | null>(null);
   const [compositeRulesConfigChange, setCompositeRulesConfigChange] = useState<AlertRulesConfigChange | null>(null);
 
-  // Freshness is per active tab — clear when the operator switches so the header does not
-  // show another tab's stamp.
-  useEffect(() => {
+  // The header belongs to the committed tab, not to loaders started before the switch.
+  useLayoutEffect(() => {
+    activeTabRef.current = props.activeTab;
+    activeRefreshRef.current = null;
+    setRefreshing(false);
     setLastRefreshedAt(null);
   }, [props.activeTab]);
 
@@ -89,13 +93,13 @@ export function AlertRulesHubRefreshProvider(props: AlertRulesHubRefreshProvider
         setCompositeRulesConfigChange(nextConfigChange);
       }
 
-      if (tabId !== props.activeTab) {
+      if (tabId !== activeTabRef.current) {
         return;
       }
 
       setLastRefreshedAt(new Date());
     },
-    [props.activeTab],
+    [],
   );
 
   const requestRefresh = useCallback(() => {
@@ -105,14 +109,21 @@ export function AlertRulesHubRefreshProvider(props: AlertRulesHubRefreshProvider
       return;
     }
 
+    const refresh = Symbol();
+    activeRefreshRef.current = refresh;
     setRefreshing(true);
 
     void loader()
       .then(() => {
-        reportTabLoaded(props.activeTab);
+        if (activeRefreshRef.current === refresh) {
+          reportTabLoaded(props.activeTab);
+        }
       })
       .finally(() => {
-        setRefreshing(false);
+        if (activeRefreshRef.current === refresh) {
+          activeRefreshRef.current = null;
+          setRefreshing(false);
+        }
       });
   }, [props.activeTab, reportTabLoaded]);
 
