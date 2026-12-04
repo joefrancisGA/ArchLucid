@@ -38,7 +38,7 @@ public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connection
             IF NOT EXISTS (
                 SELECT 1 FROM dbo.AzureInventorySnapshots WITH (HOLDLOCK)
                 WHERE {Scope} AND SnapshotId = @CaptureId AND CapturedUtc = @EffectiveUtc
-                  AND LOWER(SubscriptionId) = LOWER(CONVERT(NVARCHAR(36), @SubscriptionId)))
+                  AND SubscriptionId = CONVERT(NVARCHAR(36), @SubscriptionId))
                 SELECT 3;
             ELSE
             BEGIN
