@@ -50,6 +50,18 @@ public sealed class FindingVerificationReportExportApplicationService(
         return ExportAsync(scope, runId, reportId, _exportService.RenderMarkdown, cancellationToken, receipt);
     }
 
+    // Same trusted in-process source join as Markdown; no public route accepts a receipt.
+    internal Task<byte[]> ExportDocxWithIndependentAssessmentAsync(
+        ScopeContext scope,
+        Guid runId,
+        Guid reportId,
+        IndependentFindingVerificationReceipt receipt,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(receipt);
+        return ExportAsync(scope, runId, reportId, _exportService.RenderDocx, cancellationToken, receipt);
+    }
+
     private async Task<byte[]> ExportAsync(
         ScopeContext scope,
         Guid runId,

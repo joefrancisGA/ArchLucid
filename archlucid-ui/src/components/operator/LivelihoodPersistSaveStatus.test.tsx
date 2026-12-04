@@ -24,4 +24,23 @@ describe("LivelihoodPersistSaveStatus", () => {
     );
     expect(screen.queryByTestId("livelihood-persist-save-status-last-saved")).not.toBeInTheDocument();
   });
+
+  it("retains the last successful save when a later save fails", () => {
+    const lastSavedUtc = "2026-07-18T22:00:00.000Z";
+    const { rerender } = render(
+      <LivelihoodPersistSaveStatus lastSavedUtc={lastSavedUtc} inlineSaveError={null} />,
+    );
+    const statusId = "livelihood-persist-save-status-last-saved";
+    const lastSavedText = screen.getByTestId(statusId).textContent;
+    expect(lastSavedText).toMatch(/^Last saved /);
+
+    rerender(
+      <LivelihoodPersistSaveStatus lastSavedUtc={lastSavedUtc} inlineSaveError="Could not save connection." />,
+    );
+
+    expect(screen.getByTestId("livelihood-persist-save-status-inline-save-error")).toHaveTextContent(
+      "Could not save connection.",
+    );
+    expect(screen.getByTestId(statusId).textContent).toBe(lastSavedText);
+  });
 });

@@ -71,4 +71,14 @@ describe("sample-reviews-on-overview-preference", () => {
     expect(synced).toBe(false);
     expect(readSampleReviewsOnOverviewEnabledFromStorage()).toBe(false);
   });
+
+  it("preserves the local opt-out when account preferences cannot be loaded", async () => {
+    persistSampleReviewsOnOverviewEnabledLocally(false);
+    apiGetMock.mockRejectedValueOnce(new Error("offline"));
+
+    await expect(syncSampleReviewsOnOverviewEnabledFromServer()).resolves.toBeNull();
+
+    expect(readSampleReviewsOnOverviewEnabledFromStorage()).toBe(false);
+    expect(apiPutJsonMock).not.toHaveBeenCalled();
+  });
 });

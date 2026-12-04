@@ -51,9 +51,19 @@ public sealed partial class AzureRetailPricesCatalogClient
             if (previous is >= '0' and <= '9')
                 return false;
 
-            // Reject letter-variant prefixes such as Standard_VE2s_v5 matching E2s_v5.
-            if (char.IsUpper(previous))
+            // Standard is a known tier prefix, not part of the VM family.
+            // Distinguish its boundary from an embedded family letter without relying on casing.
+            const string standardTier = "Standard";
+
+            if (haystack.StartsWith(standardTier, StringComparison.OrdinalIgnoreCase))
+            {
+                if (index != standardTier.Length && char.IsLetter(previous))
+                    return false;
+            }
+            else if (char.IsUpper(previous))
+            {
                 return false;
+            }
         }
 
         return true;

@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
@@ -107,10 +108,13 @@ public sealed partial class EvidenceContradictionReporterTests
         Assert.False(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
     }
 
-    [Fact]
-    public async Task Azure_storage_receipts_stay_unresolved_in_persisted_coverage_and_do_not_become_a_finding()
+    [Theory]
+    [InlineData("Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess", "data-protection")]
+    [InlineData("Microsoft.Sql/servers", "publicNetworkAccess", "network-exposure")]
+    public async Task Opposing_Azure_receipts_stay_unresolved_in_persisted_coverage_and_export(
+        string resourceType, string property, string dimension)
     {
-        var f = new Fixture();
+        var f = new Fixture(resourceType: resourceType, property: property, dimension: dimension);
         var workflow = new EvidenceContradictionWorkflow(
             new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)), f.Reporter);
         var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, Guid.NewGuid(),
@@ -153,6 +157,8 @@ public sealed partial class EvidenceContradictionReporterTests
         var detail = Assert.IsType<ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail>(api.ResourceCoverage);
         var row = Assert.Single(detail.Rows);
         Assert.Equal("unresolved_evidence_conflict", row.Reason);
+        Assert.Equal(resourceType, row.ResourceType);
+        Assert.Equal(property, row.Dimension, ignoreCase: true);
         Assert.Null(row.FindingCount);
         Assert.Equal(1, detail.Counts["partial"]);
 
@@ -170,6 +176,50 @@ public sealed partial class EvidenceContradictionReporterTests
         f.Repository.Verify(repository => repository.ObserveAsync(f.Query.AuthorizedBinding.Scope.Project,
             It.Is<CoverageEngineeringSignal>(signal => signal.AssessmentId == pin.AssessmentId
                 && signal.EvidenceArtifactId == pin.EvidenceArtifactId), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void Sql_conflict_survives_a_full_visibility_budget_and_header_only_read()
+    {
+        var f = new Fixture(resourceType: "Microsoft.Sql/servers", property: "publicNetworkAccess",
+            dimension: "network-exposure");
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+        var run = Guid.NewGuid();
+        var inventory = report.Binding.Scope.SnapshotId;
+        var pin = new EvidenceContradictionReporter.EvidencePin(report.Binding, run, inventory);
+        var cap = ResourceAnalysisCoverageProjection.MaximumVisibleRows;
+        var state = AnalysisCoverageStates.Complete;
+        var rows = Enumerable.Range(0, cap).Select(index =>
+            new ResourceAnalysisCoverageRow($"other-{index}", "Unrelated", "fixture", "network",
+                state, "evaluated", 0, null, null)).ToArray();
+        var snapshot = new FindingsSnapshot
+        {
+            RunId = run, FindingsSnapshotId = Guid.NewGuid(), CreatedUtc = Instant.UtcDateTime,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Generating,
+            ResourceCoverage = new(ResourceAnalysisCoverageProjection.Schema, state, inventory,
+                new Dictionary<string, int> { [state] = cap + 3 }, 3, rows),
+        };
+
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
+        var restored = JsonSerializer.Deserialize<FindingsSnapshot>(JsonSerializer.Serialize(snapshot))!;
+        restored.ChecklistCoverage.Clear();
+        var coverage = RunFindingCoverageProjection.Build(restored).Summary!;
+        var detail = Assert.IsType<ResourceAnalysisCoverageDetail>(coverage.AnalysisCoverage!.ResourceCoverage);
+        Assert.Equal(4, detail.OmittedRows);
+        Assert.Equal(cap, detail.Rows.Count);
+        Assert.Equal(1, detail.Counts[AnalysisCoverageStates.Partial]);
+        Assert.Equal(cap + 3, detail.Counts[state]);
+        var conflict = Assert.Single(detail.Rows,
+            row => row.Reason == EvidenceContradictionReporter.UnresolvedEvidenceConflictReason);
+        Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
+        Assert.Null(conflict.FindingCount);
+        Assert.True(coverage.HasCommitBlockingFailures);
+        Assert.False(coverage.AnalysisCoverage.CanAssertAbsence);
+        Assert.Contains("unresolved evidence conflict", AnalysisCoverageCopy.Explain(coverage.AnalysisCoverage),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -453,17 +503,18 @@ public sealed partial class EvidenceContradictionReporterTests
         public Mock<ICoverageEngineeringRepository> Repository { get; } = new(MockBehavior.Strict);
         public EvidenceContradictionReporter Reporter { get; }
 
-        public Fixture(AnalyticalCapability.Product product = AnalyticalCapability.Product.ArchLucid)
+        public Fixture(AnalyticalCapability.Product product = AnalyticalCapability.Product.ArchLucid,
+            string resourceType = "Microsoft.Storage/storageAccounts", string property = "AllowBlobPublicAccess",
+            string dimension = "data-protection")
         {
             var scope = ProjectSnapshotScopeKey.Create(
                 ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), Guid.NewGuid());
             var binding = new ResourceAnalysisCoverage.Binding(scope, new string('a', 64));
             var resource = Guid.NewGuid();
-            var claim = new EvidenceAuthority.Claim(CloudProvider.Azure, "Microsoft.Storage/storageAccounts", "AllowBlobPublicAccess",
+            var claim = new EvidenceAuthority.Claim(CloudProvider.Azure, resourceType, property,
                 EvidenceAuthority.AssertionState.Observed, EvidenceAuthority.EvidencePlane.ControlPlane);
             var release = new AnalyticalCapability.EngineRelease(new(product, "inventory"), 1);
             var schema = new AnalyticalCapability.EvidenceSchema("inventory", 1);
-            const string dimension = "data-protection";
             var deployment = new AnalyticalCapability.Deployment(release, Guid.NewGuid());
             var registry = new AnalyticalCapabilityRegistry(
                 [new(deployment, new(AnalyticalCapability.ContractVersion, release, schema,

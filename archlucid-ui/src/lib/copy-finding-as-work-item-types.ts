@@ -13,6 +13,11 @@ export function workItemFormatLabel(format: WorkItemClipboardFormat): string {
   }
 }
 
+/** Jira wiki link notation for named links in clipboard exports. */
+export function formatWorkItemJiraLink(label: string, href: string): string {
+  return `[${label}|${href}]`;
+}
+
 export type WorkItemClipboardFormat =
   | "markdown"
   | "jiraWiki"

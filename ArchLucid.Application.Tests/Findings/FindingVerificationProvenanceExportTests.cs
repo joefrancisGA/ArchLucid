@@ -59,7 +59,8 @@ public sealed class FindingVerificationProvenanceExportTests
             Assert.Contains($"Scope {self.TenantId:D} / {self.WorkspaceId:D} / {self.ProjectId:D}", content);
             Assert.Contains($"snapshot {self.SourceSnapshotId:D}", content);
             Assert.Contains($"evidence row {self.EvidenceRowId:D}", content);
-            Assert.Contains("Outcome: Supported. Not deterministic proof.", content);
+            Assert.Contains("Outcome: Supported.", content);
+            Assert.Contains("Not deterministic proof.", content);
             Assert.DoesNotContain("Independent deterministic verification", content);
         }
 
@@ -75,6 +76,7 @@ public sealed class FindingVerificationProvenanceExportTests
                 line => line.StartsWith(prefix, StringComparison.Ordinal));
             Assert.StartsWith(prefix + method, markdownRow);
             Assert.Contains("Outcome: Supported.", markdownRow);
+            Assert.Contains("Not deterministic proof.", markdownRow);
             Assert.DoesNotContain(otherMethod, markdownRow);
 
             static string NormalizeWordCellText(XElement cell)
@@ -96,6 +98,7 @@ public sealed class FindingVerificationProvenanceExportTests
                 cells => cells.Length == 2 && cells[0].Trim() == id);
             Assert.StartsWith(method, wordRow[1]);
             Assert.Contains("Outcome: Supported.", wordRow[1]);
+            Assert.Contains("Not deterministic proof.", wordRow[1]);
             Assert.DoesNotContain(otherMethod, wordRow[1]);
         }
     }
@@ -106,6 +109,24 @@ public sealed class FindingVerificationProvenanceExportTests
         var record = Receipt(VerificationMethodKind.IndependentModel, VerificationIndependenceKind.Unknown);
         Assert.Contains("independence not established", FindingVerificationReportProvenance.Format(record));
         Assert.Null(FindingVerificationReportProvenance.Format(record with { SchemaVersion = 99 }));
+    }
+
+    [Fact]
+    public void Retained_provenance_names_a_retired_verifier_without_reclassifying_the_receipt()
+    {
+        var historical = Receipt(VerificationMethodKind.IndependentModel, VerificationIndependenceKind.Independent) with
+        {
+            VerifierVersion = "retired-exact-2024.1",
+        };
+        byte[] retained = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(historical);
+        var reopened = Assert.IsType<FindingVerificationProvenance>(
+            System.Text.Json.JsonSerializer.Deserialize<FindingVerificationProvenance>(retained));
+        string description = Assert.IsType<string>(FindingVerificationReportProvenance.Format(reopened));
+        Assert.Contains("Independent model assessment (retired-exact-2024.1)", description);
+        Assert.Contains("Not deterministic proof.", description);
+        Assert.Equal(historical.SourceSnapshotId, reopened.SourceSnapshotId);
+        Assert.Equal(historical.EvidenceRowId, reopened.EvidenceRowId);
+        Assert.Null(FindingVerificationReportProvenance.Format(reopened with { SchemaVersion = 99 }));
     }
 
     private static FindingVerificationReportFindingRow Row(FindingVerificationProvenance row) => new()

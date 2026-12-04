@@ -366,6 +366,10 @@ describe("buildArchitectureDiagramModel", () => {
       "Payments",
     );
 
+    expect(model.nodes.find((node) => node.id === "system_gateway")?.inferenceNote).toMatch(
+      /Systems and services/,
+    );
+
     expect(model.edges).toEqual([
       expect.objectContaining({
         sourceId: "system_gateway",

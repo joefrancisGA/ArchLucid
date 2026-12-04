@@ -64,6 +64,87 @@ public sealed class ReviewBoundedWorkTests
         Assert.Equal(new ReviewWorkUnits(9, 92), store.State.Remaining);
     }
 
+    [Fact]
+    public async Task Critical_floor_releases_once_after_the_entire_pinned_plan_is_verified()
+    {
+        var scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var pin = new ReviewCriticalPlanPin(scope, Guid.NewGuid(), "input-v1", "rules-v1");
+        var store = new RecordingStore(scope, Budget() with { CriticalPlan = pin });
+        var admission = new ReviewWorkAdmission(store);
+        var ct = CancellationToken.None;
+        var critical = Assert.IsType<ReviewWorkReservation>(
+            await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(2, 20), true, ct));
+        var measured = new ReviewWorkUnits(1, 5);
+        ReviewWorkReceipt Receipt(ReviewCriticalPlanPin? bound, ReviewWorkMode mode = ReviewWorkMode.Exact,
+            ReviewWorkStop stop = ReviewWorkStop.Completed, bool verified = true) =>
+            new(bound?.InputRevision ?? pin.InputRevision, bound?.RulesRevision ?? pin.RulesRevision, mode,
+                critical.Held, measured, stop, verified, bound);
+        var completed = Receipt(pin);
+
+        Assert.False(await admission.TryReleaseCriticalFloorAsync(scope, completed, ct));
+        Assert.True(await admission.TrySettleAsync(scope, critical, measured));
+        Assert.Equal(new ReviewWorkUnits(9, 95), store.State.Remaining);
+
+        foreach (var invalid in new[] {
+            Receipt(null),
+            Receipt(pin with { PlanId = Guid.NewGuid() }),
+            Receipt(pin with { Scope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, Guid.NewGuid()) }),
+            Receipt(pin, mode: ReviewWorkMode.Approximate),
+            Receipt(pin, stop: ReviewWorkStop.Cancelled),
+            Receipt(pin, verified: false),
+            Receipt(pin with { InputRevision = "input-v2" }),
+        })
+        {
+            Assert.NotEqual(completed.Fingerprint(), invalid.Fingerprint());
+            Assert.False(await admission.TryReleaseCriticalFloorAsync(scope, invalid, ct));
+        }
+
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(9, 1), false, ct));
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(1, 95), false, ct));
+
+        store.RejectNextWrite = true;
+        Assert.True(await admission.TryReleaseCriticalFloorAsync(scope, completed, ct));
+        Assert.False(await admission.TryReleaseCriticalFloorAsync(scope, completed, ct));
+        Assert.Equal(new ReviewWorkUnits(9, 95), store.State.Remaining);
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(10, 95), false, ct));
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(9, 96), false, ct));
+        Assert.NotNull(await admission.TryAdmitAsync(scope, Guid.NewGuid(), new(9, 95), false, ct));
+    }
+
+    [Theory]
+    [InlineData(true, 13)]
+    [InlineData(false, 0)]
+    public async Task Protected_capacity_world_matches_oracle_in_admission_units(bool confirmed, int expectedPoints)
+    {
+        // API/tick projection of reserved-capacity from tests/assurance/fnd162/investigation-worlds.json.
+        var scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var pin = new ReviewCriticalPlanPin(scope, Guid.NewGuid(), "reserved-capacity", "oracle-world-v1");
+        var store = new RecordingStore(scope, new(0, new(3, 6), new(2, 3),
+            new Dictionary<Guid, ReviewWorkReservation>(), pin));
+        var admission = new ReviewWorkAdmission(store);
+        var ct = CancellationToken.None;
+        ReviewEvidenceRead critical = new("critical-proof", scope.ProjectId, 10, 1, new(2, 3), "critical", Required: true);
+        ReviewEvidenceRead routine = new("general-proof", scope.ProjectId, 3, 1, new(1, 2), "routine");
+        Assert.Equal(new[] { critical, routine }, ReviewEvidenceWorkPlanner.Rank(scope.ProjectId, [routine, critical], store.State.Remaining));
+        var criticalLease = Assert.IsType<ReviewWorkReservation>(
+            await admission.TryAdmitAsync(scope, Guid.NewGuid(), critical.Cost, true, ct));
+        Assert.True(await admission.TrySettleAsync(scope, criticalLease, critical.Cost));
+        Assert.Null(await admission.TryAdmitAsync(scope, Guid.NewGuid(), routine.Cost, false, ct));
+        var receipt = new ReviewWorkReceipt(pin.InputRevision, pin.RulesRevision, ReviewWorkMode.Exact,
+            critical.Cost, critical.Cost, confirmed ? ReviewWorkStop.Completed : ReviewWorkStop.EvidenceUnavailable,
+            confirmed, pin);
+        Assert.Equal(confirmed, await admission.TryReleaseCriticalFloorAsync(scope, receipt, ct));
+
+        int points = confirmed ? 10 : 0;
+        if (await admission.TryAdmitAsync(scope, Guid.NewGuid(), routine.Cost, false, ct) is { } routineLease)
+        {
+            Assert.True(await admission.TrySettleAsync(scope, routineLease, routine.Cost));
+            points += 3;
+        }
+        Assert.Equal(expectedPoints, points);
+        Assert.Equal(confirmed ? new ReviewWorkUnits(0, 1) : new ReviewWorkUnits(1, 3), store.State.Remaining);
+    }
+
     private sealed class RecordingStore(ProjectScopeKey expectedScope, ReviewWorkBudget initial) : IReviewWorkBudgetStore
     {
         internal ReviewWorkBudget State { get; private set; } = initial;

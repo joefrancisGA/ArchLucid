@@ -121,6 +121,12 @@ describe("ArchitectureIdentityDeskDiagramSourcesStrip (AS-044)", () => {
             label: "legacy.png",
             status: "not-extracted",
             nodeCount: null,
+            pixelSource: {
+              fileName: "legacy.png",
+              sourceMimeType: "image/png",
+              evidenceItemId: null,
+              pendingStoredFileMarker: null,
+            },
           },
         ],
       },
@@ -136,5 +142,43 @@ describe("ArchitectureIdentityDeskDiagramSourcesStrip (AS-044)", () => {
     expect(screen.getByTestId("architecture-identity-desk-diagram-sources-list")).toHaveTextContent(
       "legacy.png — Topology not extracted",
     );
+    expect(screen.getByTestId("architecture-desk-diagram-vision-disabled-helper")).toBeInTheDocument();
+    expect(screen.queryByTestId("architecture-desk-diagram-vision-interpret-pixel:legacy.png")).not.toBeInTheDocument();
+  });
+
+  it("shows Interpret with AI for pixel rows when diagram vision is enabled without auto-POSTing", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    useArchitectureDeskDiagramSourcesQueryMock.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      data: {
+        snapshotStored: true,
+        rows: [
+          {
+            sourceKey: "pixel:legacy.png",
+            label: "legacy.png",
+            status: "not-extracted",
+            nodeCount: null,
+            pixelSource: {
+              fileName: "legacy.png",
+              sourceMimeType: "image/png",
+              evidenceItemId: "ev-1",
+              pendingStoredFileMarker: null,
+            },
+          },
+        ],
+      },
+      refetch: vi.fn(),
+      blockedReason: null,
+    });
+
+    render(
+      <ArchitectureIdentityDeskDiagramSourcesStrip latestReviewId="review-2" diagramVisionEnabled />,
+    );
+
+    expect(screen.getByTestId("architecture-desk-diagram-vision-interpret-pixel:legacy.png")).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

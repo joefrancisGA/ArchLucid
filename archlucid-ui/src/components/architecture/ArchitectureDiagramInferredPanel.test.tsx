@@ -14,6 +14,7 @@ const model: ArchitectureDiagramModel = {
       provenance: "inferred",
       removed: false,
       accepted: false,
+      entityFingerprint: "billing",
     },
     {
       id: "system_removed",
@@ -22,12 +23,14 @@ const model: ArchitectureDiagramModel = {
       provenance: "inferred",
       removed: true,
       accepted: false,
+      entityFingerprint: "removed",
     },
   ],
   edges: [],
   trustBoundaryLabels: [],
   skippedUnlabeledEntityCount: 0,
   unmatchedDataFlows: [],
+  entitySectionHonestyLines: [],
 };
 
 describe("ArchitectureDiagramInferredPanel", () => {
@@ -40,6 +43,9 @@ describe("ArchitectureDiagramInferredPanel", () => {
     expect(screen.getByText(ARCHITECTURE_DIAGRAM_INFERRED_REVIEW_HELPER)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept inference" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove inference" })).toBeInTheDocument();
+    expect(screen.getByTestId("architecture-diagram-inferred-note-system_billing")).toHaveTextContent(
+      "No source span was stored for this inferred component.",
+    );
     fireEvent.click(screen.getByTestId("architecture-diagram-accept-system_billing"));
     expect(onNodeOverride).toHaveBeenCalled();
 

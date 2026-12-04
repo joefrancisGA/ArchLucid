@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { Button } from "@/components/ui/button";
@@ -14,12 +14,21 @@ import {
   ARCHITECTURE_IDENTITY_DESK_DIAGRAM_SOURCES_RETRY_LABEL,
   ARCHITECTURE_IDENTITY_DESK_DIAGRAM_SOURCES_TITLE,
 } from "@/lib/architecture/architecture-identity-desk-copy";
+import { ArchitectureDiagramVisionInterpretDialog } from "@/components/architecture/ArchitectureDiagramVisionInterpretDialog";
+import {
+  ARCHITECTURE_DIAGRAM_VISION_DISABLED_HELPER,
+  ARCHITECTURE_DIAGRAM_VISION_INTERPRET_ACTION,
+} from "@/lib/architecture/architecture-diagram-copy";
+import type { ArchitectureDeskDiagramSourceRow } from "@/lib/architecture-spine/read-architecture-desk-diagram-sources";
 import { formatArchitectureDeskDiagramSourceRow } from "@/lib/architecture-spine/read-architecture-desk-diagram-sources";
+import { useState } from "react";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 type ArchitectureIdentityDeskDiagramSourcesStripProps = {
   readonly latestReviewId: string | null | undefined;
+  /** Host feature flag — default off (DAU-11 / ADR 0084). */
+  readonly diagramVisionEnabled?: boolean;
 };
 
 /** AS-044: compact latest-review diagram source strip on the architecture identity desk. */
@@ -32,6 +41,35 @@ export function ArchitectureIdentityDeskDiagramSourcesStrip(
   const query = useArchitectureDeskDiagramSourcesQuery(latestReviewId, { enabled });
   const snapshotStored = query.data?.snapshotStored === true;
   const rows = query.data?.rows ?? [];
+  const diagramVisionEnabled = props.diagramVisionEnabled === true;
+  const [visionRow, setVisionRow] = useState<ArchitectureDeskDiagramSourceRow | null>(null);
+
+  const renderPixelRowActions = (row: ArchitectureDeskDiagramSourceRow): ReactNode => {
+    if (row.status !== "not-extracted" || row.pixelSource === undefined || row.pixelSource === null) {
+      return null;
+    }
+
+    if (!diagramVisionEnabled) {
+      return (
+        <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)} data-testid="architecture-desk-diagram-vision-disabled-helper">
+          {ARCHITECTURE_DIAGRAM_VISION_DISABLED_HELPER}
+        </p>
+      );
+    }
+
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="mt-1"
+        data-testid={`architecture-desk-diagram-vision-interpret-${row.sourceKey}`}
+        onClick={() => setVisionRow(row)}
+      >
+        {ARCHITECTURE_DIAGRAM_VISION_INTERPRET_ACTION}
+      </Button>
+    );
+  };
 
   if (!enabled) {
     return null;
@@ -114,10 +152,26 @@ export function ArchitectureIdentityDeskDiagramSourcesStrip(
           data-testid="architecture-identity-desk-diagram-sources-list"
         >
           {rows.map((row) => (
-            <li key={row.sourceKey}>{formatArchitectureDeskDiagramSourceRow(row)}</li>
+            <li key={row.sourceKey}>
+              {formatArchitectureDeskDiagramSourceRow(row)}
+              {renderPixelRowActions(row)}
+            </li>
           ))}
         </ul>
       )}
+      {visionRow?.pixelSource !== undefined && visionRow.pixelSource !== null ? (
+        <ArchitectureDiagramVisionInterpretDialog
+          open={visionRow !== null}
+          runId={latestReviewId}
+          pixelSource={visionRow.pixelSource}
+          onOpenChange={(open) => {
+            if (!open) {
+              setVisionRow(null);
+            }
+          }}
+          onAccepted={() => void query.refetch()}
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,7 +1,9 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /**
  * Preferred first sentence for buyer-polished Ask answers (Risk/Evidence/… layouts).
  *
- * Prefer ending on `.`, `!`, or `?`. When none match, trims to a capped span so headings never flood the viewport.
+ * Prefer ending on `.`, `!`, or `?`. Otherwise cap the lead and keep the remaining answer in the body.
  */
 export function splitBuyerAskSponsorLead(text: string): { readonly sentence: string; readonly rest: string } {
   const t = text.trim();
@@ -19,7 +21,7 @@ export function splitBuyerAskSponsorLead(text: string): { readonly sentence: str
     return { sentence, rest };
   }
 
-  const cap = Math.min(t.length, 260);
+  const lead = graphemePrefix(t, 260);
 
-  return { sentence: t.slice(0, cap).trimEnd(), rest: "" };
+  return { sentence: lead.trimEnd(), rest: t.slice(lead.length).trimStart() };
 }

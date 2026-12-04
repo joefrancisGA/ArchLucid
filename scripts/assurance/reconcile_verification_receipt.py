@@ -50,7 +50,27 @@ def trx_outcomes(raw):
     return rows
 
 
-def reconcile(plan, artifacts, load):
+def runner_records(rows):
+    if not isinstance(rows, list) or len(rows) > 32:
+        raise ValueError("expected bounded runner provenance records")
+    indexed = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("invalid runner record")
+        run, attempt = row.get("run_id"), row.get("attempt")
+        checkout, digest = row.get("checkout_sha"), row.get("artifact_sha256")
+        if (type(run) is not int or run < 1 or type(attempt) is not int or attempt < 1
+                or not isinstance(checkout, str) or not REVISION.fullmatch(checkout)
+                or not isinstance(digest, str) or not ARTIFACT.fullmatch(digest)):
+            raise ValueError("invalid runner record")
+        key = run, attempt, digest
+        if key in indexed:
+            raise ValueError("ambiguous runner record for test artifact")
+        indexed[key] = checkout
+    return indexed
+
+
+def reconcile(plan, artifacts, load, trusted_runner_rows=None):
     if not isinstance(plan, dict) or not isinstance(artifacts, list):
         raise ValueError("expected a plan and artifact array")
     revision = plan.get("revision")
@@ -59,6 +79,10 @@ def reconcile(plan, artifacts, load):
             or not isinstance(expected, list) or not 0 < len(expected) <= 64 or len(artifacts) > 32):
         raise ValueError("missing revision, bounded consumers, or artifact list")
 
+    require_binding = plan.get("require_runner_binding", False)
+    if type(require_binding) is not bool:
+        raise ValueError("runner binding policy must be boolean")
+    trusted = runner_records([] if trusted_runner_rows is None else trusted_runner_rows)
     attempts = {}
     digests = set()
     for row in artifacts:
@@ -75,13 +99,24 @@ def reconcile(plan, artifacts, load):
                 or not isinstance(row.get("command"), str) or not row["command"].strip()
                 or not isinstance(row.get("path"), str) or not row["path"].strip()):
             raise ValueError("invalid or duplicated artifact metadata")
-        if level == "mounted" and row.get("integrated_revision") != revision:
-            raise ValueError("mounted evidence must name the exact integrated revision")
+        if level == "mounted" and row.get("integrated_revision") != source:
+            raise ValueError("mounted evidence must name the exact tested integrated revision")
         digests.add(digest)
-        outcomes = trx_outcomes(load(row["path"], digest))
+        raw = load(row["path"], digest)
+        matches_bytes = hashlib.sha256(raw).hexdigest() == digest
+        if not matches_bytes:
+            raise ValueError("test artifact does not match digest")
+        outcomes = trx_outcomes(raw)
+        run_id = row.get("run_id")
+        checkout = trusted.get((run_id, attempt, digest)) if type(run_id) is int else None
         for test, outcome in outcomes.items():
             entry = {"outcome": outcome, "attempt": attempt, "level": level, "revision": source,
                      "sha256": digest, "command": row["command"]}
+            if checkout is not None:
+                entry["runner_checkout_sha"] = checkout
+            if require_binding:
+                entry["runner_binding"] = ("matched" if checkout == source else
+                                           "missing" if checkout is None else "checkout-mismatch")
             attempts.setdefault(test, []).append(entry)
 
     results = []
@@ -94,7 +129,8 @@ def reconcile(plan, artifacts, load):
                 or required not in LEVELS or (consumer, check) in seen):
             raise ValueError("invalid or duplicated consumer/check")
         seen.add((consumer, check))
-        exact = [entry for entry in attempts.get(check, []) if entry["revision"] == revision]
+        case_attempts = attempts.get(check, [])
+        exact = [entry for entry in case_attempts if entry["revision"] == revision]
         eligible = [entry for entry in exact if LEVELS[entry["level"]] >= LEVELS[required]]
         if not exact:
             status = "not-run-at-revision"
@@ -104,18 +140,27 @@ def reconcile(plan, artifacts, load):
             status = "retried-or-ambiguous"
         elif eligible[0]["outcome"] != "Passed":
             status = "skipped-or-nonpassing"
+        elif require_binding and eligible[0]["runner_binding"] != "matched":
+            status = "runner-binding-unverified"
         else:
             status = "verified"
-        results.append({**row, "status": status, "observations": exact})
+        result = {**row, "status": status, "observations": exact}
+        # Keep noncreditable evidence visible without allowing its outcome or attempt to affect the exact check.
+        other_revisions = sorted({entry["revision"] for entry in case_attempts if entry["revision"] != revision})
+        # Always include this key to keep the receipt schema stable for downstream consumers.
+        result["other_tested_revisions"] = other_revisions
+        results.append(result)
 
     return {"revision": revision, "status": "verified" if all(row["status"] == "verified" for row in results) else "incomplete",
-            "consumers": results, "scope": "declared-tests-and-artifacts-only"}
+            "consumers": results, "scope": "pinned-runner-records" if require_binding else "declared-tests-and-artifacts-only"}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--artifacts", type=Path, required=True, help="JSON artifact list; paths relative to this file")
+    parser.add_argument("--runner-record", type=Path, help="separately obtained runner metadata JSON")
+    parser.add_argument("--runner-record-sha256", help="expected digest from trusted custody, not the test manifest")
     args = parser.parse_args()
     folder = args.artifacts.parent.resolve()
 
@@ -128,7 +173,11 @@ def main():
     try:
         plan = json.loads(args.plan.read_text(encoding="utf-8"))
         artifacts = json.loads(args.artifacts.read_text(encoding="utf-8"))
-        receipt = reconcile(plan, artifacts, load)
+        if (args.runner_record is None) != (args.runner_record_sha256 is None):
+            raise ValueError("runner provenance requires both an independent file and its expected digest")
+        records = None if args.runner_record is None else json.loads(
+            read_checked_artifact(args.runner_record, args.runner_record_sha256))
+        receipt = reconcile(plan, artifacts, load, records)
     except (OSError, ValueError, ET.ParseError) as exc:
         parser.exit(1, f"Verification receipt unavailable: {exc}\n")
     print(json.dumps(receipt, indent=2))

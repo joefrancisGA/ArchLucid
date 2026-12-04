@@ -1514,12 +1514,18 @@ export function RemediationWorkbenchClient() {
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium">Verification snapshot</dt>
+                        <dt className="font-medium">Recorded verification snapshot</dt>
                         <dd
                           className="font-mono text-xs break-all"
                           data-testid="infra-remediation-association-verification-snapshot"
                         >
                           {association.verificationSnapshotId}
+                        </dd>
+                        <dd className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+                          This recorded check does not verify a newer deployment.
+                          {selectedSnapshotId && selectedSnapshotId !== association.verificationSnapshotId
+                            ? " It does not cover the selected inventory snapshot."
+                            : " Check the current deployment before relying on this result."}
                         </dd>
                       </div>
                     </div>

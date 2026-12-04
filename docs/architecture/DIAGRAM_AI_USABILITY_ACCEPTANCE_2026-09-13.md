@@ -1,27 +1,36 @@
-# Diagram AI usability acceptance — 2026-09-13
+# Diagram AI usability wave acceptance (2026-09-13)
 
-Wave: **DAU-01–DAU-12** (diagram-ai-usability). This file records honest ship status after the first implementation pass.
+Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDiagramModel` compiles to Mermaid via `architectureDiagramModelToMermaid`. Vision ingest remains **opt-in** (`DiagramVisionOptions.Enabled` default **false**).
 
-| Prompt | Title | Status | Notes |
-|--------|-------|--------|-------|
-| DAU-01 | ADR 0101 assist compiles to controls | **Shipped** | ADR + README + input-contract pointer |
-| DAU-02 | Ask returns validated DiagramViewPlan | **Shipped** | Contracts, validator, intent, collector, prompt builder, grounding, unit tests |
-| DAU-03 | Workbench apply + density coach | **Shipped** | `applyDiagramViewPlanToSearch`, Apply button, density coach strip |
-| DAU-04 | Smart camera fit subgraph | **Shipped** | `focusNodeIds` / `focusNonce` on viewer; focus fit helper in `help-mermaid.ts` |
-| DAU-05 | Walkthrough + click-to-explain | **Partial** | Deterministic walkthrough + explain helpers; inventory walkthrough line wired; review architecture panel not wired |
-| DAU-06 | Path highlight X→Y | **Not started** | Requires `DiagramVisiblePathFinder` C#/TS |
-| DAU-07 | Finding spotlight narration | **Shipped** | `buildFindingDiagramSpotlight` + dual-pane status line |
-| DAU-08 | Reconcile MatchKind overlay | **Not started** | Table-only reconcile unchanged on canvas |
-| DAU-09 | NL model patches | **Not started** | |
-| DAU-10 | Inferred + regenerate merge | **Not started** | |
-| DAU-11 | Vision opt-in side-by-side | **Not started** | Vision default remains off |
-| DAU-12 | Honesty ratchet + close | **Partial** | This acceptance doc only |
+## DAU status (from tree)
 
-## Verification run (this pass)
+| ID | Title | Status |
+| --- | --- | --- |
+| DAU-01 | ADR 0101 compile-to-controls | Shipped (prior) |
+| DAU-02–03 | Prior usability slices | Shipped (prior) |
+| DAU-09 | NL patches on model | Shipped (this lane) |
+| DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
+| DAU-11 | Vision opt-in desk | Shipped (this lane) |
+| DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
+| DAU-04–08 | Wave index items not in lane A | Not started |
 
-- `dotnet test ArchLucid.Application.Tests --filter 'FullyQualifiedName~InfraEvidenceAsk|DiagramViewPlanValidator'`
-- Focused Vitest on new helpers and touched clients
+## Done tests (kernel)
 
-## Deferred intentionally
+- `archlucid-ui/src/lib/architecture/apply-architecture-diagram-patches.test.ts`
+- `archlucid-ui/src/lib/architecture/propose-architecture-diagram-patches-from-text.test.ts`
+- `archlucid-ui/src/lib/architecture/merge-architecture-diagram-versions.test.ts`
+- `archlucid-ui/src/lib/architecture/filter-vision-diagram-ingest-selection.test.ts`
+- `archlucid-ui/src/lib/architecture-spine/architecture-review-diagram-input-contract.test.ts`
+- `archlucid-ui/src/lib/architecture/diagram-ai-usability-honesty.test.ts`
+- `ArchLucid.Core.Tests/Configuration/DiagramVisionOptionsTests.cs`
 
-DAU-06–DAU-11 remain follow-on PRs. No LLM Mermaid SoT, no default-on vision, no review-tab collapse.
+## Residuals (honest)
+
+- C4 morph, change-impact preview, declaration-omission conversation, sponsor display names, snapshot walkthrough, unlabeled-shape namer, infinite canvas — **not started** in this wave close-out.
+- IDG / IDH completeness — unchanged; not claimed here.
+
+## Pointers
+
+- Wave index: `.cursor/prompts/diagram-ai-usability-00-index.md`
+- Contract: `docs/library/ARCHITECTURE_REVIEW_DIAGRAM_INPUT_CONTRACT.md`
+- ADR: `docs/architecture/adrs/0101-diagram-model-not-llm-mermaid.md` (when present on trunk)
