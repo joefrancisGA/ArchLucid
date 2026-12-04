@@ -124,7 +124,7 @@ internal static class AzureInventorySnapshotExternalSourceHostConsolidator
                 .ToList();
             string title = linkedServiceNames.Count == 1
                 ? linkedServiceNames[0]
-                : host;
+                : AzureInventoryAdfExternalSourceNodeFactory.FormatHostForDisplay(host);
             List<string> factoryNames = members
                 .Select(ReadFactoryName)
                 .Where(name => !string.IsNullOrWhiteSpace(name))
