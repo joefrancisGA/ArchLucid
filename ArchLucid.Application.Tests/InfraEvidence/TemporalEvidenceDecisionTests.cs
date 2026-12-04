@@ -71,7 +71,12 @@ public sealed class TemporalEvidenceDecisionTests
         var expired = TemporalRecollectionPlanner.Build(Scope, [A, B], [first], 2, 1, Now, Now);
         Assert.Empty(expired.Next);
         Assert.Equal(B, Assert.Single(expired.Deferred));
-        Assert.Equal("recollection-budget-exhausted", expired.Reason);
+        Assert.Equal("recollection-budget-exhausted:missing-ambiguous-or-unproven-validity", expired.Reason);
+        var incompatible = TemporalRecollectionPlanner.Build(Scope, [A, B],
+            [Row(A, -10, -6, -5, 0), Row(B, -5, -3, -1, 0)], 2, 0, Now, Now);
+        Assert.Empty(incompatible.Next);
+        Assert.Equal(2, incompatible.Deferred.Count);
+        Assert.Equal("recollection-budget-exhausted:no-common-effective-interval", incompatible.Reason);
         var foreign = TemporalRecollectionPlanner.Build(Scope, [A], [first with { Scope = NewScope() }], 2, 0, Now, Now.AddMinutes(1));
         Assert.Empty(foreign.Next);
         Assert.Equal("unbound-observation", foreign.Reason);
