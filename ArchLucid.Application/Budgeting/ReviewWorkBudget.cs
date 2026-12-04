@@ -15,7 +15,11 @@ internal readonly record struct ReviewWorkUnits(int AzureCalls, long WorkerMilli
         new(AzureCalls - used.AzureCalls, WorkerMilliseconds - used.WorkerMilliseconds);
 }
 
-internal sealed record ReviewWorkReservation(Guid Id, long AdmittedRevision, ReviewWorkUnits Held, bool Critical);
+internal sealed record ReviewWorkReservation(
+    Guid Id,
+    long AdmittedRevision,
+    ReviewWorkUnits Held,
+    bool Critical = false);
 
 // The owning coordinator pins the entire critical plan at budget creation. The plan ID
 // identifies this adjudication epoch, not a single provider call.
