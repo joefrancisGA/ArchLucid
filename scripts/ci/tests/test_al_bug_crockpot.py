@@ -34,9 +34,18 @@ class TestBuildAlBugPrompt(unittest.TestCase):
 
         self.assertIn(".cursor/skills/al-bug/workflow.md", prompt)
         self.assertIn("Target branch: master", prompt)
+        self.assertIn("al-bug-push-master.ps1 -TargetBranch master", prompt)
         self.assertIn("al-bug crockpot", prompt)
         self.assertIn("Do not open a PR", prompt)
         self.assertIn("al-bug-pick-zone.ps1 -Preview", prompt)
+
+    def test_prompt_push_script_uses_configured_branch(self) -> None:
+        prompt = build_al_bug_prompt(branch="bugsmash")
+
+        self.assertIn("Target branch: bugsmash", prompt)
+        self.assertIn("al-bug-push-master.ps1 -TargetBranch bugsmash", prompt)
+        self.assertIn("git push origin bugsmash", prompt)
+        self.assertIn("scheduled hunt targeting bugsmash", prompt)
 
     def test_hint_and_find_only_change_prompt(self) -> None:
         prompt = build_al_bug_prompt(hint="core-costing", find_only=True, refresh=True)

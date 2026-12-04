@@ -91,7 +91,7 @@ Cloud environment (Linux VM):
 2. Phase 1 — Repro-first: failing scoped test before any production fix. Use the picker testFilter with dotnet test.
 3. Phase 2 — Minimal fix + permanent regression test. Scoped compile check when .NET production code changes.
 4. Phase 3 — Ship scoped paths only to origin/{branch}:
-   - Prefer pwsh ./scripts/agent/al-bug-push-master.ps1 when available
+   - Prefer: pwsh ./scripts/agent/al-bug-push-master.ps1 -TargetBranch {branch} when available
    - Else: git add <scoped paths>; git commit; git push origin {branch}
 5. Phase 4 — Update docs/library/AL_BUG_HUNT_LEDGER.md and docs/library/AL_BUG_HUNT_RUN_LOG.jsonl; record stats with al-bug-rolling-stats.ps1 when pwsh is available.
 
@@ -101,7 +101,7 @@ Run kind (announce immediately after the picker preview, before reading files):
 
 Queued /al-bug follow-ups do not shorten this run. Do not skip scoped tests, record seed-only on a thorough hunt, or invent another zone to reach the next queued command.
 
-This launch is from the **al-bug crockpot** (scheduled master hunt). Do not open a PR (autoCreatePR is false).
+This launch is from the **al-bug crockpot** (scheduled hunt targeting {branch}). Do not open a PR (autoCreatePR is false).
 
 Guardrails:
 - Hunt only the picker zone; no drive-by refactors.
