@@ -41,6 +41,30 @@ describe("useSearchShortcut", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it.each([
+    { name: "a nested control", cancel: true },
+    { name: "an input method", isComposing: true },
+    { name: "key repeat", repeat: true },
+    { name: "a focused dialog", inDialog: true },
+  ])("leaves / to $name", ({ cancel, isComposing, repeat, inDialog }) => {
+    render(
+      <>
+        <SearchShortcutHarness />
+        <section role={inDialog ? "dialog" : undefined}>
+          <button type="button" onKeyDown={(event) => { if (cancel) event.preventDefault(); }}>
+            Local action
+          </button>
+        </section>
+      </>,
+    );
+    const control = screen.getByRole("button", { name: "Local action" });
+    control.focus();
+
+    fireEvent.keyDown(control, { key: "/", isComposing, repeat });
+
+    expect(document.activeElement).toBe(control);
+  });
+
   it("does not intercept / while typing in an input", () => {
     render(
       <>

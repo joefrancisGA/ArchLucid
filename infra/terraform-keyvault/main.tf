@@ -1,7 +1,7 @@
 module "finops_tags" {
   source = "../modules/archlucid-finops-tags"
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
   finops_environment   = var.finops_environment
   finops_cost_center   = var.finops_cost_center
 }
@@ -35,7 +35,7 @@ resource "azurerm_resource_group" "this" {
 
   name     = var.resource_group_name
   location = var.location
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_key_vault" "archlucid" {
@@ -54,7 +54,7 @@ resource "azurerm_key_vault" "archlucid" {
 
   public_network_access_enabled = false
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_role_assignment" "vault_secrets_officer" {

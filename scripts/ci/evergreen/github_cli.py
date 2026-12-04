@@ -54,7 +54,10 @@ class GitHubCli:
         return self._runner(["api", "--allow-escape-sequences", path])
 
     def api_post(self, path: str, fields: dict[str, str | list[str]]) -> Any:
-        """POST form fields to a REST path; a list value becomes repeated ``name[]`` fields (e.g. labels)."""
+        """POST form fields to a REST path; a list value becomes repeated ``name[]`` fields (e.g. labels).
+
+        Empty response bodies (HTTP 204 from cancel/dispatch) become ``{}``.
+        """
         args: list[str] = ["api", "--method", "POST", path]
 
         for name, value in fields.items():
@@ -63,7 +66,12 @@ class GitHubCli:
             else:
                 args.extend(["-f", f"{name}={value}"])
 
-        return json.loads(self._runner(args))
+        raw: str = self._runner(args)
+
+        if not raw.strip():
+            return {}
+
+        return json.loads(raw)
 
     def repo_path(self, suffix: str) -> str:
         """Build ``repos/{owner}/{name}/{suffix}``."""

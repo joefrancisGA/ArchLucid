@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { FOCUS_GLOBAL_SEARCH_EVENT } from "@/components/GlobalSearchBar";
+import { getKeyboardEventDialog } from "@/lib/keyboard-event-scope";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -26,7 +27,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function useSearchShortcut(): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "/") {
+      if (event.key !== "/" || event.defaultPrevented || event.isComposing || event.repeat) {
         return;
       }
 
@@ -34,7 +35,7 @@ export function useSearchShortcut(): void {
         return;
       }
 
-      if (isEditableTarget(event.target)) {
+      if (isEditableTarget(event.target) || getKeyboardEventDialog(event.target) !== null) {
         return;
       }
 

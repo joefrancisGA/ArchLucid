@@ -1704,7 +1704,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-902 | **Done** (2026-07-21) ? Quick Scan public release gate assessment ? **YELLOW** (sample-only public release); evidence matrix in `.local/owner/quick_scan_public_release_gate.md`; see `## TB-902` below | Release gate P0 ? **V1**; assessment-only; prompts Prompt 12; GTM **M-110**, **G-QA-05** | S |
 | TB-908 | ~~DDoS posture assessment~~ **Done** (2026-07-21) ? ADR 0061 Accepted: Front Door platform DDoS; defer Network Protection (~$2,944/mo); `SYSTEM_THREAT_MODEL.md` ?8.1; see `## TB-908` below | Compliance readiness P3 ? **V1**; WAF Security pillar 2026-07-20 | S |
 | TB-903 | ~~Production posture-tier assertion ? required `posture_tier` variable per Terraform root; `check`/validation blocks fail `plan` when production tier has monitoring, budgets, Front Door WAF (Standard, custom rules only), full secondary-region stack + SQL failover group, or private endpoints off; documented waiver for staging SQL failover drill window; CI `assert_terraform_posture_tier_examples.py`; see `## TB-903` below~~ **Done** (2026-08-14) | Deployability P1 ? **V1**; owner-promoted from V2 2026-07-20; WAF review 2026-07-20 | L |
-| TB-905 | **Done** (2026-12-04) — engineering prep shipped; owner execution **G-RELIABILITY-02** + **G-SCALE-02** in `GTM_BACKLOG.md` | Reliability P1 ? **V1**; runbooks + scripts shipped | M |
+| TB-905 | **Done** (2026-12-04) — engineering prep shipped; owner execution **G-RELIABILITY-02** (geo-failover) + **G-SCALE-02** (launch load) in `GTM_BACKLOG.md` | Reliability P1 ? **V1**; WAF review 2026-07-20; runbooks + scripts shipped 2026-07-21 | M |
 | TB-915 | **Done** (2026-08-09) ? API HTTP + CPU KEDA scale rules (optional memory/UI CPU); OR semantics documented; see `## TB-915` below | Scalability P0 ? **V1** (promoted P0 2026-08-08 with perf wave 5; was P1); before **TB-905**; pairs **TB-946**/**TB-947**/**TB-2121** | M |
 | TB-947 | **Done** (2026-08-09) ? API max-replicas sizing vs bulkhead + AOAI TPM checklist in terraform README; staging tfvars example; LAUNCH_LOAD_DRILL cross-link; see `## TB-947` below | Scalability P0 ? **V1** (promoted P0 2026-08-08 with perf wave 5; was P2); pairs **TB-915**/**TB-2121** | S |
 | TB-952 | ~~Agent side-effect surface inventory ? no arbitrary HTTP/shell/exfil from agent handlers; architecture test + threat-model note~~ **Done** 2026-08-14 ? [`AGENT_SIDE_EFFECT_SURFACE_INVENTORY.md`](AGENT_SIDE_EFFECT_SURFACE_INVENTORY.md); `AgentSideEffectSurfaceArchitectureTests`; see `## TB-952` below | Trustworthiness P2 ? **V1**; prompt-injection resistance 2026-07-22; pairs **TB-950** | M |
@@ -2278,7 +2278,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-218 | ~~Demo viewer "Start your own review" CTA ? sticky footer card on `/demo/explain` page: "Start a new review ?" ? `/reviews/new?preset=greenfield`; secondary help link; mobile floating button; Vitest test~~ ? **Done** (2026-06-02, batch 5AF): `DemoExplainConversionCtaCard` + evaluator-workbook help slug; `test_adoption_batch_5af.py` | Maintainability P2 ? **V1** | S |
 | TB-219 | ~~Wizard preset deep-link ? `?preset=greenfield/modernize/blank` query param auto-selects wizard preset on mount; update `SHOULD_YOU_EVALUATE.md` Q4 and `EVALUATOR_WORKBOOK.md` to link directly to `/reviews/new?preset=greenfield`; Vitest test~~ ? **Done** (2026-06-02, batch 5AG): `wizard-preset-deeplink.ts` + `NewRunWizardClient` mount hook; `test_adoption_batch_5ag.py` | Maintainability P2 ? **V1** | XS |
 | TB-220 | ~~Wizard-to-commit OTel histogram ? add `archlucid.pilot.wizard_to_committed_minutes` (histogram, tags: execution_mode, preset_used); record on commit for wizard-sourced runs (`requestSource = "wizard"`); update `OBSERVABILITY.md` + `PILOT_SUCCESS_SCORECARD.md ?2.4`~~ ? **Done** (2026-06-02, batch 5AH): `WizardPilotCommitTelemetry` + wizard `requestSource`; `test_adoption_batch_5ah.py` | Maintainability P2 ? **V1** | S |
-| TB-221 | **Done** (2026-12-04) — routed to GTM **G-COMMERCE-03**; engineering wiring remains; owner commerce un-hold | Commercial / marketability P3 ? **V1.1** | M |
+| TB-221 | **Done** (2026-12-04) — routed to GTM **G-COMMERCE-03** (owner commerce un-hold + `signup.archlucid.net` DNS); engineering wiring remains; no Cursor batch until owner directs GTM row | Commercial / marketability P3 ? **V1.1**; owner GTM only | M |
 
 | TB-222 | ~~Recurrence scheduling UI ? `RecurrenceSchedulePostCommitCard` post-commit nudge + `/governance/recurrence-schedules` management page; calls `createArchitectureReviewRecurrenceSchedule` / `listArchitectureReviewRecurrenceSchedules`; enable/disable toggle~~ ? **Done** (2026-06-02, batch 5AO): PUT toggle + management table + post-commit card; `test_adoption_batch_5ao.py` | Maintainability P2 ? **V1** | M |
 | TB-223 | ~~`DecisionsNeededSummaryCard` in governance dashboard ? parallel-fetch `GET /v1/governance/decisions-needed-summary`; 6-tile KPI grid (pendingApprovals, staleRisks, unownedHighSeverityRisks, findingsAwaitingEvidence, waiversExpiringWithin14Days, deferredFindingsDue); warn accent when waivers expiring; empty state; 30s auto-refresh~~ ? **Done** (2026-06-02, batch 5AK): `DecisionsNeededSummaryCard` on `SponsorWorkspaceHealthDashboard`; `test_adoption_batch_5ak.py` | Maintainability P2 ? **V1** | S |
@@ -24225,7 +24225,7 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ---
 
-## TB-905 ? Execute + record reliability drills (measured RTO/RPO) (P1) ? **Done** (2026-12-04) ? **GTM owner execution**
+## TB-905 — Execute + record reliability drills (measured RTO/RPO) (P1) — **Done** (2026-12-04) — **GTM owner execution**
 
 **Window:** V1 ? owner-promoted from V2 2026-07-20 alongside **TB-903**/**TB-904**; WAF Reliability pillar 2026-07-20. **Owner decision (2026-07-20):** Staging-proven path ? enable SQL failover in staging (`infra/terraform-sql-failover/staging.tfvars.example`) and complete the first geo-failover drill before representing production RPO/RTO externally; see `docs/library/RTO_RPO_TARGETS.md` ? Operational considerations.
 
@@ -24249,6 +24249,8 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 3. Run `run-failover-drill.ps1` per runbook; complete post-failover smoke (geo half; order vs step 2 flexible).
 4. **G-SCALE-02:** run launch load drill against staging; `append-launch-load-drill-results.ps1 -Apply` including dominant scale-rule column.
 5. Open follow-up TB items if targets missed.
+
+**Owner execution (2026-12-04):** Tech tracking closed; measured drill runs live in GTM **G-RELIABILITY-02** (geo-failover) and **G-SCALE-02** (launch load). Do not reopen as a coding-agent batch.
 
 **Acceptance:**
 

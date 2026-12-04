@@ -26,6 +26,27 @@ describe("useKeyboardShortcuts", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it.each(["dialog", "alertdialog"])("does not run page commands from inside a %s", (role) => {
+    const handler = vi.fn();
+    renderHook(() => useKeyboardShortcuts({
+      "ctrl+s": { handler, description: "Save", allowInInput: true },
+    }));
+    const dialog = document.createElement("section");
+    dialog.setAttribute("role", role);
+    const input = document.createElement("input");
+    dialog.append(input);
+    document.body.append(dialog);
+
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "s", ctrlKey: true })).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
+
+    document.body.append(input);
+    input.focus();
+    expect(fireEvent.keyDown(input, { key: "s", ctrlKey: true })).toBe(false);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it("preserves repeat for modified navigation commands", () => {
     const handler = vi.fn();
     renderHook(() => useKeyboardShortcuts({ "alt+j": { handler, description: "Next finding" } }));

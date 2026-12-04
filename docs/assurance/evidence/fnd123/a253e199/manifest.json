@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd123-synthetic-operations",
+  "verifiedRevision": "a253e199606f2458f2cd2b9e88bc25783f10b311",
+  "capturedUtc": "2026-12-03T23:46:23.525990Z",
+  "inputGitBlobs": {
+    "global.json": "1e7fdfa95fd6615c9270c5c82a23b734d4cc8c59",
+    "Directory.Build.props": "e251637e645ae183b23dd6165da3a85809ffb36f",
+    "Directory.Build.targets": "19f1d381be286caba4924e9beb204e5cb6e9540b",
+    "Directory.Packages.props": "49555e461974ff18c4ca9aa5d18b24aa77c12750",
+    ".editorconfig": "be807db0dae0c755de0d18e886a72abe4915a326",
+    ".github/workflows/fnd123-operational-impact-assurance.yml": "af52bad6b6225c4491da25bc554fd60b6a2f5b01",
+    "ArchLucid.Application/InfraEvidence/OperationalImpact/OperationalImpactModel.cs": "61d2d1f4fbd88fb5423d9568999fb9d4a35a053f",
+    "ArchLucid.Application/InfraEvidence/OperationalImpact/OperationalImpactEvaluator.cs": "bbc703b485026d3b5c6ec2f1a1a09aa54b75a13e",
+    "scripts/assurance/fnd123-runtime/Program.cs": "352eeff4afc250ff10c4ff3393a47c12681a4768",
+    "scripts/assurance/fnd123-runtime/OperationalImpactRuntime.csproj": "aa24787441e5ea475722ec82f065b1a768e4ab0b",
+    "scripts/assurance/evaluate_operational_impact.py": "aa0e3b4c2668a27101336c49bc5ff1596b26e191",
+    "scripts/assurance/operational_impact_adapter_protocol.py": "fb526ee144e6d67142309f676d2e32cdaf57ae8d",
+    "scripts/assurance/paired_engine_evaluation.py": "f9263f53994d7f38063a4e28b3543b4e28aa0c98",
+    "scripts/assurance/run_operational_impact_adapter.py": "874e5b472f87f9d8968884d048a2838cbe4d47c3",
+    "scripts/ci/tests/test_evaluate_operational_impact.py": "ccdbfcc45544ebe86a8831a7a063ddbc5ce1792b",
+    "scripts/ci/tests/test_run_operational_impact_adapter.py": "0d9ea91b49d3d70afa15991f9f3b8023f8283b33",
+    "scripts/ci/tests/test_paired_engine_evaluation.py": "c13ee0aa5df8886f7663c5814559629835dce54f",
+    "scripts/ci/tests/verify_operational_impact_runtime.py": "a61bdd673daff2d968913828619ffa3f38ea821c",
+    "tests/golden-corpus/agent-output-reference-cases.json": "026e86f955716db9cfeadbe1c6b4e45341651e57",
+    "tests/assurance/fnd123/operational-worlds.json": "033da1f82575dfc6dacb17bbc576f62a409ed856"
+  },
+  "tools": {
+    "python": "3.12.16",
+    "dotnetSdk": "10.0.100",
+    "targetFramework": "net10.0"
+  },
+  "releaseBuild": {
+    "exitCode": 0,
+    "warnings": 0,
+    "errors": 0,
+    "restore": "empty local package source; no package downloads",
+    "localArtifactSha256": {
+      "run-candidate": "d761470f5723128c5ab9e236274216bcd9db509a531dd2efe563d56db634c02a",
+      "OperationalImpactRuntime.dll": "7d4405b638c5bd239a2f7743c289d35ee3bf536bb1ee4837060f55731a59c8df",
+      "OperationalImpactRuntime.deps.json": "d3bc24197bf50987a067ca4d9432bcf5007f018b9abb0cf616184b711005dc55",
+      "OperationalImpactRuntime.runtimeconfig.json": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    }
+  },
+  "replay": {
+    "unittestPassed": {
+      "evaluator": 12,
+      "adapter": 8,
+      "paired-engine": 13,
+      "runtime": 4
+    },
+    "totalUnittestPassed": 37,
+    "failed": 0,
+    "skipped": 0,
+    "retainedWorlds": 7,
+    "generatedWorlds": 32,
+    "generatedWorldSeed": 123,
+    "savedPredictionRecheckMatched": true
+  },
+  "binding": {
+    "suiteCanonicalSha256": "b93bb1528d84d77572b660793592e9a8341eef497b6bfc0730cdfa1242b1ef48",
+    "predictionCanonicalSha256": "cb5af10f8e3ac4dda6c4cecdb9d66279c82fb5949afa7b282cffc9e7cf8a87f5",
+    "requestSha256": "d9bdd26f4f1504c1a34c7b85b90232c9c2d32713a0643dacea3028bf0e49c946",
+    "retainedArtifactFileSha256": {
+      "prediction.json": "c390cb1a2447c1c132f28a7b6b084b36cf533f1cbef06cc18aaad3c296de4119",
+      "report.json": "5ca164c183d5a4e472ef41fdde990dd7c18435573b7951ef221a2650b63cd270"
+    }
+  },
+  "limits": {
+    "productionCalibration": "not measured",
+    "promotionAuthorized": false,
+    "liveReleaseCallerVerified": false,
+    "compiledArtifactsRetainedInGit": false
+  }
+}

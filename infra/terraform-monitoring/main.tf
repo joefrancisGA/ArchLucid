@@ -1,7 +1,7 @@
 module "finops_tags" {
   source = "../modules/archlucid-finops-tags"
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
   finops_environment   = var.finops_environment
   finops_cost_center   = var.finops_cost_center
 }
@@ -44,7 +44,7 @@ resource "azurerm_monitor_action_group" "ops" {
     }
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_monitor_metric_alert" "api_container_cpu_high" {
@@ -72,7 +72,7 @@ resource "azurerm_monitor_metric_alert" "api_container_cpu_high" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_monitor_metric_alert" "worker_container_cpu_high" {
@@ -100,7 +100,7 @@ resource "azurerm_monitor_metric_alert" "worker_container_cpu_high" {
     action_group_id = azurerm_monitor_action_group.ops[0].id
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_dashboard_grafana" "archlucid" {
@@ -120,7 +120,7 @@ resource "azurerm_dashboard_grafana" "archlucid" {
     type = "SystemAssigned"
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 # P0-critical action group: SMS + voice (Azure-native, instant) + PagerDuty (escalating, wakes you up).
@@ -165,5 +165,5 @@ resource "azurerm_monitor_action_group" "critical" {
     }
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }

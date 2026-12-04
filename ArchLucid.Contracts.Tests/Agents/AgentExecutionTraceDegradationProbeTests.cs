@@ -56,4 +56,18 @@ public sealed class AgentExecutionTraceDegradationProbeTests
 
         names.Should().Equal("Cost", "Topology");
     }
+
+    [Fact]
+    public void DistinctOrderedAgentTypeNames_sorts_even_when_trace_order_is_reversed()
+    {
+        string deployment = AgentExecutionTraceModelMetadata.LlmCompletionFallbackDeploymentPrefix + "sample";
+        AgentExecutionTrace[] traces =
+        [
+            new() { AgentType = AgentType.Topology, ModelDeploymentName = deployment },
+            new() { AgentType = AgentType.Cost, ModelDeploymentName = deployment },
+        ];
+
+        AgentExecutionTraceDegradationProbe.DistinctOrderedAgentTypeNames(traces)
+            .Should().Equal("Cost", "Topology");
+    }
 }
