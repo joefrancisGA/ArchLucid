@@ -313,7 +313,22 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     if os.environ.get("AL_BUG_CROCKPOT_DISABLED", "").strip().lower() in {"1", "true", "yes"}:
-        payload = {"action": "idle", "reason": "AL_BUG_CROCKPOT_DISABLED", "apply": False, "cache_key": ""}
+        # Keep the same top-level shape as AlBugCrockpot.tick() for log consumers.
+        disabled_model = (
+            args.model or os.environ.get("AL_BUG_CROCKPOT_MODEL") or os.environ.get("EVERGREEN_MODEL") or DEFAULT_MODEL
+        )
+        disabled_launches = (
+            args.launches_today if args.launches_today is not None else _env_int("AL_BUG_CROCKPOT_LAUNCHES_TODAY", 0)
+        )
+        payload = {
+            "action": "idle",
+            "reason": "AL_BUG_CROCKPOT_DISABLED",
+            "branch": args.branch,
+            "launches_today": disabled_launches,
+            "cache_key": "",
+            "apply": False,
+            "model": disabled_model,
+        }
         print(json.dumps(payload, indent=2))
         _append_github_output(
             {

@@ -186,9 +186,14 @@ class TestGithubOutput(unittest.TestCase):
 class TestMainCli(unittest.TestCase):
     def test_disabled_env_forces_idle(self) -> None:
         with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_DISABLED": "true"}, clear=False):
-            code = main(["--repository", "o/r", "--apply"])
+            with mock.patch("builtins.print") as printed:
+                code = main(["--repository", "o/r", "--apply", "--branch", "master"])
 
         self.assertEqual(code, 0)
+        payload_text = "".join(str(call.args[0]) for call in printed.call_args_list)
+        self.assertIn('"branch": "master"', payload_text)
+        self.assertIn('"launches_today"', payload_text)
+        self.assertIn('"model"', payload_text)
 
     def test_disabled_env_still_writes_github_outputs(self) -> None:
         import tempfile

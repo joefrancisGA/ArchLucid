@@ -113,9 +113,10 @@ jobs:
           artifact_newest_epoch=0
           if command -v gh >/dev/null 2>&1; then
             prefix="al-bug-crockpot-launch-${today}-"
-            artifact_json=$(gh api \
+            # Paginate: a busy repo can push today's launch markers off the first page.
+            artifact_json=$(gh api --paginate --slurp \
               "repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
-              --jq "[.artifacts[] | select(.expired == false) | select(.name | startswith(\"${prefix}\"))]" \
+              --jq "[.[] | .artifacts[] | select(.expired == false) | select(.name | startswith(\"${prefix}\"))]" \
               || echo '[]')
             artifact_count=$(python3 -c 'import json,sys; print(len(json.loads(sys.argv[1])))' "$artifact_json")
             artifact_newest=$(python3 -c 'import json,sys; items=json.loads(sys.argv[1]); print(max((a.get("created_at") or "" for a in items), default=""))' "$artifact_json")
