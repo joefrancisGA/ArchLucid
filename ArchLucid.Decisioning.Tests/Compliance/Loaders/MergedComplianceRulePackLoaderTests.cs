@@ -51,7 +51,13 @@ public sealed class MergedComplianceRulePackLoaderTests
     private static IComplianceRulePackLoader FixedHashLoader(string fingerprint, CancellationToken token)
     {
         Mock<IComplianceRulePackLoader> loader = new(MockBehavior.Strict);
-        loader.Setup(x => x.LoadAsync(token)).ReturnsAsync(new ComplianceRulePack { RulePackHash = fingerprint });
+
+        // Accept any token to keep the test focused on fingerprint behavior, and return a new pack per call
+        // to avoid shared mutable state across invocations.
+        loader
+            .Setup(x => x.LoadAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new ComplianceRulePack { RulePackHash = fingerprint });
+
         return loader.Object;
     }
 }
