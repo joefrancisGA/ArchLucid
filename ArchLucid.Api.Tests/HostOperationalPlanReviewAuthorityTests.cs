@@ -146,8 +146,8 @@ public sealed class HostOperationalPlanReviewAuthorityTests
         internal Mock<IAuthorizationService> Policy { get; } = new(MockBehavior.Strict);
         internal Mock<IReviewedOperationalPlanSource> Source { get; } = new(MockBehavior.Strict);
         internal Mock<ITenantSettingsRepository> SettingsRepository { get; } = new(MockBehavior.Strict);
-        internal Mock<IArchLucidUnitOfWorkFactory> Units { get; } = new();
-        internal Mock<IAuditService> Audit { get; } = new();
+        internal Mock<IArchLucidUnitOfWorkFactory> Units { get; } = new(MockBehavior.Strict);
+        internal Mock<IAuditService> Audit { get; } = new(MockBehavior.Strict);
         internal OperationalSafetyPolicySettings Settings { get; }
         private readonly Mock<IScopeContextProvider> scopes = new(MockBehavior.Strict);
         private readonly Mock<IActorContext> actors = new(MockBehavior.Strict);
