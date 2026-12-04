@@ -257,6 +257,17 @@ class TestEnvParsers(unittest.TestCase):
         with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": ""}, clear=False):
             self.assertIsNone(_env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST"))
 
+    def test_env_optional_float_rejects_nan_and_negative(self) -> None:
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": "nan"}, clear=False):
+            with self.assertRaises(SystemExit) as raised:
+                _env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST")
+
+        self.assertIn("finite non-negative", str(raised.exception))
+
+        with mock.patch.dict(os.environ, {"AL_BUG_CROCKPOT_MINUTES_SINCE_LAST": "-1"}, clear=False):
+            with self.assertRaises(SystemExit):
+                _env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST")
+
 
 if __name__ == "__main__":
     unittest.main()

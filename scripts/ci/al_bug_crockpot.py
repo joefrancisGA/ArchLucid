@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from dataclasses import asdict, dataclass
@@ -161,7 +162,7 @@ def decide(
 
     return BugCrockpotDecision(
         "launch",
-        "launch one /al-bug hunt on master",
+        f"launch one /al-bug hunt on {branch}",
         branch,
         launches_today,
         cache_key,
@@ -272,9 +273,15 @@ def _env_optional_float(name: str) -> float | None:
         return None
 
     try:
-        return float(raw)
+        value = float(raw)
     except ValueError as error:
         raise SystemExit(f"{name} must be a number of minutes (got {raw!r})") from error
+
+    # float("nan"/"inf") parses without ValueError; reject so spacing cannot be bypassed.
+    if not math.isfinite(value) or value < 0:
+        raise SystemExit(f"{name} must be a finite non-negative number of minutes (got {raw!r})")
+
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -325,6 +332,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if minutes_since is None:
         minutes_since = _env_optional_float("AL_BUG_CROCKPOT_MINUTES_SINCE_LAST")
+    elif not math.isfinite(minutes_since) or minutes_since < 0:
+        raise SystemExit("--minutes-since-last-launch must be a finite non-negative number of minutes")
 
     crockpot = AlBugCrockpot(
         repo_url=repo_url,
