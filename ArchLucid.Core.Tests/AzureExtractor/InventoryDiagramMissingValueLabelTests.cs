@@ -102,6 +102,42 @@ public sealed class InventoryDiagramMissingValueLabelTests
             .Be("Next hop name was not stored for VirtualAppliance on 10.0.0.0/24.");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RouteOutline_keeps_a_missing_prefix_separate_from_a_named_next_hop(string? addressPrefix)
+    {
+        InventoryDiagramRouteOutlineSentenceFormatter
+            .TryFormat(
+                new AzureInventoryRouteTableRoute
+                {
+                    AddressPrefix = addressPrefix,
+                    NextHopType = "VirtualAppliance",
+                },
+                resolvedNextHopName: "firewall-west")
+            .Should()
+            .Be("Address prefix was not stored. The route names firewall-west as the next hop. This is not observed traffic.");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RouteOutline_identifies_both_missing_fields_without_a_destination(string? addressPrefix)
+    {
+        InventoryDiagramRouteOutlineSentenceFormatter
+            .TryFormat(
+                new AzureInventoryRouteTableRoute
+                {
+                    AddressPrefix = addressPrefix,
+                    NextHopType = "VirtualAppliance",
+                },
+                resolvedNextHopName: null)
+            .Should()
+            .Be("Address prefix was not stored. Next hop name was not stored for VirtualAppliance.");
+    }
+
     [Fact]
     public void RouteOutline_describes_internet_next_hop_with_stored_prefix()
     {
