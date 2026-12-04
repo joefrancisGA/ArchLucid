@@ -14,7 +14,13 @@ _CI_ROOT = Path(__file__).resolve().parent.parent
 if str(_CI_ROOT) not in sys.path:
     sys.path.insert(0, str(_CI_ROOT))
 
-from al_bug_crockpot import AlBugCrockpot, build_al_bug_prompt, decide, main  # noqa: E402
+from al_bug_crockpot import (  # noqa: E402
+    AlBugCrockpot,
+    _append_github_output,
+    build_al_bug_prompt,
+    decide,
+    main,
+)
 from evergreen.launch_target import DeliveryMode, LaunchTarget  # noqa: E402
 
 _NOW = datetime(2026, 12, 4, 2, 0, tzinfo=timezone.utc)
@@ -114,6 +120,29 @@ class TestAlBugCrockpotTick(unittest.TestCase):
         self.assertEqual(result["action"], "launch")
         self.assertNotIn("launched", result)
         self.assertFalse(result["apply"])
+
+    def test_apply_without_api_key_exits_clearly(self) -> None:
+        with mock.patch.dict(os.environ, {"CURSOR_API_KEY": ""}, clear=False):
+            with self.assertRaises(SystemExit) as raised:
+                AlBugCrockpot(repo_url="https://github.com/o/r").tick(apply=True)
+
+        self.assertIn("CURSOR_API_KEY", str(raised.exception))
+
+
+class TestGithubOutput(unittest.TestCase):
+    def test_writes_multiline_delimiter_form(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "out.txt"
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(path)}, clear=False):
+                _append_github_output({"reason": "line1\nline2", "action": "launch"})
+
+            text = path.read_text(encoding="utf-8")
+
+        self.assertIn("reason<<", text)
+        self.assertIn("line1\nline2\n", text)
+        self.assertIn("action<<", text)
 
 
 class TestMainCli(unittest.TestCase):

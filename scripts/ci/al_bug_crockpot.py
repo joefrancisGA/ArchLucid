@@ -216,7 +216,11 @@ class AlBugCrockpot:
         if self._launcher is not None:
             launched = self._launcher(prompt, self._model, target)
         else:
-            api_key = os.environ.get("CURSOR_API_KEY", "")
+            api_key = os.environ.get("CURSOR_API_KEY", "").strip()
+
+            if not api_key:
+                raise SystemExit("CURSOR_API_KEY is required to launch an al-bug crockpot hunt")
+
             client = CloudAgentClient(api_key=api_key, repo_url=self._repo_url)
             launched = client.launch(prompt, self._model, target).to_dict()
 
@@ -227,6 +231,7 @@ class AlBugCrockpot:
 
 
 def _append_github_output(values: dict[str, str]) -> None:
+    """Write Actions outputs using the multiline delimiter form (safe for newlines)."""
     output_path = os.environ.get("GITHUB_OUTPUT")
 
     if not output_path:
@@ -234,7 +239,9 @@ def _append_github_output(values: dict[str, str]) -> None:
 
     with open(output_path, "a", encoding="utf-8") as handle:
         for key, value in values.items():
-            handle.write(f"{key}={value}\n")
+            # Random delimiter avoids corrupting GITHUB_OUTPUT when values contain newlines.
+            delimiter = f"ghadelim_{key}_{os.urandom(8).hex()}"
+            handle.write(f"{key}<<{delimiter}\n{value}\n{delimiter}\n")
 
 
 def build_parser() -> argparse.ArgumentParser:
