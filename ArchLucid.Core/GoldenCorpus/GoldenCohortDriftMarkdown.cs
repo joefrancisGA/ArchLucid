@@ -104,7 +104,8 @@ public static class GoldenCohortDriftMarkdown
         return sb.ToString();
     }
 
-    private static string Escape(string value) => value.Replace("|", "\\|", StringComparison.Ordinal);
+    private static string Escape(string value) =>
+        value.ReplaceLineEndings(" ").Replace("|", "\\|", StringComparison.Ordinal);
 }
 
 /// <summary>One evaluated cohort row for drift reporting.</summary>
