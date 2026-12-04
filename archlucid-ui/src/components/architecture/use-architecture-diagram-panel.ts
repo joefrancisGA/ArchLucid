@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveDiagramCameraFocusNodeIdsFromArchitectureModel } from "@/lib/architecture/architecture-diagram-camera-focus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -470,6 +471,39 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     props.onUnconfirmedInferredCountChange?.(unconfirmedInferredCount);
   }, [unconfirmedInferredCount, props.onUnconfirmedInferredCountChange]);
 
+  const diagramCameraFocusSeedId = useMemo(() => {
+    if (selectedElementKind === "node") {
+      const selected = selectedElementId?.trim() ?? "";
+
+      if (selected.length > 0) {
+        return selected;
+      }
+    }
+
+    const highlighted = highlightedNodeId?.trim() ?? "";
+
+    if (highlighted.length > 0) {
+      return highlighted;
+    }
+
+    return "";
+  }, [highlightedNodeId, selectedElementId, selectedElementKind]);
+
+  const diagramCameraFocusNodeIds = useMemo(
+    () => resolveDiagramCameraFocusNodeIdsFromArchitectureModel(diagramCameraFocusSeedId, diagramModel),
+    [diagramCameraFocusSeedId, diagramModel],
+  );
+
+  const [diagramCameraFocusNonce, setDiagramCameraFocusNonce] = useState(0);
+
+  useEffect(() => {
+    if (diagramCameraFocusNodeIds.length === 0) {
+      return;
+    }
+
+    setDiagramCameraFocusNonce((current) => current + 1);
+  }, [diagramCameraFocusNodeIds.length, diagramCameraFocusSeedId]);
+
   const copyMermaid = useCallback(async () => {
     if (mermaidSource === null) {
       return;
@@ -691,6 +725,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     pagePrimaryOwnedElsewhere: props.pagePrimaryOwnedElsewhere,
     versionsCount: versions.length,
     unconfirmedInferredCount,
+    diagramCameraFocusNodeIds,
+    diagramCameraFocusNonce,
   };
 }
 

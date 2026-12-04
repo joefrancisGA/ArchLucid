@@ -58,6 +58,12 @@ export function applyDiagramViewPlanToSearch(
     seedNodeId = plan.seedNodeId!.trim();
   }
 
+  const fitTargetNodeId = plan.fitTargetNodeId?.trim() ?? "";
+
+  if (fitTargetNodeId.length > 0) {
+    seedNodeId = fitTargetNodeId;
+  }
+
   const patch: {
     readonly mermaidMode?: string;
     readonly mermaidView?: string;

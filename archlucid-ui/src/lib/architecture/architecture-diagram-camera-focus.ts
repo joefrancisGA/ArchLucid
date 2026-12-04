@@ -1,3 +1,4 @@
+import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
 import type { InfraEvidenceMermaidOutline } from "@/lib/infra-evidence/parse-infra-evidence-mermaid-outline";
 
 export function diagramOutlineIncludesFocusResource(
@@ -46,6 +47,36 @@ export function resolveDiagramCameraFocusNodeIds(
 
     if (normalizeDiagramFocusToken(edge.to) === normalizedSeed) {
       nodeIds.add(edge.from);
+    }
+  }
+
+  return [...nodeIds];
+}
+
+/** Review-diagram camera focus from structured model edges (DAU-04). */
+export function resolveDiagramCameraFocusNodeIdsFromArchitectureModel(
+  seedId: string | null | undefined,
+  model: ArchitectureDiagramModel | null | undefined,
+): readonly string[] {
+  const seed = seedId?.trim() ?? "";
+
+  if (seed.length === 0 || model == null) {
+    return [];
+  }
+
+  const nodeIds = new Set<string>([seed]);
+
+  for (const edge of model.edges) {
+    if (edge.removed) {
+      continue;
+    }
+
+    if (edge.sourceId === seed) {
+      nodeIds.add(edge.targetId);
+    }
+
+    if (edge.targetId === seed) {
+      nodeIds.add(edge.sourceId);
     }
   }
 

@@ -168,6 +168,8 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
             mermaidSource={panel.displayMermaidSource}
             textAlternative={panel.textAlternative}
             unmatchedDataFlows={panel.diagramModel?.unmatchedDataFlows ?? []}
+            focusNodeIds={panel.diagramCameraFocusNodeIds}
+            focusNonce={panel.diagramCameraFocusNonce}
             onRetry={() => void panel.runGeneration(false)}
           />
         </div>

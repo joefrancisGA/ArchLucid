@@ -4,7 +4,9 @@ import {
   diagramOutlineIncludesFocusResource,
   inventoryDiagramNodeElementMatchesFocusId,
   resolveDiagramCameraFocusNodeIds,
+  resolveDiagramCameraFocusNodeIdsFromArchitectureModel,
 } from "@/lib/architecture/architecture-diagram-camera-focus";
+import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
 
 describe("resolveDiagramCameraFocusNodeIds", () => {
   it("returns seed plus one-hop neighbors", () => {
@@ -41,6 +43,70 @@ describe("resolveDiagramCameraFocusNodeIds", () => {
     });
 
     expect(focusIds).toEqual(["B", "a", "c"]);
+  });
+});
+
+describe("resolveDiagramCameraFocusNodeIdsFromArchitectureModel", () => {
+  const model: ArchitectureDiagramModel = {
+    nodes: [
+      {
+        id: "a",
+        label: "A",
+        kind: "system",
+        provenance: "parsed",
+        removed: false,
+        accepted: true,
+        entityFingerprint: "a",
+      },
+      {
+        id: "b",
+        label: "B",
+        kind: "system",
+        provenance: "parsed",
+        removed: false,
+        accepted: true,
+        entityFingerprint: "b",
+      },
+      {
+        id: "c",
+        label: "C",
+        kind: "system",
+        provenance: "parsed",
+        removed: false,
+        accepted: true,
+        entityFingerprint: "c",
+      },
+    ],
+    edges: [
+      {
+        id: "e1",
+        sourceId: "a",
+        targetId: "b",
+        label: "flow",
+        provenance: "parsed",
+        removed: false,
+      },
+      {
+        id: "e2",
+        sourceId: "b",
+        targetId: "c",
+        label: "flow",
+        provenance: "parsed",
+        removed: false,
+      },
+    ],
+    trustBoundaryLabels: [],
+    skippedUnlabeledEntityCount: 0,
+    unmatchedDataFlows: [],
+    entitySectionHonestyLines: [],
+  };
+
+  it("returns seed plus one-hop neighbors from architecture model edges", () => {
+    expect(resolveDiagramCameraFocusNodeIdsFromArchitectureModel("b", model)).toEqual(["b", "a", "c"]);
+  });
+
+  it("returns empty set for empty seed", () => {
+    expect(resolveDiagramCameraFocusNodeIdsFromArchitectureModel("", model)).toEqual([]);
   });
 });
 

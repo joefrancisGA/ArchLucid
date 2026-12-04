@@ -38,6 +38,17 @@ describe("applyDiagramViewPlanToSearch", () => {
     expect(result.href).toContain("snapshotId=22222222-2222-2222-2222-222222222222");
   });
 
+  it("writes fitTargetNodeId as seedNodeId for camera focus after Apply this view", () => {
+    const result = applyDiagramViewPlanToSearch("snapshotId=22222222-2222-2222-2222-222222222222", {
+      ...basePlan,
+      mermaidMode: "executive",
+      fitTargetNodeId: "payments-api",
+    });
+
+    expect(result.error).toBeNull();
+    expect(result.href).toContain("seedNodeId=payments-api");
+  });
+
   it("leaves search unchanged for invalid mode", () => {
     const invalidPlan: DiagramViewPlan = {
       ...basePlan,
