@@ -104,4 +104,17 @@ describe("deriveReviewSubmittedIntakeRecap", () => {
       ]),
     );
   });
+
+  it("shows all 400 intake characters and adds truncation copy only beyond the limit", () => {
+    const atLimit = "a".repeat(400);
+    const fullBriefValue = (description: string) =>
+      deriveReviewSubmittedIntakeRecap({ description })?.fields.find(
+        (field) => field.label === "Architecture brief",
+      )?.value;
+
+    expect(fullBriefValue(atLimit)).toBe(atLimit);
+    expect(fullBriefValue(atLimit + "b")).toBe(
+      `${atLimit.slice(0, 399)}… (${RECAP_FIELD_PREVIEW_TRUNCATION_NOTE})`,
+    );
+  });
 });

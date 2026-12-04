@@ -11,4 +11,29 @@ describe("buildStandardsRulesSummary", () => {
 
     expect(summary.evidenceCoverageLabel).toBe(STANDARDS_RULES_EVIDENCE_COVERAGE_NOT_IN_SCOPE);
   });
+
+  it("counts evidence independently of linked findings and rounds their coverage", () => {
+    const row = {
+      ruleName: "Document recovery plan",
+      standardFramework: "Reliability",
+      category: "Operations",
+      severity: "Info",
+      enforcementMode: "Advisory",
+      sourcePolicyPack: "Example",
+      sourcePolicyPackHref: null,
+      sourcePolicyPackProvenanceLabel: null,
+      linkedFindingsLabel: null,
+      linkedFindingsHref: null,
+      evidenceHref: null,
+    };
+    const summary = buildStandardsRulesSummary([
+      { ...row, ruleKey: "with-evidence", evidenceHref: "/evidence/example" },
+      { ...row, ruleKey: "with-finding-1", linkedFindingsHref: "/findings/first" },
+      { ...row, ruleKey: "with-finding-2", linkedFindingsHref: "/findings/second" },
+    ]);
+
+    expect(summary.rulesWithLinkedFindings).toBe(2);
+    expect(summary.evidencedRules).toBe(1);
+    expect(summary.evidenceCoverageLabel).toBe("33%");
+  });
 });
