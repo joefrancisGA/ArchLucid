@@ -102,6 +102,48 @@ public sealed class ArchitectureFindingJsonConverterTests
         finding.DecisionConsequence.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("whyThisIsNotGeneric", "42")]
+    [InlineData("principalArchitectValue", "true")]
+    [InlineData("decisionConsequence", """{"note":"not a string"}""")]
+    [InlineData("whyThisIsNotGeneric", """["not a string"]""")]
+    public void Deserialize_non_text_optional_commentary_does_not_discard_findings(
+        string propertyName, string token)
+    {
+        string json = $$"""
+                        [
+                          {
+                            "severity": "Warning",
+                            "sourceAgent": "Topology",
+                            "enforcementTier": "Advisory",
+                            "message": "Check the worker topology",
+                            "evidenceRefs": ["doc:topology.md#L12"],
+                            "{{propertyName}}": {{token}}
+                          },
+                          {
+                            "severity": "Info",
+                            "message": "Keep the other finding",
+                            "whyThisIsNotGeneric": "Observed worker topology"
+                          }
+                        ]
+                        """;
+
+        ArchitectureFinding[] findings = JsonSerializer.Deserialize<ArchitectureFinding[]>(json, CreateOptions())!;
+
+        findings.Should().HaveCount(2);
+        findings[0].Message.Should().Be("Check the worker topology");
+        findings[0].EvidenceRefs.Should().Equal("doc:topology.md#L12");
+        findings[0].Severity.Should().Be(FindingSeverity.Warning);
+        findings[0].EnforcementTier.Should().Be(FindingEnforcementTier.Advisory);
+        findings[0].EnforcementTierStored.Should().BeTrue();
+        findings[0].SourceAgent.Should().Be(AgentType.Topology);
+        findings[0].WhyThisIsNotGeneric.Should().BeNull();
+        findings[0].PrincipalArchitectValue.Should().BeNull();
+        findings[0].DecisionConsequence.Should().BeNull();
+        findings[1].Message.Should().Be("Keep the other finding");
+        findings[1].WhyThisIsNotGeneric.Should().Be("Observed worker topology");
+    }
+
     [Fact]
     public void Deserialize_whole_number_double_insight_density_score_maps_integer()
     {
