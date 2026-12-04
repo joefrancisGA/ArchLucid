@@ -113,6 +113,60 @@ public sealed class HistoricalCampaignCoordinator(
         return (plan, await store.ReadResultsAsync(scope, campaignId, ct));
     }
 
+    public sealed record CorrectionComparison(Guid OriginalAssessmentId, string OriginalDescriptorSha256,
+        Guid VerifiedCorrectionReference, string CorrectedOutputSha256, string CorrectedImage,
+        IReadOnlyList<string> ReusedStages, IReadOnlyList<string> RecomputedStages, DateTimeOffset VerifiedUtc,
+        Guid? SupersessionApprovalId)
+    {
+        public bool IsApprovedSuccessor => SupersessionApprovalId.HasValue;
+    }
+
+    /// <summary>Read only the scoped comparison metadata. No archive payloads or storage credentials are returned.</summary>
+    public async Task<CorrectionComparison?> ReadVerifiedCorrectionAsync(ProjectScopeKey scope, Guid campaignId,
+        Guid originalAssessmentId, CancellationToken ct)
+    {
+        if (originalAssessmentId == Guid.Empty || campaignId == Guid.Empty)
+            return null;
+
+        var (plan, results) = await InspectAsync(scope, campaignId, ct);
+        var items = plan.Items.Where(item => item.SourceId == originalAssessmentId).Take(2).ToArray();
+        if (items.Length != 1)
+            return null;
+
+        var matching = results.Where(result => result.ItemId == items[0].Id).Take(2).ToArray();
+        if (matching.Length != 1 || matching[0] is not
+            { Disposition: Disposition.VerifiedRevalidation, DescriptorSha256: { } originalDigest,
+                CorrectedOutputSha256: { } correctedDigest, CorrectionImage: { } image } result
+            || !IsDigest(originalDigest) || !IsDigest(correctedDigest)
+            || !IsIdentity(image) || !Guid.TryParseExact(result.OutputReference, "D", out Guid verifiedOutput)
+            || verifiedOutput == Guid.Empty || verifiedOutput == originalAssessmentId)
+            return null;
+
+        // The results read may have crossed a revocation boundary. Do not consult the independent approval
+        // provider on behalf of a caller whose campaign authorization has since been withdrawn.
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized for this comparison.");
+        ct.ThrowIfCancellationRequested();
+        var approval = await authority.ReadApprovedSuccessorAsync(scope, campaignId, originalAssessmentId, verifiedOutput, ct);
+        Guid? approvalId = approval is { } accepted && accepted.ApprovalId != Guid.Empty
+            && accepted.Project == scope && accepted.CampaignId == campaignId
+            && accepted.OriginalAssessmentId == originalAssessmentId && accepted.VerifiedCorrectionReference == verifiedOutput
+            && string.Equals(accepted.OriginalDescriptorSha256, originalDigest, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(accepted.CorrectedOutputSha256, correctedDigest, StringComparison.OrdinalIgnoreCase)
+            && accepted.ApprovedUtc.Offset == TimeSpan.Zero && accepted.ApprovedUtc >= result.RecordedUtc
+            && accepted.ApprovedUtc <= time.GetUtcNow()
+            ? accepted.ApprovalId : null;
+
+        EnsureActive(scope);
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized for this comparison.");
+        ct.ThrowIfCancellationRequested();
+
+        return new(originalAssessmentId, originalDigest, verifiedOutput, correctedDigest, image,
+            Array.AsReadOnly((result.Reused ?? []).ToArray()),
+            Array.AsReadOnly((result.Recomputed ?? []).ToArray()), result.RecordedUtc, approvalId);
+    }
+
     private async Task<bool> RunItemAsync(ProjectScopeKey scope, Plan plan, Item item, CancellationToken ct)
     {
         var key = new AnalysisRecoveryStageKey(scope, "historical-revalidation", plan.Request.Id, item.Id.ToString("N"));

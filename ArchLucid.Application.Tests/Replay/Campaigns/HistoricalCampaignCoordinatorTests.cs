@@ -215,6 +215,32 @@ public sealed class HistoricalCampaignCoordinatorTests
         Assert.Equal(Disposition.VerifiedRevalidation, record.Disposition);
         Assert.Equal(correctedId.ToString("D"), record.OutputReference);
         Assert.Equal(replay.Trust.DescriptorSha256, record.DescriptorSha256);
+        IHistoricalCampaignAuthority.SupersessionApproval? approval = null;
+        f.Authority.Setup(port => port.ReadApprovedSuccessorAsync(f.Scope, request.Id, item.SourceId, correctedId,
+                It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult(approval));
+        var comparison = await f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, item.SourceId, CancellationToken.None);
+        Assert.NotNull(comparison);
+        Assert.Equal(item.SourceId, comparison.OriginalAssessmentId);
+        Assert.Equal(correctedId, comparison.VerifiedCorrectionReference);
+        Assert.Equal(record.DescriptorSha256, comparison.OriginalDescriptorSha256);
+        Assert.Equal(record.CorrectedOutputSha256, comparison.CorrectedOutputSha256);
+        Assert.False(comparison.IsApprovedSuccessor);
+        Guid approvalId = Guid.NewGuid();
+        approval = new(approvalId, f.Scope, request.Id, item.SourceId, correctedId, record.DescriptorSha256!,
+            new string('b', 64), f.Clock.GetUtcNow());
+        var differentOutput = await f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, item.SourceId, CancellationToken.None);
+        Assert.NotNull(differentOutput);
+        Assert.False(differentOutput.IsApprovedSuccessor);
+        approval = approval with { CorrectedOutputSha256 = record.CorrectedOutputSha256! };
+        var approved = await f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, item.SourceId, CancellationToken.None);
+        Assert.NotNull(approved);
+        Assert.True(approved.IsApprovedSuccessor);
+        Assert.Equal(approvalId, approved.SupersessionApprovalId);
+        Assert.Null(await f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, Guid.NewGuid(), CancellationToken.None));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Sut.ReadVerifiedCorrectionAsync(
+            ProjectScopeKey.Create(f.Scope.TenantId, f.Scope.WorkspaceId, Guid.NewGuid()), request.Id,
+            item.SourceId, CancellationToken.None));
         var retained = JsonSerializer.Deserialize<RecordedReplayWorkerOutput>(stored[correctedId]);
         Assert.Equal(0.5, retained!.Final.GetProperty("confidence").GetDouble());
 
@@ -225,6 +251,13 @@ public sealed class HistoricalCampaignCoordinatorTests
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, CancellationToken.None);
         Assert.Equal(original, copy.ToArray());
+        f.Authority.SetupSequence(gate => gate.AuthorizeAsync(f.Scope, f.Defect.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new IHistoricalCampaignAuthority.AdmissionEvidence(f.Actor, f.Defect))
+            .ReturnsAsync((IHistoricalCampaignAuthority.AdmissionEvidence?)null);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, item.SourceId, CancellationToken.None));
+        f.Authority.Verify(port => port.ReadApprovedSuccessorAsync(f.Scope, request.Id, item.SourceId, correctedId,
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
         using var doc = JsonDocument.Parse(copy.ToArray());
         Assert.Equal(0.75, doc.RootElement.GetProperty("confidence").GetDouble());
     }
