@@ -60,7 +60,7 @@ table and small synthetic covering index isolate the projection tradeoff. They a
 workload baseline, or evidence for an additional schema change.
 
 **Disposable SQL replay (2026-12-04).** SQL Server 2022 Developer CU20 (`16.0.4205.1`), Linux,
-`tempdb` compatibility level 160, `MAXDOP 1`. Both projections matched 2,500 rows and summed
+current database context compatibility level 160 (`tempdb` for this replay), `MAXDOP 1`. Both projections matched 2,500 rows and summed
 to 2,303,000 tokens. Values below exclude parse and compile time.
 
 | Pair | JSON logical / LOB reads | JSON CPU / elapsed (ms) | Typed logical / LOB reads | Typed CPU / elapsed (ms) |
