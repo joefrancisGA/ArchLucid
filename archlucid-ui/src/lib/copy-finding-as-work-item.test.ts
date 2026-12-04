@@ -48,7 +48,8 @@ describe("buildInspectFindingWorkItemBody", () => {
     const text = buildInspectFindingWorkItemBody("jiraWiki", inspectInput);
 
     expect(text).toContain("h2. ArchLucid Finding");
-    expect(text).toContain("|ArchLucid finding — explain page)");
+    expect(text).toContain("* [ArchLucid finding — explain page|https://demo.example.org/architecture/reviews/r1/findings/f1]");
+    expect(text).toContain("* [Structured inspector — Why?|https://demo.example.org/architecture/reviews/r1/findings/f1/evidence-trace]");
     expect(text).toContain("*Trust label:* DeterministicRule — Policy rule matched.");
   });
 
@@ -211,7 +212,7 @@ describe("buildInspectFindingWorkItemBody", () => {
     const text = buildInspectFindingWorkItemBody("jiraWiki", securityInput);
 
     expect(text).toContain("h2. SecureNow Finding");
-    expect(text).toContain("|SecureNow finding — explain page)");
+    expect(text).toContain("* [SecureNow finding — explain page|https://demo.example.org/architecture/reviews/r1/findings/f1]");
     expect(text).not.toContain("ArchLucid Finding");
   });
 });
@@ -266,6 +267,9 @@ describe("buildTraceRowWorkItemBody", () => {
     expect(text).toContain("*Recommended action*");
     expect(text).toContain("Restrict egress.");
     expect(text).toContain("{{find-z}}");
+    expect(text).toContain("* [ArchLucid review|https://demo.example.org/architecture/reviews/run-z]");
+    expect(text).toContain("* [Finding — explain page|https://demo.example.org/architecture/reviews/run-z/findings/find-z]");
+    expect(text).toContain("* [Structured inspector — Why?|https://demo.example.org/architecture/reviews/run-z/findings/find-z/evidence-trace]");
   });
 
   it("emits stable JSON seam document", () => {
@@ -300,7 +304,7 @@ describe("buildTraceRowWorkItemBody", () => {
     const text = buildTraceRowWorkItemBody("jiraWiki", securityInput);
 
     expect(text).toContain("h2. SecureNow Finding — Title z");
-    expect(text).toContain("|SecureNow review)");
+    expect(text).toContain("* [SecureNow review|https://demo.example.org/architecture/reviews/run-z]");
     expect(text).not.toContain("ArchLucid");
   });
 
