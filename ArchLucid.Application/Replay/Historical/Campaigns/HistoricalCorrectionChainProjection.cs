@@ -40,7 +40,7 @@ internal static class HistoricalCorrectionChainProjection
             var candidates = remaining[next].Where(link => link.Comparison.IsApprovedSuccessor)
                 .Distinct().Take(2).ToArray();
             if (candidates.Length == 0)
-                return history.Count == 0 ? Result(State.OriginalOnly, original) : Result(State.Resolved, next);
+                return history.Count == 0 ? Result(State.OriginalOnly) : Result(State.Resolved, next);
             if (candidates.Length != 1)
                 return Result(State.Ambiguous);
 
