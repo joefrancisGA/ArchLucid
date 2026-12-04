@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 450_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 451_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -11888,7 +11888,7 @@ END;
 
 GO
 
-/* FND-107: derived, immutable dependency projections with source retention and scope-triple lookup. */
+/* FND-107 (447_HistoricalImpactIndex): derived, immutable dependency projections with source retention and scope-triple lookup. */
 IF OBJECT_ID(N'dbo.HistoricalImpactSources', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.HistoricalImpactSources

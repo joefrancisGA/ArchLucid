@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.TestSupport;
 
 using Dapper;
 
@@ -115,6 +116,79 @@ public sealed class RiskExceptionConditionalApprovalSqlTests(SqlServerDisposable
             "SELECT COUNT(1) FROM dbo.RiskExceptionConditionalApprovals WHERE RiskExceptionId = @id;", new { id = first.RiskExceptionId }));
     }
 
+    [SkippableFact]
+    public Task Approval_history_is_read_only_when_the_runtime_role_precedes_migrations() =>
+        AssertRuntimeRolePermissions(roleBeforeOriginalMigration: true, roleBeforeRepair: true);
+
+    [SkippableFact]
+    public Task Approval_history_is_read_only_when_the_runtime_role_is_provisioned_after_migrations() =>
+        AssertRuntimeRolePermissions(roleBeforeOriginalMigration: false, roleBeforeRepair: false);
+
+    [SkippableFact]
+    public Task Approval_history_upgrade_repairs_the_late_provisioned_runtime_role() =>
+        AssertRuntimeRolePermissions(roleBeforeOriginalMigration: false, roleBeforeRepair: true);
+
+    private async Task AssertRuntimeRolePermissions(bool roleBeforeOriginalMigration, bool roleBeforeRepair)
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+        var owned = SqlServerDisposablePersistenceFixture.BuildOwnedCatalogConnection(fixture.ConnectionString);
+        var admin = new SqlConnectionStringBuilder(owned.ConnectionString) { InitialCatalog = "master" };
+        await using (var connection = new SqlConnection(admin.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await connection.ExecuteAsync("""
+                DECLARE @sql nvarchar(256) = N'CREATE DATABASE ' + QUOTENAME(@catalog);
+                EXEC sys.sp_executesql @sql;
+                """, new { catalog = owned.InitialCatalog }, commandTimeout: 120);
+        }
+
+        try
+        {
+            await using var connection = new SqlConnection(owned.ConnectionString);
+            await connection.OpenAsync();
+            Assert.Equal(owned.InitialCatalog, connection.Database);
+            await connection.ExecuteAsync("""
+                CREATE TABLE dbo.RiskExceptions (RiskExceptionId uniqueidentifier NOT NULL PRIMARY KEY,
+                    TenantId uniqueidentifier NOT NULL, WorkspaceId uniqueidentifier NOT NULL,
+                    ProjectId uniqueidentifier NOT NULL, FindingId nvarchar(200) NOT NULL);
+                CREATE TABLE dbo.Fnd136UnrelatedControl (Value int NOT NULL);
+                """);
+            const string provisionRole = """
+                IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NULL CREATE ROLE [ArchLucidApp] AUTHORIZATION [dbo];
+                """;
+            if (roleBeforeOriginalMigration)
+                await connection.ExecuteAsync(provisionRole);
+            await ReplayMigration(connection);
+            if (!roleBeforeOriginalMigration && roleBeforeRepair)
+                await connection.ExecuteAsync(provisionRole);
+
+            const string repair = "451_RiskExceptionConditionalApprovalRuntimeRole.sql";
+            await ReplayMigration(connection, repair);
+            await ReplayMigration(connection, repair);
+
+            await connection.ExecuteAsync(provisionRole + "\n" + """
+                CREATE USER [Fnd136RuntimePrincipal] WITHOUT LOGIN;
+                ALTER ROLE [ArchLucidApp] ADD MEMBER [Fnd136RuntimePrincipal];
+                ALTER ROLE [db_datawriter] ADD MEMBER [Fnd136RuntimePrincipal];
+                """);
+            var permissions = await connection.QuerySingleAsync<(int SelectedRows, int Insert, int Update, int Delete, int OtherInsert)>(
+                """
+                EXECUTE AS USER = N'Fnd136RuntimePrincipal';
+                SELECT (SELECT COUNT(*) FROM dbo.RiskExceptionConditionalApprovals),
+                       HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'INSERT'),
+                       HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'UPDATE'),
+                       HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'DELETE'),
+                       HAS_PERMS_BY_NAME(N'dbo.Fnd136UnrelatedControl', N'OBJECT', N'INSERT');
+                REVERT;
+                """);
+            Assert.Equal((0, 0, 0, 0, 1), permissions);
+        }
+        finally
+        {
+            SqlServerTestCatalogCommands.DropCatalogIfExists(owned.ConnectionString);
+        }
+    }
+
     private static RiskExceptionRecord LegacyRow(RiskExceptionConditionalApprovalBasis basis) => new()
     {
         RiskExceptionId = basis.RiskExceptionId, TenantId = basis.TenantId, WorkspaceId = basis.WorkspaceId,
@@ -131,11 +205,12 @@ public sealed class RiskExceptionConditionalApprovalSqlTests(SqlServerDisposable
             basis.Revision, basis.PreviousRevision, basis.SchemaVersion, BasisJson = json, BasisHash = hash };
     }
 
-    private static async Task ReplayMigration(SqlConnection connection)
+    private static async Task ReplayMigration(SqlConnection connection,
+        string migration = "450_RiskExceptionConditionalApprovalHistory.sql")
     {
         var assembly = typeof(SqlRiskExceptionRepository).Assembly;
         string name = assembly.GetManifestResourceNames().Single(value =>
-            value.EndsWith(".450_RiskExceptionConditionalApprovalHistory.sql", StringComparison.Ordinal));
+            value.EndsWith("." + migration, StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         foreach (string batch in Regex.Split(await reader.ReadToEndAsync(), @"(?im)^[ \t]*GO[ \t]*\r?$"))
             if (!string.IsNullOrWhiteSpace(batch))

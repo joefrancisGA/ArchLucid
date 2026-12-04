@@ -63,6 +63,10 @@ Use the pattern recommended for your driver version, for example:
 
 Adjust to `Active Directory Managed Identity` with `User Id` / client id when using a **user-assigned** identity, per Microsoft documentation for `Microsoft.Data.SqlClient`.
 
+### Provision the tenant runtime role idempotently
+
+Migration 451 reserves `[ArchLucidApp]` if it is missing. When provisioning the managed identity, create the role only if absent and add the database user to the existing role. Do not drop and recreate the role. It can read `dbo.RiskExceptionConditionalApprovals` but is explicitly denied direct writes there, including when its members also belong to `db_datawriter`. This does not provision a managed-identity user or give it membership.
+
 ## 10. RLS alignment
 
 When **`SqlServer:RowLevelSecurity:ApplySessionContext`** is enabled, the API sets `SESSION_CONTEXT` after open. Managed identity affects **who** opens the connection; RLS still depends on **session keys** set by the app for tenant isolation (see `docs/security/MULTI_TENANT_RLS.md`).

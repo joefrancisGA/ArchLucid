@@ -14584,9 +14584,16 @@ BEGIN
 END;
 GO
 
+/* FND-136: reserve the canonical role for standalone greenfield bootstrap. */
+IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NULL
+   AND HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'ALTER ANY ROLE') = 1
+    CREATE ROLE [ArchLucidApp] AUTHORIZATION [dbo];
+GO
+
 IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NOT NULL
    AND HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'CONTROL') = 1
 BEGIN
+    GRANT SELECT ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidApp];
     DENY INSERT, UPDATE, DELETE ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidApp];
 END;
 GO
