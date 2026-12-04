@@ -215,8 +215,8 @@ public sealed class ResourceAnalysisCoverageTests
         (bool hasGap, ResourceAnalysisCoverageDetail? coverageDetail) = observer.Assess(CancellationToken.None);
         Assert.NotNull(coverageDetail);
         Assert.True(coverageDetail.Rows.Count >= 2);
-        Assert.Equal("evaluated_without_findings", coverageDetail.Rows[0].State);
-        Assert.Equal("unknown", coverageDetail.Rows[1].State);
+        Assert.Equal("evaluated_without_findings", Assert.Single(coverageDetail.Rows, row => row.ResourceId == Id).State);
+        Assert.Equal("unknown", Assert.Single(coverageDetail.Rows, row => row.ResourceId == Id + "b").State);
         Assert.Single(input.Relationships);
         Assert.Equal(2, input.Properties.Count);
 
