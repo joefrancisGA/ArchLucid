@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildInspectFindingWorkItemBody, buildTraceRowWorkItemBody } from "./copy-finding-as-work-item";
+import {
+  buildInspectFindingWorkItemBody,
+  buildTraceRowWorkItemBody,
+  type FindingWorkItemBuildInput,
+} from "./copy-finding-as-work-item";
 
 describe("buildInspectFindingWorkItemBody", () => {
   const inspectInput = {
@@ -18,7 +22,7 @@ describe("buildInspectFindingWorkItemBody", () => {
     evidenceExcerpts: ["subnet-1 (lines 12-14)", "diagram.png"],
     trustLabel: "DeterministicRule",
     trustLabelReason: "Policy rule matched.",
-  } as const;
+  } satisfies FindingWorkItemBuildInput;
 
   it("produces Markdown with links and headings", () => {
     const text = buildInspectFindingWorkItemBody("markdown", inspectInput);
