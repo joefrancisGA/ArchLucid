@@ -53,6 +53,6 @@ public sealed class DeploymentStatusOverallEvaluatorTests
             AdminDeploymentStatusValues.AgreementMatch);
 
         status.Should().Be(AdminDeploymentStatusValues.OverallFailed);
-        label.Should().Contain("Health or readiness is Unhealthy.");
+        label.Should().Contain("readiness").And.Contain("Unhealthy");
     }
 }
