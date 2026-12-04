@@ -134,6 +134,24 @@ public sealed class InsightDensityFrontierCaptureFixtureTests
             .WithMessage("*frontierBaseline.source=empty requires an empty findings array*");
     }
 
+    [Theory]
+    [InlineData(74.5, true)]
+    [InlineData(74.25, false)]
+    public void Synthetic_fixture_passes_at_or_within_inclusive_tolerance_and_fails_outside_it(
+        double expectedNovelty, bool shouldPass)
+    {
+        System.Text.Json.Nodes.JsonNode payload =
+            System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(SyntheticFixturePath))!;
+        payload["expectedNoveltyPercentage"] = expectedNovelty;
+        InsightDensityFrontierCaptureFixture fixture =
+            InsightDensityFrontierCaptureLoader.LoadFromJson(payload.ToJsonString());
+
+        // The fixed synthetic corpus has three novel findings out of four.
+        InsightDensityFrontierCaptureEvaluator.Evaluate(fixture).NoveltyPercentage.Should().Be(75.0);
+        InsightDensityFrontierCaptureEvaluator.PassesCaptureValidation(fixture, maxDeviation: 0.5)
+            .Should().Be(shouldPass);
+    }
+
     private static string RepoRoot()
     {
         DirectoryInfo? current = new(Directory.GetCurrentDirectory());

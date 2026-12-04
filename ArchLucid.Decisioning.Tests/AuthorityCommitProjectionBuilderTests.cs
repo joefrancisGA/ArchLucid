@@ -65,6 +65,49 @@ public sealed class AuthorityCommitProjectionBuilderTests
     }
 
     [Fact]
+    public async Task Build_preserves_typed_datastore_and_linked_relationship()
+    {
+        IAuthorityCommitProjectionBuilder sut = new AuthorityCommitProjectionBuilder();
+        ManifestDocument model = new()
+        {
+            Metadata = { Version = "v1" },
+        };
+        model.Topology.Services.Add(new Cm.ManifestService
+        {
+            ServiceId = "orders-api",
+            ServiceName = "Orders API",
+            ServiceType = ServiceType.Api,
+            RuntimePlatform = RuntimePlatform.AppService,
+        });
+        model.Topology.Datastores.Add(new Cm.ManifestDatastore
+        {
+            DatastoreId = "orders-db",
+            DatastoreName = "Orders database",
+            DatastoreType = DatastoreType.Sql,
+            RuntimePlatform = RuntimePlatform.SqlServer,
+        });
+        model.Topology.Relationships.Add(new Cm.ManifestRelationship
+        {
+            SourceId = "orders-api",
+            TargetId = "orders-db",
+            RelationshipType = RelationshipType.ReadsFrom,
+        });
+
+        Cm.GoldenManifest projection = await sut.BuildAsync(
+            model, new() { SystemName = "Orders" }, CancellationToken.None);
+
+        Cm.ManifestDatastore datastore = projection.Datastores.Should().ContainSingle().Subject;
+        datastore.DatastoreId.Should().Be("orders-db");
+        datastore.DatastoreName.Should().Be("Orders database");
+        datastore.DatastoreType.Should().Be(DatastoreType.Sql);
+        datastore.RuntimePlatform.Should().Be(RuntimePlatform.SqlServer);
+        Cm.ManifestRelationship relationship = projection.Relationships.Should().ContainSingle().Subject;
+        relationship.SourceId.Should().Be("orders-api");
+        relationship.TargetId.Should().Be(datastore.DatastoreId);
+        relationship.RelationshipType.Should().Be(RelationshipType.ReadsFrom);
+    }
+
+    [Fact]
     public async Task Build_projects_diagram_semantics_from_manifest_and_request_actors()
     {
         IAuthorityCommitProjectionBuilder sut = new AuthorityCommitProjectionBuilder();
