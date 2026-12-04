@@ -82,4 +82,31 @@ public sealed class ArtifactSynthesisPackageCoverageBatchRc29dTests
         matrix.Rows[0].ControlName.Should().Be("SOC logging");
         matrix.Rows[0].Notes.Should().Contain("retention");
     }
+
+    [Fact]
+    public async Task InventoryArtifactGenerator_keeps_mandatory_and_optional_uncovered_requirements_distinct()
+    {
+        ManifestDocument manifest = new()
+        {
+            Requirements = new RequirementsCoverageSection
+            {
+                Uncovered =
+                [
+                    new RequirementCoverageItem { RequirementName = "Restore the service", IsMandatory = true },
+                    new RequirementCoverageItem { RequirementName = "Document an optimization", IsMandatory = false },
+                ],
+            },
+        };
+
+        SynthesizedArtifact artifact = await new InventoryArtifactGenerator().GenerateAsync(
+            manifest, CancellationToken.None);
+
+        using JsonDocument document = JsonDocument.Parse(artifact.Content);
+        JsonElement[] items = document.RootElement.GetProperty("Items").EnumerateArray().ToArray();
+        JsonElement required = items.Single(item => item.GetProperty("Name").GetString() == "Restore the service");
+        JsonElement optional = items.Single(item => item.GetProperty("Name").GetString() == "Document an optimization");
+
+        required.GetProperty("IsMandatory").GetBoolean().Should().BeTrue();
+        optional.GetProperty("IsMandatory").GetBoolean().Should().BeFalse();
+    }
 }
