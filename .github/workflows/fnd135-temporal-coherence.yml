@@ -9,6 +9,9 @@ on:
       - 'scripts/assurance/verify_incremental_equivalence.py'
       - 'scripts/ci/tests/test_evaluate_temporal_coherence.py'
       - 'tests/assurance/fnd135/**'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/**'
+      - 'ArchLucid.Application/Governance/FindingEvidenceReferentialIntegrityValidator.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Temporal*Tests.cs'
 permissions:
   contents: read
 jobs:
@@ -21,3 +24,39 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_temporal_coherence.py -v
+  temporal-application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~TemporalPathEvidenceTests|FullyQualifiedName~TemporalEvidenceDecisionTests'
+          --results-directory "$RUNNER_TEMP/fnd131" --logger 'trx;LogFileName=temporal.trx'
+      - name: Require executed temporal evidence cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          rows = ET.parse(Path(os.environ["RUNNER_TEMP"]) / "fnd131/temporal.trx").findall(".//{*}UnitTestResult")
+          for suite, count in [("TemporalPathEvidenceTests.", 9), ("TemporalEvidenceDecisionTests.", 10)]:
+              cases = [row for row in rows if suite in row.get("testName", "")]
+              if len(cases) < count or any(row.get("outcome") != "Passed" for row in cases):
+                  raise SystemExit(f"{suite}: missing passing temporal evidence")
+          if any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Unexpected nonpassing temporal evidence")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd131-temporal-path-trx
+          path: ${{ runner.temp }}/fnd131/temporal.trx
+          retention-days: 7
