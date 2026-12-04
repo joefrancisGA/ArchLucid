@@ -44,12 +44,13 @@ internal sealed class SignedRemediationTimingAdvisoryReader(IConfiguration confi
     async Task<ScopedEvidence?> IEvidenceReader.ReadAsync(ActionScope scope, CancellationToken cancellationToken)
     {
         var project = scope.Project;
-        if (!HasSeparatePlanReviewKey(project))
+        var hasSeparatePlanReviewKey = HasSeparatePlanReviewKey(project);
+        if (!hasSeparatePlanReviewKey)
             return null;
 
         var verified = await SignedOperationalScopeSpool.ReadAsync(configuration, Section, FileSuffix,
             project.TenantId, project.WorkspaceId, project.ProjectId, scope.InstanceId, cancellationToken);
-        if (verified is null || !HasSeparatePlanReviewKey(project))
+        if (verified is null || !hasSeparatePlanReviewKey)
             return null;
 
         try
