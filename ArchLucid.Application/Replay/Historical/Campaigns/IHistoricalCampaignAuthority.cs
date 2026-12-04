@@ -32,6 +32,18 @@ public interface IHistoricalCampaignAuthority
         Guid originalAssessmentId, Guid verifiedCorrectionReference, CancellationToken cancellationToken) =>
         default;
 
+    public sealed record CorrectionHistoryEdge(Guid CampaignId, Guid PredecessorAssessmentId, string PredecessorContentSha256);
+    public sealed record CorrectionHistoryEvidence(ProjectScopeKey Project, Guid OriginalAssessmentId,
+        string OriginalContentSha256, string EvidenceRevision, bool Complete, IReadOnlyList<CorrectionHistoryEdge> Edges);
+
+    /// <summary>
+    /// Resolve bounded authorized history and content bindings from the governed archive. Complete means the
+    /// approval index had no omitted edges, and its revision must change on any relevant approval or custody change.
+    /// A caller cannot supply these claims to the coordinator. No provider means history is unverified.
+    /// </summary>
+    ValueTask<CorrectionHistoryEvidence?> ReadApprovedHistoryAsync(ProjectScopeKey project, Guid originalAssessmentId,
+        CancellationToken cancellationToken) => default;
+
     /// <summary>
     /// Retain corrected output in the existing governed archive under the campaign item, never under the source run.
     /// The write is idempotent by project, campaign, item and digest. Return an opaque UUID (not a URL), or null if

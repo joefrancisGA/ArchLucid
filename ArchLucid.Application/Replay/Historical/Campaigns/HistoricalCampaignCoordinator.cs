@@ -167,6 +167,71 @@ public sealed class HistoricalCampaignCoordinator(
             Array.AsReadOnly((result.Recomputed ?? []).ToArray()), result.RecordedUtc, approvalId);
     }
 
+    public sealed record CorrectionHistory(Guid OriginalAssessmentId, Guid? LatestAssessmentId,
+        string State, IReadOnlyList<CorrectionComparison> Comparisons);
+
+    /// <summary>Read the current scoped correction chain without retaining files or modifying approvals.</summary>
+    public async Task<CorrectionHistory> ReadCorrectionHistoryAsync(ProjectScopeKey scope, Guid originalAssessmentId,
+        CancellationToken ct)
+    {
+        EnsureActive(scope);
+        ArgumentOutOfRangeException.ThrowIfEqual(originalAssessmentId, Guid.Empty);
+        ct.ThrowIfCancellationRequested();
+        CorrectionHistory Incomplete() => new(originalAssessmentId, null, "incomplete", []);
+
+        var evidence = await authority.ReadApprovedHistoryAsync(scope, originalAssessmentId, ct);
+        if (evidence is null || !evidence.Complete || evidence.Project != scope ||
+            evidence.OriginalAssessmentId != originalAssessmentId || !IsDigest(evidence.OriginalContentSha256)
+            || !IsIdentity(evidence.EvidenceRevision)
+            || evidence.Edges is not { Count: <= HistoricalCorrectionChainProjection.MaximumLinks })
+            return Incomplete();
+
+        var edges = evidence.Edges.ToArray();
+        var links = new List<HistoricalCorrectionChainProjection.Link>(edges.Length);
+        foreach (var edge in edges)
+        {
+            if (edge.CampaignId == Guid.Empty || edge.PredecessorAssessmentId == Guid.Empty ||
+                !IsDigest(edge.PredecessorContentSha256))
+                return Incomplete();
+
+            CorrectionComparison? comparison;
+            try
+            {
+                comparison = await ReadVerifiedCorrectionAsync(scope, edge.CampaignId, edge.PredecessorAssessmentId, ct);
+            }
+            catch (KeyNotFoundException)
+            {
+                return Incomplete();
+            }
+            if (comparison is not { IsApprovedSuccessor: true })
+                return Incomplete();
+            links.Add(new(scope, edge.PredecessorContentSha256, comparison));
+        }
+
+        var current = await authority.ReadApprovedHistoryAsync(scope, originalAssessmentId, ct);
+        EnsureActive(scope);
+        ct.ThrowIfCancellationRequested();
+        if (current is null || current.Project != scope || current.OriginalAssessmentId != originalAssessmentId ||
+            current.EvidenceRevision != evidence.EvidenceRevision || current.OriginalContentSha256 != evidence.OriginalContentSha256
+            || !current.Complete || current.Edges is null || !edges.SequenceEqual(current.Edges))
+            return Incomplete();
+
+        var view = HistoricalCorrectionChainProjection.Project(scope, originalAssessmentId, evidence.OriginalContentSha256,
+            links, coverageComplete: true);
+        if ((view.Status is HistoricalCorrectionChainProjection.State.OriginalOnly or HistoricalCorrectionChainProjection.State.Resolved)
+            && view.History.Count != links.Count)
+            return Incomplete();
+
+        string state = view.Status switch
+        {
+            HistoricalCorrectionChainProjection.State.OriginalOnly => "original-only",
+            HistoricalCorrectionChainProjection.State.Resolved => "resolved",
+            HistoricalCorrectionChainProjection.State.Ambiguous => "ambiguous",
+            _ => "incomplete",
+        };
+        return new(view.Original, view.Latest, state, Array.AsReadOnly(view.History.Select(row => row.Comparison).ToArray()));
+    }
+
     private async Task<bool> RunItemAsync(ProjectScopeKey scope, Plan plan, Item item, CancellationToken ct)
     {
         var key = new AnalysisRecoveryStageKey(scope, "historical-revalidation", plan.Request.Id, item.Id.ToString("N"));

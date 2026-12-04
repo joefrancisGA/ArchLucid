@@ -9,7 +9,7 @@ namespace ArchLucid.Application.Replay.Historical.Campaigns;
 /// </summary>
 internal static class HistoricalCorrectionChainProjection
 {
-    private const int MaximumLinks = 32;
+    internal const int MaximumLinks = 32;
     internal enum State { OriginalOnly, Resolved, Ambiguous, Unverified }
 
     internal sealed record Link(ProjectScopeKey Scope, string PredecessorContentSha256,

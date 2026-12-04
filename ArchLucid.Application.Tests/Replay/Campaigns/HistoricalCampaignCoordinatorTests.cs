@@ -262,6 +262,61 @@ public sealed class HistoricalCampaignCoordinatorTests
         Assert.Equal(0.75, doc.RootElement.GetProperty("confidence").GetDouble());
     }
 
+    [Theory]
+    [InlineData("complete")]
+    [InlineData("incomplete")]
+    [InlineData("changed-during-read")]
+    [InlineData("foreign")]
+    public async Task Correction_history_requires_current_complete_scoped_approved_archive_bindings(string scenario)
+    {
+        var f = new Harness();
+        Guid original = Guid.NewGuid(), first = Guid.NewGuid(), second = Guid.NewGuid();
+        string root = new string('a', 64), firstHash = new string('b', 64), secondHash = new string('c', 64);
+        var edges = new[] { Add(original, first, root, firstHash), Add(first, second, firstHash, secondHash) };
+        var archive = new IHistoricalCampaignAuthority.CorrectionHistoryEvidence(
+            scenario == "foreign" ? ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()) : f.Scope,
+            original, root, "revision-1", scenario != "incomplete", edges);
+        int calls = 0;
+        f.Authority.Setup(port => port.ReadApprovedHistoryAsync(f.Scope, original, It.IsAny<CancellationToken>()))
+            .Returns(() => ValueTask.FromResult<IHistoricalCampaignAuthority.CorrectionHistoryEvidence?>(
+                ++calls > 1 && scenario == "changed-during-read" ? archive with { EvidenceRevision = "revision-2" } : archive));
+
+        var view = await f.Sut.ReadCorrectionHistoryAsync(f.Scope, original, CancellationToken.None);
+        Assert.Equal(original, view.OriginalAssessmentId);
+        if (scenario == "complete")
+        {
+            Assert.Equal("resolved", view.State);
+            Assert.Equal(second, view.LatestAssessmentId);
+            Assert.Equal(new[] { first, second }, view.Comparisons.Select(row => row.VerifiedCorrectionReference));
+        }
+        else
+        {
+            Assert.Equal("incomplete", view.State);
+            Assert.Null(view.LatestAssessmentId);
+            Assert.Empty(view.Comparisons);
+        }
+        Assert.Equal(scenario is "complete" or "changed-during-read" ? 2 : 1, calls);
+        Assert.Empty(f.AuditEvents);
+
+        IHistoricalCampaignAuthority.CorrectionHistoryEdge Add(Guid predecessor, Guid successor,
+            string predecessorDigest, string outputDigest)
+        {
+            var item = new Item(Guid.NewGuid(), Product.Authority, predecessor, ImpactState.ConfirmedExposure,
+                new(true, true, null), ["authority"], [], false);
+            var request = new Request(Guid.NewGuid(), f.Defect.Id, f.Clock.GetUtcNow().AddMinutes(1), 1, 16);
+            string descriptor = new('d', 64);
+            var result = new Result(item.Id, Disposition.VerifiedRevalidation, "verified", f.Clock.GetUtcNow(), descriptor,
+                "sha256:" + new string('e', 64), CorrectedOutputSha256: outputDigest, OutputReference: successor.ToString("D"));
+            f.HistoryPlans.Add(request.Id, new(request, f.Defect, f.Actor, f.Clock.GetUtcNow(), [item], false, false));
+            f.HistoryResults.Add(request.Id, [result]);
+            f.Authority.Setup(port => port.ReadApprovedSuccessorAsync(f.Scope, request.Id, predecessor, successor,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new IHistoricalCampaignAuthority.SupersessionApproval(Guid.NewGuid(), f.Scope, request.Id,
+                    predecessor, successor, descriptor, outputDigest, f.Clock.GetUtcNow()));
+            return new(request.Id, predecessor, predecessorDigest);
+        }
+    }
+
     private sealed class Harness
     {
         public ProjectScopeKey Scope { get; }
@@ -275,6 +330,8 @@ public sealed class HistoricalCampaignCoordinatorTests
         public Plan? Plan { get; set; }
         public string? ContendedStage { get; set; }
         public List<Result> Results { get; } = [];
+        public Dictionary<Guid, Plan> HistoryPlans { get; } = [];
+        public Dictionary<Guid, IReadOnlyList<Result>> HistoryResults { get; } = [];
         public List<AuditEvent> AuditEvents { get; } = [];
 
         public Harness(RecordedHistoricalReplayTests.Fixture? replay = null)
@@ -290,8 +347,8 @@ public sealed class HistoricalCampaignCoordinatorTests
             var audit = new Mock<IAuditService>(MockBehavior.Strict);
             Authority.Setup(gate => gate.AuthorizeAsync(Scope, Defect.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new IHistoricalCampaignAuthority.AdmissionEvidence(Actor, Defect));
-            store.Setup(repo => repo.ReadAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => Plan);
-            store.Setup(repo => repo.ReadResultsAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => Results.ToArray());
+            store.Setup(repo => repo.ReadAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((ProjectScopeKey _, Guid id, CancellationToken _) => HistoryPlans.TryGetValue(id, out var pinned) ? pinned : Plan);
+            store.Setup(repo => repo.ReadResultsAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((ProjectScopeKey _, Guid id, CancellationToken _) => HistoryResults.TryGetValue(id, out var pinned) ? pinned : Results.ToArray());
             store.Setup(repo => repo.AdmitAsync(Scope, It.IsAny<Plan>(), It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((ProjectScopeKey _, Plan plan, IArchLucidUnitOfWork _, CancellationToken _) =>
                 {
