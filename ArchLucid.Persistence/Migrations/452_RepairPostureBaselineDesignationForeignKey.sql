@@ -57,6 +57,8 @@ IF NOT EXISTS (
 BEGIN
     -- Same-level TRY/CATCH does not catch Express error 1712 during statement compilation.
     -- Keep ONLINE syntax in a child batch so unsupported editions never compile it.
+    -- EngineEdition reference: https://learn.microsoft.com/sql/t-sql/functions/serverproperty-transact-sql
+    -- 3 = Enterprise/Developer/Evaluation, 5 = Azure SQL Database, 8 = Azure SQL Managed Instance
     IF CONVERT(int, SERVERPROPERTY(N'EngineEdition')) IN (3, 5, 8)
         EXEC sys.sp_executesql N'CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
             ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId)
