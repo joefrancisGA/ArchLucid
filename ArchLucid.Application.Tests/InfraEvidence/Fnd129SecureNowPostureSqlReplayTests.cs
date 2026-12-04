@@ -256,7 +256,7 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             blobs.Setup(b => b.ReadAsync(blobKey, ct)).ReturnsAsync(blob);
             return (snapshot, AnalysisDependencyFingerprint.Digest(receipt));
 
-            SecurityEvidencePathWithHops Path(string terminal)
+            SecurityEvidencePathWithHops CreateReachabilityPath(string terminal)
             {
                 Guid id = Guid.NewGuid();
                 return new(new()
