@@ -1,5 +1,6 @@
 import type { GraphEdgeVm, GraphNodeVm, GraphViewModel } from "@/types/graph";
 import { SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED } from "@/lib/security-evidence-path-types";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 
 export const GRAPH_VIEW_MODEL_EXPORT_NODE_LABEL_NOT_STORED = "Node label was not stored." as const;
 
@@ -57,7 +58,7 @@ export function graphViewModelToJsonSnapshot(
 function escapeMermaidLabel(raw: string): string {
   const singleLine = raw.replace(/\s+/g, " ").trim();
 
-  return singleLine.replace(/"/g, "'").slice(0, 160);
+  return graphemePrefix(singleLine.replace(/"/g, "'"), 160);
 }
 
 function sanitizeMermaidIdentifier(raw: string): string {
