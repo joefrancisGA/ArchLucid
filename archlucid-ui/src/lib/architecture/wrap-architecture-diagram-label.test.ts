@@ -72,6 +72,31 @@ describe("formatArchitectureDiagramCanvasLabelLines", () => {
     expect(lines).toEqual(["vnet-userprovision-hi-nonprod01"]);
   });
 
+  it("keeps the complete distinguishing grapheme across all peer names", () => {
+    const common = `vm-deployment-${"a".repeat(24)}-`;
+    const editor = `${common}👩‍💻-primary`;
+    const mechanic = `${common}👩‍🔧-primary`;
+    const peers = [editor, "other-resource", mechanic];
+
+    expect(
+      formatArchitectureDiagramCanvasLabelLines(editor, peers, ARCHITECTURE_DIAGRAM_MERMAID_WRAPPING_WIDTH),
+    ).toEqual([
+      `${common}👩‍💻... (generated name)`,
+    ]);
+    expect(formatArchitectureDiagramCanvasLabelLines(mechanic, [...peers].reverse())).toEqual([
+      `${common}👩‍🔧... (generated name)`,
+    ]);
+  });
+
+  it("keeps a full generated name when a peer differs only at the end", () => {
+    const common = `vm-deployment-${"a".repeat(36)}-`;
+    const name = `${common}1`;
+
+    expect(formatArchitectureDiagramCanvasLabelLines(name, ["other-resource", `${common}2`])).toEqual([
+      `${name} (generated name)`,
+    ]);
+  });
+
   it("truncates auto-generated names with a correlatable prefix", () => {
     const longName = `vm-production-eastus-${"a".repeat(30)}-001`;
     const lines = formatArchitectureDiagramCanvasLabelLines(longName, [
