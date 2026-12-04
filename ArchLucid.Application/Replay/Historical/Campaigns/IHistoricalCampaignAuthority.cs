@@ -30,7 +30,7 @@ public interface IHistoricalCampaignAuthority
     /// <summary>Read the independent, current approval record. A verified replay alone never constitutes approval.</summary>
     ValueTask<SupersessionApproval?> ReadApprovedSuccessorAsync(ProjectScopeKey project, Guid campaignId,
         Guid originalAssessmentId, Guid verifiedCorrectionReference, CancellationToken cancellationToken) =>
-        ValueTask.FromResult<SupersessionApproval?>(null);
+        default;
 
     /// <summary>
     /// Retain corrected output in the existing governed archive under the campaign item, never under the source run.
