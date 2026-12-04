@@ -3,6 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { canActOnRiskException } from "./risk-exception-status";
+
 import { useOperateCapability } from "@/hooks/use-operate-capability";
 import { useWorkingFindingInspectHrefOptions } from "@/hooks/use-working-finding-inspect-href-options";
 import {
@@ -111,6 +113,19 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
   const [loading, setLoading] = useState(true);
   const [retryingLoad, setRetryingLoad] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [expiryClock, setExpiryClock] = useState(0);
+
+  useEffect(() => {
+    const now = Date.now();
+    let next = Number.POSITIVE_INFINITY;
+    for (const row of records) {
+      if (canActOnRiskException(row, now)) next = Math.min(next, Date.parse(row.expiresAtUtc));
+    }
+    if (!Number.isFinite(next)) return;
+    const timeout = window.setTimeout(() => setExpiryClock((previous) => previous + 1),
+      Math.min(2_147_483_647, next - now));
+    return () => window.clearTimeout(timeout);
+  }, [records, expiryClock]);
 
   const syncRenewRevokeToUrl = useCallback(
     (renewId: string | null, revokeId: string | null) => {
@@ -131,6 +146,9 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
       setRenewingId((current) => {
         const next = typeof value === "function" ? value(current) : value;
 
+        if (next !== null && !records.some((row) => row.riskExceptionId === next && canActOnRiskException(row))) {
+          return current;
+        }
         if (next !== null && next !== current) {
           const openedExpiry = defaultRiskExceptionRenewOpenedExpiryUtc();
           setRenewExpiresAtUtc(openedExpiry);
@@ -148,19 +166,22 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         return next;
       });
     },
-    [pendingRevoke?.riskExceptionId, syncRenewRevokeToUrl],
+    [pendingRevoke?.riskExceptionId, records, syncRenewRevokeToUrl],
   );
 
   const setPendingRevokeWithUrl = useCallback(
     (value: React.SetStateAction<RiskExceptionRecord | null>) => {
       setPendingRevoke((current) => {
         const next = typeof value === "function" ? value(current) : value;
+        if (next !== null && !records.some((row) => row.riskExceptionId === next.riskExceptionId && canActOnRiskException(row))) {
+          return current;
+        }
         syncRenewRevokeToUrl(renewingId, next?.riskExceptionId ?? null);
 
         return next;
       });
     },
-    [renewingId, syncRenewRevokeToUrl],
+    [records, renewingId, syncRenewRevokeToUrl],
   );
 
   useEffect(() => {
@@ -169,7 +190,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     }
 
     if (urlRenewId.length > 0) {
-      const exists = records.some((record) => record.riskExceptionId === urlRenewId);
+      const exists = records.some((record) => record.riskExceptionId === urlRenewId && canActOnRiskException(record));
 
       if (exists) {
         const openedExpiry = defaultRiskExceptionRenewOpenedExpiryUtc();
@@ -181,13 +202,26 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     }
 
     if (urlRevokeId.length > 0) {
-      const record = records.find((row) => row.riskExceptionId === urlRevokeId) ?? null;
+      const record = records.find((row) => row.riskExceptionId === urlRevokeId && canActOnRiskException(row)) ?? null;
 
       if (record !== null) {
         setPendingRevoke(record);
       }
     }
   }, [records, urlRenewId, urlRevokeId]);
+
+  useEffect(() => {
+    if (records.length === 0) return;
+    const canAct = (id: string | null) => id === null ||
+      records.some((row) => row.riskExceptionId === id && canActOnRiskException(row));
+    const renew = canAct(renewingId) ? renewingId : null;
+    const revokeId = pendingRevoke?.riskExceptionId ?? null;
+    const revoke = canAct(revokeId) ? revokeId : null;
+    if (renew === renewingId && revoke === revokeId) return;
+    if (renew !== renewingId) setRenewingId(null);
+    if (revoke !== revokeId) setPendingRevoke(null);
+    syncRenewRevokeToUrl(renew, revoke);
+  }, [expiryClock, records, pendingRevoke, renewingId, syncRenewRevokeToUrl]);
 
   const reload = useCallback(async (): Promise<void> => {
     const rows = await listRiskExceptions();
@@ -275,7 +309,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
 
   const submitRenew = useCallback(
     async (record: RiskExceptionRecord): Promise<void> => {
-      if (!canMutate) {
+      if (!canMutate || !records.some((row) => row.riskExceptionId === record.riskExceptionId && canActOnRiskException(row))) {
         return;
       }
 
@@ -312,12 +346,12 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         setBusyId(null);
       }
     },
-    [canMutate, livelihoodReturnPath, renewExpiresAtUtc, renewRationale, reload],
+    [canMutate, livelihoodReturnPath, records, renewExpiresAtUtc, renewRationale, reload, pendingRevoke?.riskExceptionId, syncRenewRevokeToUrl],
   );
 
   const submitRevoke = useCallback(
     async (record: RiskExceptionRecord): Promise<void> => {
-      if (!canMutate) {
+      if (!canMutate || !records.some((row) => row.riskExceptionId === record.riskExceptionId && canActOnRiskException(row))) {
         return;
       }
 
@@ -346,7 +380,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         setBusyId(null);
       }
     },
-    [canMutate, livelihoodReturnPath, reload],
+    [canMutate, livelihoodReturnPath, records, reload, renewingId, syncRenewRevokeToUrl],
   );
 
   const onTriageExtend = useCallback((riskExceptionId: string) => {
@@ -395,7 +429,9 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     setRenewRationale,
     hasUnsavedRenewEdits,
     documentGuards,
-    pendingRevoke,
+    pendingRevoke: pendingRevoke !== null && records.some(
+      (row) => row.riskExceptionId === pendingRevoke.riskExceptionId && canActOnRiskException(row))
+      ? pendingRevoke : null,
     setPendingRevoke: setPendingRevokeWithUrl,
     loading,
     retryingLoad,
