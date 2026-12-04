@@ -1,3 +1,4 @@
+import { formatStructuralExecutionModeLabel } from "@/lib/structural-execution-mode";
 import { buildCompareVerdictSummary } from "@/lib/build-compare-verdict-summary";
 import type { CompareExecutionModeHonesty } from "@/lib/compare-execution-mode-honesty";
 import type { CompareGovernanceDiffView } from "@/lib/compare-effective-governance-diff";
@@ -55,15 +56,18 @@ export function buildSponsorLensCompareSummary(input: {
   const hasGovernanceDelta = input.governanceDiff?.hasManifestGovernanceDelta === true;
 
   // Set expectations before the change bullets can exhaust the sponsor summary.
-  if (input.executionModeHonesty !== null && input.executionModeHonesty.modesDiffer) {
+  const mode = input.executionModeHonesty;
+  if (mode !== null && mode.modesDiffer) {
+    const labels = mode.modeUnavailable ? "" : ` (baseline: ${formatStructuralExecutionModeLabel(mode.baselineMode)}, updated: ${formatStructuralExecutionModeLabel(mode.updatedMode)})`;
     pushBullet(
       bullets,
-      "Execution modes differ between reviews — treat finding and cost movement as directional only in sponsor materials.",
+      `Execution modes differ between reviews${labels} — treat finding and cost movement as directional only in sponsor materials.`,
     );
-  } else if (input.executionModeHonesty !== null && input.executionModeHonesty.anyNonReal) {
+  } else if (mode !== null && mode.anyNonReal) {
+    const label = mode.modeUnavailable ? "" : ` (${formatStructuralExecutionModeLabel(mode.baselineMode)})`;
     pushBullet(
       bullets,
-      "At least one review used non-real execution — confirm per-finding trust labels before citing deltas to sponsors.",
+      `At least one review used non-real execution${label} — confirm per-finding trust labels before citing deltas to sponsors.`,
     );
   }
 
