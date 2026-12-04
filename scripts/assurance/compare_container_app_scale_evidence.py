@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 
 FIELDS = {"min_replicas": "minReplicas", "max_replicas": "maxReplicas"}
 LIMIT = 16 * 1024 * 1024
@@ -18,7 +19,33 @@ def replica(value):
     return value if type(value) is int and 0 <= value <= 100000 else None
 
 
-def classify(plan, observed, address):
+def comparison(mode, prior, declared, seen, unavailable):
+    if unavailable or None in (prior, declared, seen):
+        return "unknown"
+    if seen == declared:
+        return "matches-proposed"
+    if mode == ["update"] and prior == seen and prior != declared:
+        return "difference-addressed-by-plan"
+    return "difference-not-explained-by-plan"
+
+
+def cpu_target(rules, name, terraform):
+    if not isinstance(rules, list):
+        return None
+    selected = [row for row in rules if isinstance(row, dict) and row.get("name") == name]
+    if len(selected) != 1:
+        return None
+    row = selected[0] if terraform else selected[0].get("custom")
+    if not isinstance(row, dict) or row.get("custom_rule_type" if terraform else "type") != "cpu":
+        return None
+    metadata = row.get("metadata")
+    if not isinstance(metadata, dict) or metadata.get("type") != "Utilization":
+        return None
+    target = metadata.get("value")
+    return int(target) if isinstance(target, str) and re.fullmatch(r"[1-9][0-9]{0,3}", target) else None
+
+
+def classify(plan, observed, address, rule=None):
     resources = [row for row in plan.get("resource_changes", [])
                  if row.get("address") == address and row.get("type") == "azurerm_container_app"]
     if len(resources) != 1:
@@ -41,17 +68,22 @@ def classify(plan, observed, address):
         prior = replica(one_template(before).get(key))
         declared = replica(one_template(after).get(key))
         seen = replica(live.get(live_key)) if isinstance(live, dict) else None
-        if (unknown_template is True or one_template(unknown).get(key)
-                or None in (prior, declared, seen)):
-            state = "unknown"
-        elif seen == declared:
-            state = "matches-proposed"
-        elif mode == ["update"] and prior == seen and prior != declared:
-            state = "difference-addressed-by-plan"
-        else:
-            state = "difference-not-explained-by-plan"
+        state = comparison(mode, prior, declared, seen,
+                           unknown_template is True or one_template(unknown).get(key))
         rows[key] = {"plan_before": prior, "plan_after": declared, "observed": seen, "state": state}
-    return {"scope": "supplied-captures-only", "scaling": rows}
+    answer = {"scope": "supplied-captures-only", "scaling": rows}
+    if rule is not None:
+        if not isinstance(rule, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", rule):
+            raise ValueError("expected one exact KEDA rule name")
+        prior = cpu_target(one_template(before).get("custom_scale_rule"), rule, True)
+        declared = cpu_target(one_template(after).get("custom_scale_rule"), rule, True)
+        seen = cpu_target(live.get("rules") if isinstance(live, dict) else None, rule, False)
+        unavailable = unknown_template is True or bool(one_template(unknown).get("custom_scale_rule"))
+        answer["cpu_utilization_rule"] = {
+            "name": rule, "plan_before": prior, "plan_after": declared, "observed": seen,
+            "state": comparison(mode, prior, declared, seen, unavailable),
+        }
+    return answer
 
 
 def load(path):
@@ -67,9 +99,10 @@ def main():
     parser.add_argument("plan", type=Path)
     parser.add_argument("observation", type=Path)
     parser.add_argument("address")
+    parser.add_argument("--keda-rule", help="one existing named CPU Utilization rule")
     args = parser.parse_args()
     try:
-        print(json.dumps(classify(load(args.plan), load(args.observation), args.address), indent=2))
+        print(json.dumps(classify(load(args.plan), load(args.observation), args.address, args.keda_rule), indent=2))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         parser.exit(2, f"Scale evidence unavailable: {exc}\n")
 

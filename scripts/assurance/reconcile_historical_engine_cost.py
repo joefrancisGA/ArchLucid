@@ -39,6 +39,33 @@ def rates_by_engine(rows):
     return out
 
 
+def provider_total(section, start, end):
+    """A separate, explicitly supplied ledger; it never changes metered estimates."""
+    if not isinstance(section, dict) or type(section.get("complete")) is not bool:
+        raise ValueError("provider ledger must declare whether the window is complete")
+    entries = section.get("entries")
+    if not isinstance(entries, list) or len(entries) > 10000:
+        raise ValueError("expected a bounded provider ledger")
+    seen = set()
+    charges = credits = Decimal(0)
+    with localcontext() as ctx:
+        ctx.prec = 40
+        for row in entries:
+            key, billed_on = identifier(row["id"]), day(row["utc_day"])
+            kind, amount = row["kind"], row["usd"]
+            if (key in seen or not start <= billed_on < end or kind not in ("charge", "credit")
+                    or not isinstance(amount, str) or not USD.fullmatch(amount)):
+                raise ValueError("invalid, duplicate or out-of-window provider ledger entry")
+            seen.add(key)
+            if kind == "charge":
+                charges += Decimal(amount)
+            else:
+                credits += Decimal(amount)
+        return {"complete": section["complete"], "charge_subtotal_usd": format(charges, "f"),
+                "credit_subtotal_usd": format(credits, "f"),
+                "billed_net_usd": format(charges - credits, "f") if section["complete"] else None}
+
+
 def reconcile(data):
     start, end = day(data["from"]), day(data["until"])
     usage, rates = data["usage"], data["rate_history"]
@@ -70,9 +97,12 @@ def reconcile(data):
             results.append({"id": key, "engine": engine, "status": status,
                             "usd": None if amount is None else format(amount, "f")})
     complete = all(row["usd"] is not None for row in results)
-    return {"scope": "supplied-usage-not-provider-invoice", "complete": complete,
-            "estimated_total_usd": format(known, "f") if complete else None,
-            "priced_subtotal_usd": format(known, "f"), "rows": results}
+    report = {"scope": "supplied-usage-not-provider-invoice", "complete": complete,
+              "estimated_total_usd": format(known, "f") if complete else None,
+              "priced_subtotal_usd": format(known, "f"), "rows": results}
+    if "provider_billing" in data:
+        report["supplied_provider_billing"] = provider_total(data["provider_billing"], start, end)
+    return report
 
 
 def main():
