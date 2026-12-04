@@ -39,15 +39,30 @@ export type ArchitectureDiagramVisionInterpretDialogProps = {
 };
 
 async function blobToBase64(blob: Blob): Promise<string> {
-  const buffer = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
 
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
+    reader.onerror = () => reject(reader.error ?? new Error("Failed to read blob as base64"));
+    reader.onload = () => {
+      const result = reader.result;
 
-  return btoa(binary);
+      if (typeof result !== "string") {
+        reject(new Error("Unexpected FileReader result type"));
+        return;
+      }
+
+      // result is a DataURL: "data:<mime>;base64,<payload>"
+      const commaIndex = result.indexOf(",");
+      if (commaIndex < 0) {
+        reject(new Error("Unexpected DataURL format"));
+        return;
+      }
+
+      resolve(result.slice(commaIndex + 1));
+    };
+
+    reader.readAsDataURL(blob);
+  });
 }
 
 export function ArchitectureDiagramVisionInterpretDialog(
