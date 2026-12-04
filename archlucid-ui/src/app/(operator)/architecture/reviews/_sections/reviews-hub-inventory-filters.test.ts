@@ -118,6 +118,11 @@ describe("mergeRunsWithArchivedCache", () => {
     const merged = mergeRunsWithArchivedCache([active], [cachedArchive]);
 
     expect(merged).toHaveLength(2);
-    expect(merged).toEqual(expect.arrayContaining([active, cachedArchive]));
+
+    const runIds = merged.map((r) => r.runId);
+    expect(runIds).toEqual(expect.arrayContaining(["active", "cache-only"]));
+
+    expect(merged.find((r) => r.runId === "cache-only")?.isArchived).toBe(true);
+    expect(merged.find((r) => r.runId === "active")?.isArchived).toBe(false);
   });
 });
