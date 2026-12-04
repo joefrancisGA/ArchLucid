@@ -66,6 +66,23 @@ describe("manifest-detail-section-tabs", () => {
 
     expect(readManifestDetailSectionTabFromWindowLocation()).toBe("diligence");
   });
+
+  it("clears an old deep link when switching tabs and preserves other query state", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/governance/sealed-records/demo-1?source=workspace&tab=diligence#manifest-ask",
+    );
+    expect(readManifestDetailSectionTabFromWindowLocation()).toBe("diligence");
+
+    writeManifestDetailSectionTabToUrl("downloads", { hash: null });
+
+    expect(window.location.hash).toBe("");
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get(MANIFEST_DETAIL_TAB_PARAM)).toBe("downloads");
+    expect(params.get("source")).toBe("workspace");
+    expect(readManifestDetailSectionTabFromWindowLocation()).toBe("downloads");
+  });
 });
 
 afterEach(() => {
