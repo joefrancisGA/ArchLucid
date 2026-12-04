@@ -20,6 +20,15 @@ GROUPS = {
     "enabled": ("ArchLucid.Api.Tests.Planning.SecureNowEnabledPersistedHttpTests",),
 }
 
+# Independent requirement for this focused invocation, not populated from VSTest output.
+# This suite has no approved quarantines. A discovered but non-passing case is incomplete.
+PERSISTED_REQUIRED = frozenset({
+    (
+        "ArchLucid.Api.Tests.Planning.SecureNowPersistedTenantHttpTests",
+        "Disabled_exchange_hides_seeded_graph_from_owner_and_foreign_tenant",
+    ),
+})
+
 
 def reconcile(reports: dict[str, Path]) -> dict[str, int]:
     if set(reports) != set(GROUPS) or len({p.resolve() for p in reports.values()}) != len(GROUPS):
@@ -35,19 +44,29 @@ def reconcile(reports: dict[str, Path]) -> dict[str, int]:
             key = definition.get("id")
             if not key or key in definitions or method is None:
                 raise ValueError(f"{group}: malformed test definition")
-            definitions[key] = method.get("className", "")
+            definitions[key] = (method.get("className", ""), method.get("name", ""))
+        if group == "persisted" and (
+            set(definitions.values()) != PERSISTED_REQUIRED or len(definitions) != len(PERSISTED_REQUIRED)
+        ):
+            raise ValueError("persisted: discovered cases do not match the required named cases")
         cases: Counter[str] = Counter()
         seen = set()
+        passed_methods = set()
         for outcome in root.findall("./{*}Results/{*}UnitTestResult"):
             test = outcome.get("testId")
-            class_name = definitions.get(test)
+            class_name, method_name = definitions.get(test, ("", ""))
             name = outcome.get("testName")
             if not name or class_name not in classes or (class_name, name) in seen:
                 raise ValueError(f"{group}: duplicated, undefined or unselected test result")
             seen.add((class_name, name))
             if outcome.get("outcome") != "Passed":
                 raise ValueError(f"{group}: {class_name} did not pass ({outcome.get('outcome')})")
+            if group == "persisted" and name != f"{class_name}.{method_name}":
+                raise ValueError("persisted: reported name does not match the required method")
             cases[class_name] += 1
+            passed_methods.add((class_name, method_name))
+        if group == "persisted" and passed_methods != PERSISTED_REQUIRED:
+            raise ValueError("persisted: required named case was discovered but not executed and passed")
         missing = set(classes) - cases.keys()
         if missing:
             raise ValueError(f"{group}: missing selected classes: {', '.join(sorted(missing))}")
@@ -57,6 +76,10 @@ def reconcile(reports: dict[str, Path]) -> dict[str, int]:
         if (summary is None or summary.get("outcome") != "Completed"
             or counters is None or any(counters.get(key) != str(count) for key in ("total", "executed", "passed"))):
             raise ValueError(f"{group}: completion or totals do not agree with results")
+        if group == "persisted" and any(
+            counters.get(key, "0") != "0" for key in ("failed", "notExecuted", "notRunnable", "inconclusive")
+        ):
+            raise ValueError("persisted: TRX summary includes failed, skipped or inconclusive cases")
         counts[group] = count
     return counts
 
@@ -70,6 +93,7 @@ def main() -> None:
         counts = reconcile({key: args[key.replace("-", "_")] for key in GROUPS})
     except (OSError, ET.ParseError, ValueError) as error:
         parser.exit(1, f"FND-011 evidence incomplete: {error}\n")
+    print("Persisted case reconciliation: expected=1 discovered=1 executed=1 skipped=0 quarantined=0")
     print("Verified passes per group: " + ", ".join(f"{key}={value}" for key, value in counts.items()))
 
 
