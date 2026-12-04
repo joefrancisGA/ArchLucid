@@ -30,9 +30,7 @@ import {
 import { fetchPricingCatalog } from "@/lib/pricing-catalog-client";
 import type { PricingDoc, PricingPackage } from "@/lib/pricing-types";
 import {
-  BILLING_CHECKOUT_COMPLETED_SUCCESS_MESSAGE,
 } from "@/lib/admin-integration-mutation-outcome-copy";
-import { clearFrictionlessTrialSessionForAuthenticatedOperator } from "@/lib/operator/operator-frictionless-trial-session-cleanup";
 import { OPERATOR_DISCLOSURE_TRIGGER_CLASS, OPERATOR_LINK, OPERATOR_NAV_GROUP_LABEL, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 import { OperatorBillingCheckoutConfirmDialog } from "./OperatorBillingCheckoutConfirmDialog";
@@ -121,6 +119,8 @@ export function OperatorBillingPlansClient(props: OperatorBillingPlansClientProp
   const [pricing, setPricing] = useState<PricingDoc | null>(null);
   const [pricingError, setPricingError] = useState(false);
   const [checkoutPlanId, setCheckoutPlanId] = useState<MarketingPricingTierId | null>(null);
+  const checkoutReturn = searchParams.get("checkout") === "success";
+  const [dismissedCheckoutReturn, setDismissedCheckoutReturn] = useState(false);
   const [checkoutSuccessMessage, setCheckoutSuccessMessage] = useState<string | null>(null);
   const [checkoutErrorMessage, setCheckoutErrorMessage] = useState<string | null>(null);
   const [pendingCheckout, setPendingCheckoutState] = useState<PendingCheckout | null>(null);
@@ -204,13 +204,8 @@ export function OperatorBillingPlansClient(props: OperatorBillingPlansClientProp
   }, [loadPricing]);
 
   useEffect(() => {
-    const checkoutState = searchParams.get("checkout");
-
-    if (checkoutState === "success") {
-      clearFrictionlessTrialSessionForAuthenticatedOperator();
-      setCheckoutSuccessMessage(BILLING_CHECKOUT_COMPLETED_SUCCESS_MESSAGE);
-    }
-  }, [searchParams]);
+    if (!checkoutReturn) setDismissedCheckoutReturn(false);
+  }, [checkoutReturn]);
 
   useEffect(() => {
     if (selectedPlanId === null) {
@@ -263,6 +258,15 @@ export function OperatorBillingPlansClient(props: OperatorBillingPlansClientProp
 
   return (
     <div className="space-y-4">
+      {checkoutReturn && !dismissedCheckoutReturn ? (
+        <div role="status" data-testid="billing-checkout-return-notice" className={OPERATOR_TYPOGRAPHY.body}>
+          <p>Returned from checkout. Review the current billing status to confirm your payment and plan.</p>
+          <Button type="button" variant="outline" onClick={() => setDismissedCheckoutReturn(true)}>
+            Dismiss checkout notice
+          </Button>
+        </div>
+      ) : null}
+
       {checkoutSuccessMessage !== null ? (
         <OperatorSuccessCallout
           message={checkoutSuccessMessage}
