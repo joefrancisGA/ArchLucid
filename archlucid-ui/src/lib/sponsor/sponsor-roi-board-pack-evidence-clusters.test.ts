@@ -33,6 +33,18 @@ describe("buildBoardPackEvidenceClusterRows", () => {
     expect(boardPackClusterPostureLabel(rows[0]!.posture)).toBe("Extractor-backed");
   });
 
+  it("uses the reported cost theme count instead of the count in the top-issues slice", () => {
+    const rows = buildBoardPackEvidenceClusterRows(
+      baseSummary({
+        businessImpactCategoryCounts: { costThemeCount: 9, securityComplianceThemeCount: 0, reliabilityThemeCount: 0 },
+        topSystemicIssues: [{ category: "Cost optimization", severity: "Warning", count: 2 }],
+      }),
+    );
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ clusterLabel: "Cost optimization", findingCount: 9 });
+  });
+
   it("marks cost cluster illustrative when basis is demo", () => {
     const rows = buildBoardPackEvidenceClusterRows(
       baseSummary({
