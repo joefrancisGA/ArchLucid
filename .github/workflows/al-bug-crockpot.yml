@@ -1,0 +1,278 @@
+# Master /al-bug crockpot: scheduled Cloud Agent hunts that push fixes to master.
+#
+# Each tick launches at most one full /al-bug hunt (picker → repro → fix → push).
+# The workflow does not wait for the hunt to finish; spacing + daily cap limit overlap.
+#
+# Kill switch: repository variable AL_BUG_CROCKPOT_DISABLED=true
+# Daily cap: AL_BUG_CROCKPOT_MAX_PER_DAY (default 6)
+# Min spacing: AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES (default 180)
+# Model: AL_BUG_CROCKPOT_MODEL or EVERGREEN_MODEL (default cursor-grok-4.6-high)
+#
+# Requires repository secret CURSOR_API_KEY.
+name: Al-bug crockpot
+
+on:
+  schedule:
+    # Every 4 hours (6 ticks/day); min-interval + daily cap further throttle.
+    - cron: "15 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Permit launch (unchecked = dry-run)"
+        required: false
+        default: true
+        type: boolean
+      hint:
+        description: "Optional zone hint (picker -Hint)"
+        required: false
+        default: ""
+        type: string
+      find_only:
+        description: "Phase 1 only (no fix/push)"
+        required: false
+        default: false
+        type: boolean
+      refresh:
+        description: "Pass -Refresh to the zone picker"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: al-bug-crockpot
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  tick:
+    name: Launch master /al-bug hunt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests for al-bug crockpot
+        run: python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot.py' -v
+
+      - name: UTC day for cache scope
+        id: day
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore today's launch markers
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .al-bug-crockpot/
+          # Actions caches are immutable, so saves use unique al-bug-crockpot-<day>-NN keys.
+          # Primary key is a fixed same-day sentinel that never matches a save (always miss),
+          # then restore-keys picks the newest date-scoped save without inventing a run_id key.
+          key: al-bug-crockpot-${{ steps.day.outputs.today }}-lookup
+          restore-keys: |
+            al-bug-crockpot-${{ steps.day.outputs.today }}-
+
+      - name: Count today's launches and last launch age
+        id: tally
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p .al-bug-crockpot
+          today="${{ steps.day.outputs.today }}"
+          shopt -s nullglob
+          # Defense in depth: drop any non-today markers if an odd restore landed them.
+          for stale in .al-bug-crockpot/launch-*.json; do
+            case "$(basename "$stale")" in
+              launch-"${today}"-*) ;;
+              *) rm -f "$stale" ;;
+            esac
+          done
+          marker_count=0
+          newest_epoch=0
+          for f in .al-bug-crockpot/launch-"${today}"-*.json; do
+            marker_count=$((marker_count + 1))
+            mtime=$(date -u -r "$f" +%s 2>/dev/null || stat -c %Y "$f")
+            if [[ "$mtime" -gt "$newest_epoch" ]]; then
+              newest_epoch=$mtime
+            fi
+          done
+          # Durable fallback only when cache markers are missing (eviction / first tick).
+          # Cap at 3 newest-first pages so busy repos do not burn rate limit every schedule.
+          artifact_count=0
+          artifact_newest_epoch=0
+          if [[ "$marker_count" -eq 0 ]] && command -v gh >/dev/null 2>&1; then
+            prefix="al-bug-crockpot-launch-${today}-"
+            artifact_stats=$(
+              TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" python3 <<'PY'
+import json
+import os
+import subprocess
+
+today = os.environ["TODAY"]
+prefix = os.environ["PREFIX"]
+repo = os.environ["GITHUB_REPOSITORY"]
+count = 0
+newest = ""
+page = 1
+max_pages = 3
+while page <= max_pages:
+    proc = subprocess.run(
+        ["gh", "api", f"repos/{repo}/actions/artifacts?per_page=100&page={page}"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        break
+    artifacts = (json.loads(proc.stdout or "{}").get("artifacts") or [])
+    if not artifacts:
+        break
+    saw_today_or_newer = False
+    for artifact in artifacts:
+        if artifact.get("expired"):
+            continue
+        created = artifact.get("created_at") or ""
+        day = created[:10]
+        if day > today:
+            saw_today_or_newer = True
+            continue
+        if day < today:
+            continue
+        saw_today_or_newer = True
+        name = artifact.get("name") or ""
+        if name.startswith(prefix):
+            count += 1
+            if created > newest:
+                newest = created
+    # API is newest-first: once a full page has nothing from today/future, older pages cannot help.
+    if not saw_today_or_newer or len(artifacts) < 100:
+        break
+    page += 1
+print(json.dumps({"count": count, "newest": newest}))
+PY
+            )
+            artifact_count=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("count", 0))' "$artifact_stats")
+            artifact_newest=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("newest", ""))' "$artifact_stats")
+            if [[ -n "$artifact_newest" ]]; then
+              artifact_newest_epoch=$(date -u -d "$artifact_newest" +%s 2>/dev/null || python3 -c 'from datetime import datetime; import sys; print(int(datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")).timestamp()))' "$artifact_newest")
+            fi
+          fi
+          if [[ "$artifact_count" -gt "$marker_count" ]]; then
+            count=$artifact_count
+          else
+            count=$marker_count
+          fi
+          if [[ "$artifact_newest_epoch" -gt "$newest_epoch" ]]; then
+            newest_epoch=$artifact_newest_epoch
+          fi
+          now_epoch=$(date -u +%s)
+          minutes_since=""
+          if [[ "$newest_epoch" -gt 0 ]]; then
+            minutes_since=$(( (now_epoch - newest_epoch) / 60 ))
+          fi
+          echo "launches_today=${count}" >> "$GITHUB_OUTPUT"
+          echo "minutes_since_last=${minutes_since}" >> "$GITHUB_OUTPUT"
+          echo "today=${today}" >> "$GITHUB_OUTPUT"
+          echo "Today's launches: ${count} (markers=${marker_count}, artifacts=${artifact_count}); minutes since last: ${minutes_since:-none}"
+
+      - name: Observe or launch hunt
+        id: tick
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AL_BUG_CROCKPOT_DISABLED: ${{ vars.AL_BUG_CROCKPOT_DISABLED || '' }}
+          AL_BUG_CROCKPOT_MAX_PER_DAY: ${{ vars.AL_BUG_CROCKPOT_MAX_PER_DAY || '6' }}
+          AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES: ${{ vars.AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES || '180' }}
+          AL_BUG_CROCKPOT_MODEL: ${{ vars.AL_BUG_CROCKPOT_MODEL || vars.EVERGREEN_MODEL || 'cursor-grok-4.6-high' }}
+          AL_BUG_CROCKPOT_LAUNCHES_TODAY: ${{ steps.tally.outputs.launches_today }}
+          AL_BUG_CROCKPOT_MINUTES_SINCE_LAST: ${{ steps.tally.outputs.minutes_since_last }}
+          # Prefer github.event.inputs (empty on schedule) over inputs.* so cron ticks do not
+          # evaluate undefined workflow_dispatch inputs.
+          SHOULD_APPLY: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.apply == 'true' }}
+          HINT: ${{ github.event.inputs.hint || '' }}
+          FIND_ONLY: ${{ github.event.inputs.find_only || 'false' }}
+          REFRESH: ${{ github.event.inputs.refresh || 'false' }}
+        run: |
+          set -euo pipefail
+          args=(--branch master)
+          if [[ "${SHOULD_APPLY}" == "true" ]]; then
+            args+=(--apply)
+          fi
+          if [[ -n "${HINT}" ]]; then
+            args+=(--hint "${HINT}")
+          fi
+          if [[ "${FIND_ONLY}" == "true" ]]; then
+            args+=(--find-only)
+          fi
+          if [[ "${REFRESH}" == "true" ]]; then
+            args+=(--refresh)
+          fi
+          if [[ " ${args[*]} " == *" --apply "* && -z "${CURSOR_API_KEY}" ]]; then
+            echo "::error::CURSOR_API_KEY secret is not set; al-bug crockpot cannot launch."
+            exit 1
+          fi
+          python3 scripts/ci/al_bug_crockpot.py "${args[@]}"
+
+      - name: Record launch marker for daily cap
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        env:
+          AGENT_URL: ${{ steps.tick.outputs.agent_url }}
+          REASON: ${{ steps.tick.outputs.reason }}
+        run: |
+          set -euo pipefail
+          mkdir -p .al-bug-crockpot
+          today="${{ steps.tally.outputs.today }}"
+          next=$(( ${{ steps.tally.outputs.launches_today }} + 1 ))
+          marker=".al-bug-crockpot/launch-${today}-$(printf '%02d' "${next}").json"
+          MARKER="$marker" python3 -c 'import json, os, pathlib; pathlib.Path(os.environ["MARKER"]).write_text(json.dumps({"agent_url": os.environ.get("AGENT_URL", ""), "reason": os.environ.get("REASON", "")}) + "\n", encoding="utf-8")'
+
+      - name: Save today's launch markers
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .al-bug-crockpot/
+          key: ${{ steps.tick.outputs.cache_key }}
+
+      # Survives cache eviction; tally prefers max(markers, these artifacts).
+      - name: Upload launch marker artifact
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-bug-crockpot-launch-${{ steps.tally.outputs.today }}-${{ github.run_id }}
+          path: .al-bug-crockpot/launch-*.json
+          retention-days: 2
+          if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        env:
+          ACTION: ${{ steps.tick.outputs.action }}
+          REASON: ${{ steps.tick.outputs.reason }}
+          AGENT_URL: ${{ steps.tick.outputs.agent_url }}
+          LAUNCHES_BEFORE: ${{ steps.tally.outputs.launches_today }}
+        run: |
+          set -euo pipefail
+          before="${LAUNCHES_BEFORE:-0}"
+          launched_this_run=0
+          if [[ "${ACTION:-}" == "launch" && -n "${AGENT_URL:-}" ]]; then
+            launched_this_run=1
+          fi
+          launches_today=$(( before + launched_this_run ))
+          {
+            echo "## Al-bug crockpot"
+            echo
+            echo "- Action: ${ACTION:-n/a}"
+            echo "- Reason: ${REASON:-n/a}"
+            echo "- Launches today (after this tick): ${launches_today}"
+            if [ -n "${AGENT_URL:-}" ]; then echo "- Agent: ${AGENT_URL}"; fi
+          } >> "${GITHUB_STEP_SUMMARY}"
