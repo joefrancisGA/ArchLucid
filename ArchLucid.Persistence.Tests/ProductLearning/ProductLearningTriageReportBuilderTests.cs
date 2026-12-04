@@ -131,6 +131,56 @@ public sealed class ProductLearningTriageReportBuilderTests
     }
 
     [SkippableFact]
+    public void Build_clips_only_at_complete_unicode_text_elements_within_display_limits()
+    {
+        string detail = new('d', 278);
+        string next = new('n', 197);
+        string hint = new('h', 117);
+        string improvement = new('s', 37);
+        LearningDashboardSummary summary = new()
+        {
+            TriageQueue =
+            [
+                new TriageQueueItem
+                {
+                    Title = "Triage",
+                    DetailSummary = detail + "e\u0301 tail",
+                    SuggestedNextAction = next + "👩‍💻 tail"
+                },
+                new TriageQueueItem
+                {
+                    Title = "Triage at the limit",
+                    PriorityRank = 1,
+                    DetailSummary = detail + "e\u0301"
+                }
+            ],
+            ArtifactTrends =
+            [
+                new ArtifactOutcomeTrend
+                {
+                    TrendKey = "reference",
+                    RepeatedThemeIndicator = hint + "🇺🇸 tail"
+                }
+            ],
+            Opportunities =
+            [
+                new ImprovementOpportunity { Title = "Improvement", Summary = improvement + "🙂 tail" }
+            ]
+        };
+
+        ProductLearningTriageReportDocument doc = ProductLearningTriageReportBuilder.Build(
+            summary,
+            new ProductLearningTriageReportLimits { MaxSummaryChars = 40 },
+            null);
+
+        doc.TriageQueuePreview[0].DetailSummary.Should().Be(detail + "…");
+        doc.TriageQueuePreview[0].SuggestedNextStep.Should().Be(next + "…");
+        doc.TriageQueuePreview[1].DetailSummary.Should().Be(detail + "e\u0301");
+        doc.ArtifactOutcomes[0].ThemeHint.Should().Be(hint + "…");
+        doc.TopImprovements[0].Summary.Should().Be(improvement + "🙂…");
+    }
+
+    [SkippableFact]
     public void Format_markdown_documents_empty_triage_without_throwing()
     {
         DateTime utc = new(2026, 4, 2, 0, 0, 0, DateTimeKind.Utc);
