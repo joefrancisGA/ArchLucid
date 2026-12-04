@@ -357,6 +357,29 @@ describe("FirstPilotIntakeWizard", () => {
     expect(push).toHaveBeenCalledWith(buildReviewGenerationRedirect("first-pilot-run-1", "quick-review"));
   });
 
+  it("submits short operator context together with attached architecture evidence", async () => {
+    createRun.mockResolvedValue({ run: { runId: "first-pilot-short-context" } });
+    uploadDocuments.mockResolvedValue({ ok: true });
+    render(<FirstPilotIntakeWizard />);
+    prepareQuickStartEvidenceReady();
+
+    const context = "Phase one excludes the reporting subsystem.";
+    fireEvent.change(screen.getByLabelText(/Architecture context/i), { target: { value: context } });
+    const start = screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA });
+    expect(start).not.toBeDisabled();
+    fireEvent.click(start);
+
+    await waitFor(() => {
+      expect(createRun).toHaveBeenCalledWith(expect.objectContaining({
+        description: expect.stringContaining(context),
+        intakeQuestionAnswers: expect.objectContaining({
+          "intake.operator-brief-character-count": String(context.length),
+        }),
+        documents: expect.arrayContaining([expect.objectContaining({ name: "network-topology.pdf" })]),
+      }));
+    });
+  });
+
   it("does not require a review standards confirmation checkbox before start", () => {
     render(<FirstPilotIntakeWizard />);
 

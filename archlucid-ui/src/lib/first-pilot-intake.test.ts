@@ -54,6 +54,26 @@ describe("first-pilot-intake", () => {
     expect(brief.length).toBeGreaterThanOrEqual(100);
   });
 
+  it("keeps short operator context in the generated evidence-backed brief", () => {
+    const operatorContext = "  Phase one excludes the reporting subsystem.  ";
+
+    const brief = buildEvidenceBackedIntakeBrief(
+      qualityTitle,
+      [new File(["diagram"], "network-topology.pdf", { type: "application/pdf" })],
+      operatorContext,
+    );
+
+    expect(brief).toContain('Architecture review intake for "Retail API modernization review".');
+    expect(brief).toContain("\n\nOperator-provided architecture context:\nPhase one excludes the reporting subsystem.");
+    expect(brief).toContain("\n\nAttached files:\n- network-topology.pdf");
+    expect(brief.length).toBeGreaterThanOrEqual(100);
+  });
+
+  it("keeps a sufficiently long operator brief unchanged apart from trimming", () => {
+    const context = "Use the infrastructure diagram to compare the proposed design with the existing network boundaries. Start with the claims intake service.";
+    expect(buildEvidenceBackedIntakeBrief(qualityTitle, [], `  ${context}  `)).toBe(context);
+  });
+
   it("isFirstPilotIntakeReady accepts title plus analyzable evidence without a long brief when L0 is complete", () => {
     expect(
       isFirstPilotIntakeReady({
