@@ -2,6 +2,7 @@ using ArchLucid.Core.Integration;
 using ArchLucid.Persistence.IntegrationOutbox;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -12,6 +13,39 @@ namespace ArchLucid.Persistence.Tests;
 [Trait("Suite", "Core")]
 public sealed class IntegrationEventOutboxProcessorTests
 {
+    [Theory]
+    [InlineData(true, false, "azure-service-bus")]
+    [InlineData(false, false, "unknown")]
+    [InlineData(true, true, "unknown")]
+    public async Task DeadLetterDiagnosticsOnlyIdentifyAnExplicitFailedTransport(
+        bool described, bool acknowledgementFailed, string expected)
+    {
+        Mock<IIntegrationEventPublisher> publisher = new();
+        if (described)
+            publisher.As<IIntegrationEventTransportDescriptor>().SetupGet(row => row.Transport)
+                .Returns(IntegrationEventTransport.AzureServiceBus);
+        publisher.Setup(p => p.PublishAsync(It.IsAny<string>(), It.IsAny<ReadOnlyMemory<byte>>(),
+                It.IsAny<string?>(), It.IsAny<IReadOnlyDictionary<string, object>?>(), It.IsAny<CancellationToken>()))
+            .Returns(acknowledgementFailed ? Task.CompletedTask
+                : Task.FromException(new InvalidOperationException("send failed")));
+        Mock<IIntegrationEventOutboxRepository> outbox = new();
+        outbox.Setup(r => r.DequeuePendingAsync(25, It.IsAny<CancellationToken>())).ReturnsAsync(
+            [new IntegrationEventOutboxEntry
+            {
+                OutboxId = Guid.NewGuid(), EventType = "test-event", PayloadUtf8 = [1],
+                TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+                CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+            }]);
+        outbox.Setup(r => r.MarkProcessedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("acknowledgement failed"));
+        var logger = new Mock<ILogger<IntegrationEventOutboxProcessor>>();
+        await CreateProcessor(outbox.Object, publisher.Object, new() { OutboxMaxPublishAttempts = 1 }, logger.Object)
+            .ProcessPendingBatchAsync(CancellationToken.None);
+        var invocation = Assert.Single(logger.Invocations, row => row.Method.Name == nameof(ILogger.Log));
+        var state = Assert.IsAssignableFrom<IEnumerable<KeyValuePair<string, object?>>>(invocation.Arguments[2]);
+        Assert.Equal(expected, Assert.Single(state, pair => pair.Key == "FailedTransport").Value);
+    }
+
     [SkippableFact]
     public async Task ProcessPendingBatchAsync_processes_multiple_entries_in_one_batch()
     {
@@ -408,7 +442,8 @@ public sealed class IntegrationEventOutboxProcessorTests
     private static IntegrationEventOutboxProcessor CreateProcessor(
         IIntegrationEventOutboxRepository outbox,
         IIntegrationEventPublisher publisher,
-        IntegrationEventsOptions? options = null)
+        IntegrationEventsOptions? options = null,
+        ILogger<IntegrationEventOutboxProcessor>? logger = null)
     {
         ServiceCollection services = [];
         services.AddScoped(_ => outbox);
@@ -418,6 +453,6 @@ public sealed class IntegrationEventOutboxProcessorTests
         IOptions<IntegrationEventsOptions> opt =
             Microsoft.Extensions.Options.Options.Create(options ?? new IntegrationEventsOptions());
 
-        return new IntegrationEventOutboxProcessor(factory, opt, NullLogger<IntegrationEventOutboxProcessor>.Instance);
+        return new IntegrationEventOutboxProcessor(factory, opt, logger ?? NullLogger<IntegrationEventOutboxProcessor>.Instance);
     }
 }
