@@ -22,6 +22,7 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
 {
     [Theory]
     [InlineData("bound", true)]
+    [InlineData("retired-verifier", true)]
     [InlineData("other-project", false)]
     [InlineData("other-snapshot", false)]
     [InlineData("other-finding", false)]
@@ -63,7 +64,8 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
             scenario == "other-snapshot" ? Guid.NewGuid() : source, inventory, evidence,
             new string('a', 64), new string('b', 64), DateTime.UnixEpoch);
         var generator = new ClaimVerifierExecution(Guid.NewGuid(), "fixture", "generator-family", "1", false);
-        var verifier = new ClaimVerifierExecution(Guid.NewGuid(), "fixture", "separate-reviewer-family", "2", false);
+        string verifierVersion = scenario == "retired-verifier" ? "retired-engine-2024.1" : "2";
+        var verifier = new ClaimVerifierExecution(Guid.NewGuid(), "fixture", "separate-reviewer-family", verifierVersion, false);
         var receipt = Assert.IsType<IndependentFindingVerificationReceipt>(
             IndependentFindingVerificationReceipt.TryCreate(claim, generator,
                 new(claim, verifier, VerificationEvidenceOutcome.Contradicted, DateTime.UnixEpoch.AddMinutes(1))));
@@ -92,7 +94,7 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
             Assert.DoesNotContain("Independent deterministic verification", output);
             if (expected)
             {
-                Assert.Contains("Independent model assessment (2)", output);
+                Assert.Contains($"Independent model assessment ({verifierVersion})", output);
                 Assert.Contains("Outcome: Contradicted", output);
                 Assert.Contains("Not deterministic proof", output);
                 Assert.Contains(evidence.ToString("D"), output);

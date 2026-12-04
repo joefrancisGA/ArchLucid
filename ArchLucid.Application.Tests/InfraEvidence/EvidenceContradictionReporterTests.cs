@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
@@ -175,6 +176,50 @@ public sealed partial class EvidenceContradictionReporterTests
         f.Repository.Verify(repository => repository.ObserveAsync(f.Query.AuthorizedBinding.Scope.Project,
             It.Is<CoverageEngineeringSignal>(signal => signal.AssessmentId == pin.AssessmentId
                 && signal.EvidenceArtifactId == pin.EvidenceArtifactId), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void Sql_conflict_survives_a_full_visibility_budget_and_header_only_read()
+    {
+        var f = new Fixture(resourceType: "Microsoft.Sql/servers", property: "publicNetworkAccess",
+            dimension: "network-exposure");
+        var report = Assert.IsType<EvidenceContradictionReport>(f.Reporter.Build(f.Query, f.Result,
+            FindingSeverity.Critical, ConsequenceMateriality.Critical));
+        var run = Guid.NewGuid();
+        var inventory = report.Binding.Scope.SnapshotId;
+        var pin = new EvidenceContradictionReporter.EvidencePin(report.Binding, run, inventory);
+        var cap = ResourceAnalysisCoverageProjection.MaximumVisibleRows;
+        var state = AnalysisCoverageStates.Complete;
+        var rows = Enumerable.Range(0, cap).Select(index =>
+            new ResourceAnalysisCoverageRow($"other-{index}", "Unrelated", "fixture", "network",
+                state, "evaluated", 0, null, null)).ToArray();
+        var snapshot = new FindingsSnapshot
+        {
+            RunId = run, FindingsSnapshotId = Guid.NewGuid(), CreatedUtc = Instant.UtcDateTime,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Generating,
+            ResourceCoverage = new(ResourceAnalysisCoverageProjection.Schema, state, inventory,
+                new Dictionary<string, int> { [state] = cap + 3 }, 3, rows),
+        };
+
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        Assert.True(EvidenceContradictionReporter.ApplyToUnsealedFindings(snapshot, report, pin));
+        snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
+        var restored = JsonSerializer.Deserialize<FindingsSnapshot>(JsonSerializer.Serialize(snapshot))!;
+        restored.ChecklistCoverage.Clear();
+        var coverage = RunFindingCoverageProjection.Build(restored).Summary!;
+        var detail = Assert.IsType<ResourceAnalysisCoverageDetail>(coverage.AnalysisCoverage!.ResourceCoverage);
+        Assert.Equal(4, detail.OmittedRows);
+        Assert.Equal(cap, detail.Rows.Count);
+        Assert.Equal(1, detail.Counts[AnalysisCoverageStates.Partial]);
+        Assert.Equal(cap + 3, detail.Counts[state]);
+        var conflict = Assert.Single(detail.Rows,
+            row => row.Reason == EvidenceContradictionReporter.UnresolvedEvidenceConflictReason);
+        Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
+        Assert.Null(conflict.FindingCount);
+        Assert.True(coverage.HasCommitBlockingFailures);
+        Assert.False(coverage.AnalysisCoverage.CanAssertAbsence);
+        Assert.Contains("unresolved evidence conflict", AnalysisCoverageCopy.Explain(coverage.AnalysisCoverage),
+            StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

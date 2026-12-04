@@ -111,6 +111,24 @@ public sealed class FindingVerificationProvenanceExportTests
         Assert.Null(FindingVerificationReportProvenance.Format(record with { SchemaVersion = 99 }));
     }
 
+    [Fact]
+    public void Retained_provenance_names_a_retired_verifier_without_reclassifying_the_receipt()
+    {
+        var historical = Receipt(VerificationMethodKind.IndependentModel, VerificationIndependenceKind.Independent) with
+        {
+            VerifierVersion = "retired-exact-2024.1",
+        };
+        byte[] retained = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(historical);
+        var reopened = Assert.IsType<FindingVerificationProvenance>(
+            System.Text.Json.JsonSerializer.Deserialize<FindingVerificationProvenance>(retained));
+        string description = Assert.IsType<string>(FindingVerificationReportProvenance.Format(reopened));
+        Assert.Contains("Independent model assessment (retired-exact-2024.1)", description);
+        Assert.Contains("Not deterministic proof.", description);
+        Assert.Equal(historical.SourceSnapshotId, reopened.SourceSnapshotId);
+        Assert.Equal(historical.EvidenceRowId, reopened.EvidenceRowId);
+        Assert.Null(FindingVerificationReportProvenance.Format(reopened with { SchemaVersion = 99 }));
+    }
+
     private static FindingVerificationReportFindingRow Row(FindingVerificationProvenance row) => new()
     {
         FindingId = row.SubjectId,
