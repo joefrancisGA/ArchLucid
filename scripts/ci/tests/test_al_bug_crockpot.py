@@ -1,0 +1,118 @@
+"""Unit tests for scripts/ci/al_bug_crockpot.py."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+_CI_ROOT = Path(__file__).resolve().parent.parent
+if str(_CI_ROOT) not in sys.path:
+    sys.path.insert(0, str(_CI_ROOT))
+
+from al_bug_crockpot import AlBugCrockpot, build_al_bug_prompt, decide  # noqa: E402
+from evergreen.launch_target import DeliveryMode, LaunchTarget  # noqa: E402
+
+_NOW = datetime(2026, 12, 4, 2, 0, tzinfo=timezone.utc)
+
+
+class TestBuildAlBugPrompt(unittest.TestCase):
+    def test_prompt_targets_master_and_al_bug_workflow(self) -> None:
+        prompt = build_al_bug_prompt(branch="master")
+
+        self.assertIn(".cursor/skills/al-bug/workflow.md", prompt)
+        self.assertIn("Target branch: master", prompt)
+        self.assertIn("al-bug crockpot", prompt)
+        self.assertIn("Do not open a PR", prompt)
+        self.assertIn("al-bug-pick-zone.ps1 -Preview", prompt)
+
+    def test_hint_and_find_only_change_prompt(self) -> None:
+        prompt = build_al_bug_prompt(hint="core-costing", find_only=True, refresh=True)
+
+        self.assertIn("Hunt hint (pin zone): core-costing", prompt)
+        self.assertIn("RUN MODE: --find-only", prompt)
+        self.assertIn("-Hint 'core-costing'", prompt)
+        self.assertIn("-Refresh", prompt)
+
+
+class TestDecide(unittest.TestCase):
+    def test_launches_when_under_cap_and_interval_clear(self) -> None:
+        decision = decide(
+            branch="master",
+            launches_today=0,
+            max_per_day=6,
+            minutes_since_last_launch=None,
+            min_interval_minutes=180,
+            now=_NOW,
+        )
+
+        self.assertEqual(decision.action, "launch")
+        self.assertEqual(decision.cache_key, "al-bug-crockpot-2026-12-04-01")
+
+    def test_idles_when_daily_cap_reached(self) -> None:
+        decision = decide(
+            branch="master",
+            launches_today=6,
+            max_per_day=6,
+            minutes_since_last_launch=999,
+            min_interval_minutes=180,
+            now=_NOW,
+        )
+
+        self.assertEqual(decision.action, "idle")
+        self.assertIn("daily launch cap", decision.reason)
+
+    def test_waits_when_inside_min_interval(self) -> None:
+        decision = decide(
+            branch="master",
+            launches_today=1,
+            max_per_day=6,
+            minutes_since_last_launch=30,
+            min_interval_minutes=180,
+            now=_NOW,
+        )
+
+        self.assertEqual(decision.action, "wait")
+        self.assertIn("min interval", decision.reason)
+
+
+class TestAlBugCrockpotTick(unittest.TestCase):
+    def test_apply_launch_calls_launcher_once(self) -> None:
+        calls: list[tuple[str, str, LaunchTarget]] = []
+
+        def launcher(prompt: str, model: str, target: LaunchTarget) -> dict[str, str]:
+            calls.append((prompt, model, target))
+            return {"agent_id": "a", "run_id": "r", "url": "https://cursor.com/agents/a", "model": model, "model_id": "m"}
+
+        crockpot = AlBugCrockpot(
+            repo_url="https://github.com/o/r",
+            launches_today=0,
+            minutes_since_last_launch=None,
+            launcher=launcher,
+            model="cursor-grok-4.6-high",
+        )
+        result = crockpot.tick(apply=True)
+
+        self.assertEqual(result["action"], "launch")
+        self.assertTrue(result["launched"])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][1], "cursor-grok-4.6-high")
+        self.assertEqual(calls[0][2].delivery_mode, DeliveryMode.PUSH_TO_BRANCH)
+        self.assertEqual(calls[0][2].starting_ref, "master")
+        self.assertTrue(calls[0][2].work_on_current_branch)
+
+    def test_dry_run_does_not_launch(self) -> None:
+        def launcher(*_args: Any) -> dict[str, str]:
+            raise AssertionError("launcher must not run on dry-run")
+
+        result = AlBugCrockpot(repo_url="https://github.com/o/r", launcher=launcher).tick(apply=False)
+
+        self.assertEqual(result["action"], "launch")
+        self.assertNotIn("launched", result)
+        self.assertFalse(result["apply"])
+
+
+if __name__ == "__main__":
+    unittest.main()

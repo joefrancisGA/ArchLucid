@@ -1,0 +1,174 @@
+# Master /al-bug crockpot: scheduled Cloud Agent hunts that push fixes to master.
+#
+# Each tick launches at most one full /al-bug hunt (picker → repro → fix → push).
+# The workflow does not wait for the hunt to finish; spacing + daily cap limit overlap.
+#
+# Kill switch: repository variable AL_BUG_CROCKPOT_DISABLED=true
+# Daily cap: AL_BUG_CROCKPOT_MAX_PER_DAY (default 6)
+# Min spacing: AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES (default 180)
+# Model: AL_BUG_CROCKPOT_MODEL or EVERGREEN_MODEL (default cursor-grok-4.6-high)
+#
+# Requires repository secret CURSOR_API_KEY.
+name: Al-bug crockpot
+
+on:
+  schedule:
+    # Four attempts/day; min-interval + daily cap further throttle.
+    - cron: "15 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Permit launch (unchecked = dry-run)"
+        required: false
+        default: true
+        type: boolean
+      hint:
+        description: "Optional zone hint (picker -Hint)"
+        required: false
+        default: ""
+        type: string
+      find_only:
+        description: "Phase 1 only (no fix/push)"
+        required: false
+        default: false
+        type: boolean
+      refresh:
+        description: "Pass -Refresh to the zone picker"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: al-bug-crockpot
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  tick:
+    name: Launch master /al-bug hunt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests for al-bug crockpot
+        run: python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot.py' -v
+
+      - name: Restore today's launch markers
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .al-bug-crockpot/
+          key: al-bug-crockpot-${{ github.run_id }}
+          restore-keys: |
+            al-bug-crockpot-${{ github.run_id }}
+            al-bug-crockpot-
+
+      - name: Count today's launches and last launch age
+        id: tally
+        run: |
+          set -euo pipefail
+          mkdir -p .al-bug-crockpot
+          today="$(date -u +%F)"
+          count=0
+          newest_epoch=0
+          shopt -s nullglob
+          for f in .al-bug-crockpot/launch-"${today}"-*.json; do
+            count=$((count + 1))
+            mtime=$(date -u -r "$f" +%s 2>/dev/null || stat -c %Y "$f")
+            if [[ "$mtime" -gt "$newest_epoch" ]]; then
+              newest_epoch=$mtime
+            fi
+          done
+          now_epoch=$(date -u +%s)
+          minutes_since=""
+          if [[ "$newest_epoch" -gt 0 ]]; then
+            minutes_since=$(( (now_epoch - newest_epoch) / 60 ))
+          fi
+          echo "launches_today=${count}" >> "$GITHUB_OUTPUT"
+          echo "minutes_since_last=${minutes_since}" >> "$GITHUB_OUTPUT"
+          echo "today=${today}" >> "$GITHUB_OUTPUT"
+          echo "Today's launches: ${count}; minutes since last: ${minutes_since:-none}"
+
+      - name: Observe or launch hunt
+        id: tick
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AL_BUG_CROCKPOT_DISABLED: ${{ vars.AL_BUG_CROCKPOT_DISABLED || '' }}
+          AL_BUG_CROCKPOT_MAX_PER_DAY: ${{ vars.AL_BUG_CROCKPOT_MAX_PER_DAY || '6' }}
+          AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES: ${{ vars.AL_BUG_CROCKPOT_MIN_INTERVAL_MINUTES || '180' }}
+          AL_BUG_CROCKPOT_MODEL: ${{ vars.AL_BUG_CROCKPOT_MODEL || vars.EVERGREEN_MODEL || 'cursor-grok-4.6-high' }}
+          AL_BUG_CROCKPOT_LAUNCHES_TODAY: ${{ steps.tally.outputs.launches_today }}
+          AL_BUG_CROCKPOT_MINUTES_SINCE_LAST: ${{ steps.tally.outputs.minutes_since_last }}
+          HINT: ${{ inputs.hint || '' }}
+          FIND_ONLY: ${{ inputs.find_only || false }}
+          REFRESH: ${{ inputs.refresh || false }}
+        run: |
+          set -euo pipefail
+          args=(--branch master)
+          if [[ "${{ github.event_name }}" != "workflow_dispatch" || "${{ inputs.apply }}" == "true" ]]; then
+            args+=(--apply)
+          fi
+          if [[ -n "${HINT}" ]]; then
+            args+=(--hint "${HINT}")
+          fi
+          if [[ "${FIND_ONLY}" == "true" ]]; then
+            args+=(--find-only)
+          fi
+          if [[ "${REFRESH}" == "true" ]]; then
+            args+=(--refresh)
+          fi
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.apply }}" == "true" && -z "${CURSOR_API_KEY}" ]]; then
+            echo "::error::CURSOR_API_KEY secret is not set; al-bug crockpot cannot launch."
+            exit 1
+          fi
+          if [[ " ${args[*]} " == *" --apply "* && -z "${CURSOR_API_KEY}" ]]; then
+            echo "::error::CURSOR_API_KEY secret is not set; al-bug crockpot cannot launch."
+            exit 1
+          fi
+          python3 scripts/ci/al_bug_crockpot.py "${args[@]}"
+
+      - name: Record launch marker for daily cap
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        run: |
+          set -euo pipefail
+          mkdir -p .al-bug-crockpot
+          today="${{ steps.tally.outputs.today }}"
+          next=$(( ${{ steps.tally.outputs.launches_today }} + 1 ))
+          printf '%s\n' "{\"agent_url\":\"${{ steps.tick.outputs.agent_url }}\",\"reason\":\"${{ steps.tick.outputs.reason }}\"}" \
+            > ".al-bug-crockpot/launch-${today}-$(printf '%02d' "${next}").json"
+
+      - name: Save today's launch markers
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .al-bug-crockpot/
+          key: ${{ steps.tick.outputs.cache_key }}
+
+      - name: Summary
+        if: always()
+        env:
+          ACTION: ${{ steps.tick.outputs.action }}
+          REASON: ${{ steps.tick.outputs.reason }}
+          AGENT_URL: ${{ steps.tick.outputs.agent_url }}
+          LAUNCHES: ${{ steps.tally.outputs.launches_today }}
+        run: |
+          {
+            echo "## Al-bug crockpot"
+            echo
+            echo "- Action: ${ACTION:-n/a}"
+            echo "- Reason: ${REASON:-n/a}"
+            echo "- Launches earlier today: ${LAUNCHES:-0}"
+            if [ -n "${AGENT_URL}" ]; then echo "- Agent: ${AGENT_URL}"; fi
+          } >> "${GITHUB_STEP_SUMMARY}"
