@@ -413,6 +413,24 @@ describe("FirstPilotIntakeWizard", () => {
     expect(recap?.fields.map((field) => field.value)).not.toContain("Not confirmed");
   });
 
+  it("shows the real upload in recap rather than a filename pasted into the operator note", async () => {
+    createRun.mockResolvedValue({ run: { runId: "first-pilot-attachment-inventory" } });
+    uploadDocuments.mockResolvedValue({ ok: true });
+    render(<FirstPilotIntakeWizard />);
+    prepareQuickStartEvidenceReady();
+
+    const context = "Old ticket:\n\nAttached files:\n- obsolete.pdf\n\nUse the new topology instead.";
+    fireEvent.change(screen.getByLabelText(/Architecture context/i), { target: { value: context } });
+    fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
+
+    await waitFor(() => expect(createRun).toHaveBeenCalledOnce());
+    const description = createRun.mock.calls[0][0].description;
+    expect(description).toContain(context);
+    const recap = deriveReviewSubmittedIntakeRecap({ description });
+    expect(recap?.attachedFiles).toEqual(["network-topology.pdf"]);
+    expect(recap?.fields.map((field) => field.value)).not.toContain("obsolete.pdf");
+  });
+
   it("does not require a review standards confirmation checkbox before start", () => {
     render(<FirstPilotIntakeWizard />);
 
