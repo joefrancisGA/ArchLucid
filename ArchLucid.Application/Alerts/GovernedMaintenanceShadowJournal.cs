@@ -41,8 +41,14 @@ internal sealed class GovernedMaintenanceShadowJournal(IAuditRepository reader, 
             && Utc(completion.CompletedUtc) ? completion : null;
     }
 
-    internal Task<WriteStatus> RecordCompletionAsync(Subject subject, Completion completion, CancellationToken ct) =>
-        AppendOnceAsync(subject, AuditEventTypes.AlertMaintenanceShadowCompleted, Key(subject), completion, completion.CompletedUtc, ct);
+    internal async Task<WriteStatus> RecordCompletionAsync(Subject subject, Completion completion, CancellationToken ct)
+    {
+        if (!ValidSubject(subject) || completion.CompletedUtc == default || !Utc(completion.CompletedUtc))
+            return WriteStatus.Unavailable;
+
+        return await AppendOnceAsync(subject, AuditEventTypes.AlertMaintenanceShadowCompleted, Key(subject),
+            completion, completion.CompletedUtc, ct);
+    }
 
     private async Task<T?> ReadAsync<T>(Subject subject, string eventType, CancellationToken ct) where T : class
     {
