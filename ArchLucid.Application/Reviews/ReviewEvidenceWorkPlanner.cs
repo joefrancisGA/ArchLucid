@@ -23,17 +23,27 @@ internal static class ReviewEvidenceWorkPlanner
         Guid projectId, IReadOnlyList<ReviewEvidenceRead> candidates, ReviewWorkUnits remaining,
         string verifiedReadId)
     {
+        if (string.IsNullOrWhiteSpace(verifiedReadId))
+            return Rank(projectId, candidates, remaining);
+
         var completed = candidates
             .Where(read => read.ProjectId == projectId && read.EvidenceId == verifiedReadId)
             .Distinct()
             .Take(2)
             .ToArray();
-        if (string.IsNullOrWhiteSpace(verifiedReadId) || completed is not [var verified])
+        if (completed is not [var verified])
             return Rank(projectId, candidates, remaining);
 
-        return Rank(projectId, candidates.Where(read => read.EvidenceId != verifiedReadId
-            && (read.Required || string.IsNullOrWhiteSpace(verified.DecisionQuestion)
-                || !string.Equals(read.DecisionQuestion, verified.DecisionQuestion, StringComparison.Ordinal))), remaining);
+        var verifiedDecisionQuestion = verified.DecisionQuestion;
+        var verifiedDecisionQuestionIsBlank = string.IsNullOrWhiteSpace(verifiedDecisionQuestion);
+
+        return Rank(
+            projectId,
+            candidates.Where(read => read.EvidenceId != verifiedReadId
+                && (read.Required
+                    || verifiedDecisionQuestionIsBlank
+                    || !string.Equals(read.DecisionQuestion, verifiedDecisionQuestion, StringComparison.Ordinal))),
+            remaining);
     }
 
     internal static IReadOnlyList<ReviewEvidenceRead> Rank(
