@@ -490,7 +490,7 @@ public sealed class SqlRemediationInstanceApprovalProvenanceTests(SqlServerDispo
 
         // A fresh repository and non-pooled connection simulate readback after the original process exits.
         var freshConnection = new SqlConnectionStringBuilder(fixture.ConnectionString) { Pooling = false };
-        var reopened = new SqlRemediationInstanceRepository(new SqlConnectionFactory(freshConnection.ConnectionString));
+        using var reopened = new SqlRemediationInstanceRepository(new SqlConnectionFactory(freshConnection.ConnectionString));
         var reopenedFirst = (await reopened.TryGetByIdInScopeAsync(scope, firstId))!;
         reopenedFirst.Status.Should().Be(RemediationInstanceStatus.Verified);
         reopenedFirst.VerificationSnapshotId.Should().Be(firstVerification.VerificationSnapshotId);
