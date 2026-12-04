@@ -1,3 +1,4 @@
+import { SETTINGS_BILLING_PATH } from "@/lib/billing-and-plans-help-route";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 import { showError } from "@/lib/toast";
 
@@ -10,10 +11,10 @@ export type StartBillingPortalResult = "redirected" | "failed";
 
 function resolveBillingSettingsReturnUrl(): string {
   if (typeof window === "undefined") {
-    return "/administration/billing";
+    return SETTINGS_BILLING_PATH;
   }
 
-  return `${window.location.origin}/settings/billing`;
+  return `${window.location.origin}${SETTINGS_BILLING_PATH}`;
 }
 
 /** Starts Stripe Billing Portal for the signed-in tenant Admin; redirects when a portal URL is returned. */

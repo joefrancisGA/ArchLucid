@@ -2,6 +2,7 @@ import {
   BILLING_CHECKOUT_NOT_CONFIGURED_MESSAGE,
   BILLING_CHECKOUT_REQUEST_ACCEPTED_MESSAGE,
 } from "@/lib/admin-integration-mutation-outcome-copy";
+import { SETTINGS_BILLING_PATH } from "@/lib/billing-and-plans-help-route";
 import {
   resolveBillingCheckoutTargetTier,
   type BillingCheckoutTargetTier,
@@ -32,10 +33,10 @@ export type StartBillingCheckoutResult =
 
 function resolveBillingSettingsUrl(): string {
   if (typeof window === "undefined") {
-    return "/administration/billing";
+    return SETTINGS_BILLING_PATH;
   }
 
-  return `${window.location.origin}/settings/billing`;
+  return `${window.location.origin}${SETTINGS_BILLING_PATH}`;
 }
 
 function buildDefaultReturnUrls(): { returnUrl: string; cancelUrl: string } {
