@@ -10,6 +10,14 @@ public interface ISecureNowAnalysisRecoveryJobs
 
     Task<IReadOnlyList<SecureNowAnalysisRecoveryJob>> ListPendingAsync(Guid tenantId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Scheduled tenant-catalog reconciliation. Recover only scoped current captures that lack a durable admission.
+    /// This operation neither writes inventory nor executes analysis.
+    /// </summary>
+    Task<IReadOnlyList<SecureNowAnalysisRecoveryJob>> ReconcileInventoryAdmissionsAsync(
+        Guid tenantId, SecureNowAnalysisRecoveryAdmission admission, CancellationToken cancellationToken);
+
+
     Task<SecureNowAnalysisRecoveryJob?> TryGetAsync(
         ProjectScopeKey scope, Guid snapshotId, CancellationToken cancellationToken);
 
