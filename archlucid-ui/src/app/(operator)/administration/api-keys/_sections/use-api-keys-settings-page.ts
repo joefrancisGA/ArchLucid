@@ -136,6 +136,9 @@ export function useApiKeysSettingsPage() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [secretAcknowledged, setSecretAcknowledged] = useState(false);
   const eventsSectionRef = useRef<HTMLElement | null>(null);
+  const confirmationLauncher = useRef<HTMLElement | null>(null);
+  const confirmationFallbackRef = useRef<HTMLDivElement | null>(null);
+  const authContextVersion = useRef(0);
 
   const syncApiKeyActionToUrl = useCallback(
     (action: ApiKeyPendingAction | null) => {
@@ -164,6 +167,7 @@ export function useApiKeysSettingsPage() {
   }, [urlApiKeyAction]);
 
   const load = useCallback(async () => {
+    const version = authContextVersion.current;
     setState({ status: "loading" });
 
     try {
@@ -172,6 +176,7 @@ export function useApiKeysSettingsPage() {
         mergeRegistrationScopeForProxy({ headers: { Accept: "application/json" }, cache: "no-store" }),
       );
 
+      if (version !== authContextVersion.current) return;
       if (!res.ok) {
         setState({
           status: "blocked",
@@ -186,8 +191,9 @@ export function useApiKeysSettingsPage() {
       }
 
       const settings = (await res.json()) as AdminApiKeySettingsResponse;
-      setState({ status: "ready", settings });
+      if (version === authContextVersion.current) setState({ status: "ready", settings });
     } catch (e: unknown) {
+      if (version !== authContextVersion.current) return;
       setState({ status: "blocked", note: e instanceof Error ? e.message : String(e) });
     }
   }, []);
@@ -196,8 +202,42 @@ export function useApiKeysSettingsPage() {
     void load();
   }, [load]);
 
+  const resetForAuthChange = useRef<() => void>(() => {});
+  useEffect(() => {
+    resetForAuthChange.current = () => {
+      authContextVersion.current++;
+      confirmationLauncher.current = null;
+      if (pendingAction !== null || urlApiKeyAction !== null) setPendingAction(null);
+      setRotateReveal(null);
+      setAuditEvents([]);
+      setStatusBanner(null);
+      setRotating(false);
+      setSecretAcknowledged(false);
+      void load();
+    };
+  }, [load, pendingAction, setPendingAction, urlApiKeyAction]);
+
+  useEffect(() => {
+    const changed = () => resetForAuthChange.current();
+    window.addEventListener("archlucid:auth-context-changed", changed);
+    return () => window.removeEventListener("archlucid:auth-context-changed", changed);
+  }, []);
+
+  function cancelPendingAction(): void {
+    const launcher = confirmationLauncher.current;
+    confirmationLauncher.current = null;
+    setPendingAction(null);
+    requestAnimationFrame(() => {
+      const fallback = confirmationFallbackRef.current;
+      if (!fallback?.isConnected) return;
+      if (launcher?.isConnected) launcher.focus();
+      else fallback.focus();
+    });
+  }
+
   const executeRotate = useCallback(
     async (slot: ApiKeyCredentialSlot, invalidatePrevious: boolean) => {
+      const version = authContextVersion.current;
       setRotating(true);
       setRotateReveal(null);
       setStatusBanner(null);
@@ -212,6 +252,7 @@ export function useApiKeysSettingsPage() {
           body: JSON.stringify({ slot, invalidatePrevious }),
         });
 
+        if (version !== authContextVersion.current) return;
         if (!res.ok) {
           if (res.status === 401 || res.status === 403) {
             setState({
@@ -230,6 +271,7 @@ export function useApiKeysSettingsPage() {
         }
 
         const response = (await res.json()) as AdminApiKeyRotateResponse;
+        if (version !== authContextVersion.current) return;
         writeApiKeyCredentialLastViewedSlot(slot);
         setRotateReveal(response);
         setStatusBanner(resolveSuccessBanner(slot, invalidatePrevious));
@@ -243,14 +285,17 @@ export function useApiKeysSettingsPage() {
         ]);
         await load();
       } catch {
+        if (version !== authContextVersion.current) return;
         setAuditEvents((current) => [
           createAuditEvent("rotation_failed", keyName, "failed"),
           ...current,
         ]);
         setStatusBanner(API_KEYS_ROTATE_FAILED);
       } finally {
-        setRotating(false);
-        setPendingAction(null);
+        if (version === authContextVersion.current) {
+          setRotating(false);
+          setPendingAction(null);
+        }
       }
     },
     [load, setPendingAction],
@@ -293,6 +338,7 @@ export function useApiKeysSettingsPage() {
   );
 
   function rememberPendingAction(action: ApiKeyPendingAction): void {
+    confirmationLauncher.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     writeApiKeyCredentialLastViewedSlot(action.kind === "rotate_readonly" ? "ReadOnly" : "Admin");
     setSecretAcknowledged(false);
     setPendingAction(action);
@@ -347,6 +393,7 @@ export function useApiKeysSettingsPage() {
     auditEvents,
     statusBanner,
     eventsSectionRef,
+    confirmationFallbackRef,
     summary,
     credentialRows,
     continueLastCredential,
@@ -354,7 +401,7 @@ export function useApiKeysSettingsPage() {
     apiKeysIssueEmphasizedStepId,
     rememberPendingAction,
     openCredential,
-    setPendingAction,
+    cancelPendingAction,
     confirmPendingAction,
     dismissRotateReveal,
   };

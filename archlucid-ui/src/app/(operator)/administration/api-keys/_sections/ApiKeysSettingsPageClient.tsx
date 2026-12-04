@@ -64,6 +64,8 @@ export function ApiKeysSettingsPageClient() {
       </a>
 
       <div
+        ref={page.confirmationFallbackRef}
+        tabIndex={-1}
         id={API_KEYS_SETTINGS_PRIMARY_CONTENT_ID}
         data-testid="api-keys-settings-primary-content"
         className={cn("scroll-mt-24", OPERATOR_LAYOUT.sectionStack)}
@@ -160,7 +162,7 @@ export function ApiKeysSettingsPageClient() {
         <ApiKeyActionConfirmDialog
           pendingAction={page.state.status === "ready" ? page.pendingAction : null}
           busy={page.rotating}
-          onCancel={() => page.setPendingAction(null)}
+          onCancel={page.cancelPendingAction}
           onConfirm={page.confirmPendingAction}
         />
       </div>

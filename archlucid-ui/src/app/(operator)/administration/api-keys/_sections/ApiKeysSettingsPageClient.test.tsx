@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const searchValue = vi.hoisted(() => ({ value: "" }));
@@ -171,6 +171,37 @@ describe("ApiKeysSettingsPageClient", () => {
     expect(within(dialog).getByRole("button", { name: "Rotate read-only key" })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("dismisses an open deep-linked confirmation on auth change and focuses expired-session recovery", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ enabled: true, admin: {}, readOnly: {} })))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<ApiKeysSettingsPageClient />);
+    await screen.findByRole("alertdialog");
+
+    act(() => window.dispatchEvent(new Event("archlucid:auth-context-changed")));
+    fireEvent.keyDown(document, { key: "Escape" });
+    const restricted = await screen.findByTestId("api-keys-settings-restricted");
+    expect(within(restricted).getByRole("region")).toHaveFocus();
+    expect(within(restricted).getByRole("link", { name: "Sign in again" })).toHaveAttribute("href", "/auth/signin");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([path]) => !String(path).includes("/rotate"))).toBe(true);
+  });
+
+  it("returns keyboard focus to page content after dismissing a deep-linked confirmation", async () => {
+    searchValue.value = "apiKeyAction=rotate_readonly";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      enabled: true, admin: {}, readOnly: {},
+    }))));
+    render(<ApiKeysSettingsPageClient />);
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId("api-keys-settings-primary-content")).toHaveFocus());
   });
 
   it("shows restricted state when surface is disabled", () => {
