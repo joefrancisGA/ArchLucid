@@ -488,11 +488,31 @@ public sealed class SqlRemediationInstanceApprovalProvenanceTests(SqlServerDispo
             scope, secondVerification, CopyEvidence(secondId, evidence.EvidenceId));
         await duplicateReceipt.Should().ThrowAsync<SqlException>();
 
-        RemediationInstanceRecord secondAfter = (await repository.TryGetByIdInScopeAsync(scope, secondId))!;
+        // A fresh repository and non-pooled connection simulate readback after the original process exits.
+        var freshConnection = new SqlConnectionStringBuilder(fixture.ConnectionString) { Pooling = false };
+        var reopened = new SqlRemediationInstanceRepository(new SqlConnectionFactory(freshConnection.ConnectionString));
+        var reopenedFirst = (await reopened.TryGetByIdInScopeAsync(scope, firstId))!;
+        reopenedFirst.Status.Should().Be(RemediationInstanceStatus.Verified);
+        reopenedFirst.VerificationSnapshotId.Should().Be(firstVerification.VerificationSnapshotId);
+        (await reopened.ListEvidenceByInstanceInScopeAsync(scope, firstId)).Should()
+            .ContainSingle().Which.EvidenceId.Should().Be(evidence.EvidenceId);
+        RemediationInstanceRecord secondAfter = (await reopened.TryGetByIdInScopeAsync(scope, secondId))!;
         secondAfter.Status.Should().Be(RemediationInstanceStatus.ChangeImplemented);
+        secondAfter.VerificationSnapshotId.Should().BeNull();
         secondAfter.RowVersion.Should().Equal(secondBefore.RowVersion);
-        (await repository.ListEvidenceByInstanceInScopeAsync(scope, secondId))
+        (await reopened.ListEvidenceByInstanceInScopeAsync(scope, secondId))
             .Should().BeEmpty("verification state and evidence must roll back together");
+        Func<Task> closeUnverified = () => reopened.UpdateInstanceInScopeAsync(scope, new()
+        {
+            InstanceId = secondId,
+            ExpectedRowVersion = secondAfter.RowVersion,
+            Status = RemediationInstanceStatus.Closed,
+            ClosedUtc = now,
+            UpdatedUtc = now,
+        });
+        await closeUnverified.Should().ThrowAsync<InvalidOperationException>();
+        (await reopened.TryGetByIdInScopeAsync(scope, secondId))!.Status.Should()
+            .Be(RemediationInstanceStatus.ChangeImplemented);
     }
 
 }
