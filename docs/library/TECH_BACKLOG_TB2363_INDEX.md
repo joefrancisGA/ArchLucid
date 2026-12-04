@@ -10,7 +10,7 @@
 
 **Ship order:** **TB-2363** (archTab href elimination) → **TB-2364** / **TB-2365** (find-a-page index + vocabulary rail factory) → **TB-2366** (next-action registry) → **TB-2367** (review workspace shell) → **TB-2368** (home section composer) → **TB-2369** (attention partitions) → **TB-2370** (graph materialization pipeline) → **TB-2371** (deferred-chunk manifest) → **TB-2372** (lifecycle display projection).
 
-**Cluster status:** **Done** 2026-12-04 — engineering acceptance on trunk plus traffic-workbook `reviewTab` migration (TB-2363 tail). Prior landed slices: `6bc8fbe0a4`, `GraphMaterializationStages` pipeline wiring in `DefaultGraphBuilder`.
+**Cluster status:** **Done** 2026-12-04 — engineering acceptance on trunk plus traffic-workbook `reviewTab` migration (TB-2363 tail). Prior landed slices: [`6bc8fbe0a4`](/commit/6bc8fbe0a4), `GraphMaterializationStages` pipeline wiring in `DefaultGraphBuilder`.
 
 | ID | Title | Quality | Pri | Window | Size | Status |
 | --- | --- | --- | --- | --- | --- | --- |
