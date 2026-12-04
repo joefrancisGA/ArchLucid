@@ -75,8 +75,8 @@ def reconcile(plan, artifacts, load):
                 or not isinstance(row.get("command"), str) or not row["command"].strip()
                 or not isinstance(row.get("path"), str) or not row["path"].strip()):
             raise ValueError("invalid or duplicated artifact metadata")
-        if level == "mounted" and row.get("integrated_revision") != revision:
-            raise ValueError("mounted evidence must name the exact integrated revision")
+        if level == "mounted" and row.get("integrated_revision") != source:
+            raise ValueError("mounted evidence must name the exact tested integrated revision")
         digests.add(digest)
         outcomes = trx_outcomes(load(row["path"], digest))
         for test, outcome in outcomes.items():
@@ -94,7 +94,8 @@ def reconcile(plan, artifacts, load):
                 or required not in LEVELS or (consumer, check) in seen):
             raise ValueError("invalid or duplicated consumer/check")
         seen.add((consumer, check))
-        exact = [entry for entry in attempts.get(check, []) if entry["revision"] == revision]
+        case_attempts = attempts.get(check, [])
+        exact = [entry for entry in case_attempts if entry["revision"] == revision]
         eligible = [entry for entry in exact if LEVELS[entry["level"]] >= LEVELS[required]]
         if not exact:
             status = "not-run-at-revision"
@@ -106,7 +107,12 @@ def reconcile(plan, artifacts, load):
             status = "skipped-or-nonpassing"
         else:
             status = "verified"
-        results.append({**row, "status": status, "observations": exact})
+        result = {**row, "status": status, "observations": exact}
+        # Keep noncreditable evidence visible without allowing its outcome or attempt to affect the exact check.
+        other_revisions = sorted({entry["revision"] for entry in case_attempts if entry["revision"] != revision})
+        if other_revisions:
+            result["other_tested_revisions"] = other_revisions
+        results.append(result)
 
     return {"revision": revision, "status": "verified" if all(row["status"] == "verified" for row in results) else "incomplete",
             "consumers": results, "scope": "declared-tests-and-artifacts-only"}

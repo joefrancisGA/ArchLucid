@@ -57,6 +57,28 @@ class VerificationReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "integrated revision"):
             reconcile(plan, [{**artifact(raw), "level": "mounted"}], lambda *_: raw)
 
+    def test_pr_head_cannot_credit_the_merge_even_for_a_mounted_pass(self):
+        head, merge = "2" * 40, "3" * 40
+        plan = {"revision": merge, "consumers": [{**PLAN["consumers"][0], "required_level": "mounted"}]}
+        raw = trx()
+        pr = artifact(raw, revision=head, level="mounted", integrated_revision=head)
+        receipt = reconcile(plan, [pr], lambda *_: raw)
+        row = receipt["consumers"][0]
+        self.assertEqual("incomplete", receipt["status"])
+        self.assertEqual("not-run-at-revision", row["status"])
+        self.assertEqual([], row["observations"])
+        self.assertEqual([head], row["other_tested_revisions"])
+        with self.assertRaisesRegex(ValueError, "integrated revision"):
+            reconcile(plan, [{**pr, "integrated_revision": merge}], lambda *_: raw)
+
+        merged_raw = raw.replace(b"<TestRun>", b"<TestRun id='after-merge'>")
+        merged = artifact(merged_raw, revision=merge, level="mounted", integrated_revision=merge)
+        receipt = reconcile(plan, [pr, merged], lambda path, digest: (
+            merged_raw if digest == merged["sha256"] else raw))
+        self.assertEqual("verified", receipt["status"])
+        self.assertEqual([merge], [entry["revision"] for entry in receipt["consumers"][0]["observations"]])
+        self.assertEqual([head], receipt["consumers"][0]["other_tested_revisions"])
+
     def test_tampered_artifacts_and_inconsistent_counters_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "counters"):
             trx_outcomes(trx(total="2"))
