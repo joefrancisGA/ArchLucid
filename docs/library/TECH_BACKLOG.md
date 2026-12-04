@@ -2481,11 +2481,11 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2405 | **Done** (2026-12-03) — per-finding evidence scope statement showing examined and unexamined coverage | Explainability P1 ? **V2**; pairs **TB-2402** and main-package provenance surfacing; size M |
 | TB-2406 | **Done** (2026-12-03) — surface origin, support, verifier, and evidence scope on the main review package and exports | Trustworthiness P1 ? **V2**; depends on **TB-2402**/**TB-2405**; size M |
 | TB-2407 | **Done** (2026-12-04) — critic/escalation catalog alias lineage + structural independence gate on exports | AI/Agent readiness P2 ? **V2**; depends on **TB-2402** and **TB-2106**; size M |
-| TB-2408 | V2 ? paired engine-strength evaluation for candidate versus baseline analysis across deterministic cohorts; report win/draw/loss and per-agent-family regressions without buyer-facing Elo claims | AI/Agent readiness P2 ? **V2**; extends the synthetic/golden evaluation corpus; size L |
+| TB-2408 | **Done** (2026-12-04) — `PairedEngineStrengthEvaluator` + contracts; cohort win/draw/loss without buyer-facing Elo | AI/Agent readiness P2 ? **V2**; extends the synthetic/golden evaluation corpus; size L |
 | TB-2409 | **Done** (2026-12-03) — stable-conclusion gate for decision-grade findings; keep high-severity dependency, mitigation, contradiction, or evidence gaps unresolved until falsification and scope checks complete | Trustworthiness P1 ? **V2**; depends on **TB-2404**/**TB-2405**; size M |
 | TB-2410 | **Done** (2026-12-03) — ordered SecureNow remediation paths; `OrderedSecureNowRemediationPathPlanner` greedy simulation | Security P1 ? **V2**; extends **SA-10**/**SA-13**; size L |
-| TB-2411 | V2 ? adaptive analysis depth and compute budget; extend only branches triggered by internet exposure, privileged identity, regulated data, cross-region dependency, or cascading failure | AI/Agent readiness P2 ? **V2**; depends on **TB-2409** and verifier/coverage semantics; size L |
-| TB-2412 | V2 ? proposed-state what-if planning; compare a proposed architecture snapshot with the observed state, including improvements, newly introduced risks, and evidence limits | Security P2 ? **V2**; depends on **TB-2410**, **SA-12**, and **SA-13**; size XL |
+| TB-2411 | **Done** (2026-12-04) — `AdaptiveAnalysisDepthPlanner` + branch signals (V2 thin slice) | AI/Agent readiness P2 ? **V2**; depends on **TB-2409**; size L |
+| TB-2412 | **Done** (2026-12-04) — `ProposedStateWhatIfPlanner` path-count delta thin slice; **XL** remainder open | Security P2 ? **V2**; depends on **TB-2410**, **SA-12**, **SA-13**; size XL |
 | TB-2413 | **Done** (2026-12-04) — N-1/N-2 SecureNow contingency propagation planner + contracts; see ## TB-2413 below | Security P1 ? **V2**; depends on **TB-2410**; size L |
 | TB-2414 | **Done** (2026-12-04) — `InformationGainInvestigationOrderPlanner`; see ## TB-2414 below | AI/Agent readiness P2 ? **V2**; size M |
 | TB-2415 | V2 ? Pareto alternatives for architecture mutations; retain nondominated options across named dimensions and refuse a single fitness score | Security P2 ? **V2**; depends on **TB-2412**; size XL |
@@ -52228,13 +52228,13 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Regression:** `ReviewClarificationQuestionDeriverTests`, `ReviewClarificationDeltaComputerTests`, `ClarificationAnswerStructuredBriefProjectionTests`, `build-findings-derived-clarification-gaps.test.ts`, `resolve-clarification-follow-up-href.test.ts`.
 
-## TB-2369 — Clarification round outcome analytics on home + review list (P2) — **Open**
+## TB-2369 — Clarification round outcome analytics on home + review list (P2) — **Done** (2026-12-04)
 
-**Problem:** Operators cannot see rollup of resolved-by-evidence vs resolved-by-assertion clarification deltas outside the clarifications tab.
+**Shipped:** `ReviewClarificationOutcome` on reviews work queue, home attention tabs, unfinished-work rail, and recent-reviews table; on-demand fetch reuses `buildReviewClarificationDeltaPresentation` and gates copy on `clarificationRoundAvailable` / `deltaFromPriorRun`.
 
-**Approach:** Surface `ReviewClarificationDelta` counts on review list rows and operator home attention partitions when `clarificationRoundAvailable` was true on the prior package.
+**Regression:** `ReviewClarificationOutcome.test.tsx`.
 
-**Peers:** Done **TB-2368**. Related **TB-2367** review workspace shell.
+**Peers:** Done **TB-2368**. Related Done **TB-2367** review workspace shell.
 
 **Size estimate:** S.
 
@@ -52246,7 +52246,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Ship:** V2 (last). Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Not implied by **TB-2400**; requires named integration contract before any second DDL file.
 
-## TB-2402 — Verifier kind on decision-grade findings (P1) — **Open**
+## TB-2402 — Verifier kind on decision-grade findings (P1) — **Done** (2026-12-03)
+
+**Shipped:** `FindingVerifierKindResolver` + `FindingVerifierKind` on decision-grade findings; regression `DecisionGradeVerificationRulesTests`.
 
 **Window:** V2. **Size:** M.
 
@@ -52258,7 +52260,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-1981**, **TB-1984**. Follow-on to V1 honesty guard.
 
-## TB-2403 — Package verification-independence summary (P1) — **Open**
+## TB-2403 — Package verification-independence summary (P1) — **Done** (2026-12-03)
+
+**Shipped:** Package-level verification-independence summary in review UI and exports; peers **TB-2402**.
 
 **Window:** V2. **Size:** S.
 
@@ -52270,7 +52274,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-2402**.
 
-## TB-2404 — Execute falsification tests for adversarial challenges (P1) — **Open**
+## TB-2404 — Execute falsification tests for adversarial challenges (P1) — **Done** (2026-12-03)
+
+**Shipped:** Deterministic falsification probes (e.g. inventory counterexamples) with refuted/survived/not-testable outcomes; extends **TB-1983**.
 
 **Window:** V2. **Size:** L.
 
@@ -52282,7 +52288,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-1983**, **TB-1977**, **TB-1981**.
 
-## TB-2405 — Per-finding evidence scope statement (P1) — **Open**
+## TB-2405 — Per-finding evidence scope statement (P1) — **Done** (2026-12-03)
+
+**Shipped:** Structured evidence scope on high-severity findings and export presentation paths.
 
 **Window:** V2. **Size:** M.
 
@@ -52294,7 +52302,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-1981**, **TB-1985**.
 
-## TB-2406 — Main review-package provenance and verification presentation (P1) — **Open**
+## TB-2406 — Main review-package provenance and verification presentation (P1) — **Done** (2026-12-03)
+
+**Shipped:** Origin, support, verifier, and evidence scope on main review package and DOCX/Markdown exports.
 
 **Window:** V2. **Size:** M.
 
@@ -52330,7 +52340,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Depends on:** **TB-683**, **TB-2225**, **TB-2407**.
 
-## TB-2409 — Stable-conclusion gate for decision-grade findings (P1) — **Open**
+## TB-2409 — Stable-conclusion gate for decision-grade findings (P1) — **Done** (2026-12-03)
+
+**Shipped:** `DecisionGradeSealGate` fail-closed seal gate; regression `DecisionGradeVerificationRulesTests`.
 
 **Window:** V2. **Size:** M.
 

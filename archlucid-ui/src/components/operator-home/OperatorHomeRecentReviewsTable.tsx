@@ -7,6 +7,7 @@ import {
   runListPrimaryTitle,
 } from "@/components/operator-home/runs-dashboard-helpers";
 import { ReviewListDisplayTitle } from "@/components/operator-home/ReviewListDisplayTitle";
+import { ReviewClarificationOutcome } from "@/components/runs/ReviewClarificationOutcome";
 import { Button } from "@/components/ui/button";
 import {
   EnterpriseTable,
@@ -114,11 +115,14 @@ export function OperatorHomeRecentReviewsTable(
                 <EnterpriseTableCell>
                   <div className="flex min-w-0 items-start gap-2">
                     {isExampleReview ? <DemoDataBadge className="shrink-0" /> : null}
-                    <ReviewListDisplayTitle
-                      href={href}
-                      title={title}
-                      className="line-clamp-2"
-                    />
+                    <div className="min-w-0 flex-1">
+                      <ReviewListDisplayTitle
+                        href={href}
+                        title={title}
+                        className="line-clamp-2"
+                      />
+                      <ReviewClarificationOutcome run={run} />
+                    </div>
                   </div>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
