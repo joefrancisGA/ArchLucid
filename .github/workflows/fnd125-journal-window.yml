@@ -1,0 +1,31 @@
+name: FND-125 journal-window preparation
+on:
+  pull_request:
+    branches: [master, main, codex/fnd124-inventory-event-reconciliation]
+    paths:
+      - '.github/workflows/fnd125-journal-window.yml'
+      - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowReassessmentJournalWindow.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs'
+permissions:
+  contents: read
+jobs:
+  journal-window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~SecureNowReassessmentJournalWindowTests'
+          --results-directory "$RUNNER_TEMP/fnd125-window" --logger 'trx;LogFileName=window.trx'
+      - run: >-
+          python3 -c 'import os, pathlib, xml.etree.ElementTree as ET;
+          r = ET.parse(pathlib.Path(os.environ["RUNNER_TEMP"]) / "fnd125-window/window.trx").findall(".//{*}UnitTestResult");
+          assert len(r) == 11 and all(x.get("outcome") == "Passed" for x in r)'
