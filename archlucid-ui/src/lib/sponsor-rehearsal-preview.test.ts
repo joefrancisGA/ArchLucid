@@ -91,4 +91,25 @@ describe("sponsor-rehearsal-preview (TB-2208)", () => {
 
     expect(preview.sections[0].body).toBe("Board-ready summary paragraph.");
   });
+
+  it("lists an overlapping stored residual risk once and preserves distinct risks", () => {
+    const preview = buildSponsorRehearsalPreview({
+      residualRiskNotes: ["  Weekly sampling remains required.  ", "Quarterly review remains required."],
+      findings: [
+        {
+          title: "Network control upkeep",
+          message: "Keep sampling after deployment.",
+          severity: "High",
+          residualRisk: "Weekly sampling remains required.",
+        },
+      ],
+    });
+
+    const section = preview.sections.find((row) => row.id === "residual-risks");
+    expect(section?.isEmpty).toBe(false);
+    expect(section?.body.split("\n")).toEqual([
+      "• Weekly sampling remains required.",
+      "• Quarterly review remains required.",
+    ]);
+  });
 });

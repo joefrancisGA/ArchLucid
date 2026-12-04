@@ -121,4 +121,14 @@ describe("baseline-settings-present", () => {
     expect(baselineFieldHasOwnerEstimate("12")).toBe(true);
     expect(baselineFieldProvenanceLabel(true)).toBe("Your estimate");
   });
+
+  it("accepts the exact review-cycle ceiling with a warning and rejects values above it", () => {
+    const atCeiling = validateBaselineReviewCycleHours("10000");
+    const overCeiling = validateBaselineReviewCycleHours("10001");
+
+    expect(atCeiling.error).toBeNull();
+    expect(atCeiling.warning).toMatch(/unusually high/i);
+    expect(overCeiling.error).toMatch(/10,000/);
+    expect(overCeiling.warning).toBeNull();
+  });
 });
