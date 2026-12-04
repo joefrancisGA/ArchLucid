@@ -1,3 +1,11 @@
+using System.Net.Http.Json;
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
@@ -280,17 +288,17 @@ public sealed class RemediationInstanceQueryServiceTests
             }),
         };
         var repo = new Mock<IRemediationInstanceRepository>();
-        repo.Setup(x => x.TryGetByIdInScopeAsync(Scope.ToProjectScopeKey(), id, default)).ReturnsAsync(instance);
-        repo.Setup(x => x.ListEvidenceByInstanceInScopeAsync(Scope.ToProjectScopeKey(), id, default)).ReturnsAsync([]);
+        repo.Setup(x => x.TryGetByIdInScopeAsync(Scope.ToProjectScopeKey(), id, It.IsAny<CancellationToken>())).ReturnsAsync(instance);
+        repo.Setup(x => x.ListEvidenceByInstanceInScopeAsync(Scope.ToProjectScopeKey(), id, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var inventory = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
-        inventory.Setup(x => x.TryGetBySnapshotIdAsync(Scope, verifiedSnapshot, default))
+        inventory.Setup(x => x.TryGetBySnapshotIdAsync(Scope, verifiedSnapshot, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Header(verifiedSnapshot, recordedAt, false));
-        inventory.Setup(x => x.ListSnapshotsAsync(Scope, 1, 2, subscription, default))
+        inventory.Setup(x => x.ListSnapshotsAsync(Scope, 1, 2, subscription, It.IsAny<CancellationToken>()))
             .ReturnsAsync((new AzureInventorySnapshotRecord[] { Header(latestSnapshot, recordedAt.AddHours(1), partial) }, 1));
         if (!partial)
         {
             inventory.Setup(x => x.ListResourcesAndPropertiesByCloudResourceIdsAsync(Scope, latestSnapshot,
-                    It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == CloudResourceId), default))
+                    It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == CloudResourceId), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((new AzureInventoryResourceRecord[] { new()
                 {
                     TenantId = Scope.TenantId, SnapshotId = latestSnapshot, ResourceRowId = row,
@@ -302,8 +310,20 @@ public sealed class RemediationInstanceQueryServiceTests
                 } }));
         }
 
-        var result = Assert.IsType<RemediationInstanceDetail>(await CreateService(repo.Object, inventory: inventory.Object)
-            .TryGetInstanceAsync(Scope, id));
+        // Mount the real application query on a disposable HTTP listener. This does
+        // not mount the deployed application's host, authorization, or Azure adapter.
+        var query = CreateService(repo.Object, inventory: inventory.Object);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var app = builder.Build();
+        app.MapGet("/v1/infra-evidence/remediation-instances/{instanceId:guid}",
+            (Guid instanceId, CancellationToken ct) => query.TryGetInstanceAsync(Scope, instanceId, ct));
+        await app.StartAsync();
+        var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!;
+        using var client = new HttpClient { BaseAddress = new Uri(Assert.Single(addresses.Addresses)) };
+        var result = Assert.IsType<RemediationInstanceDetail>(await client.GetFromJsonAsync<RemediationInstanceDetail>(
+            $"/v1/infra-evidence/remediation-instances/{id:D}"));
         Assert.Equal(RemediationInstanceStatus.Verified, result.Instance.Status);
         Assert.Equal(verifiedSnapshot, result.Instance.VerificationSnapshotId);
         var proof = Assert.IsType<RemediationDeploymentProofReadback>(result.DeploymentProof);
