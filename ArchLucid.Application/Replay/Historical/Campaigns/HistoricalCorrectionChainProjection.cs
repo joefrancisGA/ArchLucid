@@ -38,12 +38,16 @@ internal static class HistoricalCorrectionChainProjection
         while (true)
         {
             var candidates = remaining[next].Where(link => link.Comparison.IsApprovedSuccessor)
-                .Distinct().Take(2).ToArray();
+                // Avoid relying on record/reference equality for de-duplication; use stable identifiers instead.
+                .GroupBy(link => new { link.Comparison.VerifiedCorrectionReference, link.Comparison.SupersessionApprovalId })
+                .Select(group => group.First())
+                .Take(2)
+                .ToArray();
             if (candidates.Length == 0)
                 return history.Count == 0 ? Result(State.OriginalOnly) : Result(State.Resolved, next);
             if (candidates.Length != 1)
                 return Result(State.Ambiguous);
-
+ 
             var link = candidates[0];
             var receipt = link.Comparison;
             if (receipt.SupersessionApprovalId == Guid.Empty || !IsDigest(link.PredecessorContentSha256)
