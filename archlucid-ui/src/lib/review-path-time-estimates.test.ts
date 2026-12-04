@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatReviewPathTimeEstimate, reviewPathTimeEstimate } from "@/lib/review-path-time-estimates";
+import { formatReviewPathTimeEstimate, reviewPathTimeEstimate, type ReviewCreationPathId } from "@/lib/review-path-time-estimates";
 
 describe("review-path-time-estimates", () => {
   it("formats quick review estimate", () => {
@@ -12,5 +12,9 @@ describe("review-path-time-estimates", () => {
 
   it("falls back to quick review for unknown path", () => {
     expect(reviewPathTimeEstimate("quick-review").pathId).toBe("quick-review");
+
+    const unrecognizedPath = "future-review-path" as ReviewCreationPathId;
+    expect(reviewPathTimeEstimate(unrecognizedPath).pathId).toBe("quick-review");
+    expect(formatReviewPathTimeEstimate(unrecognizedPath)).toBe("About 2–5 min · to start a review");
   });
 });
