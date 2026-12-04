@@ -1,3 +1,4 @@
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Core.InfraEvidence;
@@ -13,7 +14,8 @@ public sealed class SecureNowCoverageReceiptReader(
     SecureNowDependencyInputs? dependencyInputs = null, SecureNowResourceCoverageArtifact? coverageArtifact = null)
 {
     internal async Task<(SecureNowAnalysisRecoveryJob? Job, AnalysisRecoveryClaim? Claim,
-        string? Rejection, bool Verified, bool ResourceGap, ResourceAnalysisCoverageDetail? Detail)> ReadAsync(
+        string? Rejection, bool Verified, bool ResourceGap, ResourceAnalysisCoverageDetail? Detail,
+        SecureNowDependencyReceipt? VerifiedReceipt)> ReadAsync(
         ScopeContext scope, AzureInventorySnapshotRecord snapshot, CancellationToken ct)
     {
         if (snapshot.TenantId != scope.TenantId || snapshot.WorkspaceId != scope.WorkspaceId ||
@@ -28,18 +30,18 @@ public sealed class SecureNowCoverageReceiptReader(
 
         if (job?.Outcome != "succeeded" || claim is not { State: "succeeded", ResultReference: { } reference } ||
             claim.InputVersion != job.InputVersion || !reference.StartsWith('{') || dependencyInputs is null)
-            return (job, claim, null, false, false, null);
+            return (job, claim, null, false, false, null, null);
 
         var verified = await dependencyInputs.ReadVerifiedReportReceiptAsync(scope, snapshot, reference, ct);
 
         if (verified.Receipt is not { } receipt)
-            return (job, claim, verified.Rejection, false, false, null);
+            return (job, claim, verified.Rejection, false, false, null, null);
 
         var detail = receipt.ResourceAnalysisCoverageModuleBuildId == FourRealityDriftResourceCoverage.ModuleBuildId
             && coverageArtifact is not null
             ? await coverageArtifact.TryReadAsync(
                 ProjectSnapshotScopeKey.Create(project, snapshot.SnapshotId), receipt.ResourceAnalysisCoverageDigest, ct)
             : null;
-        return (job, claim, null, true, receipt.ResourceAnalysisCoverageIncomplete is not false || detail is null, detail);
+        return (job, claim, null, true, receipt.ResourceAnalysisCoverageIncomplete is not false || detail is null, detail, receipt);
     }
 }

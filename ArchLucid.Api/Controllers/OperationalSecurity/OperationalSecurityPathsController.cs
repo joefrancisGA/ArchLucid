@@ -32,7 +32,8 @@ public sealed class OperationalSecurityPathsController(
     ISecurityEvidencePathExplanationService pathExplanationService,
     ISecureNowPilotPathDispositionService pilotPathDispositionService,
     IScopeContextProvider scopeProvider,
-    IActorContext actorContext) : ControllerBase
+    IActorContext actorContext,
+    IAuthorizationService? reportAuthorization = null) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(PagedResponse<SecurityEvidencePathSummaryResponse>), StatusCodes.Status200OK)]
@@ -86,10 +87,12 @@ public sealed class OperationalSecurityPathsController(
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
 
-        SecurityEvidencePathReportResponse? report = await pathReportQueryService.TryGetReportAsync(
-            scope,
-            snapshotId,
-            cancellationToken);
+        // Use the destination's policy. A report-only reader never queries engineering cases.
+        bool mayReadEngineeringCases = reportAuthorization is not null &&
+            (await reportAuthorization.AuthorizeAsync(User, ArchLucidPolicies.AdminAuthority)).Succeeded;
+        SecurityEvidencePathReportResponse? report = mayReadEngineeringCases
+            ? await pathReportQueryService.TryGetReportForEngineeringReviewerAsync(scope, snapshotId, cancellationToken)
+            : await pathReportQueryService.TryGetReportAsync(scope, snapshotId, cancellationToken);
 
         if (report is null || report.SnapshotId != snapshotId)
         {

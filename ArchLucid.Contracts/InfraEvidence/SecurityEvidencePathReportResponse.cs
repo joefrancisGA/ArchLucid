@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Serialization;
 
@@ -13,6 +15,10 @@ public sealed class SecurityEvidencePathReportResponse
 
     /// <summary>Scope-bound path analysis coverage, separate from inventory capture.</summary>
     public AnalysisCoverageSummary? AnalysisCoverage { get; init; }
+
+    /// <summary>Advisory evidence for the exact retained assessment, not an exposure verdict.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SecurityEvidencePathReportContradiction? ContradictionReview { get; init; }
 
     private IReadOnlyList<SecurityEvidencePathRankSummaryResponse> vulnerableAttackPaths = [];
 
@@ -39,3 +45,12 @@ public sealed class SecurityEvidencePathReportResponse
         init => inventoryVerifications = ContractCollectionDefaults.CoalesceReadOnly(value);
     }
 }
+
+public sealed record SecurityEvidencePathReportContradiction(
+    Guid AssessmentId, Guid EvidenceArtifactId, Guid ResourceId, string Status,
+    IReadOnlyList<SecurityEvidencePathReportContradictionObservation> Observations,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReviewCaseLink);
+
+public sealed record SecurityEvidencePathReportContradictionObservation(
+    string Value, string Source, string Provenance, string EvidenceReference,
+    DateTimeOffset ObservedAt, DateTimeOffset AppliesFrom, DateTimeOffset AppliesUntil);

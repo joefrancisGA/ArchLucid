@@ -66,8 +66,13 @@ public sealed class EvidenceContradictionWorkflow(ScopedEvidenceReconciler recon
     }
 
     /// <summary>Read with the pin and digest retained by the authorized product assessment, not from public input.</summary>
-    public async Task<PinnedEvidenceContradictionReview?> ReadRetainedReviewAsync(
+    public Task<PinnedEvidenceContradictionReview?> ReadRetainedReviewAsync(
         EvidenceContradictionReporter.EvidencePin authorizedPin, string? recordedDigest,
+        bool reviewerMayReadEngineeringCases, CancellationToken ct) =>
+        ReadRetainedReviewForProductAsync(authorizedPin, recordedDigest, null, reviewerMayReadEngineeringCases, ct);
+
+    internal async Task<PinnedEvidenceContradictionReview?> ReadRetainedReviewForProductAsync(
+        EvidenceContradictionReporter.EvidencePin authorizedPin, string? recordedDigest, string? expectedProduct,
         bool reviewerMayReadEngineeringCases, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(authorizedPin);
@@ -76,6 +81,9 @@ public sealed class EvidenceContradictionWorkflow(ScopedEvidenceReconciler recon
             return null;
 
         var pinned = await artifacts.TryReadAsync(authorizedPin, recordedDigest, ct).ConfigureAwait(false);
+        if (expectedProduct is not null && !string.Equals(pinned?.Product, expectedProduct, StringComparison.Ordinal))
+            return null;
+
         return await reporter.ReadPinnedReviewAsync(pinned, authorizedPin, reviewerMayReadEngineeringCases, ct)
             .ConfigureAwait(false);
     }
