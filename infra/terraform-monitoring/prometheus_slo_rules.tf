@@ -163,5 +163,5 @@ EOT
     }
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }

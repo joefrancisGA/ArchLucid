@@ -212,4 +212,12 @@ public sealed class ContractsPackageCoverageBatchRc28fTests
         AgentExecuteIdempotentResultPolicy.ShouldSkipRetry(null, out string? reason).Should().BeFalse();
         reason.Should().BeNull();
     }
+
+    [Fact]
+    public void RuntimePlatformJsonConverter_Read_accepts_a_quoted_known_ordinal()
+    {
+        RuntimePlatform value = JsonSerializer.Deserialize<RuntimePlatform>("\"3\"", RuntimePlatformOptions);
+
+        value.Should().Be(RuntimePlatform.Aks);
+    }
 }

@@ -1,7 +1,7 @@
 module "finops_tags" {
   source = "../modules/archlucid-finops-tags"
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
   finops_environment   = var.finops_environment
   finops_cost_center   = var.finops_cost_center
 }
@@ -51,5 +51,5 @@ resource "azurerm_mssql_failover_group" "this" {
 
   readonly_endpoint_failover_policy_enabled = var.readonly_endpoint_failover_enabled
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }

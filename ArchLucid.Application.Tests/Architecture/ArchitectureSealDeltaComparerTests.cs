@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Drafts;
@@ -11,6 +13,26 @@ namespace ArchLucid.Application.Tests.Architecture;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureSealDeltaComparerTests
 {
+    [Fact]
+    public void Compare_ignores_inferred_entries_without_a_key_on_either_side()
+    {
+        TransparencyTrail storedTrail = JsonSerializer.Deserialize<TransparencyTrail>(
+            """{"inferred":[{},{"key":"scale","value":"before","confidence":80}]}""")!;
+        TransparencyTrail draftTrail = JsonSerializer.Deserialize<TransparencyTrail>(
+            """{"inferred":[{"key":null},{"key":"scale","value":"after","confidence":80}]}""")!;
+
+        List<ArchitectureSealDeltaItem> diffs = ArchitectureSealDeltaComparer.Compare(
+            new ManifestDocument { FeasibilityVerdict = new FeasibilityVerdict { TransparencyTrail = storedTrail } },
+            new DraftRequestDocument { TransparencyTrail = draftTrail },
+            new ArchitectureRequest { Assumptions = [] });
+
+        ArchitectureSealDeltaItem change = diffs.Should().ContainSingle().Subject;
+        change.Section.Should().Be("Inferred");
+        change.Key.Should().Be("scale");
+        change.BeforeValue.Should().Be("before (confidence 80)");
+        change.AfterValue.Should().Be("after (confidence 80)");
+    }
+
     [Fact]
     public void Compare_does_not_emit_trail_removals_when_draft_trail_was_never_populated()
     {

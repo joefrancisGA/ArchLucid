@@ -10,6 +10,8 @@ on:
       - 'ArchLucid.Application/InfraEvidence/RemediationWaves/RemediationWaveService.cs'
       - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
       - 'ArchLucid.Api/Security/HostOperationalPlanReviewAuthority.cs'
+      - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
+      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
       - 'ArchLucid.Api/Startup/InfrastructureExtensions.cs'
       - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
       - 'ArchLucid.Core/Audit/RequiredAuditEventTypes.cs'
@@ -18,6 +20,7 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceService*Tests.cs'
       - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.cs'
 permissions:
   contents: read
 concurrency:
@@ -43,7 +46,7 @@ jobs:
       - name: Run scoped host proof
         run: >-
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~HostOperationalPlanReviewAuthorityTests|FullyQualifiedName~RemediationCentralAuthorizationTests'
+          --filter 'FullyQualifiedName~HostOperationalPlanReviewAuthorityTests|FullyQualifiedName~RemediationCentralAuthorizationTests|FullyQualifiedName~SignedReviewedOperationalPlanSourceTests'
           --results-directory "$RUNNER_TEMP/fnd122" --logger 'trx;LogFileName=host.trx'
       - name: Require executed passing cases
         run: |
@@ -54,7 +57,8 @@ jobs:
           suites = {
               "application.trx": ("OperationalPlanPreflightTests", "OperationalSafetyPolicyRulesTests",
                                   "RemediationInstanceServiceTests"),
-              "host.trx": ("HostOperationalPlanReviewAuthorityTests", "RemediationCentralAuthorizationTests"),
+              "host.trx": ("HostOperationalPlanReviewAuthorityTests", "RemediationCentralAuthorizationTests",
+                           "SignedReviewedOperationalPlanSourceTests"),
           }
           for result, names in suites.items():
               root = ElementTree.parse(Path(os.environ["RUNNER_TEMP"]) / "fnd122" / result)

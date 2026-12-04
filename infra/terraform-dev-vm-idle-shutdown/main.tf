@@ -1,7 +1,7 @@
 module "finops_tags" {
   source = "../modules/archlucid-finops-tags"
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
   finops_environment   = var.finops_environment
   finops_cost_center   = var.finops_cost_center
 }
@@ -48,7 +48,7 @@ resource "azurerm_resource_group" "ops" {
 
   name     = var.automation_resource_group_name
   location = var.location
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_automation_account" "idle" {
@@ -63,7 +63,7 @@ resource "azurerm_automation_account" "idle" {
     type = "SystemAssigned"
   }
 
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 }
 
 resource "azurerm_automation_module" "az_accounts" {
@@ -198,7 +198,7 @@ resource "azurerm_automation_runbook" "deallocate_idle" {
   description             = "Conditionally deallocates the ArchLucid Windows development VM when idle."
   runbook_type            = "PowerShell"
   content                 = file("${path.module}/runbooks/Deallocate-IdleDevVm.ps1")
-  tags     = module.finops_tags.merged_tags
+  tags                 = var.tags
 
   depends_on = [
     azurerm_automation_module.az_accounts,

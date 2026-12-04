@@ -10,6 +10,7 @@ import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/
 
 import { Button } from "@/components/ui/button";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { getKeyboardEventDialog, isUnclaimedEscape } from "@/lib/keyboard-event-scope";
 import {
   ONBOARDING_TOUR_DONE_LINK_HREF,
   ONBOARDING_TOUR_DONE_LINK_LABEL,
@@ -245,12 +246,13 @@ export function OnboardingTour() {
   }, [steps.length]);
 
   useEffect(() => {
-    if (!open) {
+    if (!tourVisible) {
       return;
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      const dialog = getKeyboardEventDialog(e.target);
+      if (isUnclaimedEscape(e) && (dialog === null || dialog === cardRef.current)) {
         e.preventDefault();
         closeAndPersist();
       }
@@ -261,7 +263,7 @@ export function OnboardingTour() {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, closeAndPersist]);
+  }, [tourVisible, closeAndPersist]);
 
   if (!tourVisible) {
     return null;

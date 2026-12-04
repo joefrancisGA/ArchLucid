@@ -47,6 +47,18 @@ ILogger<SecureNowAnalysisDurableRecovery> logger, SecureNowResourceCoverageArtif
             : null;
     }
 
+    /// <summary>Repair an inventory handoff gap using the same admission policy as snapshot materialization.</summary>
+    public async Task<IReadOnlyList<SecureNowAnalysisRecoveryJob>> ReconcileInventoryAdmissionsAsync(
+        Guid tenantId, bool fullRecompute, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var admission = PrepareAdmission(fullRecompute);
+        if (admission is null)
+            return [];
+
+        return await jobs.ReconcileInventoryAdmissionsAsync(tenantId, admission, ct);
+    }
+
     internal async Task<SecureNowAnalysisRecoveryJob> AdmitAsync(
         ScopeContext scope, Guid snapshotId, string? subscriptionId, bool fullRecompute, CancellationToken ct)
     {
