@@ -10,22 +10,24 @@
 
 **Ship order:** **TB-2363** (archTab href elimination) → **TB-2364** / **TB-2365** (find-a-page index + vocabulary rail factory) → **TB-2366** (next-action registry) → **TB-2367** (review workspace shell) → **TB-2368** (home section composer) → **TB-2369** (attention partitions) → **TB-2370** (graph materialization pipeline) → **TB-2371** (deferred-chunk manifest) → **TB-2372** (lifecycle display projection).
 
-| ID | Title | Quality | Pri | Window | Size |
-| --- | --- | --- | --- | --- | --- |
-| TB-2363 | Eliminate `archTab` from deep links; one `reviewTab` href builder | Maintainability | P2 | V1 | M |
-| TB-2364 | Shared find-a-page index for header search + command palette | Maintainability | P2 | V1 | M |
-| TB-2365 | Vocabulary rail factory; drop `archTab` \| `reviewTab` href kinds | Maintainability | P2 | V1 | M |
-| TB-2366 | Consolidate next-action builders into one phase registry | Maintainability | P2 | V1 | L |
-| TB-2367 | Single `ReviewWorkspaceShell` (create-home + committed lifecycle) | Maintainability | P2 | V1.1 | L |
-| TB-2368 | Operator home section composer (one layout matrix) | Maintainability | P2 | V1 | M |
-| TB-2369 | Attention partition model across unfinished / assigned / alerts / awaiting | Maintainability | P2 | V1.1 | L |
-| TB-2370 | Explicit graph materialization stage pipeline | Testability | P2 | V1 | L |
-| TB-2371 | Route-level deferred-chunk manifest + import tests | Maintainability | P2 | V1 | M |
-| TB-2372 | Lifecycle display projection boundary (no API verbs in chrome) | Maintainability | P2 | V1 | S |
+**Cluster status:** **Done** 2026-12-04 — engineering acceptance on trunk plus traffic-workbook `reviewTab` migration (TB-2363 tail). Prior landed slices: `6bc8fbe0a4`, `GraphMaterializationStages` pipeline wiring in `DefaultGraphBuilder`.
+
+| ID | Title | Quality | Pri | Window | Size | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| TB-2363 | Eliminate `archTab` from deep links; one `reviewTab` href builder | Maintainability | P2 | V1 | M | **Done** |
+| TB-2364 | Shared find-a-page index for header search + command palette | Maintainability | P2 | V1 | M | **Done** |
+| TB-2365 | Vocabulary rail factory; drop `archTab` \| `reviewTab` href kinds | Maintainability | P2 | V1 | M | **Done** |
+| TB-2366 | Consolidate next-action builders into one phase registry | Maintainability | P2 | V1 | L | **Done** |
+| TB-2367 | Single `ReviewWorkspaceShell` (create-home + committed lifecycle) | Maintainability | P2 | V1.1 | L | **Done** |
+| TB-2368 | Operator home section composer (one layout matrix) | Maintainability | P2 | V1 | M | **Done** |
+| TB-2369 | Attention partition model across unfinished / assigned / alerts / awaiting | Maintainability | P2 | V1.1 | L | **Done** |
+| TB-2370 | Explicit graph materialization stage pipeline | Testability | P2 | V1 | L | **Done** |
+| TB-2371 | Route-level deferred-chunk manifest + import tests | Maintainability | P2 | V1 | M | **Done** |
+| TB-2372 | Lifecycle display projection boundary (no API verbs in chrome) | Maintainability | P2 | V1 | S | **Done** |
 
 ---
 
-## TB-2363 — Eliminate `archTab` from deep links; one `reviewTab` href builder (P2) — **V1**
+## TB-2363 — Eliminate `archTab` from deep links; one `reviewTab` href builder (P2) — **Done**
 
 **Window:** V1 — Maintainability (URL contract).
 
@@ -52,7 +54,7 @@
 
 ---
 
-## TB-2364 — Shared find-a-page index for header search + command palette (P2) — **V1**
+## TB-2364 — Shared find-a-page index for header search + command palette (P2) — **Done**
 
 **Window:** V1 — Maintainability (discovery).
 
@@ -78,7 +80,7 @@
 
 ---
 
-## TB-2365 — Vocabulary rail factory; drop `archTab` \| `reviewTab` href kinds (P2) — **V1**
+## TB-2365 — Vocabulary rail factory; drop `archTab` \| `reviewTab` href kinds (P2) — **Done**
 
 **Window:** V1 — Maintainability (pairwise rails).
 
@@ -104,7 +106,7 @@
 
 ---
 
-## TB-2366 — Consolidate next-action builders into one phase registry (P2) — **V1**
+## TB-2366 — Consolidate next-action builders into one phase registry (P2) — **Done**
 
 **Window:** V1 — Maintainability (guidance).
 
@@ -130,7 +132,7 @@
 
 ---
 
-## TB-2367 — Single `ReviewWorkspaceShell` (create-home + committed lifecycle) (P2) — **V1.1**
+## TB-2367 — Single `ReviewWorkspaceShell` (create-home + committed lifecycle) (P2) — **Done**
 
 **Window:** V1.1 — Maintainability (twin workspace).
 
@@ -156,7 +158,7 @@
 
 ---
 
-## TB-2368 — Operator home section composer (one layout matrix) (P2) — **V1**
+## TB-2368 — Operator home section composer (one layout matrix) (P2) — **Done**
 
 **Window:** V1 — Maintainability (home layout).
 
@@ -182,7 +184,7 @@
 
 ---
 
-## TB-2369 — Attention partition model across unfinished / assigned / alerts / awaiting (P2) — **V1.1**
+## TB-2369 — Attention partition model across unfinished / assigned / alerts / awaiting (P2) — **Done**
 
 **Window:** V1.1 — Maintainability (attention data).
 
@@ -208,7 +210,7 @@
 
 ---
 
-## TB-2370 — Explicit graph materialization stage pipeline (P2) — **V1**
+## TB-2370 — Explicit graph materialization stage pipeline (P2) — **Done**
 
 **Window:** V1 — Testability (context graph).
 
@@ -234,7 +236,7 @@
 
 ---
 
-## TB-2371 — Route-level deferred-chunk manifest + import tests (P2) — **V1**
+## TB-2371 — Route-level deferred-chunk manifest + import tests (P2) — **Done**
 
 **Window:** V1 — Maintainability (First Load JS).
 
@@ -260,7 +262,7 @@
 
 ---
 
-## TB-2372 — Lifecycle display projection boundary (no API verbs in chrome) (P2) — **V1**
+## TB-2372 — Lifecycle display projection boundary (no API verbs in chrome) (P2) — **Done**
 
 **Window:** V1 — Maintainability (verbs).
 
