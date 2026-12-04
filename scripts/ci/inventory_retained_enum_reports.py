@@ -27,7 +27,7 @@ def inventory(projects, reports):
         for file in files:
             try:
                 data = json.loads(file.read_text(encoding="utf-8-sig"))
-                items = [result for run in data["runs"] for result in run["results"]]
+                items = [sarif_result for run in data["runs"] for sarif_result in run["results"]]
                 markers = [r["message"]["text"] for r in items if r.get("ruleId") == "ENUM000"]
                 if markers != [f"Enum boundary analyzer executed for '{project}'"]:
                     raise ValueError("missing or mismatched execution marker")
