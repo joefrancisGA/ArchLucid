@@ -74,7 +74,8 @@ export function impactPreviewComparisonScopeHrefFromSearch(
     if (scopeKeysEqual(scope, DEFAULT_IMPACT_PREVIEW_COMPARISON_SCOPE)) {
       params.delete(IMPACT_PREVIEW_COMPARISON_SCOPE_PARAM);
     } else {
-      params.set(IMPACT_PREVIEW_COMPARISON_SCOPE_PARAM, enabledScopeKeys(scope).join(","));
+      // A blank value means the default (all on), so encode an explicit all-off selection as a non-key token.
+      params.set(IMPACT_PREVIEW_COMPARISON_SCOPE_PARAM, enabledScopeKeys(scope).join(",") || "none");
     }
     },
   });
