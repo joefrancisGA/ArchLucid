@@ -53,6 +53,18 @@ describe("replay-validation-history", () => {
           source: "audit",
           auditEventId: "audit-1",
         },
+        {
+          id: "audit-1",
+          runId: "run-1",
+          mode: "RebuildManifest",
+          occurredUtc: "2026-07-11T12:00:00.000Z",
+          durationMs: null,
+          outcome: "valid",
+          aiUsageLabel: "Limited",
+          initiatedBy: "Alex",
+          source: "audit",
+          auditEventId: "audit-1",
+        },
       ],
     );
 

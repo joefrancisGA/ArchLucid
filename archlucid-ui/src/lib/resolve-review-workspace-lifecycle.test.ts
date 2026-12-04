@@ -14,6 +14,16 @@ describe("resolveReviewWorkspaceLifecycle (TB-2367)", () => {
     ).toBe("create-home");
   });
 
+  it("keeps a completed run in review when its manifest ID is only whitespace", () => {
+    const state = resolveReviewWorkspaceLifecycle({
+      manifestId: "   ",
+      runCompleted: true,
+      showProgressTracker: false,
+    });
+
+    expect(state).toBe("in-review");
+  });
+
   it("returns finalized when a manifest is present", () => {
     expect(
       resolveReviewWorkspaceLifecycle({
