@@ -108,8 +108,9 @@ describe("RunDetailPipelineTimelineSection URL sync", () => {
         <RunDetailPipelineTimelineSection {...baseProps} />
       </SearchParamsRerenderHost>,
     );
-    const details = screen.getByTestId("run-pipeline-timeline-collapsible");
-    expect(details).toHaveAttribute("open");
+
+    const timelineDetails = () => screen.getByTestId("run-pipeline-timeline-collapsible");
+    expect(timelineDetails()).toHaveAttribute("open");
 
     act(() => {
       window.history.replaceState({}, "", "/architecture/reviews/run-abc?reviewTab=overview");
@@ -117,10 +118,11 @@ describe("RunDetailPipelineTimelineSection URL sync", () => {
       rerender(
         <SearchParamsRerenderHost>
           <RunDetailPipelineTimelineSection {...baseProps} />
-        </SearchParamsRerenderHost>,
+        </RunDetailPipelineTimelineSection>
+      </SearchParamsRerenderHost>,
       );
     });
 
-    await waitFor(() => expect(details).not.toHaveAttribute("open"));
+    await waitFor(() => expect(timelineDetails()).not.toHaveAttribute("open"));
   });
 });
