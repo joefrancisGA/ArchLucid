@@ -64,6 +64,11 @@ class TestGitHubCli(unittest.TestCase):
             calls, [["api", "--method", "POST", "repos/o/r/issues", "-f", "title=T", "-f", "labels[]=a", "-f", "labels[]=b"]]
         )
 
+    def test_api_post_empty_body_becomes_empty_object(self) -> None:
+        cli = GitHubCli("o/r", runner=lambda args: "")
+
+        self.assertEqual(cli.api_post("repos/o/r/actions/workflows/ci.yml/dispatches", {"ref": "RC53"}), {})
+
     def test_repo_path_and_repository(self) -> None:
         cli = GitHubCli("o/r", runner=lambda args: "")
 

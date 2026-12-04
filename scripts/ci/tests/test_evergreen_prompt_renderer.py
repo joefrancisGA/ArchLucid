@@ -78,6 +78,7 @@ class TestPromptRenderer(unittest.TestCase):
             "scheduled": "Scheduled lane",
             "bugsmash": "`bugsmash` branch",
             "dependabot": "Dependabot lane",
+            "rc_tip": "tip release-candidate",
         }
 
         for lane, expected in expectations.items():

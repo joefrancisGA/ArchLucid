@@ -14,6 +14,8 @@ class Lane(str, Enum):
     BUGSMASH = "bugsmash"
     # A Dependabot dependency-update branch, which already has an open PR.
     DEPENDABOT = "dependabot"
+    # Tip release-candidate branch (RCn): push fixes onto the RC; crockpot re-dispatches CI.
+    RC_TIP = "rc_tip"
 
 
 def parse_lanes(text: str) -> frozenset[Lane]:

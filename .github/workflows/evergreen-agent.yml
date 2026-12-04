@@ -5,6 +5,8 @@
 #   scheduled   nightly/weekly workflows that are code-fixable on master       -> agent opens a PR
 #   bugsmash    CI on the bugsmash branch                                      -> agent pushes to the branch
 #   dependabot  CI on dependabot/* branches                                    -> agent pushes to the branch
+#   rc_tip      tip RCn release-candidate CI (workflow_dispatch)               -> agent pushes to the RC;
+#               the separate `RC tip crockpot` workflow re-dispatches CI (RC pushes never start full CI)
 # Report-only workflows (k6, ZAP, Schemathesis, Stryker, ...; see workflow_router.py) get an
 # `evergreen-report` issue with the failure digest and no agent.
 #
