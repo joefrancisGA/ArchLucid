@@ -23,11 +23,15 @@ def classify(plan, observed, address):
                  if row.get("address") == address and row.get("type") == "azurerm_container_app"]
     if len(resources) != 1:
         raise ValueError("one exact Container App address is required")
-    change = resources[0]["change"]
+    change = resources[0].get("change")
+    if not isinstance(change, dict):
+        raise ValueError("plan entry missing change")
     mode = change.get("actions")
     if mode not in (["update"], ["no-op"]):
         raise ValueError("only plan entries for the same existing app can be compared")
-    before, after = change["before"], change["after"]
+    before, after = change.get("before"), change.get("after")
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        raise ValueError("plan entry missing before/after")
     observed_id = observed.get("id")
     if (not isinstance(observed_id, str) or not observed_id
             or observed_id.casefold() != str(before.get("id", "")).casefold()
