@@ -142,6 +142,11 @@ public sealed class HistoricalCampaignCoordinator(
             || verifiedOutput == Guid.Empty || verifiedOutput == originalAssessmentId)
             return null;
 
+        // The results read may have crossed a revocation boundary. Do not consult the independent approval
+        // provider on behalf of a caller whose campaign authorization has since been withdrawn.
+        if (!await StillAuthorizedAsync(scope, plan, ct))
+            throw new UnauthorizedAccessException("Campaign no longer authorized for this comparison.");
+        ct.ThrowIfCancellationRequested();
         var approval = await authority.ReadApprovedSuccessorAsync(scope, campaignId, originalAssessmentId, verifiedOutput, ct);
         Guid? approvalId = approval is { } accepted && accepted.ApprovalId != Guid.Empty
             && accepted.Project == scope && accepted.CampaignId == campaignId

@@ -251,6 +251,13 @@ public sealed class HistoricalCampaignCoordinatorTests
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy, CancellationToken.None);
         Assert.Equal(original, copy.ToArray());
+        f.Authority.SetupSequence(gate => gate.AuthorizeAsync(f.Scope, f.Defect.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new IHistoricalCampaignAuthority.AdmissionEvidence(f.Actor, f.Defect))
+            .ReturnsAsync((IHistoricalCampaignAuthority.AdmissionEvidence?)null);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            f.Sut.ReadVerifiedCorrectionAsync(f.Scope, request.Id, item.SourceId, CancellationToken.None));
+        f.Authority.Verify(port => port.ReadApprovedSuccessorAsync(f.Scope, request.Id, item.SourceId, correctedId,
+            It.IsAny<CancellationToken>()), Times.Exactly(3));
         using var doc = JsonDocument.Parse(copy.ToArray());
         Assert.Equal(0.75, doc.RootElement.GetProperty("confidence").GetDouble());
     }
