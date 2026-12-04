@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CREATE_ARCHITECTURE_LABEL } from "@/lib/architecture/architecture-workflow-labels";
@@ -87,6 +87,37 @@ const soonExpiry = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
 const laterExpiry = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString();
 
 describe("RiskExceptionsClient", () => {
+  it.each(["Renew", "Revoke"])("closes an open %s action at waiver expiry and preserves history", async (action) => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-12-04T15:00:00Z"));
+    try {
+      vi.mocked(governanceApi.listRiskExceptions).mockResolvedValueOnce([{
+        riskExceptionId: "11111111-1111-1111-1111-111111111111",
+        findingId: "finding-expiring", ownerUserId: "waiver-owner", rationale: "Remember this decision.",
+        expiresAtUtc: "2026-12-04T15:00:01Z", status: "Active",
+        runId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      }]);
+      await act(async () => { render(<RiskExceptionsClient />); });
+      const row = screen.getByRole("row", { name: /finding-expiring/ });
+      fireEvent.click(within(row).getByRole("button", { name: action }));
+      if (action === "Renew") {
+        expect(within(row).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+      } else {
+        expect(screen.getByRole("heading", { name: /Revoke risk exception/ })).toBeInTheDocument();
+      }
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(row).toHaveTextContent("Expired");
+      expect(row).toHaveTextContent("Remember this decision.");
+      expect(within(row).queryByRole("button", { name: /renew|revoke/i })).toBeNull();
+      expect(screen.queryByRole("heading", { name: /Revoke risk exception/ })).not.toBeInTheDocument();
+      expect(governanceApi.renewRiskException).not.toHaveBeenCalled();
+      expect(governanceApi.revokeRiskException).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   beforeEach(() => {
     demoUiEnvMock.buyerPolishedShell = false;
     vi.clearAllMocks();
