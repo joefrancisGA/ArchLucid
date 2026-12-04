@@ -4,7 +4,7 @@ using static ArchLucid.Application.InfraEvidence.Temporal.TemporalEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.Temporal;
 
-/// <summary>Bounded reconciliation over an already authorized, read-only refresh seam.</summary>
+/// <summary>Bounded recollection over an already authorized, read-only refresh seam.</summary>
 internal static class TemporalRecollectionRunner
 {
     internal enum ReadStatus { Observed, Unavailable, Throttled }
