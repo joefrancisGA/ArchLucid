@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMissingItems } from "@/lib/architecture/architecture-created-home-gaps";
+import { buildMissingItems, buildMissingItemsWithOmitted } from "@/lib/architecture/architecture-created-home-gaps";
 import type { BuildArchitectureCreatedHomeModelInput } from "@/lib/architecture/architecture-created-home-summary";
 import type { RunDetailWorkspaceStatus } from "@/lib/run-detail-workspace-derive";
 
@@ -26,6 +26,28 @@ function baseInput(
 }
 
 describe("buildMissingItems heuristic labels (P-09)", () => {
+  it("counts only the questions beyond the six-item home-page cap", () => {
+    const questions = Array.from({ length: 8 }, (_, index) => ({
+      questionId: `q-${index + 1}`,
+      prompt: `Clarify dependency ${index + 1}`,
+      sourceFindingId: `f-${index + 1}`,
+      sourceFindingType: "PolicyCoverageFinding",
+      severity: "Warning" as const,
+      missingItem: "Dependency",
+    }));
+
+    const atLimit = buildMissingItemsWithOmitted(baseInput({
+      findingsDerivedQuestions: questions.slice(0, 6),
+    }));
+    const overLimit = buildMissingItemsWithOmitted(baseInput({
+      findingsDerivedQuestions: questions,
+    }));
+
+    expect(atLimit.omittedCount).toBe(0);
+    expect(overLimit.items.map((item) => item.id)).toEqual(["q-1", "q-2", "q-3", "q-4", "q-5", "q-6"]);
+    expect(overLimit.omittedCount).toBe(2);
+  });
+
   it("labels gaps as page checks, not stored brief facts", () => {
     const items = buildMissingItems(
       baseInput({

@@ -3,6 +3,20 @@ import { describe, expect, it } from "vitest";
 import { mapFindingInspectApiPayload } from "@/lib/findings/finding-inspect-payload-map";
 
 describe("mapFindingInspectApiPayload", () => {
+  it("distinguishes omitted recommendations from a returned empty list", () => {
+    const identity = { findingId: "f-1", runId: "run-1" };
+    const omitted = mapFindingInspectApiPayload(identity);
+    const empty = mapFindingInspectApiPayload({ ...identity, recommendedActions: [] });
+    const present = mapFindingInspectApiPayload({ ...identity, recommendedActions: ["  Confirm ownership  "] });
+
+    expect(omitted.recommendedActions).toEqual([]);
+    expect(omitted.recommendedActionsReturned).toBe(false);
+    expect(empty.recommendedActions).toEqual([]);
+    expect(empty.recommendedActionsReturned).toBe(true);
+    expect(present.recommendedActions).toEqual(["Confirm ownership"]);
+    expect(present.recommendedActionsReturned).toBe(true);
+  });
+
   it("preserves typed trust fields from the inspect wire model", () => {
     const mapped = mapFindingInspectApiPayload({
       findingId: "f-1",
