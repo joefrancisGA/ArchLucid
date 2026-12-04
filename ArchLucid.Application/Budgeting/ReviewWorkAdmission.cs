@@ -1,3 +1,4 @@
+using ArchLucid.Application.Reviews;
 using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Budgeting;
@@ -54,6 +55,33 @@ internal sealed class ReviewWorkAdmission(IReviewWorkBudgetStore store)
         }
 
         return null;
+    }
+
+    // The scoped coordinator supplies the durable receipt for the entire pinned critical plan.
+    // A conflicting write is re-read, so concurrent holds cannot be bypassed by a stale result.
+    internal async Task<bool> TryReleaseCriticalFloorAsync(
+        ProjectScopeKey project, ReviewWorkReceipt completion, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(completion);
+        for (int attempt = 0; attempt < MaximumAttempts; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var current = await store.ReadAsync(project, cancellationToken);
+            var completed = current?.TryCompleteCriticalPlan(project, completion);
+            if (current is null || completed is null)
+            {
+                return false;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (await store.TryWriteAsync(project, current.Revision, completed))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     internal async Task<bool> TrySettleAsync(

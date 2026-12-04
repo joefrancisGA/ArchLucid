@@ -1,3 +1,6 @@
+using ArchLucid.Application.Reviews;
+using ArchLucid.Core.Scoping;
+
 namespace ArchLucid.Application.Budgeting;
 
 /// <summary>Azure calls and worker milliseconds are separate, non-interchangeable units.</summary>
@@ -12,12 +15,20 @@ internal readonly record struct ReviewWorkUnits(int AzureCalls, long WorkerMilli
         new(AzureCalls - used.AzureCalls, WorkerMilliseconds - used.WorkerMilliseconds);
 }
 
-internal sealed record ReviewWorkReservation(Guid Id, long AdmittedRevision, ReviewWorkUnits Held);
+internal sealed record ReviewWorkReservation(Guid Id, long AdmittedRevision, ReviewWorkUnits Held, bool Critical);
+
+// The owning coordinator pins the entire critical plan at budget creation. The plan ID
+// identifies this adjudication epoch, not a single provider call.
+internal sealed record ReviewCriticalPlanPin(
+    ProjectScopeKey Scope, Guid PlanId, string InputRevision, string RulesRevision);
+
+internal sealed record ReviewCriticalPlanCompletion(ReviewCriticalPlanPin Pin, ReviewWorkReceipt Receipt);
 internal sealed record ReviewWorkBudget(
     long Revision,
     ReviewWorkUnits Remaining,
     ReviewWorkUnits CriticalFloor,
-    IReadOnlyDictionary<Guid, ReviewWorkReservation> Active)
+    IReadOnlyDictionary<Guid, ReviewWorkReservation> Active,
+    ReviewCriticalPlanPin? CriticalPlan = null)
 {
     // The caller must commit the returned state with a durable, revision-checked write
     // before admitting work. This transition does not provide a storage or worker lease.
@@ -42,8 +53,26 @@ internal sealed record ReviewWorkBudget(
         {
             Revision = nextRevision,
             Remaining = after,
-            Active = new Dictionary<Guid, ReviewWorkReservation>(Active) { [id] = new(id, nextRevision, units) },
+            Active = new Dictionary<Guid, ReviewWorkReservation>(Active) { [id] = new(id, nextRevision, units, critical) },
         };
+    }
+
+    // Release only the floor, never add to the remaining balance. Ordinary settlement,
+    // even for a critical lease, does not prove that the plan's required checks are done.
+    internal ReviewWorkBudget? TryCompleteCriticalPlan(
+        ProjectScopeKey project, ReviewWorkReceipt completion)
+    {
+        if (CriticalPlan is not { } pin || pin.Scope != project || pin != completion.CriticalPlan
+            || pin.PlanId == Guid.Empty || CriticalFloor == default
+            || !completion.CanSupportFinalVerdict
+            || pin.InputRevision != completion.InputRevision
+            || pin.RulesRevision != completion.RulesRevision
+            || Active.Values.Any(lease => lease.Critical))
+        {
+            return null;
+        }
+
+        return this with { Revision = checked(Revision + 1), CriticalFloor = default };
     }
 
     // Completion and cancellation settle the same measured consumption exactly once.
