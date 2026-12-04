@@ -1,4 +1,5 @@
 using ArchLucid.Application.InfraEvidence.OperationalImpact;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -9,6 +10,35 @@ public sealed class OperationalImpactFailoverAcceptanceTests
     private const string Service = "orders-service";
     private const string Primary = "primary-path";
     private const string Secondary = "secondary-path";
+
+    [Fact]
+    public void Equal_benefit_rollouts_prefer_independent_failover_but_do_not_clear_missing_topology()
+    {
+        var scope = ProjectSnapshotScopeKey.Create(
+            ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), Guid.NewGuid());
+        OperationalConcentrationReview Assess(bool shared, bool complete)
+        {
+            OperationalDependencyNode[] nodes =
+            [
+                new(Service, OperationalAvailability.Available, true, [[Primary, Secondary]]),
+                new(Primary, OperationalAvailability.Available, false, [["identity"]]),
+                new(Secondary, OperationalAvailability.Available, false, [[shared ? "identity" : "independent"]]),
+                new("identity", OperationalAvailability.Available, false, []),
+                new("independent", OperationalAvailability.Available, false, []),
+            ];
+            return OperationalDependencyConcentration.Assess(scope, scope, new(nodes, [], complete),
+                [new(["identity"]), new(["identity", "independent"])])!;
+        }
+
+        var correlated = Assess(shared: true, complete: true);
+        var independent = Assess(shared: false, complete: true);
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.PreferRight,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, independent, 12));
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.Inconclusive,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, Assess(false, false), 12));
+        Assert.Equal(EqualBenefitRolloutComparison.Comparison.Inconclusive,
+            EqualBenefitRolloutComparison.Compare(scope, correlated, 12, independent, 11));
+    }
 
     [Fact]
     public void Losing_one_of_two_verified_paths_retains_the_service_in_the_complete_model()
