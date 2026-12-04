@@ -30,6 +30,14 @@ The separate SecureNow snapshot path report lacks an established binding from it
 
 Review and quick-decision toolbars reconcile decision-grade CSV and JSON against the existing authorized findings keyset, once per page. The response ties all rows to the exact snapshot and reads the stored marker in the existing select; neither payload hydration nor a per-finding inspect request is needed. Holds or unmatched rows cannot produce a decision-grade export row. A missing projection, wrong run or snapshot, or incomplete pagination blocks the download. Existing checklist and unclassified omissions remain separate. The cross-review governance export is not part of this run-scoped slice.
 
+## FND-134 mounted findings list and server CSV proof
+
+On 2026-12-04, `Fnd134TemporalFindingsSqlIntegrationTests.Mounted_findings_and_csv_use_the_pinned_sql_temporal_hold` executed once and passed with zero skips, using the product API host, a signed test JWT and a fresh SQL Server 2022 catalog. Both the API and the linked exact-source fixture were compiled in Release with warnings as errors. The local focused runner did not compile the full API test assembly. TRX SHA-256: `86a467c75aeaf48272b4ec216b252844651ddee991c7b3c449f223e796733b13`.
+
+The SQL-backed list returned the manifest-pinned snapshot ID, the incompatible hold and an explicit null hold for the unaffected control. A newer snapshot of the same run stored opposite holds. The server CSV omitted the held finding, kept the control, and included the reviewer notice. Both routes denied the sibling-project caller. This proof does not establish cross-review snapshot binding, mounted finding inspection or OpenAPI/client verification.
+
+The initial fresh-catalog run failed before HTTP execution because migration 449 referenced a nonexistent designation column on the baseline table. The prerequisite repair references the existing scoped `BaselineId` and preserves cleanup during snapshot retirement. A separate disposable SQL probe accepted a same-scope binding, rejected a foreign-project binding and preserved observation rows when the designation retired. The successful mounted test ran the corrected migration normally through DbUp.
+
 ## FND-134 and FND-135 implementation closeout
 
 **2026-12-04.** The delivered slices below are closed for implementation on `master` (`19bf12beac66ab56dba1266f00966378aef565d2`). The parent items remain open only for the outstanding verification and coverage listed here. A merged change, a synthetic result, or a passing source-level test is not a product or release receipt.

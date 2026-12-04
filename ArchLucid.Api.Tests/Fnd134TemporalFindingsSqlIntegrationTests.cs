@@ -4,13 +4,16 @@ using System.Text.Json;
 
 using ArchLucid.Api.Tests.Billing;
 using ArchLucid.Application.Exports;
+using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Authorization;
+using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Interfaces;
 using ArchLucid.TestSupport;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -48,11 +51,7 @@ public sealed class Fnd134TemporalFindingsSqlIntegrationTests
         DateTime pinnedAt = default;
         Guid run = await AdvisoryIntegrationSeed.SeedDefaultScopeAuthorityRunAsync(host.Services, ct,
             pinTemporalSnapshotChain: true,
-            configureGraph: (header, _) =>
-            {
-                header.LegacyRunStatus = nameof(ArchitectureRunStatus.Committed);
-                header.CurrentManifestVersion = ManifestVersion;
-            },
+            configureGraph: (header, _) => header.CurrentManifestVersion = ManifestVersion,
             configureManifest: (manifest, hasher) =>
             {
                 Assert.Equal(pinnedSnapshot, manifest.FindingsSnapshotId);
@@ -78,6 +77,25 @@ public sealed class Fnd134TemporalFindingsSqlIntegrationTests
         // manifest pin would omit the control and disclose the original held finding.
         using (IServiceScope storage = host.Services.CreateScope())
         {
+            // Only transition to Committed after the real sealed manifest is present.
+            var runRepository = storage.ServiceProvider.GetRequiredService<IRunRepository>();
+            var scope = new ScopeContext { TenantId = Project.TenantId, WorkspaceId = Project.WorkspaceId, ProjectId = Project.ProjectId };
+            var header = await runRepository.GetByIdAsync(scope, run, ct);
+            Assert.NotNull(header);
+            header.LegacyRunStatus = nameof(ArchitectureRunStatus.Committed);
+            header.CompletedUtc = pinnedAt;
+            await runRepository.UpdateAsync(header, ct);
+            // Use the same persisted stage outcomes the export uses to recognize a completed review.
+            var stages = storage.ServiceProvider.GetRequiredService<IRunStageOutcomesRepository>();
+            DateTime stageStart = pinnedAt.AddSeconds(-AuthorityPipelineStageNames.Sequence.Length);
+            foreach (string stage in AuthorityPipelineStageNames.Sequence)
+            {
+                await stages.RecordStageStartedAsync(run, stage, stageStart, ct);
+                stageStart = stageStart.AddSeconds(1);
+                await stages.RecordStageCompletedAsync(run, stage,
+                    AuthorityPipelineStageNames.SucceededOutcomeStatus, stageStart, ct);
+            }
+
             Guid alternateGraph = Guid.NewGuid();
             await storage.ServiceProvider.GetRequiredService<IGraphSnapshotRepository>().SaveAsync(
                 new GraphSnapshot
