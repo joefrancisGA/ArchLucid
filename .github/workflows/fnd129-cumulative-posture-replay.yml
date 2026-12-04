@@ -6,8 +6,10 @@ on:
       - '.github/workflows/fnd129-cumulative-posture-replay.yml'
       - 'scripts/assurance/evaluate_cumulative_posture_replay.py'
       - 'scripts/assurance/paired_engine_evaluation.py'
+      - 'scripts/ci/tests/test_fnd126_posture_baseline_contract.py'
       - 'scripts/ci/tests/test_evaluate_cumulative_posture_replay.py'
       - 'tests/assurance/fnd129/**'
+      - 'docs/assurance/FND126_POSTURE_BASELINE_COMPARABILITY.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,3 +23,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_cumulative_posture_replay.py -v
+      - run: python -m unittest discover -s scripts/ci/tests -p test_fnd126_posture_baseline_contract.py -v
