@@ -43,8 +43,57 @@ public sealed class GraphSnapshotTopologyDiffAnalyzerTests
         diff.AddedCategories.Should().Equal("data");
     }
 
-    private static GraphNode TopologyNode(string id, string category) =>
+    private static GraphNode TopologyNode(string id, string? category) =>
         new() { NodeId = id, NodeType = GraphNodeTypes.TopologyResource, Label = id, Category = category };
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void AnalyzeCategoryDelta_WhenCurrentCategoryIsMissing_DoesNotReportExpansion(string? category)
+    {
+        GraphSnapshot current = new()
+        {
+            Nodes = [TopologyNode("current-network", "network"), TopologyNode("current-unknown", category)],
+        };
+        GraphSnapshot prior = new()
+        {
+            Nodes = [TopologyNode("prior-network", "network")],
+        };
+
+        TopologyCategoryDiffResult diff = GraphSnapshotTopologyDiffAnalyzer.AnalyzeCategoryDelta(current, prior);
+
+        diff.CurrentCategories.Should().Contain("Topology category was not stored.");
+        diff.AddedCategories.Should().BeEmpty();
+        diff.RemovedCategories.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AnalyzeCategoryDelta_WithLegacyMissingCategoryLabel_ReportsOnlyRealChanges()
+    {
+        GraphSnapshot current = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "context",
+                    NodeType = GraphNodeTypes.ContextSnapshot,
+                    Properties = new()
+                    {
+                        [ContextGraphPropertyKeys.PriorTopologyCategories] = "network|Topology category was not stored.",
+                    },
+                },
+                TopologyNode("current-network", "network"),
+                TopologyNode("current-data", "data"),
+            ],
+        };
+
+        TopologyCategoryDiffResult diff = GraphSnapshotTopologyDiffAnalyzer.AnalyzeCategoryDelta(current);
+
+        diff.PriorCategories.Should().Contain("Topology category was not stored.");
+        diff.AddedCategories.Should().Equal("data");
+        diff.RemovedCategories.Should().BeEmpty();
+    }
 
     [Fact]
     public void AnalyzeCategoryDelta_WhenPriorCategoriesPresent_ReportsAddedAndRemoved()
