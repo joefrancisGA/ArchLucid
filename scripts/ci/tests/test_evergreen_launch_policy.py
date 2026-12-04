@@ -77,12 +77,25 @@ class TestLaunchTargetResolver(unittest.TestCase):
             LaunchTarget("dependabot/npm_and_yarn/archlucid-ui/npm-1a2b", DeliveryMode.PUSH_TO_BRANCH, Lane.DEPENDABOT),
         )
 
+    def test_rc_tip_branches_resolve_to_push_mode(self) -> None:
+        target = LaunchTargetResolver().resolve("RC53")
+
+        self.assertEqual(target, LaunchTarget("RC53", DeliveryMode.PUSH_TO_BRANCH, Lane.RC_TIP))
+        self.assertTrue(target.work_on_current_branch)
+        self.assertFalse(target.auto_create_pr)
+
+    def test_tip_rc_filter_skips_older_release_cuts(self) -> None:
+        resolver = LaunchTargetResolver(tip_rc_branch="RC53")
+
+        self.assertIsNone(resolver.resolve("RC52"))
+        self.assertEqual(resolver.resolve("RC53"), LaunchTarget("RC53", DeliveryMode.PUSH_TO_BRANCH, Lane.RC_TIP))
+
     def test_other_branches_are_out_of_scope(self) -> None:
         resolver = LaunchTargetResolver()
 
-        self.assertIsNone(resolver.resolve("RC35"))
         self.assertIsNone(resolver.resolve("cursor/understand-use-wave-at-dc80"))
         self.assertIsNone(resolver.resolve("not-dependabot/x"))
+        self.assertIsNone(resolver.resolve("RC53-hotfix"))
         self.assertIsNone(resolver.resolve(""))
 
 
@@ -137,10 +150,18 @@ class TestLaunchPolicy(unittest.TestCase):
         self.assertEqual(decision.reason, "no failed jobs in the run")
 
     def test_skips_out_of_scope_branch(self) -> None:
-        decision = self._decide(_digest(branch="RC35"))
+        decision = self._decide(_digest(branch="cursor/wave-x"))
 
         self.assertFalse(decision.launch)
         self.assertIn("outside Evergreen scope", decision.reason)
+
+    def test_launches_rc_tip_failure_in_push_mode(self) -> None:
+        decision = self._decide(_digest(branch="RC53"))
+
+        self.assertTrue(decision.launch)
+        self.assertEqual(decision.lane, "rc_tip")
+        self.assertEqual(decision.delivery_mode, "push_to_branch")
+        self.assertEqual(decision.starting_ref, "RC53")
 
     def test_skips_a_disabled_lane(self) -> None:
         decision = self._decide(_digest(branch="dependabot/x"), disabled=frozenset({Lane.DEPENDABOT}))
