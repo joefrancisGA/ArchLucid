@@ -21,7 +21,7 @@ internal static class EqualBenefitRolloutComparison
         {
             var a = left.Cases[i];
             var b = right.Cases[i];
-            if (!a.UnavailableDependencies.SequenceEqual(b.UnavailableDependencies, StringComparer.Ordinal)
+            if (!a.UnavailableDependencies.ToHashSet(StringComparer.Ordinal).SetEquals(b.UnavailableDependencies)
                 || a.PossibleNewCriticalOutages.Count > 0 || b.PossibleNewCriticalOutages.Count > 0)
                 return Comparison.Inconclusive;
 
