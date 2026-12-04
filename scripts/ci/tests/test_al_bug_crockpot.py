@@ -194,6 +194,8 @@ class TestMainCli(unittest.TestCase):
         self.assertIn('"branch": "master"', payload_text)
         self.assertIn('"launches_today"', payload_text)
         self.assertIn('"model"', payload_text)
+        self.assertIn('"apply": true', payload_text)
+        self.assertIn('"action": "idle"', payload_text)
 
     def test_disabled_env_still_writes_github_outputs(self) -> None:
         import tempfile

@@ -106,14 +106,12 @@ jobs:
               newest_epoch=$mtime
             fi
           done
-          # Durable fallback: Actions cache can be evicted. Count today's *launch*
-          # artifacts only (idle ticks do not upload), so the daily cap cannot reset
-          # to zero after eviction without counting every scheduled tick as a launch.
+          # Durable fallback only when cache markers are missing (eviction / first tick).
+          # Cap at 3 newest-first pages so busy repos do not burn rate limit every schedule.
           artifact_count=0
           artifact_newest_epoch=0
-          if command -v gh >/dev/null 2>&1; then
+          if [[ "$marker_count" -eq 0 ]] && command -v gh >/dev/null 2>&1; then
             prefix="al-bug-crockpot-launch-${today}-"
-            # Page newest-first; stop once a page is entirely older than today (no giant argv/slurp).
             artifact_stats=$(
               TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" python3 <<'PY'
 import json
@@ -126,7 +124,8 @@ repo = os.environ["GITHUB_REPOSITORY"]
 count = 0
 newest = ""
 page = 1
-while page <= 50:
+max_pages = 3
+while page <= max_pages:
     proc = subprocess.run(
         ["gh", "api", f"repos/{repo}/actions/artifacts?per_page=100&page={page}"],
         check=False,

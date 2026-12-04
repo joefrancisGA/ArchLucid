@@ -326,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
             "branch": args.branch,
             "launches_today": disabled_launches,
             "cache_key": "",
-            "apply": False,
+            "apply": args.apply,
             "model": disabled_model,
         }
         print(json.dumps(payload, indent=2))
