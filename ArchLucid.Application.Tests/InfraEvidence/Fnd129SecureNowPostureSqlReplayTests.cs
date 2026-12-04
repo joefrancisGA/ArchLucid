@@ -84,7 +84,8 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         // SQL records a real adoption time. Anchor the synthetic calendar around that clock,
         // then vary only capture time using the fake clock. No backdating of the SQL binding.
         DateTime start = TimeProvider.System.GetUtcNow().UtcDateTime.Date.AddDays(-1);
-        var clock = new FakeTimeProvider(new DateTimeOffset(start));
+        start = DateTime.SpecifyKind(start, DateTimeKind.Utc);
+        var clock = new FakeTimeProvider(new DateTimeOffset(start, TimeSpan.Zero));
         var assets = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var snapshots = new SqlAzureInventorySnapshotRepository(db);
         var diffs = new SqlAzureInventoryDiffRepository(db);
