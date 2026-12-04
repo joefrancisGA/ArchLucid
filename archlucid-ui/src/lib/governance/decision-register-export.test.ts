@@ -98,6 +98,53 @@ describe("decision-register-export (FC-79)", () => {
     expect(json).toContain('"buyerConfidenceSource": "Evidence-backed"');
   });
 
+  it("labels every downloaded decision as historical, even when it was recorded as evidence-backed", () => {
+    const json = JSON.parse(formatDecisionRegisterExportJson(decisions));
+    expect(json.temporalEvidenceNotice).toContain("not decision-grade");
+    expect(json.decisions).toEqual([
+      expect.objectContaining({
+        buyerConfidenceSource: "Evidence-backed",
+        supportingFindingIds: ["finding-1"],
+        temporalEvidenceStatus: "not-verified",
+      }),
+    ]);
+
+    const [notice, header, row] = formatDecisionRegisterExportCsv(decisions).trimEnd().split("\n");
+    expect(notice).toContain("not decision-grade");
+    expect(header?.endsWith(",supportingFindingIds,temporalEvidenceStatus")).toBe(true);
+    expect(row?.endsWith(",finding-1,not-verified")).toBe(true);
+  });
+
+  it.each(["incompatible", "future-hold-marker"])(
+    "preserves a held citation without exporting positive semantic support for it (%s)",
+    (temporalConclusionHold) => {
+      const heldId = "finding-1";
+      const otherId = "finding-2";
+      const finding: QuickDecisionFinding = {
+        findingId: heldId,
+        title: "Temporal conclusion candidate",
+        recommendation: "Review the evidence window.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+      };
+      const document = buildDecisionRegisterExportDocument(
+        [{ ...decisions[0], supportingFindingIds: [heldId, otherId] }],
+        { findings: [{ ...finding, temporalConclusionHold }, finding, { ...finding, findingId: otherId }] },
+      );
+
+      expect(document.decisions[0]?.supportingFindingIds).toEqual([heldId, otherId]);
+      expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({ [otherId]: "Supported" });
+      expect(document.semanticSupportBandStamp?.supported).toBe(1);
+    },
+  );
+
   it("includes semantic support band stamp and supporting finding bands when context is provided (AS-071)", () => {
     const findings: QuickDecisionFinding[] = [
       {
