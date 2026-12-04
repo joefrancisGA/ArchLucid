@@ -1,0 +1,206 @@
+using System.Data;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Connections;
+
+using Dapper;
+
+using Microsoft.Data.SqlClient;
+
+using static ArchLucid.Core.InfraEvidence.PostureLedger;
+
+namespace ArchLucid.Persistence.InfraEvidence;
+
+/// <summary>Append-only historical observations and exact observation bindings to existing designations.</summary>
+public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connections, IScopeContextProvider scopes)
+    : IPostureObservationLedger
+{
+    private const string Scope = "TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId";
+    private const string ObservationKey = Scope + """
+
+        AND SubscriptionId = @SubscriptionId AND SnapshotId = @CaptureId AND ProjectionSha256 = @Projection
+        """;
+    private const int MaxPayloadBytes = 1_500_000;
+
+    public async Task<WriteResult> AppendAsync(ProjectScopeKey scope, Observation observation, CancellationToken ct)
+    {
+        DemandScope(scope);
+        observation = Freeze(observation);
+        string json = JsonSerializer.Serialize(observation);
+        if (Encoding.Unicode.GetByteCount(json) > MaxPayloadBytes)
+            return WriteResult.SourceUnavailable;
+
+        const string sql = $"""
+            IF NOT EXISTS (
+                SELECT 1 FROM dbo.AzureInventorySnapshots WITH (HOLDLOCK)
+                WHERE {Scope} AND SnapshotId = @CaptureId AND CapturedUtc = @EffectiveUtc
+                  AND LOWER(SubscriptionId) = LOWER(CONVERT(NVARCHAR(36), @SubscriptionId)))
+                SELECT 3;
+            ELSE
+            BEGIN
+                DECLARE @Existing BINARY(32);
+                SELECT @Existing = PayloadSha256 FROM dbo.PostureObservations WITH (UPDLOCK, HOLDLOCK)
+                WHERE {ObservationKey};
+                IF @Existing IS NOT NULL
+                    SELECT CASE WHEN @Existing = @Hash THEN 1 ELSE 2 END;
+                ELSE
+                BEGIN
+                    INSERT dbo.PostureObservations
+                        (TenantId, WorkspaceId, ProjectId, SubscriptionId, SnapshotId, ProjectionSha256,
+                         EffectiveUtc, PayloadSha256, ObservationJson)
+                    VALUES (@TenantId, @WorkspaceId, @ProjectId, @SubscriptionId, @CaptureId, @Projection,
+                            @EffectiveUtc, @Hash, @Json);
+                    SELECT 0;
+                END
+            END;
+            """;
+        var parameters = new DynamicParameters(new
+        {
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, observation.SubscriptionId,
+            observation.CaptureId, Projection = Convert.FromHexString(observation.ProjectionSha256),
+            Hash = Hash(json), Json = json,
+        });
+        parameters.Add("EffectiveUtc", observation.EffectiveUtc, DbType.DateTime2);
+        return await WriteAsync(sql, parameters, ct);
+    }
+
+    public Task<WriteResult> AcceptAsync(ProjectScopeKey scope, Guid designationId, Guid captureId,
+        Guid subscriptionId, string projectionSha256, CancellationToken ct)
+    {
+        DemandScope(scope);
+        if (designationId == Guid.Empty || captureId == Guid.Empty || subscriptionId == Guid.Empty ||
+            !IsSha256(projectionSha256))
+            throw new ArgumentException("A designation and its exact scoped observation projection are required.");
+
+        const string sql = $"""
+            DECLARE @ExistingSnapshot UNIQUEIDENTIFIER, @ExistingSubscription UNIQUEIDENTIFIER,
+                    @ExistingProjection BINARY(32), @DesignatedUtc DATETIME2(7);
+            SELECT @ExistingSnapshot = SnapshotId, @ExistingSubscription = SubscriptionId,
+                   @ExistingProjection = ProjectionSha256
+            FROM dbo.PostureBaselineBindings WITH (UPDLOCK, HOLDLOCK)
+            WHERE {Scope} AND DesignationId = @DesignationId;
+            IF @ExistingSnapshot IS NOT NULL
+                SELECT CASE WHEN @ExistingSnapshot = @CaptureId AND @ExistingSubscription = @SubscriptionId
+                    AND @ExistingProjection = @Projection THEN 1 ELSE 2 END;
+            ELSE
+            BEGIN
+                SELECT @DesignatedUtc = DesignatedUtc FROM dbo.AzureInventoryBaselines WITH (HOLDLOCK)
+                WHERE {Scope} AND BaselineId = @DesignationId AND SnapshotId = @CaptureId AND BaselineKind = @Security
+                  AND LOWER(SubscriptionId) = LOWER(CONVERT(NVARCHAR(36), @SubscriptionId));
+                IF @DesignatedUtc IS NULL OR NOT EXISTS (
+                    SELECT 1 FROM dbo.PostureObservations WITH (HOLDLOCK) WHERE {ObservationKey}
+                        AND EffectiveUtc <= @DesignatedUtc AND JSON_VALUE(ObservationJson, '$.Complete') = N'true')
+                    SELECT 3;
+                ELSE
+                BEGIN
+                    INSERT dbo.PostureBaselineBindings
+                        (TenantId, WorkspaceId, ProjectId, DesignationId, SubscriptionId, SnapshotId,
+                         ProjectionSha256, AcceptedUtc)
+                    VALUES (@TenantId, @WorkspaceId, @ProjectId, @DesignationId, @SubscriptionId, @CaptureId,
+                            @Projection, SYSUTCDATETIME());
+                    SELECT 0;
+                END
+            END;
+            """;
+        return WriteAsync(sql, new
+        {
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, DesignationId = designationId, CaptureId = captureId,
+            SubscriptionId = subscriptionId, Projection = Convert.FromHexString(projectionSha256),
+            Security = (int)AzureInventoryBaselineKind.Security,
+        }, ct);
+    }
+
+    public async Task<Accepted?> ReadAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId,
+        Guid designationId, CancellationToken ct)
+    {
+        DemandScope(scope);
+        if (subscriptionId == Guid.Empty || designationId == Guid.Empty)
+            throw new ArgumentException("Subscription and designation are required.");
+
+        const string sql = """
+            SELECT b.AcceptedUtc, o.SnapshotId, o.SubscriptionId, o.ProjectionSha256, o.EffectiveUtc,
+                   o.PayloadSha256, o.ObservationJson
+            FROM dbo.PostureBaselineBindings b JOIN dbo.PostureObservations o
+              ON o.TenantId = b.TenantId AND o.WorkspaceId = b.WorkspaceId AND o.ProjectId = b.ProjectId
+             AND o.SubscriptionId = b.SubscriptionId AND o.SnapshotId = b.SnapshotId
+             AND o.ProjectionSha256 = b.ProjectionSha256
+            WHERE b.TenantId = @TenantId AND b.WorkspaceId = @WorkspaceId AND b.ProjectId = @ProjectId
+              AND b.SubscriptionId = @SubscriptionId AND b.DesignationId = @DesignationId;
+            """;
+        await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
+        LedgerRow? row = await db.QuerySingleOrDefaultAsync<LedgerRow>(new CommandDefinition(sql,
+            new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, SubscriptionId = subscriptionId, DesignationId = designationId },
+            cancellationToken: ct));
+        return row?.AcceptedUtc is { } accepted ? new(designationId, Utc(accepted), Read(row)) : null;
+    }
+
+    public async Task<IReadOnlyList<Observation>> ListAsync(ProjectScopeKey scope, Guid subscriptionId,
+        DateTime fromUtc, DateTime throughUtc, int limit, CancellationToken ct)
+    {
+        DemandScope(scope);
+        if (subscriptionId == Guid.Empty || fromUtc.Kind != DateTimeKind.Utc ||
+            throughUtc.Kind != DateTimeKind.Utc || fromUtc > throughUtc || limit is < 1 or > MaxObservations)
+            throw new ArgumentException("A bounded, UTC observation window and subscription are required.");
+        const string sql = $"""
+            SELECT TOP (@Limit) SnapshotId, SubscriptionId, ProjectionSha256, EffectiveUtc, PayloadSha256, ObservationJson
+            FROM dbo.PostureObservations
+            WHERE {Scope} AND SubscriptionId = @SubscriptionId AND EffectiveUtc BETWEEN @FromUtc AND @ThroughUtc
+            ORDER BY EffectiveUtc DESC, SnapshotId, ProjectionSha256;
+            """;
+        await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
+        var parameters = new DynamicParameters(new
+        {
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, SubscriptionId = subscriptionId, Limit = limit,
+        });
+        parameters.Add("FromUtc", fromUtc, DbType.DateTime2);
+        parameters.Add("ThroughUtc", throughUtc, DbType.DateTime2);
+        var records = await db.QueryAsync<LedgerRow>(new CommandDefinition(sql, parameters, cancellationToken: ct));
+        return records.Select(Read).ToArray();
+    }
+
+    private async Task<WriteResult> WriteAsync(string sql, object parameters, CancellationToken ct)
+    {
+        await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
+        await using SqlTransaction tx = (SqlTransaction)await db.BeginTransactionAsync(ct);
+        int result = await db.QuerySingleAsync<int>(new CommandDefinition(sql, parameters, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return (WriteResult)result;
+    }
+
+    private void DemandScope(ProjectScopeKey scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ScopeContext active = scopes.GetCurrentScope();
+        if (!scope.Matches(active.TenantId, active.WorkspaceId, active.ProjectId))
+            throw new InvalidOperationException("The active project scope must match the posture ledger scope.");
+    }
+
+    private static Observation Read(LedgerRow row)
+    {
+        var observation = JsonSerializer.Deserialize<Observation>(row.ObservationJson);
+        if (observation is null || observation.CaptureId != row.SnapshotId ||
+            observation.SubscriptionId != row.SubscriptionId || observation.ProjectionSha256 != Convert.ToHexString(row.ProjectionSha256) ||
+            observation.EffectiveUtc != Utc(row.EffectiveUtc) ||
+            !CryptographicOperations.FixedTimeEquals(Hash(row.ObservationJson), row.PayloadSha256))
+            throw new InvalidOperationException("The stored posture observation does not match its evidence binding.");
+        return Freeze(observation);
+    }
+
+    private static DateTime Utc(DateTime date) => DateTime.SpecifyKind(date, DateTimeKind.Utc);
+    private static byte[] Hash(string value) => SHA256.HashData(Encoding.Unicode.GetBytes(value));
+
+    private sealed class LedgerRow
+    {
+        public Guid SnapshotId { get; init; }
+        public Guid SubscriptionId { get; init; }
+        public DateTime EffectiveUtc { get; init; }
+        public DateTime? AcceptedUtc { get; init; }
+        public byte[] ProjectionSha256 { get; init; } = [];
+        public byte[] PayloadSha256 { get; init; } = [];
+        public string ObservationJson { get; init; } = "";
+    }
+}

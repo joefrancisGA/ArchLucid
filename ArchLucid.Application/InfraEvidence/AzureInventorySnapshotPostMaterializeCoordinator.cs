@@ -42,7 +42,8 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     SecureNowDependencyInputs? dependencyInputs = null,
     ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
-    HistoricalImpactCapture? historicalImpact = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    HistoricalImpactCapture? historicalImpact = null,
+    SecureNowPostureCapture? postureCapture = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,
@@ -104,6 +105,9 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
         if (historicalImpact is not null)
             await historicalImpact.CapturePublishedAsync(HistoricalImpactProjection.Product.SecureNow, job.SnapshotId, cancellationToken);
+
+        if (postureCapture is not null)
+            await postureCapture.CapturePublishedAsync(job.SnapshotId, cancellationToken);
     }
 
     private async Task ExecuteAsync(

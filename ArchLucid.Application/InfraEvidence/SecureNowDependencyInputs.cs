@@ -214,6 +214,16 @@ public sealed class SecureNowDependencyInputs(
     internal async Task<(SecureNowDependencyReceipt Receipt, string RecoveryVersion, Guid[] Paths)?> ReadHistoricalWitnessAsync(
         ScopeContext scope, Guid snapshotId, CancellationToken ct)
     {
+        var witness = await ReadHistoricalPathWitnessAsync(scope, snapshotId, ct);
+
+        return witness is { } value ? (value.Receipt, value.RecoveryVersion,
+            value.Rows.Select(row => row.Path.PathId).ToArray()) : null;
+    }
+
+    internal async Task<(AzureInventorySnapshotRecord Capture, SecureNowDependencyReceipt Receipt,
+        string RecoveryVersion, SecurityEvidencePathWithHops[] Rows)?> ReadHistoricalPathWitnessAsync(
+        ScopeContext scope, Guid snapshotId, CancellationToken ct)
+    {
         var project = ProjectScopeKey.From(scope);
         AzureInventorySnapshotRecord? snapshot = await snapshots.TryGetBySnapshotIdAsync(scope, snapshotId, ct);
 
@@ -232,22 +242,24 @@ public sealed class SecureNowDependencyInputs(
         var witness = await ReadPathWitnessAsync(scope, snapshotId, ct);
 
         return witness is not null && witness.Value.Digest == receipt.Paths
-            ? (receipt, claim.InputVersion, witness.Value.Ids) : null;
+            ? (snapshot, receipt, claim.InputVersion, witness.Value.Rows) : null;
     }
 
-    private async Task<(string Digest, Guid[] Ids)?> ReadPathWitnessAsync(ScopeContext scope, Guid snapshotId, CancellationToken ct)
+    private async Task<(string Digest, SecurityEvidencePathWithHops[] Rows)?> ReadPathWitnessAsync(
+        ScopeContext scope, Guid snapshotId, CancellationToken ct)
     {
         if ((await searchCoverage.ListBySnapshotAsync(scope, snapshotId, ct)).Count != 0)
             return null;
 
         IReadOnlyList<SecurityEvidencePathWithHops> source = await paths.ListWithHopsBySnapshotAsync(
             ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), snapshotId), ct);
-        var witnesses = source.Where(row => CarryForwardPathKind(row.Path.PathKind)).OrderBy(row => row.Path.PathId)
+        var rows = source.Where(row => CarryForwardPathKind(row.Path.PathKind)).OrderBy(row => row.Path.PathId).ToArray();
+        var witnesses = rows
             .Select(row => new { row.Path.PathId, row.Path.CanonicalHopHashSha256, row.Path.PathKind,
                 row.Path.CrownJewelAssertionId, row.Path.PathConfidenceBand,
                 Hops = row.Hops.OrderBy(hop => hop.HopOrdinal).ToArray() }).ToArray();
 
-        return (AnalysisDependencyFingerprint.Digest(witnesses), witnesses.Select(row => row.PathId).ToArray());
+        return (AnalysisDependencyFingerprint.Digest(witnesses), rows);
     }
 
     private static bool MatchesEvidence(SecureNowDependencyReceipt receipt, AzureInventorySnapshotRecord snapshot) =>
