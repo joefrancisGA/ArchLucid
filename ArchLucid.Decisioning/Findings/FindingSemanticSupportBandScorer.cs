@@ -80,8 +80,11 @@ public static class FindingSemanticSupportBandScorer
         {
             string normalizedExcerpt = NormalizeWhitespace(excerpt);
 
-            if (quotableSegments.Any(segment => normalizedExcerpt.Contains(segment, StringComparison.OrdinalIgnoreCase)))
-                return true;
+            for (int i = 0; i < quotableSegments.Length; i++)
+            {
+                if (normalizedExcerpt.Contains(quotableSegments[i], StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
         }
 
         return false;
