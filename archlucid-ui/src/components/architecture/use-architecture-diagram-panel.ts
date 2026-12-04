@@ -581,14 +581,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
       }
 
       const applied = applyArchitectureDiagramPatches(diagramModel, patches);
-      const acceptedNodes = applied.model.nodes.map((node) => {
-        if (node.provenance !== "inferred") {
-          return node;
-        }
-
-        return { ...node, accepted: true, provenance: "user-drawn" as const };
-      });
-      const nextModel: ArchitectureDiagramModel = { ...applied.model, nodes: acceptedNodes };
+      // Accept only the proposed edits. Existing inferred nodes retain their own review state.
+      const nextModel = applied.model;
       const nextMermaid = architectureDiagramModelToMermaid(nextModel, { dark });
       const appendResult = appendArchitectureDiagramVersion({
         runId: props.runId,
