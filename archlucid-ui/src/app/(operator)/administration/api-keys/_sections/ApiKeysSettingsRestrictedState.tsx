@@ -61,7 +61,7 @@ export function ApiKeysSettingsRestrictedState(props: ApiKeysSettingsRestrictedS
   const sessionExpired = props.reason === "session_expired";
   useEffect(() => {
     if (props.focusRecovery) recoveryRef.current?.focus();
-  }, [props.focusRecovery, props.reason]);
+  }, [props.focusRecovery]);
 
   return (
     <OperatorPageContainer variant="settings" className={OPERATOR_LAYOUT.sectionStack} data-testid="api-keys-settings-restricted">
