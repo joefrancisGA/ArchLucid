@@ -5,7 +5,7 @@ import unittest
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from verify_fnd011_suite_trx import GROUPS, reconcile
+from verify_fnd011_suite_trx import GROUPS, PERSISTED_REQUIRED, reconcile
 
 
 class SuiteReconciliationTests(unittest.TestCase):
@@ -22,8 +22,9 @@ class SuiteReconciliationTests(unittest.TestCase):
         results = ET.SubElement(root, "Results")
         for number, name in enumerate(classes):
             test = ET.SubElement(defs, "UnitTest", id=str(number))
-            ET.SubElement(test, "TestMethod", className=name)
-            attrs = {"testId": str(number), "testName": f"{name}.Proof", "outcome": outcome}
+            method = next((key for cls, key in PERSISTED_REQUIRED if cls == name), "Proof")
+            ET.SubElement(test, "TestMethod", className=name, name=method)
+            attrs = {"testId": str(number), "testName": f"{name}.{method}", "outcome": outcome}
             ET.SubElement(results, "UnitTestResult", attrs)
             if duplicate:
                 ET.SubElement(results, "UnitTestResult", attrs)
@@ -64,4 +65,30 @@ class SuiteReconciliationTests(unittest.TestCase):
             reconcile(self.paths)
         self.write("enabled", GROUPS["enabled"], duplicate=True)
         with self.assertRaisesRegex(ValueError, "duplicated"):
+            reconcile(self.paths)
+
+    def test_green_replacement_in_same_class_does_not_satisfy_required_case(self):
+        path = self.paths["persisted"]
+        method = next(iter(PERSISTED_REQUIRED))[1]
+        path.write_text(path.read_text().replace(method, "SameClassButUnrelated"))
+        with self.assertRaisesRegex(ValueError, "required named cases"):
+            reconcile(self.paths)
+
+    def test_discovered_but_unexecuted_required_case_is_incomplete(self):
+        path = self.paths["persisted"]
+        result = ET.parse(path)
+        results = result.getroot().find("./{*}Results")
+        results.clear()
+        result.write(path)
+        with self.assertRaisesRegex(ValueError, "discovered but not executed"):
+            reconcile(self.paths)
+
+    def test_persisted_skip_and_nonzero_skip_summary_are_incomplete(self):
+        self.write("persisted", GROUPS["persisted"], outcome="NotExecuted")
+        with self.assertRaisesRegex(ValueError, "did not pass"):
+            reconcile(self.paths)
+        self.write("persisted", GROUPS["persisted"])
+        path = self.paths["persisted"]
+        path.write_text(path.read_text().replace("<Counters ", '<Counters notExecuted="1" '))
+        with self.assertRaisesRegex(ValueError, "skipped or inconclusive"):
             reconcile(self.paths)
