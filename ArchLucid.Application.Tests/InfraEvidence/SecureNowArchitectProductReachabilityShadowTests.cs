@@ -145,6 +145,115 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         checkpoints.Verify(r => r.ReadAsync(key, CancellationToken.None), Times.Once);
     }
 
+    [Fact]
+    public async Task Coalesced_changes_find_a_new_path_even_though_either_change_alone_has_no_path()
+    {
+        var before = Capture(Id(40), added: false, ingress: false);
+        var ingressOnly = Capture(Id(41), added: false);
+        var targetOnly = Capture(Id(42), added: true, ingress: false);
+        var combined = Capture(Id(43), added: true);
+        var incrementalStore = new ObservedPaths();
+        var snapshots = Snapshots(before, combined);
+        var engine = CreateEngine(snapshots, incrementalStore);
+
+        Assert.Equal(0, (await engine.RunAsync(Scope, before.Header.SnapshotId, Actor, CancellationToken.None)).PathsDiscovered);
+        Assert.Empty(incrementalStore.Paths);
+        Assert.Empty(incrementalStore.Findings);
+        foreach (var control in new[] { ingressOnly, targetOnly })
+        {
+            var store = new ObservedPaths();
+            var clean = await CreateEngine(Snapshots(control), store)
+                .RunAsync(Scope, control.Header.SnapshotId, Actor, CancellationToken.None);
+            Assert.True(clean.Succeeded);
+            Assert.Equal(0, clean.PathsDiscovered);
+            Assert.Empty(store.Paths);
+            Assert.Empty(store.Findings);
+            Assert.Empty(store.Coverage[control.Header.SnapshotId]);
+        }
+
+        var first = Assert.Single(AzureInventoryDiffComparer.Compare(before, ingressOnly, Id(40), Id(41)));
+        var second = Assert.Single(AzureInventoryDiffComparer.Compare(before, targetOnly, Id(40), Id(42)));
+        var changes = AzureInventoryDiffComparer.Compare(before, combined, Id(40), Id(43));
+        Assert.All(changes, change => Assert.Equal(AzureInventoryChangeType.RelationshipAdded, change.ChangeType));
+        Assert.Equal(new[] { first, second }.Select(x => (x.AzureResourceId, x.NewValue)).Order(),
+            changes.Select(x => (x.AzureResourceId, x.NewValue)).Order());
+
+        var privilege = new Mock<IPrivilegePathEngine>(MockBehavior.Strict);
+        privilege.Setup(e => e.RunAsync(Scope, Id(43), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
+        toxic.Setup(e => e.RunAsync(Scope, Id(43), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var audit = new Mock<IAuditService>(MockBehavior.Strict);
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
+            new SecureNowArchitectPathCarryForwardService(incrementalStore.Repository.Object), privilege.Object,
+            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+        var scoped = new Mock<IScopeContextProvider>();
+        scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
+        var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
+            Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = false }), runner);
+
+        await consumer.OnDiffComputedAsync(new AzureInventoryDiffSummaryRecord
+        {
+            DiffId = Id(44), SnapshotAId = Id(40), SnapshotBId = Id(43),
+            SubscriptionId = Subscription, TotalChanges = changes.Count,
+        }, changes, CancellationToken.None);
+
+        var fullStore = new ObservedPaths();
+        var full = await CreateEngine(Snapshots(combined), fullStore)
+            .RunAsync(Scope, Id(43), Actor, CancellationToken.None);
+        Assert.True(full.Succeeded);
+        Assert.Equal(1, full.PathsDiscovered);
+        (string From, string Kind, string To)[] expected =
+        [
+            (PublicIp, "EXPOSES", Bridge),
+            (Bridge, "CONNECTS_TO", Terminal),
+        ];
+
+        Assert.Equal(AssertPath(fullStore, expected, Id(43)), AssertPath(incrementalStore, expected, Id(43)));
+        Assert.Contains(Id(40), incrementalStore.ReadSnapshotIds);
+        Assert.Empty(fullStore.ReadSnapshotIds);
+        privilege.VerifyAll();
+        toxic.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Missing_predecessor_lineage_cannot_authorize_reuse_for_a_complete_capture()
+    {
+        // Identical graph content is not enough to reuse a previous result without a succeeded scoped receipt.
+        var before = Capture(Id(50), added: true);
+        var target = Capture(Id(51), added: true);
+        var snapshots = Snapshots(before, target);
+        var missingLineageStore = new ObservedPaths();
+        var checkpoints = new Mock<IAnalysisRecoveryRepository>(MockBehavior.Strict);
+        var key = new AnalysisRecoveryStageKey(ProjectScopeKey.From(Scope), "securenow", Id(50), "job");
+        checkpoints.Setup(r => r.ReadAsync(key, CancellationToken.None)).ReturnsAsync((AnalysisRecoveryClaim?)null);
+        var inputs = new SecureNowDependencyInputs(new AnalysisDependencyConfiguration(new ConfigurationBuilder().Build()),
+            snapshots.Object, missingLineageStore.Repository.Object, missingLineageStore.SearchCoverage.Object,
+            Mock.Of<ISecurityAssetAssertionResolver>(), Mock.Of<ISecurityEvidencePathRankRepository>(),
+            Mock.Of<IRemediationPatternRepository>(), checkpoints.Object,
+            Mock.Of<IArchitectureDiagramReconciliationRepository>(), new FakeTimeProvider(Now));
+
+        Assert.Empty(AzureInventoryDiffComparer.Compare(before, target, Id(50), Id(51)));
+        var rejected = await inputs.VerifyCarryForwardAsync(Scope, target.Header, Id(50), Configuration, 24, CancellationToken.None);
+        Assert.Equal("source_lineage_missing", rejected.Rejection);
+        Assert.Null(rejected.Receipt);
+        // Neither the old positive result nor an inferred negative result was reused.
+        Assert.Empty(missingLineageStore.ReadSnapshotIds);
+        Assert.Empty(missingLineageStore.Paths);
+
+        var fullStore = new ObservedPaths();
+        var full = await CreateEngine(Snapshots(target), fullStore)
+            .RunAsync(Scope, Id(51), Actor, CancellationToken.None);
+        Assert.True(full.Succeeded);
+        Assert.Equal(1, full.PathsDiscovered);
+        AssertPath(fullStore, [(PublicIp, "EXPOSES", Bridge), (Bridge, "CONNECTS_TO", Terminal)], Id(51));
+        Assert.Empty(fullStore.ReadSnapshotIds);
+    }
+
     private static (string From, string Kind, string To)[] AssertPath(
         ObservedPaths store, (string From, string Kind, string To)[] expected, Guid target)
     {
@@ -180,9 +289,11 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         return repository;
     }
 
-    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false)
+    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true)
     {
-        List<AzureInventoryResourceRelationshipReadModel> edges = [Edge(PublicIp, Bridge, GraphEdgeTypes.Exposes)];
+        List<AzureInventoryResourceRelationshipReadModel> edges = [];
+        if (ingress)
+            edges.Add(Edge(PublicIp, Bridge, GraphEdgeTypes.Exposes));
         if (added)
             edges.Add(Edge(Bridge, Terminal, GraphEdgeTypes.ConnectsTo));
 
