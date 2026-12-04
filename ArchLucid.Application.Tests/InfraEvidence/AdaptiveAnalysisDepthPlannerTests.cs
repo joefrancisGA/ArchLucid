@@ -22,4 +22,24 @@ public sealed class AdaptiveAnalysisDepthPlannerTests
         trace[1].Reason.Should().Be(AdaptiveAnalysisExtensionReason.BudgetExhausted);
         trace[1].Extended.Should().BeFalse();
     }
+
+    [Fact]
+    public void Plan_applies_an_extension_that_exactly_spends_the_remaining_budget()
+    {
+        IReadOnlyList<AdaptiveAnalysisBudgetTraceEntry> trace = AdaptiveAnalysisDepthPlanner.Plan(
+            [
+                new AdaptiveAnalysisBranchSignal { BranchKey = "a", HasContradiction = true },
+                new AdaptiveAnalysisBranchSignal { BranchKey = "b", HasContradiction = true },
+            ],
+            maxBudgetUnits: 3);
+
+        trace.Should().HaveCount(2);
+        trace[0].BranchKey.Should().Be("a");
+        trace[0].Reason.Should().Be(AdaptiveAnalysisExtensionReason.Contradiction);
+        trace[0].BudgetConsumedUnits.Should().Be(3);
+        trace[0].Extended.Should().BeTrue();
+        trace[1].Reason.Should().Be(AdaptiveAnalysisExtensionReason.BudgetExhausted);
+        trace[1].BudgetConsumedUnits.Should().Be(0);
+        trace[1].Extended.Should().BeFalse();
+    }
 }

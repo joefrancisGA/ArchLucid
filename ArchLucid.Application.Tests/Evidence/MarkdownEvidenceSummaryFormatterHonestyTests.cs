@@ -66,4 +66,33 @@ public sealed class MarkdownEvidenceSummaryFormatterHonestyTests
         markdown.Should().Contain(MarkdownEvidenceSummaryExportHonesty.ApplicableCapabilitiesNotStored);
         markdown.Should().Contain(MarkdownEvidenceSummaryExportHonesty.NoteMessageNotStored);
     }
+
+    [Fact]
+    public void FormatMarkdown_service_catalog_distinguishes_stored_summary_from_missing_fields()
+    {
+        AgentEvidencePackage evidence = new()
+        {
+            SystemName = "Example",
+            Request = new RequestEvidence { Description = "Example request" },
+            ServiceCatalog =
+            [
+                new ServiceCatalogEvidence
+                {
+                    ServiceName = "Example queue",
+                    Category = " ",
+                    Summary = "Durable message storage.",
+                    Tags = ["regional"],
+                },
+            ],
+        };
+
+        string markdown = new MarkdownEvidenceSummaryFormatter().FormatMarkdown(evidence);
+
+        markdown.Should().Contain("### Service Catalog Hints");
+        markdown.Should().Contain("**Example queue**");
+        markdown.Should().Contain("Category: Service category was not stored.");
+        markdown.Should().Contain("Summary: Durable message storage.");
+        markdown.Should().Contain("Recommended Use Cases: Recommended use cases were not stored.");
+        markdown.Should().Contain(evidence.ServiceCatalog[0].Tags[0]);
+    }
 }
