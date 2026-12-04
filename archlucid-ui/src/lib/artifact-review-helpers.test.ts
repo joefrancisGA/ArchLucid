@@ -133,6 +133,12 @@ describe("getArtifactTypeLabel", () => {
 });
 
 describe("getArtifactTypeDescription", () => {
+  it("describes reference architecture without dropping letters from the review record copy", () => {
+    expect(getArtifactTypeDescription("ReferenceArchitectureMarkdown")).toContain(
+      "sealed review record — suitable for review and handoff",
+    );
+  });
+
   it("returns non-empty for known type", () => {
     expect(getArtifactTypeDescription("Inventory").length).toBeGreaterThan(20);
   });
