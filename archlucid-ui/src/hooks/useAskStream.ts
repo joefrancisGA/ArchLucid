@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { askArchLucidStream } from "@/lib/api/ask-sse-stream";
 import type { AskResponse } from "@/types/conversation";
@@ -31,6 +31,7 @@ export function useAskStream(): UseAskStreamResult {
   const [tokens, setTokens] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const streamVersionRef = useRef(0);
   const pendingRef = useRef("");
   const flushTimerRef = useRef<number | undefined>(undefined);
 
@@ -62,21 +63,29 @@ export function useAskStream(): UseAskStreamResult {
     }
   }, []);
 
-  const reset = useCallback(() => {
+  const retireStream = useCallback(() => {
+    streamVersionRef.current += 1;
     clearFlushTimer();
     pendingRef.current = "";
+  }, [clearFlushTimer]);
+
+  useEffect(() => retireStream, [retireStream]);
+
+  const reset = useCallback(() => {
+    retireStream();
     setTokens("");
     setIsStreaming(false);
     setError(null);
-  }, [clearFlushTimer]);
+  }, [retireStream]);
 
   const ask = useCallback(
     async (
       request: AskStreamRequest,
       signal?: AbortSignal,
     ): Promise<{ response: AskResponse | null; error: string | null }> => {
-      clearFlushTimer();
-      pendingRef.current = "";
+      retireStream();
+      const version = streamVersionRef.current;
+      const ownsView = () => streamVersionRef.current === version;
       setTokens("");
       setError(null);
       setIsStreaming(true);
@@ -87,21 +96,24 @@ export function useAskStream(): UseAskStreamResult {
         request,
         {
           onToken: (text) => {
+            if (!ownsView()) return;
             pendingRef.current += text;
             scheduleFlush();
           },
           onDone: () => {
-            flushPending();
+            if (ownsView()) flushPending();
           },
           onError: (detail) => {
+            streamError = detail;
+            if (!ownsView()) return;
             clearFlushTimer();
             pendingRef.current = "";
-            streamError = detail;
             setError(detail);
           },
         },
         signal,
       ).finally(() => {
+        if (!ownsView()) return;
         clearFlushTimer();
         flushPending();
         setIsStreaming(false);
@@ -109,7 +121,7 @@ export function useAskStream(): UseAskStreamResult {
 
       return { response, error: streamError };
     },
-    [clearFlushTimer, flushPending, scheduleFlush],
+    [clearFlushTimer, flushPending, retireStream, scheduleFlush],
   );
 
   return { tokens, isStreaming, error, ask, reset };
