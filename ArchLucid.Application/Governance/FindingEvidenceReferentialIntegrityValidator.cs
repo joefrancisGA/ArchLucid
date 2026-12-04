@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance.PolicyPacks;
@@ -17,27 +18,27 @@ public static class FindingEvidenceReferentialIntegrityValidator
         ArgumentNullException.ThrowIfNull(header);
         ArgumentNullException.ThrowIfNull(findings);
 
+        List<string> reasons = findings.Select(TemporalConclusionGate.BlockingReason).OfType<string>().ToList();
         if (string.IsNullOrWhiteSpace(header.PinnedEvidencePackagePinsJson))
         {
             if (header.PinnedEvidencePackagePinsHashSha256 is not null)
-                return ["Evidence package pin JSON is missing despite a create-time pin hash commitment."];
+                reasons.Add("Evidence package pin JSON is missing despite a create-time pin hash commitment.");
 
-            return [];
+            return reasons;
         }
 
         if (!RunHeaderPinDeserializer.TryDeserializeEvidenceRows(
                 header.PinnedEvidencePackagePinsJson,
                 out PinnedEvidencePackageRow[] pinnedRows))
         {
-            return ["Evidence package pin JSON is not a valid PinnedEvidencePackageRow array."];
+            reasons.Add("Evidence package pin JSON is not a valid PinnedEvidencePackageRow array.");
+            return reasons;
         }
 
         HashSet<Guid> pinnedPackageIds = pinnedRows
             .Select(static row => row.PackageId)
             .Where(static id => id != Guid.Empty)
             .ToHashSet();
-
-        List<string> reasons = [];
 
         foreach (Finding finding in findings)
         {
