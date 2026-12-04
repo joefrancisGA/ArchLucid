@@ -107,6 +107,9 @@ public sealed class RetainedContradictionReportHttpTests(JwtLocalSigningWebAppFa
                 services.AddSingleton(coverage.Object);
                 services.AddSingleton(jobs.Object);
                 services.AddSingleton(checkpoints.Object);
+                // This in-memory host stages a committed checkpoint without registering the SQL recovery graph.
+                services.AddScoped<AnalysisDependencyConfiguration>();
+                services.AddScoped<SecureNowDependencyInputs>();
                 services.AddSingleton(cases.Object);
                 services.AddScoped<IArtifactBlobStore>(provider =>
                     new LocalFileArtifactBlobStore(folder.FullName, provider.GetRequiredService<IScopeContextProvider>()));
