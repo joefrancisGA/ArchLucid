@@ -1,7 +1,24 @@
+using System.Text.Json;
+
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
+using ArchLucid.Contracts.Analysis;
+using ArchLucid.Core.Analysis;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
+using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Persistence.Serialization;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+
+using Moq;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -41,6 +58,94 @@ public sealed class SecureNowPostureCaptureTests
             Assert.False(result.Complete);
             Assert.Empty(result.Exposures);
         }
+    }
+
+    [Fact]
+    public async Task Unavailable_coverage_does_not_take_the_immutable_key_and_verified_replay_can_record_it()
+    {
+        var (capture, ledger) = await PreviewAsync("unavailable");
+
+        Assert.Equal(PostureLedger.WriteResult.SourceUnavailable, await capture.CaptureAsync(Key.SnapshotId, default));
+        ledger.Verify(x => x.AppendAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<PostureLedger.Observation>(), default), Times.Never);
+        Assert.Equal(PostureLedger.WriteResult.Recorded, await capture.CaptureAsync(Key.SnapshotId, default));
+        ledger.Verify(x => x.AppendAsync(Key.Project,
+            It.Is<PostureLedger.Observation>(o => o.Complete && o.CaptureId == Key.SnapshotId && o.Exposures.Length == 1),
+            default), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("truncated")]
+    [InlineData("foreign")]
+    public async Task A_torn_inventory_read_does_not_record_an_incomplete_replacement(string failure)
+    {
+        var (capture, ledger) = await PreviewAsync(failure);
+        Assert.Equal(PostureLedger.WriteResult.SourceUnavailable, await capture.CaptureAsync(Key.SnapshotId, default));
+        ledger.Verify(x => x.AppendAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<PostureLedger.Observation>(), default), Times.Never);
+    }
+
+    private static async Task<(SecureNowPostureCapture Capture, Mock<IPostureObservationLedger> Ledger)> PreviewAsync(
+        string failure)
+    {
+        DateTimeOffset now = new(2026, 11, 27, 19, 0, 0, TimeSpan.Zero);
+        FakeTimeProvider clock = new(now);
+        ScopeContext scope = new() { TenantId = Key.TenantId, WorkspaceId = Key.WorkspaceId, ProjectId = Key.ProjectId };
+        var header = new AzureInventorySnapshotRecord
+        {
+            TenantId = Key.TenantId, WorkspaceId = Key.WorkspaceId, ProjectId = Key.ProjectId, SnapshotId = Key.SnapshotId,
+            SubscriptionId = Guid.NewGuid().ToString("D"), CapturedUtc = now.UtcDateTime.AddMinutes(-5),
+            CaptureVersion = "capture-v1", CollectorVersion = "collector-v1", CaptureMethod = AzureInventoryCaptureMethod.HostedReader,
+            ResourceCount = 1, CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CompletenessScore = 1m,
+            ContentHashSha256 = new byte[32],
+        };
+        Mock<IAzureInventorySnapshotRepository> snapshots = new();
+        snapshots.Setup(x => x.TryGetBySnapshotIdAsync(scope, Key.SnapshotId, default)).ReturnsAsync(header);
+        snapshots.Setup(x => x.TryGetCanonicalSnapshotDetailAsync(scope, Key.SnapshotId, default)).ReturnsAsync(new AzureInventorySnapshotDetailReadModel
+        {
+            Header = header,
+            Resources = failure switch
+            {
+                "truncated" => [],
+                "foreign" => [new AzureInventoryResourceRecord { TenantId = Guid.NewGuid(), SnapshotId = Key.SnapshotId }],
+                _ => [Resource(Asset)],
+            },
+        });
+        Mock<ISecurityEvidencePathRepository> paths = new();
+        paths.Setup(x => x.ListWithHopsBySnapshotAsync(Key, default)).ReturnsAsync([Path(Key.Project)]);
+        Mock<ISecurityEvidencePathSearchCoverageRepository> searchCoverage = new();
+        searchCoverage.Setup(x => x.ListBySnapshotAsync(scope, Key.SnapshotId, default)).ReturnsAsync([]);
+        Mock<IAnalysisRecoveryRepository> checkpoints = new();
+        var inputs = new SecureNowDependencyInputs(new AnalysisDependencyConfiguration(new ConfigurationBuilder().Build()),
+            snapshots.Object, paths.Object, searchCoverage.Object, Mock.Of<ISecurityAssetAssertionResolver>(),
+            Mock.Of<ISecurityEvidencePathRankRepository>(), Mock.Of<IRemediationPatternRepository>(), checkpoints.Object,
+            Mock.Of<IArchitectureDiagramReconciliationRepository>(), clock);
+        string version = new('A', 64);
+        var receipt = await inputs.CreateReceiptAsync(scope, header, version, 24, true, default);
+        Assert.NotNull(receipt);
+        var detail = new ResourceAnalysisCoverageDetail(ResourceAnalysisCoverageProjection.Schema,
+            AnalysisCoverageStates.Complete, Key.SnapshotId, new Dictionary<string, int>(), 0, []);
+        string blob = JsonSerializer.Serialize(detail, AuditJsonSerializationOptions.Instance);
+        receipt = receipt with
+        {
+            SettingsSha256 = new string('B', 64), AlgorithmSetVersion = new string('C', 64),
+            ResourceAnalysisCoverageIncomplete = false, ResourceAnalysisCoverageDigest = AnalysisDependencyFingerprint.Digest(blob),
+        };
+        checkpoints.Setup(x => x.ReadAsync(new AnalysisRecoveryStageKey(Key.Project, "securenow", Key.SnapshotId, "job"), default))
+            .ReturnsAsync(new AnalysisRecoveryClaim { State = "succeeded", InputVersion = version, ResultReference = JsonSerializer.Serialize(receipt) });
+        Mock<ISecureNowAnalysisRecoveryJobs> jobs = new();
+        jobs.Setup(x => x.TryGetAsync(Key.Project, Key.SnapshotId, default)).ReturnsAsync(new SecureNowAnalysisRecoveryJob
+        {
+            TenantId = Key.TenantId, WorkspaceId = Key.WorkspaceId, ProjectId = Key.ProjectId, SnapshotId = Key.SnapshotId,
+            InputVersion = version, Outcome = "succeeded",
+        });
+        Mock<IArtifactBlobStore> blobs = new();
+        blobs.Setup(x => x.TryGetExistingUriAsync("artifact-contents", It.IsAny<string>(), default)).ReturnsAsync("local-proof");
+        blobs.SetupSequence(x => x.ReadAsync("local-proof", default)).ReturnsAsync((string?)null).ReturnsAsync(blob);
+        var coverage = new SecureNowResourceCoverageArtifact(blobs.Object, NullLogger<SecureNowResourceCoverageArtifact>.Instance);
+        Mock<IPostureObservationLedger> ledger = new();
+        ledger.Setup(x => x.AppendAsync(Key.Project, It.IsAny<PostureLedger.Observation>(), default)).ReturnsAsync(PostureLedger.WriteResult.Recorded);
+        var current = Mock.Of<IScopeContextProvider>(x => x.GetCurrentScope() == scope);
+        return (new(inputs, jobs.Object, snapshots.Object, coverage, ledger.Object, current, clock,
+            NullLogger<SecureNowPostureCapture>.Instance), ledger);
     }
 
     private static AzureInventoryResourceRecord Resource(string arm) => new()

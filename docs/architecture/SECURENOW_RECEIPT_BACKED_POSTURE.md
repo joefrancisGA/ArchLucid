@@ -6,7 +6,7 @@ FND-126 and FND-127 implementation slice. Existing durable SecureNow analysis ca
 
 This projection counts exact inventory assets supported by retained intended-reachability path evidence. Overlapping paths to the same terminal asset count once and retain their individual citations. It is not a risk score, all-product posture, observed network connectivity, business criticality, or an ordinal severity sum. A future projection can add those dimensions using separately sealed sources without treating that change as observed deterioration.
 
-The capture must have a matching successful durable job, retained inventory and exact historical receipt. It verifies path rows against that receipt before reading them and validates the canonical inventory binding. Missing resource lineage, conflicting target identity, insufficient path evidence or an unavailable coverage artifact prevents the count from being treated as complete. Positive support is retained separately from completeness, and an unverified source cannot be interpreted as an empty clean observation.
+The capture must have a matching successful durable job, retained inventory and exact historical receipt. It verifies the path rows against that receipt and validates the canonical inventory binding. An unreadable coverage artifact or a truncated or foreign inventory read does not create a ledger row. A later retry can still record the original observation once the exact evidence is available. Verified incomplete evidence remains distinguishable from an unavailable read or an empty clean observation.
 
 ## Persistence and comparison
 

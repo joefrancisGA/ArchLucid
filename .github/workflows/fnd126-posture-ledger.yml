@@ -69,7 +69,7 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd126"
-          for file, count in [("journal.trx", 7), ("sql.trx", 1)]:
+          for file, count in [("journal.trx", 10), ("sql.trx", 1)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")

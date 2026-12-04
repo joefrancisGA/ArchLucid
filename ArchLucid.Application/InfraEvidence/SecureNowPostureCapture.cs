@@ -54,14 +54,18 @@ public sealed class SecureNowPostureCapture(SecureNowDependencyInputs inputs, IS
         if (inventory is null || inventory.Header.SnapshotId != snapshotId ||
             !project.Matches(inventory.Header.TenantId, inventory.Header.WorkspaceId, inventory.Header.ProjectId) ||
             inventory.Header.CapturedUtc != captured ||
-            SecureNowDependencyInputs.Evidence(inventory.Header) != verified.Receipt.Evidence)
+            SecureNowDependencyInputs.Evidence(inventory.Header) != verified.Receipt.Evidence ||
+            inventory.Resources.Count != verified.Capture.ResourceCount ||
+            inventory.Resources.Any(resource => resource.TenantId != key.TenantId || resource.SnapshotId != key.SnapshotId))
             return PostureLedger.WriteResult.SourceUnavailable;
 
         // Bind read-time coverage to the archived receipt, rather than the current policy or current time.
+        // An unavailable dependency is not a sealed incomplete observation: don't claim the immutable key for it.
         var coverageDetail = await coverage.TryReadAsync(key, verified.Receipt.ResourceAnalysisCoverageDigest, ct);
-        bool complete = inventory.Resources.Count == verified.Capture.ResourceCount &&
-            inventory.Resources.All(resource => resource.TenantId == key.TenantId && resource.SnapshotId == key.SnapshotId) &&
-            verified.Receipt.ResourceAnalysisCoverageIncomplete is false &&
+        if (coverageDetail is null)
+            return PostureLedger.WriteResult.SourceUnavailable;
+
+        bool complete = verified.Receipt.ResourceAnalysisCoverageIncomplete is false &&
             coverageDetail is { State: AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable };
         var (exposures, resolved) = ProjectPaths(key, verified.Rows, inventory.Resources);
 
