@@ -6,6 +6,8 @@ namespace ArchLucid.Persistence.Findings;
 [ExcludeFromCodeCoverage(Justification = "Dapper row-mapping DTO with no logic.")]
 internal sealed class FindingRecordMetadataSqlRow
 {
+    public string? TemporalConclusionHold { get; init; }
+
     public Guid FindingRecordId
     {
         get;

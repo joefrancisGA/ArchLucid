@@ -25,6 +25,7 @@ export type ItsmExportFindingPartition = {
   readonly exportableFindings: QuickDecisionFinding[];
   readonly omittedChecklistCount: number;
   readonly omittedUnclassifiedCount: number;
+  readonly omittedTemporalHoldCount: number;
 };
 
 export function partitionFindingsForItsmExport(
@@ -33,6 +34,7 @@ export function partitionFindingsForItsmExport(
   const exportableFindings: QuickDecisionFinding[] = [];
   let omittedChecklistCount = 0;
   let omittedUnclassifiedCount = 0;
+  let omittedTemporalHoldCount = 0;
 
   for (const finding of findings) {
     if (isChecklistCoverageFindingForExport(finding)) {
@@ -49,17 +51,19 @@ export function partitionFindingsForItsmExport(
     }
 
     if (isDecisionGradeFindingForExport(finding)) {
-      exportableFindings.push(finding);
+      if (finding.temporalConclusionHold != null) omittedTemporalHoldCount += 1;
+      else exportableFindings.push(finding);
     }
   }
 
-  return { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount };
+  return { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount, omittedTemporalHoldCount };
 }
 
 export function formatItsmExportScopeLabel(
   exportableCount: number,
   omittedChecklistCount: number,
   omittedUnclassifiedCount = 0,
+  omittedTemporalHoldCount = 0,
 ): string | null {
   const segments: string[] = [];
 
@@ -69,6 +73,10 @@ export function formatItsmExportScopeLabel(
 
   if (omittedUnclassifiedCount > 0) {
     segments.push(`${omittedUnclassifiedCount} unclassified (not decision-grade)`);
+  }
+
+  if (omittedTemporalHoldCount > 0) {
+    segments.push(`${omittedTemporalHoldCount} with insufficient timing evidence omitted`);
   }
 
   if (segments.length === 0) {

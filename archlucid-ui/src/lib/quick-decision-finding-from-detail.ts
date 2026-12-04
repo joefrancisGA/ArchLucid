@@ -73,6 +73,8 @@ export function countRunDetailFindingsMissingFindingId(detail: RunDetail): numbe
 /** Inputs derived only from GET run detail `results[].findings` (ArchitectureFinding). */
 export type QuickDecisionFinding = {
   findingId: string;
+  /** Scoped export-time overlay. No explicit hold does not certify coherence. */
+  temporalConclusionHold?: string | null;
   title: string;
   category?: string | null;
   /** Stored ArchitectureFinding message body when present (distinct from recommended action). */

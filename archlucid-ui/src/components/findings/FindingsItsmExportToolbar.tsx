@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 import { FileJson, FileSpreadsheet } from "lucide-react";
+import { loadBulkFindingExportHolds } from "@/lib/api/bulk-finding-export-holds-api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -74,7 +75,8 @@ export function FindingsItsmExportToolbar({
   );
   const preFinalizeExportOpenRef = useRef(preFinalizeExportOpen);
   preFinalizeExportOpenRef.current = preFinalizeExportOpen;
-  const [exportingCsv, setExportingCsv] = useState(false);
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
+  const exportRequest = useRef<AbortController | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const sealedManifestBlockedReason =
     packageCommitted === true
@@ -84,12 +86,13 @@ export function FindingsItsmExportToolbar({
         })
       : null;
   const hiddenAdvisoryCount = Math.max(0, (totalFindingCount ?? findings.length) - findings.length);
-  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount } =
+  const { exportableFindings, omittedChecklistCount, omittedUnclassifiedCount, omittedTemporalHoldCount } =
     partitionFindingsForItsmExport(findings);
   const checklistScopeLabel = formatItsmExportScopeLabel(
     exportableFindings.length,
     omittedChecklistCount,
     omittedUnclassifiedCount,
+    omittedTemporalHoldCount,
   );
   const advisoryScopeLabel = resolveExportScopeLabel(findings.length, totalFindingCount, hiddenAdvisoryCount);
   const scopeLabel = checklistScopeLabel ?? advisoryScopeLabel;
@@ -116,43 +119,46 @@ export function FindingsItsmExportToolbar({
             ? `Export ${exportableFindings.length} shown JSON. Total finding count was not stored.`
             : `Export ${exportableFindings.length} JSON`;
 
-  const onExportCsv = useCallback(() => {
+  useEffect(() => () => {
+    exportRequest.current?.abort();
+  }, [runId]);
+
+  const runCheckedExport = useCallback(async (format: "csv" | "json") => {
     if (sealedManifestBlockedReason !== null) {
       setExportError(sealedManifestBlockedReason);
       return;
     }
-
-    setExportingCsv(true);
+    if (exportRequest.current !== null) return;
+    const request = new AbortController();
+    exportRequest.current = request;
+    setExporting(format);
     setExportError(null);
 
     try {
-      downloadQuickDecisionFindingsCsv(runId, findings, exportOptions);
-    } catch (error) {
-      setExportError(error instanceof Error ? error.message : "CSV export failed.");
-    } finally {
-      setExportingCsv(false);
-    }
-  }, [exportOptions, findings, runId, sealedManifestBlockedReason]);
-
-  const onExportJson = useCallback(() => {
-    if (sealedManifestBlockedReason !== null) {
-      setExportError(sealedManifestBlockedReason);
-      return;
-    }
-
-    setExportError(null);
-
-    try {
-      const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
-      const jsonExportOptions =
-        packageCommitted === true
+      const checked = await loadBulkFindingExportHolds(runId, findings, request.signal);
+      request.signal.throwIfAborted();
+      if (format === "csv") {
+        downloadQuickDecisionFindingsCsv(runId, checked, exportOptions);
+      } else {
+        const jsonExportOptions = packageCommitted === true
           ? { packageCommitted, manifestVersion: manifestVersionForExportGuard }
           : exportOptions;
-      downloadRunFindingsItsmJsonExport(runId, findings, siteOrigin, jsonExportOptions);
+        downloadRunFindingsItsmJsonExport(runId, checked, window.location.origin, jsonExportOptions);
+      }
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "JSON export failed.");
+      if (!request.signal.aborted) {
+        setExportError(error instanceof Error ? error.message : "Finding export failed.");
+      }
+    } finally {
+      if (exportRequest.current === request) {
+        exportRequest.current = null;
+        setExporting(null);
+      }
     }
   }, [exportOptions, findings, manifestVersionForExportGuard, packageCommitted, runId, sealedManifestBlockedReason]);
+
+  const onExportCsv = () => void runCheckedExport("csv");
+  const onExportJson = () => void runCheckedExport("json");
 
   const syncPreFinalizeExportOpenToUrl = useCallback(
     (open: boolean) => {
@@ -220,24 +226,24 @@ export function FindingsItsmExportToolbar({
           variant="outline"
           size="sm"
           className="h-8 gap-1.5"
-          disabled={exportingCsv || exportDisabled}
+          disabled={exporting !== null || exportDisabled}
           data-testid="findings-export-csv-button"
           onClick={onExportCsv}
         >
           <FileSpreadsheet className="size-3.5" aria-hidden />
-          {exportingCsv ? "Exporting…" : csvLabel}
+          {exporting === "csv" ? "Exporting…" : csvLabel}
         </Button>
         <Button
           type="button"
           variant="outline"
           size="sm"
           className="h-8 gap-1.5"
-          disabled={exportDisabled}
+          disabled={exporting !== null || exportDisabled}
           data-testid="findings-export-json-button"
           onClick={onExportJson}
         >
           <FileJson className="size-3.5" aria-hidden />
-          {jsonLabel}
+          {exporting === "json" ? "Exporting…" : jsonLabel}
         </Button>
         {exportError !== null ? (
           <p className={cn("m-0 w-full text-right text-red-700 dark:text-red-300", OPERATOR_TYPOGRAPHY.helper)} role="alert">
@@ -305,24 +311,24 @@ export function FindingsItsmExportToolbar({
             variant="default"
             size="sm"
             className="h-8 gap-1.5"
-            disabled={exportingCsv || exportDisabled}
+            disabled={exporting !== null || exportDisabled}
             data-testid="findings-export-csv-button"
             onClick={onExportCsv}
           >
             <FileSpreadsheet className="size-3.5" aria-hidden />
-            {exportingCsv ? "Exporting…" : csvLabel}
+            {exporting === "csv" ? "Exporting…" : csvLabel}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
             className="h-8 gap-1.5"
-            disabled={exportDisabled}
+            disabled={exporting !== null || exportDisabled}
             data-testid="findings-export-json-button"
             onClick={onExportJson}
           >
             <FileJson className="size-3.5" aria-hidden />
-            {jsonLabel}
+            {exporting === "json" ? "Exporting…" : jsonLabel}
           </Button>
         </div>
         {exportError !== null ? (

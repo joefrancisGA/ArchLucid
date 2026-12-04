@@ -24,7 +24,7 @@ public static class RunFindingsListResponseBuilder
         int? cursorPriorityRank,
         Guid? cursorFindingRecordId) =>
         $"findings:{snapshotId:N}|order={OrderToken(orderByPriority)}|take={take}"
-        + $"|cs={cursorSortOrder}|cp={cursorPriorityRank}|cf={cursorFindingRecordId}";
+        + $"|cs={cursorSortOrder}|cp={cursorPriorityRank}|cf={cursorFindingRecordId}|hold=v1";
 
     public static string[] CollectFindingIds(FindingRecordMetadataPage page)
     {
@@ -42,7 +42,8 @@ public static class RunFindingsListResponseBuilder
         string runId,
         bool orderByPriority,
         FindingRecordMetadataPage page,
-        IReadOnlyDictionary<string, RunFindingExternalTrackingProjection> trackingByFindingId)
+        IReadOnlyDictionary<string, RunFindingExternalTrackingProjection> trackingByFindingId,
+        Guid? findingsSnapshotId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(page);
@@ -55,6 +56,7 @@ public static class RunFindingsListResponseBuilder
         RunFindingsListResponse body = new()
         {
             RunId = runId.Trim(),
+            FindingsSnapshotId = findingsSnapshotId,
             OrderBy = OrderToken(orderByPriority),
             Items = items,
             HasMore = page.HasMore
@@ -84,7 +86,8 @@ public static class RunFindingsListResponseBuilder
             FindingType = row.FindingType,
             Title = row.Title,
             SortOrder = row.SortOrder,
-            PriorityRank = row.PriorityRank
+            PriorityRank = row.PriorityRank,
+            TemporalConclusionHold = row.TemporalConclusionHold
         };
 
         if (!trackingByFindingId.TryGetValue(row.FindingId.Trim(), out RunFindingExternalTrackingProjection? tracking))

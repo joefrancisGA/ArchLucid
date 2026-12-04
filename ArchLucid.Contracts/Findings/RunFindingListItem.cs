@@ -3,6 +3,10 @@
 /// <summary>Metadata projection for GET /v1/architecture/review/{runId}/findings.</summary>
 public sealed class RunFindingListItem
 {
+    /// <summary>An explicit hold from this exact finding row. Null does not establish temporal coherence.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)]
+    public string? TemporalConclusionHold { get; init; }
+
     public Guid FindingRecordId
     {
         get;

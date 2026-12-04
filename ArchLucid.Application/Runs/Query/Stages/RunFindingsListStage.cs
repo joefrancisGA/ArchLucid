@@ -85,7 +85,8 @@ public sealed class RunFindingsListStage(
             runId,
             orderByPriority,
             page,
-            trackingByFindingId);
+            trackingByFindingId,
+            snapshotId);
 
         return new RunFindingsListQueryResult
         {

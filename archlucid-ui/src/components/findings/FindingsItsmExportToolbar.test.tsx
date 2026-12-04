@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -11,6 +11,11 @@ vi.mock("next/navigation", async (importOriginal) => {
 
 import { FindingsItsmExportToolbar } from "@/components/findings/FindingsItsmExportToolbar";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
+
+vi.mock("@/lib/api/bulk-finding-export-holds-api", () => ({
+  loadBulkFindingExportHolds: async (_runId: string, rows: readonly QuickDecisionFinding[]) =>
+    rows.map(row => row.findingId === "f-held" ? { ...row, temporalConclusionHold: "unknown" } : row),
+}));
 
 function finding(overrides: Partial<QuickDecisionFinding>): QuickDecisionFinding {
   return {
@@ -107,6 +112,7 @@ describe("FindingsItsmExportToolbar", () => {
         findings={[
           finding({ findingId: "f-policy", classification: "DecisionGradeFinding" }),
           finding({ findingId: "f-checklist", enforcementTier: "Advisory", classification: "ChecklistCoverage" }),
+          finding({ findingId: "f-held", title: "Do not export", classification: "DecisionGradeFinding" }),
         ]}
         compact
         packageCommitted
@@ -114,9 +120,9 @@ describe("FindingsItsmExportToolbar", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Export 1 shown JSON. Total finding count was not stored." }));
+    fireEvent.click(screen.getByRole("button", { name: "Export 2 shown JSON. Total finding count was not stored." }));
 
-    expect(clickDownload).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(clickDownload).toHaveBeenCalledTimes(1));
     expect(clickDownload.mock.contexts[0]).toHaveAttribute("download", "architecture-run-run-1-findings-work-items.json");
     expect(objectUrl).toHaveBeenCalledTimes(1);
     expect(revoke).toHaveBeenCalledWith("blob:findings-test");
@@ -137,6 +143,7 @@ describe("FindingsItsmExportToolbar", () => {
       runId: "run-1",
       findingCount: 1,
       omittedChecklistCoverageCount: 1,
+      omittedTemporalHoldCount: 1,
       recordStatus: "Finalized review record",
       workItems: [expect.objectContaining({ findingId: "f-policy" })],
     });
