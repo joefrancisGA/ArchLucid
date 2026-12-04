@@ -23,10 +23,14 @@ internal static class HistoricalCorrectionChainProjection
         ArgumentNullException.ThrowIfNull(authorizedLinks);
         var history = new List<Link>();
         View Result(State status, Guid? latest = null) => new(original, latest, status, history.AsReadOnly());
-        if (!coverageComplete || authorizedLinks.Count > MaximumLinks || original == Guid.Empty || !IsDigest(originalContentSha256))
+        if (!coverageComplete || original == Guid.Empty || !IsDigest(originalContentSha256))
             return Result(State.Unverified);
 
-        var remaining = authorizedLinks.Where(link => link.Scope == scope)
+        var scopedLinks = authorizedLinks.Where(link => link.Scope == scope).ToList();
+        if (scopedLinks.Count > MaximumLinks)
+            return Result(State.Unverified);
+
+        var remaining = scopedLinks
             .ToLookup(link => link.Comparison.OriginalAssessmentId);
         var visited = new HashSet<Guid> { original };
         Guid next = original;
