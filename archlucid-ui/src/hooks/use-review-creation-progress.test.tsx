@@ -145,4 +145,28 @@ describe("useReviewCreationProgress", () => {
     expect(result.current.isRechecking).toBe(false);
     expect(result.current.isActive).toBe(false);
   });
+
+  it("keeps tracking an assigned operation after the original creation deadline", async () => {
+    const { result } = renderHook(() => useReviewCreationProgress());
+
+    act(() => {
+      result.current.begin({ hasTemplate: false, timeoutMs: 1_000 });
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(900);
+    });
+
+    act(() => {
+      result.current.bindOperation("operation-1");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    expect(result.current.outcome).toBeNull();
+    expect(result.current.isActive).toBe(true);
+    expect(result.current.showStagedPanel).toBe(true);
+  });
 });
