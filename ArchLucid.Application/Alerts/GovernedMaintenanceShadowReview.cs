@@ -90,12 +90,18 @@ internal sealed class GovernedMaintenanceShadowReview(IAlertRecordRepository ale
                     a.Service == subject.Service && a.Resource == subject.Resource && a.Change == subject.Change &&
                     a.Revision == subject.Revision && a.ApprovalReceipt == ticket.ApprovalReceipt &&
                     a.Deployment == ticket.Deployment).ToArray();
+
+                // Avoid coupling recheck behavior to free-form reason strings returned by Evaluate(...).
+                // Instead, derive the relevant disqualifiers directly from local/structured data.
+                var hasOverlappingApprovals = candidates.Length > 1;
+                var hasMalformedApproval = candidates.Length != 1;
+
                 var original = candidates.Length == 1 ? candidates[0] : null;
                 bool stillPermitted = input.ApprovalsComplete && input.Approvals.Count <= MaxApprovals &&
                     input.Policy.Pin == ticket.PolicyPin && original is { } approval &&
                     approval.PolicyPin == ticket.PolicyPin && approval.AllowsCoalescing &&
                     PolicyMatches(subject, input.Policy) && WithinPolicy(approval, input.Policy) &&
-                    permitted.Reason != "overlapping-approvals" && permitted.Reason != "malformed-approval";
+                    !hasOverlappingApprovals && !hasMalformedApproval;
                 // A prior receipt, even one relabeled as resolved, cannot close this review.
                 if (observed is { } evidence && (evidence.EvidenceReceipt == ticket.InitialEvidence ||
                     evidence.ObservedUtc <= ticket.InitialObservedUtc))
