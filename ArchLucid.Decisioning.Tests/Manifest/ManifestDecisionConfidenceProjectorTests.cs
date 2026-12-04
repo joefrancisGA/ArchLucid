@@ -37,6 +37,23 @@ public sealed class ManifestDecisionConfidenceProjectorTests
     }
 
     [Fact]
+    public void ApplyTo_clears_prior_decision_confidence_and_source_when_finding_has_no_score()
+    {
+        ResolvedArchitectureDecision decision = new()
+        {
+            DecisionId = "d-1",
+            Confidence = 82,
+            ConfidenceSource = DecisionConfidenceSource.FindingEvaluation,
+        };
+
+        ManifestDecisionConfidenceProjector.ApplyTo(decision, new Finding { FindingId = "f-1" });
+
+        decision.Confidence.Should().BeNull();
+        decision.ConfidenceSource.Should().Be(DecisionConfidenceSource.Unknown);
+        decision.DecisionId.Should().Be("d-1");
+    }
+
+    [Fact]
     public void FromFinding_null_scores_yield_Unknown_not_zero()
     {
         Finding finding = new() { FindingId = "f3" };

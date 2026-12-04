@@ -104,10 +104,12 @@ public sealed class ArchitectureDigestBuilderTests
 
         ArchitectureDigest digest = _sut.Build(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, null, plan);
 
-        digest.ContentMarkdown.Should().Contain("### Item 6");
-        digest.ContentMarkdown.Should().Contain("### Item 5");
-        digest.ContentMarkdown.Should().NotContain("### Item 0");
-        digest.ContentMarkdown.Should().NotContain("### Item 1");
+        digest.ContentMarkdown.Split('\n', StringSplitOptions.TrimEntries)
+            .Where(line => line.StartsWith("### ", StringComparison.Ordinal))
+            .Should().Equal("### Item 6", "### Item 5", "### Item 4", "### Item 3", "### Item 2");
+        using JsonDocument metadata = JsonDocument.Parse(digest.MetadataJson);
+        metadata.RootElement.GetProperty("recommendationCount").GetInt32().Should().Be(7);
+        metadata.RootElement.GetProperty("topRecommendationCount").GetInt32().Should().Be(5);
     }
 
     [Fact]
