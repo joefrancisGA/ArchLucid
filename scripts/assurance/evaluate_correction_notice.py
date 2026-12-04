@@ -1,6 +1,7 @@
 """Offline notice triage for a reviewed historical correction, with no delivery capability."""
 
 from enum import Enum
+from dataclasses import dataclass
 
 
 class Materiality(Enum):
@@ -29,3 +30,29 @@ def preview_notice(materiality: Materiality, obligation: NoticeObligation, *,
     if obligation is NoticeObligation.RECORDED_NONE and materiality is Materiality.VERIFIED_NO_CHANGE:
         return "log-only"
     return "review-required"
+
+
+@dataclass(frozen=True)
+class ReviewedCorrection:
+    scope: tuple[str, str, str]
+    correction_id: str
+    materiality: Materiality
+    obligation: NoticeObligation
+    scope_verified: bool
+
+
+def preview_distinct_notices(corrections):
+    """One offline decision per exact scope/correction. A conflict cannot authorize delivery."""
+    result = {}
+    for correction in corrections:
+        if (correction.scope_verified is not True or len(correction.scope) != 3
+                or any(not isinstance(part, str) or not part.strip() for part in correction.scope)
+                or not isinstance(correction.correction_id, str) or not correction.correction_id.strip()):
+            raise ValueError("Each correction requires an independently verified exact scope and identity")
+        key = (*correction.scope, correction.correction_id)
+        result.setdefault(key, set()).add((correction.materiality, correction.obligation))
+    return {
+        key: preview_notice(*next(iter(inputs)), scope_verified=True)
+        if len(inputs) == 1 else "review-required"
+        for key, inputs in sorted(result.items())
+    }

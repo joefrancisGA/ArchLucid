@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../ArchLucid.Application/Budgeting/ReviewWorkAdmission.cs;
+                      ../../../ArchLucid.Application/Budgeting/ReviewWorkBudget.cs;
+                      ../../../ArchLucid.Application/Reviews/ReviewEvidenceWorkPlanner.cs;
+                      ../../../ArchLucid.Core/Scoping/ProjectScopeKey.cs;
+                      ../../../ArchLucid.Core/Scoping/ScopeContext.cs"
+             Link="Runtime/%(Filename)%(Extension)" />
     <!-- Compile the current in-memory boundary without the application host or provider clients. -->
     <Compile Include="../../../ArchLucid.Application/Budgeting/InMemoryRunScopedLlmBudgetReservationStore.cs;
                       ../../../ArchLucid.Application/Budgeting/RunAgentBatchBudgetEstimator.cs;

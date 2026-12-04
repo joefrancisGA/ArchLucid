@@ -55,3 +55,17 @@ The owner authorized the enum audit against master. The explicit audit harness n
 The checked-in policy can be promoted from changed-files to all after the actual compiler inventory is reviewed; no automatic baseline approval or broad suppression. A manual inventory run is not whole-solution certification. All-mode policy cannot be downgraded by the inventory-only CLI option. A PR/merge-group build without a valid base SHA or complete analyzer evidence fails. Upload SARIF and the gate result even on failure. Analyzer tests run against the already-built test assembly. The explicit master/RC49 audit harness runs the broader focused tests.
 
 Limitations: this is semantic source enforcement, not proof that runtime JSON or default-value semantics are safe. Generated sources, reflection/dynamic runtime behavior and untouched legacy casts are not fully covered. The whole-solution baseline and historical SQL readiness still require actual execution. No full build or .NET test execution has occurred in the editing session; branch protection settings are unchanged.
+
+## Retained-report review
+
+The read-only `scripts/ci/inventory_retained_enum_reports.py` inventories an already downloaded,
+trusted compiler report directory against the solution at the artifact's exact revision. It
+distinguishes observed diagnostics, observed zero diagnostics, missing reports and missing
+execution markers. Supply both revision pins explicitly. An archive's checksum and source
+revision must be checked independently. It neither runs a build nor changes the enum gate.
+
+At `eb00796ff755`, no compiler run was returned for the requested master revision. The checked
+[historical lifecycle CI](https://github.com/joefrancisGA/ArchLucid/actions/runs/46218621990) and
+[historical provenance CI](https://github.com/joefrancisGA/ArchLucid/actions/runs/46228017171)
+did not expose an enum SARIF artifact. Those runs do not establish current coverage or a clean
+inventory. Retain the next eligible reports through the existing compilation lane.

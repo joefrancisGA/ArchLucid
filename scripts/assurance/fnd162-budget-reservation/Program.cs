@@ -1,6 +1,12 @@
 using ArchLucid.Application.Budgeting;
 using ArchLucid.Core.Budgeting;
 
+if (args is ["--review-work"])
+{
+    await ReviewWorkReplay.RunAsync();
+    return;
+}
+
 var current = new DateTimeOffset(2026, 1, 10, 12, 0, 0, TimeSpan.Zero);
 Guid primary = Guid.Parse("11111111-0000-0000-0000-000000000001");
 Guid other = Guid.Parse("11111111-0000-0000-0000-000000000002");
