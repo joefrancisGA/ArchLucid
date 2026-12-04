@@ -1,0 +1,100 @@
+name: FND-133 maintenance shadow rehearsal
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd133-maintenance-shadow.yml'
+      - 'ArchLucid.Application/Alerts/GovernedMaintenance*.cs'
+      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
+      - 'ArchLucid.Core/Audit/AuditEventTypes.Alerts.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowReviewTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd133MaintenanceShadowSqlTests.cs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd133-shadow-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run policy and shadow lifecycle cases
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~GovernedMaintenanceShadowReviewTests'
+          --results-directory "$RUNNER_TEMP/fnd133" --logger 'trx;LogFileName=shadow.trx'
+      - name: Start disposable audit SQL Server
+        shell: bash
+        run: |
+          set -euo pipefail
+          password="Fnd133!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          docker run -d --name fnd133-shadow-sql -e ACCEPT_EULA=Y \
+            -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$password" \
+            -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-CU22-ubuntu-22.04
+          SA_PASSWORD="$password" bash scripts/ci/wait-for-sqlserver.sh
+          connection="Server=127.0.0.1,1433;Initial Catalog=master;User ID=sa;Password=$password;Encrypt=True;TrustServerCertificate=True;Connect Timeout=5"
+          echo "::add-mask::$connection"
+          echo "ARCHLUCID_FND133_REHEARSAL_SQL=$connection" >> "$GITHUB_ENV"
+      - name: Run the real audit journal concurrency and restart proof
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-build
+          --filter 'FullyQualifiedName~Fnd133MaintenanceShadowSqlTests'
+          --results-directory "$RUNNER_TEMP/fnd133" --logger 'trx;LogFileName=sql.trx'
+      - name: Require executed shadow and SQL cases
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "fnd133"
+          cases = ET.parse(root / "shadow.trx").findall(".//{*}UnitTestResult")
+
+          # Ensure the intended shadow review tests actually executed, and that none were skipped/failed.
+          expected_prefix = "GovernedMaintenanceShadowReviewTests."
+          matching = [
+              row for row in cases
+              if expected_prefix in (row.get("testName", "") or "")
+          ]
+
+          # Guard against the filter not applying / results not being produced as expected.
+          if not matching:
+              raise SystemExit("Expected at least one shadow case to execute (none found in trx)")
+
+          # Ensure no unrelated tests slipped into the run.
+          if len(matching) != len(cases):
+              raise SystemExit("Expected only GovernedMaintenanceShadowReviewTests results in shadow.trx")
+
+          # Require all executed shadow cases to pass (this also rejects Skipped).
+          if any((row.get("outcome") or "") != "Passed" for row in matching):
+              bad = [(row.get("testName"), row.get("outcome")) for row in matching if (row.get("outcome") or "") != "Passed"]
+              raise SystemExit(f"Expected all shadow cases to pass; non-passing results: {bad}")
+
+          sql = ET.parse(root / "sql.trx").findall(".//{*}UnitTestResult")
+          exact = ("ArchLucid.Application.Tests.InfraEvidence.Fnd133MaintenanceShadowSqlTests."
+                   "Concurrent_shadow_rehearsals_record_one_due_ticket_and_one_completion_across_restart")
+          if [(row.get("testName"), row.get("outcome")) for row in sql] != [(exact, "Passed")]:
+              raise SystemExit("Expected the exact FND-133 SQL proof to run and pass")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd133-maintenance-shadow-trx
+          path: ${{ runner.temp }}/fnd133/*.trx
+          retention-days: 7
+      - name: Remove disposable SQL Server
+        if: always()
+        run: docker rm -f fnd133-shadow-sql || true

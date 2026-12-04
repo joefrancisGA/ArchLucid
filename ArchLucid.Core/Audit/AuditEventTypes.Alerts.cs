@@ -14,6 +14,9 @@ public static partial class AuditEventTypes
     public const string AlertRoutingSubscriptionToggled = "AlertRoutingSubscriptionToggled";
     public const string AlertDeliverySucceeded = "AlertDeliverySucceeded";
     public const string AlertDeliveryFailed = "AlertDeliveryFailed";
+    public const string AlertMaintenanceShadowScheduled = "AlertMaintenanceShadowScheduled";
+    public const string AlertMaintenanceShadowDecision = "AlertMaintenanceShadowDecision";
+    public const string AlertMaintenanceShadowCompleted = "AlertMaintenanceShadowCompleted";
 
     public const string CompositeAlertRuleCreated = "CompositeAlertRuleCreated";
     public const string CompositeAlertTriggered = "CompositeAlertTriggered";
