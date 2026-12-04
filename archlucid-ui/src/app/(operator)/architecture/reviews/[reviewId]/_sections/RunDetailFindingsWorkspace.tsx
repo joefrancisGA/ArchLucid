@@ -92,6 +92,8 @@ import { reviewFindingsLastVisitHasUrlParams } from "@/lib/findings/review-findi
 import { runDetailFindingsToolbarFilterActive } from "@/lib/findings/run-detail-findings-toolbar-filter-active";
 import { cn } from "@/lib/utils";
 
+import { RunFindingVerificationMethods } from "./RunFindingVerificationMethods";
+
 export type RunDetailFindingsWorkspaceProps = {
   readonly runId: string;
   readonly findings: readonly QuickDecisionFinding[];
@@ -426,6 +428,7 @@ export function RunDetailFindingsWorkspace(props: RunDetailFindingsWorkspaceProp
   const toolbarEl = (
     <div className="space-y-3" data-testid="run-detail-findings-toolbar-hero">
       <RunDetailFindingsHeaderPartialCaptureHonesty />
+      {props.packageCommitted === true ? <RunFindingVerificationMethods runId={props.runId} /> : null}
       <AnalysisCoverageNotice coverage={props.analysisCoverage ?? null} />
       {architectWorkspaceChrome && showActorCountNotStored ? (
         <ActorDependentFindingsQuietEnginesHint show={true} hintKind="actor-count-not-stored" />
