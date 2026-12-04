@@ -112,15 +112,24 @@ export function enqueueArchitectureDraftOfflinePatch(
   writeQueue([...queue, entry]);
 }
 
-export function dequeueArchitectureDraftOfflinePatch(
-  draftId: string,
-): ArchitectureDraftOfflineQueueEntry | null {
+/** A successful replay acknowledges only the snapshot it sent, not a replacement queued during the PATCH. */
+export function dequeueArchitectureDraftOfflinePatch(entry: ArchitectureDraftOfflineQueueEntry): boolean {
   const queue = readQueue();
-  const match = queue.find((row) => row.draftId === draftId) ?? null;
+  const index = queue.findIndex((row) =>
+    row.draftId === entry.draftId
+    && row.queuedAtUtc === entry.queuedAtUtc
+    && row.expectedUpdatedUtc === entry.expectedUpdatedUtc
+    && row.payloadJson === entry.payloadJson,
+  );
 
-  writeQueue(queue.filter((row) => row.draftId !== draftId));
+  if (index < 0) {
+    return false;
+  }
 
-  return match;
+  queue.splice(index, 1);
+  writeQueue(queue);
+
+  return true;
 }
 
 export function listArchitectureDraftOfflineQueue(): readonly ArchitectureDraftOfflineQueueEntry[] {
