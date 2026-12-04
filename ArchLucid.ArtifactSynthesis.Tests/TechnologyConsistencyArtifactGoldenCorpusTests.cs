@@ -66,4 +66,39 @@ public sealed class TechnologyConsistencyArtifactGoldenCorpusTests
             ContentHash = "hash",
         };
     }
+
+    [Fact]
+    public void Artifact_lint_reports_the_named_artifact_containing_a_provider_mismatch()
+    {
+        const string artifactName = "review-architecture.md";
+        ArtifactBundle bundle = new()
+        {
+            Artifacts =
+            [
+                new SynthesizedArtifact
+                {
+                    ArtifactType = ArtifactType.ArchitectureNarrative,
+                    Name = artifactName,
+                    Content = "The proposed datastore is Amazon RDS.",
+                },
+            ],
+        };
+        TechnologyLedgerEntry[] ledger =
+        [
+            new()
+            {
+                Role = TechnologyLedgerRole.CloudPlatform,
+                TechnologyName = "Microsoft Azure",
+                ProviderFamily = ArchLucid.Contracts.Common.CloudProvider.Azure,
+                Status = TechnologyLedgerStatus.Chosen,
+            },
+        ];
+
+        IReadOnlyList<TechnologyLedgerArtifactLintFinding> findings = _linter.Lint(
+            bundle, ledger, new TechnologyLedgerArtifactLintOptions());
+
+        var mismatch = findings.Where(finding => finding.RuleId == "ProseHyperscalerFamilyMismatch");
+        mismatch.Should().NotBeEmpty();
+        mismatch.Should().OnlyContain(finding => finding.ArtifactName == artifactName);
+    }
 }
