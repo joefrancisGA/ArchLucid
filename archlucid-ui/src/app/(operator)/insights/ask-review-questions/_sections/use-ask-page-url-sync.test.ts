@@ -1,9 +1,10 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const useSearchParamsMock = vi.fn<() => URLSearchParams>();
+const { ReadonlyURLSearchParams } = await vi.importActual<typeof import("next/navigation")>("next/navigation");
+const useSearchParamsMock = vi.fn<() => InstanceType<typeof ReadonlyURLSearchParams>>();
 const routerReplaceMock = vi.fn();
-let searchParams = new URLSearchParams("thread=stale-thread-id");
+let searchParams = new ReadonlyURLSearchParams("thread=stale-thread-id");
 
 vi.mock("next/navigation", async (importOriginal) => {
   const { extendNextNavigationVitestMock } = await import("@/testing/next-navigation-vitest-mock");
@@ -19,7 +20,7 @@ vi.mock("next/navigation", async (importOriginal) => {
         refresh: vi.fn(),
         replace: (href: string) => {
           const queryIndex = href.indexOf("?");
-          searchParams = new URLSearchParams(queryIndex >= 0 ? href.slice(queryIndex + 1) : "");
+          searchParams = new ReadonlyURLSearchParams(queryIndex >= 0 ? href.slice(queryIndex + 1) : "");
           routerReplaceMock(href);
         },
         bfcacheId: null,
@@ -67,7 +68,7 @@ function buildUrlSyncOptions(threads: ConversationThread[], threadsHydrated: boo
 describe("useAskPageUrlSync", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    searchParams = new URLSearchParams("thread=stale-thread-id");
+    searchParams = new ReadonlyURLSearchParams("thread=stale-thread-id");
     useSearchParamsMock.mockImplementation(() => searchParams);
   });
 
@@ -94,5 +95,23 @@ describe("useAskPageUrlSync", () => {
     result.current.onNewConversation();
 
     expect(setRetrievalDegraded).toHaveBeenCalledWith(null);
+  });
+
+  it("keeps a linked thread while the list loads and opens it after hydration", () => {
+    searchParams = new ReadonlyURLSearchParams("thread=thread-live");
+    const options = buildUrlSyncOptions([], false);
+    const { rerender } = renderHook(
+      (props: Parameters<typeof useAskPageUrlSync>[0]) => useAskPageUrlSync(props),
+      { initialProps: options },
+    );
+
+    expect(routerReplaceMock).not.toHaveBeenCalled();
+    expect(options.loadMessages).not.toHaveBeenCalled();
+
+    rerender({ ...options, threads: [liveThread], threadsHydrated: true });
+
+    expect(options.setSelectedThreadId).toHaveBeenCalledWith("thread-live");
+    expect(options.loadMessages).toHaveBeenCalledExactlyOnceWith("thread-live");
+    expect(routerReplaceMock).not.toHaveBeenCalled();
   });
 });
