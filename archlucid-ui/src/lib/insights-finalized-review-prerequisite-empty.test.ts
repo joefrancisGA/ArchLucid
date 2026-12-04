@@ -75,4 +75,19 @@ describe("insights-finalized-review-prerequisite-empty (TB-2389)", () => {
       buildInsightsFinalizedReviewPrerequisiteEmpty({ jobId: "compare", finalizedCount: 0 }).testId,
     ).toBe("compare-zero-finalized-empty-state");
   });
+
+  it("starts the second compare review in the current desk mode", () => {
+    const working = buildCompareInsufficientFinalizedEmpty(true);
+    const guided = buildCompareInsufficientFinalizedEmpty(false);
+
+    expect(working.actions?.[1]).toMatchObject({
+      label: "New review",
+      href: "/architecture/architectures/new",
+      variant: "outline",
+    });
+    expect(guided.actions?.[1]).toMatchObject({
+      href: "/architecture/reviews/new",
+      variant: "outline",
+    });
+  });
 });

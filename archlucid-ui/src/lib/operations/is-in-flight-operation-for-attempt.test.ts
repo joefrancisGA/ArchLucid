@@ -29,4 +29,11 @@ describe("isInFlightOperationForAttempt", () => {
     expect(isInFlightOperationForAttempt(row(1_000), 10_000)).toBe(false);
     expect(isInFlightOperationForAttempt(null, 10_000)).toBe(false);
   });
+
+  it("includes the exact clock skew tolerance but rejects a millisecond earlier", () => {
+    const attemptStartedAtMs = 10_000;
+
+    expect(isInFlightOperationForAttempt(row(9_000), attemptStartedAtMs)).toBe(true);
+    expect(isInFlightOperationForAttempt(row(8_999), attemptStartedAtMs)).toBe(false);
+  });
 });
