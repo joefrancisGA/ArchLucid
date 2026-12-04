@@ -16,4 +16,13 @@ describe("policy-pack-freshness", () => {
 
     expect(policyPacksDataStaleCue(last, now)).toMatch(/may be stale/i);
   });
+
+  it("shows the policy-pack stale cue at the exact five-minute boundary", () => {
+    const last = new Date("2026-07-09T12:00:00.000Z");
+    const boundary = last.getTime() + 5 * 60 * 1_000;
+
+    expect(policyPacksDataStaleCue(last, boundary - 1)).toBeNull();
+    expect(policyPacksDataStaleCue(last, boundary)).not.toBeNull();
+    expect(policyPacksDataStaleCue(last, boundary + 1)).not.toBeNull();
+  });
 });

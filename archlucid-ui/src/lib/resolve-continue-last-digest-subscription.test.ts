@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastDigestSubscription } from "@/lib/resolve-continue-last-digest-subscription";
+import {
+  DIGEST_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastDigestSubscription,
+  writeDigestSubscriptionLastViewedId,
+} from "@/lib/resolve-continue-last-digest-subscription";
 import type { DigestSubscription } from "@/types/digest-subscriptions";
 
 function subscription(overrides: Partial<DigestSubscription> = {}): DigestSubscription {
@@ -66,5 +70,26 @@ describe("resolveContinueLastDigestSubscription", () => {
     ]);
 
     expect(match?.subscriptionId).toBe("newer");
+  });
+
+  it("prefers the remembered digest subscription and reranks when it disappears", () => {
+    const preferred = subscription({ subscriptionId: "remembered", name: "Monthly digest", lastDeliveredUtc: "2026-08-01T08:00:00Z" });
+    const other = subscription({ subscriptionId: "fallback-winner", name: "Weekly digest", lastDeliveredUtc: "2026-08-25T08:00:00Z" });
+    const key = DIGEST_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeDigestSubscriptionLastViewedId(" remembered ");
+
+      expect(resolveContinueLastDigestSubscription([other, preferred])?.subscriptionId).toBe("remembered");
+      const unremembered = { ...preferred, subscriptionId: "fallback-loser" };
+      expect(resolveContinueLastDigestSubscription([unremembered, other])?.subscriptionId).toBe("fallback-winner");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

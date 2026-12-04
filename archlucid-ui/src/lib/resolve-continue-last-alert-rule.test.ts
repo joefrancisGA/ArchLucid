@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastAlertRule } from "@/lib/resolve-continue-last-alert-rule";
+import {
+  ALERT_RULE_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastAlertRule,
+  writeAlertRuleLastViewedId,
+} from "@/lib/resolve-continue-last-alert-rule";
 import type { AlertRule } from "@/types/alerts";
 
 function rule(overrides: Partial<AlertRule> = {}): AlertRule {
@@ -47,5 +51,26 @@ describe("resolveContinueLastAlertRule", () => {
     ]);
 
     expect(match?.ruleId).toBe("newer");
+  });
+
+  it("prefers the remembered alert rule and reranks when it disappears", () => {
+    const preferred = rule({ ruleId: "remembered", name: "Monthly cost alert", createdUtc: "2026-08-01T08:00:00Z" });
+    const other = rule({ ruleId: "fallback-winner", name: "Weekly cost alert", createdUtc: "2026-08-25T08:00:00Z" });
+    const key = ALERT_RULE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeAlertRuleLastViewedId(" remembered ");
+
+      expect(resolveContinueLastAlertRule([other, preferred])?.ruleId).toBe("remembered");
+      const unremembered = { ...preferred, ruleId: "fallback-loser" };
+      expect(resolveContinueLastAlertRule([unremembered, other])?.ruleId).toBe("fallback-winner");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });
