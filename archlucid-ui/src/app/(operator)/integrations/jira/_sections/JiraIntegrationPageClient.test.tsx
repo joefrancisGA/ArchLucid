@@ -285,10 +285,16 @@ describe("JiraIntegrationPageClient", () => {
 
     expect(await screen.findByTestId("jira-setup-progress")).toBeInTheDocument();
     expect(screen.getByTestId("jira-setup-step-connect")).toHaveAttribute("data-emphasized", "true");
-    expect(screen.getByTestId("jira-workspace-routing-collapsed")).toBeInTheDocument();
+    const overrides = screen.getByTestId("jira-workspace-routing-collapsed");
     expect(screen.getByText(JIRA_WORKSPACE_ROUTING_COLLAPSED_SUMMARY)).toBeInTheDocument();
     expect(screen.queryByLabelText(/Jira project key override/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: JIRA_CONNECTION_TEST_BUTTON })).not.toBeInTheDocument();
+    const setup = screen.getByTestId("integrations-jira-not-configured-next-step");
+    const testing = screen.getByText("Connection test is unavailable until credentials are configured.");
+    expect(setup.compareDocumentPosition(testing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(testing.compareDocumentPosition(overrides) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(testing).toBeVisible();
+    expect(mockProbeHealth).not.toHaveBeenCalled();
   });
 
   it("shows connected state and enables connection test when probe is reachable", async () => {

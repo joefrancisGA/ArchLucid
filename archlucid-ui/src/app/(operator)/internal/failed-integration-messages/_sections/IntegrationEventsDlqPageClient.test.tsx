@@ -103,15 +103,37 @@ describe("IntegrationEventsDlqPageClient", () => {
     vi.unstubAllGlobals();
   });
 
-  it("links review cells to architecture reviews when runId is present (TB-1274)", async () => {
+  it("shows the recorded final failure and keeps a recognizable, keyboard-focusable review link", async () => {
     render(<IntegrationEventsDlqPageClient />);
 
     const reviewCell = await screen.findByTestId(
       `integration-events-dlq-review-cell-${sampleRow.outboxId}`,
     );
-    const reviewLink = within(reviewCell).getByRole("link");
+    const reviewLink = within(reviewCell).getByRole("link", { name: "Open review run-1" });
 
     expect(reviewLink).toHaveAttribute("href", "/architecture/reviews/run-1");
+    expect(reviewLink).toHaveClass("underline", "focus-visible:outline-2");
+    const row = reviewCell.closest("tr")!;
+    expect(within(row).getByText(sampleRow.deadLetteredUtc)).toBeInTheDocument();
+    expect(within(row).getByText("Not recorded")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Last recorded failure (UTC)" })).toBeInTheDocument();
+    expect(reviewLink.tabIndex).toBe(0);
+    reviewLink.focus();
+    expect(reviewLink).toHaveFocus();
+
+    vi.unstubAllGlobals();
+  });
+
+  it("never infers a destination or fabricates a review link from an event type", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([
+      { ...sampleRow, runId: null },
+    ]))));
+    render(<IntegrationEventsDlqPageClient />);
+
+    const reviewCell = await screen.findByTestId(`integration-events-dlq-review-cell-${sampleRow.outboxId}`);
+    expect(within(reviewCell).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(reviewCell).getByText("No review recorded")).toBeInTheDocument();
+    expect(within(reviewCell.closest("tr")!).getByText("Not recorded")).toBeInTheDocument();
 
     vi.unstubAllGlobals();
   });

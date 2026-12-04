@@ -147,7 +147,9 @@ describe("HelpEvidenceTrailGuideView (TB-1360–TB-1364)", () => {
     const graphLink = screen.getByTestId("help-evidence-trail-finding-graph-link");
 
     expect(traceLink.getAttribute("href")).toContain("/evidence-trace");
-    expect(graphLink.getAttribute("href")).toContain("mode=provenance-full");
+    const target = new URL(graphLink.getAttribute("href") ?? "", "https://example.test");
+    expect(target.searchParams.get("graphMode")).toBe("provenance-full");
+    expect(target.searchParams.get("presentation")).toBe("graph");
     expect(graphLink.getAttribute("href")).not.toContain("review-trail");
   });
 
