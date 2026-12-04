@@ -63,9 +63,38 @@ public sealed class FindingSemanticSupportBandLlmJudgePolicyTests
         finding.SemanticSupportBand.Should().Be(FindingSemanticSupportBand.Supported);
     }
 
+    [Fact]
+    public void As074_enabled_judge_preserves_an_explicit_unsupported_result()
+    {
+        const string citation =
+            "The API gateway terminates TLS and forwards traffic to the internal router service.";
+
+        Finding finding = new()
+        {
+            Classification = FindingClassification.DecisionGradeFinding,
+            Title = "Gateway posture",
+            Rationale = citation,
+            EvidenceRefs = [citation],
+        };
+        RecordingFindingSemanticSupportBandLlmJudge judge = new()
+        {
+            Result = FindingSemanticSupportBand.Unsupported,
+        };
+
+        FindingSemanticSupportBandDefaultsApplicator.Apply([finding]);
+        FindingSemanticSupportBandEmissionApplicator.Apply(
+            [finding],
+            new FindingSemanticSupportBandOptions { EnableLlmJudge = true },
+            judge);
+
+        judge.InvocationCount.Should().Be(1);
+        finding.SemanticSupportBand.Should().Be(FindingSemanticSupportBand.Unsupported);
+    }
+
     private sealed class RecordingFindingSemanticSupportBandLlmJudge : IFindingSemanticSupportBandLlmJudge
     {
         public int InvocationCount { get; private set; }
+        public FindingSemanticSupportBand? Result { get; init; }
 
         public FindingSemanticSupportBand? TryScore(
             Finding finding,
@@ -74,7 +103,7 @@ public sealed class FindingSemanticSupportBandLlmJudgePolicyTests
             FindingSemanticSupportBandOptions options)
         {
             InvocationCount++;
-            return null;
+            return Result;
         }
     }
 }
