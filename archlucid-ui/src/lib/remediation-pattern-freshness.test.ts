@@ -22,4 +22,12 @@ describe("remediation-pattern-freshness", () => {
     expect(remediationPatternsDataStaleCue(last, nowMs)).toMatch(/stale/i);
     expect(remediationPatternsDataStaleCue(last, last.getTime() + 60_000)).toBeNull();
   });
+
+  it("shows the stale cue at five minutes but not one millisecond early", () => {
+    const last = new Date("2026-01-01T12:00:00.000Z");
+    const threshold = last.getTime() + 300_000;
+
+    expect(remediationPatternsDataStaleCue(last, threshold - 1)).toBeNull();
+    expect(remediationPatternsDataStaleCue(last, threshold)).not.toBeNull();
+  });
 });
