@@ -12911,24 +12911,6 @@ BEGIN
 END;
 GO
 
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
-END;
-GO
-
 /*
   381: SecureNow architect — security evidence paths and hops (SA-01).
 */
@@ -12988,24 +12970,6 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_SecurityEvidencePathHops_Tenant_Path
         ON dbo.SecurityEvidencePathHops (TenantId, PathId, HopOrdinal);
-END;
-GO
-
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
 END;
 GO
 
@@ -13858,7 +13822,8 @@ BEGIN
     GRANT EXECUTE ON OBJECT::dbo.uspRemediationUpdateScoped TO [ArchLucidApp];
     GRANT EXECUTE ON OBJECT::dbo.uspRemediationCommitApproval TO [ArchLucidApp];
     GRANT EXECUTE ON OBJECT::dbo.uspRemediationCommitVerification TO [ArchLucidApp];
-    DENY UPDATE ON OBJECT::dbo.RemediationInstances TO [ArchLucidApp];
+    IF OBJECT_ID(N'dbo.RemediationInstances', N'U') IS NOT NULL
+        DENY UPDATE ON OBJECT::dbo.RemediationInstances TO [ArchLucidApp];
 END;
 GO
 
@@ -13988,8 +13953,10 @@ IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NOT NULL
 BEGIN
     GRANT EXECUTE ON OBJECT::dbo.uspRemediationCreateScoped TO [ArchLucidApp];
     GRANT EXECUTE ON OBJECT::dbo.uspRemediationAppendEvidenceScoped TO [ArchLucidApp];
-    DENY INSERT ON OBJECT::dbo.RemediationInstances TO [ArchLucidApp];
-    DENY INSERT ON OBJECT::dbo.RemediationEvidence TO [ArchLucidApp];
+    IF OBJECT_ID(N'dbo.RemediationInstances', N'U') IS NOT NULL
+        DENY INSERT ON OBJECT::dbo.RemediationInstances TO [ArchLucidApp];
+    IF OBJECT_ID(N'dbo.RemediationEvidence', N'U') IS NOT NULL
+        DENY INSERT ON OBJECT::dbo.RemediationEvidence TO [ArchLucidApp];
 END;
 GO
 

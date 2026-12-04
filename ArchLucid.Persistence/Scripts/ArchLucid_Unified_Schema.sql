@@ -11241,25 +11241,6 @@ END;
 
 GO
 
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
-END;
-
-GO
-
 /*
   381: SecureNow architect — security evidence paths and hops (SA-01).
 */
@@ -11320,25 +11301,6 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_SecurityEvidencePathHops_Tenant_Path
         ON dbo.SecurityEvidencePathHops (TenantId, PathId, HopOrdinal);
-END;
-
-GO
-
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
 END;
 
 GO
