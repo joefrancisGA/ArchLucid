@@ -65,7 +65,13 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         }
         try
         {
-            DatabaseMigrator.Run(owned.ConnectionString);
+            // DatabaseMigrator.Run(...) is synchronous and does not accept a CancellationToken.
+            // Run it on a separate task and bound the wait by the same timeout used elsewhere in the test.
+            await Task.Run(
+                    () => DatabaseMigrator.Run(owned.ConnectionString),
+                    CancellationToken.None)
+                .WaitAsync(ct);
+
             var db = new SqlConnectionFactory(owned.ConnectionString);
             await ReplayAsync(db, ct);
         }
