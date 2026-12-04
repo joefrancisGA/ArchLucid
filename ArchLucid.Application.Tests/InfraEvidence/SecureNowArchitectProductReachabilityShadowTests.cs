@@ -168,7 +168,13 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
             Assert.Equal(0, clean.PathsDiscovered);
             Assert.Empty(store.Paths);
             Assert.Empty(store.Findings);
-            Assert.Empty(store.Coverage[control.Header.SnapshotId]);
+
+            // The engine may omit dictionary entries for snapshots with no coverage records.
+            // Validate "no coverage" without depending on dictionary-population side effects.
+            if (store.Coverage.TryGetValue(control.Header.SnapshotId, out var coverage))
+            {
+                Assert.Empty(coverage);
+            }
         }
 
         var first = Assert.Single(AzureInventoryDiffComparer.Compare(before, ingressOnly, Id(40), Id(41)));
