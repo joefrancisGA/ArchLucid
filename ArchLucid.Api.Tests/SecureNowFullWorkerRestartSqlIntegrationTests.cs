@@ -677,6 +677,12 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
                 if (!dependencyAware)
                     Assert.Equal(snapshot.ToString("D"), finished.ResultReference);
                 Assert.False(await stages.CompleteAsync(jobKey, interrupted.Owner!.Value, interrupted.Fence, "stale", null, ct));
+                Assert.Equal(1, Assert.IsType<int>(await ScalarAsync(observer, """
+                    SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE SnapshotId = @snapshot;
+                    """, ct, snapshot)));
+                Assert.Equal("succeeded", (await jobs.TryGetAsync(project, snapshot, ct))?.Outcome);
+                Assert.DoesNotContain(await jobs.ListPendingAsync(scope.TenantId, ct),
+                    row => row.SnapshotId == snapshot);
                 output.WriteLine("A different Worker retained the checkpoint and original admission, and fenced the old owner.");
 
                 if (dependencyAware)
