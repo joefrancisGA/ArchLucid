@@ -32,6 +32,6 @@ internal static class TemporalRecollectionPlanner
         var ordered = assessment.Unresolved.OrderBy(r => r.ResourceId)
             .ThenBy(r => r.AssertionKey, StringComparer.Ordinal).ToArray();
         return new(scope, ordered.Take(remaining).ToArray(), ordered.Skip(remaining).ToArray(),
-            remaining == 0 ? "recollection-budget-exhausted" : assessment.Reason);
+            remaining == 0 ? $"recollection-budget-exhausted:{assessment.Reason}" : assessment.Reason);
     }
 }
