@@ -82,6 +82,33 @@ describe("deriveChangesSinceLastReviewCopy", () => {
     expect(derived?.severityShiftLine).toContain("resolved High");
   });
 
+  it("reports cleared warnings even when there were no finding changes", () => {
+    const comparison: RunComparison = {
+      leftRunId: "a",
+      rightRunId: "b",
+      runLevelDiffs: [],
+      manifestComparison: {
+        leftManifestId: "m1",
+        rightManifestId: "m2",
+        leftManifestHash: "h1",
+        rightManifestHash: "h2",
+        addedCount: 0,
+        removedCount: 2,
+        changedCount: 0,
+        diffs: [
+          { section: "Warnings", key: "w1", diffKind: "Removed", beforeValue: null, afterValue: null },
+          { section: "Warnings", key: "w2", diffKind: "Removed", beforeValue: null, afterValue: null },
+        ],
+      },
+      hasManifestComparison: true,
+    };
+
+    expect(deriveChangesSinceLastReviewCopy(comparison)).toEqual({
+      netChangeLine: "-2 warnings cleared",
+      severityShiftLine: null,
+    });
+  });
+
   it("labels blank severities as not stored instead of unknown", () => {
     const cmp: RunComparison = {
       leftRunId: "a",
