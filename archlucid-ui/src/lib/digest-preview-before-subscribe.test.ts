@@ -66,4 +66,13 @@ describe("digest-preview-before-subscribe (TB-2211)", () => {
     expect(specimen.sections).toEqual([...DIGEST_PREVIEW_SPONSOR_SECTIONS]);
     expect(resolveDigestPreviewHelper("sponsor-schedule")).toMatch(/representative sponsor email layout/i);
   });
+
+  it("ignores blank sponsor recipient entries in the delivery preview", () => {
+    const specimen = buildDigestPreviewBeforeSubscribeSpecimen({
+      variant: "sponsor-schedule",
+      recipientEmails: ["  ", "  sponsor@example.com  ", ""],
+    });
+
+    expect(specimen.toLine).toBe("sponsor@example.com");
+  });
 });

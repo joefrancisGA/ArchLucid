@@ -13,6 +13,7 @@ import {
 import type { ArchitectureDecisionRegisterEntry } from "@/lib/api/governance-stickiness-api";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
+  DECISION_REGISTER_EXPORT_TEMPORAL_EVIDENCE_NOTICE,
   triggerDecisionRegisterCsvDownload,
   triggerDecisionRegisterJsonDownload,
 } from "@/lib/governance/decision-register-export";
@@ -32,7 +33,7 @@ export function DecisionRegisterExportButton(props: DecisionRegisterExportButton
       return "No decisions to export for the current filters.";
     }
 
-    return "Exports include confidenceSource and buyerConfidenceSource disposition honesty.";
+    return DECISION_REGISTER_EXPORT_TEMPORAL_EVIDENCE_NOTICE;
   }, [decisions.length]);
 
   return (

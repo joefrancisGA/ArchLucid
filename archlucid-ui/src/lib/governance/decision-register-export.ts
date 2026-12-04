@@ -4,12 +4,16 @@ import {
   resolveSupportingFindingSemanticSupportBands,
   type SemanticSupportBandExportStamp,
 } from "@/lib/findings/finding-semantic-support-band-export";
+import { normalizeTemporalConclusionHold } from "@/lib/findings/finding-temporal-conclusion-hold";
 import type { FindingSemanticSupportBandValue } from "@/lib/findings/semantic-support-band-presentation";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 
 export const DECISION_REGISTER_EXPORT_DISPOSITION_HONESTY_HEADER =
   "Disposition honesty: confidenceSource and buyerConfidenceSource describe how each row's confidence was determined — do not treat Unknown or heuristic basis as evidence-backed without review.";
+
+export const DECISION_REGISTER_EXPORT_TEMPORAL_EVIDENCE_NOTICE =
+  "Historical decisions only. Recorded confidence and citations are not decision-grade evidence of current conditions.";
 
 export const DECISION_REGISTER_EXPORT_SUPPORTING_FINDING_IDS_NOT_STORED =
   "Supporting finding ids were not stored." as const;
@@ -33,6 +37,7 @@ export type DecisionRegisterExportDocument = {
   readonly schema: "archlucid.decision-register-export.v1";
   readonly exportedAtUtc: string;
   readonly dispositionHonesty: string;
+  readonly temporalEvidenceNotice: string;
   readonly decisionCount: number;
   readonly semanticSupportBandStamp?: DecisionRegisterExportSemanticSupportBandStampDocument;
   readonly decisions: readonly DecisionRegisterExportRow[];
@@ -51,6 +56,7 @@ export type DecisionRegisterExportRow = {
   readonly runId: string;
   readonly manifestId: string;
   readonly supportingFindingIds: readonly string[] | null;
+  readonly temporalEvidenceStatus: "not-verified";
   readonly supportingFindingSemanticSupportBands?: Record<string, FindingSemanticSupportBandValue>;
 };
 
@@ -102,11 +108,22 @@ function mapSemanticSupportBandStampDocument(
   };
 }
 
+function removeHeldFindingsFromSemanticContext(
+  findings: readonly QuickDecisionFinding[],
+): readonly QuickDecisionFinding[] {
+  const findingKey = (finding: QuickDecisionFinding) => finding.findingId.trim().toLowerCase();
+  const heldIds = new Set(findings
+    .filter(finding => normalizeTemporalConclusionHold(finding.temporalConclusionHold) !== null)
+    .map(findingKey));
+  // A duplicate without a marker cannot override a hold on the same unscoped citation.
+  return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
+}
+
 export function mapDecisionRegisterExportRows(
   decisions: readonly ArchitectureDecisionRegisterEntry[],
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportRow[] {
-  const findings = context?.findings ?? [];
+  const findings = removeHeldFindingsFromSemanticContext(context?.findings ?? []);
 
   return decisions.map((decision) => {
     const supportingFindingIds =
@@ -139,6 +156,8 @@ export function mapDecisionRegisterExportRows(
       runId: decision.runId,
       manifestId: decision.manifestId,
       supportingFindingIds,
+      // The register supplies disposition history, not a manifest-bound temporal assessment.
+      temporalEvidenceStatus: "not-verified",
       ...(supportingFindingSemanticSupportBands !== undefined
       && Object.keys(supportingFindingSemanticSupportBands).length > 0
         ? { supportingFindingSemanticSupportBands }
@@ -151,7 +170,7 @@ export function buildDecisionRegisterExportDocument(
   decisions: readonly ArchitectureDecisionRegisterEntry[],
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportDocument {
-  const findings = context?.findings ?? [];
+  const findings = removeHeldFindingsFromSemanticContext(context?.findings ?? []);
   const semanticStamp =
     findings.length === 0
       ? null
@@ -161,6 +180,7 @@ export function buildDecisionRegisterExportDocument(
     schema: "archlucid.decision-register-export.v1",
     exportedAtUtc: new Date().toISOString(),
     dispositionHonesty: DECISION_REGISTER_EXPORT_DISPOSITION_HONESTY_HEADER,
+    temporalEvidenceNotice: DECISION_REGISTER_EXPORT_TEMPORAL_EVIDENCE_NOTICE,
     decisionCount: decisions.length,
     ...(semanticStamp === null
       ? {}
@@ -181,8 +201,8 @@ export function formatDecisionRegisterExportCsv(
 ): string {
   const rows = mapDecisionRegisterExportRows(decisions);
   const lines: string[] = [
-    `# ${DECISION_REGISTER_EXPORT_DISPOSITION_HONESTY_HEADER}`,
-    "decisionId,title,category,selectedOption,rationale,confidence,confidenceSource,buyerConfidenceSource,recordedAtUtc,runId,manifestId,supportingFindingIds",
+    `# ${DECISION_REGISTER_EXPORT_DISPOSITION_HONESTY_HEADER} ${DECISION_REGISTER_EXPORT_TEMPORAL_EVIDENCE_NOTICE}`,
+    "decisionId,title,category,selectedOption,rationale,confidence,confidenceSource,buyerConfidenceSource,recordedAtUtc,runId,manifestId,supportingFindingIds,temporalEvidenceStatus",
   ];
 
   for (const row of rows) {
@@ -204,6 +224,7 @@ export function formatDecisionRegisterExportCsv(
             ? DECISION_REGISTER_EXPORT_SUPPORTING_FINDING_IDS_NOT_STORED
             : row.supportingFindingIds.join(";"),
         ),
+        row.temporalEvidenceStatus,
       ].join(","),
     );
   }
