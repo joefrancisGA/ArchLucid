@@ -51,7 +51,7 @@ export function ApiKeysSettingsPageClient() {
   const page = useApiKeysSettingsPage();
 
   if (page.state.status === "blocked") {
-    return <ApiKeysSettingsRestrictedState reason="forbidden" />;
+    return <ApiKeysSettingsRestrictedState reason={page.state.reason ?? "forbidden"} focusRecovery />;
   }
 
   return (
@@ -158,7 +158,7 @@ export function ApiKeysSettingsPageClient() {
         </div>
 
         <ApiKeyActionConfirmDialog
-          pendingAction={page.pendingAction}
+          pendingAction={page.state.status === "ready" ? page.pendingAction : null}
           busy={page.rotating}
           onCancel={() => page.setPendingAction(null)}
           onConfirm={page.confirmPendingAction}

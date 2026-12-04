@@ -261,6 +261,8 @@ describe("RemediationWorkbenchClient SecureNow /security/remediation-instances",
     expect(screen.getByTestId("infra-remediation-association-verification-snapshot")).toHaveTextContent(
       verificationSnapshotId,
     );
+    expect(screen.getByText(/does not verify a newer deployment/i)).toBeInTheDocument();
+    expect(screen.getByText(/does not cover the selected inventory snapshot/i)).toBeInTheDocument();
   });
 
   it("keeps the recommendation visible when the mounted instance reports expired rollback evidence", async () => {

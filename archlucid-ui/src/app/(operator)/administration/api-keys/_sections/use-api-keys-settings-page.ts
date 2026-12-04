@@ -54,7 +54,11 @@ export type ApiKeysSettingsLoadState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; settings: AdminApiKeySettingsResponse }
-  | { status: "blocked"; note: string };
+  | {
+      status: "blocked";
+      note: string;
+      reason?: "session_expired" | "forbidden" | "surface_disabled";
+    };
 
 function resolveSlotStatusLabel(slot: ApiKeySlotStatusDto | undefined): string {
   if (slot?.isConfigured !== true) {
@@ -175,6 +179,7 @@ export function useApiKeysSettingsPage() {
       if (!res.ok) {
         setState({
           status: "blocked",
+          reason: res.status === 401 ? "session_expired" : res.status === 403 ? "forbidden" : undefined,
           note:
             res.status === 401 || res.status === 403
               ? API_KEYS_RESTRICTED_DESCRIPTION
@@ -212,6 +217,13 @@ export function useApiKeysSettingsPage() {
         });
 
         if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            setState({
+              status: "blocked",
+              reason: res.status === 401 ? "session_expired" : "forbidden",
+              note: API_KEYS_RESTRICTED_DESCRIPTION,
+            });
+          }
           setAuditEvents((current) => [
             createAuditEvent("rotation_failed", keyName, "failed"),
             ...current,
@@ -309,7 +321,7 @@ export function useApiKeysSettingsPage() {
   });
 
   function confirmPendingAction(): void {
-    if (pendingAction === null) {
+    if (state.status !== "ready" || pendingAction === null || rotating) {
       return;
     }
 
