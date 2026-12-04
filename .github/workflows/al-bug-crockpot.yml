@@ -73,8 +73,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .al-bug-crockpot/
-          # Prefer today's date-scoped entry; do not restore cross-day marker piles.
-          key: al-bug-crockpot-${{ steps.day.outputs.today }}-${{ github.run_id }}
+          # Actions caches are immutable, so saves use unique al-bug-crockpot-<day>-NN keys.
+          # Primary key is a fixed same-day sentinel that never matches a save (always miss),
+          # then restore-keys picks the newest date-scoped save without inventing a run_id key.
+          key: al-bug-crockpot-${{ steps.day.outputs.today }}-lookup
           restore-keys: |
             al-bug-crockpot-${{ steps.day.outputs.today }}-
 

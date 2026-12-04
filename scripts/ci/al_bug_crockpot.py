@@ -150,10 +150,12 @@ def decide(
         minutes_since_last_launch is not None
         and minutes_since_last_launch < min_interval_minutes
     ):
+        # Floor so the printed age cannot round up past the threshold and contradict "wait".
+        elapsed_minutes = math.floor(minutes_since_last_launch)
         return BugCrockpotDecision(
             "wait",
             (
-                f"last launch was {minutes_since_last_launch:.0f}m ago; "
+                f"last launch was {elapsed_minutes}m ago; "
                 f"min interval is {min_interval_minutes}m"
             ),
             branch,

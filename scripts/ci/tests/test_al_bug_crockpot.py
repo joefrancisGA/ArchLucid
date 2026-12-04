@@ -107,6 +107,20 @@ class TestDecide(unittest.TestCase):
         )
 
         self.assertEqual(decision.action, "wait")
+
+    def test_wait_reason_floors_elapsed_minutes(self) -> None:
+        decision = decide(
+            branch="master",
+            launches_today=1,
+            max_per_day=6,
+            minutes_since_last_launch=179.6,
+            min_interval_minutes=180,
+            now=_NOW,
+        )
+
+        self.assertEqual(decision.action, "wait")
+        self.assertIn("179m ago", decision.reason)
+        self.assertNotIn("180m ago", decision.reason)
         self.assertIn("min interval", decision.reason)
 
 
