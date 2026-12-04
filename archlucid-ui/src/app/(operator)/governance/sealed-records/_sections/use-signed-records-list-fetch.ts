@@ -46,6 +46,14 @@ export function useSignedRecordsListFetch(options: {
   const loadRowsRequestVersionRef = useRef(0);
   const mountedRef = useRef(true);
 
+  const invalidatePage = useCallback(() => {
+    loadRowsRequestVersionRef.current += 1;
+    setLoading(true);
+    setRows([]);
+    setHasMore(false);
+    setNextCursor(null);
+  }, []);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -60,11 +68,12 @@ export function useSignedRecordsListFetch(options: {
 
     lastUrlCursorRef.current = urlCursor;
     if (urlCursor !== cursor) {
+      invalidatePage();
       setCursor(urlCursor);
       setCursorHistory(urlCursor.length > 0 ? [""] : []);
       setPage(urlCursor.length > 0 ? 2 : 1);
     }
-  }, [cursor, urlCursor]);
+  }, [cursor, invalidatePage, urlCursor]);
 
   const syncCursorToUrl = useCallback(
     (nextCursor: string) => {
@@ -165,12 +174,13 @@ export function useSignedRecordsListFetch(options: {
       return;
     }
 
+    invalidatePage();
     setCursorHistory((history) => [...history, cursor]);
     setCursor(nextCursor);
     setPage((currentPage) => currentPage + 1);
     syncCursorToUrl(nextCursor);
     onPaginationPageChange();
-  }, [cursor, nextCursor, onPaginationPageChange, syncCursorToUrl]);
+  }, [cursor, invalidatePage, nextCursor, onPaginationPageChange, syncCursorToUrl]);
 
   const goToPreviousPage = useCallback(() => {
     if (cursorHistory.length === 0) {
@@ -179,12 +189,13 @@ export function useSignedRecordsListFetch(options: {
 
     const previousCursor = cursorHistory[cursorHistory.length - 1] ?? "";
 
+    invalidatePage();
     setCursorHistory((history) => history.slice(0, -1));
     setCursor(previousCursor);
     setPage((currentPage) => Math.max(1, currentPage - 1));
     syncCursorToUrl(previousCursor);
     onPaginationPageChange();
-  }, [cursorHistory, onPaginationPageChange, syncCursorToUrl]);
+  }, [cursorHistory, invalidatePage, onPaginationPageChange, syncCursorToUrl]);
 
   const hasRows = rows.length > 0;
   const isInitialLoad = loading && !hasRows;

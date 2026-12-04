@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { resolveContinueLastSignedRecordsListRow } from "@/lib/resolve-continue-last-signed-record";
@@ -77,9 +77,9 @@ export function useSignedRecordsListClient(): UseSignedRecordsListClientResult {
   const clearLocalFiltersRef = useRef<() => void>(() => {});
 
   const fetch = useSignedRecordsListFetch({
-    enrichRows: (baseRows, canApplyState) => enrichRowsRef.current(baseRows, canApplyState),
-    resetRetryState: () => resetRetryStateRef.current(),
-    onPaginationPageChange: () => clearLocalFiltersRef.current(),
+    enrichRows: useCallback((baseRows, canApplyState) => enrichRowsRef.current(baseRows, canApplyState), []),
+    resetRetryState: useCallback(() => resetRetryStateRef.current(), []),
+    onPaginationPageChange: useCallback(() => clearLocalFiltersRef.current(), []),
   });
 
   const enrichment = useSignedRecordsListEnrichment({
