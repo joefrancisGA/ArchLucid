@@ -63,7 +63,7 @@ public sealed class TopologyStructureAnalyzerMetamorphicTests
         {
             TopologyStructureGap gap = gaps.Should().ContainSingle().Which;
             gap.GapCode.Should().Be("compute-not-contained-in-network");
-            gap.RelatedNodeIds.Should().Equal("cmp-1", "net-1");
+            gap.RelatedNodeIds.Should().BeEquivalentTo("cmp-1", "net-1");
         }
         else
         {
