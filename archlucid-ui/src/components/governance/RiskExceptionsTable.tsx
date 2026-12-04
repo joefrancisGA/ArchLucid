@@ -20,6 +20,7 @@ import type { WhyDisabledCtaReason } from "@/lib/why-disabled-cta";
 import { RiskExceptionsRenewPanel } from "./RiskExceptionsRenewPanel";
 import { statusTagFor } from "./risk-exceptions-client-helpers";
 import {
+  canActOnRiskException,
   formatRiskExceptionExpiresAtUtc,
   resolveRiskExceptionDisplayStatus,
   truncateMiddle,
@@ -107,7 +108,8 @@ export function RiskExceptionsTable({
         {scopedRecords.map((record) => {
           const displayStatus = resolveRiskExceptionDisplayStatus(record);
           const tag = statusTagFor(displayStatus);
-          const isRenewing = renewingId === record.riskExceptionId;
+          const actionable = canActOnRiskException(record);
+          const isRenewing = actionable && renewingId === record.riskExceptionId;
 
           return (
             <EnterpriseTableRow key={record.riskExceptionId} data-risk-exception-id={record.riskExceptionId}>
@@ -151,6 +153,8 @@ export function RiskExceptionsTable({
                     onSubmitRenew={onSubmitRenew}
                     onCancelRenew={onCancelRenew}
                   />
+                ) : !actionable ? (
+                  <span className={OPERATOR_TYPOGRAPHY.helper}>No actions for this inactive waiver.</span>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     <Button
