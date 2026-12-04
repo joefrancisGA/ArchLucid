@@ -59,6 +59,27 @@ public sealed class GoldenCohortDriftMarkdownTests
         md.Should().Contain("skipped-token-budget-already-consumed");
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public void BuildReport_keeps_multiline_labels_in_one_table_row(string lineEnding)
+    {
+        GoldenCohortDriftRow[] rows =
+        [
+            new("gc-001", "aa", "bb", false, "Cost",
+                $"Topology{lineEnding}Security", false, QualityStatus: $"Review{lineEnding}required"),
+        ];
+
+        string report = GoldenCohortDriftMarkdown.BuildReport(
+            new DateTimeOffset(2026, 4, 21, 12, 0, 0, TimeSpan.Zero), rows, "Preamble.");
+
+        string line = Assert.Single(report.Split('\n'), line => line.StartsWith("| gc-001 |", StringComparison.Ordinal));
+        Assert.Contains("| Review required |", line);
+        Assert.Contains("| Topology Security | False |", line);
+        Assert.Contains("1 / 1 items drifted.", report);
+    }
+
     [SkippableFact]
     public void BuildCompactShaTable_lists_every_row_and_mismatch_counts()
     {
