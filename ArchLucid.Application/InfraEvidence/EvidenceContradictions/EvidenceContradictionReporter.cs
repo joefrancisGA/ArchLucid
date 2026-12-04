@@ -159,10 +159,14 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
         {
             if (string.Equals(report.Claim.ResourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase)
                 && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess, StringComparison.OrdinalIgnoreCase))
+            {
                 AttachResourceCoverage(snapshot, report, "Azure Storage account", DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess);
+            }
             else if (string.Equals(report.Claim.ResourceType, "Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase)
                 && string.Equals(report.Claim.Property, DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess, StringComparison.OrdinalIgnoreCase))
+            {
                 AttachResourceCoverage(snapshot, report, "Azure SQL logical server", DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess);
+            }
         }
 
         return true;
