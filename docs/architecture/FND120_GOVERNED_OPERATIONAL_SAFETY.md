@@ -30,3 +30,9 @@ Planning evidence is explicitly separate from the graph's observation window. Th
 ## Verification boundary
 
 Focused policy tests exercise default/explicit zero, precedence, schedule conflicts and freezes, independent planning evidence, replay, scope checks, validation, hard constraints versus preferences, and nonwaivable behavior. Settings tests exercise the revision comparison, bounded persistence, and required audit ordering. The current API and SQL checks must be reviewed independently of direct model tests and FND-119's hosted evidence.
+
+## Verified mounted closeout
+
+The [corrected hosted run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47306284917) built the API test project in Release and ran `Policy_overrides_require_admin_scope_revision_and_durable_audit` once on disposable SQL. Its TRX records one pass and zero skips. The mounted case covers authorized project and service settings, rejection of stale revisions and unauthorized changes, scope isolation, and the required durable audit. The [existing OpenAPI refresh](https://github.com/joefrancisGA/ArchLucid/actions/runs/47306333901) completed successfully following the build correction in [#9300](https://github.com/joefrancisGA/ArchLucid/pull/9300).
+
+This closes the mounted settings and audit slice. It is not a receipt for all policy outcomes with independent planning evidence. Unverified end-to-end constraint evaluation remains active, and this policy still cannot authorize an operational change.
