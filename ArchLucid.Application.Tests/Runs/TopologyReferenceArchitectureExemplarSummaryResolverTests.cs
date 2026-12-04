@@ -110,7 +110,7 @@ public sealed class TopologyReferenceArchitectureExemplarSummaryResolverTests
     }
 
     [Fact]
-    public void Resolve_retains_distinct_mixed_corpus_exemplars_without_matching_chunk_ids()
+    public void Resolve_WhenMixedCorpusHasExemplarDocumentIdsWithoutMatchingChunkIds_ReturnsDistinctExemplars()
     {
         TopologyReferenceArchitectureExemplarSummary summary =
             TopologyReferenceArchitectureExemplarSummaryResolver.Resolve(
