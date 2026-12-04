@@ -1,6 +1,9 @@
 import type { ErrorRecoveryContractPresentation } from "@/lib/error-recovery-contract-copy";
 
-import type { RunExportLineageVerificationResult } from "@/lib/exports/run-export-lineage-verify";
+import {
+  RUN_EXPORT_LINEAGE_STATUS_NOT_STORED_LABEL,
+  type RunExportLineageVerificationResult,
+} from "@/lib/exports/run-export-lineage-verify";
 
 /** TB-2155 recovery when Working export verify blocks download (DR-10 / TB-2155). */
 export function exportVerifyBlockedRecovery(
@@ -17,7 +20,9 @@ export function exportVerifyBlockedRecovery(
       : "";
 
   return {
-    whatFailed: `Export lineage verify returned ${statusPhrase} for this review.${detailSuffix}`,
+    whatFailed: result.status === "StatusNotStored"
+      ? `${RUN_EXPORT_LINEAGE_STATUS_NOT_STORED_LABEL}${detailSuffix}`
+      : `Export lineage verify returned ${statusPhrase} for this review.${detailSuffix}`,
     whatIsIntact:
       "The sealed review record on the server is unchanged; no export file was downloaded by this attempt.",
     nextStep:
