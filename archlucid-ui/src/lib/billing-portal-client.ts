@@ -14,7 +14,7 @@ function resolveBillingSettingsReturnUrl(): string {
     return SETTINGS_BILLING_PATH;
   }
 
-  return `${window.location.origin}${SETTINGS_BILLING_PATH}`;
+  return new URL(SETTINGS_BILLING_PATH, window.location.origin).toString();
 }
 
 /** Starts Stripe Billing Portal for the signed-in tenant Admin; redirects when a portal URL is returned. */
