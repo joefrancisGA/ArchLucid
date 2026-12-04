@@ -1,6 +1,7 @@
 using ArchLucid.Decisioning.Analysis;
 using ArchLucid.Decisioning.Models;
 using ArchLucid.Decisioning.Services;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.KnowledgeGraph.Models;
 
 using FluentAssertions;
@@ -71,6 +72,46 @@ public sealed class SecurityCoverageFindingEngineTests
         finding.Trace.Notes.Should().Contain(n => n.Contains("Security nodes: 3", StringComparison.Ordinal));
         finding.Trace.Notes.Should().Contain(n => n.Contains("Protected: 1", StringComparison.Ordinal) && n.Contains("Unprotected: 2", StringComparison.Ordinal));
         finding.Trace.AlternativePathsConsidered.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_CitesOnlyInventoryEvidenceFromUnprotectedResources()
+    {
+        const string affectedResourceId =
+            "/subscriptions/44444444-4444-4444-4444-444444444444/resourceGroups/rg-evidence/providers/Microsoft.Storage/storageAccounts/affected";
+        const string unrelatedResourceId =
+            "/subscriptions/44444444-4444-4444-4444-444444444444/resourceGroups/rg-evidence/providers/Microsoft.Storage/storageAccounts/unrelated";
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "affected-node",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Properties = new() { ["armResourceId"] = affectedResourceId }
+                },
+                new GraphNode
+                {
+                    NodeId = "unrelated-node",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Properties = new() { ["armResourceId"] = unrelatedResourceId }
+                }
+            ]
+        };
+        _analyzer.Setup(a => a.AnalyzeSecurity(graph)).Returns(new SecurityCoverageResult
+        {
+            SecurityNodeCount = 1,
+            ProtectedResourceCount = 1,
+            UnprotectedResourceCount = 1,
+            UnprotectedResources = ["affected"],
+            UnprotectedResourceNodeIds = ["affected-node"]
+        });
+        SecurityCoverageFindingEngine sut = new(_analyzer.Object);
+
+        IReadOnlyList<Finding> findings = await sut.AnalyzeAsync(graph, null, CancellationToken.None);
+
+        findings.Should().ContainSingle().Which.EvidenceRefs.Should().Equal(affectedResourceId);
     }
 
     [Fact]

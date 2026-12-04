@@ -226,7 +226,12 @@ public sealed class RequirementCrossRunDiffFindingEngineTests
 
         findings.Should().ContainSingle();
         findings[0].Severity.Should().Be(FindingSeverity.Info);
-        findings[0].Payload.Should().BeOfType<RequirementCoverageFindingPayload>();
+        RequirementCoverageFindingPayload payload =
+            findings[0].Payload.Should().BeOfType<RequirementCoverageFindingPayload>().Which;
+        payload.RequirementNodeCount.Should().Be(2);
+        payload.CoveredRequirementCount.Should().Be(1);
+        payload.UncoveredRequirementCount.Should().Be(1);
+        payload.UncoveredRequirements.Should().Equal("encryption");
     }
 
     [Fact]
