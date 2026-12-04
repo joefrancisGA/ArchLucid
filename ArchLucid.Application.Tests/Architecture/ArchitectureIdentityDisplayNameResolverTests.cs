@@ -44,7 +44,7 @@ public sealed class ArchitectureIdentityDisplayNameResolverTests
     }
 
     [Fact]
-    public void IsUntitledDisplayName_recognizes_the_exact_placeholder_without_matching_custom_casing()
+    public void IsUntitledDisplayName_trims_but_is_case_sensitive()
     {
         ArchitectureIdentityDisplayNameResolver.IsUntitledDisplayName("  Untitled architecture  ")
             .Should().BeTrue();
