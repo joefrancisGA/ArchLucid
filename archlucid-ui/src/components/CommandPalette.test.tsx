@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render as renderWithProviders, screen, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CommandPalette, palettePressUsesPaletteModifier } from "@/components/CommandPalette";
@@ -9,6 +9,8 @@ import {
   COMMAND_PALETTE_DISPLAY_SHORTCUT,
 } from "@/lib/keyboard-shortcut-display";
 
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useCommandPaletteChunkPreload } from "@/hooks/use-command-palette-chunk-preload";
 import { requestCommandPaletteOpen } from "@/lib/command-palette-open-intent";
 
 const mockPush = vi.fn();
@@ -171,6 +173,29 @@ describe("CommandPalette", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("hands the shortcut from the cold shell to the mounted palette", () => {
+    function DeferredShell() {
+      const [mounted, setMounted] = useState(false);
+      useCommandPaletteChunkPreload();
+      return (
+        <>
+          <button type="button" onClick={() => setMounted(true)}>Mount palette</button>
+          {mounted ? <CommandPalette /> : null}
+        </>
+      );
+    }
+
+    render(<DeferredShell />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mount palette" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("does not undo a focused search input's consumed Ctrl+K open request", () => {
     render(<><input aria-label="Local search" onKeyDown={(event) => {
       event.preventDefault();
@@ -185,6 +210,46 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     fireEvent.keyDown(window, { key: "k", ctrlKey: true, repeat: true });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it.each([{ shiftKey: true }, { altKey: true }, { metaKey: true }])(
+    "does not claim Ctrl+K with additional modifiers %j",
+    (modifiers) => {
+      render(<CommandPalette />);
+      expect(fireEvent.keyDown(window, { key: "k", ctrlKey: true, ...modifiers })).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it("does not open over a focused dialog", () => {
+    render(
+      <>
+        <CommandPalette />
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Review confirmation</DialogTitle>
+            <DialogDescription>Check the pending change.</DialogDescription>
+            <button type="button">Cancel pending change</button>
+          </DialogContent>
+        </Dialog>
+      </>,
+    );
+    const localAction = screen.getByRole("button", { name: "Cancel pending change" });
+    localAction.focus();
+    expect(fireEvent.keyDown(localAction, { key: "k", ctrlKey: true })).toBe(true);
+    expect(screen.queryByPlaceholderText("Search pages or paste a review ID…")).toBeNull();
+    expect(localAction).toHaveFocus();
+  });
+
+  it("closes the palette with Ctrl+K from its focused search input", () => {
+    render(<CommandPalette />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const search = screen.getByRole("combobox");
+    search.focus();
+
+    fireEvent.keyDown(search, { key: "k", ctrlKey: true });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("toggles the dialog on metaKey+K for macOS parity", () => {
