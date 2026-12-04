@@ -36,7 +36,7 @@ function resolveBillingSettingsUrl(): string {
     return SETTINGS_BILLING_PATH;
   }
 
-  return `${window.location.origin}${SETTINGS_BILLING_PATH}`;
+  return new URL(SETTINGS_BILLING_PATH, window.location.origin).toString();
 }
 
 function buildDefaultReturnUrls(): { returnUrl: string; cancelUrl: string } {
