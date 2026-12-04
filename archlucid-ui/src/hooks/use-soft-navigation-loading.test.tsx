@@ -137,4 +137,20 @@ describe("useSoftNavigationLoading", () => {
     expect(refresh).toHaveBeenCalled();
     expect(prefetch).not.toHaveBeenCalled();
   });
+
+  it("does not hard-navigate after the navigation owner unmounts", async () => {
+    const onTimeout = vi.fn();
+    const { result, unmount } = renderHook(() => useSoftNavigationLoading({ onTimeout }));
+
+    act(() => {
+      expect(result.current.navigate("/architecture/reviews/new")).toBe(true);
+    });
+    expect(result.current.isNavigating).toBe(true);
+
+    unmount();
+    await vi.advanceTimersByTimeAsync(SOFT_NAVIGATION_TIMEOUT_MS);
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(onTimeout).not.toHaveBeenCalled();
+  });
 });
