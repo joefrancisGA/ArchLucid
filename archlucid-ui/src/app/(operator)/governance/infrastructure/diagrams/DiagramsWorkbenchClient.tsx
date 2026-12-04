@@ -117,6 +117,8 @@ import {
   INFRA_EVIDENCE_MERMAID_TOO_LARGE_FOR_BROWSER_MESSAGE,
 } from "@/lib/infra-evidence/infra-evidence-mermaid-client-guard";
 import { buildDiagramWalkthrough } from "@/lib/infra-evidence/build-diagram-walkthrough";
+import { buildDiagramNodeExplain } from "@/lib/infra-evidence/build-diagram-node-explain";
+import { resolveInfraEvidenceOutlineNodeProvenanceClass } from "@/lib/infra-evidence/resolve-infra-evidence-outline-node-provenance-class";
 import { filterInfraEvidenceMermaidOutline } from "@/lib/infra-evidence/azure-inventory-never-show-arm-types";
 import { resolveAlwaysExcludedMermaidCollapseEntries } from "@/lib/infra-evidence/infra-evidence-mermaid-collapse-report";
 import { resolveDiagramCameraFocusNodeIds } from "@/lib/architecture/architecture-diagram-camera-focus";
@@ -593,6 +595,7 @@ export function DiagramsWorkbenchClient() {
   const [pngServerUnavailable, setPngServerUnavailable] = useState(false);
   const [pngBrowserFallbackNote, setPngBrowserFallbackNote] = useState<string | null>(null);
   const [exportableSvgMarkup, setExportableSvgMarkup] = useState<string | null>(null);
+  const [explainedOutlineNode, setExplainedOutlineNode] = useState<InfraEvidenceMermaidOutlineNode | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadGeneration, setLoadGeneration] = useState(0);
   const [renderRequestGeneration, setRenderRequestGeneration] = useState(0);
@@ -1271,8 +1274,21 @@ export function DiagramsWorkbenchClient() {
       return null;
     }
 
-    return buildDiagramWalkthrough(familyFilteredOutline);
-  }, [familyFilteredOutline]);
+    return buildDiagramWalkthrough(familyFilteredOutline, {
+      subgraphCount: metrics?.subgraphCount ?? null,
+    });
+  }, [familyFilteredOutline, metrics?.subgraphCount]);
+
+  const diagramNodeExplain = useMemo(() => {
+    if (explainedOutlineNode == null) {
+      return null;
+    }
+
+    return buildDiagramNodeExplain(
+      explainedOutlineNode,
+      resolveInfraEvidenceOutlineNodeProvenanceClass(explainedOutlineNode),
+    );
+  }, [explainedOutlineNode]);
 
   const alwaysExcludedCollapseEntries = useMemo(() => {
     if (includeNeverShow) {
@@ -2125,8 +2141,13 @@ export function DiagramsWorkbenchClient() {
     applySeedNode(seedNodeDraft);
   }, [applySeedNode, seedNodeDraft]);
 
+  const handleOutlineExplainNode = useCallback((node: InfraEvidenceMermaidOutlineNode) => {
+    setExplainedOutlineNode(node);
+  }, []);
+
   const handleOutlineFocusNeighborhood = useCallback(
     (node: InfraEvidenceMermaidOutlineNode) => {
+      setExplainedOutlineNode(node);
       applySeedNode(resolveInfraEvidenceOutlineSeedNodeId(node));
     },
     [applySeedNode],
@@ -3149,6 +3170,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={visibleSeedCatalogOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}
               unknownFilterDefaultScope={unknownFilterDefaultScope}
             />
@@ -3185,6 +3207,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={visibleMermaidOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               selectedInventoryEdge={selectedInventoryEdge}
               onSelectInventoryEdge={setSelectedInventoryEdge}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}
@@ -3247,10 +3270,21 @@ export function DiagramsWorkbenchClient() {
               <p
                 className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                 role="status"
+                aria-live="polite"
                 data-testid="infra-diagrams-walkthrough"
               >
                 {diagramWalkthrough}
               </p>
+              {diagramNodeExplain != null ? (
+                <p
+                  className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                  role="status"
+                  aria-live="polite"
+                  data-testid="infra-diagrams-node-explain"
+                >
+                  {diagramNodeExplain}
+                </p>
+              ) : null}
               {!includeNeverShow && alwaysExcludedCollapseEntries.length > 0 ? (
                 <div
                   className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
@@ -3348,6 +3382,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={familyFilteredOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               selectedInventoryEdge={selectedInventoryEdge}
               onSelectInventoryEdge={setSelectedInventoryEdge}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}

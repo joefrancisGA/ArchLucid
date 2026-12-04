@@ -164,6 +164,16 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
               {note}
             </p>
           )) ?? null}
+          {panel.diagramWalkthrough != null ? (
+            <p
+              className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+              role="status"
+              aria-live="polite"
+              data-testid="architecture-diagram-walkthrough"
+            >
+              {panel.diagramWalkthrough}
+            </p>
+          ) : null}
           <ArchitectureDiagramViewer
             mermaidSource={panel.displayMermaidSource}
             textAlternative={panel.textAlternative}
