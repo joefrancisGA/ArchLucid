@@ -45,7 +45,8 @@ internal static class OperationalDependencyConcentration
             var definite = critical.Where(id => before.Services[id] == OperationalAvailability.Available
                 && after.Services[id] == OperationalAvailability.Unavailable).ToArray();
             var possible = critical.Where(id => before.Services[id] != OperationalAvailability.Unavailable
-                && after.Services[id] != OperationalAvailability.Available).ToArray();
+                && after.Services[id] != OperationalAvailability.Available
+                && after.Services[id] != OperationalAvailability.Unavailable).ToArray();
             evaluated.Add(new(Array.AsReadOnly(unavailable), Array.AsReadOnly(definite), Array.AsReadOnly(possible)));
         }
 
