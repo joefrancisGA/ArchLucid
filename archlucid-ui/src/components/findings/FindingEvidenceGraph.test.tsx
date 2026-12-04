@@ -1,10 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FindingEvidenceGraph } from "@/components/findings/FindingEvidenceGraph";
 
 const workspaceModeMock = vi.hoisted(() => ({
-  mode: "working" as const,
+  mode: "working" as "working" | "guided",
   mounted: true,
   accountSyncState: "synced" as const,
   isWorkingMode: true,
@@ -34,6 +34,7 @@ vi.mock("@/lib/load-architecture-graph-view-model", () => ({
 
 describe("FindingEvidenceGraph (LI-15)", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/architecture/reviews/run-1");
     workspaceModeMock.mode = "working";
     workspaceModeMock.isWorkingMode = true;
     workspaceModeMock.mounted = true;
@@ -46,6 +47,50 @@ describe("FindingEvidenceGraph (LI-15)", () => {
       expect(screen.getByTestId("finding-evidence-graph-outline")).toBeInTheDocument();
     });
     expect(screen.queryByTestId("finding-evidence-graph-canvas")).toBeNull();
+  });
+
+  it("restores explicit surrounding context and graph selections after a remount", async () => {
+    const path = "/architecture/reviews/run-1";
+    window.history.replaceState(null, "", `${path}?reviewTab=findings#evidence`);
+    const first = render(<FindingEvidenceGraph runId="run-1" graphNodeIdsExamined={["vm-1"]} />);
+    await screen.findByTestId("finding-evidence-graph-outline");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show surrounding context" }));
+    let params = new URLSearchParams(window.location.search);
+    expect(params.get("evGraphView")).toBe("context");
+    expect(params.has("evPresentation")).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Show graph view" }));
+    await screen.findByTestId("finding-evidence-graph-canvas");
+    params = new URLSearchParams(window.location.search);
+    expect(params.get("evPresentation")).toBe("graph");
+    expect(params.get("reviewTab")).toBe("findings");
+    expect(window.location.hash).toBe("#evidence");
+    first.unmount();
+
+    render(<FindingEvidenceGraph runId="run-1" graphNodeIdsExamined={["vm-1"]} />);
+    await screen.findByTestId("finding-evidence-graph-canvas");
+    expect(screen.getByRole("button", { name: "Show reasoning path only" })).toBeInTheDocument();
+
+    act(() => {
+      window.history.replaceState(null, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    await screen.findByTestId("finding-evidence-graph-outline");
+    expect(screen.getByRole("button", { name: "Show surrounding context" })).toBeInTheDocument();
+  });
+
+  it("does not reset explicit URL choices when the graph loads or workspace mode changes", async () => {
+    window.history.replaceState(null, "", "?evGraphView=context&evPresentation=outline");
+    const { rerender } = render(<FindingEvidenceGraph runId="run-1" graphNodeIdsExamined={["vm-1"]} />);
+    await screen.findByTestId("finding-evidence-graph-outline");
+    expect(screen.getByRole("button", { name: "Show reasoning path only" })).toBeInTheDocument();
+
+    workspaceModeMock.mode = "guided";
+    workspaceModeMock.isWorkingMode = false;
+    rerender(<FindingEvidenceGraph runId="run-1" graphNodeIdsExamined={["vm-1"]} />);
+    expect(screen.getByTestId("finding-evidence-graph-outline")).toBeInTheDocument();
   });
 
   it("labels an empty architecture graph as not stored", async () => {
