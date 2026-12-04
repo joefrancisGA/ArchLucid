@@ -127,6 +127,7 @@ import { buildReviewGenerationRedirect } from "@/lib/review-generation-handoff";
 import { BUYER_START_ARCHITECTURE_REVIEW_CTA, CREATE_REVIEW_PACKAGE_HEADING, NEW_REVIEW_SAMPLE_ESCAPE_CTA } from "@/lib/buyer/buyer-polish-copy";
 import { REVIEW_INTAKE_EVIDENCE_FIRST_PROGRESS_LEAD } from "@/lib/create-vs-review-intake-copy";
 import { showError } from "@/lib/toast";
+import { deriveReviewSubmittedIntakeRecap } from "@/lib/derive-review-submitted-intake-recap";
 import { WIZARD_PENDING_EVIDENCE_UPLOAD_DEFERRED_MESSAGE } from "@/lib/wizard-pending-evidence-upload";
 import { REVIEW_START_PREPARING_LABEL } from "@/lib/review-start-progress-copy";
 import { FOCUSED_PILOT_MODE_POLICY_REFERENCE } from "@/lib/focused-pilot-mode-policy-packs";
@@ -378,6 +379,38 @@ describe("FirstPilotIntakeWizard", () => {
         documents: expect.arrayContaining([expect.objectContaining({ name: "network-topology.pdf" })]),
       }));
     });
+  });
+
+  it.each([
+    "See Operator-confirmed in-scope understanding for policy wording.",
+    "Example text:\n\nOperator-confirmed in-scope understanding:\n- Not confirmed",
+    "Note:\n\nOperator-confirmed in-scope understanding:\n- Not confirmed\n\nBusiness outcome: example",
+    "Example text:\n\nOperator-confirmed in-scope understanding:",
+  ])("keeps scope separate from heading-like operator context: %s", async (context) => {
+    createRun.mockResolvedValue({ run: { runId: "first-pilot-scope-context" } });
+    uploadDocuments.mockResolvedValue({ ok: true });
+    render(<FirstPilotIntakeWizard />);
+    prepareQuickStartEvidenceReady();
+
+    fireEvent.change(screen.getByLabelText(/Architecture context/i), { target: { value: context } });
+    fireEvent.click(screen.getByRole("button", { name: BUYER_START_ARCHITECTURE_REVIEW_CTA }));
+
+    await waitFor(() => expect(createRun).toHaveBeenCalledOnce());
+    const description = createRun.mock.calls[0][0].description;
+    expect(description).toContain(context);
+    expect(description).toContain(
+      "Primary System or Architecture: Retail API modernization review",
+    );
+
+    const recap = deriveReviewSubmittedIntakeRecap({ description });
+    expect(recap?.attachedFiles).toEqual(["network-topology.pdf"]);
+    expect(recap?.fields).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        value: "Primary System or Architecture: Retail API modernization review",
+      }),
+    ]));
+    expect(recap?.fields.map((field) => field.value)).not.toContain("network-topology.pdf");
+    expect(recap?.fields.map((field) => field.value)).not.toContain("Not confirmed");
   });
 
   it("does not require a review standards confirmation checkbox before start", () => {

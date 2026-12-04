@@ -59,6 +59,56 @@ describe("derivePriorPackageGuidedIntakePrefill", () => {
     expect(prefill?.actorSet.actors).toHaveLength(1);
   });
 
+  it("rehydrates legacy guided scope before the attachment and projected outcome sections", () => {
+    const prefill = derivePriorPackageGuidedIntakePrefill({
+      systemName: "Vertex",
+      description: [
+        "Vertex tenant migration.",
+        "",
+        "Operator-confirmed in-scope understanding:",
+        "- Also in Scope: EU ingress",
+        "",
+        "Private gateways only",
+        "",
+        "Attached files:",
+        "- diagram.pdf",
+        "",
+        "Business outcome: Faster onboarding.",
+      ].join("\n"),
+      draftActors: [],
+    });
+
+    expect(prefill?.freeTextIntent).toBe("Vertex tenant migration.");
+    expect(prefill?.priorAttachedFileNames).toEqual(["diagram.pdf"]);
+    expect(prefill?.businessOutcome).toBe("Faster onboarding.");
+    expect(prefill?.scopeBullets).toEqual([
+      expect.objectContaining({
+        label: "Also in Scope",
+        value: "EU ingress\n\nPrivate gateways only",
+        source: "user",
+      }),
+    ]);
+  });
+
+  it("retains operator prose after a nonterminal attachment-heading example", () => {
+    const operatorBrief = [
+      "We are modernizing the retail API to move off the legacy gateway.",
+      "",
+      "Attached files:",
+      "- earlier-plan.pdf",
+      "",
+      "Production traffic must stay on the private network while we switch over.",
+    ].join("\n");
+    const prefill = derivePriorPackageGuidedIntakePrefill({
+      systemName: "Retail API",
+      description: `${operatorBrief}\n\nOperator-confirmed in-scope understanding:\n- Also in Scope: Gateway cutover`,
+      draftActors: [],
+    });
+
+    expect(prefill?.freeTextIntent).toBe(operatorBrief);
+    expect(prefill?.scopeBullets[0]?.value).toBe("Gateway cutover");
+  });
+
   it("does not copy the first inline requirement into business outcome", () => {
     const prefill = derivePriorPackageGuidedIntakePrefill({
       systemName: "Vertex",

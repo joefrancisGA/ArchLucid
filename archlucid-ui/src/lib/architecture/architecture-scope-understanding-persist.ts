@@ -1,44 +1,21 @@
 import type { ScopeUnderstandingBullet } from "./architecture-scope-understanding-shared";
-import { SCOPE_UNDERSTANDING_SECTION_HEADER } from "./architecture-scope-understanding-shared";
+import {
+  parseScopeUnderstandingSection,
+  SCOPE_UNDERSTANDING_SECTION_HEADER,
+} from "./architecture-scope-understanding-shared";
 import { scopeBriefLines } from "./architecture-scope-understanding-validate";
 
 /** Reads operator-confirmed scope lines already stored on a brief field. */
 export function extractScopeUnderstandingLinesFromBrief(
   text: string | null | undefined,
 ): string[] {
-  if (text === null || text === undefined) {
-    return [];
-  }
-
-  const sectionIndex = text.indexOf(SCOPE_UNDERSTANDING_SECTION_HEADER);
-
-  if (sectionIndex < 0) {
-    return [];
-  }
-
-  const lines: string[] = [];
-
-  for (const line of text.slice(sectionIndex).split("\n")) {
-    const trimmed = line.trim();
-
-    if (!trimmed.startsWith("- ")) {
-      continue;
-    }
-
-    const scopeLine = trimmed.slice(2).trim();
-
-    if (scopeLine.length > 0) {
-      lines.push(scopeLine);
-    }
-  }
-
-  return lines;
+  return parseScopeUnderstandingSection(text)?.lines ?? [];
 }
 
 /** Stable comparison key so reloads and re-derivation can detect real scope changes only. */
 export function scopeUnderstandingFingerprint(lines: readonly string[]): string {
   return lines
-    .map((line) => line.trim().toLowerCase())
+    .map((line) => line.replace(/\r\n/g, "\n").trim().toLowerCase())
     .filter((line) => line.length > 0)
     .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
     .join("\n");
@@ -66,7 +43,8 @@ export function mergeScopeBulletsIntoBrief(
   baseBrief: string,
 ): string {
   const trimmedBrief = baseBrief.trim();
-  const bulletLines = scopeBriefLines(bullets).map((line) => `- ${line}`);
+  // Indent continuation lines so pasted bullets in a value remain part of that row.
+  const bulletLines = scopeBriefLines(bullets).map((line) => `- ${line.replace(/\r?\n/g, "\n  ")}`);
 
   if (bulletLines.length === 0) {
     return trimmedBrief;
@@ -78,7 +56,7 @@ export function mergeScopeBulletsIntoBrief(
     return section;
   }
 
-  if (trimmedBrief.includes(SCOPE_UNDERSTANDING_SECTION_HEADER)) {
+  if (parseScopeUnderstandingSection(trimmedBrief) !== null) {
     return trimmedBrief;
   }
 

@@ -85,6 +85,28 @@ describe("deriveReviewSubmittedIntakeRecap", () => {
     );
   });
 
+  it("does not turn attachments in an earlier submission into confirmed scope", () => {
+    const brief = [
+      'Architecture review intake for "Edge".',
+      "Evaluate the attached materials for architecture structure.",
+      "",
+      "Operator-provided architecture context:",
+      "See Operator-confirmed in-scope understanding for the policy wording.",
+      "",
+      "Attached files:",
+      "- edge.pdf",
+    ].join("\n");
+
+    const recap = deriveReviewSubmittedIntakeRecap({ description: brief });
+
+    expect(recap?.attachedFiles).toEqual(["edge.pdf"]);
+    expect(recap?.fields).toContainEqual({
+      label: "In-scope understanding",
+      value: "In-scope understanding was not stored.",
+    });
+    expect(recap?.fields.map((field) => field.value)).not.toContain("edge.pdf");
+  });
+
   it("includes operator-authored brief text for non-generated descriptions", () => {
     const recap = deriveReviewSubmittedIntakeRecap({
       description: "Payments edge modernization with private endpoints only.",
