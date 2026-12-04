@@ -165,6 +165,39 @@ public sealed class InsightDensityGateHumanCalibrationCalculatorTests
     }
 
     [Fact]
+    public void TryBuildJudgeResidualMap_uses_both_middle_scores_for_even_samples()
+    {
+        int[] mixedScores = [0, 0, 0, 100, 100, 100];
+        List<Finding> candidates =
+        [
+            .. mixedScores.Select(score => new Finding
+            {
+                EngineType = "mixed",
+                Classification = FindingClassification.DecisionGradeFinding,
+                InsightDensityScore = score,
+            }),
+            .. mixedScores.Select(_ => new Finding
+            {
+                EngineType = "steady",
+                Classification = FindingClassification.DecisionGradeFinding,
+                InsightDensityScore = 60,
+            }),
+        ];
+        List<EngineInsightNoveltyRateRow> noveltyRates =
+        [
+            new() { EngineType = "mixed", DecisionGradeCount = 6, DidNotThinkOfThatCount = 3, Rate = 0.5 },
+            new() { EngineType = "steady", DecisionGradeCount = 6, DidNotThinkOfThatCount = 3, Rate = 0.5 },
+        ];
+
+        IReadOnlyDictionary<string, double>? residuals =
+            InsightDensityGateHumanCalibrationCalculator.TryBuildJudgeResidualMap(candidates, noveltyRates);
+
+        residuals.Should().NotBeNull();
+        residuals!["mixed"].Should().Be(0.5);
+        residuals["steady"].Should().Be(-0.5);
+    }
+
+    [Fact]
     public void TryBuildJudgeResidualMap_returns_engine_residuals_for_judge_candidates()
     {
         List<Finding> candidates =
