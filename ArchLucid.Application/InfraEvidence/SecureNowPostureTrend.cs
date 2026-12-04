@@ -34,14 +34,16 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
     }
 
     internal static Result Assess(Guid subscription, Accepted? accepted, IReadOnlyList<Observation> history,
-        DateTime asOfUtc, TimeSpan window, TimeSpan maxGap) =>
-        AssessCore(subscription, accepted, history, asOfUtc, window, maxGap, out _);
+        DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
+    {
+        Validate(asOfUtc, window, maxGap);
+        return AssessCore(subscription, accepted, history, asOfUtc, window, maxGap, out _);
+    }
 
     private static Result AssessCore(Guid subscription, Accepted? accepted, IReadOnlyList<Observation> history,
         DateTime asOfUtc, TimeSpan window, TimeSpan maxGap, out Observation? comparableObservation)
     {
         comparableObservation = null;
-        Validate(asOfUtc, window, maxGap);
         ArgumentNullException.ThrowIfNull(history);
         if (subscription == Guid.Empty)
             throw new ArgumentException("An exact subscription is required.", nameof(subscription));
