@@ -134,4 +134,31 @@ public sealed class ClosedLoopRecommendationBatchApplierTests
             },
         };
     }
+
+    [Fact]
+    public void Apply_deduplicates_impacted_ids_and_ignores_whitespace_only_ids()
+    {
+        Moq.Mock<IChangeImpactAnalyzer> analyzer = new();
+        analyzer.SetupSequence(x => x.Analyze(
+                Moq.It.IsAny<ArchitectureModelDiff>(), Moq.It.IsAny<ArchitectureRecommendation>()))
+            .Returns(new ChangeImpactResult
+            {
+                ImpactedItems = [new() { ElementId = "owner-a" }, new() { ElementId = "   " }],
+            })
+            .Returns(new ChangeImpactResult
+            {
+                ImpactedItems = [new() { ElementId = "owner-a" }, new() { ElementId = "owner-b" }],
+            });
+        ClosedLoopRecommendationBatchApplier sut = new(new ArchitectureModelDiffApplier(), analyzer.Object);
+        ArchitectureKnowledgeModel model = new() { ModelId = "model-scope", TenantId = "tenant-scope" };
+
+        ClosedLoopRecommendationBatchApplyResult result = sut.Apply(
+            model,
+            [
+                CreateRecommendation("rec-a", "Missing owner", "Document the billing owner."),
+                CreateRecommendation("rec-b", "Missing owner", "Document the reporting owner."),
+            ]);
+
+        result.Scope.AffectedElementIds.Should().BeEquivalentTo(new[] { "owner-a", "owner-b" });
+    }
 }
