@@ -36,6 +36,22 @@ public sealed class FindingInspectReadSqlTests
     }
 
     [Fact]
+    public void Both_inspect_modes_read_temporal_hold_from_the_exact_scoped_finding_record()
+    {
+        foreach (string sql in new[] { FindingInspectReadSql.MainInspectWithTypedPayload, FindingInspectReadSql.MainInspectWithoutTypedPayload })
+        {
+            sql.Should().Contain("FROM dbo.FindingProperties fp");
+            sql.Should().Contain("fp.FindingRecordId = fr.FindingRecordId");
+            sql.Should().Contain("fp.TenantId = fr.TenantId");
+            sql.Should().Contain("fp.WorkspaceId = fr.WorkspaceId");
+            sql.Should().Contain("fp.ProjectId = fr.ProjectId");
+            sql.Should().Contain("@TemporalHoldKey");
+            sql.Should().Contain("r.RunId = @ExpectedRunId");
+        }
+        FindingInspectReadSql.RunIdentity.Should().NotContain("FindingProperties");
+    }
+
+    [Fact]
     public void Authorized_inspect_disposition_and_waiver_require_the_same_run()
     {
         string disposition = ExtractStatementContaining(FindingInspectReadSql.FollowUpBatch, "FROM dbo.FindingCurrentDispositions");

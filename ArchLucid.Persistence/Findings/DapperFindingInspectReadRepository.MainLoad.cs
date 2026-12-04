@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Scoping;
 
 using Dapper;
@@ -28,6 +29,7 @@ public sealed partial class DapperFindingInspectReadRepository
                     scope.WorkspaceId,
                     ScopeProjectId = scope.ProjectId,
                     ExpectedRunId = expectedRunId,
+                    TemporalHoldKey = FindingTemporalConclusionHold.PropertyKey,
                 },
                 cancellationToken: ct));
     }

@@ -1,5 +1,6 @@
 import type { components } from "@/lib/openapi-schemas";
 import type { FindingInspectPayload } from "@/types/finding-inspect";
+import { normalizeTemporalConclusionHold } from "./finding-temporal-conclusion-hold";
 
 /** Maps inspect API wire JSON to the UI payload shape (camelCase normalization). */
 export function mapFindingInspectApiPayload(raw: Record<string, unknown>): FindingInspectPayload {
@@ -41,6 +42,7 @@ export function mapFindingInspectApiPayload(raw: Record<string, unknown>): Findi
   return {
     findingId: requiredText(raw.findingId),
     typedPayload: raw.typedPayload ?? null,
+    temporalConclusionHold: normalizeTemporalConclusionHold(raw.temporalConclusionHold),
     decisionRuleId: optionalText(raw.decisionRuleId),
     decisionRuleName: optionalText(raw.decisionRuleName),
     evidence,

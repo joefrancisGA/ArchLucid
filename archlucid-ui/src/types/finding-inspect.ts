@@ -20,6 +20,8 @@ export type FindingInspectPayload = FindingInspectResponseSchema &
     >
   > & {
     typedPayload: unknown;
+    /** A retained hold, not a generic confidence score. Missing does not imply verified. */
+    temporalConclusionHold?: string | null;
     /** False when inspect omitted relational severity (Info default is not a stored fact). */
     severityStored?: boolean;
     /** False when inspect omitted relational human review (NotRequired default is not a stored fact). */

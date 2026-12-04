@@ -55,6 +55,7 @@ import {
   resolveFindingInspectEmphasizedStepId,
   resolveFindingInspectSteps,
 } from "@/lib/finding-inspect-checklist";
+import { FindingTemporalConclusionHoldView } from "@/components/findings/FindingTemporalConclusionHoldView";
 import type { FindingInspectPayload } from "@/types/finding-inspect";
 
 import { FindingEvidenceTraceBuyerChrome } from "./FindingEvidenceTraceBuyerChrome";
@@ -190,6 +191,10 @@ export function FindingInspectView({
         </Link>
       </OperatorPageContainer>
     );
+  }
+
+  if (payload.temporalConclusionHold != null) {
+    return <FindingTemporalConclusionHoldView payload={payload} backHref={findingsQueueNavHref} />;
   }
 
   const findingTitle = findingDetailHeadingTitle(payload);
