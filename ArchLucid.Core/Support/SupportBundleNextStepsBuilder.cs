@@ -123,7 +123,9 @@ public static class SupportBundleNextStepsBuilder
                 Id = "health-ready-not-ready",
                 Severity = "action",
                 Message =
-                    $"Liveness is OK but readiness returned HTTP {healthReadyStatus}. Inspect health.json (ready + diagnostics) for dependency failures.",
+                    healthReadyStatus == 0
+                        ? "Liveness is OK but GET /health/ready did not capture an HTTP status. Check health.json for a request or response-read error."
+                        : $"Liveness is OK but readiness returned HTTP {healthReadyStatus}. Inspect health.json (ready + diagnostics) for dependency failures.",
                 DocReference = TroubleshootingDoc,
             };
 
@@ -138,7 +140,9 @@ public static class SupportBundleNextStepsBuilder
                 Id = "health-combined-degraded",
                 Severity = "warning",
                 Message =
-                    $"GET /health/diagnostics returned HTTP {healthCombinedStatus}. Requires ReadAuthority; use the diagnostics body in health.json together with server logs (correlation ID).",
+                    healthCombinedStatus == 0
+                        ? "GET /health/diagnostics did not capture an HTTP status. Check health.json for a request or response-read error."
+                        : $"GET /health/diagnostics returned HTTP {healthCombinedStatus}. Requires ReadAuthority; use the diagnostics body in health.json together with server logs (correlation ID).",
                 DocReference = TroubleshootingDoc,
             };
 
@@ -153,7 +157,9 @@ public static class SupportBundleNextStepsBuilder
                 Id = "openapi-probe-failed",
                 Severity = "warning",
                 Message =
-                    $"GET /openapi/v1.json returned HTTP {openApiHttpStatus}. The contract endpoint may be down, blocked by auth, or routed incorrectly.",
+                    openApiHttpStatus == 0
+                        ? "GET /openapi/v1.json did not capture an HTTP status. Check api-contract.json for a request or response-read error."
+                        : $"GET /openapi/v1.json returned HTTP {openApiHttpStatus}. The contract endpoint may be down, blocked by auth, or routed incorrectly.",
                 DocReference = TroubleshootingDoc,
             };
 

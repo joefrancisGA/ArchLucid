@@ -5,7 +5,7 @@
 
 # Option-preserving API split — Composer prompts (OP-01–OP-08)
 
-**Created:** 2026-09-10 · **Status:** **OP-01–OP-06 Done** (2026-09-10); **OP-07**/**OP-08** tracked as tech backlog **TB-2400**/**TB-2401** · **Audience:** Cursor Composer implementing the backend modularization that keeps a later SecureNow API extract cheap.
+**Created:** 2026-09-10 · **Status:** **OP-01–OP-06 Done** (2026-09-10); **OP-07** → **TB-2400 Done** (2026-12-04 compile check); **OP-08** → **TB-2401 Done** (2026-12-04 integration contract; physical DDL gated) · **Audience:** Cursor Composer implementing the backend modularization that keeps a later SecureNow API extract cheap.
 
 Owner decision: two products may become two hosts and two catalogs **later**. The sequence that preserves that option is **capability cut → architecture tests → product-line on the wire → route 403 → omit-able composition registrars → Worker ownership**. A second `Program.cs` is a compile check of that graph, not the first move.
 
@@ -44,8 +44,8 @@ Related (do not mix into an OP session): Security **display name** SecureNow is 
 | **OP-04** Architecture route gate | After 02+03 | Map `productLine` + resolver |
 | **OP-05** Composition registrars | After 02 | Existing `Startup/Modules` |
 | **OP-06** Worker ownership | After 01 | Parallel with 05 |
-| **OP-07** → **TB-2400** | Backlog **V1.1** | Second-host compile check — [`TECH_BACKLOG_TB2400_INDEX.md`](../library/TECH_BACKLOG_TB2400_INDEX.md) |
-| **OP-08** → **TB-2401** | Backlog **V2** | Catalog / DDL split last — same index |
+| **OP-07** → **TB-2400** | **Done** 2026-12-04 | Second-host compile check — [`TECH_BACKLOG_TB2400_INDEX.md`](../library/TECH_BACKLOG_TB2400_INDEX.md) |
+| **OP-08** → **TB-2401** | **Done** 2026-12-04 | Integration contract + CI; physical DDL gated — [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md) |
 
 ## Intentional — do not “fix”
 

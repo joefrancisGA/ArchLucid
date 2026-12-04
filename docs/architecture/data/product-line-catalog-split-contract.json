@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "contractId": "product-line-catalog-integration-v1",
+  "publishedUtc": "2026-12-04",
+  "tb2401Phase": "integration-contract",
+  "physicalCatalogSplitAuthorized": false,
+  "authorizationNote": "When true, a follow-on owner session may add ArchLucid.SecureNow.sql and Migrations/SecureNow/* per PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md migration phases. TB-2401 contract publication does not imply this flag is true.",
+  "currentTopology": {
+    "sqlTopology": "SystemWithPerTenantCatalogs",
+    "tenantBoundary": "ADR-0037 paying-tenant catalog",
+    "productLineBoundary": "composition-capability and route-gate only until physical split",
+    "authoritativeDdlFiles": [
+      "ArchLucid.Persistence/Scripts/ArchLucid.sql",
+      "ArchLucid.Persistence/Scripts/ArchLucid.System.sql"
+    ],
+    "singleDbUpJournalPerDatabase": true
+  },
+  "prohibitedWithoutAuthorization": {
+    "ddlFiles": [
+      "ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql"
+    ],
+    "migrationRoots": [
+      "ArchLucid.Persistence/Migrations/SecureNow"
+    ],
+    "patterns": [
+      "cross-database-foreign-key",
+      "dual-write-temporary-foreign-key",
+      "second-schema-versions-journal-on-same-catalog",
+      "product-line-folder-migrations-without-split-contract",
+      "sql-rls-as-product-line-boundary"
+    ]
+  },
+  "integrationMechanisms": [
+    "com.archlucid.integration-events.v1",
+    "logical-tenant-id-and-correlation-id",
+    "anti-corruption-read-models",
+    "replicated-snapshot-keys-without-fk"
+  ],
+  "tableBands": [
+    {
+      "bandId": "platform-identity",
+      "survivesSplit": "shared-catalog",
+      "capabilities": ["platform"],
+      "productLine": "both",
+      "examples": ["Tenants", "Workspaces", "Users", "ApiKeys", "AuditEvents"],
+      "crossBandRule": "logical TenantId only; no FK into authority or securenow-only bands after split"
+    },
+    {
+      "bandId": "authority-architecture",
+      "survivesSplit": "architecture-catalog",
+      "capabilities": ["authority"],
+      "productLine": "architecture",
+      "examples": ["ArchitectureRequests", "Runs", "ContextSnapshots", "GraphSnapshots", "FindingsSnapshots", "GoldenManifests", "ComparisonRecords"],
+      "crossBandRule": "SecureNow references RunId or ManifestHash via events or read-model keys, never FK"
+    },
+    {
+      "bandId": "infra-evidence-shared",
+      "survivesSplit": "shared-or-replicated",
+      "capabilities": ["infra-evidence"],
+      "productLine": "both",
+      "examples": ["AzureInventorySnapshots", "RemediationInstances", "InventoryChangeJournal"],
+      "crossBandRule": "prefer shared read models; split only with explicit replication contract"
+    },
+    {
+      "bandId": "governance-shared",
+      "survivesSplit": "shared-catalog",
+      "capabilities": ["governance"],
+      "productLine": "both",
+      "examples": ["PolicyPacks", "RiskExceptions", "PromotionRecords"],
+      "crossBandRule": "integration events for cross-product workflows; no cross-DB FK"
+    },
+    {
+      "bandId": "securenow-operator",
+      "survivesSplit": "securenow-catalog-when-authorized",
+      "capabilities": ["infra-evidence", "governance"],
+      "productLine": "security",
+      "examples": ["SecureNowPostureCaptures", "MaintenanceShadowEvidence", "OperationalSecurityFindingIngest"],
+      "crossBandRule": "no FK to dbo.Runs; use snapshot ids + integration contract ports"
+    }
+  ],
+  "migrationPhases": [
+    {
+      "phase": 1,
+      "title": "Integration contract frozen (TB-2401)",
+      "dualWriteFk": false,
+      "deliverables": [
+        "PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md",
+        "product-line-catalog-split-contract.json",
+        "check_tb2401_product_line_catalog_contract.sh",
+        "ProductLineCatalogSplitContractTests"
+      ]
+    },
+    {
+      "phase": 2,
+      "title": "Physical DDL authorization",
+      "dualWriteFk": false,
+      "gate": "physicalCatalogSplitAuthorized must be true in contract JSON after owner ADR/backlog pickup"
+    },
+    {
+      "phase": 3,
+      "title": "Cutover",
+      "dualWriteFk": false,
+      "deliverables": [
+        "One ArchLucid.SecureNow.sql per SecureNow database",
+        "One DbUp migrator process; separate SchemaVersions per database",
+        "FK removal verified before any cross-catalog reference"
+      ]
+    }
+  ]
+}

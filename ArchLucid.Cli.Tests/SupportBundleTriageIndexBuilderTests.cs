@@ -44,6 +44,27 @@ public sealed class SupportBundleTriageIndexBuilderTests
     }
 
     [Fact]
+    public void ToMarkdown_distinguishes_no_status_from_success_and_http_failure()
+    {
+        SupportBundleTriageIndexDocument index = new()
+        {
+            Health = new SupportBundleTriageHealthSection
+            {
+                LiveHttpStatus = 200,
+                ReadyHttpStatus = 0,
+                CombinedHttpStatus = 503
+            }
+        };
+
+        string markdown = SupportBundleTriageIndexBuilder.ToMarkdown(index);
+
+        markdown.Should().Contain("/health/live: HTTP 200")
+            .And.Contain("/health/ready: No HTTP status captured")
+            .And.Contain("/health/diagnostics: HTTP 503")
+            .And.NotContain("HTTP 0");
+    }
+
+    [Fact]
     public async Task BuildAsync_without_run_id_still_emits_health_and_config()
     {
         using HttpMessageHandler handler = new StubApiHandler();

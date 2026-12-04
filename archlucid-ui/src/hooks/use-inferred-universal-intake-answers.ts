@@ -10,6 +10,7 @@ import { ARCHITECTURE_CREATION_UNIVERSAL_QUESTIONS } from "@/lib/architecture/ar
 import { useEvidenceExtractionProgress, type EvidenceExtractionProgress } from "@/hooks/use-evidence-extraction-progress";
 import {
   buildArchitectureIntakeInferenceCorpus,
+  clearFailedBinaryDocumentTextExtractions,
   evidenceFilesIncludeBinaryArchitectureDocument,
   evidenceFilesNeedDocumentTextExtraction,
 } from "@/lib/evidence-readable-text";
@@ -286,6 +287,7 @@ export function useInferredUniversalIntakeAnswers(
       return;
     }
 
+    clearFailedBinaryDocumentTextExtractions(inputRef.current.evidenceFiles);
     void applyInference();
   }, [applyInference, canSuggestFromEvidence, isExtractingEvidenceText]);
 

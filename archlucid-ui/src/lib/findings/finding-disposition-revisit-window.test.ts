@@ -24,4 +24,14 @@ describe("finding-disposition-revisit-window", () => {
     expect(isFindingDispositionRevisitWindowOpen("2026-09-04T12:00:00.000Z", now)).toBe(true);
     expect(isFindingDispositionRevisitWindowOpen("2026-09-02T12:00:00.000Z", now)).toBe(false);
   });
+
+  it("closes a finding revisit window at its exact UTC deadline", () => {
+    const deadline = "2026-09-04T12:00:00.000Z";
+
+    expect(isFindingDispositionRevisitWindowOpen(deadline, new Date("2026-09-04T11:59:59.999Z")))
+      .toBe(true);
+    expect(isFindingDispositionRevisitWindowOpen(deadline, new Date(deadline))).toBe(false);
+    expect(isFindingDispositionRevisitWindowOpen(deadline, new Date("2026-09-04T12:00:00.001Z")))
+      .toBe(false);
+  });
 });
