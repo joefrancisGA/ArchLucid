@@ -55,6 +55,35 @@ describe("digest-subscription-form", () => {
     expect(channelDestinationHelper("TeamsWebhook")).toMatch(/HTTPS/i);
   });
 
+  it.each([
+    ["Succeeded", "Active", "ready"],
+    ["Succeeded ", "Active", "ready"],
+    ["Started", "Pending verification", "in-progress"],
+    ["Failed", "Failed", "blocked"],
+    ["sent-with-error", "Failed", "blocked"],
+    ["Unknown", "Pending verification", "in-progress"],
+  ] as const)("maps latest %s delivery outcome to subscription status", (status, label, kind) => {
+    const attempt: DigestDeliveryAttempt = {
+      attemptId: "a2",
+      digestId: "d1",
+      subscriptionId: "s1",
+      attemptedUtc: "2026-07-08T12:05:00Z",
+      status,
+      channelType: "Email",
+      destination: "ops@example.com",
+      errorMessage: null,
+    };
+    const olderFailure: DigestDeliveryAttempt = {
+      ...attempt,
+      attemptId: "a1",
+      attemptedUtc: "2026-07-08T12:00:00Z",
+      status: "Failed",
+    };
+
+    expect(resolveSubscriptionStatusBadge(sub(), [olderFailure, attempt])).toEqual({ label, kind });
+    expect(resolveSubscriptionStatusBadge(sub({ isEnabled: false }), [attempt]).label).toBe("Paused");
+  });
+
   it("maps subscription status badges", () => {
     expect(resolveSubscriptionStatusBadge(sub({ isEnabled: false }), []).label).toBe("Paused");
     expect(resolveSubscriptionStatusBadge(sub(), []).label).toBe("Pending verification");
