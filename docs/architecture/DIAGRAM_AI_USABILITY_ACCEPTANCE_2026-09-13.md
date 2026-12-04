@@ -12,12 +12,12 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | DAU-04 | Smart camera focus | Shipped (prior) |
 | DAU-05 | Walkthrough and click-to-explain | Shipped (prior) |
 | DAU-06 | Path highlight trace | Shipped (prior) |
-| DAU-07 | Finding spotlight narration (dual pane) | Shipped (this branch) |
+| DAU-07 | Finding spotlight narration (dual pane) | Shipped (prior) |
+| DAU-08 | Reconcile MatchKind overlay on canvas | Shipped (this branch) |
 | DAU-09 | NL patches on model | Shipped (this lane) |
 | DAU-10 | Inferred notes + regenerate merge | Shipped (this lane) |
 | DAU-11 | Vision opt-in desk | Shipped (this lane) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
-| DAU-08 | Reconcile overlay, etc. | Not started |
 
 ## Done tests (kernel)
 
@@ -36,6 +36,10 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `archlucid-ui/src/lib/architecture/build-finding-diagram-spotlight.test.ts`
 - `archlucid-ui/src/lib/architecture/architecture-findings-dual-pane.test.ts`
 - `archlucid-ui/src/components/architecture/ArchitectureFindingsDualPane.test.tsx`
+- `archlucid-ui/src/lib/infra-evidence/diagram-reconcile-overlay.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/diagram-reconcile-inventory-match-overlay.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/infra-evidence-diagram-reconcile-explanation.test.ts`
+- `archlucid-ui/src/lib/infra-evidence/infra-evidence-diagrams-filter-url.test.ts`
 - `ArchLucid.ArtifactSynthesis.Tests` (`DiagramVisiblePathFinder`)
 - `archlucid-ui/src/lib/infra-evidence/diagram-visible-path-finder.test.ts`
 - `archlucid-ui/src/lib/infra-evidence/resolve-diagram-outline-path-endpoint.test.ts`

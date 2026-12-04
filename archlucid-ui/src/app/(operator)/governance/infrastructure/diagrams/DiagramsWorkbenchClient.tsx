@@ -41,6 +41,7 @@ import {
 } from "@/components/infra-evidence/InfraEvidenceDiagramPathTraceControls";
 import { InfraEvidenceDiagramLegend } from "@/components/infra-evidence/InfraEvidenceDiagramLegend";
 import { InfraEvidenceDiagramReadingLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReadingLegend";
+import { InfraEvidenceDiagramReconcileMatchLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReconcileMatchLegend";
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
@@ -88,7 +89,9 @@ import {
   INFRA_DIAGRAMS_SHOW_TRIVIAL_COMPONENTS_PARAM,
   INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM,
   INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM,
+  INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM,
   infraDiagramsFilterHrefFromSearch,
+  parseInfraDiagramsInventoryMatchOverlayFromSearch,
   parseInfraDiagramsCloudResourceIdFromSearch,
   parseInfraDiagramsHiddenExecutiveTierKeysFromSearchParam,
   parseInfraDiagramsIncludeNeverShowFromSearch,
@@ -210,7 +213,24 @@ import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/Sec
 
 import { DIAGRAMS_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagrams-workbench-ranked-path-ask-handoff-copy";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
-import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM, resourceHubFilterHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import {
+  RESOURCE_HUB_CORRESPONDENCE_ID_PARAM,
+  RESOURCE_HUB_RUN_ID_PARAM,
+  RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,
+  resourceHubFilterHrefFromSearch,
+} from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import { fetchArchitectureDiagramReconciliation } from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-api";
+import {
+  buildDiagramReconcileOverlayBindings,
+  resolveDiagramReconcileInventoryMatchOverlayDefaultEnabled,
+  type DiagramReconcileOverlayNodeBinding,
+} from "@/lib/infra-evidence/diagram-reconcile-inventory-match-overlay";
+import { buildDiagramReconcileWorkbenchHref } from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-filter-url";
+import type {
+  DiagramInfrastructureCorrespondenceRow,
+  DiagramReconcileMatchKindFilter,
+} from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-types";
+import { parseInfraEvidenceWorkbenchQueryValue } from "@/lib/infra-evidence/infra-evidence-workbench-url";
 import {
   INFRA_DIAGRAMS_RESOURCE_ID_DISCLOSURE_OPEN_PARAM,
   infraDiagramsResourceIdDisclosureHrefFromSearch,
@@ -520,6 +540,13 @@ export function DiagramsWorkbenchClient() {
   const urlEvidenceFamily = parseInfraDiagramsEvidenceFamilyFromSearch(
     searchParams.get(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM),
   );
+  const urlRunId = parseInfraEvidenceWorkbenchQueryValue(searchParams.get(RESOURCE_HUB_RUN_ID_PARAM));
+  const urlCorrespondenceId = parseInfraEvidenceWorkbenchQueryValue(
+    searchParams.get(RESOURCE_HUB_CORRESPONDENCE_ID_PARAM),
+  );
+  const urlDiagMatch = parseInfraDiagramsInventoryMatchOverlayFromSearch(
+    searchParams.get(INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM),
+  );
   const includeNeverShow = parseInfraDiagramsIncludeNeverShowFromSearch(
     searchParams.get(INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM),
     searchParams.get(INFRA_DIAGRAMS_SHOW_TRIVIAL_COMPONENTS_PARAM),
@@ -608,6 +635,7 @@ export function DiagramsWorkbenchClient() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadGeneration, setLoadGeneration] = useState(0);
   const [renderRequestGeneration, setRenderRequestGeneration] = useState(0);
+  const [reconciliationRows, setReconciliationRows] = useState<readonly DiagramInfrastructureCorrespondenceRow[]>([]);
 
   const { data: brandingPresentation } = useTenantBrandingPresentationQuery({ context: "MermaidDiagram" });
   const tenantBrandActive = brandingPresentation?.usesTenantVisualBrand === true;
@@ -667,6 +695,7 @@ export function DiagramsWorkbenchClient() {
       evidenceFamily?: string;
       pathFrom?: string;
       pathTo?: string;
+      inventoryMatchOverlay?: boolean | null;
     }) => {
       const stale = staleUrlSeed.current;
       const clearsStaleSeed = stale?.snapshotId === urlSnapshotId && stale.seed === urlSeedNodeId
@@ -774,8 +803,65 @@ export function DiagramsWorkbenchClient() {
   );
   const scopedSnapshotId = selectedSnapshotId.length > 0 ? selectedSnapshotId : urlSnapshotId;
   const workbenchHubScopePatch = useMemo(
-    () => mergeWorkbenchHubScopePatch(scopedSnapshotId, auditScope),
-    [auditScope, scopedSnapshotId],
+    () => mergeWorkbenchHubScopePatch(scopedSnapshotId, auditScope, urlRunId),
+    [auditScope, scopedSnapshotId, urlRunId],
+  );
+
+  const inventoryReconcileOverlayEnabled = useMemo(
+    () =>
+      resolveDiagramReconcileInventoryMatchOverlayDefaultEnabled({
+        mermaidMode: selectedMode,
+        correspondenceIdInUrl: urlCorrespondenceId.length > 0,
+        diagMatchUrlParam: urlDiagMatch,
+      }),
+    [selectedMode, urlCorrespondenceId, urlDiagMatch],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const runId = urlRunId.trim();
+    const snapshotId = selectedSnapshotId.trim();
+
+    if (runId.length === 0 || snapshotId.length === 0) {
+      setReconciliationRows([]);
+
+      return (): void => {
+        cancelled = true;
+      };
+    }
+
+    void fetchArchitectureDiagramReconciliation(runId, snapshotId)
+      .then((result) => {
+        if (!cancelled) {
+          setReconciliationRows(result.rows ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReconciliationRows([]);
+        }
+      });
+
+    return (): void => {
+      cancelled = true;
+    };
+  }, [selectedSnapshotId, urlRunId]);
+
+  const handleInventoryReconcileOverlayNodeNavigate = useCallback(
+    (binding: DiagramReconcileOverlayNodeBinding) => {
+      const href = buildDiagramReconcileWorkbenchHref({
+        runId: urlRunId,
+        snapshotId: scopedSnapshotId,
+        cloudResourceId: urlCloudResourceId,
+        correspondenceId: binding.correspondenceId,
+        reconcileFilter: binding.matchKind.trim() as DiagramReconcileMatchKindFilter,
+        assessmentId: auditScope?.assessmentId,
+        auditEvidenceSnapshotId: auditScope?.auditEvidenceSnapshotId,
+        controlId: auditScope?.controlId,
+      });
+      router.push(href);
+    },
+    [auditScope, router, scopedSnapshotId, urlCloudResourceId, urlRunId],
   );
   const { hub: resourceHub } = useInfraEvidenceResourceHubAuditLineage(
     urlCloudResourceId,
@@ -1206,6 +1292,12 @@ export function DiagramsWorkbenchClient() {
       : pathScopedOutline,
     [effectiveEvidenceFamily, evidenceFamilyFilterEnabled, pathScopedOutline],
   );
+
+  const inventoryReconcileOverlayBindings = useMemo(
+    () => buildDiagramReconcileOverlayBindings(reconciliationRows, familyFilteredOutline),
+    [familyFilteredOutline, reconciliationRows],
+  );
+
   const visibleFamilyConnectors = useMemo(
     () => pathMatchBasis != null || pathHasNoMatches || (evidenceFamilyFilterEnabled && effectiveEvidenceFamily !== INFRA_EVIDENCE_DIAGRAM_FAMILY_ALL)
       ? familyFilteredOutline?.edges.map((edge) => ({
@@ -3392,6 +3484,31 @@ export function DiagramsWorkbenchClient() {
             </>
           ) : null}
           <InfraEvidenceDiagramReadingLegend mode={selectedMode} />
+          {urlRunId.length > 0 ? (
+            <section
+              className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
+              data-testid="infra-diagrams-inventory-match-overlay-controls"
+              aria-label="Inventory correspondence match overlay"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Checkbox
+                  id="infra-diagrams-inventory-match-toggle"
+                  checked={inventoryReconcileOverlayEnabled}
+                  onCheckedChange={(checked) => {
+                    syncUrl({ inventoryMatchOverlay: checked === true });
+                  }}
+                />
+                <Label htmlFor="infra-diagrams-inventory-match-toggle" className={OPERATOR_TYPOGRAPHY.body}>
+                  Show inventory match
+                </Label>
+                <StatusTag
+                  kind={inventoryReconcileOverlayEnabled ? "ready" : "neutral"}
+                  label={inventoryReconcileOverlayEnabled ? "Outlines on" : "Outlines off"}
+                />
+              </div>
+              <InfraEvidenceDiagramReconcileMatchLegend />
+            </section>
+          ) : null}
           <DiagramsWorkbenchSecureNowAwareDiagramViewer
             embedQuestionBarInViewport={paintDiagramCanvas}
             mermaidSource={displayMermaidSource}
@@ -3414,6 +3531,9 @@ export function DiagramsWorkbenchClient() {
             onRenderFailure={handleRenderFailure}
             onRetry={handleRenderRetry}
             onExportableSvgMarkupChange={setExportableSvgMarkup}
+            inventoryReconcileOverlayBindings={inventoryReconcileOverlayBindings}
+            inventoryReconcileOverlayEnabled={inventoryReconcileOverlayEnabled}
+            onInventoryReconcileOverlayNodeNavigate={handleInventoryReconcileOverlayNodeNavigate}
           />
           <InfraEvidenceDiagramLegend
             outline={familyFilteredOutline}
