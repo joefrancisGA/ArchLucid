@@ -10,6 +10,43 @@ namespace ArchLucid.Decisioning.Tests;
 public sealed class GraphSnapshotTopologyDiffAnalyzerTests
 {
     [Fact]
+    public void AnalyzeCategoryDelta_WhenPriorGraphAndStoredCategoriesDisagree_UsesPriorGraph()
+    {
+        GraphSnapshot current = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "current-context",
+                    NodeType = GraphNodeTypes.ContextSnapshot,
+                    Properties = new() { [ContextGraphPropertyKeys.PriorTopologyCategories] = "data|network" },
+                },
+                TopologyNode("current-network", GraphTopologyCategories.Network),
+                TopologyNode("current-database", GraphTopologyCategories.Data),
+            ],
+        };
+        GraphSnapshot prior = new()
+        {
+            Nodes =
+            [
+                TopologyNode("prior-network", GraphTopologyCategories.Network),
+                TopologyNode("prior-storage", GraphTopologyCategories.Storage),
+            ],
+        };
+
+        TopologyCategoryDiffResult diff = GraphSnapshotTopologyDiffAnalyzer.AnalyzeCategoryDelta(current, prior);
+
+        diff.PriorCategories.Should().BeEquivalentTo(["network", "storage"]);
+        diff.CurrentCategories.Should().BeEquivalentTo(["data", "network"]);
+        diff.RemovedCategories.Should().Equal("storage");
+        diff.AddedCategories.Should().Equal("data");
+    }
+
+    private static GraphNode TopologyNode(string id, string category) =>
+        new() { NodeId = id, NodeType = GraphNodeTypes.TopologyResource, Label = id, Category = category };
+
+    [Fact]
     public void AnalyzeCategoryDelta_WhenPriorCategoriesPresent_ReportsAddedAndRemoved()
     {
         GraphSnapshot graph = new()
