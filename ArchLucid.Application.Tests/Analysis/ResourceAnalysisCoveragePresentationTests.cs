@@ -108,6 +108,30 @@ public sealed class ResourceAnalysisCoveragePresentationTests
         Assert.Equal(0, Assert.Single(clean.ResourceCoverage!.Rows).FindingCount);
     }
 
+    [Theory]
+    [InlineData("/providers/example/account", null, "account")]
+    [InlineData("/providers/example/account", "   ", "account")]
+    [InlineData("/providers/example/account/", null, "account")]
+    [InlineData("", null, "Name not recorded")]
+    [InlineData("", "   ", "Name not recorded")]
+    [InlineData("/providers/example/account/", "Recorded label", "Recorded label")]
+    public void Projected_label_handles_missing_names_without_changing_evidence(
+        string resourceId, string? name, string expectedLabel)
+    {
+        var detail = ResourceAnalysisCoverageProjection.Create(CreateReport(
+            [new(new(resourceId, "type", name), null, State.Unknown, Reason.AmbiguousInventoryIdentity, null, null)]))!;
+
+        var row = Assert.Single(detail.Rows);
+        Assert.Equal(expectedLabel, row.ResourceName);
+        Assert.Equal(resourceId, row.ResourceId);
+        Assert.Equal("unknown", row.State);
+        Assert.Equal("ambiguous_inventory_identity", row.Reason);
+        Assert.Null(row.FindingCount);
+        Assert.Equal("incomplete", detail.State);
+        Assert.Equal(Scope.SnapshotId, detail.EvidenceArtifactId);
+        Assert.Equal(1, detail.Counts["unknown"]);
+    }
+
     [Fact]
     public void Bounded_display_retains_exact_outcome_counts_and_prioritizes_gaps()
     {
