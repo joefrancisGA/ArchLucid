@@ -57,7 +57,7 @@ describe("architecture-work-item-model", () => {
     expect(serviceNowBody).toContain("Short description:");
     expect(jiraBody).toContain("Severity (highest finding):");
     expect(jiraBody).toContain("*Priority:* Priority was not stored.");
-    expect(jiraBody).toContain(preview.sourceArchitectureLink);
+    expect(jiraBody).toContain("* [ArchLucid architecture review|https://app.archlucid.test/architecture/reviews/run-1]");
     expect(serviceNowBody).toContain(preview.sourceArchitectureLink);
   });
 

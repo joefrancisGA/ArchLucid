@@ -20,6 +20,7 @@ import {
   type FindingWorkItemJsonDocument,
   type TraceRowWorkItemInput,
   type WorkItemClipboardFormat,
+  formatWorkItemJiraLink,
 } from "./copy-finding-as-work-item-types";
 import { resolveFindingWorkItemCoverageHonestyFromInput } from "./copy-finding-as-work-item-coverage-honesty";
 
@@ -145,9 +146,9 @@ export function buildTraceRowWorkItemBody(format: WorkItemClipboardFormat, input
       reco,
       "",
       "*Links*",
-      `* (${links.runUrl}|${findingWorkItemReviewLinkLabel(input.productLineId)})`,
-      `* (${links.findingUrl}|Finding — explain page)`,
-      `* (${links.inspectUrl}|Structured inspector — Why?)`,
+      `* ${formatWorkItemJiraLink(findingWorkItemReviewLinkLabel(input.productLineId), links.runUrl)}`,
+      `* ${formatWorkItemJiraLink("Finding — explain page", links.findingUrl)}`,
+      `* ${formatWorkItemJiraLink("Structured inspector — Why?", links.inspectUrl)}`,
     );
 
     return lines.join("\n");

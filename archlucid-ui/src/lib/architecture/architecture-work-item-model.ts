@@ -1,4 +1,4 @@
-import type { WorkItemClipboardFormat } from "@/lib/copy-finding-as-work-item";
+import { formatWorkItemJiraLink, type WorkItemClipboardFormat } from "@/lib/copy-finding-as-work-item-types";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import { severityBadgeLabel } from "@/lib/quick-decision-summary-derive";
 import { formatQuickDecisionRecommendedAction } from "@/lib/quick-decision-finding-links";
@@ -218,7 +218,7 @@ export function buildArchitectureWorkItemClipboardBody(
       ...findingLines.map((line) => `# ${line.replace(/\n/g, "\n# ")}`),
       "",
       "*Source architecture*",
-      `* (${preview.sourceArchitectureLink}|ArchLucid architecture review)`,
+      `* ${formatWorkItemJiraLink("ArchLucid architecture review", preview.sourceArchitectureLink)}`,
     ].join("\n");
   }
 
