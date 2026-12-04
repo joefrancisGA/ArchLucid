@@ -113,4 +113,37 @@ public sealed class TopFindingEvidenceSufficiencyClassifierTests
             EvidenceCompleteness = "Partial",
             SponsorProofReadiness = nameof(SponsorProofReadinessClassification.Incomplete),
         };
+
+    [Fact]
+    public void Classify_uses_current_roi_hold_even_when_persisted_proof_is_strong()
+    {
+        PilotRunDeltas deltas = new()
+        {
+            TopFindingId = "f-1",
+            TopFindingEvidenceChain = new FindingEvidenceChainResponse { ManifestVersion = "v1" },
+            AgentOutputPilotStrictSignalsResolved = true,
+        };
+        ProofPackageCompletenessResponse proof = new()
+        {
+            AgentOutputPilotStrictEvidenceSatisfied = true,
+            RoiEvidenceConfidence = PilotRoiEvidenceConfidence.Strong,
+        };
+        ArchitectureRun run = new() { RealModeFellBackToSimulator = false };
+        var gate = new SponsorRoiClaimDispositionResult(
+            SponsorRoiClaimDisposition.Hold,
+            PilotRoiEvidenceConfidence.Low,
+            "Baseline not measured",
+            false,
+            "Hold",
+            "Do not quote an ROI claim");
+
+        TopFindingEvidenceSufficiencyClassifier.Classify(deltas, proof, run)
+            .Should().Be(TopFindingEvidenceSufficiency.Sufficient);
+        TopFindingEvidenceSufficiency? current = TopFindingEvidenceSufficiencyClassifier.Classify(
+            deltas, proof, run, roiClaimGate: gate);
+
+        current.Should().Be(TopFindingEvidenceSufficiency.Low);
+        TopFindingEvidenceSufficiencyClassifier.DescribeConfidenceClass(current)
+            .Should().Be("manual-review-required");
+    }
 }

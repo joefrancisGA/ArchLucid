@@ -1,28 +1,58 @@
-/** Counts configuration-key table rows in prepared CONFIGURATION_REFERENCE markdown. */
+type CatalogTable = {
+  readonly start: number;
+  readonly end: number;
+};
+
+function catalogLines(markdown: string): string[] {
+  return markdown.replace(/\r\n/g, "\n").split("\n");
+}
+
+function isTableRow(line: string): boolean {
+  const trimmed = line.trim();
+
+  return trimmed.startsWith("|") && trimmed.endsWith("|");
+}
+
+function isTableDivider(line: string): boolean {
+  return /^\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|$/.test(line.trim());
+}
+
+/** The reference uses pipe-delimited tables with several different header vocabularies. */
+function* catalogTables(lines: readonly string[]): Iterable<CatalogTable> {
+  let inCodeFence = false;
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+
+    if (line.trimStart().startsWith("```")) {
+      inCodeFence = !inCodeFence;
+      i++;
+      continue;
+    }
+
+    if (inCodeFence || !isTableRow(line) || !isTableDivider(lines[i + 1] ?? "")) {
+      i++;
+      continue;
+    }
+
+    const start = i;
+    i += 2;
+
+    while (i < lines.length && isTableRow(lines[i] ?? "")) {
+      i++;
+    }
+
+    yield { start, end: i };
+  }
+}
+
+/** Counts data rows, excluding header rows and examples inside code fences. */
 export function countConfigurationReferenceHelpCatalogKeys(markdown: string): number {
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
   let count = 0;
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    if (!trimmed.startsWith("|")) {
-      continue;
-    }
-
-    if (/^\|\s*[-:]+/.test(trimmed)) {
-      continue;
-    }
-
-    if (/^\|\s*key\s*\|/i.test(trimmed) || /^\|\s*order\s*\|/i.test(trimmed)) {
-      continue;
-    }
-
-    const cells = trimmed.split("|").map((cell) => cell.trim()).filter((cell) => cell.length > 0);
-
-    if (cells.length >= 2) {
-      count += 1;
-    }
+  for (const { start, end } of catalogTables(catalogLines(markdown))) {
+    count += end - start - 2;
   }
 
   return count;
@@ -39,59 +69,24 @@ export function filterConfigurationReferenceHelpCatalogMarkdown(
     return markdown;
   }
 
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const lines = catalogLines(markdown);
   const output: string[] = [];
-  let inTable = false;
-  let tableHeader: string[] = [];
-  let tableSeparator: string | null = null;
+  let cursor = 0;
 
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (const { start, end } of catalogTables(lines)) {
+    output.push(...lines.slice(cursor, start));
+    const matches = lines.slice(start + 2, end).filter((line) =>
+      line.toLowerCase().includes(normalizedQuery),
+    );
 
-    if (!trimmed.startsWith("|")) {
-      if (inTable) {
-        inTable = false;
-        tableHeader = [];
-        tableSeparator = null;
-      }
-
-      output.push(line);
-      continue;
+    if (matches.length > 0) {
+      output.push(...lines.slice(start, start + 2), ...matches);
     }
 
-    if (/^\|\s*[-:]+/.test(trimmed)) {
-      tableSeparator = line;
-      continue;
-    }
-
-    const isHeader = /^\|\s*key\s*\|/i.test(trimmed) || /^\|\s*order\s*\|/i.test(trimmed);
-
-    if (isHeader) {
-      inTable = true;
-      tableHeader = [line];
-      tableSeparator = null;
-      continue;
-    }
-
-    if (!inTable) {
-      output.push(line);
-      continue;
-    }
-
-    if (trimmed.toLowerCase().includes(normalizedQuery)) {
-      if (tableHeader.length > 0) {
-        output.push(...tableHeader);
-        tableHeader = [];
-      }
-
-      if (tableSeparator !== null) {
-        output.push(tableSeparator);
-        tableSeparator = null;
-      }
-
-      output.push(line);
-    }
+    cursor = end;
   }
+
+  output.push(...lines.slice(cursor));
 
   return output.join("\n");
 }
