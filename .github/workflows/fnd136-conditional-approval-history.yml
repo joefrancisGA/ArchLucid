@@ -50,7 +50,7 @@ jobs:
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release
           --filter 'FullyQualifiedName~ConditionalApprovalBasisCodecTests|FullyQualifiedName~RiskExceptionConditionalApprovalSqlTests'
           --results-directory "$RUNNER_TEMP/fnd136" --logger 'trx;LogFileName=approval-history.trx'
-      - name: Require the contract and both named SQL cases without skips
+      - name: Require the contract and all five named SQL cases without skips
         run: |
           python3 - <<'PY'
           import os
@@ -63,9 +63,12 @@ jobs:
           sql = {prefix + "RiskExceptionConditionalApprovalSqlTests." + name for name in (
               "Legacy_create_renew_and_revoke_do_not_invent_a_conditional_approval",
               "Recorded_history_is_scoped_append_only_and_cannot_fall_back_to_an_older_basis",
+              "Approval_history_is_read_only_when_the_runtime_role_precedes_migrations",
+              "Approval_history_is_read_only_when_the_runtime_role_is_provisioned_after_migrations",
+              "Approval_history_upgrade_repairs_the_late_provisioned_runtime_role",
           )}
-          if len(cases) != 11 or any(row.get("outcome") != "Passed" for row in cases):
-              raise SystemExit("Expected eleven passing cases and no skips")
+          if len(cases) != 14 or any(row.get("outcome") != "Passed" for row in cases):
+              raise SystemExit("Expected fourteen passing cases and no skips")
           names = [row.get("testName", "") for row in cases]
           if not sql.issubset(names) or sum(
               name.startswith(prefix + "ConditionalApprovalBasisCodecTests.") for name in names
