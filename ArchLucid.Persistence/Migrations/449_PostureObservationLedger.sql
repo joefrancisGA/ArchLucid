@@ -40,7 +40,11 @@ BEGIN
         CONSTRAINT FK_PostureBaselineBindings_Observation FOREIGN KEY
             (TenantId, WorkspaceId, ProjectId, SubscriptionId, SnapshotId, ProjectionSha256)
             REFERENCES dbo.PostureObservations
-                (TenantId, WorkspaceId, ProjectId, SubscriptionId, SnapshotId, ProjectionSha256) ON DELETE CASCADE
+                (TenantId, WorkspaceId, ProjectId, SubscriptionId, SnapshotId, ProjectionSha256) ON DELETE CASCADE,
+        CONSTRAINT FK_PostureBaselineBindings_Designation FOREIGN KEY
+            (TenantId, WorkspaceId, ProjectId, DesignationId)
+            REFERENCES dbo.AzureInventoryBaselines
+                (TenantId, WorkspaceId, ProjectId, DesignationId)
     );
     CREATE INDEX IX_PostureBaselineBindings_Observation
         ON dbo.PostureBaselineBindings (TenantId, WorkspaceId, ProjectId, SubscriptionId, SnapshotId, ProjectionSha256);
