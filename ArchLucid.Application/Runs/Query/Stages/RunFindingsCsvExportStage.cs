@@ -4,6 +4,7 @@ using System.Text;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Http;
+using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.Reporting;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Architecture;
@@ -29,6 +30,9 @@ public sealed class RunFindingsCsvExportStage(
     IManifestHashService manifestHashService,
     ExportFormatterService exportFormatter) : IRunFindingsCsvExportStage
 {
+    internal const string TemporalHoldReviewerLine =
+        "Findings with unresolved or incompatible evidence timing were omitted from this decision-grade export.";
+
     public async Task<RunFindingsCsvExportQueryResult> ExportRunFindingsCsvAsync(
         string runId,
         CancellationToken cancellationToken)
@@ -95,11 +99,9 @@ public sealed class RunFindingsCsvExportStage(
             return FindingsConflict(ex.Message);
         }
 
-        detail = PrepareAuthorizedFindingRows(detail, runGuidForSnapshot, scope);
-
         var runRecord = await authorityRunRepository.GetByIdAsync(scope, runGuidForSnapshot, cancellationToken);
         Guid? findingsSnapshotId = runRecord?.FindingsSnapshotId;
-        IReadOnlyList<Finding> authorityFindings = [];
+        IReadOnlyList<Finding> snapshotFindings = [];
         if (findingsSnapshotId is Guid snapshotId)
         {
             // Verify the sealed pointer and full scope before entering the findings cache.
@@ -112,19 +114,16 @@ public sealed class RunFindingsCsvExportStage(
             if (snapshot is null || snapshot.RunId != runGuidForSnapshot || snapshot.FindingsSnapshotId != snapshotId)
                 return FindingsConflict("The committed findings snapshot is unavailable for this review.");
 
-            authorityFindings = ArchitectureRunFindingsCsvFormatter.SelectAdditionalAuthorityFindings(detail,
-                snapshot.Findings.Where(finding => !AuthorityFindingAuthorityGate.IsAgentResultFinding(finding) ||
-                    AuthorityFindingAuthorityGate.ReadAgentInventoryReceipt(finding) is { } receipt &&
-                    receipt.RunId == runGuidForSnapshot && receipt.TenantId == scope.TenantId &&
-                    receipt.WorkspaceId == scope.WorkspaceId && receipt.ProjectId == scope.ProjectId).ToArray());
+            snapshotFindings = snapshot.Findings;
         }
         else if (sealedManifest.FindingsSnapshotId != Guid.Empty)
         {
             return FindingsConflict("The committed findings snapshot is unavailable for this review.");
         }
 
-        string[] findingIds = ArchitectureRunFindingsCsvFormatter.CollectFindingIds(detail)
-            .Concat(authorityFindings.Select(finding => finding.FindingId.Trim())).ToArray();
+        var rows = PrepareTemporalBoundRows(detail, snapshotFindings, runGuidForSnapshot, scope);
+        string[] findingIds = ArchitectureRunFindingsCsvFormatter.CollectFindingIds(rows.Detail)
+            .Concat(rows.Additional.Select(finding => finding.FindingId.Trim())).ToArray();
 
         IReadOnlyDictionary<string, RunFindingExternalTrackingProjection> trackingByFindingId =
             await runFindingExternalTrackingEnrichmentService.LoadForFindingsAsync(
@@ -133,8 +132,8 @@ public sealed class RunFindingsCsvExportStage(
                 findingIds,
                 cancellationToken);
 
-        string csv = ArchitectureRunFindingsCsvFormatter.BuildCsvContent(detail, trackingByFindingId, authorityFindings);
-        int findingCount = ArchitectureRunFindingsCsvFormatter.CountFindingsInDetail(detail) + authorityFindings.Count;
+        string csv = rows.Render(trackingByFindingId);
+        int findingCount = rows.FindingCount;
 
         Guid? auditRunId = AuthorityRunIdentifier.TryParse(runId, out Guid runGuidForAudit) ? runGuidForAudit : null;
 
@@ -154,6 +153,54 @@ public sealed class RunFindingsCsvExportStage(
             FindingCount = findingCount,
             AuditRunId = auditRunId
         };
+    }
+
+    internal sealed record TemporalBoundRows(ArchitectureRunDetail Detail, IReadOnlyList<Finding> Additional, bool Omitted)
+    {
+        internal int FindingCount => ArchitectureRunFindingsCsvFormatter.CountFindingsInDetail(Detail) + Additional.Count;
+
+        internal string Render(IReadOnlyDictionary<string, RunFindingExternalTrackingProjection>? tracking = null)
+        {
+            string csv = ArchitectureRunFindingsCsvFormatter.BuildCsvContent(Detail, tracking, Additional);
+            return Omitted ? TemporalHoldReviewerLine + "\n" + csv : csv;
+        }
+    }
+
+    // Call only after validating the sealed snapshot pointer and its run and scope.
+    internal static TemporalBoundRows PrepareTemporalBoundRows(ArchitectureRunDetail detail,
+        IReadOnlyList<Finding> snapshotFindings, Guid runId, ScopeContext scope)
+    {
+        var eligible = snapshotFindings.Where(finding => !AuthorityFindingAuthorityGate.IsAgentResultFinding(finding) ||
+            AuthorityFindingAuthorityGate.ReadAgentInventoryReceipt(finding) is { } receipt &&
+            receipt.RunId == runId && receipt.TenantId == scope.TenantId &&
+            receipt.WorkspaceId == scope.WorkspaceId && receipt.ProjectId == scope.ProjectId).ToArray();
+
+        // An otherwise verified AgentResult representation cannot override a retained hold.
+        var heldIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool omitted = false;
+        foreach (var finding in eligible)
+        {
+            if (TemporalConclusionGate.BlockingReason(finding) is null)
+                continue;
+            if (!string.IsNullOrWhiteSpace(finding.FindingId))
+                heldIds.Add(finding.FindingId.Trim());
+            omitted |= DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding);
+        }
+
+        var authorized = PrepareAuthorizedFindingRows(detail, runId, scope);
+        if (heldIds.Count != 0)
+        {
+            foreach (var result in authorized.Results ?? [])
+            {
+                int removed = result.Findings.RemoveAll(finding =>
+                    DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding) && heldIds.Contains(finding.FindingId.Trim()));
+                omitted |= removed > 0;
+            }
+        }
+
+        return new(authorized, ArchitectureRunFindingsCsvFormatter.SelectAdditionalAuthorityFindings(authorized,
+            eligible.Where(finding => TemporalConclusionGate.BlockingReason(finding) is null &&
+                !heldIds.Contains(finding.FindingId.Trim())).ToArray()), omitted);
     }
 
     // The formatter deals only with row shape. Apply the authority and scope check at the export boundary.

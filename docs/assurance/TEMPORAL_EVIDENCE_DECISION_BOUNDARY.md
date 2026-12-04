@@ -5,3 +5,9 @@ The read-only recollection planner returns exact affected requirements, stops at
 ## FND-131 retained-path slice
 
 The internal path adapter binds the existing retained intended-reachability path, exact project snapshot, every hop's evidence reference, and additional required assertions to the same assessment. The authorized input producer must attest completeness for inherited controls, resource lifetime, and negative dependencies. A missing or substituted receipt, incomplete manifest, or unsupported path kind stays unknown. The intersection is a temporal compatibility result, not observed connectivity, independent authorization, or permission to promote. A known incompatibility can be passed to the existing monotonic hold. No production caller is added, and no ordering or feasibility is inferred for sequential paths.
+
+## FND-134 decision-grade CSV slice
+
+The committed findings CSV is a read-only derivative. It honors an explicit temporal hold on a finding in the exact authorized, manifest-pinned snapshot, before selecting a representation for export. This also withholds an otherwise independently verified agent row with the same finding identity. Missing and incompatible evidence, including an unrecognized stored hold value, cannot silently appear as a decision-grade finding in this export. Findings with no hold retain the previous export path. The CSV retains its columns and adds a reviewer note only when it withholds decision-grade content for timing. The note does not establish absence of exposure.
+
+The existing sealed snapshot and receipt admission rules are unchanged, and no finding, source receipt, or sealed bytes are rewritten. This slice does not change the inspection API, UI, graph, other exports, or the production evidence producers. Those consumers need the same uncertainty propagated explicitly before FND-134 is closed.
