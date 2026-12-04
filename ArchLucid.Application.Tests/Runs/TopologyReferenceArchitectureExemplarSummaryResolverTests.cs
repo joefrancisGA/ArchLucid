@@ -108,4 +108,24 @@ public sealed class TopologyReferenceArchitectureExemplarSummaryResolverTests
         summary.ExemplarMissing.Should().BeTrue();
         summary.ExemplarCount.Should().Be(0);
     }
+
+    [Fact]
+    public void Resolve_retains_distinct_mixed_corpus_exemplars_without_matching_chunk_ids()
+    {
+        TopologyReferenceArchitectureExemplarSummary summary =
+            TopologyReferenceArchitectureExemplarSummaryResolver.Resolve(
+            [
+                new RetrievalGroundingTraceRecord
+                {
+                    AgentName = "Topology",
+                    RetrievedChunkIds = ["legacy-chunk-id"],
+                    CorpusKind = "Mixed",
+                    DocumentIdsJson = """[" exemplar-baseline ","EXEMPLAR-BASELINE","policy-pack-a"]""",
+                },
+            ]);
+
+        summary.ExemplarMissing.Should().BeFalse();
+        summary.ExemplarCount.Should().Be(1);
+        summary.ExemplarDocumentIds.Should().Equal("exemplar-baseline");
+    }
 }
