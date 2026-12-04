@@ -42,7 +42,9 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
 
         const string slackUrl = "https://hooks.slack.com/services/FAKE/WIRING/TESTS";
 
-        await sut.DeliverAsync(ChatOpsWebhookTarget.Slack, slackUrl, msg, CancellationToken.None, opts);
+        using CancellationTokenSource cancellation = new();
+        CancellationToken token = cancellation.Token;
+        await sut.DeliverAsync(ChatOpsWebhookTarget.Slack, slackUrl, msg, token, opts);
 
         capturedUrl.Should().Be(slackUrl);
 
@@ -52,7 +54,7 @@ public sealed class ChatOpsWebhookDeliveryServiceTests
         text.Should().Contain("World");
 
         poster.Verify(
-            p => p.PostJsonAsync(slackUrl, It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<WebhookPostOptions?>()),
+            p => p.PostJsonAsync(slackUrl, It.IsAny<object>(), token, opts),
             Times.Once);
     }
 
