@@ -10,12 +10,12 @@ function record(patternKey: string): PatternLibraryRecord {
     patternKey,
     name: `Pattern ${patternKey}`,
     description: "desc",
-    domains: ["Security"],
+    domains: ["General"],
     platforms: ["Azure"],
-    patternType: "Reference architecture",
+    patternType: "Security",
     adoption: "Emerging",
-    risk: "Medium",
-    governance: "Policy-backed",
+    risk: "Moderate",
+    governance: "Usually approved",
     relatedControls: [],
     relatedPolicyPacks: [],
     reviewCountLabel: "3 reviews",
@@ -26,8 +26,9 @@ function record(patternKey: string): PatternLibraryRecord {
     requiredEvidence: [],
     governanceConsiderations: [],
     relatedPolicyRules: [],
-    peerPatternKeys: [],
-    detailHref: `/insights/patterns/${patternKey}`,
+    alternatives: [],
+    architectureShape: "Reference architecture",
+    reviewQuestions: [],
   };
 }
 
