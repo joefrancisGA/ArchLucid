@@ -59,4 +59,13 @@ describe("integration-readiness-present", () => {
   it("names workspace scope consistently on the summary strip", () => {
     expect(formatIntegrationReadinessWorkspaceScopeLine("Claims Intake")).toBe("Workspace scope: Claims Intake");
   });
+
+  it("keeps integration readiness fresh through the exact five-minute boundary", () => {
+    const readAt = new Date("2026-08-12T15:30:00.000Z");
+    const boundary = readAt.getTime() + 5 * 60 * 1_000;
+
+    expect(isIntegrationReadinessSnapshotStale(readAt, boundary - 1)).toBe(false);
+    expect(isIntegrationReadinessSnapshotStale(readAt, boundary)).toBe(false);
+    expect(isIntegrationReadinessSnapshotStale(readAt, boundary + 1)).toBe(true);
+  });
 });

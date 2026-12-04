@@ -58,4 +58,24 @@ describe("resolve-continue-last-digest-browse", () => {
     });
     expect(window.localStorage.getItem(DIGEST_BROWSE_LAST_VIEWED_STORAGE_KEY)).toBeNull();
   });
+
+  it("falls back to the newest digest when the remembered digest is no longer listed", () => {
+    const preferred = digest("older", "2026-08-01T08:00:00Z", "Earlier digest");
+    const other = digest("fallback-winner", "2026-08-25T08:00:00Z", "Later digest");
+    const key = DIGEST_BROWSE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeDigestBrowseLastViewedId(" removed ");
+      const fallback = resolveContinueLastDigestBrowse([preferred, other]);
+
+      expect(fallback?.digestId).toBe("fallback-winner");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });
