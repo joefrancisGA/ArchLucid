@@ -64,4 +64,17 @@ public sealed class AuditEvidenceFreshnessBoundaryTests
 
         Assert.Equal(expected, AuditManualEvidenceFreshnessClassifier.Classify(expiration, referenceUtc));
     }
+
+    [Theory]
+    [InlineData(0, AuditEvidenceFreshnessStatus.Stale)]
+    [InlineData(1, AuditEvidenceFreshnessStatus.Expired)]
+    public void Classify_stays_stale_at_the_expiry_boundary_and_expires_beyond_it(
+        int minutesOlderThanSixtyDays, AuditEvidenceFreshnessStatus expected)
+    {
+        DateTime referenceUtc = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        DateTime collectedUtc = referenceUtc.AddDays(-60).AddMinutes(-minutesOlderThanSixtyDays);
+
+        Assert.Equal(expected, AuditEvidenceFreshnessClassifier.Classify(
+            collectedUtc, referenceUtc, AuditEvidenceFreshnessParser.Parse("30d")));
+    }
 }
