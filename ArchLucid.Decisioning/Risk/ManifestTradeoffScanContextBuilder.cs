@@ -32,20 +32,22 @@ internal static class ManifestTradeoffScanContextBuilder
         foreach (string pattern in manifest.Topology.SelectedPatterns)
             textBuilder.AppendLine(pattern);
 
-        Dictionary<string, int> fanIn = BuildDependencyFanIn(manifest);
+        Dictionary<string, HashSet<string>> dependentsByTarget = BuildDependentsByTarget(manifest);
 
         List<ManifestTradeoffComponentDependencies> componentDependencies = [];
         foreach (ManifestService service in manifest.Topology.Services)
         {
-            if (!string.IsNullOrWhiteSpace(service.ServiceId) && fanIn.TryGetValue(service.ServiceId, out int count))
+            if (!string.IsNullOrWhiteSpace(service.ServiceId)
+                && dependentsByTarget.TryGetValue(service.ServiceId, out HashSet<string>? dependents))
                 componentDependencies.Add(new ManifestTradeoffComponentDependencies(
-                    JsonSerializer.Serialize(service, JsonOptions), count));
+                    JsonSerializer.Serialize(service, JsonOptions), dependents.Count));
         }
         foreach (ManifestDatastore datastore in manifest.Topology.Datastores)
         {
-            if (!string.IsNullOrWhiteSpace(datastore.DatastoreId) && fanIn.TryGetValue(datastore.DatastoreId, out int count))
+            if (!string.IsNullOrWhiteSpace(datastore.DatastoreId)
+                && dependentsByTarget.TryGetValue(datastore.DatastoreId, out HashSet<string>? dependents))
                 componentDependencies.Add(new ManifestTradeoffComponentDependencies(
-                    JsonSerializer.Serialize(datastore, JsonOptions), count));
+                    JsonSerializer.Serialize(datastore, JsonOptions), dependents.Count));
         }
         return new ManifestTradeoffScanContext(textBuilder.ToString().ToLowerInvariant(), componentDependencies);
     }
@@ -59,19 +61,24 @@ internal static class ManifestTradeoffScanContextBuilder
         textBuilder.AppendLine(json);
     }
 
-    private static Dictionary<string, int> BuildDependencyFanIn(ManifestDocument manifest)
+    private static Dictionary<string, HashSet<string>> BuildDependentsByTarget(ManifestDocument manifest)
     {
-        Dictionary<string, int> fanIn = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, HashSet<string>> dependentsByTarget = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (ManifestRelationship relationship in manifest.Topology.Relationships)
         {
-            if (string.IsNullOrWhiteSpace(relationship.TargetId))
+            if (string.IsNullOrWhiteSpace(relationship.SourceId) || string.IsNullOrWhiteSpace(relationship.TargetId))
                 continue;
 
-            fanIn.TryGetValue(relationship.TargetId, out int current);
-            fanIn[relationship.TargetId] = current + 1;
+            if (!dependentsByTarget.TryGetValue(relationship.TargetId, out HashSet<string>? dependents))
+            {
+                dependents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                dependentsByTarget.Add(relationship.TargetId, dependents);
+            }
+
+            dependents.Add(relationship.SourceId);
         }
 
-        return fanIn;
+        return dependentsByTarget;
     }
 }
