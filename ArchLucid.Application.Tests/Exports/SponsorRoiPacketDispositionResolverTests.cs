@@ -84,4 +84,16 @@ public sealed class SponsorRoiPacketDispositionResolverTests
         markdown.Should().Contain("internal planning only");
         markdown.Should().Contain("do not circulate projected savings externally");
     }
+
+    [Fact]
+    public void Resolve_warns_on_mixed_case_stale_uploaded_actual_costs()
+    {
+        SponsorRoiSummaryResponse roi = new()
+        {
+            SavingsPricingBasis = SponsorRoiSavingsPricingBasis.UploadedActualAmortized,
+            CostEvidenceFreshnessStatus = "StAlE",
+        };
+
+        SponsorRoiPacketDispositionResolver.Resolve(roi).Should().Be(SponsorRoiClaimDisposition.Warn);
+    }
 }
