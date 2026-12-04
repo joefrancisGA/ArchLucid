@@ -9,6 +9,6 @@ public sealed record RemediationTimingAdvisory(
 /// <summary>Read only after the remediation instance and its frozen target and pattern are resolved in scope.</summary>
 public interface IRemediationTimingAdvisoryReader
 {
-    Task<RemediationTimingAdvisory> ReadAsync(ProjectScopeKey project, Guid instanceId, Guid targetId,
+    Task<RemediationTimingAdvisory?> ReadAsync(ProjectScopeKey project, Guid instanceId, Guid targetId,
         Guid patternVersionId, string recommendation, CancellationToken cancellationToken);
 }
