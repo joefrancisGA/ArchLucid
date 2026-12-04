@@ -41,4 +41,18 @@ describe("resolveRiskExceptionsTriageFirstExpiring", () => {
 
     expect(target?.riskExceptionId).toBe("open");
   });
+
+  it("prefers a known upcoming expiry over an unreadable expiry", () => {
+    const nowMs = Date.parse("2026-08-01T00:00:00.000Z");
+    const unknown = baseRecord({ riskExceptionId: "unreadable-expiry", expiresAtUtc: "not recorded" });
+    const upcoming = baseRecord({
+      riskExceptionId: "known-expiry",
+      expiresAtUtc: "2026-08-02T00:00:00.000Z",
+    });
+
+    expect(resolveRiskExceptionsTriageFirstExpiring([unknown, upcoming], nowMs)?.riskExceptionId)
+      .toBe("known-expiry");
+    expect(resolveRiskExceptionsTriageFirstExpiring([upcoming, unknown], nowMs)?.riskExceptionId)
+      .toBe("known-expiry");
+  });
 });
