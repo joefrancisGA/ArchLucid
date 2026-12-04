@@ -15,7 +15,7 @@ import {
   EnterpriseTableHeadRow,
   EnterpriseTableRow,
 } from "@/components/ui/enterprise-table";
-import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
   integrationEventsDlqAdvancedDisclosureHrefFromSearch,
   parseIntegrationEventsDlqAdvancedKeyFromSearch,
@@ -83,9 +83,10 @@ export function IntegrationEventsDlqTable(props: IntegrationEventsDlqTableProps)
         <EnterpriseTableHeadRow>
           <EnterpriseTableHeaderCell>Tenant</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Event</EnterpriseTableHeaderCell>
+          <EnterpriseTableHeaderCell>Destination</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Review</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Age</EnterpriseTableHeaderCell>
-          <EnterpriseTableHeaderCell>Dead-lettered (UTC)</EnterpriseTableHeaderCell>
+          <EnterpriseTableHeaderCell>Last recorded failure (UTC)</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Retries</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Last error</EnterpriseTableHeaderCell>
           <EnterpriseTableHeaderCell>Action</EnterpriseTableHeaderCell>
@@ -115,16 +116,19 @@ export function IntegrationEventsDlqTable(props: IntegrationEventsDlqTableProps)
                   {row.eventType}
                 </span>
               </EnterpriseTableCell>
+              <EnterpriseTableCell>
+                <span className={OPERATOR_TYPOGRAPHY.helper}>Not recorded</span>
+              </EnterpriseTableCell>
               <EnterpriseTableCell data-testid={`integration-events-dlq-review-cell-${row.outboxId}`}>
                 {reviewHref === null ? (
-                  <span className={OPERATOR_TYPOGRAPHY.helper}>—</span>
+                  <span className={OPERATOR_TYPOGRAPHY.helper}>No review recorded</span>
                 ) : (
                   <Link
                     href={reviewHref}
-                    className={cn("font-mono underline-offset-2 hover:underline", OPERATOR_TYPOGRAPHY.micro)}
-                    aria-label={row.runId ?? undefined}
+                    className={OPERATOR_LINK.inline}
+                    aria-label={`Open review ${row.runId}`}
                   >
-                    {truncateMiddle(row.runId ?? "", 18)}
+                    Open review
                   </Link>
                 )}
               </EnterpriseTableCell>
@@ -132,7 +136,7 @@ export function IntegrationEventsDlqTable(props: IntegrationEventsDlqTableProps)
                 <span className={OPERATOR_TYPOGRAPHY.helper}>{formatAgeUtc(row.deadLetteredUtc)}</span>
               </EnterpriseTableCell>
               <EnterpriseTableCell>
-                <span className={OPERATOR_TYPOGRAPHY.helper}>{row.deadLetteredUtc}</span>
+                <span className={OPERATOR_TYPOGRAPHY.helper}>{row.deadLetteredUtc || "Not recorded"}</span>
               </EnterpriseTableCell>
               <EnterpriseTableCell>
                 <span className={OPERATOR_TYPOGRAPHY.helper}>{row.retryCount}</span>

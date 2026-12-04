@@ -1,13 +1,20 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import html2canvas from "html2canvas";
 
 import { GraphLoadedExperience } from "@/app/(operator)/insights/evidence-graph/_sections/GraphLoadedExperience";
+import { Tabs } from "@/components/ui/tabs";
 import type { GraphViewModel } from "@/types/graph";
+
+const navigation = vi.hoisted(() => ({ search: "runId=review-001" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/insights/evidence-graph",
-  useSearchParams: () => new URLSearchParams("runId=review-001"),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
+vi.mock("./GraphNodeFocusOnlyEmptyPartialCaptureHonesty", () => ({
+  GraphNodeFocusOnlyEmptyPartialCaptureHonesty: () => null,
 }));
 
 vi.mock("@/app/(operator)/insights/evidence-graph/_sections/GraphInteractiveCanvas", () => ({
@@ -28,6 +35,35 @@ const graph: GraphViewModel = {
 };
 
 describe("GraphLoadedExperience (LD-14)", () => {
+  beforeEach(() => { navigation.search = "runId=review-001"; });
+
+  it.each([true, false])("reports a missing linked node without dropping the graph (buyer shell %s)", (buyerPolishedShell) => {
+    navigation.search += "&graphNodeId=missing-finding";
+    const content = (
+      <GraphLoadedExperience
+        buyerPolishedShell={buyerPolishedShell}
+        graphMainColumnMaxClass="max-w-5xl"
+        graph={graph}
+        demoUi={false}
+        graphSurfaceKey="review-001-1-0"
+        typeFilter=""
+        onTypeFilterChange={vi.fn()}
+        nodeTypes={["Decision"]}
+        runId="review-001"
+        mode="provenance-full"
+        onModeChange={vi.fn()}
+        loading={false}
+        graphInteractiveReady
+        onGraphInteractiveSurfaceReady={vi.fn()}
+        controls={<div />}
+        defaultSelectedGraphNodeId="missing-finding"
+        presentationView="graph"
+      />
+    );
+    render(buyerPolishedShell ? <Tabs value="graph">{content}</Tabs> : content);
+    expect(screen.getByTestId("evidence-graph-node-focus-only-empty-not-load-failure")).toHaveTextContent(/node/i);
+    expect(screen.getByTestId("graph-interactive-canvas")).toBeInTheDocument();
+  });
   it("defaults Working operator shell to the trace list panel", () => {
     render(
       <GraphLoadedExperience

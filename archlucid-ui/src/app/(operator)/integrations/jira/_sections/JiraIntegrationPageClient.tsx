@@ -63,6 +63,7 @@ import {
   sanitizeCustomerFacingJiraProbeSummary,
 } from "@/lib/jira-integration-present";
 import { itsmConnectionStatusTagKind } from "@/lib/itsm/itsm-connection-status-tag-kind";
+import { ITSM_CONNECTION_TEST_UNAVAILABLE_UNTIL_CONFIGURED } from "@/lib/itsm/itsm-product-integration-page-copy";
 import { AUTHORITY_RANK } from "@/lib/nav-authority";
 
 import { ItsmNotConfiguredNextStep } from "../../_sections/itsm/ItsmNotConfiguredNextStep";
@@ -332,11 +333,16 @@ export function JiraIntegrationPageClient(): React.ReactElement {
           </section>
 
           {pageComposition.showNotConfiguredNextStep ? (
-            <ItsmNotConfiguredNextStep
-              product="jira"
-              productTitle={JIRA_INTEGRATION_PAGE_TITLE}
-              canConfigureAdmin={canConfigureAdmin}
-            />
+            <>
+              <ItsmNotConfiguredNextStep
+                product="jira"
+                productTitle={JIRA_INTEGRATION_PAGE_TITLE}
+                canConfigureAdmin={canConfigureAdmin}
+              />
+              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                {ITSM_CONNECTION_TEST_UNAVAILABLE_UNTIL_CONFIGURED}
+              </p>
+            </>
           ) : null}
 
           <JiraConnectionSettingsPanel
@@ -344,6 +350,14 @@ export function JiraIntegrationPageClient(): React.ReactElement {
             authMethod={authMethod}
             credentialStatus={credentialStatus}
             connectionLabel={connectionLabel}
+          />
+
+          <JiraConnectionTestPanel
+            pageComposition={pageComposition}
+            testGate={testGate}
+            testError={testError}
+            isTesting={isTesting}
+            onRunConnectionTest={() => void runConnectionTest()}
           />
 
           <JiraWorkspaceRoutingPanel
@@ -363,14 +377,6 @@ export function JiraIntegrationPageClient(): React.ReactElement {
             isTesting={isTesting}
             onSaveSettings={() => void saveSettings()}
             onRefresh={() => void refresh()}
-          />
-
-          <JiraConnectionTestPanel
-            pageComposition={pageComposition}
-            testGate={testGate}
-            testError={testError}
-            isTesting={isTesting}
-            onRunConnectionTest={() => void runConnectionTest()}
           />
         </div>
 
