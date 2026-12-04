@@ -18,12 +18,18 @@ import { type OperationDetail, type OperationState } from "@/lib/operations/oper
 /** Fetches the structured-brief suggestion result after the operation succeeds. */
 export async function getDraftArchitectureRequestAsyncResult(
   operationId: string,
+  signal?: AbortSignal,
 ): Promise<DraftArchitectureRequestResponse> {
+  signal?.throwIfAborted();
   const guid = parseDraftOperationGuid(operationId);
 
-  return apiGet<DraftArchitectureRequestResponse>(
+  const result = await apiGet<DraftArchitectureRequestResponse>(
     `/v1/architecture/request/draft/async/${encodeURIComponent(guid)}/result`,
+    signal === undefined ? undefined : { signal },
   );
+  signal?.throwIfAborted();
+
+  return result;
 }
 
 function buildDraftSuggestFailureMessage(operation: OperationDetail): string {
@@ -54,7 +60,7 @@ export async function resumeDraftArchitectureRequestWithPoll(
     });
   }
 
-  const response = await getDraftArchitectureRequestAsyncResult(operationId);
+  const response = await getDraftArchitectureRequestAsyncResult(operationId, options?.signal);
 
   return { response, operation: terminalOperation };
 }

@@ -47,12 +47,16 @@ export async function pollAdvisoryDraftOperationUntilTerminal(
 ): Promise<OperationDetail> {
   const pollIntervalMs = options?.pollIntervalMs ?? ADVISORY_DRAFT_OPERATION_POLL_INTERVAL_MS;
 
+  const signal = options?.signal;
+
   while (true) {
+    signal?.throwIfAborted();
     let operation: OperationDetail;
 
     try {
-      operation = await getOperation(operationId);
+      operation = await getOperation(operationId, signal === undefined ? undefined : { signal });
     } catch (error: unknown) {
+      signal?.throwIfAborted();
       if (isAdvisoryDraftOperationMissingError(error)) {
         throw new ApiRequestError(advisoryDraftOperationMissingMessage(), {
           problem: error instanceof ApiRequestError ? error.problem : null,
@@ -64,12 +68,14 @@ export async function pollAdvisoryDraftOperationUntilTerminal(
       throw error;
     }
 
+    signal?.throwIfAborted();
     options?.onUpdate?.(operation);
+    signal?.throwIfAborted();
 
     if (isTerminalOperationState(operation.state)) {
       return operation;
     }
 
-    await delay(pollIntervalMs, options?.signal);
+    await delay(pollIntervalMs, signal);
   }
 }
