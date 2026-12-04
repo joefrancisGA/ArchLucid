@@ -42,6 +42,40 @@ describe("architecture-draft-offline-queue-replay (LW-039–047)", () => {
     expect(listArchitectureDraftOfflineQueue()).toHaveLength(0);
   });
 
+  it.each([
+    { payloadJson: JSON.stringify({ businessOutcome: "newer offline edit" }) },
+    { expectedUpdatedUtc: "2026-09-10T12:02:00.000Z" },
+  ])("keeps a replacement entry queued while an older PATCH is in flight (%o)", async (change) => {
+    const earlier = {
+      draftId: "draft-race",
+      payloadJson: JSON.stringify({ businessOutcome: "earlier offline edit" }),
+      queuedAtUtc: "2026-09-10T12:00:00.000Z",
+      expectedUpdatedUtc: "2026-09-10T11:00:00.000Z",
+      schemaVersion: ARCHITECTURE_DRAFT_OFFLINE_QUEUE_SCHEMA_VERSION,
+    };
+    const replacement = { ...earlier, ...change };
+    const pendingPatch = Promise.withResolvers<void>();
+
+    enqueueArchitectureDraftOfflinePatch(earlier);
+    patchDraftRequest.mockReturnValueOnce(pendingPatch.promise);
+    const replay = replayArchitectureDraftOfflineQueue();
+    expect(patchDraftRequest).toHaveBeenCalledWith("draft-race", {
+      businessOutcome: "earlier offline edit",
+      expectedUpdatedUtc: earlier.expectedUpdatedUtc,
+    });
+
+    enqueueArchitectureDraftOfflinePatch(replacement);
+    pendingPatch.resolve();
+
+    expect(await replay).toEqual({
+      dequeuedDraftIds: [],
+      conflict: null,
+      stoppedOnTransientFailure: false,
+    });
+    expect(listArchitectureDraftOfflineQueue()).toEqual([replacement]);
+    expect(patchDraftRequest).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the entry on 409 and does not claim success dequeue", async () => {
     enqueueArchitectureDraftOfflinePatch({
       draftId: "draft-409",

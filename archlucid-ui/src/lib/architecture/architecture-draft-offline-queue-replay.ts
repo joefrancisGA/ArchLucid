@@ -63,8 +63,9 @@ export async function replayArchitectureDraftOfflineQueue(): Promise<Architectur
       const payload = parseFieldPayload(entry);
       const body = withDraftPatchCas(payload, { expectedUpdatedUtc: entry.expectedUpdatedUtc });
       await patchDraftRequest(entry.draftId, body);
-      dequeueArchitectureDraftOfflinePatch(entry.draftId);
-      dequeuedDraftIds.push(entry.draftId);
+      if (dequeueArchitectureDraftOfflinePatch(entry)) {
+        dequeuedDraftIds.push(entry.draftId);
+      }
     } catch (error: unknown) {
       if (isApiRequestError(error) && error.httpStatus === 409) {
         return {
