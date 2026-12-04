@@ -94,6 +94,44 @@ public sealed class SecureNowReassessmentJournalWindowTests
         Assert.Equal("journal_page_incomplete_or_changed", raced.Rejection);
     }
 
+    [Fact]
+    public async Task Exact_unchanged_receipt_produces_a_stable_binding_and_a_changed_receipt_does_not()
+    {
+        var unchanged = Diff(start, end, -1);
+        var before = await ConfirmAsync(new Journal([unchanged]), unchanged.DiffId);
+        Assert.NotNull(before);
+        Assert.Equal(new SecureNowReassessmentJournalWindow.UnchangedBinding(start, end, subscription,
+            unchanged.DiffId, Now.AddMinutes(-1)), before);
+        Assert.Equal(before, await ConfirmAsync(new Journal([unchanged]), unchanged.DiffId));
+
+        var raced = unchanged with { SourceObservedUtc = Now.AddMinutes(-3) };
+        Assert.NotEqual(before, await ConfirmAsync(new Journal([raced]), unchanged.DiffId));
+    }
+
+    [Theory]
+    [InlineData(AzureInventoryChangeType.RelationshipAdded)]
+    [InlineData(AzureInventoryChangeType.PermissionChanged)]
+    public async Task Changed_receipts_cannot_authorize_unchanged_reuse(AzureInventoryChangeType kind)
+    {
+        var changed = Diff(start, end, -1, Change("changed") with { Kind = kind });
+        Assert.Null(await ConfirmAsync(new Journal([changed]), changed.DiffId));
+    }
+
+    [Fact]
+    public async Task Missing_or_invalid_receipts_fail_closed_and_cancellation_is_preserved()
+    {
+        Guid diff = Guid.NewGuid();
+        Assert.Null(await ConfirmAsync(new Journal([]), diff));
+        Assert.Null(await ConfirmAsync(new UnavailableJournal(), diff));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            ConfirmAsync(new UnavailableJournal(), diff, new CancellationToken(canceled: true)));
+    }
+
+    private Task<SecureNowReassessmentJournalWindow.UnchangedBinding?> ConfirmAsync(
+        IInventoryChangeJournal journal, Guid diff, CancellationToken ct = default) =>
+        new SecureNowReassessmentJournalWindow(journal, new Clock()).ConfirmUnchangedAsync(
+            ProjectSnapshotScopeKey.Create(scope, end), start, subscription, diff, TimeSpan.FromHours(2), ct);
+
     private Task<SecureNowReassessmentJournalWindow.Result> Read(InventoryChangeJournalPage[] pages, Guid[] ids) =>
         new SecureNowReassessmentJournalWindow(new Journal(pages), new Clock()).ReadAsync(
             ProjectSnapshotScopeKey.Create(scope, end), start, subscription, ids, TimeSpan.FromHours(2),
@@ -116,5 +154,11 @@ public sealed class SecureNowReassessmentJournalWindowTests
     private sealed class Clock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private sealed class UnavailableJournal : IInventoryChangeJournal
+    {
+        public Task<InventoryChangeJournalPage?> ReadAsync(ProjectScopeKey scope, Guid diffId, int page, int pageSize,
+            CancellationToken cancellationToken = default) => throw new InvalidOperationException("Inconsistent receipt.");
     }
 }

@@ -1,3 +1,5 @@
+using System.Data.Common;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -14,6 +16,32 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         IReadOnlyList<InventoryChangeReceipt> Changes);
 
     internal sealed record Result(string? Rejection, IReadOnlyList<Transition> Transitions, bool WholeScopeRequired);
+
+    internal sealed record UnchangedBinding(Guid Source, Guid Target, Guid Subscription, Guid Diff, DateTimeOffset ObservedUtc);
+
+    /// <summary>Confirms journal lineage. The caller still needs a compatible predecessor and equivalent inventory.</summary>
+    internal async Task<UnchangedBinding?> ConfirmUnchangedAsync(ProjectSnapshotScopeKey target, Guid source,
+        Guid subscription, Guid diff, TimeSpan maxAge, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        Result window;
+        try
+        {
+            window = await ReadAsync(target, source, subscription, [diff], maxAge, maxAge, ct);
+        }
+        catch (Exception error) when (error is InvalidOperationException or DbException)
+        {
+            // Invalid or unavailable receipts are not evidence of unchanged inventory. Cancellation is not suppressed.
+            ct.ThrowIfCancellationRequested();
+            return null;
+        }
+
+        if (window.Rejection is not null || window.WholeScopeRequired ||
+            window.Transitions is not [{ Changes.Count: 0 } transition])
+            return null;
+
+        return new(transition.Source, transition.Target, subscription, transition.Diff, transition.ObservedUtc);
+    }
 
     internal async Task<Result> ReadAsync(ProjectSnapshotScopeKey target, Guid source, Guid subscription,
         IReadOnlyList<Guid> diffIds, TimeSpan maxAge, TimeSpan maxCoalescingSpan, CancellationToken ct)
