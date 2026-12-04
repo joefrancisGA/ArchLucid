@@ -177,6 +177,42 @@ describe("exec-digest-schedule-form", () => {
     expect(next!.toISOString()).toBe("2026-03-09T12:00:00.000Z");
   });
 
+  it("keeps a same-day send in a UTC+14 time zone", () => {
+    const next = computeExecDigestNextSendInstant(
+      { dayOfWeek: 1, hourOfDay: 20, ianaTimeZoneId: "Pacific/Kiritimati" },
+      new Date("2026-12-06T20:00:00.000Z"),
+    );
+
+    expect(next?.toISOString()).toBe("2026-12-07T06:00:00.000Z");
+  });
+
+  it("skips a nonexistent local send hour, looking up to two weeks ahead", () => {
+    const next = computeExecDigestNextSendInstant(
+      { dayOfWeek: 0, hourOfDay: 2, ianaTimeZoneId: "America/New_York" },
+      new Date("2026-03-01T14:00:00.000Z"),
+    );
+
+    expect(next?.toISOString()).toBe("2026-03-15T06:00:00.000Z");
+  });
+
+  it("uses the first occurrence of a repeated local send hour", () => {
+    const next = computeExecDigestNextSendInstant(
+      { dayOfWeek: 0, hourOfDay: 1, ianaTimeZoneId: "America/New_York" },
+      new Date("2026-11-01T03:00:00.000Z"),
+    );
+
+    expect(next?.toISOString()).toBe("2026-11-01T05:00:00.000Z");
+  });
+
+  it("keeps a send hour that starts at :30 after a half-hour DST jump", () => {
+    const next = computeExecDigestNextSendInstant(
+      { dayOfWeek: 0, hourOfDay: 2, ianaTimeZoneId: "Australia/Lord_Howe" },
+      new Date("2026-10-03T13:00:00.000Z"),
+    );
+
+    expect(next?.toISOString()).toBe("2026-10-03T15:30:00.000Z");
+  });
+
   it("rejects duplicate recipients when enabled", () => {
     expect(validateExecDigestRecipientEmails("ops@example.com; ops@example.com").valid).toBe(false);
   });
