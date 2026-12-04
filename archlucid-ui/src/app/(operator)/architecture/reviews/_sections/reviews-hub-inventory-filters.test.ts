@@ -110,4 +110,14 @@ describe("mergeRunsWithArchivedCache", () => {
     expect(merged[0]?.runId).toBe("run-1");
     expect(merged[0]?.isArchived).toBe(true);
   });
+
+  it("keeps cache-only archived reviews alongside the active inventory", () => {
+    const active = run({ runId: "active", isArchived: false });
+    const cachedArchive = run({ runId: "cache-only", isArchived: true });
+
+    const merged = mergeRunsWithArchivedCache([active], [cachedArchive]);
+
+    expect(merged).toHaveLength(2);
+    expect(merged).toEqual(expect.arrayContaining([active, cachedArchive]));
+  });
 });
