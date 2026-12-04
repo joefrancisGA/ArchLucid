@@ -10,6 +10,13 @@ import {
 } from "./api-validation-problem";
 
 describe("sanitizeOperatorFacingText", () => {
+  it.each(["😀", "e\u0301", "👩‍💻"])("keeps %s whole at the validation text boundary", (grapheme) => {
+    const prefix = "a".repeat(1996);
+    const message = `${prefix}${grapheme} plus additional validation guidance`;
+
+    expect(sanitizeOperatorFacingText(message)).toBe(`${prefix}…`);
+  });
+
   it("removes .NET stack trace lines from operator-facing text", () => {
     const raw = [
       "Description must not exceed 4000 characters.",
