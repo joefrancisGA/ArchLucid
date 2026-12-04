@@ -64,7 +64,7 @@ IF NOT EXISTS (
     ALTER TABLE dbo.PostureBaselineBindings WITH CHECK
         ADD CONSTRAINT FK_PostureBaselineBindings_ScopedBaseline FOREIGN KEY
             (TenantId, WorkspaceId, ProjectId, DesignationId)
-            REFERENCES dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
+            REFERENCES dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId) ON DELETE CASCADE;
 GO
 
 IF EXISTS (

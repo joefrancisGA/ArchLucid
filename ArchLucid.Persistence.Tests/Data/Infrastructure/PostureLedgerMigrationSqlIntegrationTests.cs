@@ -123,6 +123,21 @@ public sealed class PostureLedgerMigrationSqlIntegrationTests(SqlServerPersisten
         var error = await Assert.ThrowsAsync<SqlException>(() => InsertBindingAsync(connection, sample, sample.SiblingProject));
         Assert.Equal(547, error.Number);
         Assert.Contains("FK_PostureBaselineBindings_ScopedBaseline", error.Message, StringComparison.Ordinal);
+
+        // Snapshot retirement removes its baseline designation before the snapshot itself. Verify
+        // designation retirement removes only its ledger binding, leaving both observations intact.
+        await using var retire = connection.CreateCommand();
+        retire.CommandText = """
+            DELETE FROM dbo.AzureInventoryBaselines WHERE BaselineId = @baseline;
+            SELECT (SELECT COUNT(*) FROM dbo.PostureBaselineBindings WHERE DesignationId = @baseline),
+                   (SELECT COUNT(*) FROM dbo.PostureObservations WHERE SnapshotId = @snapshot);
+            """;
+        retire.Parameters.AddWithValue("@baseline", sample.Baseline);
+        retire.Parameters.AddWithValue("@snapshot", sample.Snapshot);
+        await using var result = await retire.ExecuteReaderAsync();
+        Assert.True(await result.ReadAsync());
+        Assert.Equal(0, result.GetInt32(0));
+        Assert.Equal(2, result.GetInt32(1));
     }
 
     private static async Task<Sample> SeedBaselineAsync(SqlConnection connection)
