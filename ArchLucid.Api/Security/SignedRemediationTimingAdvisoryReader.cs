@@ -33,7 +33,7 @@ internal sealed class SignedRemediationTimingAdvisoryReader(IConfiguration confi
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
-    public async Task<RemediationTimingAdvisory> ReadAsync(ProjectScopeKey project, Guid instanceId, Guid targetId,
+    public async Task<RemediationTimingAdvisory?> ReadAsync(ProjectScopeKey project, Guid instanceId, Guid targetId,
         Guid patternVersionId, string recommendation, CancellationToken cancellationToken)
     {
         var review = await ReadReviewAsync(new(project, instanceId, targetId, patternVersionId), recommendation,

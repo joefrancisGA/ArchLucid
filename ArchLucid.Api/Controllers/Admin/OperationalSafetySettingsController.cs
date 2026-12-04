@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.OperationalDependencies;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Host.Core.ProblemDetails;
 
@@ -38,6 +39,7 @@ public sealed class OperationalSafetySettingsController(
     }
 
     [HttpPut]
+    [MutatingAuditExcluded("OperationalSafetyPolicySettings commits the required scoped policy audit and the setting together in the same transaction.")]
     [ProducesResponseType(typeof(OperationalSafetySettingsWriteResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
