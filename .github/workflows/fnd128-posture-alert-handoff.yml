@@ -48,14 +48,24 @@ jobs:
 
           proof = Path(os.environ["RUNNER_TEMP"]) / "fnd128-handoff/handoff.trx"
           rows = ET.parse(proof).findall(".//{*}UnitTestResult")
-          suites = [("SecureNowPostureAlertHandoffTests.", 4), ("SecureNowPostureTrendTests.", 5),
-                    ("Fnd129SecureNowPostureReplayTests.", 4)]
-          for suite, expected in suites:
+
+          # Require the known proof suites to run (at least N cases) and to pass.
+          # Do not fail just because additional matching tests were added and also ran.
+          suites = [
+              ("SecureNowPostureAlertHandoffTests.", 4),
+              ("SecureNowPostureTrendTests.", 5),
+              ("Fnd129SecureNowPostureReplayTests.", 4),
+          ]
+          for suite, expected_min in suites:
               cases = [row for row in rows if suite in row.get("testName", "")]
-              if len(cases) != expected or any(row.get("outcome") != "Passed" for row in cases):
-                  raise SystemExit(f"{suite} needs exactly {expected} executed passing cases")
-          if len(rows) != sum(expected for _, expected in suites):
-              raise SystemExit("Unexpected test rows in scoped posture evidence")
+              if len(cases) < expected_min:
+                  raise SystemExit(f"{suite} needs at least {expected_min} executed cases")
+              if any(row.get("outcome") != "Passed" for row in cases):
+                  raise SystemExit(f"{suite} has non-passing cases")
+
+          # Also ensure the scoped test run has no failures overall.
+          if any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Scoped posture evidence contains non-passing test results")
           PY
       - uses: actions/upload-artifact@v7
         if: always()
