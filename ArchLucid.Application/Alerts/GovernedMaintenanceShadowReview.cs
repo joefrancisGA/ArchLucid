@@ -108,15 +108,24 @@ internal sealed class GovernedMaintenanceShadowReview(IAlertRecordRepository ale
             return Unavailable();
         var written = await journal.RecordDecisionAsync(subject, input.Policy.Pin,
             observed?.Scope == subject.Scope ? observed.EvidenceReceipt : null, decision, recheck, now, ct);
-        if (written != WriteStatus.Unavailable && recheck && !ProtectedNotice(subject) &&
+
+        if (written != WriteStatus.Unavailable && recheck &&
             decision.State is Disposition.Escalate or Disposition.VerifiedRecovery && Active(subject.Scope))
         {
+            // Even if the alert becomes "protected" during a recheck, still record a terminal completion
+            // so an existing shadow ticket can close deterministically.
             await journal.RecordCompletionAsync(subject, new(decision, observed?.EvidenceReceipt, now), ct);
+
+            // Preserve prior behavior: protected notices avoid relying on completed-state reads.
+            if (ProtectedNotice(subject))
+                return new(decision, written);
+
             var winner = await journal.ReadCompletedAsync(subject, ct);
             if (winner is null)
                 return new(new(Disposition.Reassess, "shadow-completion-not-readable"), WriteStatus.Unavailable);
             return new(winner.Decision, written);
         }
+
         return written == WriteStatus.Unavailable && decision.State == Disposition.WouldCoalesce
             ? new(new(Disposition.OrdinaryPath, "shadow-audit-unavailable"), written)
             : new(decision, written);
