@@ -19,8 +19,9 @@ public sealed class AdaptiveOutboxIdleBackoff
 
     public AdaptiveOutboxIdleBackoff(TimeSpan? baseIdleDelay = null, TimeSpan? maxIdleDelay = null)
     {
-        _baseIdleDelay = baseIdleDelay ?? BaseIdleDelay;
         _maxIdleDelay = maxIdleDelay ?? MaxIdleDelay;
+        TimeSpan configuredBase = baseIdleDelay ?? BaseIdleDelay;
+        _baseIdleDelay = configuredBase > _maxIdleDelay ? _maxIdleDelay : configuredBase;
         _currentIdleDelay = _baseIdleDelay;
     }
 
