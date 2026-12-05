@@ -48,12 +48,18 @@ namespace ArchLucid.Api.Tests.Security;
 
 public sealed partial class SignedReviewedOperationalPlanSourceTests
 {
+    private const string ScenarioCurrent = "current";
+    private const string ScenarioWithdrawnAfterAudit = "withdrawn-after-audit";
+    private const string ScenarioExpiredAfterAudit = "expired-after-audit";
+    private const string ScenarioExpiredBeforeReview = "expired-before-review";
+    private const string ScenarioPlanOwner = "plan-owner";
+
     [Theory]
-    [InlineData("current")]
-    [InlineData("withdrawn-after-audit")]
-    [InlineData("expired-after-audit")]
-    [InlineData("expired-before-review")]
-    [InlineData("plan-owner")]
+    [InlineData(ScenarioCurrent)]
+    [InlineData(ScenarioWithdrawnAfterAudit)]
+    [InlineData(ScenarioExpiredAfterAudit)]
+    [InlineData(ScenarioExpiredBeforeReview)]
+    [InlineData(ScenarioPlanOwner)]
     public Task Approval_route_commits_only_a_current_independent_signed_review(string scenario) =>
         RunApprovalScenarioAsync(scenario);
 
