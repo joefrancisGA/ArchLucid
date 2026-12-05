@@ -45,11 +45,29 @@ export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestI
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
         const visible: string[] = [];
+
+        const isVisible = (element: Element) => {
+          const anyEl = element as unknown as { checkVisibility?: (options?: unknown) => boolean };
+          if (typeof anyEl.checkVisibility === "function") {
+            return anyEl.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+          }
+
+          // Fallback for engines/runtimes where Element.checkVisibility() is not available.
+          const el = element as HTMLElement;
+          const style = window.getComputedStyle(el);
+          if (style.display === "none") return false;
+          if (style.visibility === "hidden" || style.visibility === "collapse") return false;
+          if (style.opacity === "0") return false;
+          // content-visibility can hide rendering while still being in the DOM (supported in Chromium).
+          if ((style as unknown as { contentVisibility?: string }).contentVisibility === "hidden") return false;
+          return true;
+        };
+
         for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
           const label = node.textContent?.trim();
           const parent = node.parentElement;
           if (!label || !parent || parent.closest("script,style,template,svg,[aria-hidden=true]") ||
-              !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+              !isVisible(parent)) continue;
           range.selectNodeContents(node);
           if (Array.from(range.getClientRects()).some(rect =>
             rect.height > 0 && rect.width > 0 && rect.bottom > 0 && rect.right > 0 &&
