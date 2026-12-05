@@ -698,7 +698,7 @@ describe("InfraEvidenceDiagramOutline", () => {
       "application/json;charset=utf-8",
     );
     expect(screen.getByText(
-      "Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored.",
+      "Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored. Downloads are a snapshot export, not live traffic or relationship proof.",
     )).toBeInTheDocument();
 
     downloadSpy.mockRestore();

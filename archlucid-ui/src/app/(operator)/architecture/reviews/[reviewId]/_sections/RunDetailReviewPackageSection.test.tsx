@@ -17,8 +17,8 @@ describe("RunDetailReviewPackageSection", () => {
     );
 
     expect(screen.queryByText(/0 artifacts/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Decisions (count was not stored)")).toBeInTheDocument();
-    expect(screen.getByText("Findings report (3)")).toBeInTheDocument();
+    expect(screen.getByText("Decision count was not stored.")).toBeInTheDocument();
+    expect(screen.getByText("Findings report (3 findings)")).toBeInTheDocument();
   });
 
   it("renders zero and positive decision counts", () => {

@@ -10,6 +10,6 @@ describe("formatInfraEvidenceAskTopicKindLabel", () => {
   });
 
   it("names an empty topic as missing stored data", () => {
-    expect(formatInfraEvidenceAskTopicKindLabel("")).toBe("Topic was not stored");
+    expect(formatInfraEvidenceAskTopicKindLabel("")).toBe("Topic was not stored.");
   });
 });

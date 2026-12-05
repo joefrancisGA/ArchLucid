@@ -108,7 +108,7 @@ describe("SecureNowQuestionQueue", () => {
     expect(screen.getByTestId("infra-diagrams-question-resource-name")).toHaveTextContent("adf-edw-hi-dev");
     expect(screen.getByText("Data Factory")).toBeInTheDocument();
     expect(screen.getByText("Why SecureNow is asking")).toBeInTheDocument();
-    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(question.reasonText);
+    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(`Queue note: ${question.reasonText}`);
     expect(screen.getByText("Inventory evidence")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Name the peer" })).toBeInTheDocument();
     await waitFor(() => {
@@ -264,7 +264,7 @@ describe("SecureNowQuestionQueue", () => {
     render(<SecureNowQuestionQueue snapshotId="snapshot-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Review questions" }));
 
-    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(question.reasonText);
+    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(`Queue note: ${question.reasonText}`);
     expect(screen.getByText("Inventory evidence")).toBeInTheDocument();
   });
 
@@ -820,7 +820,7 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dismissed" }));
 
     expect(screen.getByTestId("infra-diagrams-question-disposition-status")).toHaveTextContent("Dismissed");
-    expect(screen.getByText("Operator chose not to answer.")).toBeInTheDocument();
+    expect(screen.getByText("Stored disposition reason: Operator chose not to answer.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Name the peer" })).not.toBeInTheDocument();
   });
 
@@ -838,7 +838,7 @@ describe("SecureNowQuestionQueue", () => {
 
     expect(screen.getByTestId("infra-diagrams-question-text")).toHaveTextContent("Question text was stored empty.");
     expect(screen.getByText("Resource type was stored empty.")).toBeInTheDocument();
-    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent("Reason was stored empty.");
+    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent("Queue note was stored empty.");
     expect(screen.getByText("No answer choices were stored on this question.")).toBeInTheDocument();
   });
 
@@ -1037,8 +1037,10 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Review questions" }));
 
     expect(screen.getByText("Scope: Question scope was not stored.")).toBeInTheDocument();
-    expect(screen.getByText("Source: Question source was not stored.")).toBeInTheDocument();
-    expect(screen.queryByText("Source: Asked because a connection was inferred. Answering does not store a link.")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Source: Asked because a connection was inferred. Answering does not store a link."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Source: Question source was not stored.")).not.toBeInTheDocument();
     expect(screen.queryByText("Source: Asked from inventory evidence.")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
@@ -2446,9 +2448,9 @@ describe("SecureNowQuestionQueue", () => {
     await waitFor(() => {
       expect(mocks.answerQuestion).toHaveBeenCalledWith("snapshot-1", expect.objectContaining({
         answerCode: "NamePeer",
-        answerText: "NamePeer",
       }));
     });
+    expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
   });
 
   it("passes expectedListedDispositionId when the focused question already has a disposition id", async () => {
@@ -2667,7 +2669,6 @@ describe("SecureNowQuestionQueue", () => {
         source: "PolicyPack",
         scopeKind: "Subscription",
         answerCode: "Register",
-        answerText: "Register",
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });
@@ -2700,7 +2701,6 @@ describe("SecureNowQuestionQueue", () => {
         source: "PolicyPack",
         scopeKind: "ResourceGroup",
         answerCode: "Register",
-        answerText: "Register",
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });
@@ -2773,7 +2773,6 @@ describe("SecureNowQuestionQueue", () => {
         source: "PolicyPack",
         scopeKind: "Subscription",
         answerCode: "Register",
-        answerText: "Register",
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });

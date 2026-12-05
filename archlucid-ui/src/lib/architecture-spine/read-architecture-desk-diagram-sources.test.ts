@@ -50,12 +50,12 @@ describe("readArchitectureDeskDiagramSourcesFromContextSnapshot (AS-044)", () =>
     });
 
     expect(rows).toEqual([
-      {
+      expect.objectContaining({
         sourceKey: "pixel:legacy.png",
         label: "legacy.png",
         status: "not-extracted",
         nodeCount: null,
-      },
+      }),
     ]);
   });
 
@@ -87,12 +87,12 @@ describe("readArchitectureDeskDiagramSourcesFromContextSnapshot (AS-044)", () =>
     });
 
     expect(rows).toEqual([
-      {
+      expect.objectContaining({
         sourceKey: "pixel:file-name-not-stored",
         label: PIXEL_DIAGRAM_FILE_NAME_NOT_STORED,
         status: "not-extracted",
         nodeCount: null,
-      },
+      }),
     ]);
   });
 

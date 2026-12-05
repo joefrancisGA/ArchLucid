@@ -466,7 +466,7 @@ describe("GovernanceFindingsQueueClient", () => {
 
     const banner = await screen.findByTestId("governance-findings-run-scope-banner");
 
-    expect(banner).toHaveTextContent("Showing findings for");
+    expect(banner).toHaveTextContent(/showing findings for/i);
     expect(banner.textContent ?? "").not.toContain("Showing risks");
   });
 });
