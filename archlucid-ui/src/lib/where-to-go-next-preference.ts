@@ -1,3 +1,7 @@
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
+
+const hydration = createPreferenceHydrationGuard();
+
 export const WHERE_TO_GO_NEXT_STORAGE_KEY = "archlucid.where-to-go-next.v1.personal";
 
 export const WHERE_TO_GO_NEXT_CHANGED_EVENT = "archlucid:where-to-go-next-changed";
@@ -64,9 +68,13 @@ export async function syncWhereToGoNextEnabledFromServer(): Promise<boolean | nu
     return null;
   }
 
+  const ticket = hydration.capture();
   try {
     const { getUserPreferences, setUserWhereToGoNextEnabled } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
+    if (!hydration.canApply(ticket)) {
+      return null;
+    }
     const localEnabled = readWhereToGoNextEnabledFromStorage();
 
     if (
@@ -74,6 +82,9 @@ export async function syncWhereToGoNextEnabledFromServer(): Promise<boolean | nu
       && localEnabled !== DEFAULT_WHERE_TO_GO_NEXT_ENABLED
     ) {
       await setUserWhereToGoNextEnabled(localEnabled);
+      if (!hydration.canApply(ticket)) {
+        return null;
+      }
       persistWhereToGoNextEnabledLocally(localEnabled);
 
       return localEnabled;
@@ -101,9 +112,13 @@ export async function persistWhereToGoNextEnabledToServer(enabled: boolean): Pro
 }
 
 export async function persistWhereToGoNextEnabled(enabled: boolean): Promise<boolean> {
-  persistWhereToGoNextEnabledLocally(enabled);
-
-  return persistWhereToGoNextEnabledToServer(enabled);
+  hydration.beginUserWrite();
+  try {
+    persistWhereToGoNextEnabledLocally(enabled);
+    return await persistWhereToGoNextEnabledToServer(enabled);
+  } finally {
+    hydration.endUserWrite();
+  }
 }
 
 /** Clears personal preference between Vitest cases. */

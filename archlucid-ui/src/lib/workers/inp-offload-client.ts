@@ -13,6 +13,18 @@ const INP_OFFLOAD_WORKER_TIMEOUT_MS = 30_000;
 
 let sharedWorker: Worker | null = null;
 let workerUnavailable = false;
+const pendingByWorker = new WeakMap<Worker, Set<(error: Error) => void>>();
+
+function retireTimedOutWorker(worker: Worker): void {
+  if (sharedWorker === worker) {
+    sharedWorker = null;
+  }
+  worker.terminate();
+  const error = new Error(`INP offload task timed out after ${INP_OFFLOAD_WORKER_TIMEOUT_MS}ms`);
+  for (const rejectPending of pendingByWorker.get(worker) ?? []) {
+    rejectPending(error);
+  }
+}
 
 function createRequestId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -60,10 +72,14 @@ export async function runInpOffloadTask<K extends InpOffloadTaskKind>(
   const id = createRequestId();
 
   return new Promise<InpOffloadResultMap[K]>((resolve, reject) => {
-    const timeout = window.setTimeout(() => {
+    const pending = pendingByWorker.get(worker) ?? new Set<(error: Error) => void>();
+    pendingByWorker.set(worker, pending);
+    const timeout = window.setTimeout(() => retireTimedOutWorker(worker), INP_OFFLOAD_WORKER_TIMEOUT_MS);
+
+    const rejectPending = (error: Error): void => {
       cleanup();
-      reject(new Error(`INP offload task timed out after ${INP_OFFLOAD_WORKER_TIMEOUT_MS}ms`));
-    }, INP_OFFLOAD_WORKER_TIMEOUT_MS);
+      reject(error);
+    };
 
     const onMessage = (event: MessageEvent<InpOffloadResponse<K>>): void => {
       if (event.data.id !== id) {
@@ -94,14 +110,21 @@ export async function runInpOffloadTask<K extends InpOffloadTaskKind>(
     };
 
     const cleanup = (): void => {
+      pending.delete(rejectPending);
       window.clearTimeout(timeout);
       worker.removeEventListener("message", onMessage);
       worker.removeEventListener("error", onError);
     };
 
+    pending.add(rejectPending);
     worker.addEventListener("message", onMessage);
     worker.addEventListener("error", onError);
-    worker.postMessage({ id, kind, payload });
+    try {
+      worker.postMessage({ id, kind, payload });
+    } catch (error) {
+      cleanup();
+      reject(error);
+    }
   });
 }
 
