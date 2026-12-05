@@ -1,76 +1,69 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCallback, useEffect, useState } from "react";
 
 import { OperatorLoadingNotice } from "@/components/operator/OperatorShellMessage";
 import { EvidenceTrailBuyerTraceTable } from "@/app/(operator)/insights/evidence-graph/_sections/EvidenceTrailBuyerTraceTable";
+import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { getRunExplanationSummary } from "@/lib/api/architecture-runs";
-import { toApiLoadFailure, type ApiLoadFailureState } from "@/lib/api-load-failure";
+import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { explainRunBlockedReason } from "@/lib/explain/explain-run-blocked-reason";
 import { tryStaticDemoExplanationSummary } from "@/lib/operator/operator-static-demo";
+import { createOperatorQueryHook } from "@/lib/query/create-operator-query-hook";
+import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import { resolveFindingTraceRowsFromSummary } from "@/lib/quick-decision-summary-derive";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import type { RunExplanationSummary } from "@/types/explanation";
 
 export type EvidenceTrailTracePanelProps = {
   runId: string;
   onOpenGraphView?: () => void;
 };
 
+function useEvidenceTrailSummary(runId: string) {
+  const scope = useOperatorScopeQueryKey();
+  const staticSummary = runId.length > 0 ? tryStaticDemoExplanationSummary(runId) : null;
+  const enabled = runId.length > 0 && staticSummary === null;
+  const trace = createOperatorQueryHook<RunExplanationSummary>({
+    queryKey: operatorQueryKeys.evidenceTrailTrace(scope, runId),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    placeholderData: undefined,
+    queryFn: async ({ signal }) => {
+      try {
+        const summary = await getRunExplanationSummary(runId, {
+          scopeHeaders: {
+            "x-tenant-id": scope.tenantId,
+            "x-workspace-id": scope.workspaceId,
+            "x-project-id": scope.projectId,
+          },
+        });
+        signal.throwIfAborted();
+        return summary;
+      } catch (error) {
+        signal.throwIfAborted();
+        const fallback = tryStaticDemoExplanationSummary(runId);
+        if (fallback !== null) {
+          return fallback;
+        }
+        throw error;
+      }
+    },
+  });
+
+  return {
+    rows: resolveFindingTraceRowsFromSummary(staticSummary ?? (enabled && !trace.isError ? trace.data ?? null : null)),
+    loading: enabled && trace.isPending,
+    failure: enabled && trace.isError ? toApiLoadFailure(trace.error) : null,
+  };
+}
+
 /** Loads finding-centric trace rows for the evidence trail table view. */
 export function EvidenceTrailTracePanel(props: EvidenceTrailTracePanelProps) {
   const { runId, onOpenGraphView } = props;
   const runTrim = runId.trim();
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
-
-  const [rows, setRows] = useState(() => {
-    const staticSummary = tryStaticDemoExplanationSummary(runTrim);
-
-    return resolveFindingTraceRowsFromSummary(staticSummary);
-  });
-
-  const loadTraceRows = useCallback(async () => {
-    if (runTrim.length === 0) {
-      setRows([]);
-      setFailure(null);
-
-      return;
-    }
-
-    const staticSummary = tryStaticDemoExplanationSummary(runTrim);
-
-    if (staticSummary !== null) {
-      setRows(resolveFindingTraceRowsFromSummary(staticSummary));
-      setFailure(null);
-
-      return;
-    }
-
-    setLoading(true);
-    setFailure(null);
-
-    try {
-      const summary = await getRunExplanationSummary(runTrim);
-      setRows(resolveFindingTraceRowsFromSummary(summary));
-    } catch (error) {
-      const staticFallback = tryStaticDemoExplanationSummary(runTrim);
-
-      if (staticFallback !== null) {
-        setRows(resolveFindingTraceRowsFromSummary(staticFallback));
-        setFailure(null);
-      } else {
-        setFailure(toApiLoadFailure(error));
-        setRows([]);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [runTrim]);
-
-  useEffect(() => {
-    void loadTraceRows();
-  }, [loadTraceRows]);
+  const { rows, loading, failure } = useEvidenceTrailSummary(runTrim);
 
   if (loading && rows.length === 0) {
     return (
