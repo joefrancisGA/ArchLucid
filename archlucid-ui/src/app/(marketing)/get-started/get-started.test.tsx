@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET_STARTED_SKIP_LINK_LABEL, GET_STARTED_SKIP_TARGET_ID } from "@/lib/get-started-page-copy";
 
@@ -33,6 +33,19 @@ describe("BUYER_GET_STARTED_VERTICAL_SLUGS", () => {
 });
 
 describe("GetStartedPageClient", () => {
+  it("jumps to the selected sample section when reduced motion is requested", () => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+    try {
+      render(<GetStartedPageClient />);
+      const target = screen.getByTestId("get-started-sample-path");
+      target.scrollIntoView = vi.fn();
+      fireEvent.click(screen.getByTestId("get-started-choose-sample-path"));
+      expect(target.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior: "auto", block: "start" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("renders distinct sample and guided-trial paths with hero proof and milestone trial CTA", () => {
     render(<GetStartedPageClient />);
 
