@@ -106,7 +106,7 @@ public sealed class FindingVerificationReportExportApplicationService(
                 findingsById.TryGetValue(result.FindingId, out Finding? finding);
 
                 IReadOnlyList<FindingVerificationProvenance> provenance =
-                    FindingVerificationReportProvenance.CollectForExport(
+                    FindingVerificationReportProvenance.CollectForReport(
                         scope,
                         record,
                         finding,
