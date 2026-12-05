@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { resolveAuditSearchPageForUi } from "./resolve-audit-search-page-for-ui";
 
-const fixtures = vi.hoisted(() => ({ preferCurated: false, sample: { eventId: "demo-event" } }));
+type DemoSampleAuditEvent =
+  ReturnType<(typeof import("@/lib/demo-audit-sample-events"))["getDemoSampleAuditTrailEvents"]>[number];
+
+const fixtures = vi.hoisted(() => ({
+  preferCurated: false,
+  sample: { eventId: "demo-event" } satisfies DemoSampleAuditEvent,
+}));
 
 vi.mock("@/lib/operator/operator-static-demo", () => ({ shouldMergeOperatorDemoAlertSample: () => true }));
 vi.mock("@/lib/demo-audit-sample-events", () => ({
