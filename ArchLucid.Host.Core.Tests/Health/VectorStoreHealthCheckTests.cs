@@ -58,7 +58,11 @@ public sealed class VectorStoreHealthCheckTests
             .Returns(() =>
             {
                 if (callerCanceled)
+                {
                     caller.Cancel();
+                    return Task.FromCanceled<IReadOnlyList<RetrievalHit>>(caller.Token);
+                }
+
                 return Task.FromException<IReadOnlyList<RetrievalHit>>(new OperationCanceledException(caller.Token));
             });
 
