@@ -904,11 +904,11 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `AlertMaintenanceShadowCompleted` | `AlertMaintenanceShadowCompleted` | `GovernedMaintenanceShadowJournal` (shadow evaluation completed) |
 | `AlertMaintenanceShadowDecision` | `AlertMaintenanceShadowDecision` | `GovernedMaintenanceShadowJournal` (shadow handling decision) |
 | `AlertMaintenanceShadowScheduled` | `AlertMaintenanceShadowScheduled` | `GovernedMaintenanceShadowJournal` (shadow evaluation scheduled) |
-| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` |
-| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` |
+| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry`) |
+| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry/{entryId}/retire`) |
 | `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage`, `SlackInteractivityController`, `TeamsInteractivityController` |
-| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` |
-| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicySettings` |
+| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` (`POST /v1/integrations/webhooks/teams/interactivity`) |
+| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicySettings` (`PUT /v1/admin/settings/operational-safety`) |
 | `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (operational plan review) |
 
 When adding a Core constant, add a row here and bump `audit-core-const-count`.
