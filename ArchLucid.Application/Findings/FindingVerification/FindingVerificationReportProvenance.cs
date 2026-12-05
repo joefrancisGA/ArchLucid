@@ -104,7 +104,7 @@ internal static class FindingVerificationReportProvenance
             finding.FindingId, report.SourceFindingsSnapshotId, snapshot, probe, sourceCreatedUtc);
     }
 
-    internal static IReadOnlyList<FindingVerificationProvenance> CollectForExport(
+    internal static IReadOnlyList<FindingVerificationProvenance> CollectForReport(
         ScopeContext scope,
         FindingVerificationReportRecord report,
         Finding? finding,
@@ -170,12 +170,17 @@ internal static class FindingVerificationReportProvenance
             Results = report.Results.Select(row =>
             {
                 findings.TryGetValue(row.FindingId, out Finding? finding);
+                var provenance = CollectForReport(scope, report, finding,
+                    detail?.FindingsSnapshot?.CreatedUtc ?? default, independentAssessment: null);
                 return new FindingVerificationResultResponse
                 {
                     FindingId = row.FindingId,
                     Status = row.Status,
                     TraceText = row.TraceText,
-                    VerificationProvenance = ForFinding(scope, report, finding, detail?.FindingsSnapshot?.CreatedUtc ?? default),
+                    // Only the canonical inventory receipt can supply deterministic evidence.
+                    VerificationProvenance = provenance.FirstOrDefault(
+                        static proof => proof.Method == VerificationMethodKind.DeterministicEvidence),
+                    VerificationProvenanceRecords = provenance.Count == 0 ? null : provenance,
                 };
             }).ToList(),
         };
