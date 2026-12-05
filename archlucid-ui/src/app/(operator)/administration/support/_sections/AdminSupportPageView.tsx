@@ -45,33 +45,37 @@ import {
   ADMIN_SUPPORT_SKIP_TARGET_ID,
   adminSupportPageSubtitle,
 } from "./admin-support-page-copy";
+import { tryCopyText } from "@/lib/try-copy-text";
 import type { UseAdminSupportPageModel } from "./use-admin-support-page";
 
 type AdminSupportPageViewProps = {
   readonly model: UseAdminSupportPageModel;
 };
 
-async function copyText(value: string): Promise<void> {
-  if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
-    return;
-  }
-
-  await navigator.clipboard.writeText(value);
-}
-
 export function AdminSupportPageView({ model }: AdminSupportPageViewProps) {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedTemplate, setCopiedTemplate] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
   const copySupportEmail = useCallback(async () => {
-    await copyText(ARCHLUCID_SUPPORT_EMAIL);
+    setCopyError(null);
+    if (!(await tryCopyText(ARCHLUCID_SUPPORT_EMAIL))) {
+      setCopiedEmail(false);
+      setCopyError("Could not copy the support email. Copy the address from the link above.");
+      return;
+    }
     setCopiedEmail(true);
     window.setTimeout(() => setCopiedEmail(false), 2000);
   }, []);
 
   const copySupportTemplate = useCallback(async () => {
-    await copyText(buildSupportRequestTemplate(model.workspaceLabel));
+    setCopyError(null);
+    if (!(await tryCopyText(buildSupportRequestTemplate(model.workspaceLabel)))) {
+      setCopiedTemplate(false);
+      setCopyError("Could not copy the support template. Use the checklist below to write your request.");
+      return;
+    }
     setCopiedTemplate(true);
     window.setTimeout(() => setCopiedTemplate(false), 2000);
   }, [model.workspaceLabel]);
@@ -151,6 +155,12 @@ export function AdminSupportPageView({ model }: AdminSupportPageViewProps) {
                 {copiedTemplate ? "Template copied" : "Copy support template"}
               </Button>
             </div>
+
+            {copyError !== null ? (
+              <p className={cn("mt-2 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.helper)} role="alert">
+                {copyError}
+              </p>
+            ) : null}
 
             <div className="mt-4">
               <p className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>What to include</p>

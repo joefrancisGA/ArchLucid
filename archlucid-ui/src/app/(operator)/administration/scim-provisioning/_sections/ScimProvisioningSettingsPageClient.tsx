@@ -1,5 +1,6 @@
 "use client";
 
+import { tryCopyText } from "@/lib/try-copy-text";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -85,14 +86,6 @@ import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/
 
 const tokensPath = "/api/proxy/v1/admin/scim/tokens";
 
-async function copyText(value: string): Promise<void> {
-  if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
-    return;
-  }
-
-  await navigator.clipboard.writeText(value);
-}
-
 /** SCIM inbound provisioning administration — token lifecycle and connectivity verification. */
 export function ScimProvisioningSettingsPageClient() {
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
@@ -159,6 +152,7 @@ export function ScimProvisioningSettingsPageClient() {
 
   const [copiedBaseUrl, setCopiedBaseUrl] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [statusAnnouncement, setStatusAnnouncement] = useState("");
   const [mutationSuccessMessage, setMutationSuccessMessage] = useState<string | null>(null);
   const [mutationErrorMessage, setMutationErrorMessage] = useState<string | null>(null);
@@ -269,6 +263,7 @@ export function ScimProvisioningSettingsPageClient() {
     setSetupSessionToken(null);
     setManualVerifyToken("");
     setCopiedToken(false);
+    setClipboardError(null);
     setVerifyState({ status: "idle" });
   }, []);
 
@@ -394,7 +389,13 @@ export function ScimProvisioningSettingsPageClient() {
       return;
     }
 
-    await copyText(scimBaseUrl);
+    setClipboardError(null);
+    setStatusAnnouncement("");
+    if (!(await tryCopyText(scimBaseUrl))) {
+      setCopiedBaseUrl(false);
+      setClipboardError("Could not copy the SCIM base URL. Copy it manually from the URL field.");
+      return;
+    }
     setCopiedBaseUrl(true);
     setStatusAnnouncement(SCIM_BASE_URL_COPIED_ACTION);
     window.setTimeout(() => setCopiedBaseUrl(false), 2000);
@@ -405,7 +406,13 @@ export function ScimProvisioningSettingsPageClient() {
       return;
     }
 
-    await copyText(issuedToken.plaintextToken);
+    setClipboardError(null);
+    setStatusAnnouncement("");
+    if (!(await tryCopyText(issuedToken.plaintextToken))) {
+      setCopiedToken(false);
+      setClipboardError("Could not copy the token. Copy it manually from the token field.");
+      return;
+    }
     setCopiedToken(true);
     setStatusAnnouncement(SCIM_TOKEN_COPIED_ACTION);
     window.setTimeout(() => setCopiedToken(false), 2000);
@@ -511,6 +518,9 @@ export function ScimProvisioningSettingsPageClient() {
             <OperatorSuccessCallout message={mutationSuccessMessage} testId="scim-mutation-success-callout" />
           ) : null}
 
+          {clipboardError !== null ? (
+            <OperatorMutationInlineError message={clipboardError} testId="scim-clipboard-error" />
+          ) : null}
           {mutationErrorMessage !== null ? (
             <OperatorMutationInlineError message={mutationErrorMessage} testId="scim-mutation-inline-error" />
           ) : null}
