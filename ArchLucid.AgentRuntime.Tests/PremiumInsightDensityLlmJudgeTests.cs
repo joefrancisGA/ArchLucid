@@ -13,6 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using Moq;
+
 namespace ArchLucid.AgentRuntime.Tests;
 
 [Trait("Suite", "Core")]
@@ -102,6 +104,57 @@ public sealed class PremiumInsightDensityLlmJudgeTests
         finding.Classification.Should().Be(FindingClassification.ChecklistCoverage);
     }
 
+    [Theory]
+    [InlineData("doc:manifest.json#services")]
+    [InlineData("doc:invented.json#services")]
+    [InlineData(null)]
+    public async Task ApplyToArchitectureFindingsAsync_cancellation_wins_over_late_provider_completion(string? evidenceRef)
+    {
+        using CancellationTokenSource caller = new();
+        TaskCompletionSource<string> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IAgentCompletionClient> client = CreatePendingCompletionClient(caller.Token, completion.Task);
+        ArchitectureFinding finding = CreatePromotedFinding();
+        PremiumInsightDensityLlmJudge judge = CreateJudge(
+            client.Object, enableLlmJudge: true, reasoningDeployment: "reasoning-deploy");
+
+        Task<InsightDensityLlmJudgeApplyResult> apply = judge.ApplyToArchitectureFindingsAsync(
+            [finding],
+            new AgentEvidencePackage(),
+            new ArchitectureRequest { RequestId = "REQ-1", SystemName = "Checkout" },
+            caller.Token);
+        client.Verify();
+
+        caller.Cancel();
+
+        if (evidenceRef is null)
+        {
+            completion.SetException(new InvalidOperationException("Late provider failure."));
+        }
+        else
+        {
+            completion.SetResult($$"""
+                                   {
+                                     "findingId": "f1",
+                                     "insightDensityScore": 88,
+                                     "whyThisIsNotGeneric": "Names PaymentDb secret handling gap.",
+                                     "principalArchitectValue": "Blocks prod rollout until secrets are scoped.",
+                                     "decisionConsequence": "Defer prod cutover until Key Vault binding is added.",
+                                     "demoteToChecklist": false,
+                                     "evidenceRefs": ["{{evidenceRef}}"]
+                                   }
+                                   """);
+        }
+
+        Exception? error = await Record.ExceptionAsync(() => apply);
+        finding.WhyThisIsNotGeneric.Should().BeNull();
+        finding.PrincipalArchitectValue.Should().BeNull();
+        finding.DecisionConsequence.Should().BeNull();
+        finding.InsightDensityScore.Should().Be(72);
+        finding.Treatment.Should().Be(FindingTreatment.Promote);
+        finding.Classification.Should().Be(FindingClassification.DecisionGradeFinding);
+        Assert.Equal(caller.Token, Assert.IsAssignableFrom<OperationCanceledException>(error).CancellationToken);
+    }
+
     [Fact]
     public async Task ApplyToArchitectureFindingsAsync_skips_demoted_candidates()
     {
@@ -168,6 +221,52 @@ public sealed class PremiumInsightDensityLlmJudgeTests
         finding.DecisionConsequence.Should().Contain("Defer");
         finding.Treatment.Should().Be(FindingTreatment.Promote);
         finding.Classification.Should().Be(FindingClassification.DecisionGradeFinding);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyToFindingsAsync_cancellation_wins_over_late_provider_completion(bool providerFails)
+    {
+        using CancellationTokenSource caller = new();
+        TaskCompletionSource<string> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IAgentCompletionClient> client = CreatePendingCompletionClient(caller.Token, completion.Task);
+        Finding finding = CreatePromotedEngineFinding();
+        PremiumInsightDensityLlmJudge judge = CreateJudge(
+            client.Object, enableLlmJudge: true, reasoningDeployment: "reasoning-deploy", enableEngineJudge: true);
+
+        Task<InsightDensityLlmJudgeApplyResult> apply = judge.ApplyToFindingsAsync([finding], caller.Token);
+        client.Verify();
+
+        caller.Cancel();
+
+        if (providerFails)
+        {
+            completion.SetException(new InvalidOperationException("Late provider failure."));
+        }
+        else
+        {
+            completion.SetResult("""
+                                 {
+                                   "findingId": "engine-f1",
+                                   "insightDensityScore": 90,
+                                   "whyThisIsNotGeneric": "Names overdue deferral on payments-api.",
+                                   "principalArchitectValue": "Blocks approval until revisit closes.",
+                                   "decisionConsequence": "Defer release until the deferral is resolved.",
+                                   "demoteToChecklist": false,
+                                   "evidenceRefs": ["payments-api-node"]
+                                 }
+                                 """);
+        }
+
+        Exception? error = await Record.ExceptionAsync(() => apply);
+        finding.WhyThisIsNotGeneric.Should().BeNull();
+        finding.PrincipalArchitectValue.Should().BeNull();
+        finding.DecisionConsequence.Should().BeNull();
+        finding.InsightDensityScore.Should().Be(55);
+        finding.Treatment.Should().Be(FindingTreatment.Promote);
+        finding.Classification.Should().Be(FindingClassification.DecisionGradeFinding);
+        Assert.Equal(caller.Token, Assert.IsAssignableFrom<OperationCanceledException>(error).CancellationToken);
     }
 
     [Fact]
@@ -446,6 +545,54 @@ public sealed class PremiumInsightDensityLlmJudgeTests
         judgingClient.JudgedFindingIds.Should().ContainSingle().Which.Should().Be("coverage-first");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApplyToFindingsAsync_cancellation_during_novelty_lookup_skips_later_ranking(bool lookupFails)
+    {
+        using CancellationTokenSource caller = new();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid() };
+        TaskCompletionSource<IReadOnlyList<EngineInsightNoveltyRateRow>> novelty = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<IFindingInsightSignalRepository> signalRepository = new(MockBehavior.Strict);
+        signalRepository
+            .Setup(repo => repo.ListNoveltyRatesAsync(scope, It.IsAny<DateTime>(), It.IsAny<DateTime>(), caller.Token))
+            .Returns(novelty.Task)
+            .Verifiable();
+        Mock<IAppendOnlyFindingVerificationReportRepository> verificationRepository = new(MockBehavior.Strict);
+        CountingCompletionClient client = new();
+        PremiumInsightDensityLlmJudge judge = CreateJudge(
+            client,
+            enableLlmJudge: true,
+            reasoningDeployment: "reasoning-deploy",
+            enableEngineJudge: true,
+            preferHighNoveltyEngines: true,
+            preferHighVerificationEngines: true,
+            insightSignalRepository: signalRepository.Object,
+            verificationReportRepository: verificationRepository.Object,
+            scopeContextProvider: new FixedScopeContextProvider(scope));
+
+        Task<InsightDensityLlmJudgeApplyResult> apply = judge.ApplyToFindingsAsync(
+            [CreatePromotedEngineFinding()], caller.Token);
+        signalRepository.Verify();
+
+        caller.Cancel();
+
+        if (lookupFails)
+        {
+            novelty.SetException(new InvalidOperationException("Late novelty lookup failure."));
+        }
+        else
+        {
+            novelty.SetResult([]);
+        }
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
+        Assert.Equal(caller.Token, error.CancellationToken);
+        verificationRepository.VerifyNoOtherCalls();
+        client.CallCount.Should().Be(0);
+    }
+
     [Fact]
     public void SelectEngineJudgedCandidates_orders_by_preferred_then_novelty_then_severity()
     {
@@ -651,6 +798,67 @@ public sealed class PremiumInsightDensityLlmJudgeTests
         result.SkippedByCap.Should().Be(0);
         result.JudgeConfiguredCap.Should().BeNull();
         result.JudgeEffectiveCap.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Cancellation_during_budget_resolution_is_not_reported_as_a_budget_skip(
+        bool architectureFindings,
+        bool budgetLookupFails)
+    {
+        using CancellationTokenSource caller = new();
+        Guid tenantId = Guid.NewGuid();
+        TaskCompletionSource<TenantAiBudgetPolicySnapshot> budget = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Mock<ITenantAiBudgetPolicyResolver> budgetResolver = new(MockBehavior.Strict);
+        budgetResolver.Setup(resolver => resolver.ResolveAsync(tenantId, caller.Token)).Returns(budget.Task).Verifiable();
+        CountingCompletionClient client = new();
+        PremiumInsightDensityLlmJudge judge = CreateJudge(
+            client,
+            enableLlmJudge: true,
+            reasoningDeployment: "reasoning-deploy",
+            enableEngineJudge: true,
+            scopeContextProvider: new FixedScopeContextProvider(new ScopeContext { TenantId = tenantId }),
+            budgetPolicyResolver: budgetResolver.Object,
+            costEstimator: new FixedJudgeCostEstimator(0.10m));
+
+        Task<InsightDensityLlmJudgeApplyResult> apply = architectureFindings
+            ? judge.ApplyToArchitectureFindingsAsync(
+                [CreatePromotedFinding()],
+                new AgentEvidencePackage(),
+                new ArchitectureRequest { RequestId = "REQ-1", SystemName = "Checkout" },
+                caller.Token)
+            : judge.ApplyToFindingsAsync([CreatePromotedEngineFinding()], caller.Token);
+        budgetResolver.Verify();
+
+        caller.Cancel();
+
+        if (budgetLookupFails)
+        {
+            budget.SetException(new InvalidOperationException("Late budget lookup failure."));
+        }
+        else
+        {
+            budget.SetResult(new TenantAiBudgetPolicySnapshot { RemainingAmountUsd = 0m });
+        }
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
+        Assert.Equal(caller.Token, error.CancellationToken);
+        client.CallCount.Should().Be(0);
+    }
+
+    private static Mock<IAgentCompletionClient> CreatePendingCompletionClient(
+        CancellationToken callerToken, Task<string> completion)
+    {
+        Mock<IAgentCompletionClient> client = new(MockBehavior.Strict);
+        client
+            .Setup(provider => provider.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), null, null, callerToken))
+            .Returns(completion)
+            .Verifiable();
+
+        return client;
     }
 
     private sealed class FixedBudgetPolicyResolver(decimal remainingUsd) : ITenantAiBudgetPolicyResolver
