@@ -74,6 +74,17 @@ public static class FindingVerificationReportDocxRenderer
                     SanitizeFindingCell(finding.IndependentVerification, "Verification"))).ToList());
             }
 
+            string? provenanceJson = FindingVerificationReportProvenanceExportJson.RenderDocumentSection(model.Findings);
+            if (provenanceJson is not null)
+            {
+                WordDocumentBuilder.AddSpacer(body);
+                WordDocumentBuilder.AddHeading(
+                    body,
+                    "Machine-readable verification provenance (schema version 1)",
+                    DocxStyleIds.Heading2);
+                WordDocumentBuilder.AddBodyText(body, provenanceJson);
+            }
+
             if (model.DecisionGradeVerification is not null)
             {
                 AppendDecisionGradeVerification(body, model.DecisionGradeVerification);

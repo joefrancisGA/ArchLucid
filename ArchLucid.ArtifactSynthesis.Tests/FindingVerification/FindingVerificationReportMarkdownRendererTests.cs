@@ -1,5 +1,6 @@
 using ArchLucid.ArtifactSynthesis.FindingVerification;
 using ArchLucid.ArtifactSynthesis.FindingVerification.Models;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Findings;
 
 using FluentAssertions;
@@ -202,5 +203,59 @@ public sealed class FindingVerificationReportMarkdownRendererTests
 
         markdown.Should().Contain("|finding-a|First Second|Critical|Materialized|Trace A/B|");
         markdown.Should().Contain("- finding-a: Evidence confirmed");
+    }
+
+    [Fact]
+    public void Render_emits_schema_version_1_json_when_verification_provenance_is_bound()
+    {
+        Guid sourceSnapshot = Guid.NewGuid();
+        FindingVerificationProvenance record = new(
+            VerificationSubjectKind.Finding,
+            "finding-a",
+            VerificationMethodKind.SelfCheck,
+            VerificationIndependenceKind.SameGenerator,
+            VerificationEvidenceOutcome.Supported,
+            "generator-v1",
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            sourceSnapshot,
+            Guid.NewGuid(),
+            null,
+            Guid.NewGuid(),
+            DateTime.UnixEpoch,
+            24,
+            null,
+            null,
+            "Fixture only.");
+
+        FindingVerificationReportDocumentModel model = new()
+        {
+            ReportId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            RunId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            SourceManifestHash = "sha256-sealed",
+            ReportHash = "sha256-report",
+            CreatedUtc = DateTime.UnixEpoch,
+            Summary = new FindingVerificationReportConfirmedRateSummary { TotalResults = 1 },
+            Findings =
+            [
+                new FindingVerificationReportFindingRow
+                {
+                    FindingId = "finding-a",
+                    Status = "Not verifiable",
+                    TraceText = "Trace",
+                    VerificationProvenance = [record],
+                    IndependentVerification = "Self-check (not independent) (generator-v1).",
+                },
+            ],
+        };
+
+        string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
+
+        markdown.Should().Contain("## Machine-readable verification provenance (schema version 1)");
+        markdown.Should().Contain("```json");
+        markdown.Should().Contain("\"schemaVersion\": 1");
+        markdown.Should().Contain("\"findingId\": \"finding-a\"");
+        markdown.Should().Contain("\"subjectId\": \"finding-a\"");
     }
 }
