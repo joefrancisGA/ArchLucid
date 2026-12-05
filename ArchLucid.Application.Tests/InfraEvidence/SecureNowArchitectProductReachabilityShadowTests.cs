@@ -191,14 +191,15 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         var journal = new SecureNowReassessmentJournalWindow(
             new InventoryChangeJournal(snapshots.Object, persisted.Object, scoped.Object), new FakeTimeProvider(Now));
         var target = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(Scope), Id(61));
-        var window = await journal.ReadAsync(target, Id(60), Guid.Parse(Subscription), [summary.DiffId],
+        Guid subscriptionId = Guid.Parse(Subscription);
+        var window = await journal.ReadAsync(target, Id(60), subscriptionId, [summary.DiffId],
             TimeSpan.FromHours(1), TimeSpan.FromMinutes(5), CancellationToken.None);
         Assert.Null(window.Rejection);
         Assert.True(window.WholeScopeRequired); // The versioned coordinator must not take the unchanged fast path.
         var receipt = Assert.Single(Assert.Single(window.Transitions).Changes);
         Assert.Equal(dropped.ChangeId, receipt.ChangeId);
         Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, receipt.Kind);
-        Assert.Null(await journal.ConfirmUnchangedAsync(target, Id(60), Guid.Parse(Subscription), summary.DiffId,
+        Assert.Null(await journal.ConfirmUnchangedAsync(target, Id(60), subscriptionId, summary.DiffId,
             TimeSpan.FromHours(1), CancellationToken.None));
 
         // The separately configured legacy shadow consumes the same exact persisted delta.
