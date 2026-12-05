@@ -2,12 +2,15 @@ using ArchLucid.AgentRuntime;
 using ArchLucid.Contracts.Abstractions.Agents;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Retrieval;
 using ArchLucid.Retrieval.Agentic;
 
 using FluentAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+
+using Moq;
 
 namespace ArchLucid.AgentRuntime.Tests;
 
@@ -78,15 +81,49 @@ public sealed class AgenticRetrievalCompletionClientTests
         await invoke.Should().ThrowAsync<OperationCanceledException>();
     }
 
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("\"summary\"")]
+    [InlineData("{")]
+    public async Task CritiqueRetrievalAsync_when_model_does_not_return_an_object_uses_heuristics(string modelReply)
+    {
+        AgenticRetrievalCompletionClient sut = CreateSut(
+            new IgnoringCancellationCompletionClient(_ => Task.FromResult(modelReply)),
+            new AdvancedRetrievalOptions());
+
+        RetrievalCritiqueVerdict result = await sut.CritiqueRetrievalAsync(
+            "topology services", [], CancellationToken.None);
+
+        result.IsSufficient.Should().BeFalse();
+        result.RefinedQueryText.Should().Be("topology services — additional architecture evidence");
+    }
+
+    [Fact]
+    public async Task CritiqueRetrievalAsync_when_model_returns_an_object_preserves_its_verdict()
+    {
+        AgenticRetrievalCompletionClient sut = CreateSut(
+            new IgnoringCancellationCompletionClient(_ =>
+                Task.FromResult("""{"isSufficient":false,"refinedQueryText":"service inventory"}""")),
+            new AdvancedRetrievalOptions());
+
+        RetrievalCritiqueVerdict result = await sut.CritiqueRetrievalAsync(
+            "topology services", [], CancellationToken.None);
+
+        result.IsSufficient.Should().BeFalse();
+        result.RefinedQueryText.Should().Be("service inventory");
+    }
+
     private static AgenticRetrievalCompletionClient CreateSut(
         IAgentCompletionClient inner,
         AdvancedRetrievalOptions options)
     {
-        PassThroughAgentTierCompletionRouter router =
-            AgentTierCompletionRouterTestFactory.CreatePassThrough(inner);
+        Mock<IAgentTierCompletionRouter> router = new(MockBehavior.Strict);
+        router.Setup(x => x.ResolveForAgent(AgentType.Topology, LlmModelTier.Economy))
+            .Returns((inner, LlmModelTier.Economy));
 
         return new AgenticRetrievalCompletionClient(
-            router,
+            router.Object,
             new MockOptionsMonitor<AdvancedRetrievalOptions>(options),
             NullLogger<AgenticRetrievalCompletionClient>.Instance);
     }
