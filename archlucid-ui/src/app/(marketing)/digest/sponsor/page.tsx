@@ -9,12 +9,12 @@ import {
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 };
 
 export default async function ExecDigestSponsorDeepLinkPage(props: PageProps): Promise<React.JSX.Element> {
   const searchParams = await props.searchParams;
-  const token = searchParams.token?.trim();
+  const token = typeof searchParams.token === "string" ? searchParams.token.trim() : "";
 
   if (!token) {
     return <ExecDigestSponsorMissingTokenPage />;
