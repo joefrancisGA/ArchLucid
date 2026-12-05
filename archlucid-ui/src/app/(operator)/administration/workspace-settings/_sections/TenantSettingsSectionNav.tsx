@@ -66,18 +66,24 @@ export function TenantSettingsSectionNav(props: TenantSettingsSectionNavProps): 
       return;
     }
 
+    const ratiosById = new Map<string, number>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        for (const entry of entries) {
+          ratiosById.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
+        }
 
-        if (visible.length > 0) {
-          const sectionId = visible[0]!.target.id;
-
-          if (sectionId.length > 0) {
-            syncActiveSectionToHash(sectionId);
+        let mostVisibleId: string | null = null;
+        let mostVisibleRatio = 0;
+        for (const section of sections) {
+          const ratio = ratiosById.get(section.id) ?? 0;
+          if (ratio > mostVisibleRatio) {
+            mostVisibleRatio = ratio;
+            mostVisibleId = section.id;
           }
+        }
+        if (mostVisibleId !== null) {
+          syncActiveSectionToHash(mostVisibleId);
         }
       },
       { rootMargin: "-20% 0px -60% 0px", threshold: [0, 0.25, 0.5, 1] },
