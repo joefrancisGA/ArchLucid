@@ -5,6 +5,9 @@ import type { ReactElement, ReactNode } from "react";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { Button } from "@/components/ui/button";
 import { useArchitectureDeskDiagramSourcesQuery } from "@/hooks/use-architecture-desk-diagram-sources-query";
+import { useDiagramVisionHostEnabledQuery } from "@/hooks/use-diagram-vision-host-enabled-query";
+import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator-static-demo/eligibility";
+import { shouldSkipLiveAuthorityRunScopedApi } from "@/lib/operator-static-demo/run-scoped-live-api";
 import {
   ARCHITECTURE_IDENTITY_DESK_DIAGRAM_SOURCES_EMPTY,
   ARCHITECTURE_IDENTITY_DESK_DIAGRAM_SOURCES_SNAPSHOT_NOT_STORED,
@@ -41,7 +44,13 @@ export function ArchitectureIdentityDeskDiagramSourcesStrip(
   const query = useArchitectureDeskDiagramSourcesQuery(latestReviewId, { enabled });
   const snapshotStored = query.data?.snapshotStored === true;
   const rows = query.data?.rows ?? [];
-  const diagramVisionEnabled = props.diagramVisionEnabled === true;
+  const visionHostQuery = useDiagramVisionHostEnabledQuery(latestReviewId, { enabled });
+  const skipLiveVisionProbe = latestReviewId.length > 0 && shouldSkipLiveAuthorityRunScopedApi(latestReviewId);
+  const diagramVisionEnabled =
+    props.diagramVisionEnabled ??
+    (skipLiveVisionProbe
+      ? isStaticDemoPayloadFallbackEnabled()
+      : visionHostQuery.data === true);
   const [visionRow, setVisionRow] = useState<ArchitectureDeskDiagramSourceRow | null>(null);
 
   const renderPixelRowActions = (row: ArchitectureDeskDiagramSourceRow): ReactNode => {
