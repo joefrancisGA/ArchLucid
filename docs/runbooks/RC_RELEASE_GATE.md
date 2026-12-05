@@ -85,6 +85,26 @@ python scripts/ci/build_rc_evidence_signoff_bundle.py `
 
 Open P0 SAQs in `docs/library/SONNET_ARCHITECTURE_DESIGN_QUESTIONS.md` produce **HOLD** unless release owners attach a structured waiver JSON to `report_saq_release_gate.py --waiver-json`. The waiver must name the SAQ id, owner, rationale, compensating controls, affected claims/features, and expiry or reassessment trigger.
 
+### FND-123 impact evidence for a nominated RC
+
+When the release owner designates an RC for the operational impact requirement, supply the candidate SHA and reviewed
+input pins from the approved release handoff. Do not derive the pins from the evidence being checked. Run the existing
+strict signoff assertion with these extra flags. The default RC workflow and other release checks are unchanged.
+
+```sh
+python scripts/ci/assert_rc_strict_signoff.py \
+  --bundle-dir artifacts/release-readiness --require-pass --require-live-parity-artifact \
+  --require-operational-impact --operational-impact-release-sha "$CANDIDATE_SHA" \
+  --operational-impact-suite tests/assurance/fnd123/operational-worlds.json \
+  --operational-impact-suite-sha256 "$REVIEWED_SUITE_PIN" \
+  --operational-impact-prediction candidate-impact.json \
+  --operational-impact-prediction-sha256 "$CANDIDATE_PREDICTION_PIN" \
+  --json-out artifacts/release-readiness/rc-strict-signoff-assertion.json
+```
+
+Missing, invalid, incomplete, different-revision, or regressed evidence blocks this nominated signoff.
+An exact pass clears only the impact hold. It cannot clear unrelated blockers or authorize promotion.
+
 ## Real-mode claim gate (RC)
 
 Job **`real-mode-claim-gate`** emits `real-mode-claim-gate.json` via `scripts/ci/check_release_real_mode_claim.py --rc-strict-claims --expected-commit-sha <RC commit>`. Real-mode gate JSON must record matching `gitCommitSha` (written by `Invoke-RealLlmEvidenceGate.ps1` at generation time). Repository CI uses `--allow-simulator-only` for honest simulator posture; buyer-facing RC cuts must attach real evidence or an explicit waiver in the release bundle. JSON includes `blockingReasons` consumed by the RC go/no-go verdict.
