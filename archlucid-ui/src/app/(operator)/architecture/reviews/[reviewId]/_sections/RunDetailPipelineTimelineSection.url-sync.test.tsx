@@ -118,8 +118,7 @@ describe("RunDetailPipelineTimelineSection URL sync", () => {
       rerender(
         <SearchParamsRerenderHost>
           <RunDetailPipelineTimelineSection {...baseProps} />
-        </RunDetailPipelineTimelineSection>
-      </SearchParamsRerenderHost>,
+        </SearchParamsRerenderHost>,
       );
     });
 
