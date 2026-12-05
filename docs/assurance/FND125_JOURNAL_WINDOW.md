@@ -7,3 +7,15 @@ A valid window is not authority to reuse an earlier result. The production coord
 After the FND-124 SQL gate, the versioned SecureNow coordinator uses the persisted ordered journal as an additional proof for the existing unchanged-inventory fast path. It pins the bound receipt in the durable plan, checks it again before publishing a reused result, and still requires the existing exact predecessor and inventory-equivalence checks.
 
 This slice does not expand reuse to changed inventory. Complete changed or unverified journal evidence takes the full scoped path. An incomplete target still cannot produce a definitive result. Promoting change-specific selective execution requires [independent full-reference equivalence](FND086_INCREMENTAL_EQUIVALENCE.md) for every affected stage, not just reachable-path coverage. No new provider access, external event source, or cloud mutation.
+
+## Verified engineering closeout (unchanged-inventory slice)
+
+**Status:** The read-only window (`SecureNowReassessmentJournalWindow`), durable plan pinning, pre-publish re-confirmation, and versioned coordinator path for **empty diff + confirmed unchanged journal receipt** are on `master`. Coalesced-change and missing-lineage regressions for related guards are covered under [FND-086 § FND-125](FND086_INCREMENTAL_EQUIVALENCE.md#fnd-125-coalesced-changes-and-missing-lineage).
+
+**Enforcement:**
+
+- Application unit suite: [SecureNowReassessmentJournalWindowTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs)
+- Coordinator binding: [AzureInventorySnapshotPostMaterializeCoordinator.cs](../../ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs) (`journal_unchanged_lineage_unverified`, `journal_changed_during_execution`)
+- CI: [fnd125-journal-window.yml](../../.github/workflows/fnd125-journal-window.yml)
+
+**Not closed by this slice:** live Event Grid/Event Hubs ingestion (FND-124), selective reassessment for **changed** inventory (full FND-125 row), or hosted journal coalescing on a deployment — those remain backlog / GTM observation work. See [FND-075/076/084/086 engineering closeout](FND075_076_084_086_ENGINEERING_CLOSEOUT.md).

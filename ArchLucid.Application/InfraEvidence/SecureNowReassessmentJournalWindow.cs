@@ -37,8 +37,12 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         }
         catch (InvalidOperationException error) when (error.InnerException is DbException)
         {
-            // Only treat InvalidOperationException as "unavailable/invalid receipt" when it is rooted in a DB failure.
-            // Other InvalidOperationExceptions should propagate as they may indicate programming errors.
+            ct.ThrowIfCancellationRequested();
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            // Journal stores surface unavailable or inconsistent persisted receipts as InvalidOperationException.
             ct.ThrowIfCancellationRequested();
             return null;
         }

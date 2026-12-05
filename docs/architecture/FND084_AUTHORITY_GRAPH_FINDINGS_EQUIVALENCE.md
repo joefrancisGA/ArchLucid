@@ -2,7 +2,7 @@
 
 # FND-084 first slice: Authority graph-to-findings equivalence
 
-Status: proposed design. The first executable slice is shadow-only and depends on the shared planner in [FND-083 PR #8358](https://github.com/joefrancisGA/ArchLucid/pull/8358). This proposal does not authorize reuse, move a checkpoint, or change a published finding.
+Status: **shadow-only slice shipped; engineering row closed (2026-12-05).** Executable scope matches this design through the [offline witness](FND084_AUTHORITY_OFFLINE_WITNESS.md#verified-engineering-closeout). Staging observation and any enforcement remain **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only. The shared planner landed in [FND-083 PR #8358](https://github.com/joefrancisGA/ArchLucid/pull/8358). Shipped code does not authorize reuse, move a checkpoint, or change a published finding.
 
 ## Decision
 
