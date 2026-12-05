@@ -67,12 +67,14 @@ public sealed class CreateGovernancePreviewRequestValidatorTests
     [InlineData("   ")]
     public void Missing_environment_returns_the_required_field_error(string? environment)
     {
+#pragma warning disable CS8601 // Possible null reference assignment - intentionally passing null to validate required-field behavior.
         CreateGovernancePreviewRequest request = new()
         {
             RunId = Guid.NewGuid().ToString("D"),
             ManifestVersion = "1.0.0",
-            Environment = environment!,
+            Environment = environment,
         };
+#pragma warning restore CS8601 // Possible null reference assignment
 
         ValidationResult result = _validator.Validate(request);
 
