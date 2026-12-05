@@ -88,6 +88,8 @@ export const operatorQueryKeys = {
   pilotRunDeltas: (scope: OperatorScopeQueryKey, runId: string) =>
     ["operator", "pilots", "run-deltas", scope, runId] as const,
   runsByProjectPaged: (params: RunsByProjectPagedParams) => ["operator", "runs", "paged", params] as const,
+  nextReviewRuns: (scope: string | null, anchorRunId: string) =>
+    ["operator", "runs", "next-review-footer", scope, anchorRunId] as const,
   askProjectRuns: (projectId: string) => ["operator", "ask", "project-runs", projectId] as const,
   architectureDigestsBrowse: (scope: OperatorScopeQueryKey, take: number) =>
     ["operator", "digests", "architecture-list", scope, { take }] as const,
