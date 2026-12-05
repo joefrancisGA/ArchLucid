@@ -62,21 +62,24 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
             : await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         IDbConnection connection = ownedConnection ?? unitOfWork!.Connection;
 
+        DynamicParameters parameters = new(new
+        {
+            entry.EntryId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            entry.DisplayName,
+            entry.Summary,
+            entry.TechnologyName,
+            Status = entry.Status.ToString(),
+        });
+        // Match the datetime2(7) columns so a replay returns the exact creation time.
+        parameters.Add("CreatedUtc", entry.CreatedUtc, DbType.DateTime2, scale: 7);
+        parameters.Add("UpdatedUtc", entry.UpdatedUtc, DbType.DateTime2, scale: 7);
+
         int affected = await connection.ExecuteAsync(new CommandDefinition(
             sql,
-            new
-            {
-                entry.EntryId,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                entry.DisplayName,
-                entry.Summary,
-                entry.TechnologyName,
-                Status = entry.Status.ToString(),
-                entry.CreatedUtc,
-                entry.UpdatedUtc,
-            },
+            parameters,
             transaction: ownedConnection is null ? unitOfWork!.Transaction : null,
             cancellationToken: cancellationToken));
 
@@ -185,7 +188,7 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
         DynamicParameters parameters = new();
         parameters.Add("EntryId", entryId);
         parameters.Add("Status", ApprovedArchitectureRegistryEntryStatus.Retired.ToString());
-        parameters.Add("UpdatedUtc", updatedUtc);
+        parameters.Add("UpdatedUtc", updatedUtc, DbType.DateTime2, scale: 7);
         PersistenceTenantScope.AddScopeTripleIfNeeded(parameters, scope);
 
         int affected = await connection.ExecuteAsync(new CommandDefinition(sql, parameters,

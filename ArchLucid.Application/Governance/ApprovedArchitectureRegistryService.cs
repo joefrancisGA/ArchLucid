@@ -86,11 +86,19 @@ public sealed class ApprovedArchitectureRegistryService(
             await _repository.GetByEntryIdAsync(scope, entryId, cancellationToken, unitOfWork)
             ?? throw new InvalidOperationException("The registry could not read the winning scoped entry.");
 
-        return string.Equals(existing.DisplayName, entry.DisplayName, StringComparison.Ordinal)
-            && string.Equals(existing.TechnologyName, entry.TechnologyName, StringComparison.Ordinal)
-            && string.Equals(existing.Summary, entry.Summary, StringComparison.Ordinal)
-            ? (existing, false)
-            : (null, false);
+        if (!string.Equals(existing.DisplayName, entry.DisplayName, StringComparison.Ordinal)
+            || !string.Equals(existing.TechnologyName, entry.TechnologyName, StringComparison.Ordinal)
+            || !string.Equals(existing.Summary, entry.Summary, StringComparison.Ordinal))
+        {
+            return (null, false);
+        }
+
+        // Replay the creation receipt. Retirement changes the stored status and update time,
+        // but it does not change the immutable creation data or the original response.
+        DateTime createdUtc = DateTime.SpecifyKind(existing.CreatedUtc, DateTimeKind.Utc);
+        entry.CreatedUtc = createdUtc;
+        entry.UpdatedUtc = createdUtc;
+        return (entry, false);
     }
 
     public async Task<(ApprovedArchitectureRegistryEntry Entry, bool Changed)> RetireAsync(
