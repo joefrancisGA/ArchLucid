@@ -103,6 +103,7 @@ public static class AgentHandlerDegradedTraceRecorder
             return message;
         }
 
-        return UnicodeTextBoundary.ScalarPrefix(message, MaxErrorMessageLength) + "...[truncated]";
+        const string marker = "...[truncated]";
+        return UnicodeTextBoundary.ScalarPrefix(message, MaxErrorMessageLength - marker.Length) + marker;
     }
 }
