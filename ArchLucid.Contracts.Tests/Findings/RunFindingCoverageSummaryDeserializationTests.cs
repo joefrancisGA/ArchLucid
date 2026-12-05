@@ -55,7 +55,7 @@ public sealed class RunFindingCoverageSummaryDeserializationTests
     [Fact]
     public void Deserialize_partial_coverage_preserves_incomplete_status_and_failure_details()
     {
-        string json = $"""
+        string json = $$"""
             {
               "enginesAttempted": 3,
               "enginesSucceeded": 2,
