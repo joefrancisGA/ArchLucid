@@ -1,6 +1,6 @@
 # FND-126 posture baseline comparability
 
-This is the proposed comparison contract and its offline acceptance slice. No product ledger, approval action, score, alert, or migration is introduced here.
+This page describes the comparison contract, its offline acceptance cases, and the product boundary for explicit SecureNow baseline adoption.
 
 ## Compare sealed observations, not delivery receipts
 
@@ -27,4 +27,10 @@ Eligibility does not itself produce a score, approve the baseline, establish cau
 
 The offline cases run alongside the [independent FND-129 replay](FND129_CUMULATIVE_POSTURE_REPLAY.md). They pin the expected comparison outcomes and overlapping-exposure behavior using synthetic identifiers. The existing fixture bytes, candidate receipts and promotion decision are unchanged. This does not exercise a writable ledger, product projection, authenticated access or replay against real historical data.
 
-Once FND-125 has an evidenced producer, bind these cases to real product outputs without importing the offline specification into the producer. Verify exact scope, transactional idempotency and conflicting replay on disposable SQL. Then prove authorized baseline adoption, immutable accessible history and common-version re-expression. FND-127 and FND-128 must preserve `unknown` and `incomparable` as distinct from recovery.
+## Explicit SecureNow baseline adoption
+
+The existing authorized `POST /v1/infra-evidence/azure-inventory/baselines` accepts an optional `SecureNow-Posture-Projection` request header for a **Security** designation. Pass the snapshot ID as usual and set the header to the exact 64-character SHA-256 projection of the receipt-backed observation being accepted. It is not a request to choose the latest projection or to derive a new one. The normal `BaselineId` result identifies the adopted designation. The authenticated subject is recorded for posture adoption, not the request body's `DesignatedBy`. Requests without the header keep the existing inventory-metadata behavior and do not adopt a posture observation.
+
+A missing, incomplete, mismatched or out-of-scope observation cannot create a designation on this path. SQL commits the actor/time designation and its evidence binding together. Repeating adoption of the exact scoped observation returns the original designation, including after another observation has been accepted. It does not change the original actor, notes, effective time or previous history. Different eligible observations have separate designations. This remains separate from any release acceptance, remediation approval, or alert delivery.
+
+The product path can use receipt-backed observations from full recomputation and does not require FND-125 selective execution. The focused SQL lane requires the exact adoption case and retains the original ledger and replay checks. Read-only trend presentation, common-version re-expression and deployed evidence remain separate. FND-127 and FND-128 must preserve `unknown` and `incomparable` as distinct from recovery.

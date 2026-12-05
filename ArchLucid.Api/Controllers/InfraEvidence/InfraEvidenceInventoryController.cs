@@ -1,9 +1,12 @@
+using System.Security.Claims;
+
 using ArchLucid.Api.Attributes;
 using ArchLucid.Api.Controllers.InfraEvidence;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.InfraEvidence;
@@ -27,11 +30,14 @@ public sealed partial class InfraEvidenceInventoryController(
     IAzureInventoryDriftClassificationService driftClassificationService,
     IAzureInventoryDriftApprovalService driftApprovalService,
     IAzureInventoryDiffNarrativeService narrativeService,
-    IScopeContextProvider scopeProvider) : ControllerBase
+    IScopeContextProvider scopeProvider,
+    IPostureBaselineAdoption? postureBaselineAdoption = null) : ControllerBase
 {
+    internal const string PostureProjectionHeader = "SecureNow-Posture-Projection";
+
     [HttpPost("baselines")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
-    [MutatingAuditExcluded("Infrastructure-evidence baseline designation is tenant-scoped inventory metadata.")]
+    [MutatingAuditExcluded("Inventory designation is scoped metadata. Explicit posture adoption records the authenticated subject and exact evidence binding in one transaction.")]
     [ProducesResponseType(typeof(AzureInventoryBaselineDesignateResult), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> DesignateBaseline(
@@ -43,6 +49,30 @@ public sealed partial class InfraEvidenceInventoryController(
 
         if (request.SnapshotId == Guid.Empty)
             return this.BadRequestProblem("SnapshotId is required.", ProblemTypes.ValidationFailed);
+
+        if (Request.Headers.TryGetValue(PostureProjectionHeader, out var projections))
+        {
+            string? projection = projections.Count == 1 && projections[0] is { Length: 64 } value
+                ? value.ToUpperInvariant() : null;
+            if (request.BaselineKind != AzureInventoryBaselineKind.Security || projection is null ||
+                !PostureLedger.IsSha256(projection) || request.Notes is { Length: > 2000 })
+                return this.BadRequestProblem("Posture adoption requires a Security baseline and one exact projection digest.",
+                    ProblemTypes.ValidationFailed);
+
+            ClaimsIdentity? identity = User.Identities.FirstOrDefault(candidate => candidate.IsAuthenticated);
+            string? actor = identity?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? identity?.FindFirst("sub")?.Value;
+            if (string.IsNullOrWhiteSpace(actor) || actor.Length > 256 || postureBaselineAdoption is null)
+                return this.BadRequestProblem("Posture baseline adoption is unavailable.", ProblemTypes.ValidationFailed);
+
+            var project = ProjectScopeKey.From(scopeProvider.GetCurrentScope());
+            Guid? adopted = await postureBaselineAdoption.AdoptAsync(project, request.SnapshotId, projection, actor,
+                request.Notes, cancellationToken);
+            if (adopted is null)
+                return this.BadRequestProblem("An eligible posture observation was not found in the current scope.",
+                    ProblemTypes.ValidationFailed);
+
+            return Ok(new AzureInventoryBaselineDesignateResult { Succeeded = true, BaselineId = adopted });
+        }
 
         if (string.IsNullOrWhiteSpace(request.DesignatedBy))
             return this.BadRequestProblem("DesignatedBy is required.", ProblemTypes.ValidationFailed);
