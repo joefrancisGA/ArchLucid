@@ -20,6 +20,39 @@ public sealed class AzureInventoryLoadBalancerBackendTrafficResolverTests
     private const string PoolId =
         "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1/backendAddressPools/pool1";
 
+    [Theory]
+    [InlineData(8443, 443)]
+    [InlineData(443, 8443)]
+    public void ResolveLoadBalancerBackends_retains_all_distinct_pool_ports_in_either_rule_order(int first, int second)
+    {
+        GraphNode loadBalancer = new()
+        {
+            NodeId = "lb1",
+            NodeType = "resource",
+            Label = "lb1",
+            Properties = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["backendAddressPools"] = JsonSerializer.Serialize(new[]
+                {
+                    new
+                    {
+                        id = PoolId,
+                        properties = new { backendIPConfigurations = new[] { new { id = NicIpConfigurationId } } },
+                    },
+                }),
+                ["loadBalancingRules"] = JsonSerializer.Serialize(
+                    new int?[] { first, second, null, first }
+                        .Select(port => new { properties = new { backendPort = port, backendAddressPool = new { id = PoolId } } })),
+            },
+        };
+
+        var target = AzureInventoryLoadBalancerBackendTrafficResolver.ResolveLoadBalancerBackends(loadBalancer)
+            .Should().ContainSingle().Subject;
+
+        target.RulePort.Should().Be(443);
+        target.AdditionalRulePorts.Should().Equal(8443);
+    }
+
     [Fact]
     public void ResolveLoadBalancerBackends_reads_ip_configuration_from_backend_addresses()
     {
