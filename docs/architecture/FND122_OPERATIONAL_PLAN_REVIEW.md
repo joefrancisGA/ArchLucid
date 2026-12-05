@@ -17,3 +17,21 @@ The host uses the shared scoped evidence spool to read a current dossier from an
 - Grant only the exact delegated human JWT actor key `jwt:{identityTenant:D}:{objectId:D}`. V1 recognizes the existing `Prepare`, `Inspect` and `Approve` intents. It does not provide an emergency grant source. The mounted host and application still enforce the caller's existing policies, effective service policy pins, evidence safety and freshness, and separate plan owner and reviewer.
 - Publish by atomically replacing the exact file. Withdraw it or disable the scope when authorization changes, and rotate the public key if the custodian's authority changes. The host re-reads the current file during the existing post-audit approval check. The spool is trusted current state, not an archive or an anti-rollback journal. Do not allow an untrusted writer or use a directory with links.
 - No new HTTP route, publisher, signer, real grant, or deployment is provided. The preparation service is not exposed by a new route. Until a real reviewed dossier and grants are provisioned and the full workflow is exercised, this is a source adapter, not production activation. The unbound IE-13 path is unchanged.
+
+## Authenticated approval route verification
+
+The [mounted HTTP regression](../../ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.ApprovalHttp.cs)
+runs the existing versioned approval route, signed current-plan source, host review authority, and remediation instance
+service in an in-process API host with synthetic bearer identities, project settings, inventory, audit, and storage.
+
+- A separate reviewer with a current signed grant reaches one scoped atomic approval call. The submitted receipt binds the
+  same plan, dossier, step, preflight snapshot and digest, frozen pattern version, reviewer, and rowversion. The resulting
+  plan disposition is advisory. It neither records nor authorizes execution.
+- Withdrawal of the signed file or expiration at the commit-intent audit boundary causes the existing HTTP operation to
+  return a blocked result. The step remains preflight-passed, it receives no approval receipt, and the storage commit is
+  never called. Expiration before review and a plan owner with an explicit signed approval grant also leave it unchanged.
+
+This verifies the HTTP-to-storage-call behavior using an in-memory test repository, not the physical SQL transaction or
+production custodian provisioning. The existing
+[SQL approval repository test](../../ArchLucid.Persistence.Tests/InfraEvidence/SqlRemediationInstanceApprovalProvenanceTests.cs)
+separately covers rowversion checks and transactional rollback on failed receipt insertion.

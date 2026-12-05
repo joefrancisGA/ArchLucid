@@ -20,7 +20,7 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceService*Tests.cs'
       - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
 permissions:
   contents: read
 concurrency:
