@@ -376,6 +376,8 @@ describe("prepareArtifactBodyText", () => {
 
 ## 8. E2E tests (Playwright)
 
+**Cognitive walkthroughs:** [Reuse the existing E2E journey to capture usability evidence](../../docs/cognitive-walkthrough/E2E_INTEGRATION.md). Functional tests keep their existing assertions. A separate advisory review evaluates whether someone could discover the path without the script and routes findings to the [walkthrough backlog](../../docs/cognitive-walkthrough/BACKLOG.md).
+
 ### Mock `npm run test:e2e` vs live `live-api-*.spec.ts` (SQL-backed parity)
 
 | Entry point | Uses mock / loopback fixtures (`playwright.mock.config.ts`)? | Proves shell ↔ **same** **`ArchLucid.Api` + SQL** as CI **`ui-e2e-live`**? |

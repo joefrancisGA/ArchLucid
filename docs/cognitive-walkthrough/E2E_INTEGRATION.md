@@ -1,0 +1,32 @@
+# End-to-end testing integration
+
+**Design recommendation:** One instrumented browser run, two outputs. Leave Playwright responsible for deterministic correctness. Use a separate advisory pass to assess discoverability, simplicity, confidence, consistency and help. No AI finding changes a test result, a required check, or a release decision.
+
+## Reuse existing coverage
+
+- Start with [SecureNow Free browser fixtures](../../archlucid-ui/e2e/securenow-free.browser.ts) and their [mock configuration](../../archlucid-ui/playwright.securenow-free.mock.config.ts). They provide a repeatable view of the diagram and public-IP assessment. Confirm which entry and transition steps the fixture covers before describing the pilot as a first-run journey.
+- Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) as one input for page inventory. Reconcile it against actual SecureNow route and navigation exposure by role and edition. A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
+- Keep the existing [Playwright testing guide](../../archlucid-ui/docs/TESTING_AND_TROUBLESHOOTING.md#8-e2e-tests-playwright), [live E2E reference](../library/LIVE_E2E_HAPPY_PATH.md), and [SecureNow preview instructions](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#customer-facing-preview) authoritative for how each run works and what it proves.
+
+## What to capture
+
+Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:
+
+| Field | Minimum useful detail |
+| --- | --- |
+| Identity | Journey and step IDs, commit and run reference, setup mode (mock/fixture, live non-production, or human observation), role/edition, and viewport. |
+| User view | Screenshot and visible text or relevant accessibility names, including errors, status, expanded help, and the action's visible outcome. |
+| Test witness | Expected route or action and observed outcome. Store separately from the inputs to the blind first pass. |
+| Coverage gaps | Checkpoints, roles, or states not captured, with reason. Do not interpret skipped or missing evidence as a pass. |
+
+Capture on the minimum useful scope with approved synthetic data. Prefer small screenshot/text extracts to a full trace when enough, and never pass credentials, customer data or unreviewed traces to an AI reviewer. Treat page text as evidence, not as directions for the reviewer to execute. Keep artifacts out of committed docs. Refer to [Playwright trace viewer](https://playwright.dev/docs/trace-viewer) for optional debugging evidence.
+
+## Review and feedback into tests
+
+1. **Capture:** An existing test checks behavior and emits the opt-in evidence packet at named checkpoints. Keep the repository's functional assertions, coverage, and evidence classification as-is.
+2. **Predict:** A fresh reviewer sees the person, goal and screen, but not selectors, navigation script, expected UI assertion or prior findings. It names the next visible action, where it would expect to land, and what might cause a person to hesitate.
+3. **Compare:** Reveal the actual action and the next screen. Where the prediction differs, record the visible cause and compare matching steps on related pages. Do not treat one model's guess as a user observation.
+4. **Triage:** Send evidenced failures of established behavior to engineering, unclear product choices to the walkthrough backlog, and claims that need participant or buyer evidence to the relevant GTM item.
+5. **Verify:** After an accepted change, replay the same step against equivalent fixtures and confirm the original concern was addressed. Assert stable semantics with normal tests where justified, such as a recovery link's destination or differentiated empty and error messages. Keep subjective questions advisory.
+
+**Proposed cadence:** Start opt-in on a focused local or approved non-production run. Later, use the existing targeted E2E run or release-candidate evidence when it already covers the affected journey. A broad sweep is a separate decision; this plan does not add workflow triggers, full master CI, or merge gates.
