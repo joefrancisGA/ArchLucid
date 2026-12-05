@@ -28,15 +28,7 @@ public static class CorrelationIdHeaderParser
         if (hv.Count != 1)
             return false;
 
-        string? raw = hv[0]?.Trim();
-
-        if (!IsValidCorrelationId(raw))
-
-            return false;
-
-        correlationId = raw!;
-
-        return true;
+        return TryParse(hv[0], out correlationId);
     }
 
     /// <summary>Validates an outbound correlation token before attaching it to webhook requests.</summary>
@@ -44,10 +36,11 @@ public static class CorrelationIdHeaderParser
     {
         correlationId = null;
 
-        if (!IsValidCorrelationId(value))
+        string? trimmed = value?.Trim();
+        if (!IsValidCorrelationId(trimmed))
             return false;
 
-        correlationId = value!.Trim();
+        correlationId = trimmed!;
 
         return true;
     }
