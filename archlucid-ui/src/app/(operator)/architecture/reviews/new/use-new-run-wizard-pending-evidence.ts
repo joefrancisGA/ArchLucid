@@ -51,6 +51,7 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
   const [evidenceUploadError, setEvidenceUploadError] = useState<PendingEvidenceUploadFailure | null>(null);
   const inventoryPlatformDetectionGenerationRef = useRef(0);
   const pendingEvidenceUploadGenerationRef = useRef(0);
+  const activeUploadAttemptRef = useRef<symbol | null>(null);
   const pendingDocumentFilesRef = useRef<File[]>([]);
 
   useEffect(() => {
@@ -63,6 +64,7 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
     }
 
     pendingEvidenceUploadGenerationRef.current += 1;
+    activeUploadAttemptRef.current = null;
     setEvidenceUploadState("idle");
     setEvidenceUploadProgressPercent(null);
     setEvidenceUploadError(null);
@@ -135,6 +137,24 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
       }
 
       const uploadGeneration = pendingEvidenceUploadGenerationRef.current;
+      const attempt = Symbol();
+      activeUploadAttemptRef.current = attempt;
+
+      const selectionIsCurrent = () => pendingEvidenceUploadGenerationRef.current === uploadGeneration;
+      const canContinue = () => {
+        if (activeUploadAttemptRef.current !== attempt) {
+          return false;
+        }
+
+        if (selectionIsCurrent()) {
+          return true;
+        }
+
+        // A new selection is queued but has not started uploading yet.
+        setEvidenceUploadState("idle");
+        setEvidenceUploadProgressPercent(null);
+        return false;
+      };
 
       setEvidenceUploadState("uploading");
       setEvidenceUploadError(null);
@@ -148,18 +168,18 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
             inventoryFile,
             {
               onUploadProgress: (percent) => {
-                setEvidenceUploadProgressPercent(percent);
+                if (activeUploadAttemptRef.current === attempt && selectionIsCurrent()) {
+                  setEvidenceUploadProgressPercent(percent);
+                }
               },
             },
           );
 
+          if (!canContinue()) {
+            return;
+          }
+
           if (!inventoryResult.ok) {
-            if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-              setEvidenceUploadState("idle");
-
-              return;
-            }
-
             setEvidenceUploadState("failed");
             setEvidenceUploadProgressPercent(null);
             setEvidenceUploadError({
@@ -167,12 +187,6 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
               problem: inventoryResult.problem,
               correlationId: inventoryResult.correlationId,
             });
-
-            return;
-          }
-
-          if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-            setEvidenceUploadState("idle");
 
             return;
           }
@@ -186,13 +200,11 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
         if (documentFiles.length > 0) {
           const documentResult = await uploadWizardPendingDocumentEvidence(runIdValue, documentFiles);
 
+          if (!canContinue()) {
+            return;
+          }
+
           if (!documentResult.ok) {
-            if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-              setEvidenceUploadState("idle");
-
-              return;
-            }
-
             if (documentResult.retryableFiles !== undefined) {
               const retryable = [...documentResult.retryableFiles];
               pendingDocumentFilesRef.current = retryable;
@@ -210,27 +222,17 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
             return;
           }
 
-          if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-            setEvidenceUploadState("idle");
-
-            return;
-          }
-
           setPendingDocumentFiles([]);
         }
 
-        if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-          setEvidenceUploadState("idle");
-
+        if (!canContinue()) {
           return;
         }
 
         setEvidenceUploadState("success");
         setEvidenceUploadProgressPercent(null);
       } catch (error: unknown) {
-        if (pendingEvidenceUploadGenerationRef.current !== uploadGeneration) {
-          setEvidenceUploadState("idle");
-
+        if (!canContinue()) {
           return;
         }
 
@@ -241,6 +243,10 @@ export function useNewRunWizardPendingEvidence(options: PendingEvidenceOptions) 
           problem: null,
           correlationId: null,
         });
+      } finally {
+        if (activeUploadAttemptRef.current === attempt) {
+          activeUploadAttemptRef.current = null;
+        }
       }
     },
     [pendingDocumentFiles, pendingEvidenceFile, pendingInventoryPlatform],
