@@ -181,6 +181,7 @@ describe("Architecture review coverage disclosure", () => {
     );
     expect(resolveScope).toHaveBeenCalledExactlyOnceWith(runId);
     expect(readRunDetail).toHaveBeenCalledExactlyOnceWith(runId, { scopeHeaders: { "x-project-id": project } });
+    return insightDensityView;
   }
 
   it("carries both observations from the scoped finding into the workbench and download without selecting a winner", async () => {
@@ -214,8 +215,10 @@ describe("Architecture review coverage disclosure", () => {
   });
 
   it("does not render or make evidence from a different project downloadable", async () => {
-    await mountScopedFinding(otherProject);
+    const view = await mountScopedFinding(otherProject);
 
+    // Verify the denied evidence never reaches the component, even when its disclosure is closed.
+    expect(view.checklistCoverage).toEqual([]);
     const findings = screen.getByTestId("run-detail-findings-section");
     expect(within(findings).queryByRole("list", { name: "Competing observations" })).not.toBeInTheDocument();
     expect(within(findings).queryByRole("button", { name: "Download unresolved evidence report" })).not.toBeInTheDocument();
