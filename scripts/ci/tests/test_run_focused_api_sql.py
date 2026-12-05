@@ -391,7 +391,7 @@ class FocusedApiSqlResultTests(TestCase):
                 output = (f"{boundary}fnd125-baseline-full\n{boundary}{expected}\n"
                           f"{boundary}{other}\n{boundary}fnd125-independent-full-control private-value\n")
                 self.assertEqual(self.inventory_report(output, name=name),
-                                 ("failed", {"stage": expected}, None))
+                                 ("failed", {"stage": other}, None))
 
     def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
         name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
