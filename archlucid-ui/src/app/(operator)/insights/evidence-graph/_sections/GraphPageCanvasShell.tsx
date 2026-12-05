@@ -12,12 +12,23 @@ import { resolveSystemNotJobWorkingGraphShowsUnscopedPeerEmpty } from "@/lib/sys
 import { GraphIdlePlaceholder } from "@/app/(operator)/insights/evidence-graph/_sections/GraphIdlePlaceholder";
 import { GraphArchitectureNoteBanner } from "@/app/(operator)/insights/evidence-graph/_sections/GraphArchitectureNoteBanner";
 import type { useGraphPage } from "@/app/(operator)/insights/evidence-graph/_sections/use-graph-page";
+import { ArchitectureGraphContradictionAside } from "@/components/architecture/ArchitectureGraphContradictionAside";
+import { useRunDetailGraphContradictionAlternatives } from "@/lib/findings/use-run-detail-graph-contradiction-alternatives";
 
 type GraphPageViewModel = ReturnType<typeof useGraphPage>;
 
 export type GraphPageCanvasShellProps = {
   readonly vm: GraphPageViewModel;
 };
+
+function EvidenceGraphContradictionAnnotation(props: {
+  readonly runId: string;
+  readonly className?: string;
+}): React.JSX.Element | null {
+  const alternatives = useRunDetailGraphContradictionAlternatives(props.runId);
+
+  return <ArchitectureGraphContradictionAside contradictionAlternatives={alternatives} className={props.className} />;
+}
 
 export function GraphPageCanvasShell(props: GraphPageCanvasShellProps): React.JSX.Element {
   const { vm } = props;
@@ -72,6 +83,7 @@ export function GraphPageCanvasShell(props: GraphPageCanvasShellProps): React.JS
       {!vm.buyerPolishedShell && vm.effectiveGraph && vm.runId.trim().length > 0 ? (
         <>
           {vm.savedViewsBar}
+          <EvidenceGraphContradictionAnnotation runId={vm.runId} className={vm.graphMainColumnMaxClass} />
           <GraphLoadedExperience
             buyerPolishedShell={vm.buyerPolishedShell}
             graphMainColumnMaxClass={vm.graphMainColumnMaxClass}

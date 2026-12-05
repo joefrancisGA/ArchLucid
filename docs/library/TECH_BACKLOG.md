@@ -46934,6 +46934,8 @@ Operators must read three intros before reaching the Trust Center link list.
 
 **Peers:** **TB-2030** **Done** (2026-08-08). Peer welcome UX **TB-1294**?**TB-1298** (copy ? not reopened).
 
+**Beta evidence:** Residual module-level `/welcome` + `check:first-load-js` receipt on a selected candidate is owner-tracked as GTM **G-QA-10** (removed from `ACTIVE_TECHNICAL_BACKLOG.md` release readiness 2026-12-05); this row stays **Done** for the engineering implementation.
+
 **Size estimate:** M.
 
 ---
