@@ -10,6 +10,9 @@ namespace ArchLucid.Retrieval.Models;
 /// </remarks>
 public class RetrievalChunk
 {
+    // Index writes, stale-chunk deletion, and graph expansion share the durable chunk identity.
+    internal static string BuildId(string documentId, int ordinal) => $"{documentId}-chunk-{ordinal}";
+
     public string ChunkId
     {
         get;

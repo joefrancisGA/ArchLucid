@@ -141,7 +141,7 @@ public sealed class RetrievalIndexingService(
 
             chunks.AddRange(split.Select((t, i) => new RetrievalChunk
             {
-                ChunkId = $"{doc.DocumentId}-chunk-{i}",
+                ChunkId = RetrievalChunk.BuildId(doc.DocumentId, i),
                 DocumentId = doc.DocumentId,
                 TenantId = doc.TenantId,
                 WorkspaceId = doc.WorkspaceId,
@@ -200,7 +200,7 @@ public sealed class RetrievalIndexingService(
                 List<string> staleChunkIds = [];
 
                 for (int ordinal = split.Count; ordinal < sweepExclusive; ordinal++)
-                    staleChunkIds.Add($"{doc.DocumentId}-chunk-{ordinal}");
+                    staleChunkIds.Add(RetrievalChunk.BuildId(doc.DocumentId, ordinal));
 
                 await _vectorIndex.RemoveChunkIdsAsync(staleChunkIds, ct).ConfigureAwait(false);
             }

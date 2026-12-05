@@ -10,7 +10,7 @@ namespace ArchLucid.Retrieval.Pricing;
 public static partial class CostRetailGroundingBuilder
 {
     private static readonly Regex GcpRegionTokenPattern =
-        new(@"\b(us|europe|asia|australia|southamerica|northamerica)-(central|east|west|south|north|northeast|northwest|southeast|southwest)[0-9]?\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"\b(us|europe|asia|australia|southamerica|northamerica|africa|me)-(central|east|west|south|north|northeast|northwest|southeast|southwest)[0-9]+\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex GcpMachineTypeTokenPattern =
         new(@"\b((?:e2|n1|n2|c2|t2d)-[a-z]+(?:-[0-9]+)?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);

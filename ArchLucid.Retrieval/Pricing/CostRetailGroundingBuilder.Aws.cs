@@ -10,7 +10,7 @@ namespace ArchLucid.Retrieval.Pricing;
 public static partial class CostRetailGroundingBuilder
 {
     private static readonly Regex AwsRegionTokenPattern =
-        new(@"\b(us|eu|ap|sa|ca|me|af)-(east|west|central|north|south|southeast|northeast|southwest|westcentral)-[0-9]\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"\b(us|eu|ap|sa|ca|me|af|il|mx)-(east|west|central|north|south|southeast|northeast|southwest|westcentral)-[0-9]\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex AwsInstanceTypeTokenPattern =
         new(@"\b([a-z][0-9]+[a-z0-9]*\.[a-z0-9]+)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);

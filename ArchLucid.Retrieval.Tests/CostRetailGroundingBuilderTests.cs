@@ -21,6 +21,59 @@ public sealed class CostRetailGroundingBuilderTests
             new InMemoryGcpRetailPriceStructuredLookup(gcpRows));
     }
 
+    [Theory]
+    [InlineData("mx-central-1", "mx-central-1")]
+    [InlineData("IL-CENTRAL-1", "il-central-1")]
+    [InlineData("eu-west-1", "eu-west-1")]
+    [InlineData("a regional deployment", "us-east-1")]
+    public void Build_aws_uses_explicit_region_before_defaulting(string location, string expectedRegion)
+    {
+        ArchitectureRequest request = new()
+        {
+            Description = $"AWS preview for t3.medium in {location}.",
+            SystemName = "test-system",
+            CloudProvider = CloudProvider.Aws,
+        };
+        List<AwsRetailPriceRow> rows = [new("AmazonEC2", expectedRegion, "t3.medium", 100m, "USD")];
+
+        if (expectedRegion != "us-east-1")
+            rows.Add(new("AmazonEC2", "us-east-1", "t3.medium", 20m, "USD"));
+
+        CostRetailGroundingResult result = CostRetailGroundingBuilder.Build(
+            request, new AgentEvidencePackage(), CreateLookups(awsRows: rows));
+
+        CostRetailCitationRow citation = result.CitedRows.Should().ContainSingle().Subject;
+        citation.Region.Should().Be(expectedRegion);
+        citation.EstimatedMonthlyUsd.Should().Be(100m);
+    }
+
+    [Theory]
+    [InlineData("europe-west12", "europe-west12")]
+    [InlineData("africa-south1-a", "africa-south1")]
+    [InlineData("ME-CENTRAL2", "me-central2")]
+    [InlineData("asia-east1", "asia-east1")]
+    [InlineData("a regional deployment", "us-central1")]
+    public void Build_gcp_uses_explicit_region_before_defaulting(string location, string expectedRegion)
+    {
+        ArchitectureRequest request = new()
+        {
+            Description = $"GCP preview for e2-standard-2 in {location}.",
+            SystemName = "test-system",
+            CloudProvider = CloudProvider.Gcp,
+        };
+        List<GcpRetailPriceRow> rows = [new("Compute Engine", expectedRegion, "e2-standard-2", 100m, "USD")];
+
+        if (expectedRegion != "us-central1")
+            rows.Add(new("Compute Engine", "us-central1", "e2-standard-2", 20m, "USD"));
+
+        CostRetailGroundingResult result = CostRetailGroundingBuilder.Build(
+            request, new AgentEvidencePackage(), CreateLookups(gcpRows: rows));
+
+        CostRetailCitationRow citation = result.CitedRows.Should().ContainSingle().Subject;
+        citation.Region.Should().Be(expectedRegion);
+        citation.EstimatedMonthlyUsd.Should().Be(100m);
+    }
+
     [Fact]
     public void Build_none_provider_skips_retail_attribution()
     {
