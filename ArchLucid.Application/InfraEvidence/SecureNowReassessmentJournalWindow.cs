@@ -19,19 +19,47 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
 
     internal sealed record UnchangedBinding(Guid Source, Guid Target, Guid Subscription, Guid Diff, DateTimeOffset ObservedUtc);
 
+    internal sealed record ChangedDeliveryBinding(
+        Guid Source, Guid Target, Guid Subscription, Guid Diff, DateTimeOffset ObservedUtc,
+        bool WholeScopeRequired, IReadOnlyList<InventoryChangeReceipt> Changes);
+
     /// <summary>Confirms journal lineage. The caller still needs a compatible predecessor and equivalent inventory.</summary>
     internal async Task<UnchangedBinding?> ConfirmUnchangedAsync(ProjectSnapshotScopeKey target, Guid source,
         Guid subscription, Guid diff, TimeSpan maxAge, CancellationToken ct)
     {
+        Result? window = await TryReadAsync(target, source, subscription, [diff], maxAge, maxAge, ct);
+
+        if (window is null || window.Rejection is not null || window.WholeScopeRequired ||
+            window.Transitions is not [{ Changes.Count: 0 } transition])
+            return null;
+
+        return new(transition.Source, transition.Target, subscription, transition.Diff, transition.ObservedUtc);
+    }
+
+    /// <summary>Confirms a single changed delivery chain. This never authorizes reuse without separate equivalence proof.</summary>
+    internal async Task<ChangedDeliveryBinding?> ConfirmChangedDeliveryAsync(ProjectSnapshotScopeKey target, Guid source,
+        Guid subscription, Guid diff, TimeSpan maxAge, CancellationToken ct)
+    {
+        Result? window = await TryReadAsync(target, source, subscription, [diff], maxAge, maxAge, ct);
+
+        if (window is null || window.Rejection is not null ||
+            window.Transitions is not [{ Changes.Count: > 0 } transition])
+            return null;
+
+        return new(transition.Source, transition.Target, subscription, transition.Diff, transition.ObservedUtc,
+            window.WholeScopeRequired, transition.Changes);
+    }
+
+    private async Task<Result?> TryReadAsync(ProjectSnapshotScopeKey target, Guid source, Guid subscription,
+        IReadOnlyList<Guid> diffIds, TimeSpan maxAge, TimeSpan maxCoalescingSpan, CancellationToken ct)
+    {
         ct.ThrowIfCancellationRequested();
-        Result window;
         try
         {
-            window = await ReadAsync(target, source, subscription, [diff], maxAge, maxAge, ct);
+            return await ReadAsync(target, source, subscription, diffIds, maxAge, maxCoalescingSpan, ct);
         }
         catch (DbException)
         {
-            // Invalid or unavailable receipts are not evidence of unchanged inventory. Cancellation is not suppressed.
             ct.ThrowIfCancellationRequested();
             return null;
         }
@@ -42,16 +70,9 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         }
         catch (InvalidOperationException)
         {
-            // Journal stores surface unavailable or inconsistent persisted receipts as InvalidOperationException.
             ct.ThrowIfCancellationRequested();
             return null;
         }
-
-        if (window.Rejection is not null || window.WholeScopeRequired ||
-            window.Transitions is not [{ Changes.Count: 0 } transition])
-            return null;
-
-        return new(transition.Source, transition.Target, subscription, transition.Diff, transition.ObservedUtc);
     }
 
     internal async Task<Result> ReadAsync(ProjectSnapshotScopeKey target, Guid source, Guid subscription,

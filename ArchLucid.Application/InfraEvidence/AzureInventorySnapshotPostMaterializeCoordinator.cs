@@ -194,6 +194,7 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             throw new AnalysisDependencyRejectionException("securenow.reuse_plan", "incomplete_or_stale_inventory");
 
         SecureNowReassessmentJournalWindow.UnchangedBinding? journalBinding = null;
+        SecureNowReassessmentJournalWindow.ChangedDeliveryBinding? changedJournalBinding = null;
         SecureNowReassessmentJournalWindow? journalWindow = inventoryChangeJournal is null
             ? null : new(inventoryChangeJournal, timeProvider ?? TimeProvider.System);
         var targetKey = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), target.SnapshotId);
@@ -203,25 +204,47 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         {
             reason = "full_recompute_requested";
         }
-        else if (prior is not { } source || diff is not { Succeeded: true, ConsumerFanOutSucceeded: true, Changes.Count: 0, DiffId: { } diffId })
+        else if (prior is not { } source
+            || diff is not { Succeeded: true, ConsumerFanOutSucceeded: true, DiffId: { } diffId })
         {
             reason = "incremental_equivalence_unproven";
         }
-        else if (journalWindow is null || !Guid.TryParseExact(target.SubscriptionId, "D", out Guid subscription)
-            || (journalBinding = await journalWindow.ConfirmUnchangedAsync(
-                targetKey, source, subscription, diffId, maximumAge, ct)) is null
-            || journalBinding.ObservedUtc.UtcDateTime != target.CapturedUtc)
+        else if (diff.Changes.Count == 0)
         {
-            reason = "journal_unchanged_lineage_unverified";
+            if (journalWindow is null || !Guid.TryParseExact(target.SubscriptionId, "D", out Guid subscription)
+                || (journalBinding = await journalWindow.ConfirmUnchangedAsync(
+                    targetKey, source, subscription, diffId, maximumAge, ct)) is null
+                || journalBinding.ObservedUtc.UtcDateTime != target.CapturedUtc)
+            {
+                reason = "journal_unchanged_lineage_unverified";
+            }
+            else
+            {
+                reason = await inputs.CarryForwardRejectionAsync(scope, target, source, version.Paths, maxAgeHours, ct);
+            }
+        }
+        else if (journalWindow is null || !Guid.TryParseExact(target.SubscriptionId, "D", out Guid changedSubscription)
+            || (changedJournalBinding = await journalWindow.ConfirmChangedDeliveryAsync(
+                targetKey, source, changedSubscription, diffId, maximumAge, ct)) is null
+            || changedJournalBinding.ObservedUtc.UtcDateTime != target.CapturedUtc)
+        {
+            reason = "journal_changed_lineage_unverified";
+        }
+        else if (changedJournalBinding.WholeScopeRequired)
+        {
+            reason = "journal_whole_scope_required";
         }
         else
         {
-            reason = await inputs.CarryForwardRejectionAsync(scope, target, source, version.Paths, maxAgeHours, ct);
+            reason = "changed_inventory_selective_unproven";
         }
+
         string plan = reason is null ? "carry_forward" : "full_recompute";
         string binding = AnalysisDependencyFingerprint.Digest(new { Plan = plan, Prior = prior, DiffId = diff?.DiffId, MaxAgeHours = maxAgeHours });
-        if (plan == "carry_forward")
-            binding = AnalysisDependencyFingerprint.Digest(new { PlanInput = binding, Journal = journalBinding });
+        object? journalPlan = journalBinding ?? (object?)changedJournalBinding;
+
+        if (journalPlan is not null)
+            binding = AnalysisDependencyFingerprint.Digest(new { PlanInput = binding, Journal = journalPlan });
         string admitted = await recovery.PinPlanAsync(binding, plan, ct);
 
         if (admitted != plan)

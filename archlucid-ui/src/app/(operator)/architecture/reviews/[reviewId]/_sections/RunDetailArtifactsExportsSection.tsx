@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { DecisionReceiptExportButton } from "@/components/draft-intake/DecisionReceiptExportButton";
@@ -32,6 +32,8 @@ import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { artifactBundleMutationBlockedReason } from "@/lib/runs/artifact-bundle-mutation-blocked-reason";
 import { architectureRequestJsonMutationBlockedReason } from "@/lib/runs/architecture-request-json-mutation-blocked-reason";
 import { runExportZipMutationBlockedReason } from "@/lib/runs/run-export-zip-mutation-blocked-reason";
+import { readZipFindingEngineEvidence, runZipCareerBlockedReason } from "@/lib/exports/run-zip-career-readiness";
+import { useRunExportHistoryQuery } from "@/hooks/use-run-export-history-query";
 import { runPackageExportMutationBlockedReason } from "@/lib/runs/run-package-export-mutation-blocked-reason";
 import { SAMPLE_REVIEW_EXPORT_UNAVAILABLE_HINT } from "@/lib/api/downloads-blob-urls";
 import { FIRST_REVIEW_SAMPLE_EXPORT_BADGE_LINE } from "@/lib/architecture/first-review-sample-export-badge-copy";
@@ -173,6 +175,18 @@ export function RunDetailArtifactsExportsSection(
   const showDecisionReceipt =
     feasibilityVerdict !== null && isExportableDecisionVerdict(feasibilityVerdict.kind);
   const packageSealedForDeliverables = sealedManifestVersion !== null;
+  const showZipReadiness = deliverablesOpen && !buyerPolishedArtifactTable
+    && !usedStaticDemoRun && collateralExportBlockedReason === null;
+  const zipReadiness = useRunExportHistoryQuery(runId, { enabled: showZipReadiness });
+  const zipStatusId = useId();
+  const zipCareerBlock = showZipReadiness ? zipReadiness.careerBlockedReason : null;
+  const checkingZip = showZipReadiness && zipReadiness.isFetching;
+  const zipReadinessMessage = zipCareerBlock ?? (checkingZip
+    ? "Checking Career export eligibility…"
+    : showZipReadiness && zipReadiness.failure !== null
+      ? "Career export eligibility could not be checked in advance. The download request will check it again."
+      : null);
+  const zipEngineEvidence = showZipReadiness ? readZipFindingEngineEvidence(props.findingsSnapshot) : null;
 
   const syncDeliverablesOpenToUrl = useCallback(
     (open: boolean) => {
@@ -269,7 +283,7 @@ export function RunDetailArtifactsExportsSection(
   }, [collateralExportBlockedReason, manifestId, runId]);
 
   const onDownloadReviewExportZip = useCallback(() => {
-    if (collateralExportBlockedReason !== null) {
+    if (collateralExportBlockedReason !== null || zipCareerBlock !== null || checkingZip) {
       return;
     }
 
@@ -282,7 +296,7 @@ export function RunDetailArtifactsExportsSection(
         }
 
         const failure = toApiLoadFailure(error);
-        const blocked = runExportZipMutationBlockedReason(failure);
+        const blocked = runZipCareerBlockedReason(failure) ?? runExportZipMutationBlockedReason(failure);
 
         showError("Review export", blocked ?? failure.message);
       })
@@ -291,7 +305,7 @@ export function RunDetailArtifactsExportsSection(
           setReviewExportBusy(false);
         }
       });
-  }, [collateralExportBlockedReason, runId]);
+  }, [checkingZip, collateralExportBlockedReason, runId, zipCareerBlock]);
 
   const onDownloadRunPackageDocx = useCallback(() => {
     if (collateralExportBlockedReason !== null) {
@@ -815,15 +829,45 @@ export function RunDetailArtifactsExportsSection(
                       </p>
                     </>
                   ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={reviewExportBusy}
-                      onClick={onDownloadReviewExportZip}
-                    >
-                      {reviewExportBusy ? "Downloading…" : "Download review export (ZIP)"}
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={reviewExportBusy || checkingZip || zipCareerBlock !== null}
+                        aria-describedby={zipReadinessMessage ? zipStatusId : undefined}
+                        onClick={onDownloadReviewExportZip}
+                      >
+                        {reviewExportBusy ? "Downloading…" : "Download review export (ZIP)"}
+                      </Button>
+                      {zipReadinessMessage ? (
+                        <p
+                          id={zipStatusId}
+                          role="status"
+                          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                          data-testid="run-detail-zip-career-readiness"
+                        >
+                          {zipReadinessMessage}
+                        </p>
+                      ) : null}
+                      {zipEngineEvidence ? (
+                        <details className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                          <summary className="cursor-pointer">Engine evidence for this ZIP</summary>
+                          <p className="mt-1">
+                            {typeof props.enginesSucceeded === "number"
+                              ? `Recorded engine coverage used for export: ${props.enginesSucceeded}.`
+                              : "No engine coverage count is recorded for this review."}
+                          </p>
+                          <dl className="break-words">
+                            <dt>Stored findings from</dt>
+                            <dd>{zipEngineEvidence.withFindings.join(", ") || "None recorded"}</dd>
+                            <dt>Recorded engine failures</dt>
+                            <dd>{zipEngineEvidence.withFailures.join(", ") || "None recorded"}</dd>
+                          </dl>
+                          <p className="mt-1">Engines that ran without a stored finding or failure are not listed here.</p>
+                        </details>
+                      ) : null}
+                    </>
                   )}
                   <ExportFormatWhenToUseHint format="zip" />
                 </div>

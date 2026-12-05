@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 
 import { registerScreenshotSuiteProxyRoutes } from "./helpers/register-operator-api-routes";
+import { createSecureNowFreeWalkthrough } from "./helpers/securenow-free-walkthrough";
 
 const snapshotId = "0ac0aa42-69dc-4d01-851d-7f26b1eac7f2";
 const mermaid = 'flowchart LR\n  web["Recorded web service"] --> store["Recorded storage"]';
@@ -45,7 +46,8 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test("shows cited IP limitations, renders the full diagram and downloads the same source", async ({ page }) => {
+test("shows cited IP limitations, renders the full diagram and downloads the same source", async ({ page }, testInfo) => {
+  const walkthrough = await createSecureNowFreeWalkthrough(page, testInfo);
   const diagramRequests: string[] = [];
   await page.route("**/api/proxy/v1/securenow/free/architecture-diagram/**", async (route) => {
     diagramRequests.push(route.request().url());
@@ -54,15 +56,25 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
   await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toBeVisible();
   await expect(page.getByText("192.0.2.1", { exact: true })).toBeVisible();
+  await walkthrough?.capture("first-view");
   await page.getByText("Technical justification", { exact: true }).click();
   await expect(page.getByText(/whether that rule matches this IP's traffic or takes precedence/)).toBeVisible();
   await expect(page.getByText(/Observed reachability remains not assessed/)).toBeVisible();
   await page.getByText("Evidence references (1)", { exact: true }).click();
-  await expect(page.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
+  const evidenceReference = page.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true });
+  await expect(evidenceReference).toBeVisible();
+  if (walkthrough) {
+    await evidenceReference.scrollIntoViewIfNeeded();
+    await walkthrough.capture("evidence");
+  }
   expect(diagramRequests).toHaveLength(0);
   await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
   await expect(page.getByTestId("architecture-diagram-svg-host").locator("svg")).toBeVisible();
   await expect(page.getByText(/This snapshot has capture gaps; resources or connections may be missing/)).toBeVisible();
+  if (walkthrough) {
+    await page.getByTestId("architecture-diagram-svg-host").scrollIntoViewIfNeeded();
+    await walkthrough.capture("diagram");
+  }
   const downloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download full architecture diagram", exact: true }).click();
   const download = await downloadEvent;
@@ -74,6 +86,7 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
     expect(url.pathname).toBe(`/api/proxy/v1/securenow/free/architecture-diagram/${snapshotId}`);
     expect(url.search).toBe("");
   }
+  await walkthrough?.finish();
 });
 
 test("removes a rendered diagram when reopening receives a revoked-grant response", async ({ page }) => {

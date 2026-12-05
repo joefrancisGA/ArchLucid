@@ -5,11 +5,14 @@ on:
     branches: [master, main]
     paths:
       - '.github/workflows/fnd126-posture-ledger.yml'
+      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceInventoryController.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/PostureBaselineAdoptionControllerTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureCapture.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
       - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureObservationLedger.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureBaselineAdoption.cs'
       - 'ArchLucid.Host.Composition/Configuration/SqlAuthorityPipelineRepositoryRegistrar.cs'
       - 'ArchLucid.Persistence/InfraEvidence/SqlPostureObservationLedger.cs'
       - 'ArchLucid.Persistence/Migrations/449_PostureObservationLedger.sql'
@@ -80,10 +83,14 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd126"
-          for file, count in [("journal.trx", 10), ("sql.trx", 1)]:
+          for file, count in [("journal.trx", 10), ("sql.trx", 2)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")
+          adoption = "ArchLucid.Persistence.Tests.InfraEvidence.SqlPostureObservationLedgerTests.Explicit_adoption_requires_exact_complete_evidence_and_preserves_original_designations"
+          rows = ElementTree.parse(base / "sql.trx").findall(".//{*}UnitTestResult")
+          if sum(row.get("testName") == adoption and row.get("outcome") == "Passed" for row in rows) != 1:
+              raise SystemExit("Expected the exact posture baseline adoption SQL test to execute and pass")
           rows = ElementTree.parse(base / "fnd129-replay.trx").findall(".//{*}UnitTestResult")
           exact = ("ArchLucid.Application.Tests.InfraEvidence.Fnd129SecureNowPostureSqlReplayTests."
                    "Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history")

@@ -29,6 +29,20 @@ vi.mock("@/lib/api/policy-governance-api", () => ({
     projectId: "project-1",
     packs: [
       {
+        policyPackId: "other-pack",
+        name: "Different policy pack",
+        version: "1.0.0",
+        packType: "Platform",
+        contentJson: JSON.stringify({
+          metadata: {
+            "pack.curatedRules.v1": curatedMetadata.replace(
+              "Internet-facing ingress must use private endpoints or approved WAF patterns.",
+              "Public ingress is allowed with logging.",
+            ),
+          },
+        }),
+      },
+      {
         policyPackId: "sec-pack",
         name: "Security Architecture Baseline",
         version: "1.0.0",
@@ -73,6 +87,33 @@ describe("FindingInspectPolicyRuleCallout", () => {
         "Internet-facing ingress must use private endpoints or approved WAF patterns.",
       );
     });
+  });
+
+  it("does not substitute rule text when the cited pack is unavailable", async () => {
+    render(
+      <FindingInspectPolicyRuleCallout
+        pack={{
+          packId: "absent-pack",
+          packName: "Missing pack",
+          href: "/governance/policy-packs?packId=absent-pack",
+        }}
+        policy={{
+          ruleId: "sec-base-001",
+          ruleLabel: "Deny public ingress",
+          href: "/governance/policy-packs?ruleId=sec-base-001",
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Loading policy pack rule text…")).not.toBeInTheDocument();
+    });
+
+    // Fallback note is rendered separately (role="note"); assert against that element.
+    expect(screen.getByRole("note")).toHaveTextContent(/Curated rule text was not stored/i);
+
+    // When the cited pack is unavailable, do not substitute the displayed rule text.
+    expect(screen.getByTestId("finding-inspect-policy-rule-text")).toHaveTextContent("Deny public ingress");
   });
 
   it("labels missing pack name and curated rule text on fallback preview (P-02, P-03)", async () => {

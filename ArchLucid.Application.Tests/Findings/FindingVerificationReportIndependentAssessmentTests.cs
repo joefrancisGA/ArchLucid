@@ -56,7 +56,11 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
                     CreatedUtc = DateTime.UnixEpoch,
                     Findings = scenario == "ambiguous-finding" ? [finding, new Finding { FindingId = subject }] : [finding],
                 },
-                GoldenManifest = new ManifestDocument { ManifestHash = scenario == "wrong-seal" ? "other" : manifest },
+                GoldenManifest = new ManifestDocument
+                {
+                    ManifestHash = scenario == "wrong-seal" ? "other" : manifest,
+                    FindingsSnapshotId = source,
+                },
             });
 
         var claim = new PinnedFindingClaim(scenario == "other-finding" ? "another-finding" : subject,

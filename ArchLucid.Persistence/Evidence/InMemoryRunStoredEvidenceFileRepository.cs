@@ -15,8 +15,9 @@ public sealed class InMemoryRunStoredEvidenceFileRepository : IRunStoredEvidence
 
         ArgumentNullException.ThrowIfNull(record);
 
-        if (!_records.TryAdd(record.EvidenceItemId, record))
-            throw new InvalidOperationException($"Stored evidence item '{record.EvidenceItemId}' already exists.");
+        RunStoredEvidenceFileRecord snapshot = Clone(record);
+        if (!_records.TryAdd(snapshot.EvidenceItemId, snapshot))
+            throw new InvalidOperationException($"Stored evidence item '{snapshot.EvidenceItemId}' already exists.");
 
         return Task.CompletedTask;
     }
@@ -36,6 +37,7 @@ public sealed class InMemoryRunStoredEvidenceFileRepository : IRunStoredEvidence
                 && record.RunId == runId)
             .OrderBy(record => record.CreatedUtc)
             .ThenBy(record => record.OriginalFileName, StringComparer.OrdinalIgnoreCase)
+            .Select(Clone)
             .ToList();
 
         return Task.FromResult(rows);
@@ -67,6 +69,8 @@ public sealed class InMemoryRunStoredEvidenceFileRepository : IRunStoredEvidence
             return Task.FromResult<RunStoredEvidenceFileRecord?>(null);
         }
 
-        return Task.FromResult<RunStoredEvidenceFileRecord?>(record);
+        return Task.FromResult<RunStoredEvidenceFileRecord?>(Clone(record));
     }
+
+    private static RunStoredEvidenceFileRecord Clone(RunStoredEvidenceFileRecord record) => record with { };
 }

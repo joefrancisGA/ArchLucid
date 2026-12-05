@@ -51,6 +51,8 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
     [InlineData("wrong-inventory-snapshot", false)]
     [InlineData("wrong-source-snapshot", false)]
     [InlineData("wrong-manifest", false)]
+    [InlineData("missing-snapshot-pin", false)]
+    [InlineData("wrong-snapshot-pin", false)]
     [InlineData("mixed-receipts", false)]
     public async Task Exports_render_independent_evidence_only_for_a_verified_source_finding(string scenario, bool includeEvidence)
     {
@@ -158,7 +160,16 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                         CreatedUtc = capturedUtc.AddHours(scenario == "stale" ? 25 : 1),
                         Findings = [finding],
                     },
-                    GoldenManifest = new ManifestDocument { ManifestHash = scenario == "wrong-manifest" ? "different-seal" : "sha256-sealed" },
+                    GoldenManifest = new ManifestDocument
+                    {
+                        ManifestHash = scenario == "wrong-manifest" ? "different-seal" : "sha256-sealed",
+                        FindingsSnapshotId = scenario switch
+                        {
+                            "missing-snapshot-pin" => Guid.Empty,
+                            "wrong-snapshot-pin" => Guid.NewGuid(),
+                            _ => findingsSnapshotId,
+                        },
+                    },
                 });
 
         FindingVerificationReportExportApplicationService sut = new(
@@ -174,7 +185,9 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
 
         string markdown = System.Text.Encoding.UTF8.GetString(bytes);
         markdown.Should().Contain("finding-1");
-        if (scenario is not ("wrong-manifest" or "wrong-source-snapshot"))
+        if (scenario is "wrong-manifest" or "wrong-source-snapshot" or "missing-snapshot-pin" or "wrong-snapshot-pin")
+            markdown.Should().NotContain(finding.Title);
+        else
             markdown.Should().Contain(finding.Title);
 
         var query = new FindingVerificationReportQueryService(repository, authorityQuery.Object);
@@ -182,6 +195,7 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
             await query.GetReportAsync(TestScope, runId, record.ReportId));
         FindingVerificationResultResponse result = Assert.Single(report.Results);
         result.Status.Should().Be(FindingVerificationStatus.Materialized);
+        result.TraceText.Should().Be("RV-003");
         if (includeEvidence)
         {
             var proof = Assert.IsType<FindingVerificationProvenance>(result.VerificationProvenance);
@@ -333,7 +347,7 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                         CreatedUtc = DateTime.UnixEpoch,
                         Findings = [selfFinding, fakeInventoryFinding],
                     },
-                    GoldenManifest = new ManifestDocument { ManifestHash = "sha256-sealed" },
+                    GoldenManifest = new ManifestDocument { ManifestHash = "sha256-sealed", FindingsSnapshotId = findingsSnapshotId },
                 });
 
         FindingVerificationReportExportApplicationService sut = new(

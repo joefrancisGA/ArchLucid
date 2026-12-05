@@ -83,12 +83,16 @@ export function FindingInspectGovernanceStickinessPanel(
       const panelPath = questionIndex >= 0 ? panelHref.slice(0, questionIndex) : panelHref;
       const panelSearch = questionIndex >= 0 ? panelHref.slice(questionIndex + 1) : "";
 
-      commitHrefIfChanged(
+      if (commitHrefIfChanged(
         findingInspectDispositionConfirmHrefFromSearch(panelSearch, dispConfirm, panelPath),
         { notify: false },
-      );
+      )) {
+        const next = readUrlState();
+        urlStateRef.current = next;
+        setUrlState(next);
+      }
     },
-    [pathname],
+    [pathname, readUrlState],
   );
 
   useEffect(() => {
@@ -133,21 +137,15 @@ export function FindingInspectGovernanceStickinessPanel(
   }, [urlStateFromSearchParams]);
 
   useEffect(() => {
-    if (urlWaiverRevokeConfirm) {
-      stickiness.setPendingRevokeWaiverConfirm(true);
-    }
+    stickiness.setPendingRevokeWaiverConfirm(urlWaiverRevokeConfirm);
   }, [stickiness.setPendingRevokeWaiverConfirm, urlWaiverRevokeConfirm]);
 
   useEffect(() => {
-    if (urlWaiverConfirm) {
-      stickiness.setPendingWaiverCreateConfirm(true);
-    }
+    stickiness.setPendingWaiverCreateConfirm(urlWaiverConfirm);
   }, [stickiness.setPendingWaiverCreateConfirm, urlWaiverConfirm]);
 
   useEffect(() => {
-    if (urlDispConfirm !== null) {
-      stickiness.setPendingDispositionConfirm(urlDispConfirm);
-    }
+    stickiness.setPendingDispositionConfirm(urlDispConfirm);
   }, [stickiness.setPendingDispositionConfirm, urlDispConfirm]);
 
   useEffect(() => {
@@ -168,19 +166,19 @@ export function FindingInspectGovernanceStickinessPanel(
 
   const setPendingRevokeWaiverConfirmWithUrl = (open: boolean) => {
     stickiness.setPendingRevokeWaiverConfirm(open);
-    syncGovernancePanelToUrl(urlGovPanel, urlWaiverConfirm, urlDispConfirm, open);
+    syncGovernancePanelToUrl(urlStateRef.current.govPanel, urlStateRef.current.waiverConfirm, urlStateRef.current.dispConfirm, open);
   };
 
   const setPendingWaiverCreateConfirmWithUrl = (open: boolean) => {
     stickiness.setPendingWaiverCreateConfirm(open);
-    syncGovernancePanelToUrl(urlGovPanel, open, urlDispConfirm, urlWaiverRevokeConfirm);
+    syncGovernancePanelToUrl(urlStateRef.current.govPanel, open, urlStateRef.current.dispConfirm, urlStateRef.current.waiverRevokeConfirm);
   };
 
   const setPendingDispositionConfirmWithUrl = (
     confirm: FindingInspectDispositionConfirmUrlValue | null,
   ) => {
     stickiness.setPendingDispositionConfirm(confirm);
-    syncGovernancePanelToUrl(urlGovPanel, urlWaiverConfirm, confirm, urlWaiverRevokeConfirm);
+    syncGovernancePanelToUrl(urlStateRef.current.govPanel, urlStateRef.current.waiverConfirm, confirm, urlStateRef.current.waiverRevokeConfirm);
   };
 
   return (

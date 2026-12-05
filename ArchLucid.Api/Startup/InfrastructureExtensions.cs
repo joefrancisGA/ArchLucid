@@ -30,6 +30,7 @@ internal static partial class InfrastructureExtensions
         services.AddScoped<RemediationPortfolioGraphReader>();
         services.AddScoped<RemediationPortfolioWorkbenchAdvisory>();
         services.AddScoped<IOperationalPlanReviewAuthority, HostOperationalPlanReviewAuthority>();
+        services.AddScoped<SignedReviewedPortfolioReport>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, TrialLimitAuthorizationResultHandler>();
 
         return services;

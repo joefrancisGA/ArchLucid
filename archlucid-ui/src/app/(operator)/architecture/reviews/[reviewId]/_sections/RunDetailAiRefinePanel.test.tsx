@@ -143,6 +143,35 @@ describe("RunDetailAiRefinePanel", () => {
     expect(screen.getByTestId("architecture-intelligence-product-round-trip")).toBeInTheDocument();
   });
 
+  it("does not offer an intake reload after a refine-and-publish failure", async () => {
+    fetchContext.mockResolvedValue({
+      runId: "run-abc",
+      sourceTexts: [{ fileName: "architecture-description.txt", contentType: "text/plain", content: "Test intake." }],
+    });
+    runReasoning.mockRejectedValue(new Error("Publish failed"));
+
+    render(<RunDetailAiRefinePanel runId="run-abc" />);
+    const refine = await screen.findByRole("button", { name: "Refine and publish findings" });
+    refine.click();
+
+    expect(await screen.findByTestId("run-detail-ai-refine-error")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again|reload intake/i })).not.toBeInTheDocument();
+    expect(refine).toBeEnabled();
+    expect(runReasoning).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers an intake-only reload when the source query fails", async () => {
+    fetchContext.mockRejectedValue(new Error("Intake failed"));
+    render(<RunDetailAiRefinePanel runId="run-abc" />);
+
+    const reload = await screen.findByRole("button", { name: "Reload intake" });
+    fetchContext.mockResolvedValue({ runId: "run-abc", sourceTexts: [] });
+    reload.click();
+
+    expect(await screen.findByText(/No architecture intake/)).toBeInTheDocument();
+    expect(runReasoning).not.toHaveBeenCalled();
+  });
+
   it("points operators at the full tool when intake is empty", async () => {
     fetchContext.mockResolvedValue({
       runId: "run-abc",

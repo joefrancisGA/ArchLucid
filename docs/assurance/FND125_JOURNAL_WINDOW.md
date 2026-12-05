@@ -4,21 +4,30 @@ This read-only seam assembles and verifies a bounded contiguous sequence from th
 
 A valid window is not authority to reuse an earlier result. The production coordinator must validate the predecessor completion receipt, bind the verified window and resulting plan to the durable execution checkpoint, and use full recomputation whenever semantic equivalence has not been shown. Complete changed evidence can be fully recalculated. Incomplete target evidence must not become a definitive outcome.
 
-After the FND-124 SQL gate, the versioned SecureNow coordinator uses the persisted ordered journal as an additional proof for the existing unchanged-inventory fast path. It pins the bound receipt in the durable plan, checks it again before publishing a reused result, and still requires the existing exact predecessor and inventory-equivalence checks.
+After the FND-124 SQL gate, the versioned SecureNow coordinator uses the persisted ordered journal as additional proof for reuse planning: **unchanged** deliveries may carry forward only with empty diff + confirmed lineage; **changed** deliveries pin validated journal receipts to the durable plan and always take the full pipeline until neighborhood selective reuse is independently proved. Coalesced-change and missing-lineage regressions for related guards are covered under [FND-086 § FND-125](FND086_INCREMENTAL_EQUIVALENCE.md#fnd-125-coalesced-changes-and-missing-lineage).
 
-This slice does not expand reuse to changed inventory. Complete changed or unverified journal evidence takes the full scoped path. An incomplete target still cannot produce a definitive result. Promoting change-specific selective execution requires [independent full-reference equivalence](FND086_INCREMENTAL_EQUIVALENCE.md) for every affected stage, not just reachable-path coverage. No new provider access, external event source, or cloud mutation.
+Promoting change-specific selective neighborhood execution requires [independent full-reference equivalence](FND086_INCREMENTAL_EQUIVALENCE.md) for every affected stage, not just reachable-path coverage. No new provider access, external event source, or cloud mutation.
 
-## Verified engineering closeout (unchanged-inventory slice)
+## Verified engineering closeout
 
-**Status:** The read-only window (`SecureNowReassessmentJournalWindow`), durable plan pinning, pre-publish re-confirmation, and versioned coordinator path for **empty diff + confirmed unchanged journal receipt** are on `master`. Coalesced-change and missing-lineage regressions for related guards are covered under [FND-086 § FND-125](FND086_INCREMENTAL_EQUIVALENCE.md#fnd-125-coalesced-changes-and-missing-lineage).
+**Status:** Journal read/confirm APIs, versioned coordinator binding for **unchanged** and **changed** deliveries, and focused unit/integration tests are on `master`.
+
+| Path | Coordinator outcome |
+| --- | --- |
+| Empty diff + unchanged journal + lineage | `carry_forward` when dependency inputs agree |
+| Empty diff, journal missing/invalid | `full_recompute` (`journal_unchanged_lineage_unverified`) |
+| Non-empty diff + valid local journal | `full_recompute` (`changed_inventory_selective_unproven`), journal pinned in plan |
+| Non-empty diff + wide journal receipts | `full_recompute` (`journal_whole_scope_required`) |
+| Non-empty diff, journal missing/invalid | `full_recompute` (`journal_changed_lineage_unverified`) |
 
 **Enforcement:**
 
-- Application unit suite: [SecureNowReassessmentJournalWindowTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs)
-- Coordinator binding: [AzureInventorySnapshotPostMaterializeCoordinator.cs](../../ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs) (`journal_unchanged_lineage_unverified`, `journal_changed_during_execution`)
+- Window unit suite: [SecureNowReassessmentJournalWindowTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs)
+- Coordinator integration: [SecureNowReassessmentJournalCoordinatorTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalCoordinatorTests.cs)
+- Implementation: [SecureNowReassessmentJournalWindow.cs](../../ArchLucid.Application/InfraEvidence/SecureNowReassessmentJournalWindow.cs), [AzureInventorySnapshotPostMaterializeCoordinator.cs](../../ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs)
 - CI: [fnd125-journal-window.yml](../../.github/workflows/fnd125-journal-window.yml)
 
-**Not closed by this slice:** live Event Grid/Event Hubs ingestion (FND-124), selective reassessment for **changed** inventory (full FND-125 row), or hosted journal coalescing on a deployment — those remain backlog / GTM observation work. See [FND-075/076/084/086 engineering closeout](FND075_076_084_086_ENGINEERING_CLOSEOUT.md).
+**Remainder (not engineering-closed here):** selective neighborhood reuse for changed inventory (FND-086 equivalence gate), multi-diff coalesced chains in production admission, and end-to-end event-triggered selective reassessment (depends on FND-124 transport). FND-126 exact receipt-backed baseline adoption has landed ([#9600](https://github.com/joefrancisGA/ArchLucid/pull/9600)). That uses an existing eligible posture observation and does not establish a new selectively recomputed posture observation.
 
 ## Versioned coordinator shadow for one observed relationship removal
 
@@ -28,6 +37,6 @@ This slice compares only intended reachability for a single observed `CONNECTS_T
 
 The diagnostic reports `equivalent`, `mismatch`, or `inconclusive` using the `SecureNowRelationshipRemovalShadow` structured log event, without inventory identifiers beyond the snapshot and diff IDs or any evidence payload. An incomplete or capped search, unverified prior or target receipt, or unavailable shadow read is not a pass. The probe has a one-second advisory budget and runs only if the authoritative execution has at least six seconds left. No deployment or automatic promotion is authorized.
 
-### Hosted Worker rehearsal
+### Hosted Worker rehearsal (not yet verified)
 
 The existing [Worker rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) selects two exact FND-125 cases on the pinned PR revision. Each seeds a same-build baseline and a one-relationship removal through the scoped SQL inventory repositories, lets the actual Worker process the atomically admitted capture and build the IE-06 journal, then compares its full receipt and surviving linked finding to a separately admitted full-only control. The second case deliberately changes one predecessor finding title only in the owned disposable catalog. It must see a shadow mismatch while the target result, full plan, and prior published path receipt remain intact. Both cases require an observed shadow event and a successful job receipt. A skipped, queued, or interrupted rehearsal is not verification.

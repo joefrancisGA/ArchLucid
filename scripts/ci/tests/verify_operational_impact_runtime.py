@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "assurance"))
 
 import evaluate_operational_impact as impact
+import preview_operational_impact_release as preview
 import run_operational_impact_adapter as adapter
 
 RELEASE = "a" * 40
@@ -51,6 +52,25 @@ class RuntimeVerification(unittest.TestCase):
         self.assertEqual(7, len(prediction["cases"]))
         self.assertFalse(report["promotionAuthorized"])
         self.assertEqual([], report["materialRegressions"])
+
+    def test_live_advisory_distinguishes_outage_redundancy_and_missing_evidence(self):
+        suite_path = ROOT / "tests/assurance/fnd123/operational-worlds.json"
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "run-candidate"
+            path.write_text("#!/bin/sh\nexec " + shlex.join(map(str, self.runtime)) + "\n", encoding="utf-8")
+            path.chmod(0o700)
+            args = dict(release=RELEASE, suite_path=suite_path, suite_pin=self.suite_pin, adapter=path)
+            result = preview.preview_live(**args, adapter_pin=impact.paired._digest_file(path))
+            invalid = preview.preview_live(**args, adapter_pin="0" * 64)
+        self.assertEqual("no_hold_from_this_check", result["decision"])
+        self.assertIs(result["promotionAuthorized"], False)
+        rows = {case["caseId"]: (case["decision"], case["reason"]) for case in result["caseAdvisories"]}
+        self.assertEqual(("would_hold", "outage_or_safety_hold"), rows["billing-worker-loss"])
+        self.assertEqual(("no_hold_from_this_check", "no_hold_from_this_check"), rows["independent-secondary"])
+        self.assertEqual(("would_hold", "insufficient_evidence"), rows["unobserved-secondary"])
+        self.assertEqual("would_hold", invalid["decision"])
+        self.assertIs(invalid["promotionAuthorized"], False)
+        self.assertNotIn("caseAdvisories", invalid)
 
     def test_independent_oracle_agrees_on_generated_monotone_worlds(self):
         rng = random.Random(123)

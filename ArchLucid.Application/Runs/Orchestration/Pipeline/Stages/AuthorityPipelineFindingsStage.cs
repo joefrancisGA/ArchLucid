@@ -231,6 +231,12 @@ public sealed class AuthorityPipelineFindingsStage(
             }
         }
 
+        if (run.FindingsSnapshotId is null && run.TenantId == scope.TenantId && run.WorkspaceId == scope.WorkspaceId
+            && run.ScopeProjectId == scope.ProjectId && context.GraphSnapshot is { } sourceGraph)
+        {
+            AuthorityFindingGraphSelfCheck.Record(scope, run.RunId, findingsSnapshot, sourceGraph, _timeProvider.GetUtcNow());
+        }
+
         context.FindingsSnapshot = findingsSnapshot;
         if (context.DeferSnapshotsForInlinePublication)
             return;

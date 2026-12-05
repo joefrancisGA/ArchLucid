@@ -25,3 +25,9 @@ Reviewed against `fb28a9ebf18b215b3a51fbda333942361f76305d`. The [topology conse
 | Verifier | Configured secondary tier | Executed model and version, separate result identity, or that the second pass actually used a different model from the generator |
 
 **Disposition:** Verified source-level gap. This is second-pass proposal agreement, not independent verification of a report claim. Do not emit `IndependentModel` or admit it into the deterministic inventory ZIP. For a bounded follow-up, capture one scoped claim, versioned source references and the actual verifier identity/version and verdict from a genuinely separate execution. Exercise missing evidence, same effective model, fallback and scope mismatch as negative controls before projecting an independent-model receipt. No producer or report behavior was changed and no live model was invoked for this review.
+
+## Authority publication self-check
+
+New Authority findings can carry a publisher self-check recorded before immutable publication. The publisher checks whether the finding's declared node references resolve uniquely in the exact graph bound to the same run and findings snapshot. The receipt is scoped and versioned and records an untestable result when a node is missing or ambiguous. It says nothing about the truth of the claim or freshness of external evidence.
+
+Finding verification reports can display it as **Self-check (not independent)**. It never populates the legacy deterministic receipt field, does not authorize promotion, and is not admitted to the deterministic inventory ZIP. Previously published snapshots are not backfilled. This is a publisher graph-reference check, not a model critique or a human adjudication.

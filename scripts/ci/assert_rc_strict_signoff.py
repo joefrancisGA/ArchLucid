@@ -231,6 +231,40 @@ def evaluate_bundle(
     }
 
 
+def _require_operational_impact(args: argparse.Namespace, report: dict[str, Any]) -> None:
+    values = (args.operational_impact_release_sha, args.operational_impact_suite, args.operational_impact_suite_sha256,
+              args.operational_impact_prediction, args.operational_impact_prediction_sha256)
+    if not args.require_operational_impact and not any(value is not None for value in values):
+        return
+
+    check: dict[str, Any] = {
+        "releaseSha": args.operational_impact_release_sha,
+        "decision": "would_hold",
+        "reason": "missing_strict_operational_impact_inputs",
+        "promotionAuthorized": False,
+    }
+    if args.require_operational_impact and args.require_pass and all(values):
+        # Use the same evaluator as the advisory preview. Never accept a submitted
+        # summary or infer the candidate SHA or trusted pins from that evidence.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assurance"))
+        try:
+            from preview_operational_impact_release import preview
+        finally:
+            sys.path.pop(0)
+        release, suite, suite_pin, prediction, prediction_pin = values
+        result = preview(release=release, suite_path=suite, suite_pin=suite_pin,
+                         prediction_path=prediction, prediction_pin=prediction_pin)
+        check.update(decision=result["decision"], reason=result["reason"])
+
+    report["operationalImpact"] = check
+    if check["decision"] != "no_hold_from_this_check":
+        report["disposition"] = "HOLD"
+        report["blockingReasons"].append(_blocking_reason(
+            artifact="FND-123 operational impact evidence", field="operationalImpact",
+            detail=check["reason"],
+        ))
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle-dir", type=Path, required=True)
@@ -244,6 +278,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Require release-smoke-live-ui-sql-result.json with live-ui-sql-parity evidenceKind.",
     )
+    parser.add_argument(
+        "--require-operational-impact", action="store_true",
+        help="Require re-evaluation of independently pinned FND-123 evidence for the nominated strict RC.",
+    )
+    parser.add_argument("--operational-impact-release-sha")
+    parser.add_argument("--operational-impact-suite", type=Path)
+    parser.add_argument("--operational-impact-suite-sha256")
+    parser.add_argument("--operational-impact-prediction", type=Path)
+    parser.add_argument("--operational-impact-prediction-sha256")
     parser.add_argument("--json-out", type=Path, default=None)
     return parser.parse_args(argv)
 
@@ -256,6 +299,7 @@ def main(argv: list[str] | None = None) -> int:
         require_pass=args.require_pass,
         require_live_parity_artifact=args.require_live_parity_artifact,
     )
+    _require_operational_impact(args, report)
 
     if args.json_out is not None:
         args.json_out.parent.mkdir(parents=True, exist_ok=True)

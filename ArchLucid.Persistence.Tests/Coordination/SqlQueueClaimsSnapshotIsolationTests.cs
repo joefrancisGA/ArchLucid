@@ -15,14 +15,18 @@ namespace ArchLucid.Persistence.Tests.Coordination;
 [Trait("Category", "SqlServerContainer")]
 public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFixture fixture)
 {
-    [SkippableFact]
-    public async Task Authority_pipeline_claim_does_not_return_or_lease_foreign_payloads()
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Authority_pipeline_claim_does_not_return_or_lease_foreign_payloads(bool startInSerializable)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
 
         SqlConnectionFactory factory = new(fixture.ConnectionString);
         DapperAuthorityPipelineWorkRepository repository = new(factory);
         await using SqlConnection connection = await factory.CreateOpenConnectionAsync(CancellationToken.None);
+        (await connection.ExecuteScalarAsync<bool>(
+            "SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID();")).Should().BeTrue();
         Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(), project = Guid.NewGuid(), localRun = Guid.NewGuid();
         Guid[] foreignRuns = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
         Guid[] allRuns = [localRun, .. foreignRuns];
@@ -49,7 +53,20 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
                 TenantId = tenant, WorkspaceId = workspace, ProjectId = project,
             });
             (await repository.CountActionablePendingAsync()).Should().Be(1);
-            (await repository.DequeuePendingAsync(10, 60)).Should().ContainSingle().Which.RunId.Should().Be(localRun);
+            ISqlConnectionFactory claimFactory = factory;
+            if (startInSerializable)
+            {
+                SqlConnectionStringBuilder claimPool = new(fixture.ConnectionString)
+                {
+                    ApplicationName = "ArchLucid.Tests.SerializableAuthorityClaim",
+                    MaxPoolSize = 1,
+                };
+                claimFactory = new SerializableSessionFactory(new SqlConnectionFactory(claimPool.ConnectionString));
+            }
+
+            DapperAuthorityPipelineWorkRepository claims = new(claimFactory);
+            (await claims.DequeuePendingAsync(10, 60)).Should().ContainSingle().Which.RunId.Should().Be(localRun);
+            (await claims.DequeuePendingAsync(10, 60)).Should().BeEmpty();
             (await repository.CountActionablePendingAsync()).Should().Be(0);
 
             int untouched = await connection.ExecuteScalarAsync<int>("""
@@ -137,5 +154,29 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
         standbyTableId.Should().NotBeNull();
         DedicatedSystemSqlConnectionFactory systemFactory = new(fixture.ConnectionString);
         await new DapperWarmTenantCatalogStandbyRepository(systemFactory).TryClaimOldestUnclaimedAsync(ct);
+    }
+
+    // Force the initial SQL session state so this catches the contract violation even on drivers
+    // that reset transaction isolation when a pooled connection is checked out.
+    private sealed class SerializableSessionFactory(ISqlConnectionFactory inner) : ISqlConnectionFactory
+    {
+        public async Task<SqlConnection> CreateOpenConnectionAsync(CancellationToken ct)
+        {
+            SqlConnection connection = await inner.CreateOpenConnectionAsync(ct);
+            try
+            {
+                await connection.ExecuteAsync(new CommandDefinition(
+                    "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;", cancellationToken: ct));
+                Assert.Equal(4, await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                    "SELECT transaction_isolation_level FROM sys.dm_exec_sessions WHERE session_id = @@SPID;",
+                    cancellationToken: ct)));
+                return connection;
+            }
+            catch
+            {
+                await connection.DisposeAsync();
+                throw;
+            }
+        }
     }
 }

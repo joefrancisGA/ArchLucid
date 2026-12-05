@@ -23,8 +23,8 @@ internal static class FindingVerificationReportProvenance
             detail.FindingsSnapshot is not { } snapshot || snapshot.FindingsSnapshotId != report.SourceFindingsSnapshotId ||
             string.IsNullOrWhiteSpace(report.SourceManifestHash) ||
             !string.Equals(detail.GoldenManifest?.ManifestHash, report.SourceManifestHash, StringComparison.Ordinal) ||
-            (detail.GoldenManifest?.FindingsSnapshotId is Guid pinned && pinned != Guid.Empty &&
-             pinned != report.SourceFindingsSnapshotId))
+            report.SourceFindingsSnapshotId == Guid.Empty ||
+            detail.GoldenManifest?.FindingsSnapshotId != report.SourceFindingsSnapshotId)
             return findings;
 
         // Ambiguous IDs must not join otherwise valid evidence to a different finding.

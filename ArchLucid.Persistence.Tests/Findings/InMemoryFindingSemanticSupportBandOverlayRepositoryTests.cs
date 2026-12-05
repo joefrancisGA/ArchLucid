@@ -68,4 +68,39 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepositoryTests
 
         await act.Should().ThrowAsync<InvalidOperationException>();
     }
+
+    [Fact]
+    public async Task Rescores_use_project_values_rather_than_context_instance()
+    {
+        InMemoryFindingSemanticSupportBandOverlayRepository repository = new();
+        Guid snapshotId = Guid.NewGuid();
+        ScopeContext firstRequest = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        ScopeContext secondRequest = new()
+        {
+            TenantId = firstRequest.TenantId,
+            WorkspaceId = firstRequest.WorkspaceId,
+            ProjectId = firstRequest.ProjectId,
+        };
+
+        await repository.UpsertAsync(snapshotId, firstRequest, Overlay("as057-v1"), CancellationToken.None);
+        await repository.UpsertAsync(snapshotId, secondRequest, Overlay("as057-v2"), CancellationToken.None);
+        await repository.UpsertAsync(snapshotId, firstRequest, Overlay("as057-v3"), CancellationToken.None);
+
+        IReadOnlyDictionary<string, FindingSemanticSupportBandOverlayRecord> overlays =
+            await repository.GetBySnapshotAsync(snapshotId, secondRequest, CancellationToken.None);
+        overlays.Should().ContainSingle();
+        overlays["finding-1"].ScorerVersion.Should().Be("as057-v3");
+    }
+
+    private static FindingSemanticSupportBandOverlayRecord Overlay(string scorerVersion) => new()
+    {
+        FindingId = "finding-1",
+        Band = FindingSemanticSupportBand.Supported,
+        ScorerVersion = scorerVersion,
+    };
 }
