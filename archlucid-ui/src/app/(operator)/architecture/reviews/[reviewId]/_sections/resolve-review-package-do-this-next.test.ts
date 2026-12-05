@@ -86,6 +86,19 @@ describe("resolveReviewPackageDoThisNext", () => {
     expect(next.sentence).not.toContain("start a new review");
   });
 
+  it("distinguishes a durably user-canceled review from an execution failure", () => {
+    const next = resolveReviewPackageDoThisNext({
+      ...baseInput,
+      showProgressTracker: true,
+      legacyRunStatus: "Failed",
+      lastFailureSummary: { failureClass: "canceled", reasonCode: "user_requested" },
+    });
+
+    expect(next.kind).toBe("rerun-review");
+    expect(next.sentence).toMatch(/^Review canceled[.]/);
+    expect(next.failureRecovery).toBeUndefined();
+  });
+
   it("does not surface workspace AI settings as a secondary CTA for admin viewers", () => {
     const next = resolveReviewPackageDoThisNext({
       ...baseInput,

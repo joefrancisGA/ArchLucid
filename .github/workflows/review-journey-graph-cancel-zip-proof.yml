@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: end-to-end-review-graph-cancel-zip-proof
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   chromium:
@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
-      AUTHORITY_PROOF_SHA: fa0146f7240dce1fc94c7f3136d30a9dffafab62
+      AUTHORITY_PROOF_SHA: 3b402d18c1b86bc8ce304d315810823662fba61c
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: fa0146f7240dce1fc94c7f3136d30a9dffafab62
+          ref: 3b402d18c1b86bc8ce304d315810823662fba61c
           persist-credentials: false
 
       - name: Verify exact source and local Docker
@@ -68,7 +68,7 @@ jobs:
         run: |
           PYTHONPATH=scripts/ci python3 -B -m unittest discover -s scripts/ci -p test_run_governance_approval_audit_e2e.py
           cd archlucid-ui
-          npx vitest run src/components/shell/ShellInFlightOperationsAffordance.test.tsx --maxWorkers=1
+          npx vitest run src/components/shell/ShellInFlightOperationsAffordance.test.tsx 'src/app/(operator)/architecture/reviews/[reviewId]/_sections/resolve-review-package-do-this-next.test.ts' --maxWorkers=1
 
       - name: Run each case on fresh disposable SQL
         if: ${{ !cancelled() && steps.build-ui.outcome == 'success' }}

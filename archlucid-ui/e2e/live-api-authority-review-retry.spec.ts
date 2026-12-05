@@ -177,6 +177,7 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
       await page.reload({ waitUntil: "domcontentloaded" });
       await expectLiveRunDetailPageReady(page, 40_000);
       await expect.poll(readState, { timeout: 20_000 }).toBe("canceled");
+      await expect(page.getByText(/^Review canceled[.] Your submitted intake/).filter({ visible: true }).first()).toBeVisible();
       expect(reviewSubmissions, "One review should have been submitted").toBe(1);
       expect(executeRequests, "Cancel must not submit another retry").toBe(1);
       console.info("review-retry: durable-cancellation=passed");

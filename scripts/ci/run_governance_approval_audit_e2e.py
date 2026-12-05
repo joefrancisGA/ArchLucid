@@ -314,6 +314,10 @@ def run(tmp, case="approval"):
                     **clean_env(), "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": api_url,
                     "ConnectionStrings__ArchLucid": f"{sql_connection};Application Name={api_application}",
                     **({"Hosting__Role": "Api", **async_authority} if case in SPLIT_HOST_CASES else {}),
+                    **({"AnalysisExecution__EnableDurableSecureNowRecovery": "true",
+                        "AnalysisExecution__EnableDependencyAwareAnalysisReuse": "true"}
+                       if case.startswith("graph-") else {}),
+                    **({"AuthorityPipelineWork__MaxAttemptsBeforeDeadLetter": "1"} if case == "graph-conflict" else {}),
                     "ArchLucid__StorageProvider": "Sql", "ArchLucid__SqlTopology__Mode": "SingleCatalog",
                     "ArchLucidAuth__Mode": "JwtBearer",
                     "ArchLucidAuth__Authority": "", "ArchLucidAuth__Audience": "",

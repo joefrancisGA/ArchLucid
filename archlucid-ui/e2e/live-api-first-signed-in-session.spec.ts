@@ -147,7 +147,9 @@ async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<PathReport> {
+async function readPathReport(
+  page: Page, capture: Capture, partial: boolean, requireEvidenceConflict = false,
+): Promise<PathReport> {
   let report: PathReport = {};
   await expect.poll(async () => {
     const response = await firstSessionHttp("security-report", () => page.request.get(securityReportPath(capture.snapshotId), {
@@ -161,6 +163,7 @@ async function readPathReport(page: Page, capture: Capture, partial: boolean): P
     const coverage = report.analysisCoverage;
     return partial
       ? coverage?.stages?.find((stage) => stage.stage === "inventory_capture")?.state === "incomplete"
+        && (!requireEvidenceConflict || coverage?.reasonCodes?.includes("unresolved_evidence_conflict") === true)
       : coverage?.resourceCoverage?.evidenceArtifactId === capture.snapshotId;
   }, { timeout: 90_000, message: "the report reflects the uploaded capture and its real coverage" }).toBe(true);
   expect(report.snapshotId).toBe(capture.snapshotId);
@@ -272,7 +275,8 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
     test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, { tag: partial ? "@first-session-archlucid-conflict" : "@first-session-archlucid-complete" }, async ({ page, request }) => {
       await timed("sign-in to authenticated session", () => signIn(page, "security"));
       const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
-      const report = await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const report = await timed("capture accepted to analysis evidence ready", () =>
+        readPathReport(page, capture, partial, partial));
       if (partial) expect(report.analysisCoverage?.reasonCodes).toContain("unresolved_evidence_conflict");
       const topologyLabel = `First Session Network ${capture.snapshotId.slice(0, 8)}`;
       const runId = await timed("analysis evidence ready to review workspace opened", async () => {
@@ -360,7 +364,11 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         if (partial) {
           const finalization = await finalizeArchReview(page, runId);
           expect(finalization.status(), "review-finalize: unexpected HTTP status").toBe(409);
-          expect(hasFirstSessionProblem(await finalization.text(), "evidence-conflict"), "evidence-conflict").toBe(true);
+          // Inline publication rolled back the conflicting findings. The server may only report that
+          // the review cannot finalize from its terminal state, so re-read the no-seal receipt.
+          await expect.poll(() => readReviewPublication(page, runId)).toMatchObject({
+            httpStatus: 200, status: "Failed", hasGraphSnapshot: false, hasGoldenManifest: false,
+          });
           // Match the exact GET used by the UI download button. A generic route 404 would not
           // prove that the downloadable review package was correctly gated.
           const exportResponse = await firstSessionHttp("review-export", () => page.request.get(`/api/proxy/v1/runs/${encodeURIComponent(runId)}/export/docx`, {
