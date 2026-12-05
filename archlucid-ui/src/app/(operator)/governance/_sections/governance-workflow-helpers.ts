@@ -1,3 +1,4 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 import type { GovernanceApprovalRequest, GovernanceEnvironmentActivation, GovernancePromotionRecord } from "@/types/governance-workflow";
 
 /** API values (ArchLucid.Contracts.Governance.GovernanceEnvironment). */
@@ -38,11 +39,11 @@ export function sortGovernanceActivations(
   return [...rows].sort((x, y) => (x.activatedUtc < y.activatedUtc ? 1 : x.activatedUtc > y.activatedUtc ? -1 : 0));
 }
 
-export function governanceApprovalCardTitle(row: GovernanceApprovalRequest): string {
+export function governanceApprovalCardTitle(row: Pick<GovernanceApprovalRequest, "requestComment">): string {
   const c = row.requestComment?.trim() ?? "";
 
   if (c.length > 0) {
-    return c.length > 120 ? `${c.slice(0, 117)}…` : c;
+    return c.length > 120 ? `${graphemePrefix(c, 117)}…` : c;
   }
 
   return "Approval request";
