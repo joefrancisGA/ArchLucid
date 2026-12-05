@@ -11,6 +11,33 @@
 
 Run Playwright **`live-api-*.spec.ts`** against **`ArchLucidAuth:Mode=JwtBearer`** when Entra metadata is unavailable, by validating JWTs with **`ArchLucidAuth:JwtSigningPublicKeyPemPath`** plus **`JwtLocalIssuer`** / **`JwtLocalAudience`**.
 
+## Run one disposable browser journey
+
+From the repository root on a Docker-capable Linux or WSL checkout with the .NET SDK, UI dependencies, Playwright Chromium, OpenSSL, and Python with PyJWT and cryptography installed:
+
+```bash
+python3 scripts/ci/run_governance_approval_audit_e2e.py
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case worker
+```
+
+This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
+
+- **Approval (default):** uses the seeded product-tour review and two scoped identities. The approval must survive reload and have exactly one matching durable audit event.
+- **Worker:** submits a review in the browser, pauses the original dedicated Worker after durable ingestion and before graph generation, and hard-stops it. The harness expires only the dead Worker's outbox lease in the disposable catalog. The replacement must acknowledge the same delivery, preserve the ingestion checkpoint and leave exactly one graph, which the browser must read back for that review. This is Authority pipeline recovery in simulator mode, not a proof of LLM resumption or deployment recovery.
+
+### Verify an export with a prepared evidence-backed review
+
+The canned product-tour review is sealed but has no asserted intake. It can test approval, but its review ZIP is correctly blocked by the product's evidence gate. Do not change the gate for this test.
+
+In a separate disposable SQL/API/UI stack, prepare a Working review with asserted intake that passes the normal review ZIP export eligibility checks. Seal it and leave it without prior approvals or ZIP exports. Configure `LIVE_E2E_APPROVAL_FIXTURE_RUN_ID`, the two scoped JWTs above (`LIVE_JWT_TOKEN` and `LIVE_JWT_PEER_TOKEN`), `LIVE_E2E_EXPORT_CONTROL_RUN_ID` for a second sealed review, and `LIVE_E2E_EXPORT_CONTROL_TOKEN` scoped to the control. The case requires a real browser download, comparison of ZIP contents with the approved seal, rejection of the other review, and one matching export audit event.
+
+```bash
+cd archlucid-ui
+ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS=false ARCHLUCID_PROXY_TRUST_SERVER_SCOPE_ONLY=true \
+LIVE_E2E_GOVERNANCE_SEALED_EXPORT=1 npx playwright test live-api-governance-approval-audit.spec.ts \
+  --grep '@governance-sealed-export$' --workers=1 --retries=0
+```
+
 ## Assumptions
 
 - **Non-production only:** configuration validation rejects **`JwtSigningPublicKeyPemPath`** in Production (use Entra **`Authority`** + metadata there).

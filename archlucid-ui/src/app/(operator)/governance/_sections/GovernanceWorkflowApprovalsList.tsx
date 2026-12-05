@@ -194,8 +194,6 @@ export function GovernanceWorkflowApprovalsList(props: GovernanceWorkflowApprova
               mode: "approve",
               runId: row?.runId ?? "",
             });
-            setPendingPromote(null);
-            pendingPromoteRequestRef.current = null;
           }}
         />
       ) : null}
@@ -209,8 +207,6 @@ export function GovernanceWorkflowApprovalsList(props: GovernanceWorkflowApprova
               mode: "approve",
               runId: triageFirstPending.runId,
             });
-            setPendingPromote(null);
-            pendingPromoteRequestRef.current = null;
           }}
         />
       ) : null}
