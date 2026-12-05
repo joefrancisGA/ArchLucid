@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShellInFlightOperationsAffordance } from "@/components/shell/ShellInFlightOperationsAffordance";
 import { cancelOperation, getOperation } from "@/lib/api/operations-api";
+import { ApiRequestError } from "@/lib/api-request-error";
 import { buildCancelAbandonInFlightClarity } from "@/lib/operations/cancel-abandon-in-flight-clarity";
 import {
   getInFlightOperations,
@@ -30,6 +31,11 @@ vi.mock("@/lib/api/operations-api", () => ({
 
 vi.mock("@/lib/toast", () => ({
   showError: vi.fn(),
+}));
+
+const reviewFinishedToast = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({
+  toast: { info: reviewFinishedToast, success: vi.fn(), message: vi.fn() },
 }));
 
 const commitHrefIfChanged = vi.hoisted(() => vi.fn(() => false));
@@ -241,6 +247,34 @@ describe("ShellInFlightOperationsAffordance", () => {
 
     const row = getInFlightOperations().find((item) => item.operationId === "run:demo");
     expect(row?.state).toBe("Running");
+  });
+
+  it("reports publication winning Cancel only when the exact review independently reads as succeeded", async () => {
+    vi.mocked(cancelOperation).mockImplementationOnce(async () => {
+      vi.mocked(getOperation).mockResolvedValueOnce({
+        operationId: "run:demo", state: "Succeeded", stepLabel: "Committed",
+        heartbeatUtc: new Date().toISOString(), resultRef: { runId: "demo", jobId: null, downloadPath: null },
+        currentStep: 1, totalSteps: 1,
+      });
+      throw new ApiRequestError("Conflict", { problem: null, correlationId: null, httpStatus: 409 });
+    });
+
+    trackInFlightOperation({
+      operationId: "run:demo", title: "Architecture review analysis", href: "/architecture/reviews/demo",
+      runId: "demo", stepLabel: "Running", state: "Running",
+    });
+    render(<ShellInFlightOperationsAffordance />);
+    fireEvent.click(screen.getByTestId("shell-in-flight-operations-trigger"));
+    fireEvent.click(await screen.findByTestId("shell-in-flight-operation-cancel"));
+    expect(screen.queryByTestId("shell-in-flight-operations-panel")).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Stop operation" }));
+
+    await waitFor(() => expect(reviewFinishedToast).toHaveBeenCalledWith(
+      "Review finished before it could be canceled",
+      expect.objectContaining({ action: expect.objectContaining({ label: "Open review" }) }),
+    ));
+    expect(getOperation).toHaveBeenLastCalledWith("run:demo");
+    expect(screen.queryByTestId("shell-in-flight-cancel-failure-recovery")).not.toBeInTheDocument();
   });
 
   it("does not commit href churn when the popover mounts closed", async () => {

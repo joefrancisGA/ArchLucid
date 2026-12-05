@@ -147,7 +147,7 @@ async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<void> {
+async function readPathReport(page: Page, capture: Capture, partial: boolean): Promise<PathReport> {
   let report: PathReport = {};
   await expect.poll(async () => {
     const response = await firstSessionHttp("security-report", () => page.request.get(securityReportPath(capture.snapshotId), {
@@ -176,6 +176,7 @@ async function readPathReport(page: Page, capture: Capture, partial: boolean): P
     expect(rows.some((row) => row.resourceId?.toLowerCase() === capture.resourceId.toLowerCase()),
       "the verified report covers the fixture's storage account").toBe(true);
   }
+  return report;
 }
 
 async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
@@ -268,10 +269,11 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       }
     });
 
-    test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
+    test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, { tag: partial ? "@first-session-archlucid-conflict" : "@first-session-archlucid-complete" }, async ({ page, request }) => {
       await timed("sign-in to authenticated session", () => signIn(page, "security"));
       const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
-      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const report = await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      if (partial) expect(report.analysisCoverage?.reasonCodes).toContain("unresolved_evidence_conflict");
       const topologyLabel = `First Session Network ${capture.snapshotId.slice(0, 8)}`;
       const runId = await timed("analysis evidence ready to review workspace opened", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
@@ -290,42 +292,68 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
         return id;
       });
-      await timed("review snapshots published", async () => {
-        await openReviewDetailWorkspaceTab(page, runId, "architecture");
-        await expect(page.getByTestId("review-detail-workspace-panel-architecture")
-          .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
-        try {
-          await expect.poll(async () => firstSessionHttp("review-graph", async () => {
-            const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+      if (partial) {
+        await timed("unresolved capture is not published as a sealed review", async () => {
+          await expect.poll(() => readReviewPublication(page, runId), {
+            timeout: 90_000, message: "the conflicting run reaches a terminal hold without a seal",
+          }).toMatchObject({ httpStatus: 200, status: "Failed", hasGoldenManifest: false });
+          const graph = await firstSessionHttp("review-graph", () => page.request.get(
+            `/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
               headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
-            });
-            if (response.status() === 404) {
-              return classifyFirstSessionGraphNotFound(await response.text());
-            }
-            if (!response.ok()) {
-              return `graph-http-${response.status()}`;
-            }
-            const graph = await response.json() as { nodes?: unknown[] };
-            return (graph.nodes?.length ?? 0) > 0 ? "graph-has-nodes" : "graph-empty";
-          }), { timeout: 90_000, message: "the review has a published architecture graph" }).toBe("graph-has-nodes");
-        } catch (error) {
-          const receipt = await readReviewPublication(page, runId).catch(() => ({ status: "unavailable" }));
-          await test.info().attach("review-publication", { body: JSON.stringify(receipt), contentType: "application/json" });
-          throw error;
-        }
-        // A mounted findings panel can be empty while the run is still processing or has rolled back.
-        await expect.poll(() => readReviewPublication(page, runId), {
-          timeout: 30_000, message: "the review has published a findings snapshot, even if it contains no findings",
-        }).toMatchObject({ httpStatus: 200, hasFindingsSnapshot: true });
-      });
+            },
+          ));
+          expect(graph.status(), "the inline conflicting run must not publish an architecture graph").toBe(404);
+          expect(classifyFirstSessionGraphNotFound(await graph.text())).toBe("graph-snapshot-unavailable");
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await expectLiveRunDetailPageReady(page, 90_000);
+          await expect(page.getByTestId("review-package-failure-recovery")).toBeVisible();
+          console.info("first-session-proof: conflict-unpublished=passed");
+        });
+      } else {
+        await timed("review snapshots published", async () => {
+          await openReviewDetailWorkspaceTab(page, runId, "architecture");
+          await expect(page.getByTestId("review-detail-workspace-panel-architecture")
+            .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
+          try {
+            await expect.poll(async () => firstSessionHttp("review-graph", async () => {
+              const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+                headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
+              });
+              if (response.status() === 404) {
+                return classifyFirstSessionGraphNotFound(await response.text());
+              }
+              if (!response.ok()) {
+                return `graph-http-${response.status()}`;
+              }
+              const graph = await response.json() as { nodes?: { label?: string }[] };
+              if (!graph.nodes?.length) return "graph-empty";
+              return graph.nodes.some((node) => node.label === topologyLabel) ? "graph-has-submitted-topology" : "graph-topology-mismatch";
+            }), { timeout: 90_000, message: "the review has a published architecture graph" }).toBe("graph-has-submitted-topology");
+          } catch (error) {
+            const receipt = await readReviewPublication(page, runId).catch(() => ({ status: "unavailable" }));
+            await test.info().attach("review-publication", { body: JSON.stringify(receipt), contentType: "application/json" });
+            throw error;
+          }
+          // A mounted findings panel can be empty while the run is still processing or has rolled back.
+          await expect.poll(() => readReviewPublication(page, runId), {
+            timeout: 30_000, message: "the review has published a findings snapshot, even if it contains no findings",
+          }).toMatchObject({ httpStatus: 200, hasFindingsSnapshot: true });
+          console.info("first-session-proof: graph-api=passed");
+        });
 
-      await timed("published graph renders the submitted topology", async () => {
-        const query = new URLSearchParams({ runId: toRunGuidPathSegment(runId), graphMode: "architecture" });
-        await page.goto(`/insights/evidence-graph?${query}`, { waitUntil: "domcontentloaded" });
-        const graph = page.getByTestId("graph-canvas-ready");
-        await expect(graph.locator(".react-flow__node").filter({ hasText: topologyLabel }).first())
-          .toBeVisible({ timeout: 60_000 });
-      });
+        await timed("published graph renders the submitted topology", async () => {
+          const query = new URLSearchParams({
+            runId: toRunGuidPathSegment(runId), graphMode: "architecture", presentation: "graph",
+          });
+          await page.goto(`/insights/evidence-graph?${query}`, { waitUntil: "domcontentloaded" });
+          // Non-provenance modes are not loaded by the graph page's automatic effect.
+          await page.getByRole("button", { name: "Load graph", exact: true }).click();
+          const graph = page.getByTestId("graph-canvas-ready");
+          await expect(graph.locator(".react-flow__node").filter({ hasText: topologyLabel }).first())
+            .toBeVisible({ timeout: 60_000 });
+          console.info("first-session-proof: graph-browser=passed");
+        });
+      }
 
       const exportPhase = partial ? "review graph to export denial verified" : "review graph to Word download verified";
       await timed(exportPhase, async () => {
@@ -340,6 +368,7 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           }));
           expect(exportResponse.status(), "an unsealed review must not return a Word package").toBe(409);
           expect(hasFirstSessionProblem(await exportResponse.text(), "unsealed-export"), "unsealed-export").toBe(true);
+          console.info("first-session-proof: conflict-export-denied=passed");
         } else {
           await firstSessionHttp("review-readiness", () => waitForReadyForCommit(request, runId, 90_000));
           // The wizard may have already sealed the review. The first session must not repeat that mutation.
@@ -367,6 +396,7 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           expect(download.suggestedFilename()).toMatch(/\.docx$/i);
           const document = await readFile(await download.path());
           expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
+          console.info("first-session-proof: complete-export=passed");
         }
       });
     });

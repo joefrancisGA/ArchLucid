@@ -41,6 +41,7 @@ import {
 } from "./helpers/live-private-beta-access";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
 import { assertSealedExportIdentity, type SealedExportIdentity } from "./helpers/sealed-export-receipt";
+import { prepareEvidenceBackedSealedReview } from "./helpers/sealed-export-live-fixture";
 import { ensureBuyerDeliverablesSectionExpanded } from "./helpers/operator-journey";
 
 const enabled = process.env.LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT === "1";
@@ -163,10 +164,10 @@ function registerApprovalJourney(withExport: boolean): void {
     tag: [withExport ? "@governance-sealed-export" : "@governance-approval-audit"],
   }, async ({ page, request, baseURL, approvalDiagnostics: { step } }) => {
     test.skip(withExport ? !exportEnabled : !enabled, "Select the corresponding disposable governance journey.");
-    test.setTimeout(withExport ? 240_000 : 180_000);
+    test.setTimeout(withExport ? 420_000 : 180_000);
     const api = loopbackOrigin(resolveLiveApiBase());
     const app = loopbackOrigin(baseURL ?? "");
-    const runId = fixtureGuid(process.env.LIVE_E2E_APPROVAL_FIXTURE_RUN_ID, "sealed fixture run ID");
+    const prepareFixture = withExport && process.env.LIVE_E2E_GOVERNANCE_PREPARE_SEALED_FIXTURE === "1";
     const submitterToken = getLiveJwtTokenFromEnvSync();
     const reviewerToken = getLiveJwtPeerTokenFromEnvSync();
     if (!submitterToken || !reviewerToken || submitterToken === reviewerToken) {
@@ -175,6 +176,11 @@ function registerApprovalJourney(withExport: boolean): void {
 
     const submitter = identity(await redactTransport("submitter identity", () =>
       fetchAuthMeWithBearer(request, submitterToken)));
+    const runId = fixtureGuid(prepareFixture
+      ? await step("Prepare a real asserted-evidence review", () =>
+        prepareEvidenceBackedSealedReview(request, api, submitterToken))
+      : process.env.LIVE_E2E_APPROVAL_FIXTURE_RUN_ID, "sealed fixture run ID");
+    if (prepareFixture) console.info("approval-audit: evidence-backed-fixture=passed");
     const reviewer = await step("Authenticate a distinct reviewer in the browser", async () => {
       await page.goto(`${app}/api/health`, { waitUntil: "domcontentloaded" });
       expect(new URL(page.url()).origin).toBe(app);
@@ -291,7 +297,7 @@ function registerApprovalJourney(withExport: boolean): void {
     if (withExport) {
       await step("Compare downloaded ZIP and export audit with the approved seal", async () => {
         const controlRunId = fixtureGuid(process.env.LIVE_E2E_EXPORT_CONTROL_RUN_ID, "control review ID");
-        const controlToken = process.env.LIVE_E2E_EXPORT_CONTROL_TOKEN;
+        const controlToken = prepareFixture ? submitterToken : process.env.LIVE_E2E_EXPORT_CONTROL_TOKEN;
         expect(controlRunId).not.toBe(runId);
         if (!controlToken) throw new Error("Supply the scoped token for the second disposable review.");
         const controlHeaders = { Authorization: `Bearer ${controlToken}`, Accept: "application/json" };
@@ -310,6 +316,21 @@ function registerApprovalJourney(withExport: boolean): void {
         expect(fixtureGuid(control.manifestId, "sealed control manifest ID")).toBe(controlManifestId);
         expect(controlManifestId).not.toBe(sealIdentity.manifestId);
         expect(control.manifestHash.toLowerCase()).not.toBe(sealIdentity.manifestHash.toLowerCase());
+
+        if (prepareFixture) {
+          const denied = await redactTransport("sealed no-asserted-intake control", () => request.get(
+            `${api}/v1/artifacts/runs/${controlRunId}/export`,
+            { headers: controlHeaders, maxRedirects: 0, timeout: 20_000 },
+          ));
+          expect(denied.status(), "the sealed canned control must not export").toBe(409);
+          const body = await redactTransport("sealed control problem", () => denied.text());
+          expect(body, "the denial must come from the Career export gate").toMatch(/asserted intake|asserted_trail_empty/i);
+          const deniedAudit = await apiRead<{ items: unknown[] }>("/v1/audit/search",
+            "denied export audit search", { runId: controlRunId, eventType: "RunExported", take: "100" });
+          expect(deniedAudit.items, "a denied export must not record a successful export").toEqual([]);
+          console.info("approval-audit: sealed-control-denied=passed");
+        }
+
 
         await page.goto(`${app}/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
         await ensureBuyerDeliverablesSectionExpanded(page, runId);

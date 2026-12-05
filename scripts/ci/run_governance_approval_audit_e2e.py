@@ -38,14 +38,20 @@ RETRY_SCENARIOS = {"retry": "recover", "retry-cancel": "cancel", "retry-publish-
 SPLIT_HOST_CASES = ("worker", *RETRY_SCENARIOS)
 CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
+    "sealed-export": (SPEC, "governance-sealed-export", "approval-audit",
+                      ("evidence-backed-fixture", *PROOF_STAGES, "sealed-control-denied", "sealed-export")),
+    "graph-complete": ("live-api-first-signed-in-session.spec.ts", "first-session-archlucid-complete", "first-session-proof",
+                       ("graph-api", "graph-browser", "complete-export")),
+    "graph-conflict": ("live-api-first-signed-in-session.spec.ts", "first-session-archlucid-conflict", "first-session-proof",
+                       ("conflict-unpublished", "conflict-export-denied")),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
     "retry": ("live-api-authority-review-retry.spec.ts", "authority-review-retry", "review-retry",
               ("browser-admission", "browser-retry", "durable-recovery")),
     "retry-cancel": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-cancel", "review-retry",
-                     ("browser-admission", "browser-retry", "browser-cancel", "durable-cancellation")),
+                     ("browser-admission", "browser-retry", "cancel-request", "browser-cancel", "durable-cancellation")),
     "retry-publish-wins": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-publish-wins", "review-retry",
-                           ("browser-admission", "browser-retry", "cancel-conflict", "durable-recovery")),
+                           ("browser-admission", "browser-retry", "cancel-request", "cancel-conflict", "durable-recovery")),
     "retry-restart": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-restart", "review-retry",
                       ("browser-admission", "browser-retry", "api-worker-restart", "durable-recovery")),
 }
@@ -380,7 +386,10 @@ def run(tmp, case="approval"):
                      "ARCHLUCID_PROXY_WORKSPACE_ID": fixture["workspaceA"]["workspaceId"],
                      "ARCHLUCID_PROXY_PROJECT_ID": fixture["workspaceA"]["projectId"],
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
-                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "0",
+                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "sealed-export" else "0",
+                     "LIVE_E2E_GOVERNANCE_PREPARE_SEALED_FIXTURE": "1" if case == "sealed-export" else "0",
+                     "LIVE_E2E_EXPORT_CONTROL_RUN_ID": run_id if case == "sealed-export" else "",
+                     "LIVE_E2E_FIRST_SIGNED_IN_SESSION": "1" if case.startswith("graph-") else "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
                      "LIVE_E2E_APPROVAL_API_LOG_FILE": str(tmp / "api.log"),
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
@@ -431,7 +440,7 @@ def run(tmp, case="approval"):
         mark(stage, "passed")
     except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
         mark(stage, "failed")
-        if case == "approval" and stage == "browser-case":
+        if case in ("approval", "sealed-export") and stage == "browser-case":
             retain_approval_failure(tmp)
         # TimeoutExpired may stringify arguments; print only the stage in that case.
         print("stage deadline exceeded" if isinstance(exc, subprocess.TimeoutExpired) else str(exc),

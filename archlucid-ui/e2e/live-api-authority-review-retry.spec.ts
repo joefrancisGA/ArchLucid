@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 import { OPERATOR_SCOPE_COOKIE_NAME } from "@/lib/operator/operator-scope-cookie";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
@@ -134,21 +134,40 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
   };
 
   if (scenario === "cancel" || scenario === "publish") {
+    const operationTrigger = page.getByTestId("shell-in-flight-operations-trigger");
+    await test.step("Open the in-flight review controls", async () => {
+      await operationTrigger.click({ timeout: 8_000 });
+    });
+    console.info("review-retry: shell-opened");
+    // The review route can render compact GUIDs while review creation and Location use dashed GUIDs.
+    const compactOperationId = `run:${runId.replaceAll("-", "")}`;
+    const row = page.getByTestId("shell-in-flight-operation-row").and(page.locator(
+      `[data-operation-id="${operationId}" i], [data-operation-id="${compactOperationId}" i]`,
+    ));
+    await test.step("Open the exact review's Cancel confirmation", async () => {
+      await row.getByTestId("shell-in-flight-operation-cancel").click({ timeout: 8_000 });
+    });
+    const stop = page.getByRole("alertdialog", { name: "Stop this in-flight operation?" })
+      .getByRole("button", { name: "Stop operation", exact: true });
+    await expect(stop).toBeEnabled({ timeout: 8_000 });
+    console.info("review-retry: cancel-confirmation-visible");
     await waitForReceipt("at-publication", runId);
-    await page.getByTestId("shell-in-flight-operations-trigger").click();
-    const row = page.getByTestId("shell-in-flight-operation-row").and(
-      page.locator(`[data-operation-id="${operationId}"]`),
-    );
-    await row.getByTestId("shell-in-flight-operation-cancel").click();
-    const stop = page.getByRole("button", { name: "Stop operation", exact: true });
-    const [canceled] = await Promise.all([
-      page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.origin === app.origin && response.request().method() === "POST"
-          && decodeURIComponent(url.pathname) === `/api/proxy/v1/operations/${operationId}/cancel`;
-      }, { timeout: 45_000 }),
-      stop.click(),
+    const matchesCancel = (request: Request) => {
+      const url = new URL(request.url());
+      const match = decodeURIComponent(url.pathname).match(/^\/api\/proxy\/v1\/operations\/run:([^/]+)\/cancel$/i);
+      return url.origin === app.origin && request.method() === "POST" && sameId(match?.[1], runId);
+    };
+    const [request, canceled] = await Promise.all([
+      page.waitForRequest(matchesCancel, { timeout: 10_000 }).then(async (outgoing) => {
+        await signalSupervisor("cancel-sent", runId);
+        console.info("review-retry: cancel-request=passed");
+        return outgoing;
+      }),
+      page.waitForResponse((response) => matchesCancel(response.request()), { timeout: 45_000 }),
+      stop.click({ timeout: 8_000 }),
     ]);
+    expect(canceled.request()).toBe(request);
+    console.info("review-retry: cancel-response-http=" + canceled.status());
 
     if (scenario === "cancel") {
       expect(canceled.status()).toBe(200);
@@ -166,6 +185,8 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
 
     expect(canceled.status()).toBe(409);
     expect((await canceled.json() as { detail?: string }).detail).toMatch(/already terminal/i);
+    await expect(page.getByText("Review finished before it could be canceled", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open review", exact: true })).toBeVisible();
     console.info("review-retry: cancel-conflict=passed");
   }
 
