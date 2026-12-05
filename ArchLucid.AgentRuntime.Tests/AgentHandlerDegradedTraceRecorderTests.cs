@@ -86,6 +86,52 @@ public sealed class AgentHandlerDegradedTraceRecorderTests
         await act.Should().NotThrowAsync();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TryRecordAsync_reserves_room_for_the_truncation_marker(bool emojiAtBoundary)
+    {
+        const int maxLength = 1024;
+        const string marker = "...[truncated]";
+        int budget = maxLength - marker.Length;
+        string expectedPrefix = new('x', budget - (emojiAtBoundary ? 1 : 0));
+        string message = expectedPrefix + (emojiAtBoundary ? "🚀" : "") + new string('y', 64);
+
+        string? recorded = await RecordErrorAsync(message);
+
+        Assert.Equal(expectedPrefix + marker, recorded);
+        Assert.InRange(recorded!.Length, maxLength - 1, maxLength);
+    }
+
+    [Fact]
+    public async Task TryRecordAsync_preserves_an_error_already_at_the_limit()
+    {
+        string message = new('x', 1024);
+
+        Assert.Equal(message, await RecordErrorAsync(message));
+    }
+
+    private static async Task<string?> RecordErrorAsync(string error)
+    {
+        CapturingAgentExecutionTraceRecorder traceRecorder = new();
+        AgentTask task = new() { TaskId = "task-1", RunId = "run-1", AgentType = AgentType.Topology };
+
+        await AgentHandlerDegradedTraceRecorder.TryRecordAsync(
+            traceRecorder,
+            NullLogger.Instance,
+            "run-1",
+            task,
+            AgentTypeKeys.Topology,
+            AgentHandlerDegradationReasonCodes.CircuitOpen,
+            "degraded",
+            new InvalidOperationException(error),
+            "default",
+            CancellationToken.None);
+
+        Assert.Equal(1, traceRecorder.CallCount);
+        return traceRecorder.LastCall!.ErrorMessage;
+    }
+
     private sealed class ThrowingAgentExecutionTraceRecorder : IAgentExecutionTraceRecorder
     {
         public Task RecordAsync(
