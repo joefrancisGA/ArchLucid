@@ -3,10 +3,11 @@
 import { cn } from "@/lib/utils";
 import { TOOLTIP_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { GLOSSARY_DEFINITIONS, type GlossaryDefinitionId } from "@/lib/glossary-definitions";
+import { useGlossaryFirstSessionPulse } from "./use-glossary-first-session-pulse";
 
 export type GlossaryTermProps = {
   termId: GlossaryDefinitionId;
@@ -23,28 +24,8 @@ const SEEN_KEY_PREFIX = "glossary-definition-seen-";
  */
 export function GlossaryTerm({ termId, children, pulseOnFirstSession = true }: GlossaryTermProps) {
   const entry = GLOSSARY_DEFINITIONS[termId];
-  const [firstPulse, setFirstPulse] = useState(false);
+  const firstPulse = useGlossaryFirstSessionPulse(SEEN_KEY_PREFIX + termId, pulseOnFirstSession);
   const [learnMoreOpen, setLearnMoreOpen] = useState(false);
-
-  useEffect(() => {
-    if (!pulseOnFirstSession || typeof window === "undefined") {
-      return;
-    }
-
-    const storageKey = SEEN_KEY_PREFIX + termId;
-
-    if (sessionStorage.getItem(storageKey) === "1") {
-      return;
-    }
-
-    sessionStorage.setItem(storageKey, "1");
-    setFirstPulse(true);
-    const timer = window.setTimeout(() => setFirstPulse(false), 1600);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [termId, pulseOnFirstSession]);
 
   return (
     <Tooltip
@@ -56,8 +37,10 @@ export function GlossaryTerm({ termId, children, pulseOnFirstSession = true }: G
     >
       <TooltipTrigger asChild>
         <span
+          tabIndex={0}
           className={cn(
             "cursor-help border-b border-dotted border-neutral-500 text-inherit underline-offset-2 dark:border-neutral-400",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
             firstPulse && "motion-safe:animate-pulse",
           )}
         >

@@ -91,8 +91,10 @@ export function InlineGlossaryChip({
     <Tooltip onOpenChange={(open) => open && markSeen()}>
       <TooltipTrigger asChild>
         <span
+          tabIndex={0}
           className={cn(
             "cursor-help border-b border-dotted border-neutral-500 text-inherit underline-offset-2 dark:border-neutral-400",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
             firstPulse && "motion-safe:animate-pulse",
           )}
           data-testid={`inline-glossary-chip-${nounId}`}
