@@ -18,7 +18,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
-from governance_sealed_export_fixture import provision_pair
+from governance_sealed_export_fixture import provision_denial_review, provision_pair
 from governance_worker_recovery import recover
 
 
@@ -36,6 +36,8 @@ PROOF_STAGES = ("fixture", "browser-approval", "durable-audit")
 CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
     "export": (SPEC, "governance-sealed-export", "approval-audit", (*PROOF_STAGES, "sealed-export")),
+    "export-denied": (SPEC, "governance-sealed-export-denied", "sealed-export-denied",
+                      ("fixture", "browser-denial", "no-export-audit")),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
 }
@@ -360,12 +362,16 @@ def run(tmp, case="approval"):
         mark(stage, "passed")
 
         control_run_id = ""
-        if case == "export":
+        if case in ("export", "export-denied"):
             stage = "sealed-export-fixture"
             mark(stage, "started")
-            run_id, control_run_id = provision_pair(
-                lambda *args, **kwargs: fixture_request(api_url, submitter, *args, **kwargs), SetupError
-            )
+            def request_fixture(*args, **kwargs):
+                return fixture_request(api_url, submitter, *args, **kwargs)
+
+            if case == "export":
+                run_id, control_run_id = provision_pair(request_fixture, SetupError)
+            else:
+                run_id = provision_denial_review(request_fixture, SetupError)
             mark(stage, "passed")
 
         stage = "browser-case"
@@ -390,6 +396,7 @@ def run(tmp, case="approval"):
                      "ARCHLUCID_PROXY_PROJECT_ID": fixture["workspaceA"]["projectId"],
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
                      "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "export" else "0",
+                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT_DENIED": "1" if case == "export-denied" else "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
                      "LIVE_E2E_EXPORT_CONTROL_RUN_ID": control_run_id,
                      "LIVE_E2E_EXPORT_CONTROL_TOKEN": submitter if case == "export" else "",
@@ -434,7 +441,7 @@ def run(tmp, case="approval"):
         mark(stage, "passed")
     except (SetupError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
         mark(stage, "failed")
-        if case in ("approval", "export") and stage == "browser-case":
+        if case in ("approval", "export", "export-denied") and stage == "browser-case":
             retain_approval_failure(tmp)
         # TimeoutExpired may stringify arguments; print only the stage in that case.
         print("stage deadline exceeded" if isinstance(exc, subprocess.TimeoutExpired) else str(exc),

@@ -46,6 +46,7 @@ import { ensureBuyerDeliverablesSectionExpanded } from "./helpers/operator-journ
 
 const enabled = process.env.LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT === "1";
 const exportEnabled = process.env.LIVE_E2E_GOVERNANCE_SEALED_EXPORT === "1";
+const exportDeniedEnabled = process.env.LIVE_E2E_GOVERNANCE_SEALED_EXPORT_DENIED === "1";
 const guid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const emptyGuid = "00000000-0000-0000-0000-000000000000";
 
@@ -154,6 +155,85 @@ test.describe("live governance approval to audit", () => {
   test.describe.configure({ retries: 0 });
   registerApprovalJourney(false);
   registerApprovalJourney(true);
+  test("a sealed review below the Career floor cannot download a ZIP or record a successful export", {
+    tag: "@governance-sealed-export-denied",
+  }, async ({ page, request, baseURL, approvalDiagnostics: { step } }) => {
+    test.skip(!exportDeniedEnabled, "Select the disposable export-denied journey.");
+    test.setTimeout(180_000);
+    const api = loopbackOrigin(resolveLiveApiBase());
+    const app = loopbackOrigin(baseURL ?? "");
+    const runId = fixtureGuid(process.env.LIVE_E2E_APPROVAL_FIXTURE_RUN_ID, "sealed fixture run ID");
+    const token = getLiveJwtTokenFromEnvSync();
+    if (!token) throw new Error("Supply the scoped synthetic export fixture JWT.");
+
+    const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+    const apiRead = async <T,>(path: string, stage: string, params?: Record<string, string>): Promise<T> =>
+      readJson<T>(await redactTransport(stage, () => request.get(`${api}${path}`, {
+        headers, params, maxRedirects: 0, timeout: 15_000,
+      })), stage);
+    const readExportAudit = async () => {
+      const { items, hasMore } = await apiRead<{ items: unknown[]; hasMore?: boolean }>(
+        "/v1/audit/search", "successful export audit search", { runId, eventType: "RunExported", take: "100" },
+      );
+      expect(hasMore ?? false).toBe(false);
+      return items;
+    };
+
+    await step("Verify a sealed review with no successful export", async () => {
+      const summary = await apiRead<{ run?: { goldenManifestId?: string } }>(
+        `/v1/authority/reviews/${runId}/buyer-summary`, "fixture publication",
+      );
+      const manifestId = fixtureGuid(summary.run?.goldenManifestId, "published manifest ID");
+      const seal = await apiRead<SealedExportIdentity>(
+        `/v1/authority/signed-review-records/${manifestId}/summary`, "sealed fixture",
+      );
+      expect(fixtureGuid(seal.runId, "sealed review ID")).toBe(runId);
+      expect(fixtureGuid(seal.manifestId, "sealed manifest ID")).toBe(manifestId);
+      expect(seal.manifestHash).toBeTruthy();
+      expect(await readExportAudit()).toEqual([]);
+    });
+    console.info("sealed-export-denied: fixture=passed");
+
+    let downloads = 0;
+    page.on("download", () => { downloads += 1; });
+    await step("Verify the browser disables the ZIP and the same export route denies the sealed review", async () => {
+      await page.goto(`${app}/api/health`, { waitUntil: "domcontentloaded" });
+      await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: app }]);
+      await redactTransport("export session", () => writeJwtBrowserSession(page, token));
+      const actor = identity(await redactTransport("export identity", () => fetchAuthMeViaProxy(page)));
+      await page.context().addCookies([{
+        name: OPERATOR_SCOPE_COOKIE_NAME, url: app, value: encodeURIComponent(JSON.stringify(actor.scope)),
+      }]);
+      await page.goto(`${app}/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
+      await ensureBuyerDeliverablesSectionExpanded(page, runId);
+      const zip = page.getByRole("button", { name: "Download review export (ZIP)", exact: true });
+      await expect(zip).toBeVisible();
+      await expect(zip).toBeDisabled();
+      // Confirm the server independently using the authenticated browser's same-origin proxy.
+      const response = await redactTransport("review ZIP", () => page.request.get(
+        `${app}/api/proxy/v1/artifacts/runs/${runId}/export`, {
+          headers: { "X-ArchLucid-Product-Line": "architecture" }, maxRedirects: 0, timeout: 30_000,
+        },
+      ));
+      expect(response.status()).toBe(409);
+      expect(response.headers()["content-type"]).toMatch(/^application\/problem\+json\b/i);
+      expect(response.headers()["content-disposition"]).toBeUndefined();
+      const problem = await response.json() as { type?: string; blockReasonCode?: string; detail?: string };
+      expect(problem.type).toMatch(/#career-artifact-blocked$/);
+      expect(problem.blockReasonCode).toBe("measurement_floor_incomplete");
+      expect(problem.detail).toMatch(/below the \d+-engine measurement floor for career export/i);
+      await expect(page.getByRole("alert").filter({
+        has: page.getByText(problem.detail!, { exact: true }),
+      })).toBeVisible();
+    });
+    console.info("sealed-export-denied: browser-denial=passed");
+
+    await step("Verify no download and no durable successful export event", async () => {
+      expect(await readExportAudit()).toEqual([]);
+      expect(downloads).toBe(0);
+    });
+    console.info("sealed-export-denied: no-export-audit=passed");
+  });
 });
 
 function registerApprovalJourney(withExport: boolean): void {

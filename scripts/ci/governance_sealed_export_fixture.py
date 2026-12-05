@@ -30,6 +30,12 @@ def provision_pair(request, error):
     return target["runId"], control["runId"]
 
 
+def provision_denial_review(request, error):
+    """Create a seal through draft intake, without preempting the browser export attempt."""
+    request("PUT", "/v1/user/preferences/working-career-rehearsal-door", {"door": "rehearsal"}, expected=204)
+    return _provision_review(request, "receipt reconciliation", error)["runId"]
+
+
 def _provision_review(request, purpose, error):
     intent = (
         f"Design a synthetic Azure API for {purpose}. An internal analyst records reconciliation events "

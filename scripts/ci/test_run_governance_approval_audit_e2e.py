@@ -35,6 +35,12 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(runner.SetupError):
             runner.verify_report(passing_report(), "export")
 
+    def test_denial_and_success_cannot_satisfy_each_others_proof(self):
+        runner.verify_report(passing_report("export-denied"), "export-denied")
+        for observed, selected in (("export", "export-denied"), ("export-denied", "export")):
+            with self.subTest(observed=observed, selected=selected), self.assertRaises(runner.SetupError):
+                runner.verify_report(passing_report(observed), selected)
+
     def test_export_preflight_rejects_a_duplicate_seal_or_an_ineligible_run(self):
         target = {"runId": "target", "manifestId": "seal-a", "manifestHash": "hash-a"}
         control = {"runId": "control", "manifestId": "seal-b", "manifestHash": "hash-b"}

@@ -19,6 +19,7 @@ From the repository root on a Docker-capable Linux or WSL checkout with the .NET
 python3 scripts/ci/run_governance_approval_audit_e2e.py
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case worker
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case export
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case export-denied
 ```
 
 This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
@@ -26,6 +27,9 @@ This local command owns a fresh loopback SQL Server container and starts the Rel
 - **Approval (default):** uses the seeded product-tour review and two scoped identities. Clicking Approve must retain the exact request and approve mode in the URL before form entry. The approval must survive reload and have exactly one matching durable audit event. On browser failure, the runner saves a compact JSON report under `archlucid-ui/test-results/approval-audit-*/`. It identifies the failing step, first same-origin browser failure (which may be a background request), and the related API request summary when its correlation ID is present in the local log. It contains no raw URLs, tokens, cookies, bodies or log lines.
 - **Worker:** submits a review in the browser, pauses the original dedicated Worker after durable ingestion and before graph generation, and hard-stops it. The harness expires only the dead Worker's outbox lease in the disposable catalog. The replacement must acknowledge the same delivery, preserve the ingestion checkpoint and leave exactly one graph. The same review must render the submitted topology nodes after reload, show analysis is no longer in progress, and make no second create request. This is Authority pipeline recovery in simulator mode, not a proof of LLM resumption or deployment recovery.
 - **Export:** creates a target review and a wrong-review control via normal draft intake, answers required questions, finalizes both in Rehearsal and verifies the two published seals. It checks the target's export eligibility without downloading first. If Simulator does not produce enough finding coverage for the Career measurement floor, the runner exits at fixture preflight. It does not launch the browser or treat the denial as a positive ZIP pass.
+- **Export denied:** seals a low-coverage review using the same intake flow. The browser must disable the ZIP control and display the Career measurement-floor reason. A request through the same authenticated browser session must return that specific conflict without attachment headers. The case verifies no download and no successful `RunExported` event. A generic 409, missing seal, or authentication error does not count.
+
+The Career measurement floor reads `RunFindingCoverageProjection`, not the engine invocation log. It counts distinct engine/category pairs represented in retained findings, excludes failed pairs, and reports a minimum of one for a complete snapshot with no failures. Completed engine calls can yield no findings, including when their evidence is absent. An invocation count at or above the 47-engine threshold does not qualify a review or stand in for the positive ZIP case.
 
 ### Verify an export with a prepared evidence-backed review
 
