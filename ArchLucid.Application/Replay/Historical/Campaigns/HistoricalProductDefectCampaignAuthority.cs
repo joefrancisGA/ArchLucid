@@ -10,8 +10,8 @@ using static ArchLucid.Core.Analysis.HistoricalRevalidation.HistoricalCampaign;
 namespace ArchLucid.Application.Replay.Historical.Campaigns;
 
 /// <summary>
-/// Admits campaigns from a confirmed global product defect. Replay resolution and archive retention stay closed
-/// until those authorities exist.
+/// Admits campaigns from a confirmed global product defect. Replay resolution stays closed until retention grants exist (FND-096).
+/// Archive retention returns null by design until governed archive write entitlement ships.
 /// </summary>
 public sealed class HistoricalProductDefectCampaignAuthority(IHistoricalProductDefectStore defects, IActorContext actors)
     : IHistoricalCampaignAuthority
@@ -50,8 +50,22 @@ public sealed class HistoricalProductDefectCampaignAuthority(IHistoricalProductD
         Defect defect,
         Product product,
         Guid sourceId,
-        CancellationToken cancellationToken) =>
-        default;
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(defect);
+
+        Priority priority = defect.Severity switch
+        {
+            Severity.Critical => new(true, true, null),
+            Severity.High => new(false, true, null),
+            Severity.Medium => new(false, false, null),
+            Severity.Low => new(false, false, null),
+            _ => new(false, false, null),
+        };
+
+        return ValueTask.FromResult<Priority?>(priority);
+    }
 
     public ValueTask<IHistoricalCampaignAuthority.SourceEvidence?> ResolveReplayAsync(
         ProjectScopeKey project,
@@ -67,6 +81,9 @@ public sealed class HistoricalProductDefectCampaignAuthority(IHistoricalProductD
         IHistoricalCampaignAuthority.SourceEvidence source,
         RecordedReplayWorkerOutput corrected,
         string outputSha256,
-        CancellationToken cancellationToken) =>
-        default;
+        CancellationToken cancellationToken)
+    {
+        // FND-096 must supply write entitlement, expiry, and erasure before a corrected output can count as retained.
+        return new ValueTask<Guid?>((Guid?)null);
+    }
 }

@@ -152,6 +152,24 @@ public sealed class SqlHistoricalProductDefectStore(ISystemSqlConnectionFactory 
         return MapWrite(result);
     }
 
+    public async Task<IReadOnlyList<HistoricalProductDefectImageBinding>> ReadConfirmedImageBindingsAsync(
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT i.Product, i.Mode, i.ImageId, i.EngineBuild, i.RuntimeVersion, i.DependencyVersion,
+                   i.ConfigurationVersion, i.OutputSchema, i.CanonicalizationVersion
+            FROM dbo.HistoricalProductDefectImages i
+            INNER JOIN dbo.HistoricalProductDefects d ON d.DefectId = i.DefectId
+            WHERE d.Status = N'Confirmed'
+            ORDER BY i.DefectId, i.Product;
+            """;
+        await using var db = await connections.CreateOpenConnectionAsync(cancellationToken);
+        IEnumerable<HistoricalProductDefectImageBinding> rows = await db.QueryAsync<HistoricalProductDefectImageBinding>(
+            new CommandDefinition(sql, cancellationToken: cancellationToken));
+
+        return rows.ToArray();
+    }
+
     private static HistoricalProductDefectWriteOutcome MapWrite(int result) => result switch
     {
         0 => HistoricalProductDefectWriteOutcome.Created,

@@ -2,6 +2,8 @@ using ArchLucid.Application.Common;
 using ArchLucid.Application.Replay.Historical.Campaigns;
 using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Analysis.HistoricalRevalidation;
+
+using static ArchLucid.Core.Analysis.HistoricalImpact.HistoricalImpactProjection;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.HistoricalRevalidation;
@@ -49,6 +51,42 @@ public sealed class HistoricalProductDefectRegistryTests
         Assert.Equal("operator-1", evidence.ActorId);
         Assert.Equal(id, evidence.Defect.Id);
         Assert.Equal("1.0.1", evidence.Defect.CorrectedVersion);
+    }
+
+    [Theory]
+    [InlineData(Severity.Critical, true, true)]
+    [InlineData(Severity.High, false, true)]
+    [InlineData(Severity.Medium, false, false)]
+    public async Task Authority_maps_defect_severity_to_campaign_priority(
+        Severity severity,
+        bool criticalExposure,
+        bool customerDecisionAffected)
+    {
+        HistoricalProductDefectCampaignAuthority authority = new(new InMemoryHistoricalProductDefectStore(), Actor());
+        ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Defect defect = new(
+            Guid.NewGuid(),
+            new(HistoricalLineage.ComponentKind.Component, "shared", ["1.0.0"], []),
+            severity,
+            "1.0.1",
+            Digest);
+
+        Priority? priority = await authority.ReadPriorityAsync(
+            project, defect, HistoricalImpactProjection.Product.Authority, Guid.NewGuid(), CancellationToken.None);
+
+        Assert.NotNull(priority);
+        Assert.Equal(criticalExposure, priority.CriticalExposure);
+        Assert.Equal(customerDecisionAffected, priority.CustomerDecisionAffected);
+    }
+
+    [Fact]
+    public async Task Authority_does_not_retain_corrected_output_until_retention_authority_exists()
+    {
+        HistoricalProductDefectCampaignAuthority authority = new(new InMemoryHistoricalProductDefectStore(), Actor());
+        ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Guid? retained = await authority.RetainCorrectedOutputAsync(
+            project, null!, null!, null!, null!, Digest, CancellationToken.None);
+        Assert.Null(retained);
     }
 
     private static HistoricalProductDefectRegistry Registry(IHistoricalProductDefectStore store) =>

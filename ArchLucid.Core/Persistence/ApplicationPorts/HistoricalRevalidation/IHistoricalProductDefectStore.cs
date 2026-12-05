@@ -32,4 +32,7 @@ public interface IHistoricalProductDefectStore
         string confirmedBy,
         DateTimeOffset confirmedUtc,
         CancellationToken cancellationToken);
+
+    /// <summary>Bindings for confirmed defects only. Used to populate the recorded replay approval catalog.</summary>
+    Task<IReadOnlyList<HistoricalProductDefectImageBinding>> ReadConfirmedImageBindingsAsync(CancellationToken cancellationToken);
 }

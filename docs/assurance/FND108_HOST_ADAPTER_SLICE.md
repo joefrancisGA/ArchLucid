@@ -7,18 +7,19 @@
 | Component | Role |
 | --- | --- |
 | `HistoricalProductDefectRegistry` + system SQL (`009_HistoricalProductDefects.sql`) | Global draft → image binding → confirm workflow |
-| `HistoricalProductDefectCampaignAuthority` | Admits campaigns only for **confirmed** defects and the current operator identity |
+| `HistoricalProductDefectCampaignAuthority` | Admits campaigns only for **confirmed** defects; maps defect **severity** to campaign **priority** |
+| `HistoricalProductDefectReplayImageCatalog` | Loads confirmed defect bindings into the scoped `RecordedHistoricalReplay` approval catalog |
 | `HistoricalProductDefectController` | Internal operator routes at `POST/GET /v1/internal/historical-product-defects` |
 | `DenyRecordedReplayAuthority` | Denies recorded replay report authorization by default |
 | `HistoricalRevalidationServiceRegistrar` | Registers defect store, campaign authority, coordinator, replay worker shell, and FND-110 supersession store |
 
-Registration runs from `SqlAuthorityPipelineRepositoryRegistrar` (SQL storage provider only). `RecordedHistoricalReplay` is constructed with an empty approved-image catalog so no image id can pass validation until operators configure catalogs separately.
+Registration runs from `SqlAuthorityPipelineRepositoryRegistrar` (SQL storage provider only). Confirmed defect image bindings become approved replay rows for selective revalidation in the current scope.
 
-Focused registry and authority tests: `HistoricalProductDefectRegistryTests`.
+Focused tests: `HistoricalProductDefectRegistryTests`, `HistoricalProductDefectReplayImageCatalogTests`, disposable SQL `SqlHistoricalProductDefectStoreTests`.
 
 ## Remaining
 
-- Retention grants, corrected replay image resolution, and archive write entitlement on `IHistoricalCampaignAuthority` (authority still returns null for replay/retention paths).
+- **Archive retention is deferred (owner decision):** `RetainCorrectedOutputAsync` returns null until FND-096 supplies write entitlement, expiry, and erasure. `HistoricalCampaignExecution` then records `HistoricalEvidenceUnavailable` / `corrected_output_retention_unavailable` and does not report `VerifiedRevalidation`. Replay resolution stays closed for the same reason: a grant is part of that authority.
 - Feature-flagged enablement beyond internal operator maintenance routes.
 - Hosted selective replay verification with approved recipes (existing test fixtures).
 - Disposable SQL verification for `SqlHistoricalProductDefectStore` (in-memory store covered by application tests today).

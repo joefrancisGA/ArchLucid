@@ -72,4 +72,15 @@ public sealed class InMemoryHistoricalProductDefectStore : IHistoricalProductDef
 
         return Task.FromResult(HistoricalProductDefectWriteOutcome.Confirmed);
     }
+
+    public Task<IReadOnlyList<HistoricalProductDefectImageBinding>> ReadConfirmedImageBindingsAsync(
+        CancellationToken cancellationToken)
+    {
+        HistoricalProductDefectImageBinding[] bindings = defects.Values
+            .Where(row => row.Status == HistoricalProductDefectStatus.Confirmed)
+            .SelectMany(row => row.Images)
+            .ToArray();
+
+        return Task.FromResult<IReadOnlyList<HistoricalProductDefectImageBinding>>(bindings);
+    }
 }
