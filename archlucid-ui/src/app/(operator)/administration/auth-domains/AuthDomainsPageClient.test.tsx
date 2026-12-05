@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -173,6 +173,8 @@ const recoveryAdmin = {
   normalizedDomain: "example.com",
   displayRecoveryAdminEmail: "breakglass@example.com",
   normalizedRecoveryAdminEmail: "breakglass@example.com",
+  createdUtc: "2026-06-30T00:00:00.000Z",
+  createdByActorId: "test-admin",
   authenticationVerifiedUtc: "2026-07-01T00:00:00.000Z",
 };
 
@@ -302,6 +304,38 @@ describe("AuthDomainsPageClient", () => {
     expect(statusRow.querySelector("[data-enforcement-mode='SsoOptional']")).not.toBeNull();
     expect(screen.getByTestId("auth-domains-continue-last-viewed-row")).toHaveTextContent("example.com");
     expect(screen.getByTestId("auth-domain-row-example.com")).toHaveAttribute("data-auth-domain", "example.com");
+  });
+
+  it("keeps checklist and recovery rows tied to the selected domain", async () => {
+    const second = { ...sampleDomain, displayDomain: "second.example", normalizedDomain: "second.example" };
+    vi.mocked(fetchTenantAuthDomains).mockResolvedValue([sampleDomain, second]);
+    const firstReadiness = Promise.withResolvers<Awaited<ReturnType<typeof fetchTenantAuthDomainEnforcementReadiness>>>();
+    const firstRecovery = Promise.withResolvers<(typeof recoveryAdmin)[]>();
+    const oldItem = { key: "old", label: "First domain checklist", complete: true, required: true };
+    const currentItem = { key: "current", label: "Second domain checklist", complete: false, required: true };
+    vi.mocked(fetchTenantAuthDomainEnforcementReadiness).mockImplementation(async (domain) =>
+      domain === sampleDomain.normalizedDomain
+        ? firstReadiness.promise
+        : { ...readyReadiness, checklist: [currentItem] },
+    );
+    vi.mocked(fetchTenantAuthDomainRecoveryAdmins).mockImplementation(async (domain) =>
+      domain === sampleDomain.normalizedDomain ? firstRecovery.promise : [],
+    );
+    renderAuthDomainsPage();
+
+    fireEvent.click(await screen.findByTestId("auth-domain-row-example.com"));
+    await waitFor(() => expect(fetchTenantAuthDomainRecoveryAdmins).toHaveBeenCalledWith("example.com"));
+    fireEvent.click(screen.getByTestId("auth-domain-row-second.example"));
+    expect(await screen.findByText("Second domain checklist")).toBeInTheDocument();
+
+    await act(async () => {
+      firstReadiness.resolve({ ...readyReadiness, checklist: [oldItem] });
+      firstRecovery.resolve([recoveryAdmin]);
+    });
+
+    expect(screen.getByText("Second domain checklist")).toBeInTheDocument();
+    expect(screen.queryByText("First domain checklist")).not.toBeInTheDocument();
+    expect(screen.queryByText(/breakglass@example.com/)).not.toBeInTheDocument();
   });
 
   it("does not call window.confirm for enable enforcement", async () => {

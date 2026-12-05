@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 
 import {
   fetchTenantAuthDomainEnforcementReadiness,
@@ -35,11 +35,62 @@ type UseAuthDomainsPageRefreshParams = {
   readonly setDomains: Dispatch<SetStateAction<TenantAuthDomainRecord[]>>;
   readonly setLoading: Dispatch<SetStateAction<boolean>>;
   readonly setErrorState: Dispatch<SetStateAction<AuthDomainsInlineError | null>>;
-  readonly setRecoveryAdmins: Dispatch<SetStateAction<TenantAuthDomainRecoveryAdminRecord[]>>;
-  readonly setReadiness: Dispatch<SetStateAction<TenantAuthDomainEnforcementReadiness | null>>;
   readonly setCurrentWorkspaceLabel: Dispatch<SetStateAction<string | null>>;
   readonly pendingJourneyScrollRef: RefObject<AuthDomainsJourneyStepId | null>;
 };
+
+const EMPTY_RECOVERY_ADMINS: TenantAuthDomainRecoveryAdminRecord[] = [];
+
+function useSelectedDomainRead<T>(
+  selectedDomain: string | null,
+  fetchValue: (domain: string) => Promise<T>,
+  empty: T,
+  setErrorState: UseAuthDomainsPageRefreshParams["setErrorState"],
+) {
+  const [snapshot, setSnapshot] = useState<{ domain: string; value: T } | null>(null);
+  const currentDomain = useRef(selectedDomain);
+  const generation = useRef(0);
+
+  useLayoutEffect(() => {
+    currentDomain.current = selectedDomain;
+    return () => {
+      currentDomain.current = null;
+      generation.current += 1;
+    };
+  }, [selectedDomain]);
+
+  const refresh = useCallback(async (domain: string, options?: AuthDomainsRefreshOptions) => {
+    if (currentDomain.current !== domain) {
+      return;
+    }
+    const request = ++generation.current;
+    const isCurrent = () => currentDomain.current === domain && generation.current === request;
+
+    try {
+      const value = await fetchValue(domain);
+      if (isCurrent()) {
+        setSnapshot({ domain, value });
+      }
+    } catch (error) {
+      if (!isCurrent()) {
+        return;
+      }
+      setSnapshot({ domain, value: empty });
+      if (options?.surfaceError) {
+        setErrorState({
+          summary: AUTH_DOMAINS_MUTATION_ERROR_SUMMARY,
+          recovery: AUTH_DOMAINS_MUTATION_RECOVERY,
+        });
+        throw error;
+      }
+    }
+  }, [empty, fetchValue, setErrorState]);
+
+  return {
+    value: snapshot !== null && snapshot.domain === selectedDomain ? snapshot.value : empty,
+    refresh,
+  };
+}
 
 function focusJourneySection(stepId: AuthDomainsJourneyStepId): void {
   const target = document.getElementById(AUTH_DOMAINS_JOURNEY_SECTION_IDS[stepId]);
@@ -61,8 +112,6 @@ export function useAuthDomainsPageRefresh(params: UseAuthDomainsPageRefreshParam
     setDomains,
     setLoading,
     setErrorState,
-    setRecoveryAdmins,
-    setReadiness,
     setCurrentWorkspaceLabel,
     pendingJourneyScrollRef,
   } = params;
@@ -84,44 +133,17 @@ export function useAuthDomainsPageRefresh(params: UseAuthDomainsPageRefreshParam
     }
   }, [setDomains, setErrorState, setLoading]);
 
-  const refreshRecoveryAdmins = useCallback(
-    async (normalizedDomain: string, options?: AuthDomainsRefreshOptions) => {
-      try {
-        const rows = await fetchTenantAuthDomainRecoveryAdmins(normalizedDomain);
-        setRecoveryAdmins(rows);
-      } catch (error) {
-        setRecoveryAdmins([]);
-
-        if (options?.surfaceError) {
-          setErrorState({
-            summary: AUTH_DOMAINS_MUTATION_ERROR_SUMMARY,
-            recovery: AUTH_DOMAINS_MUTATION_RECOVERY,
-          });
-          throw error;
-        }
-      }
-    },
-    [setErrorState, setRecoveryAdmins],
+  const { value: recoveryAdmins, refresh: refreshRecoveryAdmins } = useSelectedDomainRead(
+    selectedDomain,
+    fetchTenantAuthDomainRecoveryAdmins,
+    EMPTY_RECOVERY_ADMINS,
+    setErrorState,
   );
-
-  const refreshReadiness = useCallback(
-    async (normalizedDomain: string, options?: AuthDomainsRefreshOptions) => {
-      try {
-        const row = await fetchTenantAuthDomainEnforcementReadiness(normalizedDomain);
-        setReadiness(row);
-      } catch (error) {
-        setReadiness(null);
-
-        if (options?.surfaceError) {
-          setErrorState({
-            summary: AUTH_DOMAINS_MUTATION_ERROR_SUMMARY,
-            recovery: AUTH_DOMAINS_MUTATION_RECOVERY,
-          });
-          throw error;
-        }
-      }
-    },
-    [setErrorState, setReadiness],
+  const { value: readiness, refresh: refreshReadiness } = useSelectedDomainRead<TenantAuthDomainEnforcementReadiness | null>(
+    selectedDomain,
+    fetchTenantAuthDomainEnforcementReadiness,
+    null,
+    setErrorState,
   );
 
   // Scope is browser-persisted, so it is absent during the server render. Reading it after mount
@@ -136,14 +158,12 @@ export function useAuthDomainsPageRefresh(params: UseAuthDomainsPageRefreshParam
 
   useEffect(() => {
     if (selectedDomain === null) {
-      setRecoveryAdmins([]);
-      setReadiness(null);
       return;
     }
 
     void refreshRecoveryAdmins(selectedDomain);
     void refreshReadiness(selectedDomain);
-  }, [refreshReadiness, refreshRecoveryAdmins, selectedDomain, setReadiness, setRecoveryAdmins]);
+  }, [refreshReadiness, refreshRecoveryAdmins, selectedDomain]);
 
   useEffect(() => {
     if (pendingJourneyScrollRef.current === null || selectedDomain === null) {
@@ -159,6 +179,8 @@ export function useAuthDomainsPageRefresh(params: UseAuthDomainsPageRefreshParam
   }, [pendingJourneyScrollRef, selectedDomain]);
 
   return {
+    recoveryAdmins,
+    readiness,
     refreshDomains,
     refreshRecoveryAdmins,
     refreshReadiness,
