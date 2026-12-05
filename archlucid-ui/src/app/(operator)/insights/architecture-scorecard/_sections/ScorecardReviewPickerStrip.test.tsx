@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/WorkspaceActiveRunContext", () => ({
-  useWorkspaceActiveRun: () => ({ runId: "workspace-run-1", setRunId: vi.fn() }),
+  useWorkspaceActiveRun: () => ({ activeRunId: "workspace-run-1", setActiveRunId: vi.fn() }),
 }));
 
 vi.mock("@/components/AskRunIdPicker", () => ({
@@ -25,7 +25,7 @@ vi.mock("@/components/AskRunIdPicker", () => ({
 import { ScorecardReviewPickerStrip } from "./ScorecardReviewPickerStrip";
 
 describe("ScorecardReviewPickerStrip", () => {
-  it("renders review picker without auto-selecting workspace active review", () => {
+  it("lets the operator explicitly pick the workspace active review", () => {
     const onSelectReview = vi.fn();
 
     render(<ScorecardReviewPickerStrip selectedReviewId="" onSelectReview={onSelectReview} />);
@@ -33,6 +33,11 @@ describe("ScorecardReviewPickerStrip", () => {
     expect(onSelectReview).not.toHaveBeenCalled();
     expect(screen.getByTestId("scorecard-pick-review-before-metrics-strip")).toBeInTheDocument();
     expect(screen.getByText(/Pick a review before scoring/)).toBeInTheDocument();
+
+    const picker = screen.getByRole("combobox");
+    expect(picker).toHaveValue("");
+    fireEvent.change(picker, { target: { value: "workspace-run-1" } });
+    expect(onSelectReview).toHaveBeenCalledWith("workspace-run-1");
   });
 
   it("forwards manual review selection", () => {
@@ -40,6 +45,7 @@ describe("ScorecardReviewPickerStrip", () => {
 
     render(<ScorecardReviewPickerStrip selectedReviewId="workspace-run-1" onSelectReview={onSelectReview} />);
 
+    expect(screen.getByRole("combobox")).toHaveValue("workspace-run-1");
     fireEvent.change(screen.getByTestId("scorecard-review-picker-mock"), {
       target: { value: "other-run" },
     });

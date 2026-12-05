@@ -1,7 +1,6 @@
 "use client";
 
 import { AskRunIdPicker } from "@/components/AskRunIdPicker";
-import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -12,15 +11,6 @@ export type ScorecardReviewPickerStripProps = {
 
 /** Compact review picker before scorecard metrics render. */
 export function ScorecardReviewPickerStrip(props: ScorecardReviewPickerStripProps): React.JSX.Element {
-  const workspaceRun = useWorkspaceActiveRun();
-  const workspaceRunId = workspaceRun?.activeRunId?.trim() ?? "";
-  const pickerValue =
-    props.selectedReviewId.trim().length > 0
-      ? props.selectedReviewId
-      : workspaceRunId.length > 0
-        ? workspaceRunId
-        : "";
-
   return (
     <section
       aria-labelledby="scorecard-review-picker-heading"
@@ -38,7 +28,7 @@ export function ScorecardReviewPickerStrip(props: ScorecardReviewPickerStripProp
       </p>
       <div className="mt-3 min-w-[16rem] max-w-xl">
         <AskRunIdPicker
-          value={pickerValue}
+          value={props.selectedReviewId.trim()}
           onChange={(value) => {
             if (value.trim().length > 0) {
               props.onSelectReview(value.trim());
