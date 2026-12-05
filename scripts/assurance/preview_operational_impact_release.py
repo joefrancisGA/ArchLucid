@@ -65,9 +65,11 @@ def preview_live(*, release, suite_path, suite_pin, adapter, adapter_pin, timeou
                  "unknown": "insufficient_evidence"}
     complete_match = report["status"] == "pass"
     advisories = [
-        {"caseId": row["caseId"],
-         "decision": "no_hold_from_this_check" if complete_match and row["impact"]["safety"] == "safe" else "would_hold",
-         "reason": decisions[row["impact"]["safety"]] if complete_match else "release_evidence_hold"}
+        (lambda safety: {
+            "caseId": row["caseId"],
+            "decision": "no_hold_from_this_check" if complete_match and safety == "safe" else "would_hold",
+            "reason": decisions.get(safety, decisions["unknown"]) if complete_match else "release_evidence_hold",
+        })((row.get("impact") or {}).get("safety") or "unknown")
         for row in prediction["cases"]
     ]
     return {**_decision(result, report), "adapterRun": adapter_report["adapterRun"], "caseAdvisories": advisories}
