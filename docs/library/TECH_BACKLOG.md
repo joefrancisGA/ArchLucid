@@ -4,30 +4,25 @@
 
 <!-- tech-backlog-open-by-category:start -->
 
-**Open counts by architectural quality** (auto-maintained; last refreshed **2026-11-30**).
+**Open counts by architectural quality** (auto-maintained; last refreshed **2026-12-05**).
 
 Regenerate after opening or closing summary-table rows:
 `python scripts/ci/refresh_tech_backlog_category_counts.py --write`
 
 | Architectural quality | Open |
 | --- | ---: |
-| Reliability | 2 |
-| Deployability | 1 |
-| AI/Agent readiness | 7 |
+| Reliability | 1 |
+| AI/Agent readiness | 1 |
 | Architectural integrity | 1 |
 | Cutting-edge AI | 2 |
-| Explainability | 1 |
-| Trustworthiness | 4 |
-| Interoperability | 3 |
-| Performance | 2 |
+| Interoperability | 1 |
+| Performance | 1 |
 | Cost-effectiveness | 3 |
-| Code hygiene | 1 |
-| Stickiness | 1 |
 | Differentiability | 1 |
-| Security | 5 |
-| **Total (unique open)** | **34** |
+| Security | 2 |
+| **Total (unique open)** | **13** |
 
-**By priority band:** P0 **0** | P1 **10** | P2 **15** | P3 **9**.
+**By priority band:** P0 **0** | P1 **1** | P2 **4** | P3 **8**.
 
 <!-- tech-backlog-open-by-category:end -->
 

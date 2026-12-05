@@ -64,6 +64,7 @@ public sealed class ApprovedArchitectureRegistryController(
         return Ok(response);
     }
 
+    // idempotency-posture: operator-documented-safe-retry
     [HttpPost]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
     [ProducesResponseType(typeof(ApprovedArchitectureRegistryEntryResponse), StatusCodes.Status201Created)]
@@ -115,6 +116,7 @@ public sealed class ApprovedArchitectureRegistryController(
         }
     }
 
+    // idempotency-posture: operator-documented-safe-retry
     [HttpPost("{entryId:guid}/retire")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
     [ProducesResponseType(typeof(ApprovedArchitectureRegistryEntryResponse), StatusCodes.Status200OK)]
