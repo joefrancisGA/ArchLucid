@@ -380,7 +380,7 @@ export function RunDetailRunExplanationCollapsible(
             </summary>
             <div className="mt-3 space-y-3">
               <InsightDensityCurationBanner curation={insightDensityView.curation} />
-              <CoverageChecklistPanel items={insightDensityView.checklistCoverage} />
+              <CoverageChecklistPanel runId={runId} items={insightDensityView.checklistCoverage} />
             </div>
           </details>
         ) : null}

@@ -8,6 +8,7 @@ using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Tenancy;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Evidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Host.Composition.Configuration;
@@ -53,15 +54,25 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(AuthorityPipelineStagesExecutor), // SQL also exposes its executor under the interface.
         typeof(IAnalysisRecoveryRepository),
         typeof(AuthorityRecoveryPipeline),
+        typeof(AuthorityTopologyRuntimeShadow), // Observes checkpoints from the durable recovery path.
         typeof(AnalysisDependencyConfiguration),
         typeof(SecureNowDependencyInputs),
         typeof(ISecureNowAnalysisRecoveryJobs),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
 
+    // Capture and trend rely on verified, persisted posture observations and acceptance designations.
+    private static readonly Type[] SqlPostureEvidenceServiceTypes =
+    [
+        typeof(IPostureObservationLedger),
+        typeof(SecureNowPostureCapture),
+        typeof(SecureNowPostureTrend),
+    ];
+
     private static readonly HashSet<Type> SqlOnlyServiceTypes =
     [
         ..SqlDurabilityServiceTypes,
+        ..SqlPostureEvidenceServiceTypes,
         typeof(ITenantDatabaseBindingRepository),
         typeof(ITenantDatabaseResolver),
         typeof(ScopedRoutingSqlConnectionFactory),
@@ -124,6 +135,8 @@ public sealed class StorageProviderRegistrationParityTests
         inMemoryTypes.Should().Contain(typeof(IAuthorityPipelineStagesExecutor));
         sqlTypes.Should().Contain(SqlDurabilityServiceTypes);
         inMemoryTypes.Should().NotIntersectWith(SqlDurabilityServiceTypes);
+        sqlTypes.Should().Contain(SqlPostureEvidenceServiceTypes);
+        inMemoryTypes.Should().NotIntersectWith(SqlPostureEvidenceServiceTypes);
 
         IEnumerable<Type> onlyInMemory = inMemoryTypes.Except(sqlTypes);
         IEnumerable<Type> onlyInSql = sqlTypes.Except(inMemoryTypes);

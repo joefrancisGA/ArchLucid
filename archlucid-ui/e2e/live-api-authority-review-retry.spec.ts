@@ -16,6 +16,12 @@ const sameId = (left: string | undefined, right: string): boolean =>
   left?.replaceAll("-", "").toLowerCase() === right.replaceAll("-", "").toLowerCase();
 type Scenario = "recover" | "cancel" | "publish" | "restart";
 
+async function signalSupervisor(name: string, runId: string) {
+  const temporary = join(exchange!, `${name}.tmp`);
+  await writeFile(temporary, runId, { flag: "wx" });
+  await rename(temporary, join(exchange!, name));
+}
+
 async function waitForReceipt(name: string, runId: string) {
   let receipt: { runId?: string; manifestId?: string } | undefined;
   await expect.poll(async () => {
@@ -88,8 +94,7 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
   });
   expect(runId).toMatch(guid);
   console.info("review-retry: browser-admission=passed");
-  await writeFile(join(exchange!, "review-id.tmp"), runId, { flag: "wx" });
-  await rename(join(exchange!, "review-id.tmp"), join(exchange!, "review-id"));
+  await signalSupervisor("review-id", runId);
   await waitForReceipt("failed", runId);
 
   await page.goto(`/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
@@ -112,6 +117,7 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
   console.info("review-retry: browser-retry=passed");
 
   if (scenario === "restart") {
+    await signalSupervisor("retry-accepted", runId);
     await waitForReceipt("restarted", runId);
     console.info("review-retry: api-worker-restart=passed");
   }
