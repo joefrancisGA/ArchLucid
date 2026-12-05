@@ -38,11 +38,13 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 18, 0, 0, TimeSpan.Zero);
     private static readonly ScopeContext Scope = new() { TenantId = Id(1), WorkspaceId = Id(2), ProjectId = Id(3) };
 
-    [Fact]
-    public async Task Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(bool existingReachability)
     {
-        var before = Capture(Id(10), added: false);
-        var after = Capture(Id(11), added: true);
+        var before = Capture(Id(10), added: false, existingReachability: existingReachability);
+        var after = Capture(Id(11), added: true, existingReachability: existingReachability);
         var snapshots = Snapshots(before, after);
         var incremental = new ObservedPaths();
         var full = new ObservedPaths();
@@ -50,8 +52,11 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
 
         var initial = await engine.RunAsync(Scope, before.Header.SnapshotId, Actor, CancellationToken.None);
         Assert.True(initial.Succeeded);
-        Assert.Equal(0, initial.PathsDiscovered);
-        Assert.Empty(incremental.Paths);
+        Assert.Equal(existingReachability ? 1 : 0, initial.PathsDiscovered);
+        if (existingReachability)
+            Assert.Equal(Disconnected, Assert.Single(incremental.Findings).ExternalResourceId);
+        else
+            Assert.Empty(incremental.Paths);
         Assert.Empty(incremental.Coverage[before.Header.SnapshotId]);
 
         var changes = AzureInventoryDiffComparer.Compare(before, after, before.Header.SnapshotId, after.Header.SnapshotId);
@@ -87,8 +92,9 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         // New engine and repository, same immutable after capture. No incremental path row is visible.
         var clean = await CreateEngine(Snapshots(after), full).RunAsync(Scope, after.Header.SnapshotId, Actor, CancellationToken.None);
         Assert.True(clean.Succeeded);
-        Assert.Equal(1, clean.PathsDiscovered);
-        Assert.Equal(1, clean.PathsPersisted);
+        int pathCount = existingReachability ? 2 : 1;
+        Assert.Equal(pathCount, clean.PathsDiscovered);
+        Assert.Equal(pathCount, clean.PathsPersisted);
 
         // Independent worked answer. The new edge joins the only ingress to the only reachable asset.
         (string From, string Kind, string To)[] expected =
@@ -96,9 +102,25 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
             (PublicIp, "EXPOSES", Bridge),
             (Bridge, "CONNECTS_TO", Terminal),
         ];
-        var observed = AssertPath(incremental, expected, after.Header.SnapshotId);
-        var fresh = AssertPath(full, expected, after.Header.SnapshotId);
-        Assert.Equal(fresh, observed);
+        foreach (var store in new[] { incremental, full })
+        {
+            var paths = store.Paths.Where(path => path.Path.SnapshotId == after.Header.SnapshotId).ToArray();
+            Assert.Equal(pathCount, paths.Length);
+            Assert.All(paths, path => Assert.Equal(PathKind.IntendedReachability, path.Path.PathKind));
+            Assert.Empty(store.Coverage[after.Header.SnapshotId]);
+            AssertPathTo(Terminal, expected);
+            if (existingReachability)
+                AssertPathTo(Disconnected, [(PublicIp, "EXPOSES", Bridge), (Bridge, "CONNECTS_TO", Disconnected)]);
+
+            void AssertPathTo(string resource, (string From, string Kind, string To)[] hopsExpected)
+            {
+                var path = Assert.Single(paths, row => row.Hops.OrderBy(h => h.HopOrdinal).Last().ToNodeId == resource);
+                Assert.All(path.Hops, hop => Assert.Equal(ProvenanceKind.ObservedFact, hop.ProvenanceKind));
+                Assert.Equal(hopsExpected,
+                    path.Hops.OrderBy(h => h.HopOrdinal).Select(h => (h.FromNodeId, h.EdgeType, h.ToNodeId)).ToArray());
+                Assert.Equal(resource, Assert.Single(store.Findings, finding => finding.PathId == path.Path.PathId).ExternalResourceId);
+            }
+        }
         Assert.Contains(before.Header.SnapshotId, incremental.ReadSnapshotIds);
         Assert.Empty(full.ReadSnapshotIds);
     }
@@ -295,13 +317,16 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         return repository;
     }
 
-    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true)
+    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true,
+        bool existingReachability = false)
     {
         List<AzureInventoryResourceRelationshipReadModel> edges = [];
         if (ingress)
             edges.Add(Edge(PublicIp, Bridge, GraphEdgeTypes.Exposes));
         if (added)
             edges.Add(Edge(Bridge, Terminal, GraphEdgeTypes.ConnectsTo));
+        if (existingReachability)
+            edges.Add(Edge(Bridge, Disconnected, GraphEdgeTypes.ConnectsTo));
 
         return new()
         {
