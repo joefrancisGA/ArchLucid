@@ -46,11 +46,11 @@ jobs:
     name: Tip RC build/fix loop
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # workflow_run: only act when the completed CI run was on an RCn branch.
-    # schedule / manual always tick.
+    # Run the fast follow-up only after RC CI fails. Other outcomes can wait for the scheduled tick.
     if: >
       github.event_name != 'workflow_run' ||
-      startsWith(github.event.workflow_run.head_branch, 'RC')
+      (github.event.workflow_run.event == 'workflow_dispatch' &&
+       github.event.workflow_run.conclusion == 'failure')
     steps:
       - uses: actions/checkout@v7
 
