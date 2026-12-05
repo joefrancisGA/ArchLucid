@@ -8,6 +8,7 @@ on:
       - 'ArchLucid.Application/InfraEvidence/SecureNowReassessmentJournalWindow.cs'
       - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalCoordinatorTests.cs'
 permissions:
   contents: read
 jobs:
@@ -24,7 +25,7 @@ jobs:
           global-json-file: global.json
       - run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecureNowReassessmentJournalWindowTests'
+          --filter 'FullyQualifiedName~SecureNowReassessmentJournalWindowTests|FullyQualifiedName~SecureNowReassessmentJournalCoordinatorTests'
           --results-directory "$RUNNER_TEMP/fnd125-window" --logger 'trx;LogFileName=window.trx'
       - run: >-
           python3 -c 'import os, pathlib, xml.etree.ElementTree as ET;
