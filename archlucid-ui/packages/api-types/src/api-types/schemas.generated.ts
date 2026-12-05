@@ -4854,6 +4854,7 @@ export interface components {
             semanticSupportBand?: null | components["schemas"]["FindingSemanticSupportBand"];
             severity?: components["schemas"]["FindingSeverity"];
             severityStored?: boolean;
+            temporalConclusionHold?: null | string;
             trackedExternally?: boolean;
             treatment?: null | components["schemas"]["FindingTreatment"];
             trustLabel?: null | string;
@@ -10137,10 +10138,13 @@ export interface components {
             severity?: string;
             /** Format: int32 */
             sortOrder?: number;
+            temporalConclusionHold?: null | string;
             title?: string;
             trackedExternally?: boolean;
         };
         RunFindingsListResponse: {
+            /** Format: uuid */
+            findingsSnapshotId?: null | string;
             hasMore?: boolean;
             items?: components["schemas"]["RunFindingListItem"][];
             /** Format: uuid */

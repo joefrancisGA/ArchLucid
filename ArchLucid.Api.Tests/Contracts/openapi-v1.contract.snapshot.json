@@ -16989,6 +16989,12 @@
           "severityStored": {
             "type": "boolean"
           },
+          "temporalConclusionHold": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "trackedExternally": {
             "type": "boolean"
           },
@@ -35198,6 +35204,12 @@
             "format": "int32",
             "type": "integer"
           },
+          "temporalConclusionHold": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "title": {
             "type": "string"
           },
@@ -35209,6 +35221,13 @@
       },
       "RunFindingsListResponse": {
         "properties": {
+          "findingsSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "hasMore": {
             "type": "boolean"
           },
