@@ -65,6 +65,16 @@ public static class FindingVerificationReportMarkdownRenderer
                 builder.AppendLine($"- {EscapeCell(finding.FindingId, "Finding ID")}: {EscapeCell(finding.IndependentVerification, "Verification")}");
         }
 
+        string? provenanceJson = FindingVerificationReportProvenanceExportJson.RenderDocumentSection(model.Findings);
+        if (provenanceJson is not null)
+        {
+            builder.AppendLine();
+            builder.AppendLine("## Machine-readable verification provenance (schema version 1)");
+            builder.AppendLine("```json");
+            builder.AppendLine(provenanceJson);
+            builder.AppendLine("```");
+        }
+
         if (model.DecisionGradeVerification is not null)
         {
             AppendDecisionGradeVerification(builder, model.DecisionGradeVerification);

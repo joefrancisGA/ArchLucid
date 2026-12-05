@@ -46,10 +46,11 @@ public sealed class TemporalPathConclusionReviewTests
         var fixture = new Fixture();
         var finding = new Finding { FindingId = "never-coexisted", Severity = FindingSeverity.Critical };
         var inputs = Inputs(fixture, overlap: false);
-        var control = inputs.Manifest.AdditionalRequirements.Single();
+        var hop = new TemporalPathEvidence.Assertion(Hop, fixture.Hop.EvidenceReference);
+        TemporalPathEvidence.Assertion control = inputs.Manifest.AdditionalRequirements.Single();
 
         // Construct the timeline explicitly so this test doesn't depend on Inputs(...) internals.
-        var exact = inputs with { Observations = [Observe(Hop, 0, 4), Observe(control, 4, 9)] };
+        var exact = inputs with { Observations = [Observe(hop, 0, 4), Observe(control, 4, 9)] };
         var result = await fixture.Review.AssessAndMarkAsync(Scope, PathId, finding,
             (_, _, _) => Task.FromResult<TemporalPathConclusionReview.AuthorizedInputs?>(exact));
 

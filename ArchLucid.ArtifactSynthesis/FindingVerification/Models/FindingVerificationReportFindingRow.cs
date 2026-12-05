@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.Findings;
+
 namespace ArchLucid.ArtifactSynthesis.FindingVerification.Models;
 
 public sealed class FindingVerificationReportFindingRow
@@ -30,6 +32,9 @@ public sealed class FindingVerificationReportFindingRow
     // verification methods (e.g., self-check, human adjudication, and/or independence qualifiers),
     // not solely an indicator of independence.
     public string? IndependentVerification { get; init; }
+
+    /// <summary>Bound scoped producer records copied into machine-readable export sections.</summary>
+    public IReadOnlyList<FindingVerificationProvenance>? VerificationProvenance { get; init; }
 
     public required string TraceText
     {
