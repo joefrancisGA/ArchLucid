@@ -442,6 +442,16 @@
       "nav_operator_href": "/internal/operational-errors"
     },
     {
+      "controller_file": "Admin/OperationalSafetySettingsController.cs",
+      "class_name": "OperationalSafetySettingsController",
+      "route_template": "v{version:apiVersion}/admin/settings/operational-safety",
+      "normalized_prefix": "/v1/admin/settings/operational-safety",
+      "commercial_tier": "none",
+      "class_policy": "AdminAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
       "controller_file": "Admin/OperationsController.cs",
       "class_name": "OperationsController",
       "route_template": "v{version:apiVersion}/operations",
@@ -1422,6 +1432,16 @@
       "nav_operator_href": null
     },
     {
+      "controller_file": "Governance/ApprovedArchitectureRegistryController.cs",
+      "class_name": "ApprovedArchitectureRegistryController",
+      "route_template": "v{version:apiVersion}/approved-architecture-registry",
+      "normalized_prefix": "/v1/approved-architecture-registry",
+      "commercial_tier": "none",
+      "class_policy": "ReadAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
       "controller_file": "Governance/GovernanceController.cs",
       "class_name": "GovernanceController",
       "route_template": "v{version:apiVersion}/governance",
@@ -1808,6 +1828,16 @@
       "normalized_prefix": "/v1/integrations/teams",
       "commercial_tier": "standard",
       "class_policy": "Authorize",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
+      "controller_file": "Integrations/TeamsInteractivityController.cs",
+      "class_name": "TeamsInteractivityController",
+      "route_template": "v{version:apiVersion}/integrations/webhooks/teams",
+      "normalized_prefix": "/v1/integrations/webhooks/teams",
+      "commercial_tier": "none",
+      "class_policy": "AllowAnonymous",
       "exemption": null,
       "nav_operator_href": null
     },
