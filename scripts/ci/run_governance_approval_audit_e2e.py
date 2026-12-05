@@ -329,6 +329,13 @@ def run(tmp, case="approval"):
                      "NEXT_PUBLIC_ARCHLUCID_AUTH_MODE": "jwt-bearer",
                      "NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES": "1",
                      "LIVE_E2E_BIND_LOOPBACK": "1",
+                     "ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS": "false",
+                     "ARCHLUCID_PROXY_TRUST_SERVER_SCOPE_ONLY": "true",
+                     # The deterministic demo GUIDs are accepted by the API but do not all
+                     # have RFC version/variant bits, so trust the same fixed scope as the JWTs.
+                     "ARCHLUCID_PROXY_TENANT_ID": fixture["defaultTenantId"],
+                     "ARCHLUCID_PROXY_WORKSPACE_ID": fixture["workspaceA"]["workspaceId"],
+                     "ARCHLUCID_PROXY_PROJECT_ID": fixture["workspaceA"]["projectId"],
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
                      "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,

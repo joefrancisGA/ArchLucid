@@ -33,6 +33,7 @@ In a separate disposable SQL/API/UI stack, prepare a Working review with asserte
 
 ```bash
 cd archlucid-ui
+ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS=false ARCHLUCID_PROXY_TRUST_SERVER_SCOPE_ONLY=true \
 LIVE_E2E_GOVERNANCE_SEALED_EXPORT=1 npx playwright test live-api-governance-approval-audit.spec.ts \
   --grep '@governance-sealed-export$' --workers=1 --retries=0
 ```

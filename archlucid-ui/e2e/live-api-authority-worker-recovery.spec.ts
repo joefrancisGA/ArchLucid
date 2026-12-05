@@ -62,7 +62,7 @@ test("a browser-submitted review keeps its queued work and one graph after the W
   await page.goto(`/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
   await expectLiveRunDetailPageReady(page, 45_000);
   await openReviewDetailWorkspaceTab(page, runId, "architecture");
-  const stored = await page.request.get(`/api/proxy/v1/architecture/review/${runId}`, {
+  const stored = await page.request.get(`/api/proxy/v1/runs/${runId}`, {
     headers: { "X-ArchLucid-Product-Line": "architecture" },
     maxRedirects: 0, timeout: 15_000,
   });
