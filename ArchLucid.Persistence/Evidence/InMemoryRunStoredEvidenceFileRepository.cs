@@ -72,18 +72,5 @@ public sealed class InMemoryRunStoredEvidenceFileRepository : IRunStoredEvidence
         return Task.FromResult<RunStoredEvidenceFileRecord?>(Clone(record));
     }
 
-    private static RunStoredEvidenceFileRecord Clone(RunStoredEvidenceFileRecord record) => new()
-    {
-        EvidenceItemId = record.EvidenceItemId,
-        TenantId = record.TenantId,
-        WorkspaceId = record.WorkspaceId,
-        ScopeProjectId = record.ScopeProjectId,
-        RunId = record.RunId,
-        OriginalFileName = record.OriginalFileName,
-        ContentType = record.ContentType,
-        ByteLength = record.ByteLength,
-        BlobUri = record.BlobUri,
-        CreatedUtc = record.CreatedUtc,
-        ActorUserId = record.ActorUserId,
-    };
+    private static RunStoredEvidenceFileRecord Clone(RunStoredEvidenceFileRecord record) => record with { };
 }
