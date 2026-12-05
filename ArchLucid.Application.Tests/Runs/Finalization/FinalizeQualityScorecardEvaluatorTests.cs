@@ -302,6 +302,27 @@ public sealed class FinalizeQualityScorecardEvaluatorTests
             "1 high-severity finding still needs an accepted-risk disposition or decision-register row before finalize.");
     }
 
+
+    [Fact]
+    public void GetBlockingReasons_describes_hypothesis_evidence_in_scorecard_order()
+    {
+        FinalizeQualityScorecardCounts counts = FinalizeQualityScorecardCounts.Empty with
+        {
+            OpenCannotDetermineCount = 1,
+            OpenVerifyHypothesisCount = 2,
+            UnverifiedAssumptionCount = 3,
+        };
+
+        IReadOnlyList<string> reasons = FinalizeQualityScorecardEvaluator.GetBlockingReasons(
+            counts,
+            new FinalizeQualityGateOptions());
+
+        reasons.Should().Equal(
+            "1 open question still needs answers before the package is defensible.",
+            "2 hypothesis findings still need evidence before treating them as publishable fact.",
+            "3 unverified assumptions remain — confirm or caveat existential ones before finalize.");
+    }
+
     [Fact]
     public void GetBlockingReasons_applies_unverified_assumption_threshold()
     {

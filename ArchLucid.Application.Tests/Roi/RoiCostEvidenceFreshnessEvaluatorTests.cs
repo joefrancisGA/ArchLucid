@@ -148,6 +148,24 @@ public sealed class RoiCostEvidenceFreshnessEvaluatorTests
         normalizedUtc.Should().Be(DateTime.SpecifyKind(collectionUtc, DateTimeKind.Utc));
     }
 
+
+    [Fact]
+    public async Task EvaluateAsync_marks_evidence_stale_only_past_the_exact_age_limit()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 5, 26, 0, 0, 0, TimeSpan.Zero));
+        DateTime threshold = clock.GetUtcNow().UtcDateTime.AddDays(-90);
+        RoiCostEvidenceFreshnessEvaluator atLimit = CreateSut(clock, azureCollectionUtc: threshold);
+        RoiCostEvidenceFreshnessEvaluator pastLimit = CreateSut(clock, azureCollectionUtc: threshold.AddTicks(-1));
+
+        RoiCostEvidenceFreshnessSnapshot atLimitSnapshot = await atLimit.EvaluateAsync(CancellationToken.None);
+        RoiCostEvidenceFreshnessSnapshot pastLimitSnapshot = await pastLimit.EvaluateAsync(CancellationToken.None);
+
+        atLimitSnapshot.Status.Should().Be(RoiCostEvidenceFreshness.Fresh);
+        atLimitSnapshot.LatestCollectionTimestampUtc.Should().Be(threshold);
+        pastLimitSnapshot.Status.Should().Be(RoiCostEvidenceFreshness.Stale);
+        pastLimitSnapshot.LatestCollectionTimestampUtc.Should().Be(threshold.AddTicks(-1));
+    }
+
     private static RoiCostEvidenceFreshnessEvaluator CreateSut(
         TimeProvider clock,
         DateTime? azureCollectionUtc = null,

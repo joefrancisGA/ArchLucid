@@ -28,6 +28,9 @@ namespace ArchLucid.Persistence.Data.Infrastructure;
 /// </remarks>
 public static class DatabaseMigrator
 {
+    private const string PostureLedger449 = "ArchLucid.Persistence.Migrations.449_PostureObservationLedger.sql";
+    private const string PostureLedgerRepair452 = "ArchLucid.Persistence.Migrations.452_RepairPostureBaselineDesignationForeignKey.sql";
+
     private static readonly TimeSpan MigrationRunMutexWait = TimeSpan.FromMinutes(10);
 
     /// <summary>
@@ -230,6 +233,12 @@ public static class DatabaseMigrator
         string catalogScopeLabel)
     {
         string body = ReadEmbeddedScript(assembly, resourceName);
+
+        // An unjournaled 449 would fail before reaching 452. Prepare the corrected tables inside
+        // 449's normal per-script transaction, then run its unchanged, guarded resource. DbUp still
+        // sees the original resource name. Already-journaled catalogs apply the same repair as 452.
+        if (string.Equals(resourceName, PostureLedger449, StringComparison.Ordinal))
+            body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + System.Environment.NewLine + body;
 
         return new SqlScript(resourceName, body);
     }

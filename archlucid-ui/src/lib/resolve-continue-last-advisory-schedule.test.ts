@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastAdvisorySchedule } from "@/lib/resolve-continue-last-advisory-schedule";
+import {
+  ADVISORY_SCHEDULE_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastAdvisorySchedule,
+  writeAdvisoryScheduleLastViewedId,
+} from "@/lib/resolve-continue-last-advisory-schedule";
 import type { AdvisoryScanSchedule } from "@/types/advisory-scheduling";
 
 function schedule(overrides: Partial<AdvisoryScanSchedule> = {}): AdvisoryScanSchedule {
@@ -62,5 +66,26 @@ describe("resolveContinueLastAdvisorySchedule", () => {
     ]);
 
     expect(match?.scheduleId).toBe("newer");
+  });
+
+  it("prefers the remembered advisory schedule and reranks when it disappears", () => {
+    const preferred = schedule({ scheduleId: "remembered", name: "Monthly advisory", nextRunUtc: "2026-09-08T08:00:00Z" });
+    const other = schedule({ scheduleId: "fallback-winner", name: "Weekly advisory", nextRunUtc: "2026-08-25T08:00:00Z" });
+    const key = ADVISORY_SCHEDULE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeAdvisoryScheduleLastViewedId(" remembered ");
+
+      expect(resolveContinueLastAdvisorySchedule([other, preferred])?.scheduleId).toBe("remembered");
+      const unremembered = { ...preferred, scheduleId: "fallback-loser" };
+      expect(resolveContinueLastAdvisorySchedule([unremembered, other])?.scheduleId).toBe("fallback-winner");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

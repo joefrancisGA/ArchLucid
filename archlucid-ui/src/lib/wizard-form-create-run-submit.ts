@@ -185,6 +185,8 @@ export type SubmitQuickFamilyWizardCreateRunArgs = GateArgs &
     readonly setSubmitError: (error: unknown | null) => void;
     readonly setStepValidationMessage: (message: string | null) => void;
     readonly onRunCreated: (runId: string) => void;
+    /** Optional preparation after validation and before an idempotent create is started. */
+    readonly preparePayloadOptions?: () => Promise<WizardCreateRunPayloadOptions>;
     /** When supplied, drives staged-progress chrome and the unresolved-not-failed recovery notice. */
     readonly progress?: WizardCreateRunProgressBridge;
     /** Stage hints for {@link WizardCreateRunProgressBridge.begin} (e.g. a template stage). */
@@ -234,10 +236,21 @@ export async function submitQuickFamilyWizardCreateRun(
   args.setSubmitting(true);
   args.setSubmitError(null);
   args.setStepValidationMessage(null);
-  args.progress?.begin(args.progressBeginInput ?? { hasTemplate: false });
 
   try {
-    const result = await executeWizardFormCreateRun({ ...args, progress: args.progress });
+    let payloadOptions = args.payloadOptions;
+    if (args.preparePayloadOptions !== undefined) {
+      try {
+        payloadOptions = await args.preparePayloadOptions();
+      } catch (error) {
+        args.setStepValidationMessage(error instanceof Error ? error.message : "Evidence upload failed.");
+        return;
+      }
+    }
+
+    // The create watchdog must not offer a recheck while the ZIP is still uploading.
+    args.progress?.begin(args.progressBeginInput ?? { hasTemplate: false });
+    const result = await executeWizardFormCreateRun({ ...args, payloadOptions, progress: args.progress });
 
     if (result.ok) {
       args.progress?.succeed();

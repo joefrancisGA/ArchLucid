@@ -698,7 +698,7 @@ describe("InfraEvidenceDiagramOutline", () => {
       "application/json;charset=utf-8",
     );
     expect(screen.getByText(
-      "Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored.",
+      "Download the nodes and edges for this diagram. The file includes observed, declared, probable, and inferred rows. An absent property was not stored. Downloads are a snapshot export, not live traffic or relationship proof.",
     )).toBeInTheDocument();
 
     downloadSpy.mockRestore();
@@ -1172,5 +1172,25 @@ describe("InfraEvidenceDiagramOutline", () => {
     );
 
     expect(screen.getByTestId("infra-diagrams-ledger-drops-list")).toHaveTextContent("Dropped imports");
+  });
+
+  it("calls onExplainNode when a connected node label is activated", () => {
+    const onExplainNode = vi.fn();
+
+    render(
+      <InfraEvidenceDiagramOutline
+        outline={outline}
+        defaultNodesOpen={true}
+        onExplainNode={onExplainNode}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("infra-diagrams-explain-node-n_src"));
+
+    expect(onExplainNode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "n_src",
+      }),
+    );
   });
 });

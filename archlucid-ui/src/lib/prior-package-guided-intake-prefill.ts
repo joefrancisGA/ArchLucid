@@ -83,6 +83,14 @@ function stripAttachedFilesSection(text: string): string {
   return result.trimEnd();
 }
 
+/** Guided intake appends file names as a footer. Do not truncate prose below a lookalike heading. */
+function stripTerminalAttachedFilesSection(description: string): string {
+  return description.replace(
+    /(?:^|\r?\n[ \t]*\r?\n)Attached (?:files|architecture evidence):(?:\r?\n- [^\r\n]+)+\s*$/,
+    "",
+  );
+}
+
 function splitDraftIntakeDescription(description: string): {
   readonly freeTextIntent: string;
   readonly businessOutcome: string;
@@ -175,7 +183,7 @@ export function derivePriorPackageGuidedIntakePrefill(
   const systemName = (request.systemName?.trim() || systemNameFromBrief || "").trim();
   const freeTextIntent = generatedBrief
     ? stripAttachedFilesSection(stripScopeUnderstandingSection(description))
-    : parsed.freeTextIntent.trim();
+    : stripTerminalAttachedFilesSection(parsed.freeTextIntent).trim();
   const businessOutcome = resolveBusinessOutcome(parsed.businessOutcome);
   const actorSet = actorSetFromDraftActors(request.draftActors);
 

@@ -58,6 +58,15 @@ async function readBinaryDocumentText(file: File): Promise<string | null> {
   }
 }
 
+/** Allow an explicit user retry without invalidating successful extractions. */
+export function clearFailedBinaryDocumentTextExtractions(files: readonly File[]): void {
+  for (const file of files) {
+    if (binaryDocumentTextCache.get(file) === null) {
+      binaryDocumentTextCache.delete(file);
+    }
+  }
+}
+
 /** Sync cache probe so create-run can reuse inference text without a second extract-text call. */
 export function peekBinaryArchitectureDocumentText(file: File): string | null | undefined {
   if (!binaryDocumentTextCache.has(file)) {

@@ -43,4 +43,28 @@ public sealed class ProseAssumptionDocumentLineScannerTests
 
         ProseAssumptionDocumentLineScanner.Scan(documents, maxCandidates: 8).Should().BeEmpty();
     }
+
+    [Fact]
+    public void Scan_keeps_physical_line_numbers_across_blanks_and_stops_at_the_cap()
+    {
+        List<ContextDocumentRequest> documents =
+        [
+            new()
+            {
+                Name = "inventory.md",
+                Content = "# Inventory\n\nThe reporting dataset must not be public.\n\nThe archive must not be public.\n",
+            },
+            new()
+            {
+                Name = "notes.md",
+                Content = "The staging dataset must not be public.\n",
+            },
+        ];
+
+        IReadOnlyList<ProseAssumptionCandidate> candidates = ProseAssumptionDocumentLineScanner.Scan(documents, maxCandidates: 1);
+
+        ProseAssumptionCandidate first = candidates.Should().ContainSingle().Subject;
+        first.EvidenceRef.Should().Be("doc:inventory.md#L3");
+        first.Statement.Should().Be("The reporting dataset must not be public.");
+    }
 }

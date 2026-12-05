@@ -77,7 +77,7 @@ public sealed class FinalizeQualityScorecardUiCopyParityTests
     /// <summary>
     ///     Finds the <c>if (input.{field} …) { … blockingReasons.push(`…`) }</c> block, then substitutes the
     ///     three template forms the scorecard uses: a bare count, an inline plural suffix, and a local
-    ///     <c>const noun = … ? "a" : "b"</c> declared inside the same block.
+    ///     named local <c>const</c> strings selected by the same count inside the block.
     /// </summary>
     private static string RenderUiReason(string field, int count)
     {
@@ -97,14 +97,19 @@ public sealed class FinalizeQualityScorecardUiCopyParityTests
         string rendered = PluralSuffixRegex.Replace(template.Groups["template"].Value, _ => count == 1 ? string.Empty : "s");
         rendered = CountRegex.Replace(rendered, _ => count.ToString(CultureInfo.InvariantCulture));
 
-        Match noun = Regex.Match(
+        MatchCollection localWords = Regex.Matches(
             body,
-            @"const noun =\s*input\.\w+ === 1 \? ""(?<singular>[^""]+)"" : ""(?<plural>[^""]+)"";",
+            @"const\s+(?<name>[A-Za-z_]\w*)\s*=\s*input\." + Regex.Escape(field)
+            + @"\s*===\s*1\s*\?\s*""(?<singular>[^""]*)""\s*:\s*""(?<plural>[^""]*)""\s*;",
             RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(1));
 
-        if (noun.Success)
-            rendered = rendered.Replace("${noun}", count == 1 ? noun.Groups["singular"].Value : noun.Groups["plural"].Value, StringComparison.Ordinal);
+        foreach (Match localWord in localWords)
+        {
+            string placeholder = "${" + localWord.Groups["name"].Value + "}";
+            string value = localWord.Groups[count == 1 ? "singular" : "plural"].Value;
+            rendered = rendered.Replace(placeholder, value, StringComparison.Ordinal);
+        }
 
         rendered = Regex.Replace(
             rendered,

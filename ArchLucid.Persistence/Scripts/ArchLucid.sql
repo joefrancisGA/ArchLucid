@@ -14498,7 +14498,7 @@ BEGIN
 END;
 GO
 
-/* Receipt-bound SecureNow posture observations and append-only baseline bindings. */
+/* Scoped posture baseline repair (idempotent): ensures baseline posture observation schema + indexes exist. */
 IF OBJECT_ID(N'dbo.PostureObservations', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PostureObservations
@@ -14547,6 +14547,43 @@ BEGIN
 END;
 GO
 
+-- The child calls the baseline identity DesignationId; the canonical parent key calls it BaselineId.
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
+)
+    CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+        ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
+GO
+
+-- Check existing rows before retiring the legacy FK. Never change or discard a stored binding to make it fit.
+IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE parent_object_id = OBJECT_ID(N'dbo.PostureBaselineBindings') AND name = N'FK_PostureBaselineBindings_ScopedBaseline'
+)
+    ALTER TABLE dbo.PostureBaselineBindings WITH CHECK
+        ADD CONSTRAINT FK_PostureBaselineBindings_ScopedBaseline FOREIGN KEY
+            (TenantId, WorkspaceId, ProjectId, DesignationId)
+            REFERENCES dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId) ON DELETE CASCADE;
+GO
+
+IF EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE parent_object_id = OBJECT_ID(N'dbo.PostureBaselineBindings')
+        AND name = N'FK_PostureBaselineBindings_ScopedBaseline'
+        AND (is_disabled = 1 OR is_not_trusted = 1)
+)
+    ALTER TABLE dbo.PostureBaselineBindings WITH CHECK CHECK CONSTRAINT FK_PostureBaselineBindings_ScopedBaseline;
+GO
+
+IF EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE parent_object_id = OBJECT_ID(N'dbo.PostureBaselineBindings')
+        AND name = N'FK_PostureBaselineBindings_Designation'
+)
+    ALTER TABLE dbo.PostureBaselineBindings DROP CONSTRAINT FK_PostureBaselineBindings_Designation;
+GO
+
 /* FND-136: separately retained versions, with no legacy backfill or application writer. */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.RiskExceptions') AND name = N'UX_RiskExceptions_ConditionalApprovalScope')
 BEGIN
@@ -14584,9 +14621,16 @@ BEGIN
 END;
 GO
 
+/* FND-136: reserve the canonical role for standalone greenfield bootstrap. */
+IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NULL
+   AND HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'ALTER ANY ROLE') = 1
+    CREATE ROLE [ArchLucidApp] AUTHORIZATION [dbo];
+GO
+
 IF DATABASE_PRINCIPAL_ID(N'ArchLucidApp') IS NOT NULL
    AND HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'CONTROL') = 1
 BEGIN
+    GRANT SELECT ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidApp];
     DENY INSERT, UPDATE, DELETE ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidApp];
 END;
 GO

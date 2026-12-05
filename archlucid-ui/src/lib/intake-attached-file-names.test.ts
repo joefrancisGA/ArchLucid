@@ -18,6 +18,32 @@ describe("extractAttachedIntakeFileNames", () => {
     ]);
   });
 
+  it.each([
+    ["Attached files:", "Attached files:"],
+    ["Attached files:", "Attached architecture evidence:"],
+    ["Attached architecture evidence:", "Attached files:"],
+  ])(
+    "keeps the final attachment list when an earlier example uses %s and the stored list uses %s",
+    (exampleHeading, storedHeading) => {
+      const description = [
+        GENERATED_BRIEF,
+        "",
+        "Operator-provided architecture context:",
+        "Prior ticket excerpt:",
+        "",
+        exampleHeading,
+        "- old-topology.pdf",
+        "",
+        `${storedHeading}\n- current-topology.pdf\n- audit.txt`,
+        "",
+        "Operator-confirmed in-scope understanding:",
+        "- Also in Scope: Private routing",
+      ].join("\r\n");
+
+      expect(extractAttachedIntakeFileNames(description)).toEqual(["current-topology.pdf", "audit.txt"]);
+    },
+  );
+
   it("returns empty when the brief has no attached-files section", () => {
     expect(extractAttachedIntakeFileNames(GENERATED_BRIEF)).toEqual([]);
     expect(extractAttachedIntakeFileNames(null)).toEqual([]);

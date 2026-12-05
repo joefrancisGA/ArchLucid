@@ -1,6 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Tests.Support;
 
@@ -109,6 +113,118 @@ public sealed class SqlInventoryChangeReconciliationTests(SqlServerPersistenceFi
                 DELETE FROM dbo.Tenants WHERE Id IN (@tenant, @otherTenant);
                 """, new { tenant, otherTenant });
         }
+    }
+
+    [SkippableFact]
+    public async Task Duplicate_and_late_delivery_converges_on_the_independent_full_inventory()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        ScopeContext reference = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        Guid tenant = scope.TenantId, otherTenant = reference.TenantId;
+        string subscription = Guid.NewGuid().ToString("D");
+        DateTime recent = new(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        var snapshots = new SqlAzureInventorySnapshotRepository(factory);
+        var workerScope = new FixedPersistenceScopeContextProvider(new ScopeContext { TenantId = tenant });
+        var worker = new SqlSecureNowAnalysisRecoveryJobs(factory, workerScope);
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('A', 64), false, 120);
+
+        try
+        {
+            await SeedProjectAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId);
+            await SeedProjectAsync(seed, otherTenant, reference.WorkspaceId, reference.ProjectId);
+
+            // The trusted complete observation is an independent fixture, not rebuilt from delivery rows.
+            Guid oracle = await CaptureAsync(reference, recent, ["new-gateway", "shared-vault"]);
+            Guid latest = await CaptureAsync(scope, recent, ["shared-vault", "new-gateway"]);
+            var repaired = Assert.Single(await worker.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None));
+            Assert.Equal(latest, repaired.SnapshotId);
+            var originalRows = await ReadAsync(scope, repaired.SnapshotId);
+
+            // A delayed capture has the same row count but includes an asset retired before the full observation.
+            Guid late = await CaptureAsync(scope, recent.AddMinutes(-10), ["shared-vault", "retired-gateway"]);
+            var lateRows = await ReadAsync(scope, late);
+            var expected = await ReadAsync(reference, oracle);
+            string[] fullInventory = Identities(expected);
+            Assert.Equal(new[] { ArmId("new-gateway"), ArmId("shared-vault") }, fullInventory);
+            Assert.Equal(expected.Count, lateRows.Count);
+            Assert.Contains(lateRows, row => row.AzureResourceId == ArmId("retired-gateway"));
+
+            // Re-delivery uses new storage row IDs and proposes a different admission budget.
+            // The pinned observation and original analysis deadline must both survive replay.
+            await MaterializeAsync(scope, latest, ["shared-vault", "new-gateway"],
+                new SecureNowAnalysisRecoveryAdmission(new string('B', 64), true, 600));
+            var restarted = new SqlSecureNowAnalysisRecoveryJobs(factory, workerScope);
+            Assert.Empty(await restarted.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None));
+            var pending = Assert.Single(await restarted.ListPendingAsync(tenant, CancellationToken.None));
+            Assert.Equal(latest, pending.SnapshotId);
+            Assert.Equal(repaired.InputVersion, pending.InputVersion);
+            Assert.Equal(repaired.DeadlineUtc, pending.DeadlineUtc);
+            Assert.Equal(1, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+
+            var reconciled = await ReadAsync(scope, pending.SnapshotId);
+            Assert.Equal(fullInventory, Identities(reconciled));
+            Assert.Equal(originalRows.Select(row => row.ResourceRowId).Order(),
+                reconciled.Select(row => row.ResourceRowId).Order());
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.AzureInventoryResources WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.Projects WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId IN (@tenant, @otherTenant);
+                DELETE FROM dbo.Tenants WHERE Id IN (@tenant, @otherTenant);
+                """, new { tenant, otherTenant });
+        }
+
+        async Task<Guid> CaptureAsync(ScopeContext owner, DateTime capturedUtc, string[] names)
+        {
+            Guid snapshot = await SeedSnapshotAsync(seed, owner.TenantId, owner.WorkspaceId, owner.ProjectId,
+                subscription, capturedUtc);
+            await MaterializeAsync(owner, snapshot, names);
+            return snapshot;
+        }
+
+        Task MaterializeAsync(ScopeContext owner, Guid snapshot, string[] names, SecureNowAnalysisRecoveryAdmission? delivery = null) =>
+            snapshots.MaterializeSnapshotAsync(owner, snapshot, new AzureInventorySnapshotMaterializeWriteRequest
+            {
+                AnalysisRecovery = delivery,
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                CompletenessScore = 1m,
+                ResourceCount = names.Length,
+                ContentHashSha256 = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", names.Order(StringComparer.Ordinal)))),
+                Resources = names.Select(name => new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    SnapshotId = snapshot,
+                    TenantId = owner.TenantId,
+                    CloudResourceId = Guid.NewGuid(),
+                    AzureResourceId = ArmId(name),
+                    ResourceType = "Microsoft.Network/privateEndpoints",
+                    SubscriptionId = subscription,
+                }).ToArray(),
+            });
+
+        async Task<IReadOnlyList<AzureInventoryResourceRecord>> ReadAsync(ScopeContext owner, Guid snapshot)
+        {
+            var rows = await snapshots.ListResourcesBySnapshotIdAsync(owner, snapshot);
+            Assert.NotNull(rows);
+            return rows;
+        }
+
+        string ArmId(string name) =>
+            $"/subscriptions/{subscription}/resourceGroups/fnd124/providers/Microsoft.Network/privateEndpoints/{name}";
+
+        static string[] Identities(IReadOnlyList<AzureInventoryResourceRecord> rows) =>
+            rows.Select(row => row.AzureResourceId).Order(StringComparer.Ordinal).ToArray();
     }
 
     private static Task<int> SeedProjectAsync(SqlConnection db, Guid tenant, Guid workspace, Guid project) =>

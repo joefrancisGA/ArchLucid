@@ -59,4 +59,10 @@ describe("marketing-pricing-tier-display", () => {
     expect(MARKETING_PRICING_FIT_RECOMMENDATIONS).toHaveLength(3);
     expect(MARKETING_PRICING_FIT_RECOMMENDATIONS[0]?.recommendedPlan).toBe("Architect");
   });
+
+  it("keeps architect and enterprise actions outlined even when recommended", () => {
+    expect(resolveMarketingTierPrimaryCtaVariant("architect", true)).toBe("outline");
+    expect(resolveMarketingTierPrimaryCtaVariant("enterprise", true)).toBe("outline");
+    expect(resolveMarketingTierPrimaryCtaVariant("team", true)).toBe("primary");
+  });
 });

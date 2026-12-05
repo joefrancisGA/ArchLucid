@@ -41,4 +41,15 @@ public sealed class EndToEndComparisonExportProfileTests
     {
         EndToEndComparisonExportProfile.IsDetailedOrDefault(profile).Should().Be(expected);
     }
+
+    [Fact]
+    public void Normalize_uses_the_full_default_for_whitespace_only_profile()
+    {
+        string normalized = EndToEndComparisonExportProfile.Normalize(" \t\r\n ");
+
+        normalized.Should().Be(EndToEndComparisonExportProfile.Default);
+        EndToEndComparisonExportProfile.IsDetailedOrDefault(normalized).Should().BeTrue();
+        EndToEndComparisonExportProfile.IsShort(normalized).Should().BeFalse();
+    }
+
 }

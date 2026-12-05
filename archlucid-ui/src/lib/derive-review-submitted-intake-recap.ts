@@ -1,8 +1,7 @@
 import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 
 import {
-  extractScopeUnderstandingLinesFromBrief,
-  SCOPE_UNDERSTANDING_SECTION_HEADER,
+  parseScopeUnderstandingSection,
 } from "@/lib/architecture/architecture-scope-understanding-check";
 import { GUIDED_INTAKE_CREATION_BUSINESS_OUTCOME_LABEL } from "@/lib/guided-intake-copy";
 import { extractAttachedIntakeFileNames } from "@/lib/intake-attached-file-names";
@@ -52,16 +51,6 @@ function truncateRecapValue(text: string): string {
   }
 
   return `${graphemePrefix(text, MAX_RECAP_FIELD_VALUE_CHARS - 1).trimEnd()}… (${RECAP_FIELD_PREVIEW_TRUNCATION_NOTE})`;
-}
-
-function briefBodyWithoutScopeSection(description: string): string {
-  const sectionIndex = description.indexOf(SCOPE_UNDERSTANDING_SECTION_HEADER);
-
-  if (sectionIndex < 0) {
-    return description;
-  }
-
-  return description.slice(0, sectionIndex).trimEnd();
 }
 
 function pushUniqueRecapField(
@@ -129,7 +118,8 @@ export function deriveReviewSubmittedIntakeRecap(
   }
 
   const attachedFiles = extractAttachedIntakeFileNames(description);
-  const scopeLines = extractScopeUnderstandingLinesFromBrief(description);
+  const scopeSection = parseScopeUnderstandingSection(description);
+  const scopeLines = scopeSection?.lines ?? [];
   const fields: ReviewSubmittedIntakeRecapField[] = [];
 
   const briefTitle = extractGeneratedIntakeBriefTitle(description);
@@ -151,7 +141,7 @@ export function deriveReviewSubmittedIntakeRecap(
       pushUniqueRecapField(fields, { label: "Evaluation directive", value: directiveMatch[0] });
     }
   } else {
-    const briefBody = briefBodyWithoutScopeSection(description).trim();
+    const briefBody = description.slice(0, scopeSection?.start).trim();
 
     if (briefBody.length > 0 && briefBody !== briefTitle && briefBody !== systemNameFromRecord) {
       pushUniqueRecapField(fields, { label: "Architecture brief", value: truncateRecapValue(briefBody) });
@@ -184,7 +174,7 @@ export function deriveReviewSubmittedIntakeRecap(
     });
   }
 
-  if (description.includes(SCOPE_UNDERSTANDING_SECTION_HEADER)) {
+  if (scopeSection !== null) {
     if (scopeLines.length === 0) {
       pushUniqueRecapField(fields, {
         label: "In-scope understanding",

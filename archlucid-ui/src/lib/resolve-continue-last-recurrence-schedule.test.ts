@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { ArchitectureReviewRecurrenceSchedule } from "@/lib/api/governance-stickiness-api";
-import { resolveContinueLastRecurrenceSchedule } from "@/lib/resolve-continue-last-recurrence-schedule";
+import {
+  RECURRENCE_SCHEDULE_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastRecurrenceSchedule,
+  writeRecurrenceScheduleLastViewedId,
+} from "@/lib/resolve-continue-last-recurrence-schedule";
 
 function schedule(
   overrides: Partial<ArchitectureReviewRecurrenceSchedule> = {},
@@ -60,5 +64,39 @@ describe("resolveContinueLastRecurrenceSchedule", () => {
     ]);
 
     expect(match?.scheduleId).toBe("newer");
+  });
+
+  it("prefers the remembered schedule and falls back when it is no longer listed", () => {
+    const remembered = schedule({
+      scheduleId: "remembered",
+      name: "Monthly review",
+      nextRunUtc: "2026-09-07T08:00:00.000Z",
+    });
+    const sooner = schedule({
+      scheduleId: "sooner",
+      name: "Near-term review",
+      nextRunUtc: "2026-08-26T08:00:00.000Z",
+    });
+    const key = RECURRENCE_SCHEDULE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeRecurrenceScheduleLastViewedId(" remembered ");
+
+      expect(resolveContinueLastRecurrenceSchedule([sooner, remembered])).toEqual({
+        scheduleId: "remembered",
+        name: "Monthly review",
+      });
+      expect(resolveContinueLastRecurrenceSchedule([sooner])).toEqual({
+        scheduleId: "sooner",
+        name: "Near-term review",
+      });
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

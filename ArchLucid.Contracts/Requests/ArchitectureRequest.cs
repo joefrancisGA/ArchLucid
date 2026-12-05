@@ -175,6 +175,9 @@ public sealed class ArchitectureRequest
         set => securityBaselineHints = ContractCollectionDefaults.Coalesce(value);
     }
 
+    /// <summary>Optional precondition that the Azure extractor package already uploaded for this review is current in its scope.</summary>
+    public Guid? ExpectedAzureEvidencePackageId { get; set; }
+
     private List<InfrastructureDeclarationRequest> infrastructureDeclarations = [];
 
     /// <summary>

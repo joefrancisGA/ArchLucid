@@ -46,6 +46,28 @@ describe("run-export-lineage-verify (DR-10)", () => {
     expect(formatRunExportLineageStatusLabel(mismatch)).toBe("Integrity check failed");
   });
 
+  it("does not report a hash mismatch when the verification status was not stored", () => {
+    const omitted: RunExportLineageVerificationResult = {
+      status: "StatusNotStored",
+      runId: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      detail: "Retry verification from the export menu.",
+    };
+
+    expect(isRunExportLineageAttested(omitted)).toBe(false);
+    const recovery = exportVerifyBlockedRecovery(omitted);
+    expect(recovery.whatFailed).toBe("Export lineage status was not stored. Retry verification from the export menu.");
+    expect(recovery.whatIsIntact).toContain("no export file was downloaded");
+  });
+
+  it("continues to report a confirmed mismatch as a hash mismatch", () => {
+    const recovery = exportVerifyBlockedRecovery({
+      status: "Mismatch",
+      runId: "cccccccccccccccccccccccccccccccc",
+    });
+
+    expect(recovery.whatFailed).toContain("hash mismatch");
+  });
+
   it("builds TB-2155 recovery copy for blocked verify", () => {
     const recovery = exportVerifyBlockedRecovery({
       status: "NotAttested",

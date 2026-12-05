@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastAlertRoutingSubscription } from "@/lib/resolve-continue-last-alert-routing-subscription";
+import {
+  ALERT_ROUTING_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastAlertRoutingSubscription,
+} from "@/lib/resolve-continue-last-alert-routing-subscription";
 import type { AlertRoutingSubscription } from "@/types/alert-routing";
 
 function subscription(overrides: Partial<AlertRoutingSubscription> = {}): AlertRoutingSubscription {
@@ -91,5 +94,25 @@ describe("resolveContinueLastAlertRoutingSubscription", () => {
     ]);
 
     expect(match?.subscriptionId).toBe("newer");
+  });
+
+  it("resumes the saved alert-routing subscription before fallback and reranks when it disappears", () => {
+    const key = ALERT_ROUTING_SUBSCRIPTION_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "remembered");
+
+    try {
+      const remembered = subscription({ routingSubscriptionId: "remembered", lastDeliveredUtc: "2026-08-01T00:00:00Z" });
+      const fallback = subscription({ routingSubscriptionId: "fallback", lastDeliveredUtc: "2026-08-20T00:00:00Z" });
+
+      expect(resolveContinueLastAlertRoutingSubscription([fallback, remembered])?.subscriptionId).toBe("remembered");
+      expect(resolveContinueLastAlertRoutingSubscription([fallback])?.subscriptionId).toBe("fallback");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

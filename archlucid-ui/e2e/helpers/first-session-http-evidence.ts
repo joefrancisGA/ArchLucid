@@ -4,6 +4,7 @@ export type FirstSessionHttpStage =
   | "capture-upload"
   | "security-report"
   | "review-graph"
+  | "review-publication"
   | "review-readiness"
   | "review-finalize"
   | "review-export"
@@ -22,4 +23,28 @@ export function hasFirstSessionProblem(body: string, reason: "evidence-conflict"
   return reason === "evidence-conflict"
     ? /recorded evidence conflicts remain unresolved/i.test(body)
     : /export requires a finalized review/i.test(body);
+}
+
+export function classifyFirstSessionGraphNotFound(body: string): string {
+  if (/does not have a graph snapshot/i.test(body)) {
+    return "graph-snapshot-unavailable";
+  }
+  return /(?:run|review) '[^']+' was not found/i.test(body) ? "review-not-found" : "graph-404-unclassified";
+}
+
+const reviewStates = new Set([
+  "Created", "TasksGenerated", "WaitingForResults", "Retrying", "ReadyForCommit",
+  "Committed", "Failed", "FailedPartial", "ExecutionCompletedQualityRejected", "PartiallyCompleted",
+]);
+
+export function firstSessionPublicationReceipt(value: unknown) {
+  const run = (value as { run?: Record<string, unknown> } | null)?.run;
+  return {
+    status: typeof run?.legacyRunStatus === "string" && reviewStates.has(run.legacyRunStatus)
+      ? run.legacyRunStatus : "unknown",
+    hasGraphSnapshot: run?.hasGraphSnapshot === true,
+    hasFindingsSnapshot: run?.hasFindingsSnapshot === true,
+    hasGoldenManifest: run?.hasGoldenManifest === true,
+    isDeadLettered: run?.isDeadLettered === true,
+  };
 }

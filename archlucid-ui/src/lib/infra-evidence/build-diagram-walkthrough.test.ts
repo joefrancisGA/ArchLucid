@@ -75,6 +75,20 @@ describe("buildDiagramWalkthrough", () => {
   });
 });
 
+describe("buildDiagramWalkthrough subgraph counts", () => {
+  it("appends subgraph totals when metrics are available", () => {
+    const summary = buildDiagramWalkthrough(
+      {
+        nodes: [{ id: "a", label: "A", resourceType: null, resourceGroup: null }],
+        edges: [],
+      },
+      { subgraphCount: 0 },
+    );
+
+    expect(summary).toContain("0 subgraphs");
+  });
+});
+
 describe("buildDiagramNodeExplain", () => {
   it("labels missing seed id separately from not-verifiable provenance", () => {
     expect(
@@ -98,6 +112,37 @@ describe("buildDiagramNodeExplain", () => {
           resourceType: null,
           resourceGroup: null,
           seedNodeId: "22222222-2222-2222-2222-222222222222",
+        },
+        "not-verifiable",
+      ),
+    ).toBe("Not verifiable from this diagram source.");
+  });
+
+  it("cites stored ARM ids without inventing ids for missing inventory cells", () => {
+    const armId =
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/core-vnet";
+
+    expect(
+      buildDiagramNodeExplain(
+        {
+          id: "vnet",
+          label: armId,
+          resourceType: "Microsoft.Network/virtualNetworks",
+          resourceGroup: "rg",
+          seedNodeId: "seed-1",
+        },
+        "evidence-backed",
+      ),
+    ).toContain(armId);
+
+    expect(
+      buildDiagramNodeExplain(
+        {
+          id: "missing",
+          label: "—",
+          resourceType: null,
+          resourceGroup: null,
+          seedNodeId: "seed-2",
         },
         "not-verifiable",
       ),

@@ -259,16 +259,11 @@ export function useGuidedIntakeBriefForm(options: GuidedIntakeBriefFormOptions) 
 
   /** Brief text as the server should store it: confirmed scope bullets merged into the prose. */
   const briefTextForAdmission = useCallback((): string => {
-    const mergedBrief = mergeScopeBulletsIntoBrief(scopeBullets, freeTextIntent);
-
-    if (evidenceFiles.length === 0) {
-      return mergedBrief;
-    }
-
-    return appendIntakeAttachedFileNames(
-      mergedBrief,
+    const briefWithAttachments = appendIntakeAttachedFileNames(
+      freeTextIntent,
       evidenceFiles.map((file) => file.name),
     );
+    return mergeScopeBulletsIntoBrief(scopeBullets, briefWithAttachments);
   }, [evidenceFiles, freeTextIntent, scopeBullets]);
 
   return {

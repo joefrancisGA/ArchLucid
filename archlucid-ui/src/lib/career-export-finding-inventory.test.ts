@@ -61,4 +61,32 @@ describe("career-export-finding-inventory (DA-11)", () => {
     expect(inventory.isComplete).toBe(false);
     expect(formatCareerExportFindingInventoryLine(inventory)).toBe("This export includes 20 of 25 findings");
   });
+
+  it("excludes muted findings from the eligible export inventory", () => {
+    const active: QuickDecisionFinding = {
+      findingId: "active",
+      title: "Active finding",
+      recommendation: "Validate the design",
+      severityValue: null,
+      findingOrder: 0,
+      aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+      isMuted: false,
+      muteReason: null,
+      enforcementTier: null,
+    };
+    const muted: QuickDecisionFinding = {
+      ...active,
+      findingId: "muted",
+      title: "Muted finding",
+      isMuted: true,
+      muteReason: "Duplicate",
+      findingOrder: 1,
+    };
+
+    const totalEligibleFindings = countCareerExportEligibleFindings([active, muted]);
+
+    expect(totalEligibleFindings).toBe(1);
+    expect(resolveCareerExportFindingInventoryForExport({ totalEligibleFindings, maxFindings: null }))
+      .toEqual({ included: 1, total: 1, isComplete: true });
+  });
 });

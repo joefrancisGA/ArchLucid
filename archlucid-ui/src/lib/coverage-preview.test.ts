@@ -98,4 +98,29 @@ describe("coverage-preview helpers", () => {
     expect(groups.organizationRequired).toHaveLength(1);
     expect(groups.platformOverlay).toHaveLength(0);
   });
+
+  it("keeps optional policy packs separate from contextual recommendations", () => {
+    const contextual: CoveragePreviewAssignment = {
+      policyPackId: "context",
+      policyPackDisplayName: "Review context",
+      policyPackVersion: "2.0.0",
+      coverageType: "ContextualRecommended",
+      selectionState: "RecommendedAndSelected",
+      includedInRunEvaluation: true,
+      evaluationVersion: "preview-v1",
+    };
+    const optional: CoveragePreviewAssignment = {
+      ...contextual,
+      policyPackId: "optional",
+      policyPackDisplayName: "Optional review notes",
+      coverageType: "AdditionalOptional",
+      selectionState: "OptionalAndNotSelected",
+      includedInRunEvaluation: false,
+    };
+
+    const groups = groupCoveragePreviewAssignments([optional, contextual]);
+
+    expect(groups.contextualRecommended).toEqual([contextual]);
+    expect(groups.additionalOptional).toEqual([optional]);
+  });
 });

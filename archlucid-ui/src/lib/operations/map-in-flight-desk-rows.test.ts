@@ -20,6 +20,7 @@ function operation(overrides: Partial<TrackedInFlightOperation> = {}): TrackedIn
     title: "Architecture review analysis",
     href: "/architecture/reviews/abc",
     startedAtMs: 1_700_000_000_000,
+    heartbeatUtc: null,
     stepLabel: "Agents running",
     state: "Running",
     runId: "abc",
@@ -131,5 +132,17 @@ describe("map-in-flight-desk-rows (LI-08)", () => {
       operation({ runId: "one", operationId: "run:one" }),
       operation({ runId: "two", operationId: "run:two", state: "Failed" }),
     ])).toEqual(new Set(["one"]));
+  });
+
+  it("falls back to operation status when the step label is whitespace only", () => {
+    expect(mapInFlightOperationToDeskRow(operation({ stepLabel: "   ", state: "Running" }))).toMatchObject({
+      stepLabel: "Running",
+      statusLabel: "Running",
+    });
+
+    expect(mapInFlightOperationToDeskRow(operation({ stepLabel: "  Building graph  " }))).toMatchObject({
+      stepLabel: "Building graph",
+      statusLabel: "Building graph",
+    });
   });
 });

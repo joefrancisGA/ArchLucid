@@ -105,4 +105,16 @@ public sealed class ComparisonExportMarkdownSectionRemoverTests
 
         Assert.Equal(before + after, ComparisonExportMarkdownSectionRemover.RemoveSection(markdown, "## Compare Quality Delta"));
     }
+
+    [Fact]
+    public void RemoveSection_removes_h3_children_but_keeps_next_report_section()
+    {
+        const string markdown =
+            "## Scope\r\nKeep this.\r\n\r\n## Compare Quality Delta\r\nDiscard this.\r\n" +
+            "\r\n### Resource changes\r\nDiscard the subsection too.\r\n\r\n## Evidence\r\nKeep this too.";
+        const string expected = "## Scope\r\nKeep this.\r\n\r\n## Evidence\r\nKeep this too.";
+
+        Assert.Equal(expected, ComparisonExportMarkdownSectionRemover.RemoveSection(markdown, "## Compare Quality Delta"));
+    }
+
 }

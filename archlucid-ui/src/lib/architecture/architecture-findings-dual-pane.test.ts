@@ -6,6 +6,7 @@ import {
   ARCHITECTURE_FINDINGS_DUAL_PANE_TOGGLE_ON_LABEL,
   buildArchitectureFindingsDualPaneDiagramHref,
   buildArchitectureFindingsDualPaneFindingsHref,
+  extractEvidenceRefsFromFindingWire,
   extractRelatedNodeIdsFromFindingWire,
   formatLinkedComponentStatus,
   isArchitectureFindingsLinkedLayout,
@@ -43,6 +44,20 @@ describe("architecture-findings-dual-pane SoT", () => {
     expect(extractRelatedNodeIdsFromFindingWire(wire)).toEqual(["claims_api", "queue", "analyst"]);
     expect(extractRelatedNodeIdsFromFindingWire("{")).toEqual([]);
     expect(extractRelatedNodeIdsFromFindingWire(null)).toEqual([]);
+  });
+
+  it("extractEvidenceRefsFromFindingWire reads evidenceRefs and Evidence arrays", () => {
+    const wire = JSON.stringify({
+      evidenceRefs: ["diagram:ev-1:shape-a", "policy:rule-2"],
+      Evidence: ["diagram:ev-2:shape-b"],
+    });
+
+    expect(extractEvidenceRefsFromFindingWire(wire)).toEqual([
+      "diagram:ev-1:shape-a",
+      "policy:rule-2",
+      "diagram:ev-2:shape-b",
+    ]);
+    expect(extractEvidenceRefsFromFindingWire(null)).toEqual([]);
   });
 
   it("prefers node-id sync when relatedNodeIds match diagram nodes", () => {

@@ -14,7 +14,7 @@ export function governanceWorkflowReleaseConfirmDescription(
   manifestVersion: string,
   targetEnv: string,
 ): string {
-  return `Releasing review record ${manifestVersion} to ${targetEnv}. This replaces the current active record in that environment.`;
+  return `Releasing review record ${manifestVersion} to ${targetEnv}. The current active record stays in place until you activate this release.`;
 }
 
 export const GOVERNANCE_WORKFLOW_RELEASE_CONFIRM_BUTTON = "Release to environment";

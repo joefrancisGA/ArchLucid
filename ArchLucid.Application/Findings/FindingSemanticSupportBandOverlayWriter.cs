@@ -24,7 +24,7 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
             findingsSnapshotId,
             scope,
             findings,
-            FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV1,
+            scorerVersion: null,
             cancellationToken,
             unitOfWork);
 
@@ -53,7 +53,7 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
         Guid findingsSnapshotId,
         ScopeContext scope,
         IReadOnlyList<Finding> findings,
-        string scorerVersion,
+        string? scorerVersion,
         CancellationToken cancellationToken,
         IArchLucidUnitOfWork? unitOfWork)
     {
@@ -86,6 +86,7 @@ public sealed class FindingSemanticSupportBandOverlayWriter(
                 .ConfigureAwait(false);
 
             finding.SemanticSupportBand = score.Band;
+            finding.SemanticSupportBandScorerVersion = score.ScorerVersion;
         }
     }
 

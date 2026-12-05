@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveContinueLastCompositeAlertRule } from "@/lib/resolve-continue-last-composite-alert-rule";
+import {
+  COMPOSITE_ALERT_RULE_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastCompositeAlertRule,
+  writeCompositeAlertRuleLastViewedId,
+} from "@/lib/resolve-continue-last-composite-alert-rule";
 import type { CompositeAlertRule } from "@/types/composite-alert-rules";
 
 function rule(overrides: Partial<CompositeAlertRule> = {}): CompositeAlertRule {
@@ -67,5 +71,25 @@ describe("resolveContinueLastCompositeAlertRule", () => {
 
     expect(match?.ruleId).toBe("old");
     expect(match?.name).toBe("Old");
+  });
+
+  it("falls back to the newest composite rule when the remembered rule is no longer listed", () => {
+    const preferred = rule({ compositeRuleId: "older", name: "Earlier review alert", createdUtc: "2026-08-01T08:00:00Z" });
+    const other = rule({ compositeRuleId: "fallback-winner", name: "Later review alert", createdUtc: "2026-08-25T08:00:00Z" });
+    const key = COMPOSITE_ALERT_RULE_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+
+    try {
+      writeCompositeAlertRuleLastViewedId(" removed ");
+      const fallback = resolveContinueLastCompositeAlertRule([preferred, other]);
+
+      expect(fallback?.ruleId).toBe("fallback-winner");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

@@ -1,4 +1,8 @@
 import { GOVERNANCE_AUDIT_PATH } from "@/lib/governance/governance-route-paths";
+import { AUDIT_TRAIL_CURSOR_PARAM } from "@/lib/governance/audit-trail-cursor-url";
+import { AUDIT_TRAIL_FROM_PARAM, AUDIT_TRAIL_TO_PARAM } from "@/lib/governance/audit-trail-custom-date-url";
+import { AUDIT_TRAIL_DATE_RANGE_PARAM } from "@/lib/governance/audit-trail-date-range-url";
+import { AUDIT_TRAIL_RUN_ID_PARAM } from "@/lib/governance/audit-trail-run-id-url";
 import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-from-search";
 
 export const AUDIT_TRAIL_ACTION_PARAM = "action";
@@ -100,10 +104,14 @@ export function auditTrailClearFiltersHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-
-    params.delete(AUDIT_TRAIL_ACTION_PARAM);
-    params.delete(AUDIT_TRAIL_ACTOR_PARAM);
-    params.delete(AUDIT_TRAIL_SEARCH_PARAM);
+      params.delete(AUDIT_TRAIL_ACTION_PARAM);
+      params.delete(AUDIT_TRAIL_ACTOR_PARAM);
+      params.delete(AUDIT_TRAIL_SEARCH_PARAM);
+      params.delete(AUDIT_TRAIL_DATE_RANGE_PARAM);
+      params.delete(AUDIT_TRAIL_FROM_PARAM);
+      params.delete(AUDIT_TRAIL_TO_PARAM);
+      params.delete(AUDIT_TRAIL_RUN_ID_PARAM);
+      params.delete(AUDIT_TRAIL_CURSOR_PARAM);
     },
   });
 }

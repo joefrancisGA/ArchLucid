@@ -1,4 +1,5 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Runs.Coordination;
 using ArchLucid.ContextIngestion.Interfaces;
 using ArchLucid.ContextIngestion.Models;
 using ArchLucid.ContextIngestion.Models.ConnectorPayloads;
@@ -63,7 +64,7 @@ public sealed class TechnologyLedgerEvidenceSeeder(
         candidates.AddRange(await BuildInfrastructureDeclarationCandidatesAsync(request, runId, utcNow, cancellationToken));
 
         if (TryParseRunGuid(runId, out Guid runGuid))
-            candidates.AddRange(await BuildInventoryCandidatesAsync(scope, runGuid, runId, utcNow, cancellationToken));
+            candidates.AddRange(await BuildInventoryCandidatesAsync(request, scope, runGuid, runId, utcNow, cancellationToken));
 
         foreach (TechnologyLedgerEntry candidate in candidates)
         {
@@ -115,6 +116,7 @@ public sealed class TechnologyLedgerEvidenceSeeder(
     }
 
     private async Task<List<TechnologyLedgerEntry>> BuildInventoryCandidatesAsync(
+        ArchitectureRequest request,
         ScopeContext scope,
         Guid runGuid,
         string runId,
@@ -124,7 +126,8 @@ public sealed class TechnologyLedgerEvidenceSeeder(
         List<TechnologyLedgerEntry> candidates = [];
 
         AzureExtractorPackageProvenance? azureProvenance =
-            await _azureExtractorPackageRepository.TryGetLatestProvenanceByRunIdAsync(scope, runGuid, cancellationToken);
+            await RunStarterInventoryEvidenceBundleMerger.ResolveAzureProvenanceAsync(
+                request, scope, runGuid, _azureExtractorPackageRepository, cancellationToken);
 
         if (azureProvenance is not null)
         {

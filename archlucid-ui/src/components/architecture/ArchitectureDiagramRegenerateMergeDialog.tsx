@@ -23,7 +23,7 @@ export type ArchitectureDiagramRegenerateMergeDialogProps = {
   readonly open: boolean;
   readonly mergePreview: MergeArchitectureDiagramVersionsResult | null;
   readonly onOpenChange: (open: boolean) => void;
-  readonly onApplyMerge: () => void;
+  readonly onApplyMerge: (takeIncomingConflictIds: readonly string[]) => void;
   readonly onDiscardEdits: () => void;
 };
 
@@ -31,7 +31,22 @@ export function ArchitectureDiagramRegenerateMergeDialog(
   props: ArchitectureDiagramRegenerateMergeDialogProps,
 ): React.JSX.Element {
   const [confirmed, setConfirmed] = useState(false);
+  const [takeIncomingConflictIds, setTakeIncomingConflictIds] = useState<readonly string[]>([]);
   const canApply = props.mergePreview !== null && confirmed;
+
+  const setTakeIncomingForConflict = (conflictId: string, takeIncoming: boolean) => {
+    setTakeIncomingConflictIds((current) => {
+      if (takeIncoming) {
+        if (current.includes(conflictId)) {
+          return current;
+        }
+
+        return [...current, conflictId];
+      }
+
+      return current.filter((id) => id !== conflictId);
+    });
+  };
 
   return (
     <Dialog
@@ -39,6 +54,7 @@ export function ArchitectureDiagramRegenerateMergeDialog(
       onOpenChange={(open) => {
         if (!open) {
           setConfirmed(false);
+          setTakeIncomingConflictIds([]);
         }
 
         props.onOpenChange(open);
@@ -56,9 +72,20 @@ export function ArchitectureDiagramRegenerateMergeDialog(
               new inferred node(s); {props.mergePreview.conflicts.length} conflict(s).
             </p>
             {props.mergePreview.conflicts.map((conflict) => (
-              <p key={conflict.id} className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
-                Conflict on {conflict.id}: kept “{conflict.userLabel}”, incoming “{conflict.incomingLabel}”.
-              </p>
+              <div key={conflict.id} className="space-y-1">
+                <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+                  Conflict on {conflict.id}: kept “{conflict.userLabel}”, incoming “{conflict.incomingLabel}”.
+                </p>
+                <label className={cn("flex items-center gap-2", OPERATOR_TYPOGRAPHY.helper)}>
+                  <input
+                    type="checkbox"
+                    checked={takeIncomingConflictIds.includes(conflict.id)}
+                    onChange={(event) => setTakeIncomingForConflict(conflict.id, event.target.checked)}
+                    data-testid={`architecture-diagram-regenerate-merge-take-incoming-${conflict.id}`}
+                  />
+                  Use incoming label for {conflict.id}
+                </label>
+              </div>
             ))}
           </div>
         ) : null}
@@ -82,7 +109,7 @@ export function ArchitectureDiagramRegenerateMergeDialog(
             variant="default"
             disabled={!canApply}
             data-testid="architecture-diagram-regenerate-merge-apply"
-            onClick={() => props.onApplyMerge()}
+            onClick={() => props.onApplyMerge(takeIncomingConflictIds)}
           >
             {ARCHITECTURE_DIAGRAM_REGENERATE_MERGE_APPLY}
           </Button>

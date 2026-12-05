@@ -57,7 +57,8 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') && 'rc49-dispatch') || (github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ github.event_name != 'merge_group' && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') }}
 
-# PR path lanes (ci-path-lanes) can soft-skip .NET corset and Terraform steps on unrelated PRs.
+# PR path lanes (ci-path-lanes) can soft-skip .NET corset on unrelated PRs.
+# Terraform validation uses full CI (manual dispatch and merge queue), not ordinary PR runs.
 # Manual builds run OpenAPI; PR and merge-group builds show that job as skipped. The merge-group
 # .NET corset still tests the combined SHA even for a docs-only PR.
 # Corset test shards download packed bin/obj from the build job (artifact) instead of relying only on
@@ -2390,7 +2391,8 @@ jobs:
   terraform-prewarm-provider-cache:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
       }}
     name: "Terraform: prewarm provider plugin cache"
@@ -2430,13 +2432,13 @@ jobs:
   terraform-validate-private:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
         && needs.terraform-prewarm-provider-cache.result == 'success'
       }}
     name: "Terraform: validate private stack (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
-    # Soft-skip when PR path lanes exclude Terraform (job still succeeds for required checks).
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2492,13 +2494,13 @@ jobs:
   terraform-validate-public-stacks:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
         && needs.terraform-prewarm-provider-cache.result == 'success'
       }}
     name: "Terraform: validate main / edge / entra (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
-    # Keep the downstream job result and documented check names on PRs outside Terraform scope.
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2511,11 +2513,25 @@ jobs:
       # Throttle parallel registry.terraform.io downloads (grafana/azurerm) to avoid HTTP 429.
       max-parallel: 2
       matrix:
-        # Only an explicitly excluded PR uses the three documented required check names.
-        directory: >-
-          ${{ fromJSON((github.event_name == 'pull_request' && needs.ci-path-lanes.outputs.run_terraform == 'false')
-          && '["infra/terraform","infra/terraform-edge","infra/terraform-entra"]'
-          || '["infra/terraform","infra/terraform-edge","infra/terraform-entra","infra/terraform-acr","infra/terraform-container-apps","infra/terraform-storage","infra/terraform-redis","infra/terraform-cosmos","infra/terraform-monitoring","infra/terraform-sql-failover","infra/terraform-openai","infra/terraform-keyvault","infra/terraform-orchestrator","infra/terraform-logicapps","infra/terraform-servicebus","infra/terraform-pilot","infra/terraform/prod","infra/terraform-securenow-in-tenant"]') }}
+        directory:
+          - infra/terraform
+          - infra/terraform-edge
+          - infra/terraform-entra
+          - infra/terraform-acr
+          - infra/terraform-container-apps
+          - infra/terraform-storage
+          - infra/terraform-redis
+          - infra/terraform-cosmos
+          - infra/terraform-monitoring
+          - infra/terraform-sql-failover
+          - infra/terraform-openai
+          - infra/terraform-keyvault
+          - infra/terraform-orchestrator
+          - infra/terraform-logicapps
+          - infra/terraform-servicebus
+          - infra/terraform-pilot
+          - infra/terraform/prod
+          - infra/terraform-securenow-in-tenant
     steps:
       - name: Path-skip Terraform public validate
         if: needs.ci-path-lanes.outputs.run_terraform != 'true'
@@ -2577,7 +2593,8 @@ jobs:
   terraform-advisory-snippets-validate:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.doc-markdown-links.result == 'success'
       }}
     name: "Terraform: advisory snippets from mock manifest (fmt + validate)"
@@ -3316,16 +3333,18 @@ jobs:
     # RC diagnostics: OpenAPI snapshot and public Terraform stack validate remain
     # separate hard gates, but must not suppress independent .NET/SQL test evidence when
     # registry/GitHub 504 flakes provider install on one public stack.
-    # For other refs public-stack validation must succeed. The OpenAPI prerequisite
-    # allows only the intentional skip on PR/merge-group, not a manual skip or failure.
+    # On ordinary PRs, accept only the deliberate Terraform job skip. Other refs retain the
+    # full Terraform gate. OpenAPI allows only the intentional skip on PR/merge-group.
     if: >-
       ${{
         !cancelled()
         && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
         && needs.ci-path-lanes.result == 'success'
-        && needs.terraform-validate-private.result == 'success'
+        && (needs.terraform-validate-private.result == 'success'
+          || (github.event_name == 'pull_request' && needs.terraform-validate-private.result == 'skipped'))
         && needs.guards-pre-corset.result == 'success'
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success')
+        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success'
+          || (github.event_name == 'pull_request' && needs.terraform-validate-public-stacks.result == 'skipped'))
         && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
           || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
@@ -3360,6 +3379,12 @@ jobs:
             Directory.Packages.props
             global.json
             **/*.csproj
+
+      - name: Parse changed C# before the solution build
+        if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
+        env:
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: bash scripts/ci/check_changed_source_syntax.sh csharp
 
       - name: Restore, audit, build, CLI config lint
         if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
@@ -3522,7 +3547,9 @@ jobs:
     needs:
       - dotnet-fast-core-build
       - dotnet-fast-core-test
-    if: always()
+    # Cancellation is already terminal; do not enqueue a reporting runner for it.
+    # Uncancelled build and shard failures must still reach this named check.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -5172,11 +5199,13 @@ jobs:
         working-directory: archlucid-ui
         env:
           CI: true
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
           NODE_OPTIONS: --max-old-space-size=6144
         # `npm run typecheck` runs `build:api-types` first, which emits the gitignored
         # packages/api-types generated module that tsconfig references.
         run: |
           npm ci
+          bash ../scripts/ci/check_changed_source_syntax.sh typescript
           python3 ../scripts/ci/assert_single_npm_dependency_version.py @tanstack/query-core --prefix .
           python3 ../scripts/ci/assert_archlucid_ui_next_pin.py --prefix .
           npm run typecheck

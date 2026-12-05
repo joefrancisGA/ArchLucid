@@ -49,4 +49,13 @@ describe("decision-explainability-buyer-copy", () => {
       }),
     ).toBe("Pipeline confidence was not stored on this decision.");
   });
+
+  it("shows the low confidence note below 50 percent but not at 50 percent", () => {
+    const recordedDecision = { selectedOption: "Accepted", buyerConfidenceSource: null };
+
+    expect(resolveRecordedDecisionConfidenceNote({ ...recordedDecision, confidence: 0.49 })).toBe(
+      "Recorded disposition overrides lower pipeline confidence.",
+    );
+    expect(resolveRecordedDecisionConfidenceNote({ ...recordedDecision, confidence: 0.5 })).toBeNull();
+  });
 });

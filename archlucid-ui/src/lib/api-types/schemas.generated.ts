@@ -1482,6 +1482,8 @@ export interface components {
             draftActors?: components["schemas"]["ActorDescriptor"][];
             effectiveModelAliasId?: null | string;
             environment: string;
+            /** Format: uuid */
+            expectedAzureEvidencePackageId?: null | string;
             failureModeNoteSnapshot?: null | string;
             infrastructureDeclarations: components["schemas"]["InfrastructureDeclarationRequest"][];
             inlineRequirements: string[];

@@ -2,7 +2,7 @@
 
 # Tech backlog — verified open items
 
-> **Updated:** 2026-12-04. Regenerated from the `TECH_BACKLOG.md` summary table with the same open-row rule as `scripts/ci/refresh_tech_backlog_category_counts.py`: first `TB-` row wins; strikethrough, **Done**, **Closed**, **Rejected**, **Waived**, and **Deferred** titles are closed; a driver cell that starts with those words is closed. **9** unique rows remain open after **TB-886**, **TB-914**, **TB-911** (→ **G-OPS-16**), and **TB-910**. The 2026-11-30 banner (34 open) was stale.
+> **Updated:** 2026-12-04. Regenerated from the `TECH_BACKLOG.md` summary table with the same open-row rule as `scripts/ci/refresh_tech_backlog_category_counts.py`: first `TB-` row wins; strikethrough, **Done**, **Closed**, **Rejected**, **Waived**, and **Deferred** titles are closed; a driver cell that starts with those words is closed. **9** unique rows remain open after **TB-886**, **TB-914**, **TB-911** (→ **G-OPS-17**), and **TB-910**. The 2026-11-30 banner (34 open) was stale.
 
 ## Ordering convention
 

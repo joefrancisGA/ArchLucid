@@ -19,6 +19,14 @@ import {
 } from "./governance-workflow-release-copy";
 
 describe("governance-workflow-release-copy (TB-510)", () => {
+  it("explains that the active record changes only after activation", () => {
+    const description = governanceWorkflowReleaseConfirmDescription("3.4.1", "production");
+
+    expect(description).toContain("3.4.1");
+    expect(description).toContain("production");
+    expect(description).toContain("The current active record stays in place until you activate this release.");
+  });
+
   it("avoids promote or promotion as standalone action verbs in release vocabulary", () => {
     const strings = [
       GOVERNANCE_WORKFLOW_RELEASE_TO_ENVIRONMENT_BUTTON,

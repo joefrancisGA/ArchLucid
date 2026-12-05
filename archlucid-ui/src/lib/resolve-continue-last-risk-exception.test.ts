@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { RiskExceptionRecord } from "@/lib/api/governance-stickiness-api";
-import { resolveContinueLastRiskException } from "@/lib/resolve-continue-last-risk-exception";
+import {
+  RISK_EXCEPTION_LAST_VIEWED_STORAGE_KEY,
+  resolveContinueLastRiskException,
+} from "@/lib/resolve-continue-last-risk-exception";
 
 function record(overrides: Partial<RiskExceptionRecord> = {}): RiskExceptionRecord {
   return {
@@ -43,5 +46,25 @@ describe("resolveContinueLastRiskException", () => {
     expect(match?.href).toBe(
       "/architecture/architectures/arch-1/findings?runId=run-z&focusedFinding=finding-z",
     );
+  });
+
+  it("resumes the saved risk exception before using the default ordering", () => {
+    const key = RISK_EXCEPTION_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.setItem(key, "exception-a");
+
+    try {
+      const remembered = record({ riskExceptionId: "exception-a", findingId: "finding-a" });
+      const fallback = record({ riskExceptionId: "exception-z", findingId: "finding-z" });
+
+      expect(resolveContinueLastRiskException([fallback, remembered])?.riskExceptionId).toBe("exception-a");
+      expect(resolveContinueLastRiskException([fallback])?.riskExceptionId).toBe("exception-z");
+    } finally {
+      if (prior === null) {
+        window.localStorage.removeItem(key);
+      } else {
+        window.localStorage.setItem(key, prior);
+      }
+    }
   });
 });

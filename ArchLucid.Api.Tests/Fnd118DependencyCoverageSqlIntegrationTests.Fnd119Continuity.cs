@@ -1,7 +1,9 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using ArchLucid.Api.Controllers.Admin;
 using ArchLucid.Api.Security;
 using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
@@ -89,6 +91,9 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
                 OperationalDependencySource.AzureInventory, OperationalContinuityChangeKind.SharedNetworkDependency,
                 ContinuitySubnet, expectedRecordId: null, AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet,
                 "NetworkAttachment", ct);
+
+            output.WriteLine("FND120: mounted policy with unknown staffing and a nonwaivable rollback obligation");
+            await VerifyMountedPolicyConstraintsAsync(owner, inventoryRoute + selection, ArmNode(Site), ct);
 
             output.WriteLine("FND119: mounted scope and share denials with valid receipts present");
             using HttpClient siblingAdmin = CreateReader(factory, sibling, ArchLucidRoles.Admin);
@@ -215,6 +220,53 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
             byte[] envelope = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope(ContinuityKey, payload, signature));
             await File.WriteAllBytesAsync(path, envelope, ct);
             return envelope;
+        }
+    }
+
+    private static async Task VerifyMountedPolicyConstraintsAsync(HttpClient admin, string coverageUrl, string serviceId,
+        CancellationToken ct)
+    {
+        const string settingsUrl = "/v1/admin/settings/operational-safety";
+        string exactSettingsUrl = settingsUrl + "?serviceId=" + Uri.EscapeDataString(serviceId);
+        // Independent policy windows, not times borrowed from the observation receipt.
+        DateTimeOffset start = new(2030, 1, 15, 9, 0, 0, TimeSpan.Zero);
+        await ReplaceAsync(settingsUrl, new OperationalSafetyPolicy(
+            CriticalService: true,
+            MaximumCriticalOutages: 20,
+            MaintenanceWindows: [new(start, start.AddHours(1))],
+            MinimumAvailableOperators: 2));
+        await ReplaceAsync(exactSettingsUrl, new OperationalSafetyPolicy(RequireRollbackEvidence: false));
+
+        var unknown = (await ReadAsync(admin, coverageUrl, ct)).Assessment;
+        Assert.NotNull(unknown);
+        Assert.Contains("Scenario 1 — insufficient evidence", unknown.ReportMarkdown, StringComparison.Ordinal);
+        Assert.Contains("staffing (constraint): Unknown. planning-evidence-not-established", unknown.ReportMarkdown,
+            StringComparison.Ordinal);
+        Assert.Contains("change-window (constraint): Unknown. planned-change-window-not-established",
+            unknown.ReportMarkdown, StringComparison.Ordinal);
+        const string nonwaivable =
+            "verified-rollback (constraint): Unknown. nonwaivable-for-modeled-disruption-or-unaccounted-impact";
+        Assert.Contains(nonwaivable, unknown.ReportMarkdown, StringComparison.Ordinal);
+
+        // Both windows are valid alone, but their intersection is empty. No scheduling evidence
+        // can make this policy feasible, and the false service preference cannot waive rollback.
+        await ReplaceAsync(exactSettingsUrl, new OperationalSafetyPolicy(
+            MaintenanceWindows: [new(start.AddHours(2), start.AddHours(3))], RequireRollbackEvidence: false));
+        var infeasible = (await ReadAsync(admin, coverageUrl, ct)).Assessment;
+        Assert.NotNull(infeasible);
+        Assert.Contains("Scenario 1 — infeasible under pinned policy", infeasible.ReportMarkdown, StringComparison.Ordinal);
+        Assert.Contains("change-window (constraint): Violated. no-maintenance-window-outside-change-freezes",
+            infeasible.ReportMarkdown, StringComparison.Ordinal);
+        Assert.Contains(nonwaivable, infeasible.ReportMarkdown, StringComparison.Ordinal);
+
+        async Task ReplaceAsync(string url, OperationalSafetyPolicy policy)
+        {
+            using HttpResponseMessage current = await admin.GetAsync(url, ct);
+            await current.EnsureSuccessForTestAsync();
+            var view = await current.ReadJsonForTestAsync<OperationalSafetySettingsView>(Json, ct);
+            using HttpResponseMessage saved = await admin.PutAsJsonAsync(url,
+                new OperationalSafetySettingsUpdate(view.ExpectedRevision, policy), ct);
+            await saved.EnsureSuccessForTestAsync();
         }
     }
 

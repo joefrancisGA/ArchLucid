@@ -1,6 +1,7 @@
 export {
   isScopeBulletEditable,
   isScopeBulletRemovable,
+  parseScopeUnderstandingSection,
   scopeBulletBehavior,
   scopeConfirmedSummaryMessage,
   scopeReadOnlyHint,

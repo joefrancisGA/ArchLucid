@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -22,13 +22,15 @@ import {
   defaultFindingEvidenceGraphPresentationMode,
   defaultFindingEvidenceGraphViewMode,
   resolveFindingEvidenceGraphViewModel,
-  type FindingEvidenceGraphPresentationMode,
   type FindingEvidenceGraphViewMode,
 } from "@/lib/findings/finding-evidence-graph-highlight";
 import {
+  FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM,
+  FINDING_EVIDENCE_GRAPH_VIEW_PARAM,
   findingEvidenceGraphViewHrefFromSearch,
   parseFindingEvidenceGraphPresentationFromSearch,
   parseFindingEvidenceGraphViewFromSearch,
+  type FindingEvidenceGraphViewUrlState,
 } from "@/lib/findings/finding-evidence-graph-view-url";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { loadArchitectureGraphViewModel } from "@/lib/load-architecture-graph-view-model";
@@ -186,94 +188,44 @@ function FindingEvidenceGraphCanvas(props: {
   );
 }
 
+function readEvidenceGraphViewFromSearch(search: string): FindingEvidenceGraphViewUrlState {
+  const params = new URLSearchParams(search);
+
+  return {
+    viewMode: parseFindingEvidenceGraphViewFromSearch(params.get(FINDING_EVIDENCE_GRAPH_VIEW_PARAM)),
+    presentationMode: parseFindingEvidenceGraphPresentationFromSearch(
+      params.get(FINDING_EVIDENCE_GRAPH_PRESENTATION_PARAM),
+    ),
+  };
+}
+
 /**
  * Interactive evidence graph for a finding: highlights `graphNodeIdsExamined` on the run architecture graph.
  */
 export function FindingEvidenceGraph(props: FindingEvidenceGraphProps) {
   const { runId, graphNodeIdsExamined } = props;
   const pathname = resolveReviewUrlStatePathname(usePathname(), runId);
-  const readEvidenceGraphViewFromUrl = (): {
-    viewMode: FindingEvidenceGraphViewMode | null;
-    presentationMode: FindingEvidenceGraphPresentationMode | null;
-  } => {
-    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
-
-    return {
-      viewMode: parseFindingEvidenceGraphViewFromSearch(params.get("evGraphView")),
-      presentationMode: parseFindingEvidenceGraphPresentationFromSearch(params.get("evPresentation")),
-    };
-  };
-  const initialUrlView = readEvidenceGraphViewFromUrl();
   const { isWorkingMode, mounted: workspaceMounted } = useWorkspaceMode();
   const workingMode = workspaceMounted && isWorkingMode;
   const [graph, setGraph] = useState<GraphViewModel | null>(null);
   const [loadNote, setLoadNote] = useState<string | null>(null);
   const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [viewMode, setViewModeState] = useState<FindingEvidenceGraphViewMode>(
-    initialUrlView.viewMode ?? defaultFindingEvidenceGraphViewMode(graphNodeIdsExamined.length),
-  );
-  const [presentationMode, setPresentationModeState] = useState<FindingEvidenceGraphPresentationMode>(
-    initialUrlView.presentationMode ?? defaultFindingEvidenceGraphPresentationMode(workingMode),
-  );
-  const viewModeRef = useRef(viewMode);
-  viewModeRef.current = viewMode;
-  const presentationModeRef = useRef(presentationMode);
-  presentationModeRef.current = presentationMode;
+  const [urlView, setUrlView] = useState(() => readEvidenceGraphViewFromSearch(readWindowLocationSearch()));
+  const viewMode = urlView.viewMode ?? defaultFindingEvidenceGraphViewMode(graphNodeIdsExamined.length);
+  const presentationMode = urlView.presentationMode ?? defaultFindingEvidenceGraphPresentationMode(workingMode);
 
-  const syncEvidenceGraphViewToUrl = useCallback(
-    (nextViewMode: FindingEvidenceGraphViewMode, nextPresentationMode: FindingEvidenceGraphPresentationMode) => {
-      commitHrefIfChanged(
-        findingEvidenceGraphViewHrefFromSearch(
-          readWindowLocationSearch(),
-          { viewMode: nextViewMode, presentationMode: nextPresentationMode },
-          pathname,
-        ),
-        { notify: false },
-      );
-    },
-    [pathname],
-  );
-
-  const setViewMode = useCallback(
-    (nextViewMode: FindingEvidenceGraphViewMode) => {
-      if (viewModeRef.current === nextViewMode) {
-        return;
-      }
-
-      viewModeRef.current = nextViewMode;
-      setViewModeState(nextViewMode);
-      syncEvidenceGraphViewToUrl(nextViewMode, presentationModeRef.current);
-    },
-    [syncEvidenceGraphViewToUrl],
-  );
-
-  const setPresentationMode = useCallback(
-    (nextPresentationMode: FindingEvidenceGraphPresentationMode) => {
-      if (presentationModeRef.current === nextPresentationMode) {
-        return;
-      }
-
-      presentationModeRef.current = nextPresentationMode;
-      setPresentationModeState(nextPresentationMode);
-      syncEvidenceGraphViewToUrl(viewModeRef.current, nextPresentationMode);
-    },
-    [syncEvidenceGraphViewToUrl],
-  );
+  function updateEvidenceGraphView(update: Partial<FindingEvidenceGraphViewUrlState>): void {
+    const search = readWindowLocationSearch();
+    const next = { ...readEvidenceGraphViewFromSearch(search), ...update };
+    const href = findingEvidenceGraphViewHrefFromSearch(search, next, pathname);
+    commitHrefIfChanged(`${href}${window.location.hash}`, { notify: false });
+    setUrlView(next);
+  }
 
   useEffect(() => {
-    const syncEvidenceGraphViewFromUrl = (): void => {
-      const next = readEvidenceGraphViewFromUrl();
-
-      if (next.viewMode !== null && viewModeRef.current !== next.viewMode) {
-        viewModeRef.current = next.viewMode;
-        setViewModeState(next.viewMode);
-      }
-
-      if (next.presentationMode !== null && presentationModeRef.current !== next.presentationMode) {
-        presentationModeRef.current = next.presentationMode;
-        setPresentationModeState(next.presentationMode);
-      }
+    const syncEvidenceGraphViewFromUrl = () => {
+      setUrlView(readEvidenceGraphViewFromSearch(readWindowLocationSearch()));
     };
 
     syncEvidenceGraphViewFromUrl();
@@ -282,11 +234,7 @@ export function FindingEvidenceGraph(props: FindingEvidenceGraphProps) {
     return () => {
       window.removeEventListener("popstate", syncEvidenceGraphViewFromUrl);
     };
-  }, []);
-
-  useEffect(() => {
-    setPresentationModeState(defaultFindingEvidenceGraphPresentationMode(workingMode));
-  }, [workingMode]);
+  }, [pathname]);
 
   useEffect(() => {
     let canceled = false;
@@ -317,7 +265,6 @@ export function FindingEvidenceGraph(props: FindingEvidenceGraphProps) {
 
       setGraph(result.graph);
       setLoadNote(result.note);
-      setViewModeState(defaultFindingEvidenceGraphViewMode(graphNodeIdsExamined.length));
       setLoading(false);
     })();
 
@@ -348,7 +295,7 @@ export function FindingEvidenceGraph(props: FindingEvidenceGraphProps) {
           variant="outline"
           aria-pressed={presentationMode === "outline"}
           onClick={() => {
-            setPresentationMode(presentationMode === "outline" ? "graph" : "outline");
+            updateEvidenceGraphView({ presentationMode: presentationMode === "outline" ? "graph" : "outline" });
           }}
         >
           {presentationMode === "outline" ? "Show graph view" : "Show list view"}
@@ -359,7 +306,7 @@ export function FindingEvidenceGraph(props: FindingEvidenceGraphProps) {
           variant="outline"
           aria-pressed={viewMode === "context"}
           onClick={() => {
-            setViewMode(viewMode === "context" ? "reasoningPath" : "context");
+            updateEvidenceGraphView({ viewMode: viewMode === "context" ? "reasoningPath" : "context" });
           }}
         >
           {viewMode === "context" ? "Show reasoning path only" : "Show surrounding context"}

@@ -194,6 +194,7 @@ function formatLedgerDropLabel(
 type InfraEvidenceDiagramOutlineProps = {
   readonly outline: InfraEvidenceMermaidOutline;
   readonly onFocusNeighborhood?: (node: InfraEvidenceMermaidOutlineNode) => void;
+  readonly onExplainNode?: (node: InfraEvidenceMermaidOutlineNode) => void;
   readonly selectedInventoryEdge?: InfraEvidenceMermaidOutlineEdge | null;
   readonly onSelectInventoryEdge?: (edge: InfraEvidenceMermaidOutlineEdge | null) => void;
   readonly defaultNodesOpen?: boolean;
@@ -395,6 +396,7 @@ function InfraEvidenceDiagramOutlineNodeTable(props: {
   readonly onSort: (column: InfraEvidenceDiagramOutlineNodeSortKey) => void;
   readonly showNeighborhoodActions: boolean;
   readonly onFocusNeighborhood?: (node: InfraEvidenceMermaidOutlineNode) => void;
+  readonly onExplainNode?: (node: InfraEvidenceMermaidOutlineNode) => void;
 }): React.JSX.Element {
   const {
     nodes,
@@ -407,6 +409,7 @@ function InfraEvidenceDiagramOutlineNodeTable(props: {
     onSort,
     showNeighborhoodActions,
     onFocusNeighborhood,
+    onExplainNode,
   } = props;
 
   const countLabel = sectionCountLabel ?? String(nodes.length);
@@ -464,7 +467,23 @@ function InfraEvidenceDiagramOutlineNodeTable(props: {
             {nodes.map((node) => (
               <tr key={node.id} className="border-t border-neutral-200 dark:border-neutral-800">
                 <td className="px-3 py-2">
-                  <InfraEvidenceDiagramOutlineNodeLabel node={node} />
+                  {onExplainNode != null ? (
+                    <button
+                      type="button"
+                      className={cn(
+                        "text-left font-inherit text-al-text-primary underline-offset-2 hover:underline",
+                        OPERATOR_TYPOGRAPHY.body,
+                      )}
+                      data-testid={`infra-diagrams-explain-node-${node.id}`}
+                      onClick={() => {
+                        onExplainNode(node);
+                      }}
+                    >
+                      <InfraEvidenceDiagramOutlineNodeLabel node={node} />
+                    </button>
+                  ) : (
+                    <InfraEvidenceDiagramOutlineNodeLabel node={node} />
+                  )}
                 </td>
                 <td className="px-3 py-2">{formatOutlineResourceType(node.resourceType)}</td>
                 <td className={cn("px-3 py-2 font-mono", OPERATOR_TYPOGRAPHY.body)}>
@@ -488,6 +507,7 @@ function InfraEvidenceDiagramOutlineNodeTable(props: {
                       data-testid={`infra-diagrams-focus-neighborhood-${node.id}`}
                       aria-label={`${GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_DEPENDENCY_SEED_FOCUS_ACTION} from ${resolveInfraEvidenceDiagramOutlineResourceName(node)}`}
                       onClick={() => {
+                        onExplainNode?.(node);
                         onFocusNeighborhood?.(node);
                       }}
                     >
@@ -513,6 +533,7 @@ export function InfraEvidenceDiagramOutline(props: InfraEvidenceDiagramOutlinePr
   const {
     outline,
     onFocusNeighborhood,
+    onExplainNode,
     selectedInventoryEdge: selectedInventoryEdgeProp,
     onSelectInventoryEdge,
     defaultNodesOpen = false,
@@ -957,6 +978,7 @@ export function InfraEvidenceDiagramOutline(props: InfraEvidenceDiagramOutlinePr
                     onSort={handleNodeSort}
                     showNeighborhoodActions={showNeighborhoodActions}
                     onFocusNeighborhood={onFocusNeighborhood}
+                    onExplainNode={onExplainNode}
                   />
                   );
                 })}

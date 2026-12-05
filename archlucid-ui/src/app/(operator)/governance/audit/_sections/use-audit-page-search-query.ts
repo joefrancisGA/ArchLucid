@@ -90,7 +90,7 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
   );
 
   const applySearchPageToState = useCallback(
-    (page: CursorPagedResponse<AuditEvent>, filters: AuditFilterFields, options?: { readonly append?: boolean }) => {
+    (page: CursorPagedResponse<AuditEvent>, filters: AuditFilterFields, options?: { readonly append?: boolean; readonly cursorUrlAlreadyCleared?: boolean }) => {
       const slice = resolveAuditSearchPageForUi(page, filters);
 
       if (options?.append === true) {
@@ -110,7 +110,11 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
         appliedSearchFiltersRef.current = { ...filters };
         setLoadingMore(false);
         setEvents(slice.events);
-        clearCursorFromUrl();
+        if (options?.cursorUrlAlreadyCleared === true) {
+          pendingUrlCursorRef.current = "";
+        } else {
+          clearCursorFromUrl();
+        }
       }
 
       setHasMoreResults(slice.hasMoreResults);

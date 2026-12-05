@@ -50,4 +50,17 @@ public sealed class DraftRequestListStatusFilterTests
 
         act.Should().Throw<InvalidOperationException>();
     }
+
+    [Fact]
+    public void ParseOrDefault_delimiters_and_whitespace_return_only_inventory_statuses()
+    {
+        var statuses = DraftRequestListStatusFilter.ParseOrDefault(" , , \t ");
+
+        statuses.Should().Equal(
+            DraftRequestStatus.Drafting,
+            DraftRequestStatus.Admitted,
+            DraftRequestStatus.Submitted,
+            DraftRequestStatus.RunSpawned,
+            DraftRequestStatus.Abandoned);
+    }
 }

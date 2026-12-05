@@ -116,6 +116,12 @@ describe("ArchitectureFindingsDualPane", () => {
       "Linked component: Claims API",
     );
     expect(onHighlightedNodeIdChange).toHaveBeenCalledWith("claims_api");
+    expect(screen.getByTestId("architecture-findings-dual-pane-spotlight")).toHaveTextContent(
+      "This finding cites Claims API on the diagram.",
+    );
+    expect(screen.getByTestId("architecture-findings-dual-pane-spotlight")).toHaveTextContent(
+      "Harden Claims API authentication",
+    );
     expect(screen.getByRole("link", { name: "Open findings tab" })).toHaveAttribute(
       "href",
       expect.stringContaining("reviewTab=findings"),

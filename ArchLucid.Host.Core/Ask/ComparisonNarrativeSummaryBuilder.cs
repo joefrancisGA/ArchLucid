@@ -32,6 +32,7 @@ internal static class ComparisonNarrativeSummaryBuilder
             SecurityChanges = comparison.SecurityChanges.Count,
             TopologyChanges = comparison.TopologyChanges.Count,
             CostChanges = comparison.CostChanges.Count,
+            ExcludedDuplicateKeyConflictCount = comparison.DuplicateKeyConflicts.Count,
             TopCategoryChanges = topCategories,
             SummaryHighlights = comparison.SummaryHighlights.Take(5).ToList(),
         };
@@ -70,6 +71,13 @@ internal static class ComparisonNarrativeSummaryBuilder
         }
 
         public int CostChanges
+        {
+            get;
+            init;
+        }
+
+        /// <summary>Ambiguous keys excluded from the comparison, independent of the highlight limit.</summary>
+        public int ExcludedDuplicateKeyConflictCount
         {
             get;
             init;

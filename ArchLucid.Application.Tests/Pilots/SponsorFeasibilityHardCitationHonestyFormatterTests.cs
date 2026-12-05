@@ -73,4 +73,24 @@ public sealed class SponsorFeasibilityHardCitationHonestyFormatterTests
 
         label.Should().Be("Infeasibility verdict needs citation");
     }
+
+    [Fact]
+    public void RenderPlainTextLines_preserves_cited_evidence_without_blank_invariants()
+    {
+        FeasibilityVerdict verdict = new()
+        {
+            Kind = FeasibilityVerdictKind.HardInfeasible,
+            Summary = "CAP theorem",
+            HardCitations =
+            [
+                new FeasibilityHardCitation { Kind = FeasibilityCitationKind.NamedLaw, Reference = "  CAP partition tolerance  " },
+            ],
+            UnsatCoreInvariantKeys = ["  \t ", "  INV-17  "],
+        };
+
+        SponsorFeasibilityHardCitationHonestyFormatter.RenderPlainTextLines(verdict).Should().Equal(
+            "Feasibility hard citations:",
+            "- NamedLaw: CAP partition tolerance",
+            "- Invariant: INV-17");
+    }
 }
