@@ -128,7 +128,19 @@ public sealed partial class ArchLucidApiClient
             byte[] all = accumulator.ToArray();
             bool truncated = all.Length > maxBytes;
             int useLen = truncated ? maxBytes : all.Length;
-            string text = Encoding.UTF8.GetString(all, 0, useLen);
+            string text;
+            if (truncated)
+            {
+                // Do not flush a scalar split by the byte budget as a replacement character.
+                char[] characters = new char[useLen];
+                int decoded = Encoding.UTF8.GetDecoder().GetChars(
+                    all.AsSpan(0, useLen), characters, flush: false);
+                text = new string(characters, 0, decoded);
+            }
+            else
+            {
+                text = Encoding.UTF8.GetString(all, 0, useLen);
+            }
 
             return (code, text, truncated);
         }
