@@ -1042,6 +1042,16 @@
       "nav_operator_href": "/integrations/cloud-connections"
     },
     {
+      "controller_file": "Authority/HistoricalProductDefectController.cs",
+      "class_name": "HistoricalProductDefectController",
+      "route_template": "v{version:apiVersion}/internal/historical-product-defects",
+      "normalized_prefix": "/v1/internal/historical-product-defects",
+      "commercial_tier": "none",
+      "class_policy": "RequireOperatorRole",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
       "controller_file": "Authority/ImportRequestFileController.cs",
       "class_name": "ImportRequestFileController",
       "route_template": "v{version:apiVersion}/architecture",
@@ -1356,6 +1366,16 @@
       "class_name": "ArchitectureFindingAskController",
       "route_template": "v{version:apiVersion}/architecture/finding",
       "normalized_prefix": "/v1/architecture/finding",
+      "commercial_tier": "standard",
+      "class_policy": "ReadAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
+      "controller_file": "Findings/EvidenceContradictionCaseLinkController.cs",
+      "class_name": "EvidenceContradictionCaseLinkController",
+      "route_template": "v{version:apiVersion}/runs",
+      "normalized_prefix": "/v1/runs",
       "commercial_tier": "standard",
       "class_policy": "ReadAuthority",
       "exemption": null,
@@ -2158,6 +2178,16 @@
       "normalized_prefix": "/v1/securenow/free/public-ip-assessment",
       "commercial_tier": "none",
       "class_policy": "ReadAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
+      "controller_file": "Operator/AssessmentCorrectionStatusController.cs",
+      "class_name": "AssessmentCorrectionStatusController",
+      "route_template": "v{version:apiVersion}/operator/assessment-corrections",
+      "normalized_prefix": "/v1/operator/assessment-corrections",
+      "commercial_tier": "standard",
+      "class_policy": "AuthenticatedUserOnly",
       "exemption": null,
       "nav_operator_href": null
     },
