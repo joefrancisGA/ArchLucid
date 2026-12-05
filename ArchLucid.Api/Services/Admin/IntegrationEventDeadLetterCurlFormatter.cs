@@ -17,19 +17,21 @@ public static class IntegrationEventDeadLetterCurlFormatter
         ArgumentNullException.ThrowIfNull(entry);
 
         string payload = Encoding.UTF8.GetString(entry.PayloadUtf8);
-        string escapedPayload = payload.Replace("'", "'\\''", StringComparison.Ordinal);
         string targetUrl = string.IsNullOrWhiteSpace(receiverUrl)
             ? "https://YOUR-WEBHOOK-RECEIVER.example/integration-events"
             : receiverUrl.Trim();
 
         StringBuilder builder = new();
-        builder.Append("curl -X POST '").Append(targetUrl).Append('\'');
+        builder.Append("curl -X POST ").Append(QuoteShellArgument(targetUrl));
         builder.Append(" -H 'Content-Type: application/cloudevents+json'");
-        builder.Append(" -H 'ce-type: ").Append(entry.EventType).Append('\'');
+        builder.Append(" -H ").Append(QuoteShellArgument("ce-type: " + entry.EventType));
         builder.Append(" -H 'ce-id: ").Append(entry.OutboxId.ToString("D")).Append('\'');
         builder.Append(" -H 'ce-source: archlucid/integration-outbox'");
-        builder.Append(" -d '").Append(escapedPayload).Append('\'');
+        builder.Append(" -d ").Append(QuoteShellArgument(payload));
 
         return builder.ToString();
     }
+
+    private static string QuoteShellArgument(string value) =>
+        "'" + value.Replace("'", "'\\''", StringComparison.Ordinal) + "'";
 }
