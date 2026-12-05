@@ -300,7 +300,9 @@ describe("secureNowQuestionReviewerClosedAnswerTextLine", () => {
 
 describe("secureNowQuestionReviewerClosedDispositionReasonLine", () => {
   it("returns trimmed disposition reasons for display", () => {
-    expect(secureNowQuestionReviewerClosedDispositionReasonLine("  Operator selected the peer.  ")).toBe(`r`n      "Stored disposition reason: Operator selected the peer.",`r`n    );
+    expect(secureNowQuestionReviewerClosedDispositionReasonLine("  Operator selected the peer.  ")).toBe(
+      "Stored disposition reason: Operator selected the peer.",
+    );
   });
 });
 
