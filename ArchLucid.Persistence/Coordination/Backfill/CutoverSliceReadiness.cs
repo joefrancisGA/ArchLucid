@@ -22,19 +22,18 @@ public sealed class CutoverSliceReadiness
         init;
     }
 
-    /// <summary>Header rows that have at least one relational child row in this slice.</summary>
+    /// <summary>Headers covered by relational rows or a known-empty slice that needs no child rows.</summary>
     public int HeadersWithRelationalRows
     {
         get;
         init;
     }
 
-    /// <summary>Header rows with no relational child rows — these still depend on JSON fallback.</summary>
+    /// <summary>Headers without relational coverage for this slice.</summary>
     public int HeadersMissingRelationalRows => TotalHeaderRows - HeadersWithRelationalRows;
 
     /// <summary>
-    ///     <c>true</c> when every header row has at least one relational child row,
-    ///     meaning every header row has relational child data for this slice (safe for relational-only reads).
+    ///     <c>true</c> when every header is covered for this slice without needing JSON fallback.
     /// </summary>
     public bool IsReady => HeadersMissingRelationalRows == 0;
 }
