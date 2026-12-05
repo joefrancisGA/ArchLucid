@@ -274,7 +274,9 @@ public static class ClosedLoopManifestTopologyMerger
         if (upper.Contains("DATABASE", StringComparison.Ordinal) || upper.Contains(" DB ", StringComparison.Ordinal))
             return true;
 
-        if (upper.Contains("SQL", StringComparison.Ordinal) && !upper.Contains("API", StringComparison.Ordinal))
+        if ((upper.Contains("SQL", StringComparison.Ordinal)
+             || InferNamedManagedRelationalPlatform(upper) != RuntimePlatform.Unknown)
+            && !upper.Contains("API", StringComparison.Ordinal))
             return true;
 
         if (upper.Contains("BLOB", StringComparison.Ordinal)
@@ -335,7 +337,8 @@ public static class ClosedLoopManifestTopologyMerger
         if (upper.Contains("SQL", StringComparison.Ordinal)
             || upper.Contains("RELATIONAL", StringComparison.Ordinal)
             || upper.Contains("DATABASE", StringComparison.Ordinal)
-            || upper.Contains("DB", StringComparison.Ordinal))
+            || upper.Contains("DB", StringComparison.Ordinal)
+            || InferNamedManagedRelationalPlatform(upper) != RuntimePlatform.Unknown)
             return DatastoreType.Sql;
 
         return DatastoreType.Unknown;
@@ -344,6 +347,13 @@ public static class ClosedLoopManifestTopologyMerger
     private static RuntimePlatform InferRuntimePlatform(string hint, bool asDatastore)
     {
         string upper = hint.ToUpperInvariant();
+
+        if (asDatastore)
+        {
+            RuntimePlatform namedPlatform = InferNamedManagedRelationalPlatform(upper);
+            if (namedPlatform != RuntimePlatform.Unknown)
+                return namedPlatform;
+        }
 
         if (upper.Contains("APP SERVICE", StringComparison.Ordinal)
             || upper.Contains("APPSERVICE", StringComparison.Ordinal)
@@ -373,6 +383,18 @@ public static class ClosedLoopManifestTopologyMerger
 
         if (asDatastore && upper.Contains("DATABASE", StringComparison.Ordinal))
             return RuntimePlatform.SqlServer;
+
+        return RuntimePlatform.Unknown;
+    }
+
+    private static RuntimePlatform InferNamedManagedRelationalPlatform(string upper)
+    {
+        if (upper.Contains("CLOUD SQL", StringComparison.Ordinal))
+            return RuntimePlatform.CloudSql;
+
+        if (upper.Contains("AMAZON RDS", StringComparison.Ordinal)
+            || upper.Contains("AWS RDS", StringComparison.Ordinal))
+            return RuntimePlatform.Rds;
 
         return RuntimePlatform.Unknown;
     }
