@@ -151,9 +151,10 @@ export function useCostReportingSettingsPage(
     loadAbortControllerRef.current = abortController;
     const fetchSignal = abortController.signal;
 
-    loadFetchTimeoutRef.current = window.setTimeout(() => {
+    const fetchTimeoutId = window.setTimeout(() => {
       abortController.abort();
     }, AI_USAGE_PAGE_FETCH_TIMEOUT_MS);
+    loadFetchTimeoutRef.current = fetchTimeoutId;
     const delayedTimerId = window.setTimeout(() => {
       if (loadGenerationRef.current === generation) {
         setCostReportingDelayed(true);
@@ -234,9 +235,9 @@ export function useCostReportingSettingsPage(
       setEstimatesAsOfUtc(resolvedAsOf);
     } finally {
       window.clearTimeout(delayedTimerId);
+      window.clearTimeout(fetchTimeoutId);
 
-      if (loadFetchTimeoutRef.current !== null) {
-        window.clearTimeout(loadFetchTimeoutRef.current);
+      if (loadFetchTimeoutRef.current === fetchTimeoutId) {
         loadFetchTimeoutRef.current = null;
       }
 
