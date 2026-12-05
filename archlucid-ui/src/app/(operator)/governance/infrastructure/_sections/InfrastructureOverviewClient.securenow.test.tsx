@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/components/product-line/ProductLineProvider", () => ({
@@ -48,12 +49,8 @@ vi.mock("@/components/usability/PageContextualHelpButton", async (importOriginal
   };
 });
 
-vi.mock("@/components/product-line/SecureNowHomeEnvironmentContext", () => ({
-  SecureNowHomeEnvironmentContext: () => <div data-testid="securenow-home-environment-context" />,
-}));
-
-vi.mock("@/components/product-line/SecureNowHomeWorkSummary", () => ({
-  SecureNowHomeWorkSummary: () => <div data-testid="securenow-home-work-summary" />,
+vi.mock("@/components/product-line/SecureNowHomeWorkspaceStatus", () => ({
+  SecureNowHomeWorkspaceStatus: () => <section data-testid="securenow-home-workspace-status" />,
 }));
 
 import {
@@ -104,18 +101,35 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
     );
 
     const groupedSections = screen.getByTestId("securenow-grouped-home-sections");
-    // First-hour Home deliberately wraps its destination section with capture-loading chrome.
-    // Preserve the section-order contract without treating that wrapper as a missing section.
-    const sectionTestIds = Array.from(groupedSections.children).map((element) => {
-      const directTestId = (element as HTMLElement).dataset.testid;
+    const sectionTestIds = Array.from(groupedSections.children).map(
+      (element) => (element as HTMLElement).dataset.testid,
+    );
+
+    expect(sectionTestIds).toEqual([
+      "securenow-home-workspace-status",
+      "securenow-findings-home-section",
+      "securenow-infrastructure-home-section",
+      "securenow-remediation-home-section",
+      "securenow-compliance-home-section",
+      "securenow-data-sources-home-section",
+      "securenow-home-guides-disclosure",
+    ]);
+
+    const guides = screen.getByTestId("securenow-home-guides-disclosure");
+
+    expect(guides).not.toHaveAttribute("open");
+    // First-hour Home wraps its destination section. Read the closed disclosure from the DOM
+    // so the order contract does not depend on whether the closed details content is visible.
+    const guideTestIds = Array.from(guides.querySelectorAll<HTMLElement>(":scope > div > *")).map((element) => {
+      const directTestId = element.dataset.testid;
+
       return (
         directTestId ??
         element.querySelector<HTMLElement>('[data-testid="securenow-first-hour-home-section"]')?.dataset.testid
       );
     });
 
-    expect(sectionTestIds).toEqual([
-      "securenow-home-environment-context",
+    expect(guideTestIds).toEqual([
       "securenow-beta-sku-contents-section",
       "securenow-accelerator-home-wave-b-host",
       "securenow-pilot-spine-home-section",
@@ -123,17 +137,11 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
       "securenow-first-hour-home-section",
       "securenow-first-useful-answer-home-section",
       "securenow-self-service-home-section",
-      "securenow-home-work-summary",
       "securenow-return-home-section",
       "securenow-scenario-home-section",
       "securenow-reviewer-home-marketability-buyer-path",
       "securenow-reviewer-home-section",
       "securenow-sponsor-home-section",
-      "securenow-findings-home-section",
-      "securenow-infrastructure-home-section",
-      "securenow-remediation-home-section",
-      "securenow-compliance-home-section",
-      "securenow-data-sources-home-section",
     ]);
     expect(
       within(screen.getByTestId("securenow-accelerator-home-wave-b-host"))
@@ -206,7 +214,10 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
     expect(primaryContent).not.toHaveTextContent(/Findings, environment, remediation, compliance, and data sources are grouped below/i);
     expect(primaryContent).not.toHaveTextContent(/All seven destinations/i);
     expect(screen.getByText(/Review security findings, explore your Azure environment, and verify remediation/i)).toBeInTheDocument();
-    expect(screen.getByText(/Advice and inventory evidence on this page are not an official compliance report/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Advice and inventory evidence on this page are not an official compliance report/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("governance-infrastructure-overview-claim-discipline")).not.toBeInTheDocument();
     expect(primaryContent).not.toHaveTextContent(/Azure inventory evidence workbenches for snapshots/i);
     expect(INFRASTRUCTURE_WORKBENCH_ROWS).toHaveLength(7);
     expect(INFRASTRUCTURE_WORKBENCH_ROWS[0]?.href).toBe("/governance/infrastructure/resources");
