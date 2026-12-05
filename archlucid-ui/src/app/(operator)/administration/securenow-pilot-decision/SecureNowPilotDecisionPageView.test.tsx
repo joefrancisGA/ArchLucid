@@ -43,10 +43,12 @@ describe("SecureNow pilot decision preparation page", () => {
       pendingSave.resolve({ status: "saved", recordedUtc: "2026-12-05T13:00:00Z" });
     });
 
-    expect(screen.getByLabelText("Path disposition outcome")).toHaveValue("");
-    expect(screen.getByLabelText("Path disposition rationale")).toHaveValue("");
-    expect(screen.queryByTestId("securenow-pilot-decision-saved-disposition")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("securenow-pilot-decision-tenant-audit-saved")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Path disposition outcome")).toHaveValue("");
+      expect(screen.getByLabelText("Path disposition rationale")).toHaveValue("");
+      expect(screen.queryByTestId("securenow-pilot-decision-saved-disposition")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("securenow-pilot-decision-tenant-audit-saved")).not.toBeInTheDocument();
+    });
   });
 
   it("renders the human close path and all three outcomes", () => {
