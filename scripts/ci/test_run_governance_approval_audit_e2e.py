@@ -69,6 +69,48 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(stopped, [process])
                 self.assertIsNone(next(answers, None))
 
+    def test_restart_happens_after_browser_accepts_same_retry_without_rewriting_delivery(self):
+        run = "9f400d89-59bf-4a13-90d5-03514a2c4877"
+        checkpoint = "670a879b-1c63-4cff-8ff7-b844a9314b43"
+        outbox = "b0f64a2b-93c2-47af-92cf-c2040d546057"
+
+        class Process:
+            def __init__(self, pid):
+                self.pid = pid
+
+            def poll(self):
+                return None
+
+            def wait(self, timeout):
+                return -signal.SIGKILL
+
+        with tempfile.TemporaryDirectory() as d, patch.object(review_retry.os, "killpg") as kill:
+            exchange = Path(d)
+            (exchange / "review-id").write_text(run)
+            (exchange / "retry-accepted").write_text(run)
+            answers = iter((outbox, "", "1", checkpoint, "0", "", "", "", "1", "1", "1", "",
+                            checkpoint, "1", checkpoint, "1:1:1:1", ""))
+            events, queries = [], []
+
+            def sql(query):
+                queries.append(query)
+                return next(answers)
+
+            def start_worker(label):
+                events.append(label)
+                return Process(len(events))
+
+            review_retry.exercise(exchange=exchange, sql=sql, application="E2eTest", start_worker=start_worker,
+                                  browser=Process(10), error=runner.SetupError, scenario="restart",
+                                  restart_api=lambda: events.append("api-restarted"),
+                                  finish_process=lambda proc: events.append(f"stopped-{proc.pid}"))
+            kill.assert_called_once_with(4, signal.SIGKILL)
+            self.assertEqual(events, ["fault-worker", "stopped-1", "api-restarted", "interrupted-retry-worker",
+                                      "replacement-retry-worker", "stopped-5"])
+            self.assertEqual(json.loads((exchange / "restarted.json").read_text()), {"runId": run})
+            self.assertFalse(any("UPDATE dbo.AuthorityPipelineWorkOutbox" in query for query in queries))
+            self.assertIsNone(next(answers, None))
+
     def test_retry_requires_one_new_seal_and_retry_audit_with_the_same_checkpoint(self):
         run_id = "9f400d89-59bf-4a13-90d5-03514a2c4877"
         manifest_id = "670a879b-1c63-4cff-8ff7-b844a9314b43"
