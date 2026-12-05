@@ -1,6 +1,7 @@
 using ArchLucid.Api.Filters;
 using ArchLucid.Api.Security;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Host.Core.Authorization;
 using ArchLucid.Host.Core.Startup;
 
@@ -25,6 +26,9 @@ internal static partial class InfrastructureExtensions
         services.AddScoped<IAuthorizationHandler, TenantOrProjectCapabilityAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler, TrialLimitAuthorizationHandler>();
         services.AddScoped<IReviewedOperationalPlanSource, SignedReviewedOperationalPlanSource>();
+        services.AddScoped<IReviewedPortfolioWorkbenchSource, SignedReviewedPortfolioWorkbenchSource>();
+        services.AddScoped<RemediationPortfolioGraphReader>();
+        services.AddScoped<RemediationPortfolioWorkbenchAdvisory>();
         services.AddScoped<IOperationalPlanReviewAuthority, HostOperationalPlanReviewAuthority>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, TrialLimitAuthorizationResultHandler>();
 

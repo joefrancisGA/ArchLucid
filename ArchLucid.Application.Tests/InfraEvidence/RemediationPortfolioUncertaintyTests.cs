@@ -13,6 +13,37 @@ public sealed class RemediationPortfolioUncertaintyTests
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void Workbench_projects_a_reviewed_staged_alternative_and_the_modeled_evidence_gap_without_authority()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 7, [["B"]])],
+            mandatory: ["A", "B"]);
+        var reviewed = World([Evidence("first", "shared", ["A"]), Evidence("second", "shared", ["A", "B"])]);
+        var staged = new Rollout("staged", RolloutKind.Staged,
+            [new("first", Window(0, 120), ["A"]), new("second", Window(120, 600), ["B"])], [], [reviewed]);
+        var unknown = Full(World([Evidence("deploy", "shared", ["A", "B"])],
+            gaps: [new(["A", "B"], "verify-shared-failover")]));
+        var request = Create(f, [staged, unknown]);
+        var pin = Assert.IsType<Pin>(PinReviewedInput(f.Graph, request));
+        var scope = f.Pin.Binding.Scope.Project;
+        var advisory = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin, f.Graph, request,
+            new TestClock(), CancellationToken.None);
+
+        Assert.Equal("feasible_within_modeled_bounds", advisory.Status);
+        var alternative = Assert.IsType<RemediationPortfolioStagedAlternative>(advisory.StagedAlternative);
+        Assert.Equal("staged", alternative.RolloutId);
+        Assert.Equal(["first", "second"], alternative.StageIds);
+        Assert.Equal(2, alternative.ActionCount);
+        Assert.Contains("verify-shared-failover", advisory.EvidenceGaps);
+        Assert.False(advisory.AuthorizesExecution);
+
+        var invalid = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin with { CaptureSha256 = new string('0', 64) },
+            f.Graph, request, new TestClock(), CancellationToken.None);
+        Assert.Equal("insufficient_evidence", invalid.Status);
+        Assert.Null(invalid.StagedAlternative);
+        Assert.False(invalid.AuthorizesExecution);
+    }
+
+    [Fact]
     public void Overlapping_impacts_on_the_same_service_are_unioned_and_unknown_additive_estimates_are_not_used()
     {
         var f = FixtureForAB(disruption: 2);

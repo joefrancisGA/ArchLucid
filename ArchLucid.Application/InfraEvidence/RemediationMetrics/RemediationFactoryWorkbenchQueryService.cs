@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.InfraEvidence.RemediationWaves;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -57,6 +58,8 @@ public sealed class RemediationFactoryWorkbenchSummary
         get;
         init;
     } = [];
+
+    public RemediationPortfolioAdvisory? PortfolioAdvisory { get; init; }
 }
 
 public interface IRemediationFactoryWorkbenchQueryService
@@ -69,7 +72,8 @@ public interface IRemediationFactoryWorkbenchQueryService
 public sealed class RemediationFactoryWorkbenchQueryService(
     IRemediationFactoryMetricsService metricsService,
     IProjectScopedRemediationInstanceRepository instanceRepository,
-    IRemediationWaveService waveService) : IRemediationFactoryWorkbenchQueryService
+    IRemediationWaveService waveService,
+    RemediationPortfolioWorkbenchAdvisory? portfolioAdvisory = null) : IRemediationFactoryWorkbenchQueryService
 {
     public async Task<RemediationFactoryWorkbenchSummary> GetSummaryAsync(
         ScopeContext scope,
@@ -105,6 +109,8 @@ public sealed class RemediationFactoryWorkbenchQueryService(
             FactoryMetrics = metrics,
             OpenInstancesByStatus = openInstancesByStatus,
             Waves = waveSummaries,
+            PortfolioAdvisory = portfolioAdvisory is null ? null
+                : await portfolioAdvisory.ReadAsync(projectScope, cancellationToken),
         };
     }
 }

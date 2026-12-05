@@ -8,6 +8,7 @@ import type {
   RemediationInstanceDetail,
   RemediationInstanceOperationResult,
   RemediationInstanceSummary,
+  RemediationPortfolioAdvisory,
   RemediationPrioritizedFinding,
   VerifiedRemediationAssociationIdentifier,
 } from "@/lib/infra-evidence/infra-evidence-remediation-types";
@@ -225,6 +226,29 @@ export async function fetchRemediationInstanceDetail(instanceId: string): Promis
   };
 }
 
+function mapPortfolioAdvisory(value: unknown): RemediationPortfolioAdvisory | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  // Only consume the explicitly non-executing advisory contract.
+  if (row.authorizesExecution !== false || typeof row.status !== "string" ||
+      !["feasible_within_modeled_bounds", "infeasible_within_modeled_bounds", "insufficient_evidence"].includes(row.status)) return null;
+  const stringList = (items: unknown) => Array.isArray(items)
+    ? items.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 8) : [];
+  const alternative = row.stagedAlternative as Record<string, unknown> | null;
+  const rolloutId = mapTrimmedString(alternative?.rolloutId);
+  const stageIds = stringList(alternative?.stageIds);
+  const actionCount = alternative?.actionCount;
+  const worst = alternative?.worstCaseServiceSeconds;
+  return {
+    status: row.status,
+    stagedAlternative: row.status === "feasible_within_modeled_bounds" && rolloutId && stageIds.length >= 2
+      && typeof actionCount === "number" && Number.isSafeInteger(actionCount) && actionCount > 0
+      && typeof worst === "number" && Number.isSafeInteger(worst) && worst >= 0
+      ? { rolloutId, stageIds, actionCount, worstCaseServiceSeconds: worst } : null,
+    evidenceGaps: stringList(row.evidenceGaps),
+  };
+}
+
 export async function fetchRemediationFactorySummary(): Promise<RemediationFactoryWorkbenchSummary> {
   const raw = await proxyJsonGet<Record<string, unknown>>(FACTORY_SUMMARY_PATH);
   const metricsRaw = (raw.factoryMetrics as Record<string, unknown>) ?? {};
@@ -243,6 +267,7 @@ export async function fetchRemediationFactorySummary(): Promise<RemediationFacto
       businessBlockedCount: finiteNonNegativeNumberOrDefault(metricsRaw.businessBlockedCount, 0),
     },
     openInstancesByStatus,
+    portfolioAdvisory: mapPortfolioAdvisory(raw.portfolioAdvisory),
     waves: Array.isArray(raw.waves)
       ? raw.waves.map((item) => {
           const row = item as Record<string, unknown>;
