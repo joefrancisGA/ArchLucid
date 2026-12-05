@@ -40,8 +40,16 @@ public static class ProvenanceCompletenessAnalyzer
             };
         }
 
+        // Index direct graph influence once instead of scanning every edge for each supporting finding.
+        HashSet<Guid> graphInfluencedNodeIds = edges
+            .Where(e => e.Type == ProvenanceEdgeType.InfluencedByGraphNode
+                        && nodeById.TryGetValue(e.FromNodeId, out ProvenanceNode? from)
+                        && from.Type == ProvenanceNodeType.GraphNode)
+            .Select(e => e.ToNodeId)
+            .ToHashSet();
+
         List<(ProvenanceNode Node, bool Covered)> evaluated = decisionNodes
-            .Select(d => (Node: d, Covered: IsDecisionFullyCovered(d, inboundByTarget, nodeById, edges)))
+            .Select(d => (Node: d, Covered: IsDecisionFullyCovered(d, inboundByTarget, nodeById, graphInfluencedNodeIds)))
             .ToList();
 
         int covered = evaluated.Count(x => x.Covered);
@@ -71,7 +79,7 @@ public static class ProvenanceCompletenessAnalyzer
         ProvenanceNode decision,
         ILookup<Guid, ProvenanceEdge> inboundByTarget,
         Dictionary<Guid, ProvenanceNode> nodeById,
-        IReadOnlyList<ProvenanceEdge> allEdges)
+        HashSet<Guid> graphInfluencedNodeIds)
     {
         IEnumerable<ProvenanceEdge> inbound = inboundByTarget[decision.Id];
 
@@ -79,7 +87,7 @@ public static class ProvenanceCompletenessAnalyzer
                    ProvenanceNodeType.Finding)
                && HasInboundOfTypeFromNodeType(inbound, nodeById, ProvenanceEdgeType.TriggeredByRule,
                    ProvenanceNodeType.Rule)
-               && SupportingFindingHasGraphInfluence(decision.Id, inboundByTarget, nodeById, allEdges);
+               && SupportingFindingHasGraphInfluence(decision.Id, inboundByTarget, nodeById, graphInfluencedNodeIds);
     }
 
     private static bool HasInboundOfTypeFromNodeType(
@@ -102,24 +110,13 @@ public static class ProvenanceCompletenessAnalyzer
         Guid decisionId,
         ILookup<Guid, ProvenanceEdge> inboundByTarget,
         Dictionary<Guid, ProvenanceNode> nodeById,
-        IReadOnlyList<ProvenanceEdge> allEdges)
+        HashSet<Guid> graphInfluencedNodeIds)
     {
         IEnumerable<Guid> supportingFindingIds = inboundByTarget[decisionId]
             .Where(e => e.Type == ProvenanceEdgeType.SupportedBy)
             .Select(e => e.FromNodeId)
             .Where(fid => nodeById.TryGetValue(fid, out ProvenanceNode? n) && n.Type == ProvenanceNodeType.Finding);
 
-        return supportingFindingIds.Any(findingId => FindingHasInboundGraphInfluence(findingId, allEdges, nodeById));
-    }
-
-    private static bool FindingHasInboundGraphInfluence(
-        Guid findingNodeId,
-        IReadOnlyList<ProvenanceEdge> allEdges,
-        Dictionary<Guid, ProvenanceNode> nodeById)
-    {
-        return allEdges.Any(e => e.Type == ProvenanceEdgeType.InfluencedByGraphNode
-                                 && e.ToNodeId == findingNodeId
-                                 && nodeById.TryGetValue(e.FromNodeId, out ProvenanceNode? from)
-                                 && from.Type == ProvenanceNodeType.GraphNode);
+        return supportingFindingIds.Any(graphInfluencedNodeIds.Contains);
     }
 }
