@@ -131,10 +131,15 @@ public sealed partial class DapperAuthorityPipelineWorkRepository(ISqlConnection
         parameters.Add("Take", take);
         parameters.Add("LeaseSeconds", lease);
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        // The tenant execution guard can leave Serializable on a pooled session. READPAST needs
+        // a compatible isolation level even with READCOMMITTEDLOCK on an RCSI catalog.
+        await using SqlTransaction transaction =
+            (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
         IEnumerable<AuthorityPipelineWorkOutboxEntry> rows =
             await connection.QueryAsync<AuthorityPipelineWorkOutboxEntry>(
-                new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+                new CommandDefinition(sql, parameters, transaction, cancellationToken: cancellationToken));
 
+        await transaction.CommitAsync(cancellationToken);
         return rows.ToList();
     }
 
