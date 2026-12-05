@@ -226,6 +226,48 @@ public sealed class DeterminismCheckServiceTests
         output.IterationResults[0].MatchesBaselineAgentResults.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_distinguishes_missing_manifests_from_asymmetric_replay_output(bool replayStoresManifest)
+    {
+        ReplayRunResult baseline = new()
+        {
+            OriginalRunId = "src", ReplayRunId = "base", ExecutionMode = ExecutionModes.Current, Results = [],
+        };
+        ReplayRunResult comparison = new()
+        {
+            OriginalRunId = "src", ReplayRunId = "comparison", ExecutionMode = ExecutionModes.Current, Results = [],
+            Manifest = replayStoresManifest ? new GoldenManifest { RunId = "comparison", SystemName = "Sys" } : null,
+        };
+        Mock<IReplayRunService> replay = new();
+        replay.SetupSequence(x => x.ReplayAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(baseline)
+            .ReturnsAsync(comparison)
+            .ReturnsAsync(comparison);
+
+        Mock<IAgentResultDiffService> agentDiff = new();
+        agentDiff.Setup(x => x.Compare(
+                It.IsAny<string>(), It.IsAny<IReadOnlyCollection<AgentResult>>(),
+                It.IsAny<string>(), It.IsAny<IReadOnlyCollection<AgentResult>>()))
+            .Returns(new AgentResultDiffResult());
+
+        Mock<IManifestDiffService> manifestDiff = new(MockBehavior.Strict);
+        DeterminismCheckService sut = new(replay.Object, agentDiff.Object, manifestDiff.Object);
+        DeterminismCheckResult result = await sut.RunAsync(
+            new DeterminismCheckRequest { RunId = "src", Iterations = 2, ExecutionMode = ExecutionModes.Current },
+            CancellationToken.None);
+
+        result.IsDeterministic.Should().BeFalse();
+        result.Warnings.Should().ContainSingle().Which.Should().StartWith(replayStoresManifest
+            ? "Determinism check detected replay drift."
+            : "Determinism could not be established");
+        result.IterationResults.Should().OnlyContain(iteration =>
+            iteration.MatchesBaselineAgentResults && !iteration.MatchesBaselineManifest);
+        manifestDiff.VerifyNoOtherCalls();
+    }
+
     [SkippableFact]
     public async Task RunAsync_when_manifest_diff_has_warnings_only_marks_manifest_drift()
     {

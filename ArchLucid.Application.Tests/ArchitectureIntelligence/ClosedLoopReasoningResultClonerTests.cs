@@ -66,6 +66,44 @@ public sealed class ClosedLoopReasoningResultClonerTests
     }
 
     [Fact]
+    public void Clone_preserves_and_isolates_metadata_on_diff_models_without_elements()
+    {
+        ArchitectureModelDiff sourceDiff = new()
+        {
+            BeforeModel = new()
+            {
+                ModelId = "before",
+                RunId = "run",
+                DeclaredPriorities = ["Reliability"],
+                FramingAnswers = new(StringComparer.OrdinalIgnoreCase) { ["boundary"] = "Service only" },
+            },
+            AfterModel = new()
+            {
+                ModelId = "after",
+                RunId = "run",
+                IsProvisionalSynthesis = true,
+                DeclaredPriorities = ["Cost"],
+            },
+        };
+
+        ClosedLoopReasoningResult cloned = ClosedLoopReasoningResultCloner.Clone(new() { ModelDiffs = [sourceDiff] });
+        ArchitectureModelDiff actual = Assert.Single(cloned.ModelDiffs);
+
+        Assert.NotSame(sourceDiff.BeforeModel, actual.BeforeModel);
+        Assert.NotSame(sourceDiff.AfterModel, actual.AfterModel);
+        actual.BeforeModel.Should().BeEquivalentTo(sourceDiff.BeforeModel);
+        actual.AfterModel.Should().BeEquivalentTo(sourceDiff.AfterModel);
+        Assert.Empty(actual.BeforeModel.Elements);
+        Assert.Empty(actual.AfterModel.Elements);
+        Assert.Equal("Service only", actual.BeforeModel.FramingAnswers["BOUNDARY"]);
+
+        actual.BeforeModel.FramingAnswers["boundary"] = "Changed";
+        actual.AfterModel.DeclaredPriorities.Clear();
+        Assert.Equal("Service only", sourceDiff.BeforeModel.FramingAnswers["boundary"]);
+        Assert.Equal("Cost", Assert.Single(sourceDiff.AfterModel.DeclaredPriorities));
+    }
+
+    [Fact]
     public void Clone_preserves_cache_hit_flag_and_reuse_reason()
     {
         ClosedLoopReasoningResult source = new()

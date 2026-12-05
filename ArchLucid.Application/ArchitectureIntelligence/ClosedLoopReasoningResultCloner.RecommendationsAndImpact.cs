@@ -107,10 +107,10 @@ internal static partial class ClosedLoopReasoningResultCloner
         {
             RecommendationId = diff.RecommendationId,
             Entries = diff.Entries?.Select(CloneModelDiffEntry).ToList() ?? [],
-            BeforeModel = diff.BeforeModel is null || diff.BeforeModel.Elements.Count == 0
+            BeforeModel = diff.BeforeModel is null
                 ? new ArchitectureKnowledgeModel()
                 : ArchitectureKnowledgeModelCloner.Clone(diff.BeforeModel),
-            AfterModel = diff.AfterModel is null || diff.AfterModel.Elements.Count == 0
+            AfterModel = diff.AfterModel is null
                 ? new ArchitectureKnowledgeModel()
                 : ArchitectureKnowledgeModelCloner.Clone(diff.AfterModel),
         };
