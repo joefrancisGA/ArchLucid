@@ -4,8 +4,8 @@ using Microsoft.Net.Http.Headers;
 namespace ArchLucid.Api;
 
 /// <summary>
-///     Returns file content with support for HTTP Range requests (RFC 7233).
-///     Sets Accept-Ranges: bytes and responds with 206 Partial Content when a valid Range header is present.
+///     Returns file content with single byte-range support (RFC 9110).
+///     Returns 206 for satisfiable ranges and 416 for unsatisfiable ranges on nonempty files.
 /// </summary>
 public sealed class FileWithRangeResult(
     HttpRequest request,
@@ -18,9 +18,17 @@ public sealed class FileWithRangeResult(
     {
         HttpResponse response = context.HttpContext.Response;
         response.Headers["Accept-Ranges"] = "bytes";
-        response.Headers.ContentDisposition = BuildContentDisposition(fileDownloadName);
-
         long totalLength = fileContents.LongLength;
+        (long Start, long End)? range = ParseRange(request.Headers.Range, totalLength, out bool unsatisfiable);
+        if (unsatisfiable)
+        {
+            response.StatusCode = StatusCodes.Status416RangeNotSatisfiable;
+            response.Headers.ContentRange = $"bytes */{totalLength}";
+            response.ContentLength = 0;
+            return;
+        }
+
+        response.Headers.ContentDisposition = BuildContentDisposition(fileDownloadName);
         if (totalLength == 0)
         {
             response.ContentLength = 0;
@@ -29,7 +37,6 @@ public sealed class FileWithRangeResult(
             return;
         }
 
-        (long Start, long End)? range = ParseRange(request.Headers.Range, totalLength);
         if (range is { Start: var start, End: var end })
         {
             long length = end - start + 1;
@@ -71,10 +78,11 @@ public sealed class FileWithRangeResult(
     }
 
     /// <summary>
-    ///     Parses "bytes=start-end" (inclusive). Returns null if header is missing, invalid, or out of range.
+    ///     Parses a single byte range. Distinguishes unsatisfiable ranges from ignored headers.
     /// </summary>
-    private static (long Start, long End)? ParseRange(string? rangeHeader, long totalLength)
+    private static (long Start, long End)? ParseRange(string? rangeHeader, long totalLength, out bool unsatisfiable)
     {
+        unsatisfiable = false;
         if (string.IsNullOrWhiteSpace(rangeHeader) || totalLength <= 0)
             return null;
 
@@ -98,7 +106,7 @@ public sealed class FileWithRangeResult(
         if (string.IsNullOrEmpty(startStr))
         {
             // suffix: bytes=-N means last N bytes
-            if (!long.TryParse(endStr, out long suffix) || suffix <= 0)
+            if (!long.TryParse(endStr, out long suffix) || suffix < 0)
                 return null;
             start = Math.Max(0, totalLength - suffix);
             end = totalLength - 1;
@@ -121,7 +129,10 @@ public sealed class FileWithRangeResult(
         }
 
         if (start >= totalLength)
+        {
+            unsatisfiable = true;
             return null;
+        }
 
         return (start, end);
     }
