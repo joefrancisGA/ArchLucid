@@ -160,7 +160,7 @@ export function NewRunWizardStepBody(props: NewRunWizardStepBodyProps) {
           llmBudgetStatus={props.llmBudgetStatus}
           pendingZipFile={props.evidence.pendingEvidenceFile}
           onPendingZipFileChange={props.evidence.handlePendingEvidenceFileChange}
-          onRunCreated={(runId) => {
+          onRunCreated={(runId: string) => {
             // The ZIP has already been uploaded. Leave any supporting documents queued.
             props.evidence.handlePendingEvidenceFileChange(null);
             props.onRunCreated(runId);
