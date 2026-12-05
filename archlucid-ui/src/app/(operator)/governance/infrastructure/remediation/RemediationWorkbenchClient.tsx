@@ -175,6 +175,7 @@ import { cn } from "@/lib/utils";
 
 import { RemediationBreadcrumb } from "./RemediationBreadcrumb";
 import { RemediationClaimOrientationStrip } from "./RemediationClaimOrientationStrip";
+import { ReviewedPortfolioReportPanel } from "./ReviewedPortfolioReportPanel";
 import { RemediationWorkbenchContextStrip } from "./RemediationWorkbenchContextStrip";
 import {
   remediationWorkbenchDataStaleCue,
@@ -996,6 +997,7 @@ export function RemediationWorkbenchClient() {
         selectionLabel={workbenchSelectionLabel}
         detailAnchorId={REMEDIATION_DETAIL_SECTION_ID}
       />
+      {isSecureNowProductLine(productLine) ? <ReviewedPortfolioReportPanel /> : null}
 
       {urlCloudResourceId.length > 0 ? (
         <section
