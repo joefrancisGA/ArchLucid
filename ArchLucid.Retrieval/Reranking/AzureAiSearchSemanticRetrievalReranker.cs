@@ -39,6 +39,7 @@ public sealed class AzureAiSearchSemanticRetrievalReranker(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(queryText);
         ArgumentNullException.ThrowIfNull(candidates);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (candidates.Count == 0 || finalTopK <= 0)
             return [];

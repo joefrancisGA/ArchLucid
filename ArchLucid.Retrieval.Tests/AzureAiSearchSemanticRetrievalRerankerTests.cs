@@ -118,6 +118,43 @@ public sealed class AzureAiSearchSemanticRetrievalRerankerTests
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*semantic ranker outage*");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Local_reranker_honors_cancellation_before_returning_hits(bool lexical)
+    {
+        IRetrievalReranker sut = lexical ? new LexicalOverlapRetrievalReranker() : new PassThroughRetrievalReranker();
+        CancellationToken canceled = new(canceled: true);
+        IReadOnlyList<RetrievalHit> candidates = [new() { ChunkId = "a", Title = "A", Text = "alpha", Score = 0.5 }];
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => sut.RerankAsync("alpha", candidates, 1, canceled));
+
+        Assert.Equal(canceled, error.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Dispatcher_honors_cancellation_before_checking_provider(bool enabled, bool empty)
+    {
+        Mock<IAzureSearchClient> client = new(MockBehavior.Strict);
+        AzureAiSearchSemanticRetrievalReranker sut = CreateSut(
+            new RetrievalRerankingOptions { Enabled = enabled, Provider = RetrievalRerankProvider.AzureAiSearchSemantic },
+            client.Object);
+        CancellationToken canceled = new(canceled: true);
+        IReadOnlyList<RetrievalHit> candidates = empty
+            ? []
+            : [new() { ChunkId = "a", Title = "A", Text = "alpha", Score = 0.5 }];
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => sut.RerankAsync("alpha", candidates, 1, canceled));
+
+        Assert.Equal(canceled, error.CancellationToken);
+        client.VerifyNoOtherCalls();
+    }
+
     private static AzureAiSearchSemanticRetrievalReranker CreateSut(
         RetrievalRerankingOptions options,
         bool searchConfigured)
