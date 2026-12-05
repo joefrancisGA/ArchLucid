@@ -145,6 +145,8 @@ public sealed class LocalAzureExtractorChunkSessionStore(
 
     public Task DeleteSessionAsync(Guid sessionId, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         string sessionDir = GetSessionDirectory(sessionId);
 
         if (Directory.Exists(sessionDir))
