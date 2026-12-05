@@ -123,26 +123,32 @@ public sealed partial class AuthorityRunOrchestrator
                     uow,
                     pipelineCt);
 
-                if (!callerOwnsUnitOfWork)
-                    await CommitUnitOfWorkWithTransientRetryAsync(uow, pipelineCt);
+                AuditEvent runStarted = new()
+                {
+                    EventType = AuditEventTypes.RunStarted,
+                    RunId = run.RunId,
+                    TenantId = scope.TenantId,
+                    WorkspaceId = scope.WorkspaceId,
+                    ProjectId = scope.ProjectId,
+                    DataJson = JsonSerializer.Serialize(
+                        new
+                        {
+                            run.ProjectId,
+                            Queued = true
+                        },
+                        AuditJsonSerializationOptions.Instance)
+                };
 
-                await auditService.LogAsync(
-                    new AuditEvent
-                    {
-                        EventType = AuditEventTypes.RunStarted,
-                        RunId = run.RunId,
-                        TenantId = scope.TenantId,
-                        WorkspaceId = scope.WorkspaceId,
-                        ProjectId = scope.ProjectId,
-                        DataJson = JsonSerializer.Serialize(
-                            new
-                            {
-                                run.ProjectId,
-                                Queued = true
-                            },
-                            AuditJsonSerializationOptions.Instance)
-                    },
-                    pipelineCt);
+                if (callerOwnsUnitOfWork)
+                {
+                    // A separate audit connection would wait on the caller's uncommitted run row.
+                    await auditService.LogAsync(runStarted, uow, pipelineCt);
+                }
+                else
+                {
+                    await CommitUnitOfWorkWithTransientRetryAsync(uow, pipelineCt);
+                    await auditService.LogAsync(runStarted, pipelineCt);
+                }
 
                 if (logger.IsEnabled(LogLevel.Information))
 

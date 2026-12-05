@@ -640,7 +640,14 @@ public sealed class AuthorityRunOrchestratorTests
     }
 
     [SkippableFact]
-    public async Task ExecuteAsync_queue_mode_enqueues_work_and_commits_without_running_stages()
+    public Task ExecuteAsync_queue_mode_enqueues_work_and_commits_without_running_stages() =>
+        AssertQueuedHandoffAsync(callerOwnsUnitOfWork: false);
+
+    [Fact]
+    public Task ExecuteAsync_queue_mode_enlists_run_started_audit_without_committing_callers_transaction() =>
+        AssertQueuedHandoffAsync(callerOwnsUnitOfWork: true);
+
+    private static async Task AssertQueuedHandoffAsync(bool callerOwnsUnitOfWork)
     {
         ScopeContext scope = new()
         {
@@ -652,8 +659,12 @@ public sealed class AuthorityRunOrchestratorTests
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(x => x.GetCurrentScope()).Returns(scope);
 
+        IDbConnection connection = Mock.Of<IDbConnection>();
+        IDbTransaction transaction = Mock.Of<IDbTransaction>();
         Mock<IArchLucidUnitOfWork> uow = new();
-        uow.SetupGet(x => x.SupportsExternalTransaction).Returns(false);
+        uow.SetupGet(x => x.SupportsExternalTransaction).Returns(callerOwnsUnitOfWork);
+        uow.SetupGet(x => x.Connection).Returns(connection);
+        uow.SetupGet(x => x.Transaction).Returns(transaction);
         uow.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         uow.Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         uow.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
@@ -662,7 +673,8 @@ public sealed class AuthorityRunOrchestratorTests
         uowFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(uow.Object);
 
         Mock<IRunRepository> runRepo = new();
-        runRepo.Setup(x => x.SaveAsync(It.IsAny<RunRecord>(), It.IsAny<CancellationToken>(), null, null))
+        runRepo.Setup(x => x.SaveAsync(It.IsAny<RunRecord>(), It.IsAny<CancellationToken>(),
+                callerOwnsUnitOfWork ? connection : null, callerOwnsUnitOfWork ? transaction : null))
             .Returns(Task.CompletedTask);
 
         Mock<IAuthorityPipelineStagesExecutor> pipeline = new();
@@ -676,6 +688,16 @@ public sealed class AuthorityRunOrchestratorTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
+        workRepo.Setup(x => x.EnqueueAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                connection,
+                transaction,
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
 
         Mock<IAsyncAuthorityPipelineModeResolver> modeResolver = new();
         modeResolver
@@ -684,6 +706,8 @@ public sealed class AuthorityRunOrchestratorTests
 
         Mock<IAuditService> audit = new();
         audit.Setup(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        audit.Setup(x => x.LogAsync(It.IsAny<AuditEvent>(), uow.Object, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         Mock<IIntegrationEventPublisher> integrationEvents = new();
@@ -728,10 +752,11 @@ public sealed class AuthorityRunOrchestratorTests
             Description = "d"
         };
 
-        RunRecord result = await sut.ExecuteAsync(request, CancellationToken.None, "evidence-bundle");
+        RunRecord result = await sut.ExecuteAsync(
+            request, CancellationToken.None, "evidence-bundle", callerOwnsUnitOfWork ? uow.Object : null);
 
         result.ContextSnapshotId.Should().BeNull();
-        uow.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        uow.Verify(x => x.CommitAsync(It.IsAny<CancellationToken>()), callerOwnsUnitOfWork ? Times.Never() : Times.Once());
         pipeline.Verify(
             x => x.ExecuteAfterRunPersistedAsync(It.IsAny<AuthorityPipelineContext>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -739,28 +764,39 @@ public sealed class AuthorityRunOrchestratorTests
             x => x.EnqueueAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
-        workRepo.Verify(
-            x => x.EnqueueAsync(
-                result.RunId,
-                scope.TenantId,
-                scope.WorkspaceId,
-                scope.ProjectId,
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-        audit.Verify(
-            x => x.LogAsync(
-                It.Is<AuditEvent>(e =>
-                    e.EventType == AuditEventTypes.RunStarted
-                    && e.RunId == result.RunId
-                    && JsonDocument.Parse(e.DataJson).RootElement.GetProperty("queued").GetBoolean()),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-        audit.Verify(
-            x => x.LogAsync(
-                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunCompleted),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        Func<AuditEvent, bool> isQueuedRunStarted = e =>
+            e.EventType == AuditEventTypes.RunStarted
+            && e.RunId == result.RunId
+            && e.TenantId == scope.TenantId
+            && e.WorkspaceId == scope.WorkspaceId
+            && e.ProjectId == scope.ProjectId
+            && JsonDocument.Parse(e.DataJson).RootElement.GetProperty("queued").GetBoolean();
+
+        if (callerOwnsUnitOfWork)
+        {
+            workRepo.Verify(
+                x => x.EnqueueAsync(
+                    result.RunId, scope.TenantId, scope.WorkspaceId, scope.ProjectId, It.IsAny<string>(),
+                    connection, transaction, It.IsAny<CancellationToken>()),
+                Times.Once);
+            audit.Verify(
+                x => x.LogAsync(It.Is<AuditEvent>(e => isQueuedRunStarted(e)), uow.Object, It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+        else
+        {
+            workRepo.Verify(
+                x => x.EnqueueAsync(
+                    result.RunId, scope.TenantId, scope.WorkspaceId, scope.ProjectId, It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+            audit.Verify(
+                x => x.LogAsync(It.Is<AuditEvent>(e => isQueuedRunStarted(e)), It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+
+        // Also reject an autonomous append in the enlisted case and any premature RunCompleted audit.
+        audit.VerifyNoOtherCalls();
     }
 
     [SkippableFact]
