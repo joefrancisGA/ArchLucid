@@ -2,6 +2,19 @@ name: FND-010 SQL Journal Integration
 on:
   pull_request:
     branches: [master, main, architecture/fnd010-durable-sql-audit, architecture/fnd010-scheduled-monitor-alerts]
+    paths:
+      - '.github/workflows/fnd010-sql-journal-integration.yml'
+      - 'ArchLucid.Persistence/Migrations/**'
+      - 'scripts/ci/fnd010_*.py'
+      - 'scripts/ci/run_fnd010_sql_journal_verify.sh'
+      - 'scripts/ci/runtime_attestation_watermark_verify.py'
+      - 'scripts/ci/runtime_finding_journal_verify.py'
+      - 'scripts/security/fnd010_*.py'
+      - 'scripts/tests/test_fnd010_*.py'
+      - 'scripts/tests/fixtures/fnd010*/**'
+      - 'scripts/__init__.py'
+      - 'scripts/ci/__init__.py'
+      - 'scripts/security/__init__.py'
   workflow_dispatch:
 permissions:
   contents: read
