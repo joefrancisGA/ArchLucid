@@ -21,6 +21,8 @@ public sealed class PolicyPackSemVerVersionTests
     [InlineData(" 1.0.0 ", "1.0.0")]
     [InlineData("\t1.0.0\t", "1.0.0")]
     [InlineData(" v1.0.0 ", "v1.0.0")]
+    [InlineData("2.1.0-rc.1+build.001", "2.1.0-rc.1+build.001")]
+    [InlineData("2.1.0-00preview+00", "2.1.0-00preview+00")]
     public void TryParse_normalizes_surrounding_whitespace(string raw, string expected)
     {
         PolicyPackSemVerVersion.TryParse(raw, out PolicyPackSemVerVersion parsed).Should().BeTrue();
@@ -30,6 +32,13 @@ public sealed class PolicyPackSemVerVersionTests
     [Theory]
     [InlineData("not-semver")]
     [InlineData("1.0")]
+    [InlineData("1.0.0-rc..1")]
+    [InlineData("1.0.0-rc.01")]
+    [InlineData("1.0.0-rc.")]
+    [InlineData("1.0.0+build..next")]
+    [InlineData("1.0.0+.build")]
+    [InlineData("1.0.0+build.")]
+    [InlineData("1.0.0.1")]
     public void TryParse_rejects_invalid_semver(string raw)
     {
         PolicyPackSemVerVersion.TryParse(raw, out _).Should().BeFalse();

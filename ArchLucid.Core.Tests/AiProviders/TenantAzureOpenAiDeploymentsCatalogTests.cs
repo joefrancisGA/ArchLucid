@@ -36,6 +36,15 @@ public sealed class TenantAzureOpenAiDeploymentsCatalogTests
     }
 
     [Fact]
+    public void ResolveDeploymentName_matches_a_padded_tier_key()
+    {
+        const string json = """{"default":"fallback-deploy"," Balanced ":"tier-deploy"}""";
+
+        TenantAzureOpenAiDeploymentsCatalog.ResolveDeploymentName(json, "contract-model", "balanced")
+            .Should().Be("tier-deploy");
+    }
+
+    [Fact]
     public void TryParse_reports_conflicting_tier_keys_as_invalid_configuration()
     {
         Dictionary<string, string> configuration = new(StringComparer.Ordinal)
@@ -61,6 +70,7 @@ public sealed class TenantAzureOpenAiDeploymentsCatalogTests
     [InlineData("{\"Balanced\":\"  \"}")]
     [InlineData("{\"Balanced\":5}")]
     [InlineData("{\"Balanced\":\"primary\",\"Balanced\":\"secondary\"}")]
+    [InlineData("{\"Balanced\":\"primary\",\" balanced \":\"secondary\"}")]
     public void TryParse_reports_invalid_or_empty_configuration(string? configuration)
     {
         bool parsed = TenantAzureOpenAiDeploymentsCatalog.TryParse(
