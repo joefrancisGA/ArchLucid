@@ -2761,7 +2761,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "residuals-honest-54",
     "sectionHeading": "Residuals (honest)",
-    "excerpt": "- TB-1488 Done (2026-08-10) — engineering portability map [`../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md). TB-1489 owns language guards CI. - Complements M-160 / M-198 / M-265; open TB-886 (surface verify in buyer materials) remains separate. - Does not re…"
+    "excerpt": "- TB-1488 Done (2026-08-10) — engineering portability map [`../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md). TB-1489 owns language guards CI. - Complements M-160 / M-198 / M-265; TB-886 Done (2026-12-04) — buyer verify demo EXPORT_VERIFICATION_WALKTHROUGH.md. - Does not re…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",

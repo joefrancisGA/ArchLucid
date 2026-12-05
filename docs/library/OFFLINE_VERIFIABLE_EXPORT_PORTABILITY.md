@@ -59,7 +59,7 @@ Canonical hasher: `ManifestHashService` — SHA-256 over a **sorted canonical JS
 | ID | Role |
 |----|------|
 | Done **TB-307** / ADR 0040 | Export manifest + live verify |
-| **TB-886** | Surface verify in buyer materials (Hold / docs) |
+| **TB-886** | **Done** (2026-12-04) — buyer verify demo [`../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) |
 | **TB-1156** / **TB-1157** / **M-198** / **M-199** | Dual hasher / re-lock |
 | **TB-1009** / **M-160** | Append-only / sealed inventory |
 | **TB-1470** / **M-265** | Erasure vs sealed (export-before-purge) |

@@ -57,7 +57,7 @@ Publish and operate a **triple SLI ledger** + **TPM/concurrency-aware admission 
 | --- | --- |
 | Unmeasured blob rewrite | Commits to storage architecture without LOB proof |
 | DTF as first force | **TB-1311** / **TB-921** gate |
-| Reserved-capacity purchase without usage | **TB-911** |
+| Reserved-capacity purchase without usage | **G-OPS-16** (was **TB-911**) |
 | “Scale API replicas to fix LLM” | Replicas ≠ AOAI TPM (**TB-947**) |
 
 ---

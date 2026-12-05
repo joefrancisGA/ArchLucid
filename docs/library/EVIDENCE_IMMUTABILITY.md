@@ -67,7 +67,7 @@ dotnet test ArchLucid.Core.Tests --filter "CommittedRunHeaderAnchorGuard"
 
 Run export ZIPs (`GET /v1/artifacts/runs/{runId}/export`) include **`export-manifest.json`**: per-file SHA-256 checksums (UPPER hex) plus the committed `ManifestHash`, `RuleSetId`, and `RuleSetHash` anchors copied from the golden manifest at packaging time.
 
-**Verify surface:** `GET /v1/artifacts/runs/{runId}/export/verify` recomputes the golden manifest hash via `IManifestHashService` and compares it to the latest `ManifestGenerated` audit anchor for the run. Response status is one of:
+**Verify surface:** `GET /v1/artifacts/runs/{runId}/export/verify` recomputes the golden manifest hash via `IManifestHashService` and compares it to the latest `ManifestGenerated` audit anchor for the run. Buyer demo and talk track: [`EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886**). Response status is one of:
 
 | Status | Meaning |
 |--------|---------|

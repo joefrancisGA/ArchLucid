@@ -430,7 +430,7 @@ When any field is `defaulted`, `demo-derived`, or `not collected`, the first-val
 
 ## Committed-run evidence command
 
-For a buyer walkthrough that uses a committed demo review and explains the verification results, see [Verify a committed review export](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md).
+For the buyer-facing verify demo (request, `Match` / `Mismatch` / `NotAttested` fields, and the ADR 0040 talk track — application-layer hash lineage, not WORM), see [Verify a committed review export](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886**).
 
 ```powershell
 ./scripts/collect-first-pilot-evidence.ps1 `
@@ -449,7 +449,7 @@ Creates `artifacts/first-pilot-evidence/first-pilot-evidence-<UTC>/` containing:
 | --- | --- |
 | `run-metadata.json` | Collection stamp, run id, buyer-safe file list |
 | `artifact-manifest.json` | SHA-256 checksums for tamper-evident handoff (CLI proof packet) |
-| `export-manifest.json` | *(inside API run export ZIP)* per-file SHA-256 + committed manifest hash anchor — verify via `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307 / ADR 0040) |
+| `export-manifest.json` | *(inside API run export ZIP)* per-file SHA-256 + committed manifest hash anchor — live lineage check is `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307 / ADR 0040). Buyer script: [EXPORT_VERIFICATION_WALKTHROUGH.md](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) (**TB-886**) |
 | `pilot-run-deltas.json` | Findings summary + proof-package completeness |
 | `first-value-report.md` | Sponsor narrative with ROI basis labels |
 | `audit-slice-metadata.json` | Recent audit event metadata (no raw payloads) |
