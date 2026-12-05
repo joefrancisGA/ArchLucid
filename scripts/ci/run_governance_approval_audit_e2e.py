@@ -2,6 +2,7 @@
 """Run only the approval-to-audit browser case with an owned, disposable SQL catalog."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,8 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+from governance_worker_recovery import recover
+
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "archlucid-ui"
@@ -29,6 +32,12 @@ CATALOG = "ArchLucidGovernanceApprovalE2e"
 ISSUER = "https://governance-approval-e2e.archlucid.local"
 AUDIENCE = "api://archlucid-governance-approval-e2e"
 PROOF_STAGES = ("fixture", "browser-approval", "durable-audit")
+CASES = {
+    "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
+    "export": (SPEC, "governance-sealed-export", "approval-audit", (*PROOF_STAGES, "sealed-export")),
+    "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
+               ("browser-admission", "durable-replacement", "browser-result")),
+}
 
 
 class SetupError(Exception):
@@ -134,7 +143,8 @@ def reserve_ports():
         return api.getsockname()[1], ui.getsockname()[1]
 
 
-def verify_report(report):
+def verify_report(report, case="approval"):
+    spec_file, _, prefix, stages = CASES[case]
     def tests(suites, inherited_file=""):
         for suite in suites:
             file = suite.get("file") or inherited_file
@@ -148,13 +158,13 @@ def verify_report(report):
         raise SetupError("expected one selected browser case")
     file, test = recorded[0]
     results = test.get("results", [])
-    if (Path(file).name != SPEC or test.get("status") != "expected"
+    if (Path(file).name != spec_file or test.get("status") != "expected"
             or len(results) != 1 or results[0].get("status") != "passed"):
-        raise SetupError("the approval browser case did not complete with one pass")
+        raise SetupError("the selected browser case did not complete with one pass")
     stdout = "".join(item.get("text", "") for item in results[0].get("stdout", []))
-    observed = re.findall(r"^approval-audit: (fixture|browser-approval|durable-audit)=passed$", stdout, re.M)
-    if tuple(observed) != PROOF_STAGES:
-        raise SetupError("the browser result did not record all three approval proof stages")
+    observed = re.findall(rf"^{re.escape(prefix)}: ([a-z-]+)=passed$", stdout, re.M)
+    if tuple(observed) != stages:
+        raise SetupError("the browser result did not record its ordered proof stages")
 
 
 def clean_env():
@@ -165,13 +175,13 @@ def clean_env():
     return {key: value for key, value in os.environ.items() if key in allow}
 
 
-def mint(tmp, fixture, role, subject):
+def mint(tmp, fixture, role, subject, workspace="workspaceA"):
     token_file = tmp / f"{role}.jwt"
     command([
         "python3", str(ROOT / "scripts/ci/mint_ci_jwt.py"),
         "--private-key", str(tmp / "jwt-private.pem"), "--issuer", ISSUER, "--audience", AUDIENCE,
-        "--tenant-id", fixture["defaultTenantId"], "--workspace-id", fixture["workspaceA"]["workspaceId"],
-        "--project-id", fixture["workspaceA"]["projectId"], "--name", role, "--sub", subject,
+        "--tenant-id", fixture["defaultTenantId"], "--workspace-id", fixture[workspace]["workspaceId"],
+        "--project-id", fixture[workspace]["projectId"], "--name", role, "--sub", subject,
         "--out-token", str(token_file),
     ], timeout=20, quiet=True)
     return token_file.read_text().strip()
@@ -186,7 +196,8 @@ def remove_sql(container):
             raise
 
 
-def run(tmp):
+def run(tmp, case="approval"):
+    spec_file, tag, _, _ = CASES[case]
     stage = "preflight"
     container = None
     api_process = None
@@ -207,6 +218,9 @@ def run(tmp):
         mark(stage, "started")
         command(["dotnet", "build", "ArchLucid.Api/ArchLucid.Api.csproj", "-c", "Release"], timeout=900)
 
+        if case == "worker":
+            command(["dotnet", "build", "ArchLucid.Worker/ArchLucid.Worker.csproj", "-c", "Release"], timeout=900)
+
         stage = "sql-fixture"
         mark(stage, "started")
         image = pinned_sql_image()
@@ -219,10 +233,11 @@ def run(tmp):
         ], timeout=30, env={**os.environ, "MSSQL_SA_PASSWORD": password}, quiet=True)
         sql_port = owned_sql_port(command(["docker", "port", container, "1433/tcp"], timeout=10, capture=True))
 
-        def sql(query):
-            command(["docker", "exec", "--env", "SQLCMDPASSWORD", container, "/opt/mssql-tools18/bin/sqlcmd",
-                     "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-t", "10", "-Q", query],
-                    timeout=15, env={**os.environ, "SQLCMDPASSWORD": password}, quiet=True)
+        def sql(query, catalog="master"):
+            return command(["docker", "exec", "--env", "SQLCMDPASSWORD", container, "/opt/mssql-tools18/bin/sqlcmd",
+                            "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-t", "10",
+                            "-d", catalog, "-h", "-1", "-W", "-Q", query],
+                           timeout=15, env={**os.environ, "SQLCMDPASSWORD": password}, capture=True, quiet=True)
 
         def sql_ready():
             try:
@@ -244,19 +259,28 @@ def run(tmp):
                  "-out", str(tmp / "jwt-public.pem")], timeout=20, quiet=True)
         submitter = mint(tmp, fixture, "e2e-approval-submitter", "e2e-approval-submit")
         reviewer = mint(tmp, fixture, "e2e-approval-reviewer", "e2e-approval-review")
+        control = (mint(tmp, fixture, "e2e-export-control", "e2e-export-control", "workspaceB")
+                   if case == "export" else "")
         api_port, ui_port = reserve_ports()
         api_url, app_url = (f"http://127.0.0.1:{port}" for port in (api_port, ui_port))
         harness_secret = secrets.token_hex(24)
+        sql_connection = (
+            f"Server=127.0.0.1,{sql_port};Initial Catalog={CATALOG};User ID=sa;Password={password};"
+            "Encrypt=True;TrustServerCertificate=True;Connect Timeout=8"
+        )
+        async_authority = {
+            "FeatureManagement__FeatureFlags__AsyncAuthorityPipeline": "true",
+            "FeatureManagement__AsyncAuthorityPipeline": "true",
+            "AnalysisExecution__EnableDurableAuthorityRecovery": "true",
+        }
         with (tmp / "api.log").open("w") as log:
             api_process = subprocess.Popen(
                 ["dotnet", "run", "--no-build", "--no-launch-profile", "-c", "Release",
                  "--project", "ArchLucid.Api/ArchLucid.Api.csproj"],
                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
                     **clean_env(), "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": api_url,
-                    "ConnectionStrings__ArchLucid": (
-                        f"Server=127.0.0.1,{sql_port};Initial Catalog={CATALOG};User ID=sa;Password={password};"
-                        "Encrypt=True;TrustServerCertificate=True;Connect Timeout=8"
-                    ),
+                    "ConnectionStrings__ArchLucid": sql_connection,
+                    **({"Hosting__Role": "Api", **async_authority} if case == "worker" else {}),
                     "ArchLucid__StorageProvider": "Sql", "ArchLucidAuth__Mode": "JwtBearer",
                     "ArchLucidAuth__Authority": "", "ArchLucidAuth__Audience": "",
                     "ArchLucidAuth__JwtSigningPublicKeyPemPath": str(tmp / "jwt-public.pem"),
@@ -298,20 +322,58 @@ def run(tmp):
         stage = "browser-case"
         mark(stage, "started")
         report_path = tmp / "playwright.json"
-        command(["node", "node_modules/playwright/cli.js", "test", SPEC,
-                 "--grep", "@governance-approval-audit", "--workers=1", "--retries=0", "--reporter=list,json",
-                 f"--output={tmp / 'test-results'}"], cwd=UI, timeout=1200, env={
+        browser_args = ["node", "node_modules/playwright/cli.js", "test", spec_file,
+                        "--grep", f"@{tag}$", "--workers=1", "--retries=0", "--reporter=list,json",
+                        f"--output={tmp / 'test-results'}"]
+        browser_env = {
                      **clean_env(), "CI": "1", "PORT": str(ui_port), "PLAYWRIGHT_BASE_URL": app_url,
                      "LIVE_API_URL": api_url, "LIVE_JWT_TOKEN": submitter, "LIVE_JWT_PEER_TOKEN": reviewer,
                      "ARCHLUCID_BFF_SESSION_SIGNING_SECRET": secrets.token_hex(32),
                      "NEXT_PUBLIC_ARCHLUCID_AUTH_MODE": "jwt-bearer",
                      "NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES": "1",
                      "LIVE_E2E_BIND_LOOPBACK": "1",
-                     "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1",
+                     "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
+                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "export" else "0",
+                     "LIVE_E2E_EXPORT_CONTROL_RUN_ID": fixture["workspaceB"]["runId"],
+                     "LIVE_E2E_EXPORT_CONTROL_TOKEN": control,
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
-                 })
-        verify_report(json.loads(report_path.read_text()))
+        }
+        if case == "worker":
+            exchange = tmp / "worker-exchange"
+            exchange.mkdir()
+            application = "ArchLucid.E2eWorkerRecovery." + hashlib.sha256(tmp.name.encode()).hexdigest()[:16]
+
+            def start_worker(label):
+                # Use the exact executable and only the disposable, runner-created catalog.
+                build_root = ROOT / "ArchLucid.Worker/bin/Release/net10.0"
+                with (tmp / f"{label}.log").open("w") as log:
+                    return subprocess.Popen(["dotnet", str(build_root / "ArchLucid.Worker.dll")],
+                        cwd=build_root, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
+                            **clean_env(), **async_authority, "ASPNETCORE_ENVIRONMENT": "Development",
+                            "ASPNETCORE_URLS": "http://127.0.0.1:0", "Hosting__Role": "Worker",
+                            "ArchLucid__StorageProvider": "Sql", "ArchLucid__SqlTopology__Mode": "SingleCatalog",
+                            "ArchLucidAuth__Mode": "DevelopmentBypass", "AgentExecution__Mode": "Simulator",
+                            "ConnectionStrings__ArchLucid": f"{sql_connection};Application Name={application}",
+                            "Demo__Enabled": "false", "Demo__SeedOnStartup": "false",
+                            "ArchLucid__TenantHealthScoring__Enabled": "false",
+                            "HostLeaderElection__LeaseDurationSeconds": "15",
+                            "HostLeaderElection__RenewIntervalSeconds": "5",
+                        })
+
+            with subprocess.Popen(browser_args, cwd=UI, start_new_session=True, env={
+                **browser_env, "LIVE_E2E_WORKER_RECOVERY_EXCHANGE": str(exchange),
+            }) as browser:
+                try:
+                    recover(exchange=exchange, sql=lambda query: sql(query, CATALOG), application=application,
+                            start_worker=start_worker, browser=browser, error=SetupError)
+                    if browser.wait(timeout=85):
+                        raise SetupError("the recovered review did not pass its browser checks")
+                finally:
+                    finish_process(browser)
+        else:
+            command(browser_args, cwd=UI, timeout=1200, env=browser_env)
+        verify_report(json.loads(report_path.read_text()), case)
         mark(stage, "passed")
     except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
         mark(stage, "failed")
@@ -334,7 +396,8 @@ def run(tmp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("--case", choices=CASES, default="approval", help="run one disposable journey")
+    args = parser.parse_args()
 
     def terminate(_signum, _frame):
         raise SystemExit(143)
@@ -342,7 +405,7 @@ def main():
     signal.signal(signal.SIGTERM, terminate)
     try:
         with tempfile.TemporaryDirectory(prefix="archlucid-approval-audit-") as tmp:
-            return run(Path(tmp))
+            return run(Path(tmp), args.case)
     except (SetupError, OSError, subprocess.TimeoutExpired):
         mark("cleanup", "unverified")
         return 1

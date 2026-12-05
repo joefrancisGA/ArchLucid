@@ -11,17 +11,23 @@
 
 Run Playwright **`live-api-*.spec.ts`** against **`ArchLucidAuth:Mode=JwtBearer`** when Entra metadata is unavailable, by validating JWTs with **`ArchLucidAuth:JwtSigningPublicKeyPemPath`** plus **`JwtLocalIssuer`** / **`JwtLocalAudience`**.
 
-## Assumptions
-
-### Run only the approval-to-audit browser case
+## Run one disposable browser journey
 
 From the repository root on a Docker-capable Linux or WSL checkout with the .NET SDK, UI dependencies, Playwright Chromium, OpenSSL, and Python with PyJWT and cryptography installed:
 
 ```bash
 python3 scripts/ci/run_governance_approval_audit_e2e.py
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case worker
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case export
 ```
 
-This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. It uses the seeded product-tour review in the disposable catalog, mints two scoped identities, and runs just the approval-to-audit spec. The fixture check requires the sealed review and no prior approvals. The run is successful only after the browser proves the approval survives reload and the audit lookup finds one matching decision. The API process, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
+This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
+
+- **Approval (default):** uses the seeded product-tour review and two scoped identities. The approval must survive reload and have exactly one matching durable audit event.
+- **Worker:** submits a review in the browser, pauses the original dedicated Worker after durable ingestion and before graph generation, and hard-stops it. The harness expires only the dead Worker's outbox lease in the disposable catalog. The replacement must acknowledge the same delivery, preserve the ingestion checkpoint and leave exactly one graph, which the browser must read back for that review. This is Authority pipeline recovery in simulator mode, not a proof of LLM resumption or deployment recovery.
+- **Export:** repeats the approval in its own catalog, then downloads the review ZIP through the browser. Its manifest, seal hash, byte checksum and export audit must identify the approved review. The second seeded review is a wrong-artifact control.
+
+## Assumptions
 
 - **Non-production only:** configuration validation rejects **`JwtSigningPublicKeyPemPath`** in Production (use Entra **`Authority`** + metadata there).
 - **Claim shape:** tokens use short JWT claim names **`roles`** (array or repeated) and **`name`** aligned with **`LIVE_JWT_ACTOR_NAME`** (default **`JwtE2eAdmin`**). The API sets **`JwtBearerOptions.MapInboundClaims = false`** for this path so **`roles`** matches **`[Authorize]`** role checks.

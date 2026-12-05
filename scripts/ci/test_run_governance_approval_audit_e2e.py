@@ -1,4 +1,6 @@
 import copy
+import json
+import signal
 from pathlib import Path
 import subprocess
 import tempfile
@@ -8,11 +10,12 @@ from unittest.mock import patch
 import run_governance_approval_audit_e2e as runner
 
 
-def passing_report():
-    return {"suites": [{"file": runner.SPEC, "suites": [{"specs": [{"tests": [{
+def passing_report(case="approval"):
+    spec, _, prefix, stages = runner.CASES[case]
+    return {"suites": [{"file": spec, "suites": [{"specs": [{"tests": [{
         "status": "expected",
         "results": [{"status": "passed", "stdout": [
-            {"text": f"approval-audit: {stage}=passed\n"} for stage in runner.PROOF_STAGES
+            {"text": f"{prefix}: {stage}=passed\n"} for stage in stages
         ]}],
     }]}]}]}]}
 
@@ -20,6 +23,50 @@ def passing_report():
 class RunnerTests(unittest.TestCase):
     def test_accepts_one_completed_case_and_all_proof_stages(self):
         runner.verify_report(passing_report())
+
+    def test_export_and_worker_require_their_own_proof(self):
+        for case in ("export", "worker"):
+            with self.subTest(case=case):
+                runner.verify_report(passing_report(case), case)
+                with self.assertRaises(runner.SetupError):
+                    runner.verify_report(passing_report(), case)
+
+    def test_worker_receipt_requires_a_distinct_replacement_and_one_graph(self):
+        run = "9f400d89-59bf-4a13-90d5-03514a2c4877"
+        graph = "670a879b-1c63-4cff-8ff7-b844a9314b43"
+
+        class Process:
+            def __init__(self, pid):
+                self.pid = pid
+                self.returncode = None
+
+            def poll(self):
+                return self.returncode
+
+            def wait(self, timeout):
+                self.returncode = -signal.SIGKILL
+
+        for graph_count in ("1", "2"):
+            with self.subTest(graph_count=graph_count), tempfile.TemporaryDirectory() as d:
+                path = Path(d)
+                (path / "review-id").write_text(run)
+                first, second, browser = (Process(value) for value in (101, 102, 103))
+                answers = iter(("1", "", "1", "checkpoint", "0", "", "", "1", "checkpoint", graph_count,
+                                graph if graph_count == "1" else ""))
+                with patch("governance_worker_recovery.os.killpg") as signals:
+                    kwargs = {"exchange": path, "sql": lambda _query: next(answers), "application": "E2eTest",
+                              "start_worker": lambda label: first if label == "original-worker" else second,
+                              "browser": browser, "error": runner.SetupError}
+                    if graph_count == "1":
+                        runner.recover(**kwargs)
+                        self.assertEqual(json.loads((path / "replacement.json").read_text()),
+                                         {"runId": run, "graphId": graph})
+                    else:
+                        with self.assertRaisesRegex(runner.SetupError, "exactly one stored graph"):
+                            runner.recover(**kwargs)
+                        self.assertFalse((path / "replacement.json").exists())
+                    self.assertEqual([call.args for call in signals.call_args_list],
+                                     [(101, signal.SIGKILL), (102, signal.SIGKILL)])
 
     def test_rejects_empty_skipped_flaky_or_unproven_reports(self):
         for status in ("skipped", "flaky", "unexpected"):

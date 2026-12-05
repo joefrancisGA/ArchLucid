@@ -9,6 +9,7 @@
  * Run: npx playwright test live-api-governance-approval-audit.spec.ts --workers=1
  */
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 import { expect, test, type APIResponse } from "@playwright/test";
 
@@ -32,8 +33,11 @@ import {
   type LiveAuthMeProxyBody,
 } from "./helpers/live-private-beta-access";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
+import { assertSealedExportIdentity, type SealedExportIdentity } from "./helpers/sealed-export-receipt";
+import { openReviewDetailWorkspaceTab } from "./helpers/operator-journey";
 
 const enabled = process.env.LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT === "1";
+const exportEnabled = process.env.LIVE_E2E_GOVERNANCE_SEALED_EXPORT === "1";
 const guid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const emptyGuid = "00000000-0000-0000-0000-000000000000";
 
@@ -93,12 +97,19 @@ test.use({ trace: "off" });
 test.describe("live governance approval to audit", () => {
   // Never repeat an unattended mutation against the same fixture after a browser/test failure.
   test.describe.configure({ retries: 0 });
-  test.skip(!enabled, "Opt in with LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT=1 and a disposable sealed fixture.");
+  registerApprovalJourney(false);
+  registerApprovalJourney(true);
+});
 
-  test("a distinct browser reviewer approves a sealed review and leaves one matching audit event", {
-    tag: ["@governance-approval-audit"],
+function registerApprovalJourney(withExport: boolean): void {
+  const title = withExport
+    ? "the downloaded review ZIP matches the approved seal and export audit"
+    : "a distinct browser reviewer approves a sealed review and leaves one matching audit event";
+  test(title, {
+    tag: [withExport ? "@governance-sealed-export" : "@governance-approval-audit"],
   }, async ({ page, request, baseURL }) => {
-    test.setTimeout(180_000);
+    test.skip(withExport ? !exportEnabled : !enabled, "Select the corresponding disposable governance journey.");
+    test.setTimeout(withExport ? 240_000 : 180_000);
     const api = loopbackOrigin(resolveLiveApiBase());
     const app = loopbackOrigin(baseURL ?? "");
     const runId = fixtureGuid(process.env.LIVE_E2E_APPROVAL_FIXTURE_RUN_ID, "sealed fixture run ID");
@@ -130,7 +141,7 @@ test.describe("live governance approval to audit", () => {
         headers, params, maxRedirects: 0, timeout: 15_000,
       })), stage);
 
-    const manifestVersion = await test.step("Verify the pre-existing review and its sealed record", async () => {
+    const { manifestVersion, sealIdentity } = await test.step("Verify the pre-existing review and its sealed record", async () => {
       const { run } = await apiRead<RunDetailsJson>(`/v1/architecture/review/${runId}`, "fixture review");
       expect(fixtureGuid(run?.runId, "returned review ID")).toBe(runId);
       expect(isArchitectureRunStatusCommitted(run?.status), "the fixture must already be committed").toBe(true);
@@ -145,12 +156,13 @@ test.describe("live governance approval to audit", () => {
       );
       expect(fixtureGuid(seal.runId, "sealed review ID")).toBe(runId);
       expect(fixtureGuid(seal.manifestId, "sealed manifest ID")).toBe(manifestId);
-      expect(seal.manifestHash?.trim()).toBeTruthy();
+      const manifestHash = seal.manifestHash?.trim() ?? "";
+      expect(manifestHash).toBeTruthy();
       const existingApprovals = await apiRead<GovernanceApprovalRequest[]>(
         `/v1/governance/runs/${runId}/approval-requests`, "fixture approval history",
       );
       expect(existingApprovals.length, "the dedicated fixture must not have prior approval requests").toBe(0);
-      return version;
+      return { manifestVersion: version, sealIdentity: { runId, manifestId, manifestHash } };
     });
     console.info("approval-audit: fixture=passed");
 
@@ -215,5 +227,63 @@ test.describe("live governance approval to audit", () => {
       }]);
     });
     console.info("approval-audit: durable-audit=passed");
+
+    if (withExport) {
+      await test.step("Compare downloaded ZIP and export audit with the approved seal", async () => {
+        const controlRunId = fixtureGuid(process.env.LIVE_E2E_EXPORT_CONTROL_RUN_ID, "control review ID");
+        const controlToken = process.env.LIVE_E2E_EXPORT_CONTROL_TOKEN;
+        expect(controlRunId).not.toBe(runId);
+        if (!controlToken) throw new Error("Supply the scoped token for the second disposable review.");
+        const controlHeaders = { Authorization: `Bearer ${controlToken}`, Accept: "application/json" };
+        const controlRead = async <T,>(path: string): Promise<T> =>
+          readJson<T>(await redactTransport("control seal", () => request.get(`${api}${path}`, {
+            headers: controlHeaders, maxRedirects: 0, timeout: 15_000,
+          })), "control seal");
+        const controlSummary = await controlRead<{ run?: { goldenManifestId?: string } }>(
+          `/v1/authority/reviews/${controlRunId}/buyer-summary`,
+        );
+        const controlManifestId = fixtureGuid(controlSummary.run?.goldenManifestId, "published control manifest ID");
+        const control = await controlRead<SealedExportIdentity>(
+          `/v1/authority/signed-review-records/${controlManifestId}/summary`,
+        );
+        expect(fixtureGuid(control.runId, "sealed control review ID")).toBe(controlRunId);
+        expect(fixtureGuid(control.manifestId, "sealed control manifest ID")).toBe(controlManifestId);
+        expect(controlManifestId).not.toBe(sealIdentity.manifestId);
+        expect(control.manifestHash.toLowerCase()).not.toBe(sealIdentity.manifestHash.toLowerCase());
+
+        await page.goto(`${app}/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
+        await openReviewDetailWorkspaceTab(page, runId, "review-package");
+        // The seeded reviews use Guided chrome. The sponsor package exposes the
+        // same run-export ZIP action there that Working shows under Artifacts.
+        const button = page.locator("#sponsor-handoff-extended").getByRole("button", {
+          name: /^(Audit-ready|Architecture) review export \(ZIP\)$/,
+        });
+        await expect(button).toBeEnabled({ timeout: 40_000 });
+        const exportPath = `/api/proxy/v1/artifacts/runs/${runId}/export`;
+        const [download, exportResponse] = await Promise.all([
+          page.waitForEvent("download", { timeout: 45_000 }),
+          page.waitForResponse((response) => {
+            const url = new URL(response.url());
+            return url.origin === app && url.pathname === exportPath && response.request().method() === "GET";
+          }, { timeout: 45_000 }),
+          button.click(),
+        ]);
+        expect(exportResponse.ok(), `review ZIP response returned HTTP ${exportResponse.status()}`).toBe(true);
+        expect(download.suggestedFilename()).toMatch(/\.zip$/i);
+        const payload = await readFile(await download.path());
+        assertSealedExportIdentity(payload, sealIdentity);
+        expect(() => assertSealedExportIdentity(payload, control)).toThrow("different sealed review");
+
+        await expect.poll(async () => {
+          const { items, hasMore } = await apiRead<{
+            items: { runId?: string; manifestId?: string }[];
+            hasMore?: boolean;
+          }>("/v1/audit/search", "export audit search", { runId, eventType: "RunExported", take: "100" });
+          expect(hasMore ?? false, "the fresh fixture's export audit slice must be complete").toBe(false);
+          return items.map((item) => [item.runId?.toLowerCase(), item.manifestId?.toLowerCase()]);
+        }, { timeout: 30_000 }).toEqual([[runId, sealIdentity.manifestId]]);
+      });
+      console.info("approval-audit: sealed-export=passed");
+    }
   });
-});
+}
