@@ -25,7 +25,8 @@ public static class GitHubAuthorityRunSummaryMarkdown
             sb.AppendLine();
 
             foreach (IGrouping<string, AuthorityRunCompletedFindingLink> group in findings
-                         .GroupBy(f => string.IsNullOrWhiteSpace(f.Severity) ? "unspecified" : f.Severity.Trim())
+                         .GroupBy(f => string.IsNullOrWhiteSpace(f.Severity) ? "unspecified" : f.Severity.Trim(),
+                             StringComparer.OrdinalIgnoreCase)
                          .OrderByDescending(g => g.Count()))
             {
                 sb.AppendLine($"- **{group.Key}:** {group.Count()}");
