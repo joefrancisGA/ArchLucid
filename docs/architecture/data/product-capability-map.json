@@ -964,6 +964,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.Findings.EvidenceContradictionCaseLinkController",
+      "capability": "governance",
+      "productLine": "both",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.Findings.FindingInsightSignalController",
       "capability": "governance",
       "productLine": "both",

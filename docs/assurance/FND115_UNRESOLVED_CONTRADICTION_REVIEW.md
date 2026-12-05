@@ -63,3 +63,11 @@ This publisher exists only in the test assembly. It exercises real local artifac
 ## Authority retention admission
 
 The Authority findings stage can queue material conflict candidates from a server-owned typed observation adapter without a run allowlist. The inputs must match the exact current run and canonical context pin and carry separate verified observed sources and receipts with conflicting values applicable at the same instant. The existing reconciler still decides whether a dispute is unresolved. Capture-only notes remain advisory and do not create material evidence or engineering cases. This admission path is available to authorized producers; it does not register a deployed independent collector or certify a deployed workbench.
+
+### Mounted Authority retention regression
+
+`EvidenceContradictionRetentionHttpTests` resolves the real Authority findings stage in the API test host and reads its resulting checklist through the mounted, JWT-authenticated case-link route. A test-only typed source supplies two independently attributed synthetic observations. Duplicate delivery for the same run and evidence context retains one advisory finding, one local evidence artifact and one engineering repository observation. A stale observation, a mismatched run or evidence artifact, and a shared receipt retain nothing. The reader sees no case ID or impacts path, while a reviewer resolves only the exact retained case.
+
+The prior controller was absent from the product capability map, so the mounted route failed closed before reaching the controller. The route now has the same governance classification as neighboring findings routes, with tenant, share, and reviewer policies unchanged.
+
+The fixture uses local artifact storage and substitutes the observation producer, run and findings inputs, and engineering repository. This exercises admission, reconciliation, retention, and HTTP read authorization. It does not prove deployed ingestion, SQL case durability or deduplication, or the browser and export paths.
