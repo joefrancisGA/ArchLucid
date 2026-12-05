@@ -1,15 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-
-import { listRunsByProjectPaged } from "@/lib/api";
-import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
-import { coerceRunSummaryPaged } from "@/lib/operator/operator-response-guards";
-import { getEffectiveBrowserProxyScopeHeaders } from "@/lib/operator/operator-scope-storage";
-import { projectIdFromScopeHeaders } from "@/lib/operator/operator-resource-scope";
-import { enrichRunsListWithStaticDemoFallback } from "@/lib/operator/operator-runs-list-with-demo-fallback";
+import { ScopedInsightReviewList } from "@/components/insights/ScopedInsightReviewList";
 import { resolveNextRunsListRow } from "@/lib/resolve-next-runs-list-row";
-import type { RunSummary } from "@/types/authority";
 
 import { AskNextReviewFooter, askNextReviewHref } from "./AskNextReviewFooter";
 
@@ -19,53 +11,16 @@ export type AskNextReviewFooterClientProps = {
 
 /** Loads reviews list context and renders the next-review ask footer when available. */
 export function AskNextReviewFooterClient(props: AskNextReviewFooterClientProps): React.JSX.Element | null {
-  const [runs, setRuns] = useState<readonly RunSummary[]>([]);
+  const runId = props.runId.trim();
 
-  const loadRuns = useCallback(async () => {
-    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
-    const projectId = projectIdFromScopeHeaders(scopeHeaders) ?? "default";
-
-    try {
-      const raw: unknown = await listRunsByProjectPaged(projectId, 1, 100, { scopeHeaders });
-      const coerced = coerceRunSummaryPaged(raw, { page: 1 });
-
-      if (!coerced.ok) {
-        setRuns([]);
-
-        return;
-      }
-
-      setRuns(enrichRunsListWithStaticDemoFallback(coerced.value.items, projectId));
-    } catch {
-      setRuns([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadRuns();
-  }, [loadRuns]);
-
-  const nextReview = useMemo(() => {
-    const target = resolveNextRunsListRow(runs, props.runId);
-
-    if (target === null) {
-      return null;
-    }
-
-    const match = runs.find((run) => run.runId === target.runId);
-    const reviewTitle =
-      match !== undefined ? buyerFacingReviewTitleFromSummary(match) : target.reviewTitle;
-
-    return {
-      runId: target.runId,
-      reviewTitle,
-      href: askNextReviewHref(target.runId),
-    };
-  }, [props.runId, runs]);
-
-  if (nextReview === null) {
-    return null;
-  }
-
-  return <AskNextReviewFooter target={nextReview} />;
+  return (
+    <ScopedInsightReviewList anchorRunId={runId}>
+      {(runs) => {
+        const target = resolveNextRunsListRow(runs, runId);
+        return target === null
+          ? null
+          : <AskNextReviewFooter target={{ ...target, href: askNextReviewHref(target.runId) }} />;
+      }}
+    </ScopedInsightReviewList>
+  );
 }

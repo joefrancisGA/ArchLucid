@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { useOperatorScopeRecord } from "@/hooks/use-operator-scope-record";
 import { listRunsByProjectPaged } from "@/lib/api";
 import { ARCHITECTURE_SCORECARD_PATH } from "@/lib/architecture/architecture-scorecard-route";
 import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
@@ -22,34 +23,45 @@ export type ScorecardNextReviewFooterClientProps = {
 export function ScorecardNextReviewFooterClient(
   props: ScorecardNextReviewFooterClientProps,
 ): React.JSX.Element | null {
+  const scope = useOperatorScopeRecord();
+  const loadKey = JSON.stringify([scope?.tenantId, scope?.workspaceId, scope?.projectId, props.runId]);
+
+  // Discard the previous link as soon as its review or operator scope changes.
+  return <ScopedScorecardNextReviewFooter key={loadKey} runId={props.runId} />;
+}
+
+function ScopedScorecardNextReviewFooter({ runId }: ScorecardNextReviewFooterClientProps): React.JSX.Element | null {
   const [runs, setRuns] = useState<readonly RunSummary[]>([]);
 
-  const loadRuns = useCallback(async () => {
+  useEffect(() => {
     const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
     const projectId = projectIdFromScopeHeaders(scopeHeaders) ?? "default";
+    let active = true;
 
-    try {
-      const raw: unknown = await listRunsByProjectPaged(projectId, 1, 100, { scopeHeaders });
-      const coerced = coerceRunSummaryPaged(raw, { page: 1 });
+    void (async () => {
+      try {
+        const raw: unknown = await listRunsByProjectPaged(projectId, 1, 100, { scopeHeaders });
 
-      if (!coerced.ok) {
-        setRuns([]);
+        if (!active) {
+          return;
+        }
 
-        return;
+        const coerced = coerceRunSummaryPaged(raw, { page: 1 });
+        setRuns(coerced.ok ? enrichRunsListWithStaticDemoFallback(coerced.value.items, projectId) : []);
+      } catch {
+        if (active) {
+          setRuns([]);
+        }
       }
+    })();
 
-      setRuns(enrichRunsListWithStaticDemoFallback(coerced.value.items, projectId));
-    } catch {
-      setRuns([]);
-    }
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => {
-    void loadRuns();
-  }, [loadRuns]);
-
   const nextReview = useMemo(() => {
-    const target = resolveNextRunsListRow(runs, props.runId);
+    const target = resolveNextRunsListRow(runs, runId);
 
     if (target === null) {
       return null;
@@ -64,7 +76,7 @@ export function ScorecardNextReviewFooterClient(
       reviewTitle,
       href: `${ARCHITECTURE_SCORECARD_PATH}?runId=${encodeURIComponent(target.runId)}`,
     };
-  }, [props.runId, runs]);
+  }, [runId, runs]);
 
   if (nextReview === null) {
     return null;

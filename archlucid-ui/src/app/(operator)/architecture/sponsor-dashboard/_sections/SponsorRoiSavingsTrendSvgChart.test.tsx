@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { AMOUNT_NOT_RETURNED } from "@/lib/amount-display-copy";
+import { mapSponsorRoiTrendSavingsChartPoints } from "@/lib/sponsor/sponsor-roi-trend-savings-display";
 import { SponsorRoiSavingsTrendSvgChart } from "./SponsorRoiSavingsTrendSvgChart";
 
 describe("SponsorRoiSavingsTrendSvgChart", () => {
@@ -39,16 +40,28 @@ describe("SponsorRoiSavingsTrendSvgChart", () => {
     expect(Number(gain?.getAttribute("y")) + Number(gain?.getAttribute("height"))).toBeCloseTo(baselineY);
   });
 
-  it("renders omitted savings as a zero-height bar instead of coercing to $0", () => {
-    const { container } = render(
-      <SponsorRoiSavingsTrendSvgChart
-        points={[{ snapshotUtc: "2026-01-15T00:00:00Z", totalEstimatedUsdSavings: null, savingsTooltipSuffix: AMOUNT_NOT_RETURNED }]}
-      />,
+  it.each([
+    { field: "total", totalEstimatedUsdSavings: undefined, realModeSavingsUsd: 0 },
+    { field: "real-mode", totalEstimatedUsdSavings: 500, realModeSavingsUsd: undefined },
+  ])("labels omitted $field savings once without coercing to zero", ({ totalEstimatedUsdSavings, realModeSavingsUsd }) => {
+    const points = mapSponsorRoiTrendSavingsChartPoints(
+      [{
+        snapshotUtc: "2026-01-15T00:00:00Z",
+        totalEstimatedUsdSavings,
+        realModeSavingsUsd,
+        realRunCount: 1,
+        simulatorRunCount: 0,
+      }],
+      true,
     );
-
+    const { container } = render(<SponsorRoiSavingsTrendSvgChart points={points} />);
     const bar = container.querySelector('[data-testid="exec-roi-trend-svg-bar"]');
+    const tooltip = bar?.parentElement?.querySelector("title")?.textContent;
 
     expect(bar).toBeTruthy();
     expect(bar?.getAttribute("height")).toBe("0");
+    expect(tooltip).toContain(AMOUNT_NOT_RETURNED);
+    expect(tooltip?.split(AMOUNT_NOT_RETURNED)).toHaveLength(2);
+    expect(tooltip).not.toContain("$0");
   });
 });

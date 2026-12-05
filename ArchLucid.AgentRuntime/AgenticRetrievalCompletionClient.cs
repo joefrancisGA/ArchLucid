@@ -107,6 +107,8 @@ public sealed class AgenticRetrievalCompletionClient(
                 using JsonDocument document = JsonDocument.Parse(critiqueJson);
 
                 JsonElement root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                    throw new JsonException("Retrieval critique must be a JSON object.");
 
                 bool isSufficient = root.TryGetProperty("isSufficient", out JsonElement sufficientElement)
                     && sufficientElement.ValueKind == JsonValueKind.True;

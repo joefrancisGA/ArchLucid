@@ -72,6 +72,8 @@ public sealed class CircuitBreakingAgentCompletionClient(
                     async ct => await _inner.CompleteJsonAsync(systemPrompt, userPrompt, maxTokens, temperature, ct),
                     cancellationToken);
 
+            // The provider may return successfully after the caller stops waiting.
+            cancellationToken.ThrowIfCancellationRequested();
             admission.RecordSuccess();
 
             if (stateBeforeOutcome.Equals("HalfOpen", StringComparison.Ordinal) &&

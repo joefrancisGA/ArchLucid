@@ -50,5 +50,22 @@ public sealed class RequestQualityAttributeMaterializerTests
         node.Properties.Should().NotContainKey("rtoHours");
         node.Properties["rpoHours"].Should().Be("2");
     }
+    [Fact]
+    public void An_unrepresentable_rto_in_days_does_not_hide_a_valid_rpo()
+    {
+        GraphNode node = Assert.Single(RequestQualityAttributeMaterializer.MaterializeFromQualityAttribute(
+            FormattableString.Invariant($"RTO {decimal.MaxValue} days, RPO 2 hours"), Guid.NewGuid()));
 
+        Assert.False(node.Properties.ContainsKey("rtoHours"));
+        Assert.Equal("2", node.Properties["rpoHours"]);
+    }
+
+    [Fact]
+    public void Day_conversion_skips_unrepresentable_values_and_uses_the_next_valid_objective()
+    {
+        GraphNode node = Assert.Single(RequestQualityAttributeMaterializer.MaterializeFromQualityAttribute(
+            FormattableString.Invariant($"RTO {decimal.MaxValue} days, revised RTO 1.5 days"), Guid.NewGuid()));
+
+        Assert.Equal("36.0", node.Properties["rtoHours"]);
+    }
 }

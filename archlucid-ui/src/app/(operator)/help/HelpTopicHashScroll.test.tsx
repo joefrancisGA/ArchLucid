@@ -11,8 +11,28 @@ import { HelpTopicHashScroll } from "@/app/(operator)/help/HelpTopicHashScroll";
 
 describe("HelpTopicHashScroll", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     window.location.hash = "";
     document.body.innerHTML = "";
+  });
+
+  it("uses a non-animated scroll for readers who prefer reduced motion", async () => {
+    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    vi.stubGlobal("matchMedia", matchMedia);
+    const heading = document.createElement("h2");
+    heading.id = "reduced-motion-target";
+    heading.scrollIntoView = vi.fn();
+    heading.focus = vi.fn();
+    document.body.appendChild(heading);
+    window.history.replaceState(null, "", "/help/first-architecture-review#reduced-motion-target");
+
+    render(<HelpTopicHashScroll />);
+
+    await vi.waitFor(() => {
+      expect(heading.scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+      expect(heading.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+    expect(matchMedia).toHaveBeenCalledWith("(prefers-reduced-motion: reduce)");
   });
 
   it("opens section details and moves focus before scrolling to a hash target (TB-1043)", async () => {

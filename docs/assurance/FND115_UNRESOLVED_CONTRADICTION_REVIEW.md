@@ -51,7 +51,9 @@ The wrong-selected-artifact control in #9197 reproduced stale resource rows and 
 
 **Focused UI regressions:** `select-scoped-evidence-contradiction-reviews.test.ts`, `ArchitectureFindingsDualPane.test.tsx`, `InfraDiagramUnresolvedContradictionReport.test.tsx`.
 
-**Still open before FND-115 closeout:** topology diagram annotation for unresolved disputes, live workbench/browser and export walks, automatic material retention on all authority runs (beyond configured run IDs and staging publisher), and customer adjudication. Verified backend closeout above is unchanged.
+**Still open before FND-115 closeout:** live workbench/browser and export walks on deployed environments, automatic material retention on all authority runs (beyond configured run IDs and staging publisher), and customer adjudication. Verified backend closeout above is unchanged.
+
+**Topology annotation (engineering mounted on master):** `ArchitectureGraphContradictionAside` on embedded run-detail graphs and `/insights/evidence-graph` via `loadRunDetailGraphContradiction` / `useRunDetailGraphContradictionAlternatives` — advisory alternatives only, not graph edges. Deployed browser verification remains open.
 
 ## Disposable staging publisher proof
 
@@ -63,3 +65,32 @@ This publisher exists only in the test assembly. It exercises real local artifac
 ## Authority retention admission
 
 The Authority findings stage can queue material conflict candidates from a server-owned typed observation adapter without a run allowlist. The inputs must match the exact current run and canonical context pin and carry separate verified observed sources and receipts with conflicting values applicable at the same instant. The existing reconciler still decides whether a dispute is unresolved. Capture-only notes remain advisory and do not create material evidence or engineering cases. This admission path is available to authorized producers; it does not register a deployed independent collector or certify a deployed workbench.
+
+### Preflight for a comparable storage configuration version
+
+Run this from an authenticated Azure CLI shell with read access to the nominated disposable account in public Azure. No deployment or FND-115 feature flag is needed.
+
+```sh
+python3 scripts/assurance/fnd115_storage_version_preflight.py \
+  --disposable-account-id "/subscriptions/<subscription-guid>/resourceGroups/<group>/providers/Microsoft.Storage/storageAccounts/<account>"
+```
+
+The preflight takes a direct ARM read, one exact-account Resource Graph query, and a second direct ARM read. Both ARM observations must agree on the property and strong ETag. The Graph row must show the same explicit Boolean and its own matching strong ETag, with all reads completed in one 30-second window. ARM is never used to fill in a missing Graph value or tag. Neither equal Booleans nor a derived hash of the response substitutes for a provider version. If an ETag is absent, unequal or ambiguous, preserve the abstention reason rather than trying a production account or dropping the version guard.
+
+Exit 0 (`candidate-match`) is feasibility evidence only. [Azure Resource Graph indexes asynchronously](https://learn.microsoft.com/en-us/azure/governance/resource-graph/overview), and the [Storage Accounts Get Properties contract](https://learn.microsoft.com/en-us/rest/api/storagerp/storage-accounts/get-properties?view=rest-storagerp-2025-08-01) does not guarantee a cross-source storage ETag. Exit 2 (`abstain`) means the two reads were not a usable candidate. No path signs or publishes a receipt, changes the account, or opens a case. Even a candidate still requires independently provisioned publishers and verification that each tag denotes the same storage configuration before enabling the staging adapter.
+
+### Mounted Authority retention regression
+
+`EvidenceContradictionRetentionHttpTests` resolves the real Authority findings stage in the API test host and reads its resulting checklist through the mounted, JWT-authenticated case-link route. A test-only typed source supplies two independently attributed synthetic observations. Duplicate delivery for the same run and evidence context retains one advisory finding, one local evidence artifact and one engineering repository observation. A stale observation, a mismatched run or evidence artifact, and a shared receipt retain nothing. The reader sees no case ID or impacts path, while a reviewer resolves only the exact retained case.
+
+The prior controller was absent from the product capability map, so the mounted route failed closed before reaching the controller. The route now has the same governance classification as neighboring findings routes, with tenant, share, and reviewer policies unchanged.
+
+The fixture uses local artifact storage and substitutes the observation producer, run and findings inputs, and engineering repository. This exercises admission, reconciliation, retention, and HTTP read authorization. It does not prove deployed ingestion, SQL case durability or deduplication, or the browser and export paths.
+
+### Staging pilot receipt adapter
+
+The Authority API can opt in only under the `Staging` host environment and `Authority:StagingStorageObservation:Enabled`. Nominate one run (`RunId`), canonical resource GUID (`CloudResourceId`), full storage account ARM ID (`AzureResourceId`) and verified extractor ZIP digest (`GraphPackageSha256`). Configuration lives on the host, not in request input. Restart to register the pilot. Without the opt-in, the baseline authority registry and API behavior are unchanged. The pilot neither calls Azure nor exposes an ingestion endpoint.
+
+Under that section, configure `ResourceGraph` and `ArmReadback` individually with `Enabled`, an absolute `SpoolRoot`, and `Scopes:{tenantN}:{workspaceN}:{projectN}` with `Enabled`, `KeyId`, and `PublicKeyBase64`. Provision separate signing identities and distinct P-256 keys for the two purposes. Each emits the signed envelope already used by the operational evidence spool, under `{tenantN}/{workspaceN}/{projectN}/{snapshotN}.storage-arg.json` or `{tenantN}/{workspaceN}/{projectN}/{snapshotN}.storage-arm.json`. The payload contract is `StagingStorageObservationReceipt`. Bind both signed receipts to the server's run, context snapshot, exact account, context fingerprint, and evidence artifact. The Graph receipt must identify the exact nominated package and explicitly say `AzureResourceGraph`, not ARM fallback. The direct receipt must say `AzureResourceManagerDirect` and must not claim a Graph package.
+
+Emit a receipt only for a verified, complete, permissioned read of the property. Both sources must substantiate the same configuration version and overlapping applicability. Do not stamp an arbitrary common version, promote capture warnings to evidence, or make an observing window look current. The adapter requires a live overlap, observations at most 30 seconds apart and each validity interval at most two minutes. If either collector cannot substantiate lineage or a comparable configuration version, abstain. A controlled discrepancy may be tested with separately signed staging fixtures. No live configuration change or public-access enablement is needed to test the disagreement path.

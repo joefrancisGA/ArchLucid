@@ -8,7 +8,7 @@ This matrix complements **[PRODUCT_PACKAGING.md](PRODUCT_PACKAGING.md)** four-bo
 
 | Signal | Current value |
 | --- | --- |
-| Registry rows | **264** controller route families (`route-tier-policy-nav-registry-count`) |
+| Registry rows | **267** controller route families (`route-tier-policy-nav-registry-count`) |
 | Executable registry | `scripts/ci/data/route_tier_policy_nav_registry.json` |
 | CI command | `python scripts/ci/assert_route_tier_policy_nav.py` |
 | Regenerate intentionally | `python scripts/ci/assert_route_tier_policy_nav.py --sync` |
@@ -68,7 +68,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 - **Allowlist / exemption reasons:** `scripts/ci/data/route_tier_policy_nav_exemptions.json`.
 - **Nav / exemption overrides:** `scripts/ci/data/route_tier_policy_nav_overrides.json`.
 
-<!-- route-tier-policy-nav-registry-count:264 -->
+<!-- route-tier-policy-nav-registry-count:267 -->
 
 | Controller source | API prefix (normalized) | commercial_tier (class) | class_policy | Operator nav href (parity only) | Exemption code |
 | --- | --- | --- | --- | --- | --- |
@@ -176,6 +176,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Authority/ExportsController.cs` | `/v1/architecture` | standard | ReadAuthority |  |  |
 | `Authority/FastPathContextController.cs` | `/v1/architecture` | none | ReadAuthority |  |  |
 | `Authority/GcpTier2ConnectionController.cs` | `/v1/gcp-extractor/connections` | none | ExecuteAuthority | /integrations/cloud-connections |  |
+| `Authority/HistoricalProductDefectController.cs` | `/v1/internal/historical-product-defects` | none | RequireOperatorRole |  |  |
 | `Authority/ImportRequestFileController.cs` | `/v1/architecture` | none | ReadAuthority |  |  |
 | `Authority/InternalArchitectureDiagnosticsController.cs` | `/v1/internal/architecture` | none | RequireOperatorRole |  | internal_architecture_diagnostics |
 | `Authority/InternalArchitectureTraceForensicsController.cs` | `/v1/internal/architecture` | none | RequireOperatorRole |  |  |
@@ -208,6 +209,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `E2e/E2eHarnessController.cs` | `/v1/e2e` | none | AllowAnonymous |  | e2e_nonprod_harness |
 | `Evolution/EvolutionController.cs` | `/v1/evolution` | standard | ReadAuthority | /insights/impact-preview |  |
 | `Findings/ArchitectureFindingAskController.cs` | `/v1/architecture/finding` | standard | ReadAuthority |  |  |
+| `Findings/EvidenceContradictionCaseLinkController.cs` | `/v1/runs` | standard | ReadAuthority |  |  |
 | `Findings/FindingInsightSignalController.cs` | `/v1/runs` | standard | ExecuteAuthority |  |  |
 | `Findings/FindingInspectController.cs` | `/v1/findings` | standard | ReadAuthority | /governance/findings |  |
 | `Findings/FindingMuteController.cs` | `/v1/findings` | standard | ExecuteAuthority | /governance/findings |  |
@@ -288,6 +290,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `OperationalSecurity/RemediationWavesController.cs` | `/v1/operational-security/remediation-waves` | standard | ReadAuthority |  |  |
 | `OperationalSecurity/SecureNowFreeArchitectureDiagramController.cs` | `/v1/securenow/free/architecture-diagram` | none | ReadAuthority |  |  |
 | `OperationalSecurity/SecureNowPublicIpAssessmentController.cs` | `/v1/securenow/free/public-ip-assessment` | none | ReadAuthority |  |  |
+| `Operator/AssessmentCorrectionStatusController.cs` | `/v1/operator/assessment-corrections` | standard | AuthenticatedUserOnly |  |  |
 | `Operator/OperatorSavedViewsController.cs` | `/v1/operator/saved-views` | standard | AuthenticatedUserOnly |  |  |
 | `Operator/OperatorShellStatusController.cs` | `/v1/operator/shell-status` | standard | AuthenticatedUserOnly |  |  |
 | `Pilots/PilotsBoardPackController.cs` | `/v1/pilots` | standard | ExecuteAuthority | /insights/architecture-scorecard |  |

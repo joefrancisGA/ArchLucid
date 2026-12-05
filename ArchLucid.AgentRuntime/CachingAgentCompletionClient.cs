@@ -68,14 +68,21 @@ public sealed class CachingAgentCompletionClient : IAgentStreamingCompletionClie
         float? temperature = null,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_enabled)
-            return await _inner.CompleteJsonAsync(systemPrompt, userPrompt, maxTokens, temperature, cancellationToken);
+        {
+            string uncached = await _inner.CompleteJsonAsync(
+                systemPrompt, userPrompt, maxTokens, temperature, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return uncached;
+        }
 
         ScopeContext scope = _scopeProvider.GetCurrentScope();
 
         string key = BuildCacheKey(systemPrompt, userPrompt, scope, maxTokens, temperature);
 
         string? cached = await _store.TryGetAsync(key, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (LlmCompletionCacheWireAdmission.IsAdmissible(cached))
         {
@@ -87,10 +94,12 @@ public sealed class CachingAgentCompletionClient : IAgentStreamingCompletionClie
         }
 
         string result = await _inner.CompleteJsonAsync(systemPrompt, userPrompt, maxTokens, temperature, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (LlmCompletionCacheWireAdmission.IsAdmissible(result))
             await _store.SetAsync(key, result, _ttl, cancellationToken);
 
+        cancellationToken.ThrowIfCancellationRequested();
         return result;
     }
 
@@ -102,6 +111,7 @@ public sealed class CachingAgentCompletionClient : IAgentStreamingCompletionClie
         float? temperature = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (!_enabled)
         {
             await foreach (string chunk in AgentCompletionStreamingBridge.StreamJsonAsync(
@@ -123,6 +133,7 @@ public sealed class CachingAgentCompletionClient : IAgentStreamingCompletionClie
         string key = BuildCacheKey(systemPrompt, userPrompt, scope, maxTokens, temperature);
 
         string? cached = await _store.TryGetAsync(key, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (LlmCompletionCacheWireAdmission.IsAdmissible(cached))
         {
@@ -153,10 +164,13 @@ public sealed class CachingAgentCompletionClient : IAgentStreamingCompletionClie
             yield return chunk;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         string assembled = accumulator.ToString();
 
         if (LlmCompletionCacheWireAdmission.IsAdmissible(assembled))
             await _store.SetAsync(key, assembled, _ttl, cancellationToken).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private string BuildCacheKey(string systemPrompt, string userPrompt, ScopeContext scope, int? maxTokens,

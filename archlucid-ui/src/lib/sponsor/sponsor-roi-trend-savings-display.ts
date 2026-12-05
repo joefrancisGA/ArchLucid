@@ -1,8 +1,5 @@
 import { resolveExecutiveTrendSavingsUsd } from "@/lib/execution-mode-honesty";
-import {
-  AMOUNT_NOT_RETURNED,
-  RUN_MIX_NOT_RETURNED,
-} from "@/lib/amount-display-copy";
+import { RUN_MIX_NOT_RETURNED } from "@/lib/amount-display-copy";
 import type { SponsorRoiHistoryPoint } from "@/lib/sponsor-roi-query-fetch";
 
 import { finiteSponsorRoiHistoryCount } from "@/lib/sponsor/sponsor-roi-trend-history-point-display";
@@ -42,19 +39,12 @@ export function mapSponsorRoiTrendSavingsChartPoints(
       };
     }
 
-    if (totalEstimatedUsdSavings === null) {
+    if (totalEstimatedUsdSavings === null || (buyerPolished && realModeSavingsUsd === null)) {
+      // The chart already labels null amounts. Suffixes are for separate context.
       return {
         snapshotUtc: point.snapshotUtc,
         totalEstimatedUsdSavings: null,
-        savingsTooltipSuffix: AMOUNT_NOT_RETURNED,
-      };
-    }
-
-    if (buyerPolished && realModeSavingsUsd === null) {
-      return {
-        snapshotUtc: point.snapshotUtc,
-        totalEstimatedUsdSavings: null,
-        savingsTooltipSuffix: AMOUNT_NOT_RETURNED,
+        savingsTooltipSuffix: null,
       };
     }
 

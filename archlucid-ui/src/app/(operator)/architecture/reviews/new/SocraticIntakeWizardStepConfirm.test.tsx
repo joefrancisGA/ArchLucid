@@ -52,6 +52,34 @@ describe("SocraticIntakeWizardStepConfirm", () => {
     expect(screen.getByTestId("guided-intake-confirmed-scope-not-stored")).toBeInTheDocument();
   });
 
+  it("does not split a joined emoji in the visible intent preview", () => {
+    const prefix = "x".repeat(119);
+    render(
+      <SocraticIntakeWizardStepConfirm
+        freeTextIntent={prefix + "👩‍💻" + " owning the workflow"}
+        businessOutcome="faster"
+        systemName="Vertex"
+        guidedIntakeEvidencePresence={{
+          hasArchitectureBrief: true,
+          hasCloudInventory: false,
+          hasInfrastructureAsCode: false,
+          hasArchitectureDiagram: false,
+          hasOperationalEvidence: false,
+        }}
+        confirmedScopeLines={[]}
+        submitError={null}
+        policyPackCloudMismatch={null}
+        busy={false}
+        canSubmit
+        onBack={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("Intent preview:").closest("li")).toHaveTextContent(prefix + "…");
+    expect(screen.getByText("The rest of the intent is still on the previous step.")).toBeInTheDocument();
+  });
+
   it("shows attachment honesty on confirm when only image uploads are present", () => {
     render(
       <SocraticIntakeWizardStepConfirm

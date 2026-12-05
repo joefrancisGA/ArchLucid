@@ -66,13 +66,13 @@ describe("buildPolicyPackEnforcedRuleRows", () => {
 describe("formatActivePolicyPackSummaryBody", () => {
   it("uses singular rule copy for one enforced rule", () => {
     expect(formatActivePolicyPackSummaryBody("Enterprise Privacy Policy Pack v3.4.1", 1)).toBe(
-      "Enterprise Privacy Policy Pack v3.4.1 is enabled for this workspace and applies 1 rule to this review.",
+      "Enterprise Privacy Policy Pack v3.4.1 is enabled for this workspace. The effective set resolves 1 rule for this scope.",
     );
   });
 
   it("uses plural rule copy for multiple enforced rules", () => {
     expect(formatActivePolicyPackSummaryBody("Enterprise Privacy Policy Pack v3.4.1", 2)).toContain(
-      "applies 2 rules to this review.",
+      "The effective set resolves 2 rules for this scope.",
     );
   });
 });

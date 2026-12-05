@@ -22,6 +22,8 @@ public sealed partial class PremiumInsightDensityLlmJudge
             string rawJson = await completionClient
                 .CompleteJsonAsync(systemPrompt, userPrompt, maxTokens: null, cancellationToken: cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             InsightDensityLlmJudgment? judgment = InsightDensityLlmJudgmentParser.TryParse(rawJson, finding.FindingId);
 
             if (judgment is null)
@@ -45,6 +47,7 @@ public sealed partial class PremiumInsightDensityLlmJudge
                 return;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             FindingInsightDensityLlmJudgmentApplicator.ApplyEnrichmentToFinding(finding, judgment);
         }
         catch (OperationCanceledException)
@@ -53,6 +56,8 @@ public sealed partial class PremiumInsightDensityLlmJudge
         }
         catch (Exception ex)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             _logger.LogWarning(
                 ex,
                 "Insight-density LLM judge failed for engine finding {FindingId}; retaining Phase 1 gate output.",

@@ -39,6 +39,18 @@ describe("infra-evidence-hub-filter-url", () => {
     expect(parseResourceExplorerResourceTypeFromSearch(longType)).toHaveLength(50);
   });
 
+  it.each(["🧪", "e\u0301", "👩‍💻"])("preserves grapheme boundaries for explorer query filters (%s)", (grapheme) => {
+    const prefix = "a".repeat(49);
+    const raw = prefix + grapheme;
+    expect(parseResourceExplorerNamePrefixFromSearch(raw)).toBe(prefix);
+    expect(parseResourceExplorerResourceTypeFromSearch(raw)).toBe(prefix);
+
+    const href = resourceExplorerFilterHrefFromSearch("", { namePrefix: raw, resourceType: raw });
+    const params = new URL(href, "https://example.test").searchParams;
+    expect(params.get("namePrefix")).toBe(prefix);
+    expect(params.get("resourceType")).toBe(prefix);
+  });
+
   it("reads the last duplicate tab param when resolving the active hub tab", () => {
     const params = new URLSearchParams("tab=not-a-real-tab&tab=drift");
 

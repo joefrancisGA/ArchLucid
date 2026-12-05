@@ -35,6 +35,8 @@ A missing, incomplete, mismatched or out-of-scope observation cannot create a de
 
 The product path can use receipt-backed observations from full recomputation and does not require FND-125 selective execution. The focused SQL lane requires the exact adoption case and retains the original ledger and replay checks.
 
+The Infrastructure Overview confirmation sends only the selected snapshot and Security kind with the exact projection header. The browser proxy forwards the header only for that baseline POST and requires participant authentication instead of shared credentials. The UI deliberately omits `DesignatedBy`, so a missing projection cannot fall back to ordinary inventory metadata. The action is offered only to Execute-authority operators, and the API still authorizes the request. A confirmed designation refreshes only the selected scope and subscription; retrying uncertainty uses the same observation.
+
 ## Read-only operator preview
 
 SecureNow Infrastructure Overview offers an on-demand exposure comparison for a selected subscription. The first-party `GET /v1/infra-evidence/azure-inventory/posture-preview?subscriptionId=...` uses the inventory controller's existing scoped Standard-tier and read-authority boundary. It is not a published SDK operation. The subscription selector samples the latest 25 inventory captures. The comparison uses the latest unambiguous accepted designation as of the server clock, and looks back 90 days for observations. A newest observation older than 45 days does not support a change count.

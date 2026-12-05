@@ -49,9 +49,18 @@ internal static class InsightDensityJudgeEffectiveCapResolver
             return new InsightDensityJudgeEffectiveCapResolution(configuredCap, configuredCap, null, null);
         }
 
-        TenantAiBudgetPolicySnapshot policy = await budgetPolicyResolver
-            .ResolveAsync(scope.TenantId, cancellationToken)
-            .ConfigureAwait(false);
+        TenantAiBudgetPolicySnapshot policy;
+
+        try
+        {
+            policy = await budgetPolicyResolver
+                .ResolveAsync(scope.TenantId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
 
         int effectiveCap = InsightDensityJudgeBudgetCap.Resolve(
             configuredCap,

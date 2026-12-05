@@ -51,10 +51,7 @@ public static class StagedPriorAgentsSummaryBuilder
         if (ledgerEntries is { Count: > 0 })
         {
             string ledgerSection = BuildLedgerSection(ledgerEntries);
-            ledgerSection = RedactAndTruncateSection(ledgerSection, Math.Min(budget, options.SummaryMaxTotalChars));
-
-            if (ledgerSection.Length > budget)
-                ledgerSection = UnicodeTextBoundary.ScalarPrefix(ledgerSection, budget).TrimEnd() + "…";
+            ledgerSection = RedactAndTruncateSection(ledgerSection, budget);
 
             if (!string.IsNullOrWhiteSpace(ledgerSection))
             {
@@ -73,12 +70,9 @@ public static class StagedPriorAgentsSummaryBuilder
             if (budget <= 0)
                 return sb.ToString().Trim();
 
-            if (emptyMessage.Length > budget)
-                emptyMessage = UnicodeTextBoundary.ScalarPrefix(emptyMessage, budget).TrimEnd() + "…";
+            _ = sb.AppendLine(ClipWithEllipsis(emptyMessage, budget));
 
-            _ = sb.AppendLine(emptyMessage.TrimEnd());
-
-            return TrimTotal(sb.ToString().Trim(), options.SummaryMaxTotalChars);
+            return ClipWithEllipsis(sb.ToString().Trim(), options.SummaryMaxTotalChars);
         }
 
         foreach (AgentResult r in priorResults.OrderBy(static x => x.AgentType))
@@ -92,8 +86,7 @@ public static class StagedPriorAgentsSummaryBuilder
             string section = BuildAgentSection(r, options);
             section = RedactAndTruncateSection(section, options.SummaryPerAgentMaxChars);
 
-            if (section.Length > budget)
-                section = UnicodeTextBoundary.ScalarPrefix(section, budget) + "…";
+            section = ClipWithEllipsis(section, budget);
 
             _ = sb.AppendLine(section.TrimEnd());
             _ = sb.AppendLine();
@@ -103,7 +96,7 @@ public static class StagedPriorAgentsSummaryBuilder
                 break;
         }
 
-        return TrimTotal(sb.ToString().Trim(), options.SummaryMaxTotalChars);
+        return ClipWithEllipsis(sb.ToString().Trim(), options.SummaryMaxTotalChars);
     }
 
     private static string BuildLedgerSection(IReadOnlyList<TechnologyLedgerEntry> ledgerEntries)
@@ -115,12 +108,16 @@ public static class StagedPriorAgentsSummaryBuilder
         return sb.ToString().TrimEnd();
     }
 
-    private static string TrimTotal(string total, int maxChars)
+    private static string ClipWithEllipsis(string total, int maxChars)
     {
         if (total.Length <= maxChars)
             return total;
 
-        return UnicodeTextBoundary.ScalarPrefix(total, maxChars).TrimEnd() + "…";
+        const string marker = "…";
+        if (maxChars < marker.Length)
+            return string.Empty;
+
+        return UnicodeTextBoundary.ScalarPrefix(total, maxChars - marker.Length).TrimEnd() + marker;
     }
 
     private static string BuildAgentSection(AgentResult r, StagedCriticAgentOptions options)
@@ -211,20 +208,14 @@ public static class StagedPriorAgentsSummaryBuilder
 
         string redacted = RedactPotentiallySensitive(section);
 
-        if (redacted.Length <= maxChars)
-            return redacted;
-
-        return UnicodeTextBoundary.ScalarPrefix(redacted, maxChars).TrimEnd() + "…";
+        return ClipWithEllipsis(redacted, maxChars);
     }
 
     private static string RedactAndClip(string? text, int maxChars)
     {
         string s = RedactPotentiallySensitive(text ?? string.Empty).Trim();
 
-        if (s.Length <= maxChars)
-            return s;
-
-        return UnicodeTextBoundary.ScalarPrefix(s, maxChars).TrimEnd() + "…";
+        return ClipWithEllipsis(s, maxChars);
     }
 
     private static string RedactPotentiallySensitive(string text)

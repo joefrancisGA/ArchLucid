@@ -55,9 +55,31 @@ CASES = {
     "retry-restart": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-restart", "review-retry",
                       ("browser-admission", "browser-retry", "api-worker-restart", "durable-recovery")),
 }
+STAGE_LIMITS = {
+    "preflight": 30,
+    "api-build": 900,
+    "worker-build": 900,
+    "sql-startup": 240,
+    "sql-readiness": 120,
+    "fixture-setup": 110,
+    "api-readiness": 240,
+    "fixture-readiness": 100,
+    "browser-case": 1200,
+    "browser-result": 15,
+}
 
 
 class SetupError(Exception):
+    pass
+
+
+class ProcessExit(SetupError):
+    def __init__(self, message, status):
+        super().__init__(message)
+        self.status = status
+
+
+class StageDeadline(SetupError):
     pass
 
 
@@ -68,6 +90,81 @@ class NoRedirect(HTTPRedirectHandler):
 
 def mark(stage, status):
     print(f"approval-audit: {stage}={status}", flush=True)
+
+
+def source_revision():
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=3,
+        )
+        revision = result.stdout.strip()
+        if result.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", revision):
+            return revision
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        pass
+    return None
+
+
+class RunStage:
+    def __init__(self, case):
+        self.case = case
+        self.revision = source_revision()
+        self.name = None
+        self.last_passed = None
+
+    def start(self, name):
+        if self.name is not None:
+            self.pass_current()
+        self.name = name
+        self.started = time.monotonic()
+        mark(name, "started")
+
+    def limit(self, seconds):
+        remaining = STAGE_LIMITS[self.name] - (time.monotonic() - self.started)
+        if remaining <= 0:
+            raise StageDeadline("stage deadline exceeded")
+        return min(seconds, remaining)
+
+    def pass_current(self):
+        self.limit(STAGE_LIMITS[self.name])
+        self.last_passed = self.name
+        mark(self.name, "passed")
+
+    def command(self, args, *, timeout, **kwargs):
+        return command(args, timeout=self.limit(timeout), **kwargs)
+
+    def wait_for(self, label, check, seconds):
+        wait_for(label, check, self.limit(seconds))
+
+    def api_status(self, *args, **kwargs):
+        return api_status(*args, timeout=self.limit(5), **kwargs)
+
+    def retain_failure(self, exc):
+        # Serialize known fields only. Exception text can contain arguments, URLs or paths.
+        if isinstance(exc, ProcessExit):
+            kind, exit_code = "process_exit", exc.status
+        elif isinstance(exc, (StageDeadline, subprocess.TimeoutExpired)):
+            kind, exit_code = "deadline_exceeded", None
+        elif isinstance(exc, OSError):
+            kind, exit_code = "operating_system_error", None
+        elif isinstance(exc, ValueError):
+            kind, exit_code = "invalid_input_or_report", None
+        else:
+            kind, exit_code = "stage_failed", None
+        report = {
+            "schema_version": 1, "case": self.case, "source_revision": self.revision,
+            "stage": self.name, "last_passed_stage": self.last_passed, "failure_kind": kind,
+            "exit_code": exit_code, "stage_limit_seconds": STAGE_LIMITS[self.name],
+            "stage_elapsed_seconds": round(time.monotonic() - self.started, 3),
+        }
+        try:
+            output = UI / "test-results"
+            output.mkdir(exist_ok=True)
+            saved = Path(tempfile.mkdtemp(prefix="e2e-runner-", dir=output)) / "e2e-runner-failure.json"
+            saved.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            print(f"E2E runner failure report: {saved}", file=sys.stderr)
+        except OSError:
+            print("E2E runner failure report could not be retained.", file=sys.stderr)
 
 
 def finish_process(proc):
@@ -94,7 +191,7 @@ def command(args, *, timeout, env=None, cwd=ROOT, capture=False, quiet=False):
             finish_process(proc)
             raise
         if proc.returncode:
-            raise SetupError(f"{args[0]} exited with status {proc.returncode}")
+            raise ProcessExit(f"{args[0]} exited with status {proc.returncode}", proc.returncode)
         return output.strip() if output is not None else ""
 
 
@@ -105,10 +202,11 @@ def owned_sql_port(binding):
     return int(match[1])
 
 
-def local_docker():
+def local_docker(run_command=None):
+    run_command = command if run_command is None else run_command
     context = os.environ.get("DOCKER_CONTEXT")
     if context or not os.environ.get("DOCKER_HOST"):
-        daemon = command(
+        daemon = run_command(
             ["docker", "context", "inspect", *([context] if context else []),
              "--format", "{{.Endpoints.docker.Host}}"], timeout=10, capture=True,
         )
@@ -118,10 +216,11 @@ def local_docker():
         raise SetupError("the SQL fixture needs a local Docker Unix socket")
 
 
-def pinned_sql_image():
-    command(["docker", "pull", SQL_IMAGE], timeout=180, quiet=True)
+def pinned_sql_image(run_command=None):
+    run_command = command if run_command is None else run_command
+    run_command(["docker", "pull", SQL_IMAGE], timeout=180, quiet=True)
     # Verify the pulled tag, then start the immutable local image ID.
-    details = command(
+    details = run_command(
         ["docker", "image", "inspect", "--format",
          "{{.Id}}{{range .RepoDigests}}{{println}}{{.}}{{end}}", SQL_IMAGE],
         timeout=15, capture=True,
@@ -135,17 +234,17 @@ def pinned_sql_image():
 def wait_for(label, check, seconds):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if check():
+        if check() and time.monotonic() < end:
             return
-        time.sleep(2)
-    raise SetupError(f"{label} did not become ready")
+        time.sleep(max(0, min(2, end - time.monotonic())))
+    raise StageDeadline(f"{label} did not become ready")
 
 
-def api_status(url, method="GET", headers=None, body=None):
+def api_status(url, method="GET", headers=None, body=None, *, timeout=5):
     # Do not forward the ephemeral credentials to proxy servers or redirects.
     client = build_opener(ProxyHandler({}), NoRedirect())
     try:
-        with client.open(Request(url, data=body, headers=headers or {}, method=method), timeout=5) as response:
+        with client.open(Request(url, data=body, headers=headers or {}, method=method), timeout=timeout) as response:
             return response.status
     except HTTPError as exc:
         return exc.code
@@ -192,9 +291,9 @@ def clean_env():
     return {key: value for key, value in os.environ.items() if key in allow}
 
 
-def mint(tmp, fixture, role, subject):
+def mint(tmp, fixture, role, subject, *, run_command):
     token_file = tmp / f"{role}.jwt"
-    command([
+    run_command([
         "python3", str(ROOT / "scripts/ci/mint_ci_jwt.py"),
         "--private-key", str(tmp / "jwt-private.pem"), "--issuer", ISSUER, "--audience", AUDIENCE,
         "--tenant-id", fixture["defaultTenantId"], "--workspace-id", fixture["workspaceA"]["workspaceId"],
@@ -229,7 +328,8 @@ def retain_approval_failure(tmp):
 
 def run(tmp, case="approval"):
     spec_file, tag, _, _ = CASES[case]
-    stage = "preflight"
+    stage = RunStage(case)
+    stage.start("preflight")
     container = None
     api_process = None
     old_umask = os.umask(0o077)
@@ -239,33 +339,32 @@ def run(tmp, case="approval"):
                 raise SetupError(f"{tool} is not installed")
         if not (UI / "node_modules/playwright/cli.js").is_file():
             raise SetupError("install the UI dependencies and Playwright Chromium before running")
-        chromium = command(["node", "-e", "process.stdout.write(require('playwright').chromium.executablePath())"],
+        chromium = stage.command(["node", "-e", "process.stdout.write(require('playwright').chromium.executablePath())"],
                            cwd=UI, timeout=10, capture=True)
         if not chromium or not Path(chromium).is_file():
             raise SetupError("install Chromium with npx playwright install --with-deps chromium")
-        local_docker()
+        local_docker(stage.command)
 
-        stage = "api-build"
-        mark(stage, "started")
-        command(["dotnet", "build", "ArchLucid.Api/ArchLucid.Api.csproj", "-c", "Release"], timeout=900)
+        stage.start("api-build")
+        stage.command(["dotnet", "build", "ArchLucid.Api/ArchLucid.Api.csproj", "-c", "Release"], timeout=900)
 
         if case in SPLIT_HOST_CASES:
-            command(["dotnet", "build", "ArchLucid.Worker/ArchLucid.Worker.csproj", "-c", "Release"], timeout=900)
+            stage.start("worker-build")
+            stage.command(["dotnet", "build", "ArchLucid.Worker/ArchLucid.Worker.csproj", "-c", "Release"], timeout=900)
 
-        stage = "sql-fixture"
-        mark(stage, "started")
-        image = pinned_sql_image()
+        stage.start("sql-startup")
+        image = pinned_sql_image(stage.command)
         container = f"archlucid-approval-audit-{secrets.token_hex(8)}"
         password = f"Aa1!{secrets.token_hex(20)}"
-        command([
+        stage.command([
             "docker", "run", "--detach", "--rm", "--name", container, "--publish", "127.0.0.1::1433",
             "--env", "ACCEPT_EULA=Y", "--env", "MSSQL_PID=Developer", "--env", "MSSQL_SA_PASSWORD",
             "--env", "MSSQL_MEMORY_LIMIT_MB=2048", image,
         ], timeout=30, env={**os.environ, "MSSQL_SA_PASSWORD": password}, quiet=True)
-        sql_port = owned_sql_port(command(["docker", "port", container, "1433/tcp"], timeout=10, capture=True))
+        sql_port = owned_sql_port(stage.command(["docker", "port", container, "1433/tcp"], timeout=10, capture=True))
 
         def sql(query, catalog="master"):
-            return command(["docker", "exec", "--env", "SQLCMDPASSWORD", container, "/opt/mssql-tools18/bin/sqlcmd",
+            return stage.command(["docker", "exec", "--env", "SQLCMDPASSWORD", container, "/opt/mssql-tools18/bin/sqlcmd",
                             "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-t", "10",
                             "-d", catalog, "-h", "-1", "-W", "-Q", query],
                            timeout=15, env={**os.environ, "SQLCMDPASSWORD": password}, capture=True, quiet=True)
@@ -274,22 +373,22 @@ def run(tmp, case="approval"):
             try:
                 sql("SET NOCOUNT ON; SELECT 1;")
                 return True
+            except StageDeadline:
+                raise
             except (SetupError, subprocess.TimeoutExpired):
                 return False
 
-        wait_for("disposable SQL", sql_ready, 120)
+        stage.start("sql-readiness")
+        stage.wait_for("disposable SQL", sql_ready, 120)
+        stage.start("fixture-setup")
         sql(f"CREATE DATABASE [{CATALOG}]; ALTER DATABASE [{CATALOG}] SET READ_COMMITTED_SNAPSHOT ON;")
-        mark(stage, "passed")
-
-        stage = "disposable-api"
-        mark(stage, "started")
         fixture = json.loads(FIXTURE.read_text())
         run_id = fixture["workspaceA"]["runId"]
-        command(["openssl", "genrsa", "-out", str(tmp / "jwt-private.pem"), "2048"], timeout=20, quiet=True)
-        command(["openssl", "rsa", "-in", str(tmp / "jwt-private.pem"), "-pubout",
+        stage.command(["openssl", "genrsa", "-out", str(tmp / "jwt-private.pem"), "2048"], timeout=20, quiet=True)
+        stage.command(["openssl", "rsa", "-in", str(tmp / "jwt-private.pem"), "-pubout",
                  "-out", str(tmp / "jwt-public.pem")], timeout=20, quiet=True)
-        submitter = mint(tmp, fixture, "e2e-approval-submitter", "e2e-approval-submit")
-        reviewer = mint(tmp, fixture, "e2e-approval-reviewer", "e2e-approval-review")
+        submitter = mint(tmp, fixture, "e2e-approval-submitter", "e2e-approval-submit", run_command=stage.command)
+        reviewer = mint(tmp, fixture, "e2e-approval-reviewer", "e2e-approval-review", run_command=stage.command)
         api_port, ui_port = reserve_ports()
         api_url, app_url = (f"http://127.0.0.1:{port}" for port in (api_port, ui_port))
         harness_secret = secrets.token_hex(24)
@@ -334,14 +433,16 @@ def run(tmp, case="approval"):
                     },
                 )
 
+        stage.start("api-readiness")
         api_process = start_api("api", seed=True)
 
         def api_ready():
-            if api_process.poll() is not None:
-                raise SetupError("disposable API exited before readiness")
-            return api_status(api_url + "/health/ready") == 200
+            status = api_process.poll()
+            if status is not None:
+                raise ProcessExit("disposable API exited before readiness", status)
+            return stage.api_status(api_url + "/health/ready") == 200
 
-        wait_for("disposable API", api_ready, 240)
+        stage.wait_for("disposable API", api_ready, 240)
 
         def restart_api():
             nonlocal api_process
@@ -350,30 +451,26 @@ def run(tmp, case="approval"):
             api_process = start_api("restarted-api", seed=False)
             if api_process.pid == prior:
                 raise SetupError("the retry did not restart the API process")
-            wait_for("restarted disposable API", api_ready, 100)
+            stage.wait_for("restarted disposable API", api_ready, 100)
 
-        grant_status = api_status(
+        stage.start("fixture-readiness")
+        grant_status = stage.api_status(
             api_url + "/v1/e2e/tenant/grant-enterprise-commercial", "POST",
             {"Content-Type": "application/json", "X-ArchLucid-E2e-Harness-Secret": harness_secret},
             json.dumps({"tenantId": fixture["defaultTenantId"]}).encode(),
         )
         if grant_status != 204:
             raise SetupError(f"disposable tenant grant returned HTTP {grant_status}")
-        mark(stage, "passed")
-
-        stage = "seeded-review"
-        mark(stage, "started")
         summary = f"{api_url}/v1/authority/reviews/{run_id}/buyer-summary"
-        wait_for("seeded review", lambda: api_status(summary, headers={
+        stage.wait_for("seeded review", lambda: stage.api_status(summary, headers={
             "Authorization": f"Bearer {submitter}", "Accept": "application/json"
         }) == 200, 90)
-        mark(stage, "passed")
 
-        stage = "browser-case"
-        mark(stage, "started")
+        stage.start("browser-case")
         report_path = tmp / "playwright.json"
         browser_args = ["node", "node_modules/playwright/cli.js", "test", spec_file,
                         "--grep", f"@{tag}$", "--workers=1", "--retries=0", "--reporter=list,json",
+                        f"--global-timeout={STAGE_LIMITS['browser-case'] * 1000}",
                         f"--output={tmp / 'test-results'}"]
         browser_env = {
                      **clean_env(), "CI": "1", "PORT": str(ui_port), "PLAYWRIGHT_BASE_URL": app_url,
@@ -434,17 +531,23 @@ def run(tmp, case="approval"):
                                               api_application=api_application, restart_api=restart_api)
                     else:
                         recover(**kwargs)
-                    if browser.wait(timeout=85):
-                        raise SetupError("the recovered review did not pass its browser checks")
+                    status = browser.wait(timeout=stage.limit(85))
+                    if status:
+                        raise ProcessExit("the recovered review did not pass its browser checks", status)
                 finally:
                     finish_process(browser)
         else:
-            command(browser_args, cwd=UI, timeout=1200, env=browser_env)
-        verify_report(json.loads(report_path.read_text()), case)
-        mark(stage, "passed")
+            stage.command(browser_args, cwd=UI, timeout=STAGE_LIMITS["browser-case"], env=browser_env)
+        stage.start("browser-result")
+        try:
+            verify_report(json.loads(report_path.read_text()), case)
+        except (AttributeError, TypeError) as exc:
+            raise ValueError("browser report has an invalid structure") from exc
+        stage.pass_current()
     except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
-        mark(stage, "failed")
-        if case in ("approval", "sealed-export") and stage == "browser-case":
+        mark(stage.name, "failed")
+        stage.retain_failure(exc)
+        if case in ("approval", "sealed-export") and stage.name in ("browser-case", "browser-result"):
             retain_approval_failure(tmp)
         # TimeoutExpired may stringify arguments; print only the stage in that case.
         print("stage deadline exceeded" if isinstance(exc, subprocess.TimeoutExpired) else str(exc),

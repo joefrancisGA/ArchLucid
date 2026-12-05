@@ -2,6 +2,22 @@
 
 ## Zone: application-infra-evidence
 
+2026-12-05 seed hunt (hit): promoted `SecureNowPostureOverview.ReadAsync` — `history.Take(8)` ran before `item.Complete`, so eight newest incomplete ledger rows hid a complete capture still inside the nine-row fetch; operators could not adopt that observation as baseline. Filter complete rows first, then apply the display cap; regression `Incomplete_newest_rows_do_not_hide_complete_observations_in_the_fetched_sample`. Cheap-disproof **valid-no-repro** hub `RunId = Guid.Empty` already normalizes like empty snapshot (`candidateRunId != Guid.Empty`), **valid-no-repro** drift `ListSnapshotsAsync` whitespace `subscriptionId` trimmed to null in `SqlAzureInventorySnapshotRepository.List.cs`, **valid-no-repro** hybrid items still require header + `requirementIds.Contains`, **valid-no-repro** vision ingest `MERGE` on `TenantId+RunId` (not a second model row), **valid-no-repro** comparison `MergeModel` matches structured ingest ordinal trust-boundary append. Scoped `SecureNowPostureOverviewTests` **9/9**; Application Release compile succeeded. Private beta: Invited operators using SecureNow exposure-since-baseline can now accept a complete observation as baseline even when the newest captures in the recent sample are incomplete.
+
+- [x] (proven) `SecureNowPostureOverview.ReadAsync` — incomplete newest rows hide complete observations in the fetched sample — **promoted 2026-12-05 seed hunt:** filter complete before display cap. locus: `history.Take(MaxDisplayedObservations).Where(item => item.Complete)`; input: eight newest incomplete + ninth complete; wrong outcome: empty `CompleteObservations` / no Accept as baseline; reachability: `SecureNowPostureCapture` incomplete coverage then GET posture-preview.
+
+- [x] (valid-no-repro) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — **cheap-disproof 2026-12-05 seed hunt:** empty guid normalized to unset before run seal-guard and last-seen snapshot fallback.
+- [x] (valid-no-repro) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — **cheap-disproof 2026-12-05 seed hunt:** SQL `SubscriptionId = string.IsNullOrWhiteSpace(subscriptionId) ? null : subscriptionId.Trim()`.
+- [x] (valid-no-repro) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — **cheap-disproof 2026-12-05 seed hunt:** header assessment gate plus `requirementIds.Contains` before Automated.
+- [x] (valid-no-repro) `VisionDiagramIngestService` — second concurrent ingest same run — **cheap-disproof 2026-12-05 seed hunt:** `MERGE` on tenant+run; `TryGetByRunAsync` returns one row.
+- [x] (valid-no-repro) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — **cheap-disproof 2026-12-05 seed hunt:** duplicate helpers remain ordinal-identical.
+
+- [ ] (candidate) `PrivilegePathEnumerator.EnumerateWithLimits` — no `CancellationToken` vs intended-reachability sibling — locus: DFS start-node loop; input: neighborhood advisory budget cancel; wrong outcome: privilege traversal ignores shadow/advisory deadline; reachability: versioned worker neighborhood run.
+- [ ] (candidate) `SecureNowRelationshipRemovalShadow.CompareAsync` — `Equal` uses `OrdinalIgnoreCase` while graph dictionaries are ordinal — locus: `RemovedEdge` vs `CloudResourceIdsByArmId`; input: mixed-case ARM on removed edge; wrong outcome: hold vs mismatch on same removal; reachability: FND-125 nominated snapshot shadow.
+- [ ] (candidate) `AzureInventorySnapshotPostMaterializeCoordinator.ExecuteAsync` — whitespace-only `subscriptionId` skips prior snapshot lookup — locus: `IsNullOrWhiteSpace` gate before `TryGetPriorMaterializedSnapshotIdAsync`; input: padded blank subscription from durable job; wrong outcome: full recompute vs trimmed list path; reachability: post-materialize coordinator.
+- [ ] (candidate) `SecureNowPostureOverview.ReadAsync` — Known trend reason `window_coverage_unavailable` rewritten to `comparable` — locus: `State == Known ? "comparable"`; input: baseline delta with no rolling window; wrong outcome: UI cannot distinguish missing window coverage; reachability: posture-preview reason copy (monitor).
+- [ ] (candidate) `SecureNowPostureCapture.ProjectPaths` — duplicate ARM ids null the asset and continue — locus: `group.Count() == 1 ? CloudResourceId : null`; input: two inventory rows same ARM; wrong outcome: silent incomplete without which asset; reachability: posture capture after duplicate resource materialize.
+
 2026-11-21 thorough hunt #3 (hit+dry): promoted `CloudResourceEvidenceHubService.TryGetHubAsync` — explicit `SnapshotId = Guid.Empty` bypassed `LastSeenSnapshotId` via null-coalescing (`??` treats empty guid as set) and skipped hub slice load; `ResolveHubSnapshotId` normalizes empty guid to unset before identity fallback; regression `TryGetHubAsync_empty_snapshot_query_uses_last_seen_snapshot_for_hub_slice`. Cheap-disproof **valid-no-repro** drift workbench list paths omit dedicated resource-type text filter (never-show ARM types only; no padded token path), **valid-no-repro** `AuditHybridEvidenceQueryService` returns null when snapshot header missing or assessment mismatch (line 37 gate), **valid-no-repro** `VisionDiagramIngestService` runs sealed-hash guard before every `UpsertAsync` (single ingest path), **valid-no-repro** `StructuredDiagramIngestService.MergeModel` keeps trust-boundary labels case-distinct (`StringComparer.Ordinal` append). Also fixed master compile typo `WaiverExpiryReminderIdempotency.BuildKey` (`expiryDay` -> `expiryInstant`) and init-only waiver status test assignment uncovered while building. Focused filters **8/8** (hub + idempotency). Reseeded five `(candidate)` monitors below.
 
 - [x] (fixed) `CloudResourceEvidenceHubService` — empty snapshot query skipped last-seen slice — **promoted 2026-11-21 thorough hunt #3:** `ResolveHubSnapshotId`.
@@ -10,11 +26,11 @@
 - [x] (valid-no-repro) `VisionDiagramIngestService` — retry bypasses sealed-hash guard — **cheap-disproof 2026-11-21 thorough hunt #3:** guard precedes upsert.
 - [x] (valid-no-repro) `StructuredDiagramIngestService.MergeModel` — trust-boundary case collapse — **cheap-disproof 2026-11-21 thorough hunt #3:** ordinal distinct labels kept.
 
-- [ ] (candidate) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — locus: run id normalization; input: empty run guid in query; wrong outcome: missing reconcile handoff; reachability: hub CTAs.
-- [ ] (candidate) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — locus: SQL `NULL` vs blank; input: padded subscription filter; wrong outcome: empty workbench; reachability: drift snapshot list.
-- [ ] (candidate) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — locus: requirement id join; input: orphan snapshot items; wrong outcome: empty kinds vs misleading automated; reachability: hybrid tab.
-- [ ] (candidate) `VisionDiagramIngestService` — second concurrent ingest same run — locus: new diagram id each call; input: duplicate ingest; wrong outcome: multiple vision models; reachability: ingest retries (monitor).
-- [ ] (candidate) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — locus: duplicate helpers; input: divergent future edit; wrong outcome: behavior skew; reachability: diagram merge paths (monitor).
+- [x] (valid-no-repro) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — **cheap-disproof 2026-12-05 seed hunt:** empty guid already normalized.
+- [x] (valid-no-repro) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — **cheap-disproof 2026-12-05 seed hunt:** SQL trims whitespace to null.
+- [x] (valid-no-repro) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — **cheap-disproof 2026-12-05 seed hunt:** header + requirement id join.
+- [x] (valid-no-repro) `VisionDiagramIngestService` — second concurrent ingest same run — **cheap-disproof 2026-12-05 seed hunt:** MERGE on tenant+run.
+- [x] (valid-no-repro) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — **cheap-disproof 2026-12-05 seed hunt:** duplicate helpers remain ordinal-identical.
 2026-11-21 thorough hunt #2 (dry): cheap-disproof on five reseed `(candidate)` monitors from hunt #1 — **valid-no-repro by design** `AzureInventorySnapshotMaterializer.TryMaterializePackageAsync` still returns `Succeeded` when post-commit coordinator fails (`AnalysisPostCommitFailed`; regression `TryMaterializePackageAsync_reports_committed_snapshot_when_analysis_fails`), **valid-no-repro** `InfrastructureDiagramComparisonService.MergeModel` edge dedupe key includes `SourceId|TargetId|Label` (distinct labels kept), **valid-no-repro** `InfraEvidenceAskGroundingService` simulator diagram insufficient path returns citations without `ViewPlan` by design (regression `TryAnswerAsync_simulator_diagram_insufficient_returns_citations_without_view_plan`), **valid-no-repro** `FourRealityDriftEngine.RunAsync` logs persist failures and returns `PathsDiscovered` vs `PathsPersisted` separately, **valid-no-repro** `AzureInventoryDiffService.ComputeAndPersistDiffAsync` still notifies consumers for cached pairs and zero-change diffs (`ComputeAndPersistDiffAsync_when_snapshot_pair_already_persisted_still_notifies_diff_consumers`, `when_snapshots_share_content_hash_still_notifies_diff_consumers`). Scoped filters above passed in workspace run. Reseeded five `(candidate)` monitors below. No production change.
 
 - [x] (valid-no-repro) `AzureInventorySnapshotMaterializer` — post-materialization analysis failure silent success — **cheap-disproof 2026-11-21 thorough hunt #2:** operator flag `AnalysisPostCommitFailed`; hunt #7330 class.
@@ -39,11 +55,12 @@
 
 ### Hypotheses
 
-- [ ] (candidate) `CloudResourceEvidenceHubService` — empty snapshot hub slice scope — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `InfraEvidenceDriftWorkbenchQueryService` — whitespace resource type filter — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `AuditHybridEvidenceQueryService` — items without snapshot header — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `VisionDiagramIngestService` — retry sealed-hash guard — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `StructuredDiagramIngestService.MergeModel` — trust-boundary case merge — monitor; thorough hunt #2 reseed.
+- [x] (proven) `SecureNowPostureOverview.ReadAsync` — incomplete newest rows hide complete observations — **2026-12-05 seed hunt.**
+- [ ] (candidate) `PrivilegePathEnumerator.EnumerateWithLimits` — no `CancellationToken` vs intended-reachability sibling — locus: DFS start-node loop; input: neighborhood advisory budget cancel; wrong outcome: privilege traversal ignores shadow/advisory deadline; reachability: versioned worker neighborhood run.
+- [ ] (candidate) `SecureNowRelationshipRemovalShadow.CompareAsync` — `Equal` uses `OrdinalIgnoreCase` while graph dictionaries are ordinal — locus: `RemovedEdge` vs `CloudResourceIdsByArmId`; input: mixed-case ARM on removed edge; wrong outcome: hold vs mismatch on same removal; reachability: FND-125 nominated snapshot shadow.
+- [ ] (candidate) `AzureInventorySnapshotPostMaterializeCoordinator.ExecuteAsync` — whitespace-only `subscriptionId` skips prior snapshot lookup — locus: `IsNullOrWhiteSpace` gate before `TryGetPriorMaterializedSnapshotIdAsync`; input: padded blank subscription from durable job; wrong outcome: full recompute vs trimmed list path; reachability: post-materialize coordinator.
+- [ ] (candidate) `SecureNowPostureOverview.ReadAsync` — Known trend reason `window_coverage_unavailable` rewritten to `comparable` — locus: `State == Known ? "comparable"`; input: baseline delta with no rolling window; wrong outcome: UI cannot distinguish missing window coverage; reachability: posture-preview reason copy (monitor).
+- [ ] (candidate) `SecureNowPostureCapture.ProjectPaths` — duplicate ARM ids null the asset and continue — locus: `group.Count() == 1 ? CloudResourceId : null`; input: two inventory rows same ARM; wrong outcome: silent incomplete without which asset; reachability: posture capture after duplicate resource materialize.
 
 - **id:** application-infra-evidence
 - **status:** open
@@ -51,11 +68,11 @@
 - **aliases:** application infra evidence services
 - **paths:** ArchLucid.Application/InfraEvidence/
 - **test-filter:** FullyQualifiedName~InfraEvidence
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 1
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-05
+- **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: persistence-infra-evidence

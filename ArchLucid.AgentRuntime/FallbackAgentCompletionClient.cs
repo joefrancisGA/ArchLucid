@@ -142,6 +142,7 @@ public sealed class FallbackAgentCompletionClient : IAgentStreamingCompletionCli
         cancellationToken.ThrowIfCancellationRequested();
 
         Exception? primaryFailure = null;
+        bool emittedChunk = false;
 
         await using IAsyncEnumerator<string> primaryEnumerator = AgentCompletionStreamingBridge
             .StreamJsonAsync(_primary, systemPrompt, userPrompt, maxTokens, temperature, cancellationToken)
@@ -162,6 +163,10 @@ public sealed class FallbackAgentCompletionClient : IAgentStreamingCompletionCli
             catch (Exception ex) when (AgentCompletionFallbackEligibility.IsFallbackEligible(ex))
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                // Once output is visible, another generation cannot replace it.
+                if (emittedChunk)
+                    throw;
+
                 primaryFailure = ex;
 
                 if (_logger.IsEnabled(LogLevel.Warning))
@@ -181,6 +186,7 @@ public sealed class FallbackAgentCompletionClient : IAgentStreamingCompletionCli
                 yield break;
             }
 
+            emittedChunk = true;
             yield return primaryEnumerator.Current;
         }
 
