@@ -84,6 +84,25 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal(1, result.NewlyExposedCount);
     }
 
+    [Fact]
+    public async Task Incomplete_newest_rows_do_not_hide_complete_observations_in_the_fetched_sample()
+    {
+        Accepted baseline = Accept(Capture(80, Projection, true));
+        Observation complete = Capture(9, Projection, true, Guid.NewGuid());
+        Observation[] incompletes = Enumerable.Range(1, 8)
+            .Select(day => Capture(day, Projection, false))
+            .ToArray();
+        Observation[] history = [.. incompletes, complete];
+
+        SecureNowPostureOverview.View result = await Create(baseline, history)
+            .ReadAsync(Subscription, CancellationToken.None);
+
+        Assert.Equal("unknown", result.Comparison);
+        Assert.Equal("latest_coverage_incomplete", result.Reason);
+        Assert.True(result.RecentSampleLimited);
+        Assert.Equal(complete.CaptureId, Assert.Single(result.CompleteObservations).CaptureId);
+    }
+
     private static SecureNowPostureOverview Create(Accepted? baseline, IReadOnlyList<Observation> history)
     {
         var context = new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };

@@ -47,8 +47,13 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         };
         var baseline = validBaseline is null ? null : new Baseline(validBaseline.DesignationId, validBaseline.AcceptedUtc,
             validBaseline.Observation.EffectiveUtc, validBaseline.Observation.Exposures.Length);
-        var candidates = history.Take(MaxDisplayedObservations).Where(item => item.Complete).Select(item =>
-            new Observation(item.CaptureId, item.EffectiveUtc, item.ProjectionSha256, item.Exposures.Length)).ToArray();
+        // Incomplete rows must not consume display slots. Operators adopt baselines from this
+        // complete list, and the extra fetched row is part of the recent sample.
+        Observation[] candidates = history
+            .Where(item => item.Complete)
+            .Take(MaxDisplayedObservations)
+            .Select(item => new Observation(item.CaptureId, item.EffectiveUtc, item.ProjectionSha256, item.Exposures.Length))
+            .ToArray();
         return new(state, comparison.State == SecureNowPostureTrend.Status.Known ? "comparable" : comparison.Reason,
             baseline, comparison.ExposureCount, comparison.BaselineDelta,
             comparison.State == SecureNowPostureTrend.Status.Known ? comparison.NewlyExposedAssets.Length : null,
