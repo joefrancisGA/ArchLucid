@@ -92,6 +92,7 @@ public sealed class InMemoryImmutableSourceStore : IImmutableSourceStore
         byte[] content,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(Store(artifact, content));
     }
 
