@@ -109,7 +109,7 @@ public static class TenantBrandingActivationValidator
         {
             issues.Add(TenantBrandingValidationIssue.Error(
                 "poorContrast",
-                "Foreground and background colors do not meet WCAG AA contrast (4.5:1)."));
+                "Foreground and background colors must be opaque and meet WCAG AA contrast (4.5:1)."));
         }
     }
 
