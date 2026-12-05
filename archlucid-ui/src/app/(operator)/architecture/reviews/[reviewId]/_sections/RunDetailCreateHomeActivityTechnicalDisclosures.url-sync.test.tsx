@@ -62,15 +62,15 @@ describe("RunDetailCreateHomeActivityTechnicalDisclosures URL sync", () => {
 
     const technical = screen.getByTestId<HTMLDetailsElement>("architecture-activity-technical-detail");
     const outcome = screen.getByTestId<HTMLDetailsElement>("architecture-activity-outcome-metrics");
-    fireEvent(technical, new Event("toggle"));
-    fireEvent(outcome, new Event("toggle"));
+    fireEvent(technical, new Event("toggle", { bubbles: true }));
+    fireEvent(outcome, new Event("toggle", { bubbles: true }));
 
     expect(technical).toHaveAttribute("open");
     expect(outcome).toHaveAttribute("open");
     expect(window.location.search).toBe(`?${query}`);
 
     outcome.open = false;
-    fireEvent(outcome, new Event("toggle"));
+    fireEvent(outcome, new Event("toggle", { bubbles: true }));
     expect(technical).toHaveAttribute("open");
     expect(outcome).not.toHaveAttribute("open");
     expect(new URLSearchParams(window.location.search).has(RUN_DETAIL_ACTIVITY_OUTCOME_METRICS_OPEN_PARAM)).toBe(false);
