@@ -223,6 +223,43 @@ describe("DigestsBrowseContent", () => {
     expect(screen.getByRole("button", { name: DIGEST_EXPORT_ACTION_LABEL })).toBeInTheDocument();
   });
 
+  it("keeps the selected digest in the URL when selecting a row opens its preview", async () => {
+    navigation.searchParams = new URLSearchParams("tab=get-started&runId=review&preview=0");
+    vi.mocked(listArchitectureDigests).mockResolvedValue([digestRow]);
+    vi.mocked(getArchitectureDigest).mockResolvedValue(digestRow);
+    vi.mocked(listDigestDeliveryAttempts).mockResolvedValue([]);
+
+    const { rerender } = renderWithOperatorQuery(<DigestsBrowseContent hidePageHeader healthSnap={healthSnap} />);
+    fireEvent.click(await screen.findByRole("button", { name: digestRow.title }));
+
+    expect(await screen.findByTestId("digests-preview-body")).toHaveTextContent("# Body");
+    const href = navigation.router.replace.mock.lastCall?.[0];
+    expect(Object.fromEntries(new URL(href, "https://example.test").searchParams)).toEqual({
+      tab: "get-started", runId: "review", digest: "d1",
+    });
+    expect(navigation.router.replace).toHaveBeenCalledTimes(1);
+
+    navigation.searchParams = new URL(href, "https://example.test").searchParams;
+    rerender(<DigestsBrowseContent hidePageHeader healthSnap={healthSnap} />);
+
+    expect(getArchitectureDigest).toHaveBeenCalledTimes(1);
+    expect(navigation.router.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores a bookmarked digest without reopening its collapsed preview", async () => {
+    navigation.searchParams = new URLSearchParams("tab=get-started&digest=d1&preview=0");
+    vi.mocked(listArchitectureDigests).mockResolvedValue([digestRow]);
+    vi.mocked(getArchitectureDigest).mockResolvedValue(digestRow);
+    vi.mocked(listDigestDeliveryAttempts).mockResolvedValue([]);
+
+    renderWithOperatorQuery(<DigestsBrowseContent hidePageHeader healthSnap={healthSnap} />);
+
+    const toggle = await screen.findByTestId("digests-preview-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("digests-preview-body")).not.toBeInTheDocument();
+    expect(navigation.router.replace).not.toHaveBeenCalled();
+  });
+
   it("ignores a hash that does not match a listed digest", async () => {
     window.location.hash = "#digest-missing";
     vi.mocked(listArchitectureDigests).mockResolvedValue([digestRow]);
