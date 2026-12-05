@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -78,6 +79,70 @@ class AssertRcStrictSignoffTests(unittest.TestCase):
             + "\n",
             encoding="utf-8",
         )
+
+    def test_nominated_rc_rechecks_pinned_impact_before_signoff(self) -> None:
+        bundle = self.temp_dir / "nominated"
+        bundle.mkdir()
+        self._write_minimal_pass_bundle(bundle)
+        evidence = REPO_ROOT / "docs/assurance/evidence/fnd123/a253e199/prediction.json"
+        suite = REPO_ROOT / "tests/assurance/fnd123/operational-worlds.json"
+        suite_pin = "b93bb1528d84d77572b660793592e9a8341eef497b6bfc0730cdfa1242b1ef48"
+        pin = "cb5af10f8e3ac4dda6c4cecdb9d66279c82fb5949afa7b282cffc9e7cf8a87f5"
+        release = "a253e199606f2458f2cd2b9e88bc25783f10b311"
+        output = self.temp_dir / "decision.json"
+
+        def check(*args: str) -> tuple[int, dict]:
+            result = run_assert("--bundle-dir", str(bundle), "--require-pass", "--require-live-parity-artifact",
+                                "--json-out", str(output), *args)
+            return result.returncode, json.loads(output.read_text(encoding="utf-8"))
+
+        def config(path=evidence, prediction_pin=pin, sha=release) -> tuple[str, ...]:
+            return ("--require-operational-impact", "--operational-impact-release-sha", sha,
+                    "--operational-impact-suite", str(suite), "--operational-impact-suite-sha256", suite_pin,
+                    "--operational-impact-prediction", str(path), "--operational-impact-prediction-sha256", prediction_pin)
+
+        code, report = check(*config())
+        self.assertEqual((code, report["disposition"]), (0, "PASS"))
+        self.assertEqual(report["operationalImpact"], {
+            "releaseSha": release, "decision": "no_hold_from_this_check", "reason": "exact_pinned_pass",
+            "promotionAuthorized": False,
+        })
+
+        changed = json.loads(evidence.read_text(encoding="utf-8"))
+        first = changed["cases"][0]["impact"]
+        first["safety"] = "unknown" if first["safety"] != "unknown" else "unsafe"
+        bad = self.temp_dir / "regressed.json"
+        bad.write_text(json.dumps(changed), encoding="utf-8")
+        bad_pin = hashlib.sha256(json.dumps(changed, ensure_ascii=True, sort_keys=True,
+                                             separators=(",", ":")).encode("ascii")).hexdigest()
+        incomplete = json.loads(evidence.read_text(encoding="utf-8"))
+        incomplete["cases"].pop()
+        partial = self.temp_dir / "incomplete.json"
+        partial.write_text(json.dumps(incomplete), encoding="utf-8")
+        partial_pin = hashlib.sha256(json.dumps(incomplete, ensure_ascii=True, sort_keys=True,
+                                                 separators=(",", ":")).encode("ascii")).hexdigest()
+
+        for reason, args in (
+            ("missing_strict_operational_impact_inputs", ("--require-operational-impact",)),
+            ("missing_evidence", config(self.temp_dir / "absent.json")),
+            ("different_revision", config(sha="1" * 40)),
+            ("invalid_evidence", config(prediction_pin="0" * 64)),
+            ("missing_cases", config(partial, partial_pin)),
+            ("regression_or_observed_hold", config(bad, bad_pin)),
+        ):
+            with self.subTest(reason=reason):
+                code, report = check(*args)
+                self.assertEqual((code, report["disposition"]), (1, "HOLD"))
+                self.assertEqual(report["operationalImpact"]["reason"], reason)
+                self.assertIs(report["operationalImpact"]["promotionAuthorized"], False)
+                self.assertEqual(report["blockingReasons"][0]["field"], "operationalImpact")
+
+        # Impact is only one check. A valid result cannot clear a separate signoff failure.
+        (bundle / "rc-go-no-go-verdict.json").unlink()
+        code, report = check(*config())
+        self.assertEqual((code, report["disposition"]), (1, "HOLD"))
+        self.assertEqual(report["operationalImpact"]["decision"], "no_hold_from_this_check")
+        self.assertTrue(any(row["artifact"] == "rc-go-no-go-verdict.json" for row in report["blockingReasons"]))
 
     def test_require_pass_fails_on_empty_bundle(self) -> None:
         bundle = self.temp_dir / "empty"
