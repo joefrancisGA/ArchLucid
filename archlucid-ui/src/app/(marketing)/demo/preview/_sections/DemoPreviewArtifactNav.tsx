@@ -20,6 +20,7 @@ import {
 import { MARKETING_TYPOGRAPHY } from "@/lib/design-tokens";
 import { recordShowcaseFunnelEvent } from "@/lib/marketing/showcase-telemetry";
 import type { ShowcaseDemoPreviewTelemetry } from "@/lib/marketing/showcase-telemetry";
+import { marketingSectionScrollBehavior } from "@/lib/marketing/marketing-section-scroll";
 import { cn } from "@/lib/utils";
 
 const ARTIFACT_ITEMS = [
@@ -119,7 +120,7 @@ export function DemoPreviewArtifactNav(props: { readonly showcaseTelemetry?: Sho
       recordShowcaseFunnelEvent("evidence_trace_open", props.showcaseTelemetry);
     }
 
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.scrollIntoView({ behavior: marketingSectionScrollBehavior(), block: "start" });
     setActiveId(sectionId);
   }, [props.showcaseTelemetry]);
 

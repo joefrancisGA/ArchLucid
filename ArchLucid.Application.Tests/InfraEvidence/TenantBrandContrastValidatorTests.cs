@@ -22,4 +22,12 @@ public sealed class TenantBrandContrastValidatorTests
     {
         TenantBrandContrastValidator.MeetsWcagAaMinimum("#ffff00", "#ffffff").Should().BeFalse();
     }
+    [Theory]
+    [InlineData("#00000000", "#ffffff", false)]
+    [InlineData("#000000", "#ffffff80", false)]
+    [InlineData("#000000ff", "#ffffffFF", true)]
+    public void MeetsWcagAaMinimum_requires_opaque_surface_colors(string foreground, string background, bool expected)
+    {
+        TenantBrandContrastValidator.MeetsWcagAaMinimum(foreground, background).Should().Be(expected);
+    }
 }

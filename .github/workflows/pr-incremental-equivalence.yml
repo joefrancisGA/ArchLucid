@@ -18,6 +18,7 @@ on:
       - 'scripts/assurance/verify_incremental_equivalence.py'
       - 'scripts/assurance/paired_engine_evaluation.py'
       - 'scripts/assurance/regression-evidence/fnd086-new-path.json'
+      - 'scripts/assurance/regression-evidence/fnd086-control-change-recompute.json'
       - 'scripts/ci/tests/test_incremental_equivalence.py'
       - 'scripts/ci/tests/test_paired_engine_evaluation.py'
       - 'tests/golden-corpus/agent-output-reference-cases.json'

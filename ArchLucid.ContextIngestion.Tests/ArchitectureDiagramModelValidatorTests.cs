@@ -63,6 +63,37 @@ public sealed class ArchitectureDiagramModelValidatorTests
             .Which.Should().Contain("invalid");
     }
 
+    [Theory]
+    [InlineData("edge-one", false)]
+    [InlineData(" EDGE-ONE ", false)]
+    [InlineData("edge-two", true)]
+    public void ArchLucidDiagramJsonParser_requires_unique_edge_ids(string otherEdgeId, bool valid)
+    {
+        ArchLucidDiagramJsonParser parser = new();
+        DiagramParseResult result = parser.Parse(new DiagramSourceReference
+        {
+            Name = "diagram.json",
+            Format = DiagramSourceFormats.ArchLucidDiagramJson,
+            Content = $$"""
+                {
+                  "nodes":[{"id":"source","kind":"system"},{"id":"target","kind":"system"}],
+                  "edges":[{"id":"edge-one","sourceId":"source","targetId":"target","label":"reads"},
+                           {"id":"{{otherEdgeId}}","sourceId":"source","targetId":"target","label":"writes"}]
+                }
+                """,
+        });
+
+        if (valid)
+        {
+            result.Warnings.Should().BeEmpty();
+            result.Model.Edges.Should().HaveCount(2);
+        }
+        else
+        {
+            result.Warnings.Should().ContainSingle().Which.Should().Contain("edge id").And.Contain("duplicated");
+        }
+    }
+
     [Fact]
     public void TryValidate_accepts_kind_not_stored_honesty_copy()
     {

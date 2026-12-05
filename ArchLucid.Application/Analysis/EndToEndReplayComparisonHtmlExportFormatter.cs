@@ -112,20 +112,40 @@ public static class EndToEndReplayComparisonHtmlExportFormatter
         if (string.IsNullOrEmpty(markdown))
             return "";
         StringBuilder sb = new();
+        bool inList = false;
         foreach (string line in markdown.Split('\n'))
         {
             string t = line.TrimEnd();
-            if (t.StartsWith("## "))
-                sb.AppendLine("<h2>" + EscapeHtml(t[3..]) + "</h2>");
-            else if (t.StartsWith("# "))
-                sb.AppendLine("<h1>" + EscapeHtml(t[2..]) + "</h1>");
-            else if (t.StartsWith("- "))
+            if (t.StartsWith("- ", StringComparison.Ordinal))
+            {
+                if (!inList)
+                {
+                    sb.AppendLine("<ul>");
+                    inList = true;
+                }
+
                 sb.AppendLine("<li>" + EscapeHtml(t[2..]) + "</li>");
+                continue;
+            }
+
+            if (inList)
+            {
+                sb.AppendLine("</ul>");
+                inList = false;
+            }
+
+            if (t.StartsWith("## ", StringComparison.Ordinal))
+                sb.AppendLine("<h2>" + EscapeHtml(t[3..]) + "</h2>");
+            else if (t.StartsWith("# ", StringComparison.Ordinal))
+                sb.AppendLine("<h1>" + EscapeHtml(t[2..]) + "</h1>");
             else if (t.Length > 0)
                 sb.AppendLine("<p>" + EscapeHtml(t) + "</p>");
             else
                 sb.AppendLine("<br/>");
         }
+
+        if (inList)
+            sb.AppendLine("</ul>");
 
         return sb.ToString();
     }

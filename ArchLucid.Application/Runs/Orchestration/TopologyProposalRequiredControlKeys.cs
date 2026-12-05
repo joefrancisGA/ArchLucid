@@ -35,12 +35,15 @@ internal static class TopologyProposalRequiredControlKeys
 
         StringBuilder builder = new(value.Length);
 
-        foreach (char character in value)
+        for (int index = 0; index < value.Length;)
         {
-            if (char.GetUnicodeCategory(character) is UnicodeCategory.Format)
-                continue;
+            int width = char.IsSurrogatePair(value, index) ? 2 : 1;
+            if (CharUnicodeInfo.GetUnicodeCategory(value, index) != UnicodeCategory.Format)
+            {
+                builder.Append(value, index, width);
+            }
 
-            builder.Append(character);
+            index += width;
         }
 
         return builder.ToString();

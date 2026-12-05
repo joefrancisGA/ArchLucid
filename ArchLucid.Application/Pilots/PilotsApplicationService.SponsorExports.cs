@@ -93,8 +93,7 @@ public sealed partial class PilotsApplicationService
         if (!deliveryMethodStored)
             normalizedDeliveryMethod = "email";
 
-        if (normalizedDeliveryMethod.Length > 64)
-            normalizedDeliveryMethod = normalizedDeliveryMethod[..64];
+        normalizedDeliveryMethod = CapSponsorShareAuditLabel(normalizedDeliveryMethod);
 
         string? normalizedRecipientEmail = recipientEmail?.Trim();
 
@@ -152,8 +151,7 @@ public sealed partial class PilotsApplicationService
         if (!readinessStatusStored)
             normalizedReadinessStatus = "unknown";
 
-        if (normalizedReadinessStatus.Length > 64)
-            normalizedReadinessStatus = normalizedReadinessStatus[..64];
+        normalizedReadinessStatus = CapSponsorShareAuditLabel(normalizedReadinessStatus);
 
         if (!string.Equals(normalizedReadinessStatus, "ready", StringComparison.OrdinalIgnoreCase)
             && overrideAcknowledged != true)
@@ -167,8 +165,7 @@ public sealed partial class PilotsApplicationService
         if (!deliveryMethodStored)
             normalizedDeliveryMethod = "preliminary-draft";
 
-        if (normalizedDeliveryMethod.Length > 64)
-            normalizedDeliveryMethod = normalizedDeliveryMethod[..64];
+        normalizedDeliveryMethod = CapSponsorShareAuditLabel(normalizedDeliveryMethod);
 
         string? normalizedConfidentialityLabel = confidentialityLabel?.Trim();
 
@@ -208,6 +205,9 @@ public sealed partial class PilotsApplicationService
 
         return new SponsorPreliminaryShareResult(SponsorPreliminaryShareOutcome.Recorded);
     }
+
+    internal static string CapSponsorShareAuditLabel(string value) =>
+        UnicodeTextBoundary.ScalarPrefix(value, 64);
 
     /// <inheritdoc />
     public Task<byte[]?> TryBuildSponsorOnePagerPdfAsync(

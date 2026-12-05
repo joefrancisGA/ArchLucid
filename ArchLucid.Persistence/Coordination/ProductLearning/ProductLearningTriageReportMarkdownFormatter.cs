@@ -97,7 +97,7 @@ public static class ProductLearningTriageReportMarkdownFormatter
 
             foreach (string line in doc.TopProblemAreas)
             {
-                sb.AppendLine(n + ". " + line);
+                sb.AppendLine(n + ". " + OneLine(line));
                 n++;
             }
 
@@ -125,9 +125,9 @@ public static class ProductLearningTriageReportMarkdownFormatter
                     + "** ("
                     + MdPlain(o.Severity)
                     + ") — "
-                    + o.Area
+                    + OneLine(o.Area)
                     + ": "
-                    + o.Summary);
+                    + OneLine(o.Summary));
                 n++;
             }
 
@@ -169,26 +169,26 @@ public static class ProductLearningTriageReportMarkdownFormatter
         return sb.ToString();
     }
 
+    private static string OneLine(string value) => value.ReplaceLineEndings(" ").Trim();
+
     private static string MdCell(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return "—";
 
 
-        string s = value.Replace("\r\n", " ", StringComparison.Ordinal);
-        s = s.Replace("\n", " ", StringComparison.Ordinal);
-        s = s.Replace("|", "·", StringComparison.Ordinal).Trim();
+        string s = OneLine(value).Replace("|", "·", StringComparison.Ordinal);
 
         return s.Length == 0 ? "—" : s;
     }
 
     private static string MdPlain(string? value)
     {
-        return string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
+        return string.IsNullOrWhiteSpace(value) ? "—" : OneLine(value);
     }
 
     private static string EscapeBoldFragment(string value)
     {
-        return value.Replace("**", "·", StringComparison.Ordinal).Trim();
+        return OneLine(value).Replace("**", "·", StringComparison.Ordinal);
     }
 }

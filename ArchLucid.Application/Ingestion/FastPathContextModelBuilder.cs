@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using ArchLucid.Contracts.Ingestion;
 
@@ -7,7 +8,7 @@ namespace ArchLucid.Application.Ingestion;
 /// <summary>
 ///     Builds a minimal C4-shaped preview from a repository URL without cloning or LLM work (time-to-value helper).
 /// </summary>
-public static class FastPathContextModelBuilder
+public static partial class FastPathContextModelBuilder
 {
     /// <summary>Throws <see cref = "ArgumentException"/> when <paramref name = "rawUrl"/> is not an absolute http(s) URI.</summary>
     public static FastPathContextPreviewResponse Build(string? rawUrl)
@@ -20,7 +21,6 @@ public static class FastPathContextModelBuilder
             throw new ArgumentException("Repository URL must be an absolute http(s) URI.", nameof(rawUrl));
         }
 
-        string slug = ExtractRepositorySlug(uri.AbsolutePath, uri.Host);
         // Decode display text without turning escaped path delimiters or controls into literal characters.
         string displayPath = uri.GetComponents(UriComponents.Path, UriFormat.SafeUnescaped);
         string systemTitle = SlugToTitle(ExtractRepositorySlug(displayPath, uri.Host));
@@ -48,8 +48,8 @@ public static class FastPathContextModelBuilder
                 ReasoningTrace = "Heuristic placeholder for persistence. Repository contents were not read."
             }
         ];
-        string combined = $"{uri.AbsoluteUri} {slug}".ToUpperInvariant();
-        if (combined.Contains("API", StringComparison.Ordinal))
+        string[] tokens = RepositoryTokenSeparators().Split($"{uri.IdnHost}/{displayPath}");
+        if (tokens.Contains("api", StringComparer.OrdinalIgnoreCase))
         {
             elements.Add(new FastPathContextElementDto
             {
@@ -60,8 +60,7 @@ public static class FastPathContextModelBuilder
             });
         }
 
-        if (combined.Contains("UI", StringComparison.Ordinal) || combined.Contains("WEB", StringComparison.Ordinal) ||
-            combined.Contains("FRONT", StringComparison.Ordinal))
+        if (tokens.Any(IsWebToken))
         {
             elements.Add(new FastPathContextElementDto
             {
@@ -79,6 +78,12 @@ public static class FastPathContextModelBuilder
             Mode = "heuristic-v1-not-from-repository",
         };
     }
+
+    private static bool IsWebToken(string token) =>
+        token.ToUpperInvariant() is "UI" or "WEB" or "FRONT" or "FRONTEND" or "WEBAPP" or "WEBCLIENT";
+
+    [GeneratedRegex(@"[^\p{L}\p{Nd}]+", RegexOptions.CultureInvariant)]
+    private static partial Regex RepositoryTokenSeparators();
 
     private static string ExtractRepositorySlug(string path, string host)
     {

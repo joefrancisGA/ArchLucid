@@ -1,5 +1,6 @@
 import { DEFAULT_IANA_TIME_ZONE_ID } from "@/lib/default-iana-time-zone";
 import { isUtcIanaTimeZoneId, toStoredIanaTimeZoneId } from "@/lib/iana-time-zone-select";
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
 import { delayForWarmupRetry, WARMUP_MAX_ATTEMPTS } from "@/lib/warmup-retry";
 
 export const IANA_TIME_ZONE_PREFERENCE_STORAGE_KEY = "archlucid.iana-time-zone-preference.v1";
@@ -10,7 +11,7 @@ export { DEFAULT_IANA_TIME_ZONE_ID as DEFAULT_IANA_TIME_ZONE_PREFERENCE } from "
 
 let inFlightTimeZonePut: Promise<boolean> | null = null;
 let queuedTimeZonePutId: string | null = null;
-let userPersistIntentDepth = 0;
+const hydration = createPreferenceHydrationGuard();
 
 function dispatchIanaTimeZonePreferenceChanged(): void {
   window.dispatchEvent(new CustomEvent(IANA_TIME_ZONE_PREFERENCE_CHANGED_EVENT));
@@ -69,18 +70,13 @@ export function persistIanaTimeZonePreferenceLocally(ianaTimeZoneId: string): vo
   writeStoredIanaTimeZonePreference(ianaTimeZoneId);
 }
 
-function isUserPersistIntentActive(): boolean {
-  return userPersistIntentDepth > 0;
-}
-
-/** Marks an in-progress user-initiated persist so mount-time sync does not race a second PUT. */
+/** Marks an in-progress user write so an account read cannot replace it. */
 export function beginIanaTimeZoneUserPersistIntent(): void {
-  userPersistIntentDepth += 1;
+  hydration.beginUserWrite();
 }
 
-/** Clears a user-initiated persist marker started by {@link beginIanaTimeZoneUserPersistIntent}. */
 export function endIanaTimeZoneUserPersistIntent(): void {
-  userPersistIntentDepth = Math.max(0, userPersistIntentDepth - 1);
+  hydration.endUserWrite();
 }
 
 function readHttpStatus(err: unknown): number | null {
@@ -139,26 +135,26 @@ export async function syncIanaTimeZonePreferenceFromServer(): Promise<string | n
     return null;
   }
 
+  const ticket = hydration.capture();
   try {
     const { getUserPreferences } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
+    if (!hydration.canApply(ticket)) {
+      return null;
+    }
     const localTimeZoneId = readStoredIanaTimeZonePreference();
     const normalizedRemote = normalizeIanaTimeZonePreference(remote.ianaTimeZoneId);
     // UTC was the implicit client default before the product default moved to Eastern.
     // Do not promote that legacy cache value to an explicit account preference.
     const localTimeZoneToSync =
-      !remote.ianaTimeZoneIsExplicit && !isUserPersistIntentActive() && isUtcIanaTimeZoneId(localTimeZoneId)
+      !remote.ianaTimeZoneIsExplicit && isUtcIanaTimeZoneId(localTimeZoneId)
         ? DEFAULT_IANA_TIME_ZONE_ID
         : localTimeZoneId;
 
-    if (
-      !remote.ianaTimeZoneIsExplicit
-      && localTimeZoneToSync !== normalizedRemote
-      && !isUserPersistIntentActive()
-    ) {
+    if (!remote.ianaTimeZoneIsExplicit && localTimeZoneToSync !== normalizedRemote) {
       const synced = await persistIanaTimeZonePreferenceToServer(localTimeZoneToSync);
 
-      if (!synced) {
+      if (!synced || !hydration.canApply(ticket)) {
         return null;
       }
 
@@ -167,7 +163,7 @@ export async function syncIanaTimeZonePreferenceFromServer(): Promise<string | n
       return localTimeZoneToSync;
     }
 
-    const shouldUseRemoteValue = remote.ianaTimeZoneIsExplicit || isUserPersistIntentActive();
+    const shouldUseRemoteValue = remote.ianaTimeZoneIsExplicit;
     const resolvedTimeZoneId = shouldUseRemoteValue ? normalizedRemote : localTimeZoneToSync;
 
     persistIanaTimeZonePreferenceLocally(resolvedTimeZoneId);
@@ -199,10 +195,10 @@ export async function persistIanaTimeZonePreferenceToServer(ianaTimeZoneId: stri
 export async function persistIanaTimeZonePreference(ianaTimeZoneId: string): Promise<boolean> {
   const normalized = normalizeIanaTimeZonePreference(ianaTimeZoneId);
 
-  persistIanaTimeZonePreferenceLocally(normalized);
   beginIanaTimeZoneUserPersistIntent();
 
   try {
+    persistIanaTimeZonePreferenceLocally(normalized);
     return await persistIanaTimeZonePreferenceToServer(normalized);
   }
   finally {
@@ -223,7 +219,7 @@ export function resetIanaTimeZonePreferenceSessionStateForTests(): void {
 export function resetIanaTimeZonePutSerializationForTests(): void {
   inFlightTimeZonePut = null;
   queuedTimeZonePutId = null;
-  userPersistIntentDepth = 0;
+  hydration.resetForTests();
 }
 
 export function subscribeIanaTimeZonePreferenceChanges(onChange: () => void): () => void {

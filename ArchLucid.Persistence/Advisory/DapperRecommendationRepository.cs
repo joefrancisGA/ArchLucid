@@ -199,7 +199,7 @@ public sealed class DapperRecommendationRepository(ISqlConnectionFactory connect
                     WorkspaceId = workspaceId,
                     ProjectId = projectId,
                     Status = status,
-                    Take = Math.Clamp(take <= 0 ? 50 : take, 1, 500)
+                    Take = RecommendationScopeHistoryLimits.ClampTake(take)
                 },
                 cancellationToken: ct));
 

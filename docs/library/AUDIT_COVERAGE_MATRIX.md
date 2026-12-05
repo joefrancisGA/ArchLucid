@@ -515,6 +515,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `HistoricalRecordedReplayCompleted` | `HistoricalReplay.RecordedReplayCompleted` | `RecordedHistoricalReplay` (**Required**, completed recorded replay) |
 | `HistoricalReplayArtifactErased` | `HistoricalReplay.ArtifactErased` | `HistoricalErasureJournal` (**Required**, records scoped replay artifact erasure) |
 | `HistoricalReplayArtifactVerifiedForUse` | `HistoricalReplay.ArtifactVerifiedForUse` | `GovernedHistoricalReplayReader` (**Required**, verifies replay artifact before use) |
+| `AssessmentCorrectionSupersessionRecorded` | `HistoricalReplay.AssessmentCorrectionSupersessionRecorded` | `AssessmentCorrectionSupersessionRecorder` (**Required**, append-only supersession metadata) |
 | `RunPinStateChanged` | `RunPinStateChanged` | `RunsController` (`PATCH /v1/architecture/run/{runId}/pin`) |
 | `OperatorSavedViewCreated` | `OperatorSavedView.Created` | `OperatorSavedViewsController` (`POST /v1/operator/saved-views`) |
 | `OperatorSavedViewDeleted` | `OperatorSavedView.Deleted` | `OperatorSavedViewsController` (`DELETE /v1/operator/saved-views/{viewId}`) |

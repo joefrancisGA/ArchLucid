@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 
-using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Analysis;
+using ArchLucid.Contracts.Findings;
 
 namespace ArchLucid.Core.Findings;
 
@@ -12,6 +12,7 @@ public sealed class HeldCheckLedger : IHeldCheckLedger
 
     private int _resourceCoverageGap;
     private CoverageRecord? _resourceCoverage;
+    private List<object>? _evidenceContradictionRetentionWork;
 
     public ResourceAnalysisCoverageDetail? ResourceCoverage => Volatile.Read(ref _resourceCoverage)?.Coverage;
     public RecordedResourceContradictions? ResourceContradictions => Volatile.Read(ref _resourceCoverage)?.Contradictions;
@@ -82,5 +83,23 @@ public sealed class HeldCheckLedger : IHeldCheckLedger
         HeldCheckInputCode inputCode)
     {
         analysisContext?.HeldCheckLedger?.Record(engineType, inputCode);
+    }
+
+    /// <summary>Application-layer retention items are boxed to keep Core independent of reconciliation types.</summary>
+    public void EnqueueEvidenceContradictionRetentionWork(object workItem)
+    {
+        ArgumentNullException.ThrowIfNull(workItem);
+        List<object> queue = LazyInitializer.EnsureInitialized(ref _evidenceContradictionRetentionWork);
+        lock (queue)
+        {
+            queue.Add(workItem);
+        }
+    }
+
+    public IReadOnlyList<object> DrainEvidenceContradictionRetentionWork()
+    {
+        List<object>? queue = Interlocked.Exchange(ref _evidenceContradictionRetentionWork, null);
+
+        return queue is null ? [] : queue.ToArray();
     }
 }

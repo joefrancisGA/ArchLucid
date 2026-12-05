@@ -121,7 +121,7 @@ public sealed class SqlCutoverReadinessService(
             "SELECT COUNT(1) FROM dbo.ContextSnapshots;",
             CountHeadersWithChildrenSql("ContextSnapshots", "SnapshotId", "ContextSnapshotCanonicalObjects", "SnapshotId"),
             CountHeadersWithChildrenSql("ContextSnapshots", "SnapshotId", "ContextSnapshotWarnings", "SnapshotId"),
-            CountHeadersWithChildrenSql("ContextSnapshots", "SnapshotId", "ContextSnapshotErrors", "SnapshotId"),
+            CountHeadersWithCoveredContextErrorsSql(),
             CountHeadersWithChildrenSql("ContextSnapshots", "SnapshotId", "ContextSnapshotSourceHashes", "SnapshotId"),
             "SELECT COUNT(1) FROM dbo.GraphSnapshots;",
             CountHeadersWithChildrenSql("GraphSnapshots", "GraphSnapshotId", "GraphSnapshotNodes", "GraphSnapshotId"),
@@ -141,6 +141,19 @@ public sealed class SqlCutoverReadinessService(
 
         return string.Join("\n", statements);
     }
+
+    // The writer persists an empty error array on the header and inserts no error rows.
+    // Only an explicit empty array (with optional JSON whitespace) needs no fallback.
+    private static string CountHeadersWithCoveredContextErrorsSql() =>
+        """
+        SELECT COUNT(1)
+        FROM dbo.ContextSnapshots h
+        WHERE EXISTS (
+            SELECT 1 FROM dbo.ContextSnapshotErrors c WHERE c.SnapshotId = h.SnapshotId
+        )
+        OR REPLACE(REPLACE(REPLACE(REPLACE(h.ErrorsJson COLLATE Latin1_General_100_BIN2,
+            N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N'') = N'[]';
+        """;
 
     /// <summary>
     ///     Builds a SQL statement that counts how many header rows have at least one child row

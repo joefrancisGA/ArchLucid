@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.User;
 
 using FluentAssertions;
@@ -32,6 +34,29 @@ public sealed class DeskContinuityValuesTests
     public void TryParse_rejects_invalid_json()
     {
         DeskContinuityValues.TryParse("{not-json").Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("31/12/2026 13:15:00", "2026-12-31T13:15:00Z")]
+    [InlineData("02/03/2026 13:15:00", "2026-03-02T13:15:00Z")]
+    public void Serialize_normalizes_a_legacy_localized_watermark_before_a_host_culture_change(string raw, string expected)
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            string json = DeskContinuityValues.Serialize(new()
+            {
+                LastVisitWatermarkUtc = raw,
+            });
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            DeskContinuityValues.TryParse(json)!.LastVisitWatermarkUtc.Should().Be(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [Fact]

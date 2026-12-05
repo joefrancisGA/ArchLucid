@@ -43,10 +43,7 @@ export function IdentityProvidersOverviewStatusFailureNotice(
         <details
           className="mt-2"
           open={technicalDetailsOpen}
-          onToggle={(event) => {
-            event.preventDefault();
-            setTechnicalDetailsOpen(!technicalDetailsOpen);
-          }}
+          onToggle={(event) => setTechnicalDetailsOpen(event.currentTarget.open)}
         >
           <summary className={cn("cursor-pointer text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
             {IDENTITY_PROVIDERS_DIAGNOSTICS_TECHNICAL_TITLE}

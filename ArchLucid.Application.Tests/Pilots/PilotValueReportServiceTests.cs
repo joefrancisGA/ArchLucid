@@ -108,14 +108,16 @@ public sealed class PilotValueReportServiceTests
         DateTime to = new(2026, 4, 20, 0, 0, 0, DateTimeKind.Utc);
         TenantRecord tenant = Tenant(new DateTimeOffset(from, TimeSpan.Zero));
 
-        RunSummary inRange = Summary(RunA, from.AddDays(1), committed: true);
-
         Mock<IRunDetailQueryService> runs = new();
+        int page = 0;
         runs.Setup(r => r.ListRunSummariesKeysetAsync(It.IsAny<string?>(), 100, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(([inRange], true, "next"));
-
-        runs.Setup(r => r.GetRunDetailForRoiAsync(RunA, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Detail(RunA, from.AddDays(1), from.AddDays(1).AddMinutes(30), findings: []));
+            .ReturnsAsync(() =>
+            {
+                ++page;
+                string runId = FormattableString.Invariant($"bounded-run-{page}");
+                IReadOnlyList<RunSummary> summaries = [Summary(runId, to.AddSeconds(-page), committed: true)];
+                return (summaries, true, runId);
+            });
 
         Mock<IAuditRepository> audit = new();
         audit.Setup(a => a.GetExportAsync(Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, from, to, It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -131,6 +133,34 @@ public sealed class PilotValueReportServiceTests
         runs.Verify(
             r => r.ListRunSummariesKeysetAsync(It.IsAny<string?>(), 100, It.IsAny<CancellationToken>()),
             Times.Exactly(2_000));
+    }
+
+    [Fact]
+    public async Task BuildAsync_counts_each_committed_run_once_and_marks_repeated_cursor_incomplete()
+    {
+        DateTime from = new(2026, 4, 10, 0, 0, 0, DateTimeKind.Utc);
+        DateTime to = from.AddDays(2);
+        DateTime created = from.AddDays(1);
+        Mock<IRunDetailQueryService> runs = new();
+        runs.Setup(r => r.ListRunSummariesKeysetAsync(null, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([Summary(RunA, created, committed: true)], true, "cursor-1"));
+        runs.Setup(r => r.ListRunSummariesKeysetAsync("cursor-1", 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([
+                Summary(Guid.Parse(RunA).ToString("D"), created, committed: true),
+                Summary(RunB, created.AddMinutes(-1), committed: true),
+            ], true, "cursor-1"));
+        Mock<IAuditRepository> audit = new();
+        audit.Setup(a => a.GetExportAsync(Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, from, to,
+                It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        PilotValueReportService sut = CreateSut(Tenant(from), runs.Object, audit.Object, ApprovalsPending(0).Object);
+
+        PilotValueReport? report = await sut.BuildAsync(from, to, CancellationToken.None);
+
+        Assert.NotNull(report);
+        Assert.Equal(2, report.TotalRunsCommitted);
+        Assert.True(report.CommittedRunsInventoryTruncated);
+        runs.Verify(r => r.ListRunSummariesKeysetAsync("cursor-1", 100, It.IsAny<CancellationToken>()), Times.Once());
     }
 
     [SkippableFact]

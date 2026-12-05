@@ -152,6 +152,7 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
     await expect(stop).toBeEnabled({ timeout: 8_000 });
     console.info("review-retry: cancel-confirmation-visible");
     await waitForReceipt("at-publication", runId);
+    console.info("review-retry: publication-hold-observed");
     const matchesCancel = (request: Request) => {
       const url = new URL(request.url());
       const match = decodeURIComponent(url.pathname).match(/^\/api\/proxy\/v1\/operations\/run:([^/]+)\/cancel$/i);

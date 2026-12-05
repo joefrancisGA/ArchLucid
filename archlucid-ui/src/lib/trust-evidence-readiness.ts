@@ -17,6 +17,8 @@ export type TrustEvidenceReadinessField = {
   readonly key: string;
   readonly title: string;
   readonly status: string;
+  /** Optional semantic override for derived display-only fields. */
+  readonly readinessStatus?: "Available" | "Needs attention";
   readonly detail: string | null;
 };
 
@@ -64,13 +66,13 @@ function readinessHeadline(exceptionCount: number): string {
 export function deriveTrustEvidenceReadiness(
   fields: readonly TrustEvidenceReadinessField[],
 ): TrustEvidenceReadiness {
-  const exceptions = fields.filter((field) => isTrustEvidenceFieldException(field.status));
-  const satisfied = fields.filter((field) => !isTrustEvidenceFieldException(field.status));
+  const exceptions = fields.filter((field) => isTrustEvidenceFieldException(field.readinessStatus ?? field.status));
+  const satisfied = fields.filter((field) => !isTrustEvidenceFieldException(field.readinessStatus ?? field.status));
 
   return {
     verdict: exceptions.length === 0 ? "complete" : "gaps",
     headline: readinessHeadline(exceptions.length),
-    readyCount: fields.filter((field) => isTrustEvidenceFieldReady(field.status)).length,
+    readyCount: fields.filter((field) => isTrustEvidenceFieldReady(field.readinessStatus ?? field.status)).length,
     totalCount: fields.length,
     exceptions,
     satisfied,

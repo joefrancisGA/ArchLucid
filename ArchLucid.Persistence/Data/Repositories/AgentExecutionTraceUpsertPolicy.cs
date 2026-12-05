@@ -18,12 +18,19 @@ internal static class AgentExecutionTraceUpsertPolicy
     }
 
     public static bool SharesRunTaskAgent(AgentExecutionTrace left, AgentExecutionTrace right) =>
-        string.Equals(left.RunId, right.RunId, StringComparison.Ordinal)
+        SharesRunId(left.RunId, right.RunId)
         && string.Equals(
             NormalizeTaskId(left.TaskId),
             NormalizeTaskId(right.TaskId),
             StringComparison.OrdinalIgnoreCase)
         && left.AgentType == right.AgentType;
+
+    // SQL stores this identity as a GUID. Keep ordinal matching for legacy non-GUID keys.
+    private static bool SharesRunId(string left, string right) =>
+        string.Equals(left, right, StringComparison.Ordinal)
+        || (Guid.TryParse(left, out Guid leftId)
+            && Guid.TryParse(right, out Guid rightId)
+            && leftId == rightId);
 
     /// <summary>
     ///     Returns whether an existing trace row should be removed before inserting <paramref name="incoming" />.

@@ -11,6 +11,7 @@ using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
@@ -153,12 +154,15 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
 
     private static async Task AssertSecureNowCoverageAsync(HttpClient client, Guid id, bool conflict, CancellationToken ct)
     {
-        string reportUrl = $"/v1/operational-security/paths/report?snapshotId={id:D}&download=true";
+        string reportUrl = $"/v1/operational-security/paths/report?snapshotId={id:D}";
         string? lastCoverageState = null;
         for (int attempt = 0; attempt < 24; attempt++)
         {
-            using HttpResponseMessage downloaded = await client.GetAsync(reportUrl, ct);
-            var report = await downloaded.ReadJsonForTestAsync<SecurityEvidencePathReportResponse>(Json, ct);
+            using HttpResponseMessage downloaded = await client.GetAsync(reportUrl + "&download=true", ct);
+            await downloaded.EnsureSuccessForTestAsync();
+            using JsonDocument downloadBody = JsonDocument.Parse(await downloaded.Content.ReadAsByteArrayAsync(ct));
+            var report = Assert.IsType<SecurityEvidencePathReportResponse>(
+                downloadBody.RootElement.Deserialize<SecurityEvidencePathReportResponse>(Json));
             if (report.AnalysisCoverage is { } summary)
                 lastCoverageState = $"{summary.State} ({string.Join(", ", summary.ReasonCodes)})";
             if (report.AnalysisCoverage?.ResourceCoverage is { } coverage)
@@ -169,12 +173,35 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
                 Assert.Equal(conflict, report.AnalysisCoverage.ReasonCodes.Contains(Conflict));
                 if (conflict)
                     Assert.False(report.AnalysisCoverage.CanAssertAbsence);
-                AssertRows(coverage, conflict);
+                var exported = AssertRows(coverage, conflict);
+
+                // The interactive path report and its downloaded JSON must keep the same
+                // conclusion and exact row for this capture. Inspect the wire absence flag
+                // as well, since deserializing it into the read-only DTO recomputes it.
+                using HttpResponseMessage interactive = await client.GetAsync(reportUrl, ct);
+                await interactive.EnsureSuccessForTestAsync();
+                Assert.Null(interactive.Content.Headers.ContentDisposition);
+                using JsonDocument body = JsonDocument.Parse(await interactive.Content.ReadAsByteArrayAsync(ct));
+                var viewed = Assert.IsType<SecurityEvidencePathReportResponse>(
+                    body.RootElement.Deserialize<SecurityEvidencePathReportResponse>(Json));
+                Assert.Equal(id, viewed.SnapshotId);
+                Assert.NotNull(viewed.AnalysisCoverage?.ResourceCoverage);
+                Assert.Equal(id, viewed.AnalysisCoverage.ResourceCoverage.EvidenceArtifactId);
+                Assert.Equal(report.AnalysisCoverage.State, viewed.AnalysisCoverage.State);
+                Assert.Equal(conflict, viewed.AnalysisCoverage.ReasonCodes.Contains(Conflict));
+                if (conflict)
+                {
+                    Assert.False(body.RootElement.GetProperty("analysisCoverage").GetProperty("canAssertAbsence").GetBoolean());
+                    Assert.False(downloadBody.RootElement.GetProperty("analysisCoverage").GetProperty("canAssertAbsence").GetBoolean());
+                }
+                Assert.Equal(exported, AssertRows(viewed.AnalysisCoverage.ResourceCoverage, conflict));
+
                 using HttpResponseMessage response = await client.GetAsync($"/v1/infra-evidence/snapshots/{id:D}/mermaid/preview", ct);
                 var diagram = await response.ReadJsonForTestAsync<InfraEvidenceMermaidPreviewResponse>(Json, ct);
                 Assert.Equal(id, diagram.SnapshotId);
                 Assert.NotNull(diagram.ResourceCoverage);
-                AssertRows(diagram.ResourceCoverage, conflict);
+                Assert.Equal(id, diagram.ResourceCoverage.EvidenceArtifactId);
+                Assert.Equal(exported, AssertRows(diagram.ResourceCoverage, conflict));
                 return;
             }
             await Task.Delay(TimeSpan.FromSeconds(1), ct);
@@ -182,17 +209,18 @@ public sealed class Fnd116StorageConflictSqlIntegrationTests(ITestOutputHelper o
         Assert.Fail($"SecureNow did not persist resource coverage for snapshot {id:D}. Last coverage state: {lastCoverageState ?? "unknown"}.");
     }
 
-    private static void AssertRows(ResourceAnalysisCoverageDetail coverage, bool conflict)
+    private static ResourceAnalysisCoverageRow? AssertRows(ResourceAnalysisCoverageDetail coverage, bool conflict)
     {
         var rows = coverage.Rows.Where(row => row.Reason == Conflict).ToArray();
         if (!conflict)
         {
             Assert.Empty(rows);
-            return;
+            return null;
         }
         var disputed = Assert.Single(rows);
         Assert.Equal("AllowBlobPublicAccess", disputed.Dimension);
         Assert.Null(disputed.FindingCount);
+        return disputed;
     }
 
     private static async Task<string[]> ReadSqlObservationsAsync(ArchLucidApiFactory factory, Guid id, CancellationToken ct)

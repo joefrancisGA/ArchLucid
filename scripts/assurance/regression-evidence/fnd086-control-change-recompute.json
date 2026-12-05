@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "dataClass": "reviewed_synthetic",
+  "product": "SecureNow",
+  "caseId": "fnd086-control-change-recompute",
+  "before": {
+    "captureId": "snapshot-a",
+    "captureVersion": "capture-1",
+    "collectionComplete": true,
+    "collectorVersion": "collector-1",
+    "configurationVersion": "settings-1",
+    "domains": [
+      {
+        "complete": true,
+        "enabledControls": [],
+        "edges": [
+          { "from": "a", "id": "ab", "requires": ["allow-ingress"], "to": "b" },
+          { "from": "b", "id": "bd", "requires": [], "to": "d" }
+        ],
+        "id": "world",
+        "vertices": ["a", "b", "d"]
+      }
+    ],
+    "engineRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policyVersion": "policy-1",
+    "scopeId": "synthetic-scope"
+  },
+  "after": {
+    "captureId": "snapshot-b",
+    "captureVersion": "capture-1",
+    "collectionComplete": true,
+    "collectorVersion": "collector-1",
+    "configurationVersion": "settings-1",
+    "domains": [
+      {
+        "complete": true,
+        "enabledControls": ["allow-ingress"],
+        "edges": [
+          { "from": "a", "id": "ab", "requires": ["allow-ingress"], "to": "b" },
+          { "from": "b", "id": "bd", "requires": [], "to": "d" }
+        ],
+        "id": "world",
+        "vertices": ["a", "b", "d"]
+      }
+    ],
+    "engineRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policyVersion": "policy-1",
+    "scopeId": "synthetic-scope"
+  },
+  "queries": [
+    { "domain": "world", "from": "a", "id": "probe", "to": "d" }
+  ]
+}

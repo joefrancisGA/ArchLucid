@@ -17,8 +17,9 @@ public static class AuditEvidenceFreshnessClassifier
 
         double ageDays = (NormalizeUtcTimestamp(referenceUtc) - NormalizeUtcTimestamp(collectedUtc.Value)).TotalDays;
 
+        // Evidence collected after the evaluation reference cannot establish freshness at that reference.
         if (ageDays < 0)
-            ageDays = 0;
+            return AuditEvidenceFreshnessStatus.Unknown;
 
         if (!policy.IsParseable)
             return AuditEvidenceFreshnessStatus.Unknown;

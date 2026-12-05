@@ -44,6 +44,33 @@ public sealed class ArchitectureCsvDryRunParserTests
     }
 
     [Fact]
+    public void TryParseRows_keeps_quoted_commas_and_escaped_quotes_in_their_columns()
+    {
+        const string csv = "\"ComponentName\",Type,Description\n"
+            + "\"Orders, Europe\",Api,\"Uses \"\"priority\"\" routing, including retries\"";
+
+        bool ok = ArchitectureCsvDryRunParser.TryParseRows(csv, out List<ArchitectureCsvComponentRow> rows, out string? error);
+
+        ok.Should().BeTrue();
+        error.Should().BeNull();
+        rows.Should().ContainSingle();
+        rows[0].ComponentName.Should().Be("Orders, Europe");
+        rows[0].TypeToken.Should().Be("Api");
+        rows[0].Description.Should().Be("Uses \"priority\" routing, including retries");
+    }
+
+    [Theory]
+    [InlineData("ComponentName,Type,Description\nOrders,Api,\"open")]
+    [InlineData("ComponentName,Type,Description\nOrders,Api,\"first line\nsecond line\"")]
+    public void TryParseRows_rejects_unsupported_quoting_at_the_physical_row(string csv)
+    {
+        bool ok = ArchitectureCsvDryRunParser.TryParseRows(csv, out _, out string? error);
+
+        ok.Should().BeFalse();
+        error.Should().Be("Row 2: Invalid CSV quoting. Quoted fields must stay on one line.");
+    }
+
+    [Fact]
     public void TryParseRows_requires_all_columns()
     {
         const string csv = "A,B\nx,y,z";

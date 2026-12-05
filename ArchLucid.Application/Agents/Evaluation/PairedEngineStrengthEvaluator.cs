@@ -23,9 +23,11 @@ public static class PairedEngineStrengthEvaluator
 
         int wins = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Win);
         int losses = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Loss);
-        int inconclusive = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Inconclusive);
+        int draws = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Draw);
+        int scored = wins + losses + draws;
+        int inconclusive = materialized.Count - scored;
 
-        bool enoughCases = materialized.Count >= minimumCasesRequired;
+        bool enoughCases = scored >= minimumCasesRequired;
         bool sameEngineJudge = materialized.Any(c =>
             string.Equals(c.CandidateEngineIdentity, c.BaselineEngineIdentity, StringComparison.Ordinal));
 

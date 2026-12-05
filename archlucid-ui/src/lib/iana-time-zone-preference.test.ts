@@ -133,7 +133,8 @@ describe("iana-time-zone-preference", () => {
 
     const synced = await syncIanaTimeZonePreferenceFromServer();
 
-    expect(synced).toBe("America/New_York");
+    expect(synced).toBeNull();
+    expect(window.localStorage.getItem("archlucid.iana-time-zone-preference.v1")).toBe("America/Chicago");
     expect(apiPutJsonMock).not.toHaveBeenCalled();
 
     endIanaTimeZoneUserPersistIntent();

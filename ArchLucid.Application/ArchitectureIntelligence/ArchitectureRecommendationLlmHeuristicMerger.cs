@@ -25,7 +25,7 @@ public static class ArchitectureRecommendationLlmHeuristicMerger
             return heuristicRecommendations;
         }
 
-        HashSet<string> mergedHeuristicIds = new(StringComparer.Ordinal);
+        Dictionary<string, ArchitectureRecommendation> mergedByHeuristicId = new(StringComparer.Ordinal);
         List<ArchitectureRecommendation> merged = [];
 
         foreach (ArchitectureRecommendation llmRecommendation in llmRecommendations)
@@ -37,8 +37,18 @@ public static class ArchitectureRecommendationLlmHeuristicMerger
 
             if (heuristicMatch is not null)
             {
-                merged.Add(MergeHeuristicWithLlmOverlay(heuristicMatch, llmRecommendation));
-                mergedHeuristicIds.Add(heuristicMatch.RecommendationId);
+                if (mergedByHeuristicId.TryGetValue(heuristicMatch.RecommendationId, out ArchitectureRecommendation? existing))
+                {
+                    // Keep the first overlay's prose, but never discard a stricter approval requirement.
+                    if (llmRecommendation.RequiresHumanApproval == true)
+                        existing.RequiresHumanApproval = true;
+
+                    continue;
+                }
+
+                ArchitectureRecommendation recommendation = MergeHeuristicWithLlmOverlay(heuristicMatch, llmRecommendation);
+                mergedByHeuristicId.Add(heuristicMatch.RecommendationId, recommendation);
+                merged.Add(recommendation);
 
                 continue;
             }
@@ -49,7 +59,7 @@ public static class ArchitectureRecommendationLlmHeuristicMerger
         foreach (ArchitectureRecommendation heuristicRecommendation in heuristicRecommendations)
         {
 
-            if (!mergedHeuristicIds.Contains(heuristicRecommendation.RecommendationId))
+            if (!mergedByHeuristicId.ContainsKey(heuristicRecommendation.RecommendationId))
             {
                 merged.Add(heuristicRecommendation);
             }

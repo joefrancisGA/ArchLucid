@@ -61,6 +61,25 @@ public sealed class FastPathContextModelBuilderTests
     }
 
     [Fact]
+    public void Build_does_not_infer_optional_tiers_from_substrings_or_query_and_fragment_text()
+    {
+        FastPathContextPreviewResponse result =
+            FastPathContextModelBuilder.Build("https://example.test/team/rapid-build.git?view=api#frontend");
+
+        result.Elements.Select(static element => element.ElementId)
+            .Should().Equal("fast-system-1", "fast-container-app", "fast-container-data");
+    }
+
+    [Theory]
+    [InlineData("https://example.test/team/orders-ui.git")]
+    [InlineData("https://example.test/team/frontend.git")]
+    public void Build_keeps_explicit_web_tokens(string repositoryUrl)
+    {
+        FastPathContextModelBuilder.Build(repositoryUrl).Elements.Should()
+            .Contain(element => element.ElementId == "fast-container-web");
+    }
+
+    [Fact]
     public void Build_returns_system_and_containers_for_github_slug()
     {
         FastPathContextPreviewResponse r =

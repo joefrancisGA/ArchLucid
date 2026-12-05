@@ -142,7 +142,7 @@ public sealed class WeeklySponsorReportDeliveryScanner(
         DateTime weekStartUtc = DateTime.SpecifyKind(ISOWeek.ToDateTime(isoYear, isoWeek, DayOfWeek.Monday), DateTimeKind.Utc);
         DateTime weekEndUtc = weekStartUtc.AddDays(7);
         string isoKey = $"{isoYear}-W{isoWeek:00}";
-        string weekLabel = FormatWeekLabel(weekStartUtc, weekEndUtc);
+        string weekLabel = WeeklyDigestWeekLabel.Format(weekStartUtc, weekEndUtc);
         EmailNotificationOptions emailOptions = _emailOptionsMonitor.CurrentValue;
         string operatorBase = string.IsNullOrWhiteSpace(emailOptions.OperatorBaseUrl) ? "http://localhost:3000" : emailOptions.OperatorBaseUrl.Trim();
         string runDetailUrl;
@@ -206,12 +206,5 @@ public sealed class WeeklySponsorReportDeliveryScanner(
             return false;
 
         return true;
-    }
-
-    private static string FormatWeekLabel(DateTime startUtc, DateTime endUtc)
-    {
-        int isoYear = ISOWeek.GetYear(startUtc.Date);
-        int isoWeek = ISOWeek.GetWeekOfYear(startUtc.Date);
-        return $"{startUtc:yyyy-MM-dd}–{endUtc.AddTicks(-1):yyyy-MM-dd} UTC (ISO week {isoYear}-W{isoWeek:00})";
     }
 }

@@ -209,6 +209,24 @@ public sealed class ProvenanceCompletenessAnalyzerTests
         result.CoverageRatio.Should().Be(1.0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Analyze_InfluenceRequiresAGraphNodeOrigin(bool originExistsButIsNotGraphNode)
+    {
+        DecisionProvenanceGraph graph = BuildMinimalCoveredGraph();
+        ProvenanceEdge influence = graph.Edges.Single(
+            edge => edge.Type == ProvenanceEdgeType.InfluencedByGraphNode);
+        influence.FromNodeId = originExistsButIsNotGraphNode ? RuleId : Guid.Empty;
+
+        ProvenanceCompletenessResult result = ProvenanceCompletenessAnalyzer.Analyze(graph);
+
+        result.TotalDecisions.Should().Be(1);
+        result.DecisionsCovered.Should().Be(0);
+        result.CoverageRatio.Should().Be(0.0);
+        result.UncoveredDecisionKeys.Should().Equal("dec-a");
+    }
+
     private static DecisionProvenanceGraph BuildMinimalCoveredGraph()
     {
         List<ProvenanceNode> nodes =

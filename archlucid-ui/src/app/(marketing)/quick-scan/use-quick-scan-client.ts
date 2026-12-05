@@ -107,6 +107,10 @@ export function useQuickScanClient() {
 
   const showSampleResult = useCallback(
     (sourceState: string) => {
+      if (abortControllerRef.current !== null) {
+        return;
+      }
+
       const requestGeneration = ++sampleRequestGenerationRef.current;
 
       void (async () => {
@@ -147,16 +151,16 @@ export function useQuickScanClient() {
   }, [result, focusResults]);
 
   useEffect(() => {
-    if (status === null) {
-      return;
+    if (status !== null) {
+      setCapacityMessage(resolveQuickScanCapacityMessage(status));
     }
+  }, [status]);
 
-    setCapacityMessage(resolveQuickScanCapacityMessage(status));
-
-    if (result === null && status.capacityState === "SampleOnly" && status.sampleResultAvailable) {
+  useEffect(() => {
+    if (!submitting && result === null && status?.capacityState === "SampleOnly" && status.sampleResultAvailable) {
       showSampleResult("SampleOnly");
     }
-  }, [result, showSampleResult, status]);
+  }, [result, showSampleResult, status, submitting]);
 
   const handleBotChallengeTokenChange = useCallback((token: string | null) => {
     setBotChallengeToken(token);

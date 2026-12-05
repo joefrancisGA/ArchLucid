@@ -22,6 +22,7 @@ import {
   RunDetailRetrievalGroundingSectionDeferred,
   RunDetailTrustEvidenceCardSectionDeferred,
 } from "./run-detail-page-view-deferred-chunks";
+import type { ProofConfidenceInput } from "@/lib/proof-confidence-taxonomy";
 import type { RunTrustEvidenceCard } from "@/types/authority";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ type RunDetailEvidenceTabPanelProps = {
   readonly manifestId: string | null | undefined;
   readonly buyerPolished: boolean;
   readonly buyerPolishedArtifactTable: boolean;
+  readonly proofInput?: ProofConfidenceInput;
   readonly trustEvidenceCard: RunTrustEvidenceCard | null | undefined;
   readonly faithfulnessWarning: string | null;
   readonly artifactsExportsSection: ReactNode;
@@ -59,7 +61,7 @@ export function RunDetailEvidenceTabPanel(props: RunDetailEvidenceTabPanelProps)
   const evalChromeShell = useProductionEvalChrome();
   const trustReadiness =
     props.trustEvidenceCard != null
-      ? deriveRunTrustEvidenceReadinessFromCard(props.trustEvidenceCard, evalChromeShell)
+      ? deriveRunTrustEvidenceReadinessFromCard(props.trustEvidenceCard, evalChromeShell, props.proofInput)
       : null;
   const findingsSnapshotStored =
     props.findingsSnapshotStored ??
@@ -134,6 +136,7 @@ export function RunDetailEvidenceTabPanel(props: RunDetailEvidenceTabPanelProps)
       {showTrustEvidence ? (
         <RunDetailTrustEvidenceCardSectionDeferred
           card={props.trustEvidenceCard}
+          proofInput={props.proofInput}
           runId={props.runId}
           manifestVersion={props.manifestId}
           evidenceAskRunId={props.buyerPolishedArtifactTable ? props.runId : null}
