@@ -18,7 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: fnd128-posture-alert-handoff-${{ github.event.pull_request.number }}
+  # Even a skipped metadata edit can replace a pending run in the same group.
+  group: >-
+    ${{ github.event.action == 'edited' && github.event.changes.base == null
+        && format('fnd128-posture-alert-handoff-metadata-{0}', github.run_id)
+        || format('fnd128-posture-alert-handoff-{0}', github.event.pull_request.number) }}
   cancel-in-progress: true
 
 jobs:
