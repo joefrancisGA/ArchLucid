@@ -93,9 +93,17 @@ public sealed class SqlHistoricalImpactStore(ISqlConnectionFactory connections, 
         await using SqlConnection db = await connections.CreateOpenConnectionAsync(cancellationToken);
         await using SqlTransaction tx = (SqlTransaction)await db.BeginTransactionAsync(cancellationToken);
         int result = await db.QuerySingleAsync<int>(new CommandDefinition(sql, parameters, tx, cancellationToken: cancellationToken));
+        var outcome = result switch
+        {
+            0 => WriteResult.Created,
+            1 => WriteResult.AlreadyCurrent,
+            2 => WriteResult.Conflict,
+            3 => WriteResult.SourceUnavailable,
+            _ => throw new InvalidOperationException("Unexpected historical impact write outcome."),
+        };
         await tx.CommitAsync(cancellationToken);
 
-        return (WriteResult)result;
+        return outcome;
     }
 
     public async Task<Page> ReadAsync(ProjectScopeKey scope, Product product, Defect? candidate,
