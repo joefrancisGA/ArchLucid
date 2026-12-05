@@ -7,7 +7,15 @@ import type { Page, TestInfo } from "@playwright/test";
 export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestInfo) {
   if (process.env.SECURENOW_FREE_WALKTHROUGH_CAPTURE !== "1") return undefined;
 
-  const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  let revision = process.env.GIT_SHA?.trim();
+  if (!revision) {
+    try {
+      revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    } catch {
+      revision = "unknown";
+    }
+  }
+
   const output = testInfo.outputPath("cognitive-walkthrough");
   const reviewer = path.join(output, "reviewer");
   const witness = path.join(output, "test-witness");
