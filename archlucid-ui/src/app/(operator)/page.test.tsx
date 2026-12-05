@@ -73,7 +73,6 @@ vi.mock("@/app/(operator)/_sections/operator-home-page-view-deferred-chunks", ()
   OperatorHomeSponsorRoiStripDeferred: () => null,
   OperatorHomeBelowFoldPanelsDeferred: () => null,
   OperatorHomeStickinessCockpitDeferred: () => null,
-  CtoDemoSponsorLandingRedirectDeferred: () => null,
   DevTestingQuickSwitchPanelDeferred: () => null,
 }));
 
@@ -115,8 +114,8 @@ vi.mock("@/components/operator-home/OperatorHomeAdvancedGuidancePanel", () => ({
     props.buyerPolishedShell === true ? null : <div data-testid="operator-home-advanced-guidance" />,
 }));
 
-vi.mock("@/components/cto-demo/CtoDemoSponsorLandingRedirect", () => ({
-  CtoDemoSponsorLandingRedirect: () => null,
+vi.mock("@/components/cto-demo/CtoDemoSponsorLandingRedirectDeferred", () => ({
+  CtoDemoSponsorLandingRedirectDeferred: () => null,
 }));
 
 vi.mock("@/components/operator-home/OperatorHomeSponsorRoiStrip", () => ({

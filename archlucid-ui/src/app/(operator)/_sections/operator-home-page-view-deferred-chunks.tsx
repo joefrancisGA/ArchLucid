@@ -41,11 +41,6 @@ export const OperatorHomeStickinessCockpitDeferred = createDeferredComponentFrom
   { suppressLoading: true },
 );
 
-export const CtoDemoSponsorLandingRedirectDeferred = createDeferredComponentFromManifest(
-  "operator-home-cto-demo-sponsor-landing",
-  { suppressLoading: true },
-);
-
 /** Perf wave 12 — buyer-polished home hero off sync First Load JS. */
 export const BuyerPolishedHomeHeroSectionDeferred = createDeferredComponentFromManifest("operator-home-hero", {
   loadingClassName: cn(OPERATOR_SURFACE_CARD_CLASS, "h-56"),
