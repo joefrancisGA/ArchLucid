@@ -609,15 +609,30 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-product-line
 
+2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-product-line (shouldRotate: false). **proven** getRouteTitle / policyPackIdFromPathname — governance-only `/governance/policy-packs/{id}` matcher left SecureNow `/compliance/policy-packs/{id}` on the last-segment fallback (`Pack 1`, leaked `Undefined`); zone already treated both namespaces as the same pack family. Helper reads one-segment pack ids from either hub including query/hash; getRouteTitle uses it for Policy pack detail and invalid-token Not found. Cheap-disproof: **valid-no-repro** remapEvidenceSourceFindingsQueueHref query drop (production Sources are bare hubs; rewrite is the hub), persistGovernanceFindingsReturnHref `/security/assigned-to-me` skip (only reader is working-mode nested architecture findings header; assigned-to-me returns early), remapSecureNowComplianceNavLink query (catalog hrefs are exact), resolveProductLineAssignmentForPath unlisted `/security/*` (no shipped extra-segment page; public-ip-assessment is exact EXTRA), policyPacksHubPathFromPathname hash (barePathname already peels). Scoped vitest product-line + route-titles + palette **301/301**. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
+
+- [x] (proven) getRouteTitle / policyPackIdFromPathname — SecureNow pack detail titles used the pack id — **hit 2026-12-05 thorough hunt:** policyPackIdFromPathname; regressions in route-titles.test.ts and securenow-compliance-routes.test.ts. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
+- [x] (valid-no-repro) remapEvidenceSourceFindingsQueueHref — query/hash drop vs remapGovernanceOperatorHref — **cheap-disproof 2026-12-05 thorough hunt:** production Findings Source hrefs are bare hubs; remapper rewrites to the canonical hub.
+- [x] (valid-no-repro) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` — **cheap-disproof 2026-12-05 thorough hunt:** tracker also gated by isFindingsRoutePath; only persist reader is working-mode architecture nested findings header; assigned-to-me nav returns the canonical assigned path without persist.
+- [x] (valid-no-repro) remapSecureNowComplianceNavLink — exact href map drops query — **cheap-disproof 2026-12-05 thorough hunt:** sidebar catalog hrefs are exact paths; pickNavLinks keys those exact strings.
+- [x] (valid-no-repro) resolveProductLineAssignmentForPath — `/security` nested prefix without assignment — **cheap-disproof 2026-12-05 thorough hunt:** shipped `/security/*` pages are exact EXTRA rows; no extra-segment App Router page.
+- [x] (valid-no-repro) policyPacksHubPathFromPathname — hash-only suffix — **cheap-disproof 2026-12-05 thorough hunt:** barePathname already uses splitPathQueryAndHashSuffix; dual was getRouteTitle omitting the compliance namespace.
+
+- [ ] (candidate) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — locus: remapGovernanceOperatorHref; input: pack detail bookmark; reachability: help/orientation callers pass remapGovernanceOperatorHref the source href.
+- [ ] (candidate) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — locus: getRouteTitle fallback; input: RouteAnnouncer usePathname on resource hub client; reachability: `app/(operator)/infrastructure/resources/[cloudResourceId]/page.tsx`.
+- [ ] (candidate) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — locus: remapGovernanceOperatorHref first branch; input: persisted compliance queue after ProductLineHomeSwitch; reachability: same-origin product-line cookie.
+- [ ] (candidate) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — locus: SECURENOW_NAV_LABELS[link.href]; input: nav href with search params after reshape; reachability: sidebar NavLinkItem.href from nav config.
+- [ ] (candidate) resolveSecureNowEvidenceHref — unmapped marketing alias stays on a public page — locus: resolveSecureNowEvidenceHref switch; input: `/trust-center` or hashed marketing sibling; reachability: sponsor/home evidence Sources.
+
 2026-12-01 seed hunt (hit): no rotation (shouldRotate: false). **proven** barePathname — hash fragments broke compliance route-family probes — splitPathQueryAndHashSuffix; regression recognizes compliance route families with hash fragments. Scoped vitest hunt **276/276**. Private beta: invited SecureNow operators retain findings and policy-pack route classification when pathnames include hash-only suffixes.
 
 - [x] (proven) barePathname — hash in pathname broke isFindingsRoutePath — **hit 2026-12-01 seed hunt:** regression above.
 
-- [ ] (candidate) remapEvidenceSourceFindingsQueueHref — replaces governance findings href without remapGovernanceOperatorHref query/hash — locus: security findings Source strip; input: href `/governance/findings?filter=open`.
-- [ ] (candidate) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` queue URLs — locus: governance-findings-return-state; input: SecureNow assigned queue filters.
-- [ ] (candidate) remapSecureNowComplianceNavLink — exact href map drops query on nav rows — locus: securenow-nav-reshape; input: sidebar href with search params.
-- [ ] (candidate) resolveProductLineAssignmentForPath — bare `/security` nested prefix without assignment — locus: product-line-path-access; input: unlisted `/security/*` child route.
-- [ ] (candidate) policyPacksHubPathFromPathname — pathname with only hash suffix — locus: resolvePolicyPacksHubPath handoff; input: pack detail return with `#` fragment.
+- [x] (candidate) remapEvidenceSourceFindingsQueueHref — replaces governance findings href without remapGovernanceOperatorHref query/hash — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` queue URLs — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) remapSecureNowComplianceNavLink — exact href map drops query on nav rows — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) resolveProductLineAssignmentForPath — bare `/security` nested prefix without assignment — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) policyPacksHubPathFromPathname — pathname with only hash suffix — closed 2026-12-05 as valid-no-repro (see hunt note).
 2026-12-01 thorough hunt (hit): no rotation (shouldRotate: false). **proven** findingsQueuePathFromPathname — hash-only governance findings pathnames dropped fragments on remap — splitPathQueryAndHashSuffix; regression remaps findings queue pathnames with hash fragments for SecureNow. Cheap-disproof closed prior citation and remapGovernanceOperatorHref hash hits, TryNormalize pair, security nested assignment, and investigation-effort guardrail copy. Scoped vitest hunt **275/275**. Private beta: invited SecureNow operators retain queue hash anchors when findings URL sync remaps governance bookmarks to compliance.
 
 - [x] (proven) findingsQueuePathFromPathname — hash fragment without query broke route match — **hit 2026-12-01 thorough hunt:** splitPathQueryAndHashSuffix; regression above.
@@ -735,11 +750,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** product line lib; SecureNow routing
 - **paths:** archlucid-ui/src/lib/product-line/
 - **test-filter:** lib/product-line
-- **hunts:** 31
-- **bugs-found:** 20
+- **hunts:** 32
+- **bugs-found:** 21
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-23
-- **last-bug:** 2026-11-23
+- **last-hunt:** 2026-12-05
+- **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

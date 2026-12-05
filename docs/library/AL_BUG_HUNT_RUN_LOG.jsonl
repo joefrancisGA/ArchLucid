@@ -6441,3 +6441,4 @@
 {"at":"2026-10-22T14:02:32.4987078Z","zoneId":"persistence-billing-stripe","outcome":"hit","productLine":"archlucid-shared"}
 {"at":"2026-10-22T19:19:09.4055189Z","zoneId":"persistence-billing-stripe","outcome":"hit","productLine":"archlucid-shared"}
 {"at":"2026-12-05T04:18:00.1595820Z","zoneId":"ui-lib-api","outcome":"hit","productLine":"archlucid-shared","paths":["@(archlucid-ui/src/lib/api/)"],"severity":"medium","defectClass":"fail-open-validation"}
+{"at":"2026-12-05T09:00:30.6328075Z","zoneId":"ui-lib-product-line","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/product-line/"]}
