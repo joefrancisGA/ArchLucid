@@ -1013,6 +1013,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.Governance.ApprovedArchitectureRegistryController",
+      "capability": "governance",
+      "productLine": "architecture",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.Governance.GovernanceController",
       "capability": "governance",
       "productLine": "both",
