@@ -16,11 +16,15 @@ import {
   GOVERNANCE_APPROVAL_QUEUE_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  GOVERNANCE_APPROVAL_ID_PARAM,
+  GOVERNANCE_REVIEW_MODE_PARAM,
   governanceApprovalReviewHrefFromSearch,
   parseGovernanceApprovalIdFromSearch,
   parseGovernanceReviewModeFromSearch,
 } from "@/lib/governance/governance-approval-review-url";
 import {
+  GOVERNANCE_PROMOTE_ENV_PARAM,
+  GOVERNANCE_PROMOTE_MANIFEST_PARAM,
   governanceApprovalPromoteActivateHrefFromSearch,
   parseGovernanceActivateIdFromSearch,
   parseGovernancePromoteEnvFromSearch,
@@ -102,9 +106,20 @@ export function useGovernanceWorkflowPageMutations() {
 
   const setPendingReview = useCallback(
     (value: GovernanceWorkflowPendingReview | null) => {
+      const nextSearch = new URLSearchParams(searchParams.toString());
       mutations.setPendingReview(value);
+
+      if (value !== null) {
+        // Changing disclosures is one navigation. A separate promotion write
+        // would use the old search params and remove the newly opened review.
+        mutations.setPendingPromote(null);
+        mutations.setPendingPromoteRequest(null);
+        nextSearch.delete(GOVERNANCE_PROMOTE_MANIFEST_PARAM);
+        nextSearch.delete(GOVERNANCE_PROMOTE_ENV_PARAM);
+      }
+
       router.replace(
-        governanceApprovalReviewHrefFromSearch(searchParams.toString(), value, pathname),
+        governanceApprovalReviewHrefFromSearch(nextSearch.toString(), value, pathname),
         { scroll: false },
       );
     },
@@ -115,10 +130,11 @@ export function useGovernanceWorkflowPageMutations() {
     (
       pendingPromote: { manifestId: string; targetEnv: string } | null,
       pendingActivate: { activationId: string; env: string } | null,
+      currentSearch = searchParams.toString(),
     ) => {
       router.replace(
         governanceApprovalPromoteActivateHrefFromSearch(
-          searchParams.toString(),
+          currentSearch,
           {
             promoteManifestId: pendingPromote?.manifestId ?? null,
             promoteTargetEnv: pendingPromote?.targetEnv ?? null,
@@ -134,10 +150,18 @@ export function useGovernanceWorkflowPageMutations() {
 
   const setPendingPromote = useCallback(
     (value: { manifestId: string; targetEnv: string } | null) => {
+      const nextSearch = new URLSearchParams(searchParams.toString());
       mutations.setPendingPromote(value);
-      syncPromoteActivateToUrl(value, mutations.pendingActivate);
+
+      if (value !== null) {
+        mutations.setPendingReview(null);
+        nextSearch.delete(GOVERNANCE_APPROVAL_ID_PARAM);
+        nextSearch.delete(GOVERNANCE_REVIEW_MODE_PARAM);
+      }
+
+      syncPromoteActivateToUrl(value, mutations.pendingActivate, nextSearch.toString());
     },
-    [mutations, syncPromoteActivateToUrl],
+    [mutations, searchParams, syncPromoteActivateToUrl],
   );
 
   const setPendingActivate = useCallback(
@@ -187,7 +211,7 @@ export function useGovernanceWorkflowPageMutations() {
   useEffect(() => {
     if (urlPromoteManifest.length === 0 || urlPromoteEnv.length === 0) {
       if (mutations.pendingPromote !== null) {
-        setPendingPromote(null);
+        mutations.setPendingPromote(null);
       }
 
       return;
@@ -215,8 +239,8 @@ export function useGovernanceWorkflowPageMutations() {
     }
 
     mutations.setPendingPromoteRequest(row);
-    setPendingPromote({ manifestId: urlPromoteManifest, targetEnv: urlPromoteEnv });
-  }, [approvals, listsLoading, mutations, setPendingPromote, urlPromoteEnv, urlPromoteManifest]);
+    mutations.setPendingPromote({ manifestId: urlPromoteManifest, targetEnv: urlPromoteEnv });
+  }, [approvals, listsLoading, mutations, urlPromoteEnv, urlPromoteManifest]);
 
   useEffect(() => {
     if (urlActivateId.length === 0) {

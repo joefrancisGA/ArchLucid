@@ -182,8 +182,6 @@ export function GovernanceWorkflowApprovalsMutations(props: GovernanceWorkflowAp
                     mode: "approve",
                     runId: row.runId,
                   });
-                  setPendingPromote(null);
-                  pendingPromoteRequestRef.current = null;
                 }}
               >
                 {canMutateWorkflow ? "Approve" : governanceWorkflowApproveButtonLabelReaderRank}
@@ -201,8 +199,6 @@ export function GovernanceWorkflowApprovalsMutations(props: GovernanceWorkflowAp
                     mode: "reject",
                     runId: row.runId,
                   });
-                  setPendingPromote(null);
-                  pendingPromoteRequestRef.current = null;
                 }}
               >
                 {canMutateWorkflow ? "Reject" : governanceWorkflowRejectButtonLabelReaderRank}
@@ -228,7 +224,6 @@ export function GovernanceWorkflowApprovalsMutations(props: GovernanceWorkflowAp
                     manifestId: row.manifestVersion,
                     targetEnv: row.targetEnvironment,
                   });
-                  setPendingReview(null);
                 }}
               >
                 {canMutateWorkflow
