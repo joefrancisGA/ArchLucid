@@ -42,6 +42,8 @@ public sealed class GraphCommunitySummaryCompletionClient(
     /// <inheritdoc />
     public async Task<string> SummarizeCommunityAsync(string communityContext, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (string.IsNullOrWhiteSpace(communityContext))
             return string.Empty;
 
@@ -61,12 +63,15 @@ public sealed class GraphCommunitySummaryCompletionClient(
                     await _batchCompletionClient.RunChatCompletionsBatchAsync([item], cancellationToken)
                         .ConfigureAwait(false);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 string summary = results[0].AssistantText;
 
                 return string.IsNullOrWhiteSpace(summary) ? communityContext : summary.Trim();
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning(
@@ -85,10 +90,13 @@ public sealed class GraphCommunitySummaryCompletionClient(
                 .CompleteJsonAsync(SystemPrompt, communityContext, maxTokens: 500, temperature: 0.1f, cancellationToken)
                 .ConfigureAwait(false);
 
+            cancellationToken.ThrowIfCancellationRequested();
             return string.IsNullOrWhiteSpace(summary) ? communityContext : summary.Trim();
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             _logger.LogWarning(
                 ex,
                 "Graph community summarization failed; returning truncated source text.");
