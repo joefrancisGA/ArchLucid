@@ -1,6 +1,5 @@
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Graph;
-using ArchLucid.Core.Decisioning;
 using ArchLucid.Core.Analysis;
 using ArchLucid.Core.Decisioning;
 using ArchLucid.Decisioning.CareerArtifacts;
