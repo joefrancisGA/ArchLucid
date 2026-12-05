@@ -13,7 +13,7 @@ public static class RequiredAgentExecutionOutcomes
         AgentType.Critic,
     ];
 
-    public static IReadOnlyList<AgentType> RequiredAgentTypes => RequiredInOrder;
+    public static IReadOnlyList<AgentType> RequiredAgentTypes { get; } = Array.AsReadOnly(RequiredInOrder);
 
     public static IReadOnlyList<AgentExecutionOutcome> Project(IReadOnlyList<AgentResult>? results)
     {

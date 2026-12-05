@@ -70,6 +70,20 @@ public sealed class TransparencyTrailTests
     }
 
     [Fact]
+    public void Skipped_question_serialization_preserves_null_records_and_the_recorded_must_flag()
+    {
+        TransparencyTrail trail = new()
+        {
+            Skipped = [null!, new SkippedQuestionTrailEntry { QuestionKey = "q-one", Tier = ElicitationQuestionTier.Must }],
+        };
+
+        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(trail, JsonOptions));
+
+        json.RootElement.GetProperty("hasSkippedMustQuestions").GetBoolean().Should().BeTrue();
+        json.RootElement.GetProperty("skipped")[0].ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
     public void HasValidInferredConfidences_IsFalse_WhenConfidenceOutOfRange()
     {
         TransparencyTrail trail = new()
