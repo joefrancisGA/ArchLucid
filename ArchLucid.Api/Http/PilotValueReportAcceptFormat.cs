@@ -56,7 +56,7 @@ public static class PilotValueReportAcceptFormat
 
             int specificity = string.Equals(candidate.MediaType.Value, requestedMediaType, StringComparison.OrdinalIgnoreCase)
                 ? 2
-                : string.Equals(candidate.MediaType.Value, "*/*", StringComparison.Ordinal) ? 0 : 1;
+                : string.Equals(candidate.MediaType.Value, "*/*", StringComparison.OrdinalIgnoreCase) ? 0 : 1;
             double quality = candidate.Quality ?? 1.0;
 
             if (specificity > best.Specificity || (specificity == best.Specificity && quality > best.Quality))
