@@ -1,13 +1,1 @@
-export function governanceLineageApprovalDisplayTitle(requestComment: string | null | undefined): string {
-  const approvalTitle = (requestComment ?? "").trim();
-
-  if (approvalTitle.length === 0) {
-    return "Approval request";
-  }
-
-  if (approvalTitle.length > 80) {
-    return `${approvalTitle.slice(0, 77)}…`;
-  }
-
-  return approvalTitle;
-}
+export { formatApprovalLineageTitle as governanceLineageApprovalDisplayTitle } from "@/lib/governance/format-approval-lineage-title";

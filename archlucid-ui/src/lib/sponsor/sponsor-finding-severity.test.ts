@@ -22,6 +22,11 @@ describe("severityFromTrace", () => {
     expect(severityFromTrace("Low")).toBe("Low");
   });
 
+  it("does not cut a stored custom label inside a joined emoji", () => {
+    const prefix = "x".repeat(28);
+    expect(severityFromTrace(prefix + "👩‍💻 custom")).toBe(prefix + "…");
+  });
+
   it("does not treat unrelated substrings as severity buckets", () => {
     expect(severityFromTrace("Allowlist misconfiguration")).toBe("Allowlist misconfiguration");
     expect(severitySortRank("Allowlist misconfiguration")).toBe(50);
