@@ -62,7 +62,9 @@ jobs:
           python-version: "3.12"
 
       - name: Unit tests for al-bug crockpot
-        run: python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot.py' -v
+        run: |
+          python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot.py' -v
+          python -m unittest discover -s scripts/ci/tests -p 'test_al_bug_crockpot_artifact_tally.py' -v
 
       - name: UTC day for cache scope
         id: day
@@ -113,53 +115,8 @@ jobs:
           if [[ "$marker_count" -eq 0 ]] && command -v gh >/dev/null 2>&1; then
             prefix="al-bug-crockpot-launch-${today}-"
             artifact_stats=$(
-              TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" python3 <<'PY'
-import json
-import os
-import subprocess
-
-today = os.environ["TODAY"]
-prefix = os.environ["PREFIX"]
-repo = os.environ["GITHUB_REPOSITORY"]
-count = 0
-newest = ""
-page = 1
-max_pages = 3
-while page <= max_pages:
-    proc = subprocess.run(
-        ["gh", "api", f"repos/{repo}/actions/artifacts?per_page=100&page={page}"],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
-        break
-    artifacts = (json.loads(proc.stdout or "{}").get("artifacts") or [])
-    if not artifacts:
-        break
-    saw_today_or_newer = False
-    for artifact in artifacts:
-        if artifact.get("expired"):
-            continue
-        created = artifact.get("created_at") or ""
-        day = created[:10]
-        if day > today:
-            saw_today_or_newer = True
-            continue
-        if day < today:
-            continue
-        saw_today_or_newer = True
-        name = artifact.get("name") or ""
-        if name.startswith(prefix):
-            count += 1
-            if created > newest:
-                newest = created
-    # API is newest-first: once a full page has nothing from today/future, older pages cannot help.
-    if not saw_today_or_newer or len(artifacts) < 100:
-        break
-    page += 1
-print(json.dumps({"count": count, "newest": newest}))
-PY
+              TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+                python3 scripts/ci/al_bug_crockpot_artifact_tally.py
             )
             artifact_count=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("count", 0))' "$artifact_stats")
             artifact_newest=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("newest", ""))' "$artifact_stats")
