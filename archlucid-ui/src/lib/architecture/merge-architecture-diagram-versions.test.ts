@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
+import {
+  applyIncomingLabelResolutionsToMergedModel,
+  mergeArchitectureDiagramVersions,
+} from "@/lib/architecture/merge-architecture-diagram-versions";
 import type { ArchitectureDiagramModel } from "@/lib/architecture/architecture-diagram-types";
 
 function node(id: string, label: string) {
@@ -66,5 +69,30 @@ describe("mergeArchitectureDiagramVersions", () => {
 
     expect(result.conflicts).toHaveLength(1);
     expect(result.merged.nodes.find((entry) => entry.id === "shared")?.label).toBe("User label");
+  });
+
+  it("can take incoming labels only when the operator explicitly selects conflicts", () => {
+    const user: ArchitectureDiagramModel = {
+      nodes: [node("shared", "User label")],
+      edges: [],
+      trustBoundaryLabels: [],
+      skippedUnlabeledEntityCount: 0,
+      unmatchedDataFlows: [],
+      entitySectionHonestyLines: [],
+    };
+
+    const incoming: ArchitectureDiagramModel = {
+      nodes: [node("shared", "Incoming label")],
+      edges: [],
+      trustBoundaryLabels: [],
+      skippedUnlabeledEntityCount: 0,
+      unmatchedDataFlows: [],
+      entitySectionHonestyLines: [],
+    };
+
+    const result = mergeArchitectureDiagramVersions({ user, incoming });
+    const resolved = applyIncomingLabelResolutionsToMergedModel(result.merged, result.conflicts, ["shared"]);
+
+    expect(resolved.nodes.find((entry) => entry.id === "shared")?.label).toBe("Incoming label");
   });
 });

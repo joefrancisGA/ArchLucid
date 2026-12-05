@@ -53,4 +53,30 @@ describe("ArchitectureDiagramInferredPanel", () => {
     fireEvent.click(screen.getByTestId("architecture-diagram-restore-system_removed"));
     expect(onNodeOverride).toHaveBeenCalledTimes(2);
   });
+
+  it("shows inferenceNote when the generate path stored a section reason", () => {
+    const modelWithNote: ArchitectureDiagramModel = {
+      ...model,
+      nodes: [
+        {
+          id: "system_keyvault",
+          label: "Key Vault",
+          kind: "system",
+          provenance: "inferred",
+          removed: false,
+          accepted: false,
+          entityFingerprint: "keyvault",
+          inferenceNote: "Inferred from brief section: security-controls",
+        },
+      ],
+    };
+
+    render(
+      <ArchitectureDiagramInferredPanel model={modelWithNote} canEdit onNodeOverride={vi.fn()} />,
+    );
+
+    expect(screen.getByTestId("architecture-diagram-inferred-note-system_keyvault")).toHaveTextContent(
+      "Inferred from brief section: security-controls",
+    );
+  });
 });
