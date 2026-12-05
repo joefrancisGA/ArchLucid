@@ -21,10 +21,12 @@ import {
 } from "@/lib/infra-evidence/infra-evidence-explorer-work-queue";
 import type { ResourcesExplorerTableSortKey } from "@/lib/infra-evidence/resources-explorer-table-sort";
 import { OPERATOR_FORM_FIELD_LABEL_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 import { cn } from "@/lib/utils";
 
 function clampResourceExplorerTopFilterDraft(raw: string): string {
-  return raw.slice(0, GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH);
+  // Clamp the full draft here so native maxlength cannot split a pasted grapheme first.
+  return graphemePrefix(raw, GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH);
 }
 
 function formatWorkQueueLabel(
@@ -137,7 +139,6 @@ export function ResourcesExplorerCommandBar(props: ResourcesExplorerCommandBarPr
               id="infra-resource-explorer-name-prefix"
               data-testid="infra-resource-explorer-name-prefix"
               value={props.namePrefix}
-              maxLength={GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH}
               onChange={(event) => props.onNamePrefixChange(clampResourceExplorerTopFilterDraft(event.target.value))}
             />
           </div>
@@ -152,7 +153,6 @@ export function ResourcesExplorerCommandBar(props: ResourcesExplorerCommandBarPr
               id="infra-resource-explorer-resource-type"
               data-testid="infra-resource-explorer-resource-type"
               value={props.resourceType}
-              maxLength={GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH}
               onChange={(event) => props.onResourceTypeChange(clampResourceExplorerTopFilterDraft(event.target.value))}
             />
           </div>
@@ -167,7 +167,6 @@ export function ResourcesExplorerCommandBar(props: ResourcesExplorerCommandBarPr
               id="infra-resource-explorer-resource-group"
               data-testid="infra-resource-explorer-resource-group"
               value={props.resourceGroup}
-              maxLength={GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH}
               onChange={(event) => props.onResourceGroupChange(clampResourceExplorerTopFilterDraft(event.target.value))}
             />
           </div>
