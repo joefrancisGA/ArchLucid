@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AI_USAGE_PAGE_FETCH_TIMEOUT_MS } from "@/lib/ai-usage-fetch-utils";
 import { getOperatorQueryClient } from "@/lib/query/operator-query-client";
 
 const nav = vi.hoisted(() => ({
@@ -205,6 +206,35 @@ describe("useCostReportingSettingsPage (P0 load)", () => {
     });
 
     expect(fetchBudgetCached).toHaveBeenLastCalledWith(expect.objectContaining({ force: true }));
+  });
+
+  it("keeps the replacement load timeout after a superseded load settles", async () => {
+    vi.useFakeTimers();
+    const first = deferred<ReturnType<typeof mockDashboardPayload>>();
+    fetchCostReporting.mockReturnValueOnce(first.promise);
+    let replacementSignal: AbortSignal | undefined;
+    fetchCostReporting.mockImplementationOnce(({ signal }: { signal: AbortSignal }) => {
+      replacementSignal = signal;
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      });
+    });
+    fetchBudgetCached.mockResolvedValue(mockBudgetStatus());
+    fetchAdminDashboard.mockResolvedValue(mockAdminDashboard());
+
+    const { result } = renderHook(() => useCostReportingSettingsPage({ demo: false }));
+    act(() => {
+      void result.current.load({ forceRefresh: true });
+    });
+    expect(fetchCostReporting).toHaveBeenCalledTimes(2);
+    await act(async () => first.resolve(mockDashboardPayload()));
+    expect(replacementSignal?.aborted).toBe(false);
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(AI_USAGE_PAGE_FETCH_TIMEOUT_MS); });
+    expect(replacementSignal?.aborted).toBe(true);
+    expect(result.current.loading).toBe(false);
+    expect(result.current.derived.costReportingState).toBe("error");
   });
 
   it("aborts a superseded load so stale success cannot be dropped behind a newer failure", async () => {
