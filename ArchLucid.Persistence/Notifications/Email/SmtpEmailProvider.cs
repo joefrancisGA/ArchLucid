@@ -64,10 +64,15 @@ public sealed class SmtpEmailProvider(IOptionsMonitor<EmailNotificationOptions> 
             return;
         }
 
-        // RFC 2046 orders the preferred alternative last. Setting Body would emit it first.
-        mail.AlternateViews.Add(
-            AlternateView.CreateAlternateViewFromString(message.TextBody, Encoding.UTF8, MediaTypeNames.Text.Plain));
-        mail.AlternateViews.Add(
-            AlternateView.CreateAlternateViewFromString(message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+        // Use Body as the plain-text fallback for maximum interoperability,
+        // and add HTML as the alternate (preferred) representation.
+        mail.Body = message.TextBody;
+        mail.IsBodyHtml = false;
+
+        if (!string.IsNullOrWhiteSpace(message.HtmlBody))
+        {
+            mail.AlternateViews.Add(
+                AlternateView.CreateAlternateViewFromString(message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+        }
     }
 }
