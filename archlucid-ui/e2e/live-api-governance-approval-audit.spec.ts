@@ -9,9 +9,9 @@
  * Run: npx playwright test live-api-governance-approval-audit.spec.ts --workers=1
  */
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
-import { expect, test, type APIResponse } from "@playwright/test";
+import { expect, test as base, type APIResponse, type Request, type Response } from "@playwright/test";
 
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
@@ -23,6 +23,13 @@ import {
   normalizeApprovalAuditRunId,
   type ApprovalAuditRow,
 } from "./helpers/approval-audit-receipt";
+import {
+  APPROVAL_FAILURE_REPORT,
+  approvalFailureReport,
+  approvalReviewNavigation,
+  safeBrowserFailure,
+} from "./helpers/approval-audit-diagnostics";
+import { GOVERNANCE_APPROVAL_QUEUE_PATH } from "@/lib/governance/governance-route-paths";
 import { getLiveJwtPeerTokenFromEnvSync, getLiveJwtTokenFromEnvSync } from "./helpers/jwt-token-provider";
 import { isArchitectureRunStatusCommitted, resolveLiveApiBase, type RunDetailsJson } from "./helpers/live-api-client";
 import {
@@ -93,6 +100,53 @@ async function readJson<T>(response: APIResponse, stage: string): Promise<T> {
   return redactTransport(stage, () => response.json() as Promise<T>);
 }
 
+type ApprovalDiagnostics = { step: <T>(title: string, run: () => Promise<T>) => Promise<T> };
+
+const test = base.extend<{ approvalDiagnostics: ApprovalDiagnostics }>({
+  approvalDiagnostics: async ({ page, baseURL }, use, testInfo) => {
+    let origin: string | null = null;
+    try { origin = loopbackOrigin(baseURL ?? ""); } catch { /* The test validates its own setup. */ }
+    let step = "Validate the disposable fixture and identities";
+    let firstFailure: ReturnType<typeof safeBrowserFailure> = null;
+    const responseListener = (response: Response) => {
+      if (firstFailure !== null) return;
+      firstFailure = safeBrowserFailure(step, origin, response.url(), response.request().method(),
+        response.status(), response.headers()["x-correlation-id"]);
+    };
+    const transportListener = (request: Request) => {
+      if (firstFailure !== null) return;
+      firstFailure = safeBrowserFailure(step, origin, request.url(), request.method(),
+        request.failure()?.errorText ?? "network error");
+    };
+    page.on("response", responseListener);
+    page.on("requestfailed", transportListener);
+    try {
+      await use({
+        async step(title, run) {
+          const parent = step;
+          step = title;
+          const result = await base.step(title, run);
+          step = parent;
+          return result;
+        },
+      });
+    } finally {
+      page.off("response", responseListener);
+      page.off("requestfailed", transportListener);
+      if (testInfo.status !== testInfo.expectedStatus && testInfo.status !== "skipped") {
+        try {
+          const report = await approvalFailureReport(step, firstFailure, process.env.LIVE_E2E_APPROVAL_API_LOG_FILE);
+          const path = testInfo.outputPath(APPROVAL_FAILURE_REPORT);
+          await writeFile(path, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
+          await testInfo.attach("Approval browser failure", { path, contentType: "application/json" });
+        } catch {
+          console.warn("Approval browser failure report could not be written.");
+        }
+      }
+    }
+  },
+});
+
 test.use({ trace: "off" });
 test.describe("live governance approval to audit", () => {
   // Never repeat an unattended mutation against the same fixture after a browser/test failure.
@@ -107,7 +161,7 @@ function registerApprovalJourney(withExport: boolean): void {
     : "a distinct browser reviewer approves a sealed review and leaves one matching audit event";
   test(title, {
     tag: [withExport ? "@governance-sealed-export" : "@governance-approval-audit"],
-  }, async ({ page, request, baseURL }) => {
+  }, async ({ page, request, baseURL, approvalDiagnostics: { step } }) => {
     test.skip(withExport ? !exportEnabled : !enabled, "Select the corresponding disposable governance journey.");
     test.setTimeout(withExport ? 240_000 : 180_000);
     const api = loopbackOrigin(resolveLiveApiBase());
@@ -121,7 +175,7 @@ function registerApprovalJourney(withExport: boolean): void {
 
     const submitter = identity(await redactTransport("submitter identity", () =>
       fetchAuthMeWithBearer(request, submitterToken)));
-    const reviewer = await test.step("Authenticate a distinct reviewer in the browser", async () => {
+    const reviewer = await step("Authenticate a distinct reviewer in the browser", async () => {
       await page.goto(`${app}/api/health`, { waitUntil: "domcontentloaded" });
       expect(new URL(page.url()).origin).toBe(app);
       await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: app }]);
@@ -141,7 +195,7 @@ function registerApprovalJourney(withExport: boolean): void {
         headers, params, maxRedirects: 0, timeout: 15_000,
       })), stage);
 
-    const { manifestVersion, sealIdentity } = await test.step("Verify the pre-existing review and its sealed record", async () => {
+    const { manifestVersion, sealIdentity } = await step("Verify the pre-existing review and its sealed record", async () => {
       const { run } = await apiRead<RunDetailsJson>(`/v1/architecture/review/${runId}`, "fixture review");
       expect(fixtureGuid(run?.runId, "returned review ID")).toBe(runId);
       expect(isArchitectureRunStatusCommitted(run?.status), "the fixture must already be committed").toBe(true);
@@ -167,7 +221,7 @@ function registerApprovalJourney(withExport: boolean): void {
     console.info("approval-audit: fixture=passed");
 
     const marker = `approval-audit-e2e-${randomUUID()}`;
-    const submitted = await test.step("Submit one approval as the fixture submitter", async () => {
+    const submitted = await step("Submit one approval as the fixture submitter", async () => {
       const response = await redactTransport("submit approval", () => request.post(
         `${api}/v1/governance/approval-requests`, {
           headers: { ...headers, "Idempotency-Key": marker }, maxRedirects: 0, timeout: 20_000,
@@ -183,12 +237,18 @@ function registerApprovalJourney(withExport: boolean): void {
     expect(approvalId).toMatch(/^[A-Za-z0-9_-]+$/);
     const row = page.locator(`[data-testid="governance-approval-request-row"][data-approval-request-id="${approvalId}"]`);
 
-    await test.step("Approve the exact request through the reviewer UI", async () => {
+    await step("Approve the exact request through the reviewer UI", async () => {
       await page.goto(`${app}/governance/approval-queue?runId=${runId}`, { waitUntil: "domcontentloaded" });
       expect(new URL(page.url()).origin).toBe(app);
       await ensureFirstSessionPurposeChooserClosed(page, 20_000);
       await expect(row.getByText("Submitted", { exact: true })).toBeVisible({ timeout: 45_000 });
-      await row.getByRole("button", { name: "Approve", exact: true }).click();
+      await step("Open the exact approval and retain its review URL", async () => {
+        await row.getByRole("button", { name: "Approve", exact: true }).click();
+        await expect.poll(
+          () => approvalReviewNavigation(page.url(), app, GOVERNANCE_APPROVAL_QUEUE_PATH, runId, approvalId),
+          { timeout: 5_000, message: "Approve must retain the queue, review, selected request and approve mode" },
+        ).toEqual({ queue: true, run: true, request: true, approveMode: true });
+      });
       await row.getByLabel("Reviewed by", { exact: true }).fill(reviewer.name);
       await row.getByLabel("Review comment (optional)", { exact: true }).fill(marker);
       const approvalPath = `/api/proxy/v1/governance/approval-requests/${encodeURIComponent(approvalId)}/approve`;
@@ -212,7 +272,7 @@ function registerApprovalJourney(withExport: boolean): void {
     });
     console.info("approval-audit: browser-approval=passed");
 
-    await test.step("Verify that the durable audit record matches the review, approval and reviewer", async () => {
+    await step("Verify that the durable audit record matches the review, approval and reviewer", async () => {
       await expect.poll(async () => {
         const events = await apiRead<{ items: ApprovalAuditRow[]; hasMore?: boolean }>(
           "/v1/audit/search", "audit search",
@@ -229,7 +289,7 @@ function registerApprovalJourney(withExport: boolean): void {
     console.info("approval-audit: durable-audit=passed");
 
     if (withExport) {
-      await test.step("Compare downloaded ZIP and export audit with the approved seal", async () => {
+      await step("Compare downloaded ZIP and export audit with the approved seal", async () => {
         const controlRunId = fixtureGuid(process.env.LIVE_E2E_EXPORT_CONTROL_RUN_ID, "control review ID");
         const controlToken = process.env.LIVE_E2E_EXPORT_CONTROL_TOKEN;
         expect(controlRunId).not.toBe(runId);
