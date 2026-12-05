@@ -30,7 +30,7 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
         ArgumentException.ThrowIfNullOrWhiteSpace(overlay.FindingId);
         ArgumentException.ThrowIfNullOrWhiteSpace(overlay.ScorerVersion);
 
-        OverlayKey key = new(findingsSnapshotId, overlay.FindingId.Trim(), scope);
+        OverlayKey key = new(findingsSnapshotId, overlay.FindingId.Trim(), CaptureScope(scope));
 
         lock (_gate)
         {
@@ -66,6 +66,8 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
 
+        (Guid TenantId, Guid WorkspaceId, Guid ProjectId) scopeKey = CaptureScope(scope);
+
         lock (_gate)
         {
             Dictionary<string, FindingSemanticSupportBandOverlayRecord> map = new(StringComparer.Ordinal);
@@ -75,7 +77,7 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
                 if (entry.Key.FindingsSnapshotId != findingsSnapshotId)
                     continue;
 
-                if (!entry.Key.MatchesScope(scope))
+                if (entry.Key.Scope != scopeKey)
                     continue;
 
                 map[entry.Value.FindingId] = entry.Value;
@@ -96,6 +98,7 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
         cancellationToken.ThrowIfCancellationRequested();
 
         DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
+        (Guid TenantId, Guid WorkspaceId, Guid ProjectId) scopeKey = CaptureScope(scope);
 
         lock (_gate)
         {
@@ -104,7 +107,7 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
                 if (entry.Key.FindingsSnapshotId != findingsSnapshotId)
                     continue;
 
-                if (!entry.Key.MatchesScope(scope))
+                if (entry.Key.Scope != scopeKey)
                     continue;
 
                 FindingSemanticSupportBandOverlayRecord existing = entry.Value;
@@ -125,11 +128,11 @@ public sealed class InMemoryFindingSemanticSupportBandOverlayRepository : IFindi
         return Task.CompletedTask;
     }
 
-    private readonly record struct OverlayKey(Guid FindingsSnapshotId, string FindingId, ScopeContext Scope)
-    {
-        public bool MatchesScope(ScopeContext scope) =>
-            Scope.TenantId == scope.TenantId
-            && Scope.WorkspaceId == scope.WorkspaceId
-            && Scope.ProjectId == scope.ProjectId;
-    }
+    private static (Guid TenantId, Guid WorkspaceId, Guid ProjectId) CaptureScope(ScopeContext scope) =>
+        (scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+
+    private readonly record struct OverlayKey(
+        Guid FindingsSnapshotId,
+        string FindingId,
+        (Guid TenantId, Guid WorkspaceId, Guid ProjectId) Scope);
 }
