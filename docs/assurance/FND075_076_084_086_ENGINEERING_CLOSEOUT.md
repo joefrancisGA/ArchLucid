@@ -9,7 +9,7 @@
 | **FND-075** | Checkpoint/lease/recovery protocol + flags | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)** (process restart), **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** (isolated enablement) |
 | **FND-076** | v2 fingerprints, reuse guards, migration 440 | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)**, **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** |
 | **FND-084** | **Shadow observation only** — **active backlog row closed** | **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only (staging shadow, enforcement decision, any new engineering batch) |
-| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI | Changed-inventory reuse + representative cohort evidence (backlog); journal fast-path slice under **[FND-125](FND125_JOURNAL_WINDOW.md)** |
+| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI | Changed-inventory selective neighborhood reuse (equivalence-gated); see [FND-125 closeout](FND125_JOURNAL_WINDOW.md) for journal/coordinator scope |
 
 ## What each item delivered in code
 
@@ -22,7 +22,7 @@
 
 FND-083 shared planner remains the dependency/witness layer; [its closeout](../library/FND083_ANALYTICAL_DEPENDENCY_GRAPH.md#verified-engineering-closeout) explicitly leaves **FND-075–086** runtime evidence separate.
 
-**FND-125 (journal window slice, same batch):** [normalized journal window](FND125_JOURNAL_WINDOW.md) + versioned coordinator binding for the **unchanged-inventory** fast path only; coalesced-change shadow regressions live under [FND-086 § FND-125](FND086_INCREMENTAL_EQUIVALENCE.md#fnd-125-coalesced-changes-and-missing-lineage). This does **not** close the full FND-125 event-triggered reassessment row.
+**FND-125 (engineering closed 2026-12-05):** [journal window + coordinator closeout](FND125_JOURNAL_WINDOW.md#verified-engineering-closeout). Unchanged carry-forward and changed-delivery classification are on `master`; selective neighborhood reuse stays on **FND-086**.
 
 ## Focused verification (engineering — run before claiming slice health)
 
@@ -62,7 +62,6 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 
 - **FND-084 enforcement:** stop invalidation propagation on a **verified** consumer edge — **GTM [G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only; no agent implementation without owner authorization.
 - **FND-086 generalization:** neighborhood reuse for **changed** inventories (not only empty diff / schema-3 domain witnesses).
-- **FND-125 product integration:** live journal coalescing consumers beyond the unchanged fast path; broader selective reassessment per ACTIVE row.
 
 ### Owner / human / ops (cannot be completed in-repo alone)
 
@@ -79,6 +78,6 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 - **FND-075 / FND-076:** **Engineering protocol slice closed**; row text for rollout and operational enablement is **G-OPS-02** and **G-OPS-18**.
 - **FND-084:** **Closed** — removed from active technical backlog; **G-OPS-19** owns all remainder (no open FND-084 engineering row).
 - **FND-086:** **Conservative reuse guards + synthetic/full shadow tests + Worker equivalence case closed at engineering**; broader changed-inventory reuse remains backlog.
-- **FND-125:** **Journal window + unchanged fast-path coordinator binding closed at engineering**; full event-triggered reassessment row stays open.
+- **FND-125:** **Closed** — removed from active Critical queue; remainder is FND-086 selective reuse and FND-124 event orchestration.
 
 Do not reduce Critical backlog priority solely from this document; owner may close or narrow rows only after pinned hosted evidence and GTM rollout decisions.

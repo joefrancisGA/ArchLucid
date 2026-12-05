@@ -98,6 +98,34 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
     }
 
     [Fact]
+    public async Task ResumeJobAsync_with_verified_changed_journal_runs_full_pipeline_without_carry_forward()
+    {
+        Mock<IPrivilegePathEngine> privilege = new();
+        SetupSuccessfulEngine(privilege);
+        Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods = new();
+        InventoryChangeReceipt edge = new(
+            "edge", Guid.NewGuid(), Guid.NewGuid(), null, AzureInventoryChangeType.RelationshipAdded, ProvenanceKind.ObservedFact);
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _) =
+            await CreateVersionedCoordinatorAsync(
+                privilege, neighborhoods, new InMemoryInventoryChangeJournal(BuildJournalPage(Observed, edge)), [edge]);
+
+        await coordinator.ResumeJobAsync(job, CancellationToken.None);
+
+        privilege.Verify(
+            engine => engine.RunAsync(
+                MatchingScope(),
+                TargetSnapshotId,
+                SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>(),
+                It.IsAny<PrivilegePathEngineOptions?>()),
+            Times.Once);
+        neighborhoods.Verify(
+            runner => runner.CarryForwardAllAsync(MatchingScope(), PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task ResumeJobAsync_when_journal_observed_time_mismatches_target_capture_runs_full_pipeline()
     {
         Mock<IPrivilegePathEngine> privilege = new();
@@ -126,7 +154,7 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
     private static IInventoryChangeJournal CreateJournal() =>
         new InMemoryInventoryChangeJournal(BuildJournalPage(Observed));
 
-    private static InventoryChangeJournalPage BuildJournalPage(DateTimeOffset observedUtc) =>
+    private static InventoryChangeJournalPage BuildJournalPage(DateTimeOffset observedUtc, params InventoryChangeReceipt[] changes) =>
         new(
             ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(Scope), TargetSnapshotId),
             PriorSnapshotId,
@@ -136,14 +164,15 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
             Observed,
             InventoryChangeOrder.Ordered,
             true,
-            0,
-            []);
+            changes.Length,
+            changes);
 
     private static async Task<(AzureInventorySnapshotPostMaterializeCoordinator Coordinator, SecureNowAnalysisRecoveryJob Job,
         Mock<IAnalysisRecoveryRepository> Checkpoints, ObservedPathStore Paths)> CreateVersionedCoordinatorAsync(
         Mock<IPrivilegePathEngine> privilege,
         Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods,
-        IInventoryChangeJournal? inventoryChangeJournal)
+        IInventoryChangeJournal? inventoryChangeJournal,
+        IReadOnlyList<InventoryChangeReceipt>? journalReceipts = null)
     {
         FakeTimeProvider clock = new(Observed.AddHours(1));
         ObservedPathStore paths = new();
@@ -160,13 +189,16 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
             .ReturnsAsync(PriorSnapshotId);
 
         Mock<IAzureInventoryDiffService> diffs = new(MockBehavior.Strict);
+        IReadOnlyList<AzureInventoryChangeRecord> diffChanges = journalReceipts is { Count: > 0 }
+            ? [new AzureInventoryChangeRecord { ChangeId = journalReceipts[0].ChangeId }]
+            : [];
         diffs.Setup(service => service.ComputeAndPersistDiffAsync(
                 MatchingScope(), PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AzureInventoryDiffComputeResult
             {
                 Succeeded = true,
                 DiffId = DiffId,
-                Changes = [],
+                Changes = diffChanges,
                 WasExisting = false,
                 ConsumerFanOutSucceeded = true,
             });
