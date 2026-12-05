@@ -30,7 +30,7 @@ public sealed class AzureBlobBackgroundJobResultBlobAccessor(
         if (string.IsNullOrWhiteSpace(extension))
             extension = ".bin";
 
-        string blobName = $"{jobId}/result{extension}";
+        string blobName = $"{jobId}/attempts/{Guid.NewGuid():N}/result{extension}";
 
         BlobContainerClient container = blobServiceClient.GetBlobContainerClient(containerName);
         await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
@@ -39,10 +39,17 @@ public sealed class AzureBlobBackgroundJobResultBlobAccessor(
 
         await blob.UploadAsync(
             new BinaryData(file.Bytes),
-            overwrite: true,
+            overwrite: false,
             cancellationToken: cancellationToken);
 
         return blobName;
+    }
+
+    public async Task DeleteIfExistsAsync(string blobName, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+        BlobContainerClient container = blobServiceClient.GetBlobContainerClient(options.Value.ResultsContainerName);
+        await container.GetBlobClient(blobName).DeleteIfExistsAsync(cancellationToken: cancellationToken);
     }
 
     public async Task<BackgroundJobFile?> DownloadAsync(
