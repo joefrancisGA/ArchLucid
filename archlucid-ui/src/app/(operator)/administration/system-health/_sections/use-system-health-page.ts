@@ -21,6 +21,19 @@ function isBuyerDemoSystemHealthShell(): boolean {
 
 const SYSTEM_HEALTH_POLL_INTERVAL_MS = 60_000;
 
+async function fetchReadyStatus(init: RequestInit): Promise<HealthReadyResponse> {
+  const response = await fetch(HEALTH_READY_PATH, init);
+  if (!response.ok) {
+    throw new Error(`Readiness check failed (HTTP ${response.status}).`);
+  }
+  return (await response.json()) as HealthReadyResponse;
+}
+
+async function fetchVersionStatus(init: RequestInit): Promise<VersionInfoResponse | null> {
+  const response = await fetch(HEALTH_VERSION_PATH, init);
+  return response.ok ? (await response.json()) as VersionInfoResponse : null;
+}
+
 export function useSystemHealthPage(): SystemHealthPageViewModel {
   const showDemoWorkspaceDashboard = isBuyerDemoSystemHealthShell();
   const isStaticDemo =
@@ -48,17 +61,18 @@ export function useSystemHealthPage(): SystemHealthPageViewModel {
     });
 
     try {
-      const [live, readyRes, versionRes] = await Promise.all([
+      const [liveResult, readyResult, versionResult] = await Promise.allSettled([
         fetchHealthLive(),
-        fetch(HEALTH_READY_PATH, jsonInit),
-        fetch(HEALTH_VERSION_PATH, jsonInit),
+        fetchReadyStatus(jsonInit),
+        fetchVersionStatus(jsonInit),
       ]);
 
-      setLiveOk(live.ok);
-      setLiveStatus(live.body?.status?.trim() || (live.ok ? "Healthy" : "Unavailable"));
+      const live = liveResult.status === "fulfilled" ? liveResult.value : null;
+      setLiveOk(live?.ok ?? false);
+      setLiveStatus(live?.body?.status?.trim() || (live?.ok ? "Healthy" : "Unavailable"));
 
-      if (readyRes.ok) {
-        const readyPayload = (await readyRes.json()) as HealthReadyResponse;
+      if (readyResult.status === "fulfilled") {
+        const readyPayload = readyResult.value;
         const nextOverall = readyPayload.status?.trim() || "Unknown";
 
         if (lastOverallStatusRef.current !== null && lastOverallStatusRef.current !== nextOverall) {
@@ -75,16 +89,11 @@ export function useSystemHealthPage(): SystemHealthPageViewModel {
         setReady(readyPayload);
       } else {
         setReady(null);
-        setReadyError(`Readiness check failed (HTTP ${readyRes.status}).`);
+        const error: unknown = readyResult.reason;
+        setReadyError(error instanceof Error ? error.message : String(error));
       }
 
-      if (versionRes.ok) {
-        setVersion((await versionRes.json()) as VersionInfoResponse);
-      } else {
-        setVersion(null);
-      }
-    } catch (e) {
-      setReadyError(e instanceof Error ? e.message : String(e));
+      setVersion(versionResult.status === "fulfilled" ? versionResult.value : null);
     } finally {
       setLastRefreshedAt(new Date());
       setLoading(false);
