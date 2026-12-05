@@ -38,6 +38,9 @@ public sealed class PilotValueReportAcceptFormatTests
     [InlineData("text/markdown;q=0.2, application/json;q=0.8, text/markdown;q=0.8", false)]
     [InlineData("application/json;q=0.2, text/markdown;q=0.8, application/json;q=0.8", true)]
     [InlineData("text/*;q=0.8, application/json;q=0.8", false)]
+    [InlineData("text/markdown;profile=\"one,two\";q=0.8, application/json;q=0.1", true)]
+    [InlineData("application/json;profile=\"one,two\";q=0.9, text/markdown;q=0.1", false)]
+    [InlineData("text/plain;profile=\"one,text/markdown,two\", application/json;q=0.9", false)]
     public void PrefersMarkdown_resolves_quality_and_order(string? acceptHeader, bool expected)
     {
         bool prefersMarkdown = PilotValueReportAcceptFormat.PrefersMarkdown(acceptHeader);
