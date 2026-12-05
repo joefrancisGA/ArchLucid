@@ -104,8 +104,10 @@ export function ArchitectureDraftResumeControl(
 
   useEffect(() => {
     let cancelled = false;
+    let latestLookup = 0;
 
     const syncDialogOpenFromUrl = (): void => {
+      const lookup = ++latestLookup;
       const { confirmOpen, draftId } = readIntakeModeConfirmFromUrl();
 
       if (!confirmOpen || draftId.length === 0 || draftId !== props.draftId) {
@@ -117,9 +119,18 @@ export function ArchitectureDraftResumeControl(
         return;
       }
 
+      const stillSelected = (): boolean => {
+        if (cancelled || lookup !== latestLookup) {
+          return false;
+        }
+
+        const current = readIntakeModeConfirmFromUrl();
+        return current.confirmOpen && current.draftId === props.draftId;
+      };
+
       void getDraftRequest(props.draftId)
         .then((draft) => {
-          if (cancelled) {
+          if (!stillSelected()) {
             return;
           }
 
@@ -135,7 +146,7 @@ export function ArchitectureDraftResumeControl(
           }
         })
         .catch(() => {
-          if (!cancelled && dialogOpenRef.current) {
+          if (stillSelected() && dialogOpenRef.current) {
             dialogOpenRef.current = false;
             setDialogOpenState(false);
           }
@@ -194,7 +205,7 @@ export function ArchitectureDraftResumeControl(
     } finally {
       setBusy(false);
     }
-  }, [busy, openDraft, props.draftId, props.source, router, setDialogOpen]);
+  }, [busy, isWorkingMode, openDraft, props.draftId, props.source, router, setDialogOpen]);
 
   const handleContinueIntake = useCallback(() => {
     setDialogOpen(false);
