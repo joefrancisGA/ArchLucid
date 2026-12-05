@@ -3380,6 +3380,12 @@ jobs:
             global.json
             **/*.csproj
 
+      - name: Parse changed C# before the solution build
+        if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
+        env:
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: bash scripts/ci/check_changed_source_syntax.sh csharp
+
       - name: Restore, audit, build, CLI config lint
         if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
         env:
@@ -3541,7 +3547,9 @@ jobs:
     needs:
       - dotnet-fast-core-build
       - dotnet-fast-core-test
-    if: always()
+    # Cancellation is already terminal; do not enqueue a reporting runner for it.
+    # Uncancelled build and shard failures must still reach this named check.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -5191,11 +5199,13 @@ jobs:
         working-directory: archlucid-ui
         env:
           CI: true
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
           NODE_OPTIONS: --max-old-space-size=6144
         # `npm run typecheck` runs `build:api-types` first, which emits the gitignored
         # packages/api-types generated module that tsconfig references.
         run: |
           npm ci
+          bash ../scripts/ci/check_changed_source_syntax.sh typescript
           python3 ../scripts/ci/assert_single_npm_dependency_version.py @tanstack/query-core --prefix .
           python3 ../scripts/ci/assert_archlucid_ui_next_pin.py --prefix .
           npm run typecheck
