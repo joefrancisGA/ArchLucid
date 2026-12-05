@@ -37,11 +37,18 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [searchStatus, setSearchStatus] = useState<"idle" | "loading" | "empty" | "failed">("idle");
   const [options, setOptions] = useState<readonly CloudResourceSummary[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [invalidEnterMessage, setInvalidEnterMessage] = useState<string | null>(null);
   const searchStatusId = `${controlId}-search-status`;
+  const listboxOpen = open && options.length > 0;
+  const searchStatusMessage = !open ? "" : {
+    idle: "",
+    loading: "Searching cloud resources…",
+    empty: "No matching cloud resources.",
+    failed: "Cloud resource search failed. Change the search to try again.",
+  }[searchStatus];
 
   const navigateToResource = useCallback(
     (cloudResourceId: string) => {
@@ -62,7 +69,7 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
 
     if (trimmed.length < 2) {
       setOptions([]);
-      setLoading(false);
+      setSearchStatus("idle");
 
       return;
     }
@@ -70,21 +77,19 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
     let cancelled = false;
 
     async function loadOptions() {
-      setLoading(true);
+      setSearchStatus("loading");
 
       try {
         const page = await fetchCloudResourceExplorerPage({ namePrefix: trimmed }, 1, 8);
 
         if (!cancelled) {
           setOptions(page.items);
+          setSearchStatus(page.items.length > 0 ? "idle" : "empty");
         }
       } catch {
         if (!cancelled) {
           setOptions([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
+          setSearchStatus("failed");
         }
       }
     }
@@ -163,7 +168,6 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
       ref={containerRef}
       className="grid max-w-xl gap-2"
       data-testid="infra-terraform-scope-picker"
-      aria-busy={loading}
     >
       <Label htmlFor={controlId}>{GOVERNANCE_INFRASTRUCTURE_TERRAFORM_SCOPE_PICKER_LABEL}</Label>
       <Input
@@ -175,9 +179,10 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
         autoComplete="off"
         aria-autocomplete="list"
         aria-haspopup="listbox"
-        aria-expanded={open && options.length > 0}
+        aria-expanded={listboxOpen}
+        aria-busy={searchStatus === "loading"}
         aria-describedby={invalidEnterMessage != null ? `${controlId}-invalid-enter` : searchStatusId}
-        aria-controls={open && options.length > 0 ? `${controlId}-listbox` : undefined}
+        aria-controls={listboxOpen ? `${controlId}-listbox` : undefined}
         aria-invalid={invalidEnterMessage != null}
         aria-activedescendant={
           open && activeIndex >= 0 && options[activeIndex] != null
@@ -202,13 +207,19 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
         onChange={(event) => {
           setQuery(event.target.value);
           setOptions([]);
+          setSearchStatus("idle");
           setOpen(true);
           setActiveIndex(-1);
           setInvalidEnterMessage(null);
         }}
       />
-      <p id={searchStatusId} className="sr-only" role="status" aria-live="polite">
-        {loading ? "Searching cloud resources…" : ""}
+      <p
+        id={searchStatusId}
+        className={searchStatusMessage ? cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper) : "sr-only"}
+        role="status"
+        aria-live="polite"
+      >
+        {searchStatusMessage}
       </p>
       {invalidEnterMessage != null ? (
         <p
@@ -219,7 +230,7 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
           {invalidEnterMessage}
         </p>
       ) : null}
-      {open && (loading || options.length > 0) ? (
+      {listboxOpen ? (
         <ul
           id={`${controlId}-listbox`}
           role="listbox"
@@ -229,45 +240,40 @@ export function TerraformWorkbenchScopePicker(props: TerraformWorkbenchScopePick
           )}
           data-testid="infra-terraform-scope-picker-listbox"
         >
-          {loading ? (
-            <li className="px-2 py-1.5 text-al-text-secondary">Searching resources…</li>
-          ) : null}
-          {!loading
-            ? options.map((row, index) => {
-                const displayName = formatCloudResourceDisplayName({
-                  displayName: row.displayName,
-                  externalResourceId: row.externalResourceId,
-                });
-                const resourceType = formatAzureResourceTypeForDisplay(row.resourceType);
+          {options.map((row, index) => {
+            const displayName = formatCloudResourceDisplayName({
+              displayName: row.displayName,
+              externalResourceId: row.externalResourceId,
+            });
+            const resourceType = formatAzureResourceTypeForDisplay(row.resourceType);
 
-                return (
-                  <li key={row.cloudResourceId}>
-                    <button
-                      type="button"
-                      id={`${controlId}-option-${index}`}
-                      role="option"
-                      tabIndex={-1}
-                      aria-selected={index === activeIndex}
-                      className={cn(
-                        "w-full rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",
-                        index === activeIndex ? "bg-neutral-100 dark:bg-neutral-800" : undefined,
-                      )}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                      }}
-                      onClick={() => {
-                        selectOption(row);
-                      }}
-                    >
-                      <span className="font-medium text-al-text-primary">{displayName}</span>
-                      <span className="block text-al-text-secondary">
-                        {resourceType} · <span className="font-mono text-xs">{row.cloudResourceId}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })
-            : null}
+            return (
+              <li key={row.cloudResourceId}>
+                <button
+                  type="button"
+                  id={`${controlId}-option-${index}`}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={index === activeIndex}
+                  className={cn(
+                    "w-full rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800",
+                    index === activeIndex ? "bg-neutral-100 dark:bg-neutral-800" : undefined,
+                  )}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    selectOption(row);
+                  }}
+                >
+                  <span className="font-medium text-al-text-primary">{displayName}</span>
+                  <span className="block text-al-text-secondary">
+                    {resourceType} · <span className="font-mono text-xs">{row.cloudResourceId}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </div>
