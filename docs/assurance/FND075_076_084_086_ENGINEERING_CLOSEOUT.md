@@ -30,7 +30,7 @@ FND-083 shared planner remains the dependency/witness layer; [its closeout](../l
 
 ```powershell
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --filter ^
-  "FullyQualifiedName~AuthorityRecoveryPipelineTests|FullyQualifiedName~AuthorityTopologyShadowAdapterTests|FullyQualifiedName~AuthorityTopologyOfflineComparisonTests|FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests|FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~AnalysisDependencyGraphTests|FullyQualifiedName~SecureNowReassessmentJournalWindowTests"
+  "FullyQualifiedName~AuthorityRecoveryPipelineTests|FullyQualifiedName~AuthorityTopologyShadowAdapterTests|FullyQualifiedName~AuthorityTopologyOfflineComparisonTests|FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests|FullyQualifiedName~SecureNowDependencyInputsTests|FullyQualifiedName~AnalysisDependencyGraphTests|FullyQualifiedName~SecureNowReassessmentJournal"
 ```
 
 On `master` (2026-12-05), the prior filter without journal tests reported **102 passed, 0 failed** locally; include `SecureNowReassessmentJournalWindowTests` for the FND-125 window slice.

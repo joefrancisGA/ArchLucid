@@ -15,6 +15,7 @@ This slice does not expand reuse to changed inventory. Complete changed or unver
 **Enforcement:**
 
 - Application unit suite: [SecureNowReassessmentJournalWindowTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs)
+- Versioned coordinator integration: [SecureNowReassessmentJournalCoordinatorTests](../../ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalCoordinatorTests.cs) (`ResumeJobAsync` journal gate → carry-forward vs full pipeline)
 - Coordinator binding: [AzureInventorySnapshotPostMaterializeCoordinator.cs](../../ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs) (`journal_unchanged_lineage_unverified`, `journal_changed_during_execution`)
 - CI: [fnd125-journal-window.yml](../../.github/workflows/fnd125-journal-window.yml)
 
