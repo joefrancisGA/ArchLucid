@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   listAlertRules,
   listAlertRoutingSubscriptions,
-  listAlertsPaged,
+  getAlertsInboxSummary,
   listCompositeAlertRules,
 } from "@/lib/api";
 import { isApiRequestError } from "@/lib/api-request-error";
@@ -13,7 +13,6 @@ import {
   ALERTS_HELP_MOST_RECENT_ALERT_ACTIVITY_NONE,
   ALERTS_HELP_MOST_RECENT_ALERT_ACTIVITY_NO_RULES,
 } from "@/lib/alerts-help-guide-content";
-import { resolveLastEvaluatedUtc } from "@/lib/alerts-inbox-summary";
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
 import { formatRelativeTime } from "@/lib/relative-time";
 
@@ -159,20 +158,19 @@ export function useAlertsHelpWorkspaceReadiness(): AlertsHelpWorkspaceReadinessS
     }));
 
     try {
-      const [simpleRules, compositeRules, routingSubscriptions, openAlertsPage, recentAlertsPage] =
+      const [simpleRules, compositeRules, routingSubscriptions, inboxSummary] =
         await Promise.all([
           listAlertRules(),
           listCompositeAlertRules(),
           listAlertRoutingSubscriptions(),
-          listAlertsPaged("Open", 1, 1),
-          listAlertsPaged(null, 1, 1),
+          getAlertsInboxSummary(),
         ]);
 
       const enabledRulesCount =
         simpleRules.filter((rule) => rule.isEnabled).length
         + compositeRules.filter((rule) => rule.isEnabled).length;
       const enabledRoutingCount = routingSubscriptions.filter((row) => row.isEnabled).length;
-      const lastActivityUtc = resolveLastEvaluatedUtc(recentAlertsPage.items);
+      const lastActivityUtc = inboxSummary.lastEvaluatedUtc ?? null;
       const hasEnabledRules = enabledRulesCount > 0;
 
       setSnapshot({
@@ -182,8 +180,8 @@ export function useAlertsHelpWorkspaceReadiness(): AlertsHelpWorkspaceReadinessS
         enabledRulesCount,
         enabledRulesLabel: formatEnabledRulesLabel(enabledRulesCount),
         enabledRulesStatusKind: resolveEnabledRulesStatusKind(enabledRulesCount),
-        openAlertsLabel: formatOpenAlertsLabel(openAlertsPage.totalCount),
-        openAlertsStatusKind: resolveOpenAlertsStatusKind(openAlertsPage.totalCount),
+        openAlertsLabel: formatOpenAlertsLabel(inboxSummary.openCount),
+        openAlertsStatusKind: resolveOpenAlertsStatusKind(inboxSummary.openCount),
         routingDestinationsLabel: formatRoutingDestinationsLabel(enabledRoutingCount),
         routingDestinationsStatusKind: resolveRoutingDestinationsStatusKind(enabledRoutingCount),
         lastEvaluationLabel: formatRecentAlertActivityLabel(hasEnabledRules, lastActivityUtc),
