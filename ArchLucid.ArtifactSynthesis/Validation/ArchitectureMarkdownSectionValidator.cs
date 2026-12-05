@@ -64,6 +64,12 @@ public static class ArchitectureMarkdownSectionValidator
                 continue;
 
             ReadOnlySpan<char> headingText = line[3..].Trim();
+            ReadOnlySpan<char> beforeClosingHashes = headingText.TrimEnd('#');
+            if (beforeClosingHashes.Length < headingText.Length && !beforeClosingHashes.IsEmpty
+                && beforeClosingHashes[^1] is ' ' or '\t')
+            {
+                headingText = beforeClosingHashes.TrimEnd();
+            }
 
             for (int i = 0; i < RequiredSectionTitles.Length; i++)
             {

@@ -1,7 +1,9 @@
+using Microsoft.VisualBasic.FileIO;
+
 namespace ArchLucid.Application.Import;
 
 /// <summary>
-///     Minimal RFC 4180-style CSV parsing for architecture import dry-runs (quoted fields with embedded commas are not supported in V1).
+///     CSV parsing for architecture import dry-runs. Quoted fields are supported within one physical line.
 /// </summary>
 internal static class ArchitectureCsvDryRunParser
 {
@@ -35,7 +37,12 @@ internal static class ArchitectureCsvDryRunParser
             return false;
         }
 
-        string[] headerCells = SplitCsvLine(lines[headerLineIndex]);
+        if (!TrySplitCsvLine(lines[headerLineIndex], out string[] headerCells))
+        {
+            error = InvalidQuotedRow(headerLineIndex);
+            return false;
+        }
+
 
         int nameIdx = IndexOfHeader(headerCells, ComponentNameHeader);
         int typeIdx = IndexOfHeader(headerCells, TypeHeader);
@@ -56,7 +63,12 @@ internal static class ArchitectureCsvDryRunParser
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            string[] cells = SplitCsvLine(line);
+            if (!TrySplitCsvLine(line, out string[] cells))
+            {
+                error = InvalidQuotedRow(i);
+                return false;
+            }
+
 
             string name = CellAt(cells, nameIdx);
             string type = CellAt(cells, typeIdx);
@@ -100,11 +112,35 @@ internal static class ArchitectureCsvDryRunParser
         return -1;
     }
 
-    /// <summary>
-    ///     Splits a single CSV line on commas; does not support quotes spanning fields.
-    /// </summary>
-    private static string[] SplitCsvLine(string line)
+    private static string InvalidQuotedRow(int lineIndex) =>
+        $"Row {lineIndex + 1}: Invalid CSV quoting. Quoted fields must stay on one line.";
+
+    private static bool TrySplitCsvLine(string line, out string[] cells)
     {
-        return line.Split(',', StringSplitOptions.None);
+        if (!line.Contains('"', StringComparison.Ordinal))
+        {
+            cells = line.Split(',', StringSplitOptions.None);
+            return true;
+        }
+
+        using StringReader reader = new(line);
+        using TextFieldParser parser = new(reader)
+        {
+            TextFieldType = FieldType.Delimited,
+            HasFieldsEnclosedInQuotes = true,
+            TrimWhiteSpace = true,
+        };
+        parser.SetDelimiters(",");
+
+        try
+        {
+            cells = parser.ReadFields() ?? [];
+            return true;
+        }
+        catch (MalformedLineException)
+        {
+            cells = [];
+            return false;
+        }
     }
 }

@@ -78,8 +78,9 @@ public sealed class ReplayComparisonInterpretationDiffSlice : IReplayComparisonD
         }
         else if (report.RunDiff.ManifestVersionsDiffer)
         {
-            report.InterpretationNotes.Add(
-                "Current manifest version metadata differs between the two reviews but resolved manifest bodies were not compared — confirm completion state and manifest availability on both runs.");
+            report.InterpretationNotes.Add(report.ManifestDiff is null
+                ? "Current manifest version metadata differs between the two reviews but resolved manifest bodies were not compared — confirm completion state and manifest availability on both runs."
+                : "Current manifest version metadata differs between the two reviews, but the resolved manifest comparison found no material changes.");
         }
 
         if (report.ExportDiffs.Any(d => d.ChangedTopLevelFields.Count > 0 || d.RequestDiff.ChangedFlags.Count > 0 || d.RequestDiff.ChangedValues.Count > 0))

@@ -12,7 +12,7 @@ import {
 
 describe("PolicyPackDetailHubVocabularyRail (TB-2283)", () => {
   it("renders packs hub strip with peer link to pack detail", () => {
-    render(<PolicyPackDetailHubVocabularyRail currentSurfaceId="policy-packs" />);
+    render(<PolicyPackDetailHubVocabularyRail currentSurfaceId="policy-packs" policyPackId="pack-1" />);
 
     const strip = screen.getByTestId("policy-pack-detail-hub-vocabulary");
     expect(strip).toHaveAttribute("data-variant", "compact");
@@ -21,7 +21,12 @@ describe("PolicyPackDetailHubVocabularyRail (TB-2283)", () => {
 
     const peer = screen.getByTestId("policy-pack-detail-hub-vocabulary-peer-link");
     expect(peer).toHaveTextContent(POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK.label);
-    expect(peer).toHaveAttribute("href", POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK.href);
+    expect(peer).toHaveAttribute("href", "/governance/policy-packs/pack-1");
+  });
+
+  it("has no peer link before a pack is selected", () => {
+    render(<PolicyPackDetailHubVocabularyRail currentSurfaceId="policy-packs" />);
+    expect(screen.queryByTestId("policy-pack-detail-hub-vocabulary-peer-link")).not.toBeInTheDocument();
   });
 
   it("renders pack detail strip with peer link to policy packs", () => {

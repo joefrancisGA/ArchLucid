@@ -40,6 +40,23 @@ public sealed class AuditEvidenceFreshnessBoundaryTests
     }
 
     [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public void Future_collection_cannot_count_as_current_evidence(DateTimeKind kind)
+    {
+        DateTime referenceUtc = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        DateTime collected = DateTime.SpecifyKind(referenceUtc.AddTicks(1), kind);
+
+        AuditEvidenceFreshnessStatus status = AuditEvidenceFreshnessClassifier.Classify(
+            collected, referenceUtc, AuditEvidenceFreshnessParser.Parse("30d"));
+
+        Assert.Equal(AuditEvidenceFreshnessStatus.Unknown, status);
+        Assert.True(AuditEvidenceFreshnessGate.BlocksCurrentAssessment(status));
+        Assert.Equal(AuditEvidenceFreshnessStatus.Current, AuditEvidenceFreshnessClassifier.Classify(
+            referenceUtc, referenceUtc, AuditEvidenceFreshnessParser.Parse("30d")));
+    }
+
+    [Theory]
     [InlineData(0, AuditEvidenceFreshnessStatus.Aging)]
     [InlineData(1, AuditEvidenceFreshnessStatus.Stale)]
     public void Collected_sql_utc_ticks_use_the_same_threshold_as_explicit_utc(

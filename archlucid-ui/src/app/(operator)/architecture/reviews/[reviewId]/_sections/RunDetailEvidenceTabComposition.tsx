@@ -71,6 +71,10 @@ export function composeRunDetailEvidenceTab(
       buyerPolishedArtifactTable={m.buyerPolishedArtifactTable}
       trustEvidenceCard={m.resolvedDetail.trustEvidenceCard}
       faithfulnessWarning={m.explanationSummary?.faithfulnessWarning ?? null}
+      proofInput={{
+        structuralExecutionMode: m.resolvedDetail.run.structuralExecutionMode,
+        realModeFellBackToSimulator: m.resolvedDetail.run.realModeFellBackToSimulator,
+      }}
       artifactsExportsSection={artifactsExportsSectionEl}
       blockingFindingId={primaryConcernFindingId}
       blockingFindingTitle={primaryConcernLabel}

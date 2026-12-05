@@ -1,3 +1,7 @@
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
+
+const hydration = createPreferenceHydrationGuard();
+
 import type { WorkspaceModeId } from "@/lib/workspace-mode/workspace-mode";
 import { DEFAULT_WORKSPACE_MODE, parseWorkspaceMode } from "@/lib/workspace-mode/workspace-mode";
 
@@ -71,9 +75,13 @@ export async function syncWorkspaceModeFromServer(): Promise<WorkspaceModeId | n
     return null;
   }
 
+  const ticket = hydration.capture();
   try {
     const { getUserPreferences } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
+    if (!hydration.canApply(ticket)) {
+      return null;
+    }
 
     writeWorkspaceModeToStorage(parseWorkspaceMode(remote.workspaceMode));
 
@@ -97,9 +105,13 @@ export async function persistWorkspaceModeToServer(mode: WorkspaceModeId): Promi
 }
 
 export async function persistWorkspaceMode(mode: WorkspaceModeId): Promise<boolean> {
-  writeWorkspaceModeToStorage(mode);
-
-  return persistWorkspaceModeToServer(mode);
+  hydration.beginUserWrite();
+  try {
+    writeWorkspaceModeToStorage(mode);
+    return await persistWorkspaceModeToServer(mode);
+  } finally {
+    hydration.endUserWrite();
+  }
 }
 
 export async function persistWorkspaceModeGraduationOfferToServer(

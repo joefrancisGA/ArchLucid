@@ -5,6 +5,9 @@ using ArchLucid.Persistence.InfraEvidence;
 namespace ArchLucid.Application.InfraEvidence;
 public static class AdvisoryTerraformRepresentationBuilder
 {
+    // These published bytes are hashed and must not depend on host or checkout line endings.
+    private const string ArtifactNewLine = "\n";
+
     public static AdvisoryTerraformBuildResult Build(
         AzureInventorySnapshotDetailReadModel snapshot,
         bool aztfexportAvailable)
@@ -45,25 +48,25 @@ public static class AdvisoryTerraformRepresentationBuilder
             }
 
             blocks.Add(
-                "# arm.id=" + resource.AzureResourceId + Environment.NewLine
-                + "# arm.type=" + resource.ResourceType + Environment.NewLine
-                + "# reconstruction-only — not original Terraform" + Environment.NewLine
-                + "# " + uncertainty + Environment.NewLine
-                + "# resource \"" + address.TerraformResourceType + "\" \"" + address.TerraformName + "\" {" + Environment.NewLine
-                + "#   # TODO: populate from snapshot properties or aztfexport" + Environment.NewLine
-                + "# }" + Environment.NewLine);
+                "# arm.id=" + resource.AzureResourceId + ArtifactNewLine
+                + "# arm.type=" + resource.ResourceType + ArtifactNewLine
+                + "# reconstruction-only — not original Terraform" + ArtifactNewLine
+                + "# " + uncertainty + ArtifactNewLine
+                + "# resource \"" + address.TerraformResourceType + "\" \"" + address.TerraformName + "\" {" + ArtifactNewLine
+                + "#   # TODO: populate from snapshot properties or aztfexport" + ArtifactNewLine
+                + "# }" + ArtifactNewLine);
         }
 
         Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase)
         {
             ["providers.tf"] = BuildProvidersTf(),
             ["versions.tf"] = BuildVersionsTf(),
-            ["ADVISORY.md"] = TerraformAdvisoryExportCopy.AdvisoryMarkdownBody.Trim() + Environment.NewLine,
+            ["ADVISORY.md"] = TerraformAdvisoryExportCopy.AdvisoryMarkdownBody.Trim().ReplaceLineEndings(ArtifactNewLine) + ArtifactNewLine,
         };
 
         foreach (KeyValuePair<string, List<string>> folder in folderBlocks.OrderBy(f => f.Key, StringComparer.Ordinal))
         {
-            files[$"{folder.Key}/reconstruction.tf"] = string.Join(Environment.NewLine, folder.Value) + Environment.NewLine;
+            files[$"{folder.Key}/reconstruction.tf"] = string.Join(ArtifactNewLine, folder.Value) + ArtifactNewLine;
         }
 
         byte[] hash = AdvisoryTerraformContentHasher.Compute(files);
@@ -92,12 +95,12 @@ public static class AdvisoryTerraformRepresentationBuilder
         provider "azurerm" {
           features {}
         }
-        """ + Environment.NewLine;
+        """.ReplaceLineEndings(ArtifactNewLine) + ArtifactNewLine;
 
     private static string BuildVersionsTf() =>
         """
         # ArchLucid advisory reconstruction — Terraform CLI version was not stored on the inventory snapshot.
-        """ + Environment.NewLine;
+        """.ReplaceLineEndings(ArtifactNewLine) + ArtifactNewLine;
 }
 
 public sealed class AdvisoryTerraformBuildResult

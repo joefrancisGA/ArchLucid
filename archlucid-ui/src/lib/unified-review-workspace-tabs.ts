@@ -126,7 +126,7 @@ export function buildCreateHomeReviewTabHref(
   options?: Omit<BuildReviewWorkspaceTabHrefOptions, "includeCreateIntent">,
 ): string {
   return buildReviewWorkspaceTabHref(runId, mapArchitectureTabToReviewTab(archTab), {
+    ...options,
     includeCreateIntent: true,
-    hash: options?.hash,
   });
 }

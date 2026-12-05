@@ -141,6 +141,10 @@ export function RunDetailPageViewCommitted(props: RunDetailPageViewCommittedProp
       {m.manifestId && m.resolvedDetail.trustEvidenceCard ? (
         <RunDetailTrustEvidenceCardSectionDeferred
           card={m.resolvedDetail.trustEvidenceCard}
+          proofInput={{
+            structuralExecutionMode: m.resolvedDetail.run.structuralExecutionMode,
+            realModeFellBackToSimulator: m.resolvedDetail.run.realModeFellBackToSimulator,
+          }}
           runId={m.resolvedDetail.run.runId}
           manifestVersion={m.manifestId}
           evidenceAskRunId={m.buyerPolishedArtifactTable ? m.resolvedDetail.run.runId : null}

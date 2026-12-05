@@ -1,5 +1,8 @@
 import {
-  formatProofConfidenceBuyerLabelFromTrustStatus,
+  PROOF_CONFIDENCE_BUYER_LABELS,
+  PROOF_CONFIDENCE_LABELS,
+  resolveProofConfidenceClass,
+  type ProofConfidenceInput,
   formatProofConfidenceLabelFromTrustStatus,
   PROOF_CONFIDENCE_FIELD_LABEL,
 } from "@/lib/proof-confidence-taxonomy";
@@ -42,7 +45,11 @@ function evidenceBasisField(
   };
 }
 
-export function buildEvidenceBasisFields(card: RunTrustEvidenceCard, buyerPolishedShell: boolean): EvidenceBasisField[] {
+export function buildEvidenceBasisFields(
+  card: RunTrustEvidenceCard,
+  buyerPolishedShell: boolean,
+  proofInput?: ProofConfidenceInput,
+): EvidenceBasisField[] {
   const executionMode = trustEvidenceFieldOrUnavailable(card.executionMode, "Execution mode");
   const goldenManifest = trustEvidenceFieldOrUnavailable(card.goldenManifest, "Golden manifest");
   const auditTrail = trustEvidenceFieldOrUnavailable(card.auditTrail, "Audit trail");
@@ -51,15 +58,24 @@ export function buildEvidenceBasisFields(card: RunTrustEvidenceCard, buyerPolish
   const traceabilityExport = trustEvidenceFieldOrUnavailable(card.traceabilityExport, "Traceability export");
   const aiExplainability = trustEvidenceFieldOrUnavailable(card.aiExplainability, "AI explainability");
 
-  const proofConfidenceLabel = buyerPolishedShell
-    ? formatProofConfidenceBuyerLabelFromTrustStatus(executionMode.status)
-    : formatProofConfidenceLabelFromTrustStatus(executionMode.status);
+  const legacyLabel = formatProofConfidenceLabelFromTrustStatus(executionMode.status);
+  const storedProof = resolveProofConfidenceClass(proofInput ?? {});
+  // The server deliberately marks demo snapshots Demo-only, even when other run metadata is present.
+  const demoOnly = executionMode.status?.trim().toLowerCase() === "demo-only";
+  const proofClass = demoOnly ? "simulator-only" : storedProof;
+  const fallbackClass = (Object.keys(PROOF_CONFIDENCE_LABELS) as Array<keyof typeof PROOF_CONFIDENCE_LABELS>)
+    .find((key) => PROOF_CONFIDENCE_LABELS[key] === legacyLabel) ?? "unknown";
+  const resolvedProof = proofClass === "unknown" ? fallbackClass : proofClass;
+  const proofConfidenceLabel = (
+    buyerPolishedShell ? PROOF_CONFIDENCE_BUYER_LABELS : PROOF_CONFIDENCE_LABELS
+  )[resolvedProof];
 
   return [
     {
       key: "proof-confidence",
       title: PROOF_CONFIDENCE_FIELD_LABEL,
       status: proofConfidenceLabel,
+      readinessStatus: resolvedProof === "full-real-mode" ? "Available" : "Needs attention",
       // Distinct from Execution mode below — both fields previously rendered the same API detail string.
       detail: proofConfidenceFieldDetail(proofConfidenceLabel),
       technical: null,
@@ -85,6 +101,7 @@ export function buildEvidenceBasisFields(card: RunTrustEvidenceCard, buyerPolish
 export function deriveRunTrustEvidenceReadinessFromCard(
   card: RunTrustEvidenceCard,
   buyerPolishedShell: boolean,
+  proofInput?: ProofConfidenceInput,
 ) {
-  return deriveTrustEvidenceReadiness(buildEvidenceBasisFields(card, buyerPolishedShell));
+  return deriveTrustEvidenceReadiness(buildEvidenceBasisFields(card, buyerPolishedShell, proofInput));
 }

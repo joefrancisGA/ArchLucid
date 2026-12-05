@@ -44,7 +44,6 @@ public static class DatastoreSkuReader
         // A false zone or geo flag only means that flag is off. GRS is geo-redundant and not
         // zone-redundant, so a replication SKU is read before a false flag becomes single-region.
         bool sawGeoRedundantFalse = false;
-        bool sawZoneRedundantFalse = false;
 
         if (TryGetBooleanProperty(properties, "geoRedundant", out bool geoRedundant))
         {
@@ -59,18 +58,7 @@ public static class DatastoreSkuReader
             sawGeoRedundantFalse = true;
         }
 
-        if (TryGetBooleanProperty(properties, "zoneRedundant", out bool zoneRedundant))
-        {
-            if (zoneRedundant)
-            {
-                tier = DatastoreSkuTier.ZoneRedundant;
-                observedSku = "zoneRedundant=true";
-
-                return true;
-            }
-
-            sawZoneRedundantFalse = true;
-        }
+        bool hasZoneRedundancyFlag = TryGetBooleanProperty(properties, "zoneRedundant", out bool zoneRedundant);
 
         List<string> skuTokens = CollectSkuTokens(properties);
 
@@ -78,13 +66,22 @@ public static class DatastoreSkuReader
         {
             DatastoreSkuTier? mappedTier = TryMapSkuTokens(skuTokens, out string mappedSku);
 
-            if (mappedTier is not null)
+            // A positive zone flag is compatible with a geo SKU. Keep the stronger evidence.
+            if (mappedTier is { } skuTier && (!zoneRedundant || skuTier > DatastoreSkuTier.ZoneRedundant))
             {
-                tier = mappedTier.Value;
+                tier = skuTier;
                 observedSku = mappedSku;
 
                 return true;
             }
+        }
+
+        if (zoneRedundant)
+        {
+            tier = DatastoreSkuTier.ZoneRedundant;
+            observedSku = "zoneRedundant=true";
+
+            return true;
         }
 
         if (sawGeoRedundantFalse)
@@ -95,7 +92,7 @@ public static class DatastoreSkuReader
             return true;
         }
 
-        if (sawZoneRedundantFalse)
+        if (hasZoneRedundancyFlag)
         {
             tier = DatastoreSkuTier.SingleRegion;
             observedSku = "zoneRedundant=false";
@@ -142,7 +139,9 @@ public static class DatastoreSkuReader
         {
             string normalized = token.Trim();
 
-            if (ContainsSkuToken(normalized, "RAGRS") || ContainsSkuToken(normalized, "GRS"))
+            if (ContainsSkuToken(normalized, "RAGRS")
+                || ContainsSkuToken(normalized, "GRS")
+                || StorageRedundancySku.IsGeoZoneRedundant(normalized))
             {
                 observedSku = normalized;
 

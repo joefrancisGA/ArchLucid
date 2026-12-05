@@ -21,10 +21,8 @@ internal static class ItsmPullForwardEvidenceParser
         {
             foreach (string path in Directory.EnumerateFiles(ledgerDirectory, "*.json", SearchOption.AllDirectories))
             {
-                if (!TryReadLedgerTriggers(path, out int ledgerConnectorPrimary))
-                    continue;
-
-                connectorPrimary += ledgerConnectorPrimary;
+                if (LedgerHasConnectorGap(path))
+                    connectorPrimary++;
             }
         }
 
@@ -80,10 +78,8 @@ internal static class ItsmPullForwardEvidenceParser
         return defaultPath;
     }
 
-    private static bool TryReadLedgerTriggers(string path, out int connectorPrimaryBlockerCount)
+    private static bool LedgerHasConnectorGap(string path)
     {
-        connectorPrimaryBlockerCount = 0;
-
         try
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
@@ -99,13 +95,13 @@ internal static class ItsmPullForwardEvidenceParser
             if (document.RootElement.TryGetProperty("paidPilot", out JsonElement paidPilotElement)
                 && paidPilotElement.ValueKind == JsonValueKind.False)
             {
-                return true;
+                return false;
             }
 
             if (!document.RootElement.TryGetProperty("blockers", out JsonElement blockersElement)
                 || blockersElement.ValueKind != JsonValueKind.Array)
             {
-                return true;
+                return false;
             }
 
             foreach (JsonElement blocker in blockersElement.EnumerateArray())
@@ -118,10 +114,10 @@ internal static class ItsmPullForwardEvidenceParser
                 string? category = categoryElement.GetString();
 
                 if (string.Equals(category, "connector-gap", StringComparison.OrdinalIgnoreCase))
-                    connectorPrimaryBlockerCount++;
+                    return true;
             }
 
-            return true;
+            return false;
         }
         catch (JsonException)
         {

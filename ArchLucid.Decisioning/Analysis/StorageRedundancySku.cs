@@ -19,6 +19,9 @@ internal static class StorageRedundancySku
             or "premiumlrs" or "premiumzrs";
     }
 
+    public static bool IsGeoZoneRedundant(string value) =>
+        Normalize(value) is "gzrs" or "ragzrs" or "standardgzrs" or "standardragzrs";
+
     private static string Normalize(string value)
     {
         return value.Trim()

@@ -117,9 +117,16 @@ public static class TransparencyTrailMarkdownFormatter
         IReadOnlyList<SkippedQuestionTrailEntry> skipped)
     {
         List<SkippedQuestionTrailEntry> mustSkipped =
-            skipped.Where(static entry => entry.Tier == ElicitationQuestionTier.Must).ToList();
+            skipped.Where(static entry => entry is { Tier: ElicitationQuestionTier.Must }).ToList();
         List<SkippedQuestionTrailEntry> shouldSkipped =
-            skipped.Where(static entry => entry.Tier != ElicitationQuestionTier.Must).ToList();
+            skipped.Where(static entry => entry is not null && entry.Tier != ElicitationQuestionTier.Must).ToList();
+        bool hasUnrecordedEntries = mustSkipped.Count + shouldSkipped.Count != skipped.Count;
+
+        if (hasUnrecordedEntries)
+        {
+            sb.AppendLine("_Some skipped-question entries were not recorded. The counts below include recorded entries only._");
+            sb.AppendLine();
+        }
 
         if (mustSkipped.Count > 0)
         {
@@ -151,7 +158,9 @@ public static class TransparencyTrailMarkdownFormatter
         {
             sb.AppendLine("### Skipped MUST questions (0)");
             sb.AppendLine();
-            sb.AppendLine("_Skipped MUST questions were stored empty._");
+            sb.AppendLine(hasUnrecordedEntries
+                ? "_No recorded skipped questions were classified as MUST._"
+                : "_Skipped MUST questions were stored empty._");
             sb.AppendLine();
         }
 
@@ -166,7 +175,9 @@ public static class TransparencyTrailMarkdownFormatter
             }
             else
             {
-                sb.AppendLine("_Skipped SHOULD questions were stored empty._");
+                sb.AppendLine(hasUnrecordedEntries
+                    ? "_No recorded skipped questions were classified as SHOULD._"
+                    : "_Skipped SHOULD questions were stored empty._");
             }
 
             sb.AppendLine();

@@ -17593,6 +17593,15 @@
                 "$ref": "#/components/schemas/FindingVerificationProvenance"
               }
             ]
+          },
+          "verificationProvenanceRecords": {
+            "items": {
+              "$ref": "#/components/schemas/FindingVerificationProvenance"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
           }
         },
         "required": [
