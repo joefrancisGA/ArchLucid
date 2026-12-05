@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTenantIntegrationsOperationsQuery } from "@/hooks/use-tenant-integrations-operations-query";
 import {
@@ -67,6 +67,7 @@ export function useDigestSubscriptionCreateForm(props: DigestSubscriptionCreateF
   const [expanded, setExpandedState] = useState<boolean>(
     () => urlShowCreate || !props.collapsedByDefault,
   );
+  const lastFocusedRequest = useRef(0);
   const [name, setName] = useState<string>(suggestedSubscriptionName("Email"));
   const [channelType, setChannelType] = useState<string>("Email");
   const [destination, setDestination] = useState<string>("");
@@ -127,13 +128,23 @@ export function useDigestSubscriptionCreateForm(props: DigestSubscriptionCreateF
   }, [props.prefillFrom]);
 
   useEffect(() => {
-    if ((props.focusRequestToken ?? 0) === 0) {
+    const token = props.focusRequestToken ?? 0;
+
+    if (token === 0 || token === lastFocusedRequest.current) {
       return;
     }
 
-    setExpanded(true);
-    document.getElementById("digest-subscription-destination")?.focus();
-  }, [props.focusRequestToken]);
+    if (!expanded) {
+      setExpanded(true);
+      return;
+    }
+
+    const destinationInput = document.getElementById("digest-subscription-destination");
+    if (destinationInput !== null && canEdit) {
+      destinationInput.focus();
+      lastFocusedRequest.current = token;
+    }
+  }, [canEdit, expanded, props.focusRequestToken, setExpanded]);
 
   const destinationError: string | null = useMemo(() => {
     const validationError: string | null = validateDigestSubscriptionDestination(channelType, destination);

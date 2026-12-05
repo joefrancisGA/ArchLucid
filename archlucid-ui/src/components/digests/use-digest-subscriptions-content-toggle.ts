@@ -56,34 +56,15 @@ export function useDigestSubscriptionsContentToggle(args: UseDigestSubscriptions
     [syncPauseToUrl],
   );
 
+  const urlPauseName = args.list.items.find((row) => row.subscriptionId === urlPauseId)?.name;
+
   useEffect(() => {
-    if (urlPauseId.length === 0) {
-      if (pendingPause !== null) {
-        setPendingPauseState(null);
-      }
-
-      return;
-    }
-
-    if (args.list.items.length === 0) {
-      return;
-    }
-
-    const subscription = args.list.items.find((row) => row.subscriptionId === urlPauseId);
-
-    if (subscription === undefined) {
-      return;
-    }
-
-    if (pendingPause?.subscriptionId === urlPauseId) {
-      return;
-    }
-
-    setPendingPauseState({
-      subscriptionId: subscription.subscriptionId,
-      subscriptionName: subscription.name,
+    // Only an actual URL/lookup change can reconcile a locally opened or dismissed confirmation.
+    setPendingPauseState(urlPauseName === undefined ? null : {
+      subscriptionId: urlPauseId,
+      subscriptionName: urlPauseName,
     });
-  }, [args.list.items, pendingPause?.subscriptionId, urlPauseId]);
+  }, [urlPauseId, urlPauseName]);
 
   async function executeToggle(subscriptionId: string): Promise<void> {
     setMutationFailure(null);
