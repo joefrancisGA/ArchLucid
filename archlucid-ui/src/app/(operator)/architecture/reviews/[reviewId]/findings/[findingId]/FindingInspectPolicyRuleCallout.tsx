@@ -49,7 +49,7 @@ export function FindingInspectPolicyRuleCallout(props: FindingInspectPolicyRuleC
   const loadError = isError ? (error instanceof Error ? error.message : "Could not load policy rule text.") : null;
 
   const preview = useMemo(() => {
-    const packId = pack?.packId.trim();
+    const packId = pack?.packId?.trim();
 
     if (effective === undefined || !packId) {
       return initialPreview(pack, policy);
