@@ -96,6 +96,42 @@ public sealed class CachingAuditRepositoryInvalidationTests
         cache.Verify(store => store.RemoveAsync(It.IsAny<string>(), CancellationToken.None), Times.Once);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AppendAsync_enlisted_run_started_preserves_sql_outcome_without_touching_cache(bool failSql)
+    {
+        AuditEvent entry = new()
+        {
+            EventType = AuditEventTypes.RunStarted,
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        IDbConnection connection = Mock.Of<IDbConnection>();
+        IDbTransaction transaction = Mock.Of<IDbTransaction>();
+        var sqlError = new InvalidOperationException("SQL append failed.");
+        Mock<IAuditRepository> inner = new();
+        inner.Setup(repository => repository.AppendAsync(entry, CancellationToken.None, connection, transaction))
+            .Returns(() => failSql ? Task.FromException(sqlError) : Task.CompletedTask);
+        Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
+        CachingAuditRepository repository = new(inner.Object, cache.Object);
+
+        if (failSql)
+        {
+            InvalidOperationException actual = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => repository.AppendAsync(entry, CancellationToken.None, connection, transaction));
+            Assert.Same(sqlError, actual);
+        }
+        else
+        {
+            await repository.AppendAsync(entry, CancellationToken.None, connection, transaction);
+        }
+
+        inner.Verify(store => store.AppendAsync(entry, CancellationToken.None, connection, transaction), Times.Once);
+        cache.VerifyNoOtherCalls();
+    }
+
     [SkippableFact]
     public async Task AppendAsync_refreshes_cached_GetFilteredAsync_first_page()
     {

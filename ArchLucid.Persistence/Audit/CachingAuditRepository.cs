@@ -37,10 +37,16 @@ public sealed class CachingAuditRepository(
     {
         await _inner.AppendAsync(auditEvent, ct, connection, transaction);
 
-        ScopeContext scope = ScopeForEvent(auditEvent);
-
         // A standalone append has already committed. A caller-owned transaction can still roll back.
         bool callerOwnsTransaction = connection is not null && transaction is not null;
+        if (callerOwnsTransaction && string.Equals(auditEvent.EventType, AuditEventTypes.RunStarted, StringComparison.Ordinal))
+        {
+            // Queued create writes RunStarted before it can commit. Its create/worker audit appends
+            // refresh the list after commit. Until then the short list TTL bounds cache staleness.
+            return;
+        }
+
+        ScopeContext scope = ScopeForEvent(auditEvent);
         CancellationToken invalidationToken = callerOwnsTransaction ? ct : CancellationToken.None;
         try
         {
