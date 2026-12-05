@@ -65,6 +65,10 @@ async function signIn(page: Page, product: SessionProduct): Promise<void> {
   if (!accessToken) {
     throw new Error("First-session tests require a synthetic JWT from the local live harness.");
   }
+  // Establish the disposable session on a stable same-origin document, not the
+  // sign-in page whose authenticated redirect can interrupt the scoped /me probe.
+  await page.goto("/api/health", { waitUntil: "domcontentloaded" });
+  expect(new URL(page.url()).origin).toBe(new URL(appOrigin).origin);
   await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: product, url: appOrigin }]);
   await firstSessionHttp("sign-in-session", () => writeJwtBrowserSession(page, accessToken));
   const cookies = await page.context().cookies(appOrigin);
