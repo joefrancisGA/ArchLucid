@@ -154,6 +154,10 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
         if scenario in ("cancel", "publish"):
             wait("Worker held at the publication boundary", held_worker, 110, worker)
             receipt("at-publication", {"runId": run_id})
+            sent = exchange / "cancel-sent"
+            wait("browser sent the scoped Cancel request", sent.is_file, 15, worker)
+            if uuid.UUID(sent.read_text().strip()) != uuid.UUID(run_id):
+                raise error("browser sent Cancel for the wrong review")
             if scenario == "publish":
                 wait("cancel is waiting on the Worker publication transaction", lambda: observe(f"""
                     SELECT COUNT(*) FROM sys.dm_exec_requests r
