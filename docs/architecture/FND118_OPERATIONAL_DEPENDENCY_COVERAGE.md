@@ -52,3 +52,11 @@ Only the delivered scope is closed. Representative production collection, truste
 The ordinary SecureNow inventory coverage report can consume one signed DNS configuration receipt for a known application and exact inventory version, scope, environment and interval (at most 15 minutes). The independent observer must verify permissions and cover all resolver paths for that service over the whole requested interval. Successful inventory or a point-in-time lookup does not qualify. Partial inventory, stale receipts, and unsigned, incomplete or conflicting evidence cannot establish scoped absence. The existing assessor supplies the evidence digest to its coverage, diagram and report projections. The Architecture and counterfactual routes do not acquire this new evidence.
 
 This is an opt-in consumer, not an Azure collector or a rollout. Configure an absolute read-only spool root under `SecureNow:OperationalDnsCoverageEvidence:SpoolRoot` and independently enable the feature and exact `Scopes:{tenant:N}:{workspace:N}:{project:N}`. Use a purpose-specific P-256 key (set `KeyId` and `PublicKeyBase64` in the exact scope). The existing signed envelope holds a `SchemaVersion` 1 `OperationalDnsCoverageAttestation` of purpose `archlucid.securenow.operational-dns-coverage`. Publish it at `{tenant:N}/{workspace:N}/{project:N}/{snapshot:N}.dns-coverage.json` only after its interval ends. The source is not provisioned by this change.
+
+### Mounted DNS receipt regression
+
+[OperationalDnsCoverageHttpTests](../../ArchLucid.Api.Tests/InfraEvidence/OperationalDnsCoverageHttpTests.cs) uses a locally signed bearer token, in-memory inventory fixtures, and an ephemeral signer and spool. It exercises the mounted SecureNow snapshot coverage route and checks that a valid signed receipt produces scoped DNS absence with the exact signed evidence digest. Missing or expired receipts, incomplete resolver-path coverage, and partial inventory still return unknown. The case asserts the report and diagram agree with the coverage result and that DNS evidence does not establish absence for Identity. This is synthetic product-route evidence, not proof of a deployed or independently operated production collector.
+
+```bash
+dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --filter FullyQualifiedName~OperationalDnsCoverageHttpTests
+```
