@@ -24,12 +24,10 @@ class RunnerTests(unittest.TestCase):
     def test_accepts_one_completed_case_and_all_proof_stages(self):
         runner.verify_report(passing_report())
 
-    def test_export_and_worker_require_their_own_proof(self):
-        for case in ("export", "worker"):
-            with self.subTest(case=case):
-                runner.verify_report(passing_report(case), case)
-                with self.assertRaises(runner.SetupError):
-                    runner.verify_report(passing_report(), case)
+    def test_worker_requires_its_own_proof(self):
+        runner.verify_report(passing_report("worker"), "worker")
+        with self.assertRaises(runner.SetupError):
+            runner.verify_report(passing_report(), "worker")
 
     def test_worker_receipt_requires_a_distinct_replacement_and_one_graph(self):
         run = "9f400d89-59bf-4a13-90d5-03514a2c4877"

@@ -34,7 +34,7 @@ import {
 } from "./helpers/live-private-beta-access";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
 import { assertSealedExportIdentity, type SealedExportIdentity } from "./helpers/sealed-export-receipt";
-import { openReviewDetailWorkspaceTab } from "./helpers/operator-journey";
+import { ensureBuyerDeliverablesSectionExpanded } from "./helpers/operator-journey";
 
 const enabled = process.env.LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT === "1";
 const exportEnabled = process.env.LIVE_E2E_GOVERNANCE_SEALED_EXPORT === "1";
@@ -122,7 +122,7 @@ function registerApprovalJourney(withExport: boolean): void {
     const submitter = identity(await redactTransport("submitter identity", () =>
       fetchAuthMeWithBearer(request, submitterToken)));
     const reviewer = await test.step("Authenticate a distinct reviewer in the browser", async () => {
-      await page.goto(`${app}/auth/signin`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${app}/api/health`, { waitUntil: "domcontentloaded" });
       expect(new URL(page.url()).origin).toBe(app);
       await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: app }]);
       await redactTransport("reviewer session", () => writeJwtBrowserSession(page, reviewerToken));
@@ -170,7 +170,7 @@ function registerApprovalJourney(withExport: boolean): void {
     const submitted = await test.step("Submit one approval as the fixture submitter", async () => {
       const response = await redactTransport("submit approval", () => request.post(
         `${api}/v1/governance/approval-requests`, {
-          headers, maxRedirects: 0, timeout: 20_000,
+          headers: { ...headers, "Idempotency-Key": marker }, maxRedirects: 0, timeout: 20_000,
           data: { runId, manifestVersion, sourceEnvironment: "dev", targetEnvironment: "test", requestComment: marker },
         },
       ));
@@ -252,23 +252,20 @@ function registerApprovalJourney(withExport: boolean): void {
         expect(control.manifestHash.toLowerCase()).not.toBe(sealIdentity.manifestHash.toLowerCase());
 
         await page.goto(`${app}/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
-        await openReviewDetailWorkspaceTab(page, runId, "review-package");
-        // The seeded reviews use Guided chrome. The sponsor package exposes the
-        // same run-export ZIP action there that Working shows under Artifacts.
-        const button = page.locator("#sponsor-handoff-extended").getByRole("button", {
-          name: /^(Audit-ready|Architecture) review export \(ZIP\)$/,
-        });
+        await ensureBuyerDeliverablesSectionExpanded(page, runId);
+        const button = page.getByRole("button", { name: "Download review export (ZIP)", exact: true });
         await expect(button).toBeEnabled({ timeout: 40_000 });
         const exportPath = `/api/proxy/v1/artifacts/runs/${runId}/export`;
-        const [download, exportResponse] = await Promise.all([
+        const [download] = await Promise.all([
           page.waitForEvent("download", { timeout: 45_000 }),
           page.waitForResponse((response) => {
             const url = new URL(response.url());
             return url.origin === app && url.pathname === exportPath && response.request().method() === "GET";
-          }, { timeout: 45_000 }),
+          }, { timeout: 45_000 }).then((response) => {
+            expect(response.ok(), `review ZIP response returned HTTP ${response.status()}`).toBe(true);
+          }),
           button.click(),
         ]);
-        expect(exportResponse.ok(), `review ZIP response returned HTTP ${exportResponse.status()}`).toBe(true);
         expect(download.suggestedFilename()).toMatch(/\.zip$/i);
         const payload = await readFile(await download.path());
         assertSealedExportIdentity(payload, sealIdentity);

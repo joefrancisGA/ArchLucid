@@ -25,7 +25,7 @@ test("a browser-submitted review keeps its queued work and one graph after the W
 
   const token = getLiveJwtTokenFromEnvSync();
   if (!token) throw new Error("Worker recovery requires a scoped fixture JWT.");
-  await page.goto("/auth/signin", { waitUntil: "domcontentloaded" });
+  await page.goto("/api/health", { waitUntil: "domcontentloaded" });
   expect(new URL(page.url()).origin).toBe(app.origin);
   await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: app.origin }]);
   try {

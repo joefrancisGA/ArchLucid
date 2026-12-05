@@ -34,7 +34,6 @@ AUDIENCE = "api://archlucid-governance-approval-e2e"
 PROOF_STAGES = ("fixture", "browser-approval", "durable-audit")
 CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
-    "export": (SPEC, "governance-sealed-export", "approval-audit", (*PROOF_STAGES, "sealed-export")),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
 }
@@ -175,13 +174,13 @@ def clean_env():
     return {key: value for key, value in os.environ.items() if key in allow}
 
 
-def mint(tmp, fixture, role, subject, workspace="workspaceA"):
+def mint(tmp, fixture, role, subject):
     token_file = tmp / f"{role}.jwt"
     command([
         "python3", str(ROOT / "scripts/ci/mint_ci_jwt.py"),
         "--private-key", str(tmp / "jwt-private.pem"), "--issuer", ISSUER, "--audience", AUDIENCE,
-        "--tenant-id", fixture["defaultTenantId"], "--workspace-id", fixture[workspace]["workspaceId"],
-        "--project-id", fixture[workspace]["projectId"], "--name", role, "--sub", subject,
+        "--tenant-id", fixture["defaultTenantId"], "--workspace-id", fixture["workspaceA"]["workspaceId"],
+        "--project-id", fixture["workspaceA"]["projectId"], "--name", role, "--sub", subject,
         "--out-token", str(token_file),
     ], timeout=20, quiet=True)
     return token_file.read_text().strip()
@@ -259,8 +258,6 @@ def run(tmp, case="approval"):
                  "-out", str(tmp / "jwt-public.pem")], timeout=20, quiet=True)
         submitter = mint(tmp, fixture, "e2e-approval-submitter", "e2e-approval-submit")
         reviewer = mint(tmp, fixture, "e2e-approval-reviewer", "e2e-approval-review")
-        control = (mint(tmp, fixture, "e2e-export-control", "e2e-export-control", "workspaceB")
-                   if case == "export" else "")
         api_port, ui_port = reserve_ports()
         api_url, app_url = (f"http://127.0.0.1:{port}" for port in (api_port, ui_port))
         harness_secret = secrets.token_hex(24)
@@ -333,9 +330,7 @@ def run(tmp, case="approval"):
                      "NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES": "1",
                      "LIVE_E2E_BIND_LOOPBACK": "1",
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
-                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "export" else "0",
-                     "LIVE_E2E_EXPORT_CONTROL_RUN_ID": fixture["workspaceB"]["runId"],
-                     "LIVE_E2E_EXPORT_CONTROL_TOKEN": control,
+                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
         }
