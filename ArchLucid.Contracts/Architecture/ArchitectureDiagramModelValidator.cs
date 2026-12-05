@@ -87,11 +87,19 @@ public static class ArchitectureDiagramModelValidator
             }
         }
 
+        HashSet<string> edgeIds = new(StringComparer.OrdinalIgnoreCase);
+
         foreach (ArchitectureDiagramEdgeRecord edge in model.Edges)
         {
             if (!ArchitectureDiagramModelIdRules.IsValidStableId(edge.Id))
             {
                 failureReason = $"Structured diagram edge id '{edge.Id}' is invalid.";
+                return false;
+            }
+
+            if (!edgeIds.Add(edge.Id.Trim()))
+            {
+                failureReason = $"Structured diagram edge id '{edge.Id}' is duplicated.";
                 return false;
             }
 

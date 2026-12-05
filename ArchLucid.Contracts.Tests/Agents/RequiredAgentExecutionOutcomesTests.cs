@@ -10,6 +10,15 @@ namespace ArchLucid.Contracts.Tests.Agents;
 public sealed class RequiredAgentExecutionOutcomesTests
 {
     [Fact]
+    public void RequiredAgentTypes_does_not_expose_the_backing_array()
+    {
+        IReadOnlyList<AgentType> types = RequiredAgentExecutionOutcomes.RequiredAgentTypes;
+
+        Assert.False(types is AgentType[]);
+        types.Should().Equal(AgentType.Topology, AgentType.Cost, AgentType.Compliance, AgentType.Critic);
+    }
+
+    [Fact]
     public void HasCommitReadyOutcomes_requires_a_successful_outcome_for_every_required_role()
     {
         AgentExecutionOutcome[] unique =

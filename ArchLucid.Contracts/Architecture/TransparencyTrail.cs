@@ -58,7 +58,7 @@ public sealed class TransparencyTrail
     ///     Useful for surfacing under-specification in export and UI renderers.
     /// </summary>
     public bool HasSkippedMustQuestions =>
-        Skipped.Exists(static s => s.Tier == ElicitationQuestionTier.Must);
+        Skipped.Exists(static entry => entry is { Tier: ElicitationQuestionTier.Must });
 
     /// <summary>
     ///     Returns <see langword="true" /> when every inferred entry is present and has a confidence in the valid 1–100 range.

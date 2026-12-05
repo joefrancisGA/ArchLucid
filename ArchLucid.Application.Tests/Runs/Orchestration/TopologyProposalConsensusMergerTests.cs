@@ -1286,10 +1286,12 @@ public sealed class TopologyProposalConsensusMergerTests
         result.MergedProposal.RequiredControls.Should().ContainSingle().Which.Should().Be("encrypt at rest");
     }
 
-    [Fact]
-    public void Merge_reports_zero_disagreement_when_required_controls_differ_only_by_zero_width_space_on_one_model()
+    [Theory]
+    [InlineData("\u200B")]
+    [InlineData("\U000E0001")]
+    public void Merge_reports_zero_disagreement_when_required_controls_differ_only_by_a_unicode_format_scalar_on_one_model(string formatScalar)
     {
-        const string withZeroWidth = "SOC\u200B2";
+        string withZeroWidth = $"SOC{formatScalar}2";
 
         AgentTopologyProposal primary = new()
         {
