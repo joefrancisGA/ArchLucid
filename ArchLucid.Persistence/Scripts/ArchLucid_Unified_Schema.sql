@@ -8888,6 +8888,16 @@ END;
 
 GO
 
+-- Migration 273 adds the column before migration 320 widens its taxonomy.
+IF OBJECT_ID(N'dbo.PolicyPacks', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.PolicyPacks', N'QualityDimension') IS NULL
+BEGIN
+    ALTER TABLE dbo.PolicyPacks
+        ADD QualityDimension NVARCHAR(64) NULL;
+END;
+
+GO
+
 IF OBJECT_ID(N'dbo.PolicyPacks', N'U') IS NOT NULL
    AND EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_PolicyPacks_QualityDimension')
 BEGIN
@@ -11231,25 +11241,6 @@ END;
 
 GO
 
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
-END;
-
-GO
-
 /*
   381: SecureNow architect — security evidence paths and hops (SA-01).
 */
@@ -11310,25 +11301,6 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_SecurityEvidencePathHops_Tenant_Path
         ON dbo.SecurityEvidencePathHops (TenantId, PathId, HopOrdinal);
-END;
-
-GO
-
-IF COL_LENGTH(N'dbo.OperationalSecurityFindings', N'PathId') IS NULL
-BEGIN
-    ALTER TABLE dbo.OperationalSecurityFindings
-        ADD PathId UNIQUEIDENTIFIER NULL;
-
-    IF OBJECT_ID(N'dbo.SecurityEvidencePaths', N'U') IS NOT NULL
-    BEGIN
-        ALTER TABLE dbo.OperationalSecurityFindings
-            ADD CONSTRAINT FK_OperationalSecurityFindings_SecurityEvidencePaths
-                FOREIGN KEY (PathId) REFERENCES dbo.SecurityEvidencePaths (PathId);
-    END;
-
-    CREATE NONCLUSTERED INDEX IX_OperationalSecurityFindings_Tenant_PathId
-        ON dbo.OperationalSecurityFindings (TenantId, PathId)
-        WHERE PathId IS NOT NULL;
 END;
 
 GO
@@ -12106,7 +12078,7 @@ END;
 
 GO
 
-/* Scoped posture baseline repair. Also prepended to an unjournaled 449 so its legacy table guards are no-ops. */
+/* Scoped posture baseline repair (idempotent): ensures baseline posture observation schema + indexes exist. */
 IF OBJECT_ID(N'dbo.PostureObservations', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PostureObservations
