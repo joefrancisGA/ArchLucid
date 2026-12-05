@@ -84,8 +84,8 @@ public sealed class InMemoryAgentTaskRepository : IAgentTaskRepository
         CreatedUtc = task.CreatedUtc,
         CompletedUtc = task.CompletedUtc,
         EvidenceBundleRef = task.EvidenceBundleRef,
-        AllowedTools = [.. task.AllowedTools],
-        AllowedSources = [.. task.AllowedSources],
+        AllowedTools = [.. (task.AllowedTools ?? [])],
+        AllowedSources = [.. (task.AllowedSources ?? [])],
         ModelTierOverride = task.ModelTierOverride,
     };
 }
