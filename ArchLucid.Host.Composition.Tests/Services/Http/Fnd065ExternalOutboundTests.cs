@@ -222,6 +222,7 @@ public sealed class Fnd065ExternalOutboundTests
     {
         ServiceCollection services = [];
         services.AddLogging();
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         services.Configure<OutboundExternalHttpResilienceOptions>(options => options.MaxRetryAttempts = 3);
         IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["ArchLucid:StorageProvider"] = "InMemory" }).Build();

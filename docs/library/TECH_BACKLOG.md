@@ -4,20 +4,17 @@
 
 <!-- tech-backlog-open-by-category:start -->
 
-**Open counts by architectural quality** (auto-maintained; last refreshed **2026-12-04**).
+**Open counts by architectural quality** (auto-maintained; last refreshed **2026-12-05**).
 
 Regenerate after opening or closing summary-table rows:
 `python scripts/ci/refresh_tech_backlog_category_counts.py --write`
 
 | Architectural quality | Open |
 | --- | ---: |
-| Reliability | 0 |
-| AI/Agent readiness | 0 |
 | Architectural integrity | 1 |
 | Cutting-edge AI | 1 |
 | Interoperability | 1 |
 | Performance | 1 |
-| Cost-effectiveness | 0 |
 | Security | 2 |
 | **Total (unique open)** | **6** |
 
