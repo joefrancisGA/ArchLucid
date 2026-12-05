@@ -1,0 +1,158 @@
+name: Authority retry Chromium proof for PR 9496
+
+on:
+  push:
+    branches:
+      - test/authority-targeted-browser-proof-9496
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authority-targeted-browser-proof-9496
+  cancel-in-progress: false
+
+jobs:
+  chromium:
+    if: github.repository == 'joefrancisGA/ArchLucid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      AUTHORITY_PROOF_SHA: 0d9bd4f21653af924a3881057b981b67dfdbebfe
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 0d9bd4f21653af924a3881057b981b67dfdbebfe
+          persist-credentials: false
+
+      - name: Verify exact source and local Docker
+        run: |
+          test "$(git rev-parse HEAD)" = "$AUTHORITY_PROOF_SHA"
+          docker context inspect --format '{{.Endpoints.docker.Host}}' | grep -q '^unix:///'
+          docker info --format '{{.ServerVersion}}'
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Build API and Worker once (Release)
+        run: |
+          dotnet build ArchLucid.Api/ArchLucid.Api.csproj -c Release
+          dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release
+          python -m pip install --quiet PyJWT cryptography
+
+      - name: Install Chromium and build Next once (standalone)
+        working-directory: archlucid-ui
+        env:
+          NEXT_PUBLIC_ARCHLUCID_AUTH_MODE: jwt-bearer
+          NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: '1'
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+
+      - name: Run each case on fresh disposable SQL
+        env:
+          PYTHONPATH: scripts/ci
+        run: |
+          python - <<'PY'
+          import json, os, tempfile
+          from collections import Counter
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          import run_governance_approval_audit_e2e as runner
+
+          # Use the checked-out runner's existing SQL image checks, fixture lifecycle, browser
+          # selection, and receipt verification. Only reuse already-built binaries and UI.
+          original_command = runner.command
+          original_env = runner.clean_env
+          original_status = runner.api_status
+          original_mark = runner.mark
+          builds = {
+              ("dotnet", "build", f"ArchLucid.{part}/ArchLucid.{part}.csproj", "-c", "Release"):
+                  runner.ROOT / f"ArchLucid.{part}/bin/Release/net10.0/ArchLucid.{part}.dll"
+              for part in ("Api", "Worker")
+          }
+
+          def prebuilt(args, **kwargs):
+              binary = builds.get(tuple(args))
+              if binary is not None:
+                  if not binary.is_file():
+                      raise runner.SetupError("expected Release build output not found")
+                  return ""
+              return original_command(args, **kwargs)
+
+          def checked_status(url, *args, **kwargs):
+              status = original_status(url, *args, **kwargs)
+              path = urlsplit(url).path
+              name = {"ready": "/health/ready", "grant": "/v1/e2e/tenant/grant-enterprise-commercial"}
+              key = next((name for name, route in name.items() if path == route), "seeded-review")
+              statuses[key][str(status)] += 1
+              return status
+
+          def mark(stage, status):
+              stages[stage] = status
+              original_mark(stage, status)
+
+          runner.command = prebuilt
+          runner.clean_env = lambda: {**original_env(), "LIVE_E2E_SKIP_NEXT_BUILD": "1"}
+          runner.api_status = checked_status
+          runner.mark = mark
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "authority-proof"
+          artifact.mkdir()
+          results = []
+          for case in ("retry", "retry-cancel", "retry-publish-wins", "retry-restart"):
+              print(f"::group::{case}", flush=True)
+              statuses = {k: Counter() for k in ("ready", "grant", "seeded-review")}
+              stages = {}
+              with tempfile.TemporaryDirectory(prefix="authority-proof-") as tmp_name:
+                  tmp = Path(tmp_name)
+                  try:
+                      code = runner.run(tmp, case)
+                  except (runner.SetupError, OSError, runner.subprocess.TimeoutExpired):
+                      code = 1
+                      stages["cleanup"] = "unverified"
+                  log = tmp / "api.log"
+                  api_log = log.read_text(errors="replace") if log.is_file() else ""
+                  report = tmp / "playwright.json"
+                  # Keep booleans and status counts only. Do not archive raw Playwright
+                  # reports, credentials, logs, browser storage, request data or URLs.
+                  results.append({
+                      "case": case, "passed": code == 0, "stages": stages,
+                      "apiProbes": statuses,
+                      "migration453Run": "453_" in api_log,
+                      "schemaBootstrapComplete": "Startup: schema bootstrap completed." in api_log,
+                      "apiProcessStarted": "Application started." in api_log,
+                      "browserReportPresent": report.is_file(),
+                  })
+              (artifact / "summary.json").write_text(json.dumps({
+                  "sha": os.environ["AUTHORITY_PROOF_SHA"], "cases": results
+              }, indent=2) + "\n")
+              print("::endgroup::", flush=True)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+              summary.write("| Authority case | Result | Last stage |\n|---|---|---|\n")
+              for result in results:
+                  summary.write(f"| {result['case']} | {'Passed' if result['passed'] else 'Failed'} | "
+                                f"{next(reversed(result['stages']), 'preflight')} |\n")
+          raise SystemExit(not all(result["passed"] for result in results))
+          PY
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: authority-retry-sanitized-summary
+          path: ${{ runner.temp }}/authority-proof/summary.json
+          if-no-files-found: ignore
+          retention-days: 7
