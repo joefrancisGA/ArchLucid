@@ -99,19 +99,18 @@ public sealed class ArchitectureRunAsyncOperationAcceptor(
         Guid parsedRunId = ParseRunId(runId);
         RunRecord header = await EnsureRunInScopeAsync(scope, parsedRunId, cancellationToken);
 
+        // Durable Authority admission serializes duplicate calls across API replicas. Do not register
+        // it with the process-local agent executor, including while the first caller is committing.
+        if ((RunAuthorityPipelineDeadLetterDetection.IsDeadLettered(header) || OperationRunCancellationMarker.IsAlreadyCanceled(header) ||
+             string.Equals(header.LegacyRunStatus, nameof(ArchitectureRunStatus.Retrying), StringComparison.OrdinalIgnoreCase)) &&
+            await _failedRunRetryAdmission.TryRequeueAuthorityAsync(scope, parsedRunId, actor, cancellationToken))
+            return OperationIdCodec.ForRun(parsedRunId);
+
         if (!_registrar.TryRegister(scope, runId, ArchitectureRunAsyncOperationKind.Execute))
             throw new ConflictException($"Async execute is already in flight for run '{runId}'.");
 
         try
         {
-            if ((RunAuthorityPipelineDeadLetterDetection.IsDeadLettered(header) ||
-                 string.Equals(header.LegacyRunStatus, nameof(ArchitectureRunStatus.Retrying), StringComparison.OrdinalIgnoreCase)) &&
-                await _failedRunRetryAdmission.TryRequeueAuthorityAsync(scope, parsedRunId, actor, cancellationToken))
-            {
-                _registrar.Release(scope, runId, ArchitectureRunAsyncOperationKind.Execute);
-                return OperationIdCodec.ForRun(parsedRunId);
-            }
-
             await AdmitFailedRunRetryAsync(scope, parsedRunId, actor, cancellationToken);
             await _queue.EnqueueAsync(
                 new ArchitectureRunAsyncOperationWorkItem(

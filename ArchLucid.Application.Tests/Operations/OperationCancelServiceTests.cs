@@ -5,6 +5,7 @@ using ArchLucid.Application.Planning.AdvisoryDraft;
 using ArchLucid.Contracts.Operations;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Orchestration;
 using ArchLucid.TestSupport;
 
 using FluentAssertions;
@@ -87,9 +88,36 @@ public sealed class OperationCancelServiceTests
         result.State.Should().Be(OperationState.CancelRequested);
     }
 
+    [Theory]
+    [InlineData(AuthorityManualRetryCancellation.Canceled)]
+    [InlineData(AuthorityManualRetryCancellation.AlreadyTerminal)]
+    public async Task Durable_authority_cancel_never_signals_the_agent_registry(AuthorityManualRetryCancellation result)
+    {
+        Guid runId = Guid.NewGuid();
+        string id = OperationIdCodec.ForRun(runId);
+        OperationDetail running = new(id, OperationState.Running, "Running", null, null, TimeProvider.System.GetUtcNow(), null);
+        Mock<IOperationQueryService> query = new();
+        query.SetupSequence(q => q.GetAsync(id, DefaultScope, CancellationToken.None)).ReturnsAsync(running)
+            .ReturnsAsync(running with { State = OperationState.Canceled });
+        Mock<IAuthorityPipelineWorkRepository> authority = new(MockBehavior.Strict);
+        authority.Setup(r => r.TryCancelManualRetryAsync(ProjectScopeKey.From(DefaultScope), runId,
+            It.Is<string>(s => s.Contains("user_requested", StringComparison.Ordinal)), It.IsAny<DateTime>(), CancellationToken.None))
+            .ReturnsAsync(result);
+        Mock<IOperationCancellationRegistry> registry = new(MockBehavior.Strict);
+        OperationCancelService sut = CreateSut(query, registry.Object, authority.Object);
+
+        if (result == AuthorityManualRetryCancellation.Canceled)
+            Assert.Equal(OperationState.Canceled, (await sut.RequestCancelAsync(id, DefaultScope)).State);
+        else
+            await Assert.ThrowsAsync<ConflictException>(() => sut.RequestCancelAsync(id, DefaultScope));
+
+        registry.VerifyNoOtherCalls();
+    }
+
     private static OperationCancelService CreateSut(
         Mock<IOperationQueryService>? query = null,
-        IOperationCancellationRegistry? registry = null)
+        IOperationCancellationRegistry? registry = null,
+        IAuthorityPipelineWorkRepository? authority = null)
     {
         Mock<IOperationQueryService> operationQuery = query ?? new Mock<IOperationQueryService>();
         IOperationCancellationRegistry cancellationRegistry = registry ?? new OperationCancellationRegistry();
@@ -101,7 +129,7 @@ public sealed class OperationCancelServiceTests
         return new OperationCancelService(
             operationQuery.Object,
             cancellationRegistry,
-            new OperationRunCancellationMarker(runs.Object),
+            new OperationRunCancellationMarker(runs.Object, authority),
             jobs.Object,
             cancelWriter.Object,
             access.Object,

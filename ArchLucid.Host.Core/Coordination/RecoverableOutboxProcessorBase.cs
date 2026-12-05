@@ -127,7 +127,7 @@ public abstract class RecoverableOutboxProcessorBase<TEntry, TRepository, TOptio
         }
     }
 
-    private async Task OnProcessingFailedAsync(
+    protected virtual async Task OnProcessingFailedAsync(
         IServiceScope scope,
         TRepository outbox,
         TEntry entry,

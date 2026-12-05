@@ -111,6 +111,36 @@ public sealed class FailedRunRetryAdmissionTests
     }
 
     [Fact]
+    public async Task Concurrent_duplicate_returns_the_existing_queued_retry_without_a_second_audit()
+    {
+        Fixture f = new(reopen: false);
+        f.Outbox.Setup(r => r.HasBoundManualRetryOperationAsync(ProjectScopeKey.From(f.Scope), f.Header.RunId, 1, f.Token))
+            .ReturnsAsync(true);
+
+        Assert.True(await f.AdmitAsync());
+        f.Uow.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        f.Uow.Verify(u => u.CommitAsync(f.Token), Times.Never);
+        f.Audit.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retrying_routes_only_to_a_durable_owner(bool authorityOwnsRetry)
+    {
+        Fixture f = new();
+        f.Header.LegacyRunStatus = nameof(ArchitectureRunStatus.Retrying);
+        f.Header.RetryCount = 4;
+        f.Header.LastFailureReason = null;
+        f.Outbox.Setup(r => r.HasBoundManualRetryOperationAsync(ProjectScopeKey.From(f.Scope), f.Header.RunId, 4, f.Token))
+            .ReturnsAsync(authorityOwnsRetry);
+
+        Assert.Equal(authorityOwnsRetry, await f.AdmitAsync());
+        f.Audit.VerifyNoOtherCalls();
+        f.Uow.Verify(u => u.CommitAsync(f.Token), Times.Never);
+    }
+
+    [Fact]
     public async Task Foreign_run_header_is_rejected_before_any_outbox_access()
     {
         Fixture f = new();
@@ -173,13 +203,15 @@ public sealed class FailedRunRetryAdmissionTests
             Runs.Setup(r => r.UpdateAsync(Header, Token, Connection, Transaction)).Returns(Task.CompletedTask);
             Runs.Setup(r => r.EvictCachedRunAsync(Scope, Header.RunId, CancellationToken.None)).Returns(Task.CompletedTask);
             Outbox.Setup(r => r.ReadUniqueRetainedPayloadAsync(key, Header.RunId, Token)).ReturnsAsync(payload);
-            Outbox.Setup(r => r.TryReopenDeadLetterAsync(key, Header.RunId, payload, Connection, Transaction, Token))
+            Outbox.Setup(r => r.TryReopenDeadLetterAsync(key, Header.RunId, payload, 1, Connection, Transaction, Token))
                 .ReturnsAsync(reopen);
+            Outbox.Setup(r => r.HasBoundManualRetryOperationAsync(key, Header.RunId, 1, Token)).ReturnsAsync(false);
             Audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), Uow.Object, Token)).Returns(Task.CompletedTask);
             Uow.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
             Uow.SetupGet(u => u.Connection).Returns(Connection);
             Uow.SetupGet(u => u.Transaction).Returns(Transaction);
             Uow.Setup(u => u.CommitAsync(Token)).Returns(Task.CompletedTask);
+            Uow.Setup(u => u.RollbackAsync(CancellationToken.None)).Returns(Task.CompletedTask);
             Uow.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
             Mock<IArchLucidUnitOfWorkFactory> factory = new(MockBehavior.Strict);
             factory.Setup(x => x.CreateAsync(Token)).ReturnsAsync(Uow.Object);

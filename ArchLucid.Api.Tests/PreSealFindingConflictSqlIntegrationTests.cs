@@ -914,9 +914,20 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             inner.RecordDeadLetterAsync(outboxId, failedAttemptErrorSummaryTruncatedTo400, cancellationToken);
         public Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken) =>
             inner.ReadUniqueRetainedPayloadAsync(scope, runId, cancellationToken);
-        public Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+        public Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload, int generation,
             IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            inner.TryReopenDeadLetterAsync(scope, runId, retainedPayload, connection, transaction, cancellationToken);
+            inner.TryReopenDeadLetterAsync(scope, runId, retainedPayload, generation, connection, transaction, cancellationToken);
+        public Task<bool> HasBoundManualRetryOperationAsync(ProjectScopeKey scope, Guid runId, int generation, CancellationToken ct) =>
+            inner.HasBoundManualRetryOperationAsync(scope, runId, generation, ct);
+        public Task<bool> CanContinueManualRetryAsync(ProjectScopeKey scope, AuthorityPipelineWorkOutboxEntry entry,
+            IDbConnection? connection, IDbTransaction? transaction, CancellationToken ct, Guid? pendingManifest = null) =>
+            inner.CanContinueManualRetryAsync(scope, entry, connection, transaction, ct, pendingManifest);
+        public Task<AuthorityManualRetryCancellation> TryCancelManualRetryAsync(ProjectScopeKey scope, Guid runId,
+            string failureReason, DateTime completedUtc, CancellationToken ct) =>
+            inner.TryCancelManualRetryAsync(scope, runId, failureReason, completedUtc, ct);
+        public Task<bool> FinishManualRetryDeliveryAsync(AuthorityPipelineWorkOutboxEntry entry, DateTime? nextAttemptUtc,
+            string? error, CancellationToken ct, string? terminalRunFailure = null) =>
+            inner.FinishManualRetryDeliveryAsync(entry, nextAttemptUtc, error, ct, terminalRunFailure);
         public Task<long> CountPendingAsync(CancellationToken cancellationToken = default) => inner.CountPendingAsync(cancellationToken);
         public Task<long> CountActionablePendingAsync(CancellationToken cancellationToken = default) =>
             inner.CountActionablePendingAsync(cancellationToken);

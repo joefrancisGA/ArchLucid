@@ -4,6 +4,7 @@ using ArchLucid.Application.Jobs;
 using ArchLucid.Application.Planning.AdvisoryDraft;
 using ArchLucid.Contracts.Operations;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Orchestration;
 
 namespace ArchLucid.Application.Operations;
 
@@ -53,11 +54,22 @@ public sealed class OperationCancelService(
         if (current.State is OperationState.Succeeded or OperationState.Failed or OperationState.Canceled)
             throw new ConflictException($"Operation '{operationId}' is already terminal.");
 
-        _cancellationRegistry.TryRequestCancel(scope, operationId);
+        bool parsed = OperationIdCodec.TryParse(operationId, out OperationIdKind kind, out string payload);
+        Guid runId = Guid.Empty;
+        bool isRun = parsed && kind == OperationIdKind.Run && Guid.TryParse(payload, out runId);
+        AuthorityManualRetryCancellation durable = isRun
+            ? await _runCancellationMarker.TryCancelManualAuthorityRetryAsync(scope, runId, cancellationToken)
+            : AuthorityManualRetryCancellation.NotOwned;
 
-        if (OperationIdCodec.TryParse(operationId, out OperationIdKind kind, out string payload))
+        if (durable == AuthorityManualRetryCancellation.AlreadyTerminal)
+            throw new ConflictException($"Operation '{operationId}' is already terminal.");
+
+        if (durable == AuthorityManualRetryCancellation.NotOwned)
+            _cancellationRegistry.TryRequestCancel(scope, operationId);
+
+        if (parsed)
         {
-            if (kind == OperationIdKind.Run && Guid.TryParse(payload, out Guid runId))
+            if (isRun && durable == AuthorityManualRetryCancellation.NotOwned)
                 await _runCancellationMarker.TryMarkRunCanceledAsync(scope, runId, cancellationToken);
 
             if (kind == OperationIdKind.Job)

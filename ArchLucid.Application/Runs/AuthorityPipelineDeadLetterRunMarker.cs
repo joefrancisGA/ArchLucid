@@ -1,9 +1,11 @@
+using ArchLucid.Application.Operations;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Orchestration;
 
 namespace ArchLucid.Application.Runs;
 
@@ -21,7 +23,8 @@ public static class AuthorityPipelineDeadLetterRunMarker
         Guid runId,
         string deadLetterSummary,
         DateTime completedUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IAuthorityPipelineWorkRepository? authorityWork = null)
     {
         ArgumentNullException.ThrowIfNull(runRepository);
         ArgumentNullException.ThrowIfNull(scope);
@@ -29,11 +32,15 @@ public static class AuthorityPipelineDeadLetterRunMarker
         RunRecord? run = await AuthorityPipelineWorkHandlerCore
             .FindBoundActiveRunAsync(runRepository, scope, runId, cancellationToken).ConfigureAwait(false);
 
-        if (run is null)
+        if (run is null || OperationRunCancellationMarker.IsAlreadyCanceled(run))
             return;
 
         if (string.Equals(run.LegacyRunStatus, nameof(ArchitectureRunStatus.Committed), StringComparison.OrdinalIgnoreCase))
             return;
+
+        if (authorityWork is not null && run.RetryCount > 0 &&
+            await authorityWork.HasBoundManualRetryOperationAsync(ProjectScopeKey.From(scope), runId, run.RetryCount, cancellationToken))
+            return; // A legacy delivery lost ownership. The run row version also fences a concurrent reopen.
 
         run.LegacyRunStatus = nameof(ArchitectureRunStatus.Failed);
         run.CompletedUtc = completedUtc;
@@ -41,7 +48,7 @@ public static class AuthorityPipelineDeadLetterRunMarker
         await runRepository.UpdateAsync(run, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static string BuildFailureReasonJson(string deadLetterSummary)
+    public static string BuildFailureReasonJson(string deadLetterSummary)
     {
         AgentExecutionFailureSummary summary = new()
         {

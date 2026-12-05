@@ -72,6 +72,9 @@ public sealed class AuthorityPipelineWorkOutboxEntry : IRecoverableOutboxEntry
         init;
     }
 
+    /// <summary>Run retry generation stamped only by an explicit Authority Re-run.</summary>
+    public int? ManualRetryGeneration { get; init; }
+
     public DateTime? DeadLetteredUtc
     {
         get;

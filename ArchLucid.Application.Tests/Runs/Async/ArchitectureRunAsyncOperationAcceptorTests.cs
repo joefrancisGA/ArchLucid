@@ -134,6 +134,28 @@ public sealed class ArchitectureRunAsyncOperationAcceptorTests
     }
 
     [Fact]
+    public async Task AcceptExecuteAsync_reenqueues_an_interrupted_ordinary_retry()
+    {
+        Guid runId = Guid.NewGuid();
+        string id = runId.ToString("D");
+        RunRecord header = new() { RunId = runId, RetryCount = 2, LegacyRunStatus = nameof(ArchitectureRunStatus.Retrying) };
+        Mock<IRunRepository> runs = new();
+        runs.Setup(r => r.GetByIdAsync(DefaultScope, runId, CancellationToken.None)).ReturnsAsync(header);
+        Mock<IFailedRunRetryAdmission> retry = new(MockBehavior.Strict);
+        retry.Setup(r => r.TryRequeueAuthorityAsync(DefaultScope, runId, "actor", CancellationToken.None)).ReturnsAsync(false);
+        Mock<IArchitectureRunAsyncOperationQueue> queue = new();
+        queue.Setup(q => q.EnqueueAsync(It.IsAny<ArchitectureRunAsyncOperationWorkItem>(), CancellationToken.None))
+            .Returns(ValueTask.CompletedTask);
+        // A fresh registrar models an API restart after status was persisted but before enqueue.
+        var sut = CreateSut(runs: runs, queue: queue, retry: retry.Object);
+
+        Assert.Equal($"run:{id}", await sut.AcceptExecuteAsync(id, DefaultScope, "actor", "corr"));
+        Assert.Equal(2, header.RetryCount);
+        queue.Verify(q => q.EnqueueAsync(It.Is<ArchitectureRunAsyncOperationWorkItem>(w => w.RunId == id),
+            CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task AcceptExecuteAsync_failed_run_marks_retrying_before_enqueue()
     {
         Guid runId = Guid.NewGuid();

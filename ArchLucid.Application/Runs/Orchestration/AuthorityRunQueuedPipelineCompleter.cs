@@ -8,9 +8,11 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
+using ArchLucid.Core.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Persistence.Serialization;
 
@@ -31,16 +33,22 @@ public sealed partial class AuthorityRunOrchestrator
     public Task<RunRecord> CompleteQueuedAuthorityPipelineAsync(
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default) =>
-        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: false, cancellationToken);
+        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: false, manualRetry: null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RunRecord> CompleteManualAuthorityRetryAsync(ContextIngestionRequest request,
+        AuthorityPipelineWorkOutboxEntry entry, CancellationToken cancellationToken) =>
+        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: false, entry, cancellationToken);
 
     /// <inheritdoc />
     public Task<RunRecord> ResumeApprovedPreSealReviewAsync(
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default) =>
-        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: true, cancellationToken);
+        CompleteQueuedAuthorityPipelineCoreAsync(request, resumeApprovedPreSealReview: true, manualRetry: null, cancellationToken);
 
     private async Task<RunRecord> CompleteQueuedAuthorityPipelineCoreAsync(
-        ContextIngestionRequest request, bool resumeApprovedPreSealReview, CancellationToken cancellationToken)
+        ContextIngestionRequest request, bool resumeApprovedPreSealReview, AuthorityPipelineWorkOutboxEntry? manualRetry,
+        CancellationToken cancellationToken)
     {
         await using IArchLucidUnitOfWork uow = await unitOfWorkFactory.CreateAsync(cancellationToken);
 
@@ -56,17 +64,38 @@ public sealed partial class AuthorityRunOrchestrator
             if (resumeApprovedPreSealReview && !recover)
                 throw new ConflictException("Authority pre-seal review is not configured.");
 
+            if (manualRetry is not null && !recover)
+                throw new ConflictException("Authority retry requires durable stage recovery.");
+
             RunRecord existing = recover
                 ? await AuthorityPipelineWorkHandlerCore.FindBoundActiveRunAsync(
                     _runRepository, scope, request.RunId, cancellationToken)
                     ?? throw new ConflictException("Queued Authority run not found in the authorized project.")
                 : await ResolvePreAllocatedRunHeaderAsync(scope, request.RunId, cancellationToken);
 
+            async Task ValidateRetryAsync(IArchLucidUnitOfWork? publication, CancellationToken token)
+            {
+                if (manualRetry is null)
+                    return;
+
+                if (manualRetry.RunId != request.RunId ||
+                    !await authorityPipelineWorkRepository.CanContinueManualRetryAsync(ProjectScopeKey.From(scope), manualRetry,
+                        publication?.Connection, publication?.Transaction, token, existing.GoldenManifestId))
+                    throw new AuthorityManualRetryStoppedException();
+            }
+
             if (recover && await durableRecovery!.IsPublishedAsync(scope, existing, cancellationToken))
                 return existing;
 
             if (recover && existing.GoldenManifestId is not null && existing.ArtifactBundleId is not null && existing.CompletedUtc is not null)
                 return existing; // Completed legacy run. Do not backfill recovery claims from its header.
+
+            if (manualRetry is not null)
+                await ValidateRetryAsync(null, cancellationToken);
+            else if (!resumeApprovedPreSealReview && existing.RetryCount > 0 && CommittedRunEvidenceBinding.HasExplicitScope(scope) &&
+                await authorityPipelineWorkRepository.HasBoundManualRetryOperationAsync(
+                    ProjectScopeKey.From(scope), existing.RunId, existing.RetryCount, cancellationToken))
+                throw new AuthorityManualRetryStoppedException(); // Legacy lease resumed after the manual generation was admitted.
 
             if (!recover && _runStateTransitionService.ShouldSkipQueuedAuthorityPipelineCompletion(existing.ContextSnapshotId))
             {
@@ -172,7 +201,7 @@ public sealed partial class AuthorityRunOrchestrator
                     await PersistRunHeaderEvidenceAnchorsBeforePipelineStagesAsync(run, request, stageUow, token);
                 }, (stageUow, token) => _authorityCommittedPipelineFinalizer.FinalizeAsync(run, ctx.ContextSnapshot!,
                     ctx.FindingsSnapshot!, ctx.Manifest!, ctx.Trace!, scope, stageUow, token),
-                    cancellationToken, resumeApprovedPreSealReview);
+                    cancellationToken, resumeApprovedPreSealReview, manualRetry is null ? null : ValidateRetryAsync);
             }
 
             if (_authorityPipelineStagesExecutionDriver.RequiresCommittedRunHeaderBeforeStages)
@@ -215,6 +244,11 @@ public sealed partial class AuthorityRunOrchestrator
             return stageResult.CompletedRun;
         }
         catch (ConflictException ex) when (ex.Code == PreSealFindingConflictReviewService.AwaitingReviewCode)
+        {
+            await uow.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+        catch (AuthorityManualRetryStoppedException)
         {
             await uow.RollbackAsync(CancellationToken.None);
             throw;

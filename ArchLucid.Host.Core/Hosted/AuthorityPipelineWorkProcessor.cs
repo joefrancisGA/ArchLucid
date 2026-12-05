@@ -1,3 +1,4 @@
+using ArchLucid.Application;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
@@ -71,7 +72,8 @@ public sealed class AuthorityPipelineWorkProcessor(
                 entry.RunId,
                 summary,
                 TimeProvider.UtcNowDateTime(),
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                scope.ServiceProvider.GetRequiredService<IAuthorityPipelineWorkRepository>()).ConfigureAwait(false);
         }
 
         if (Logger.IsEnabled(LogLevel.Error))
@@ -117,7 +119,7 @@ public sealed class AuthorityPipelineWorkProcessor(
             Logger.LogError(
                 "Authority pipeline work outbox {OutboxId} has invalid payload; marking processed.",
                 LogSanitizer.Sanitize(entry.OutboxId.ToString()));
-            await workOutbox.MarkProcessedAsync(entry.OutboxId, cancellationToken).ConfigureAwait(false);
+            await AcknowledgeAsync(workOutbox, entry, cancellationToken).ConfigureAwait(false);
 
             return;
         }
@@ -135,10 +137,15 @@ public sealed class AuthorityPipelineWorkProcessor(
                 "Authority pipeline work outbox {OutboxId} has no matching active run {RunId}; marking processed.",
                 LogSanitizer.Sanitize(entry.OutboxId.ToString()),
                 LogSanitizer.Sanitize(entry.RunId.ToString("N")));
-            await workOutbox.MarkProcessedAsync(entry.OutboxId, cancellationToken).ConfigureAwait(false);
+            await AcknowledgeAsync(workOutbox, entry, cancellationToken).ConfigureAwait(false);
 
             return;
         }
+
+        if (entry.ManualRetryGeneration is null && persistedRun.RetryCount > 0 &&
+            await workOutbox.HasBoundManualRetryOperationAsync(ProjectScopeKey.From(jobScope), entry.RunId,
+                persistedRun.RetryCount, cancellationToken).ConfigureAwait(false))
+            return; // This was a legacy lease for the same delivery before it was reopened.
 
         IEvidenceBundleRepository bundles = scope.ServiceProvider.GetRequiredService<IEvidenceBundleRepository>();
 
@@ -152,7 +159,51 @@ public sealed class AuthorityPipelineWorkProcessor(
 
         IAuthorityPipelineWorkHandler handler = ResolveHandler(scope, payload);
         await handler.HandleAsync(entry, payload, cancellationToken).ConfigureAwait(false);
-        await workOutbox.MarkProcessedAsync(entry.OutboxId, cancellationToken).ConfigureAwait(false);
+        await AcknowledgeAsync(workOutbox, entry, cancellationToken).ConfigureAwait(false);
+    }
+
+    protected override async Task OnProcessingFailedAsync(IServiceScope scope, IAuthorityPipelineWorkRepository outbox,
+        AuthorityPipelineWorkOutboxEntry entry, Exception fault, AuthorityPipelineWorkProcessorOptions opts,
+        CancellationToken cancellationToken)
+    {
+        if (fault is AuthorityManualRetryStoppedException)
+        {
+            if (entry.ManualRetryGeneration is not null)
+                await AcknowledgeAsync(outbox, entry, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (entry.ManualRetryGeneration is null)
+        {
+            await base.OnProcessingFailedAsync(scope, outbox, entry, fault, opts, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        LogProcessingFailure(fault, entry);
+        bool terminal = fault is ConflictException || OutboxProcessorRetryCalculator.RetriesExhaustedAfterThisFailure(
+            entry.AttemptCount, opts.MaxAttemptsBeforeDeadLetter);
+        DateTime? next = terminal ? null : TimeProvider.UtcNowDateTime()
+            .Add(OutboxProcessorRetryCalculator.RetryDelayAfterFailure(entry.AttemptCount, opts));
+        string summary = AuthorityPipelineWorkErrorSummary.From(fault);
+        string? terminalReason = terminal ? AuthorityPipelineDeadLetterRunMarker.BuildFailureReasonJson(summary) : null;
+        bool recorded = await outbox.FinishManualRetryDeliveryAsync(entry, next, summary, cancellationToken, terminalReason)
+            .ConfigureAwait(false);
+        if (recorded && terminal)
+        {
+            ScopeContext jobScope = AuthorityPipelineWorkHandlerCore.CreateJobScope(entry);
+            using IDisposable ambient = AuthorityPipelineWorkHandlerCore.PushJobScope(jobScope);
+            IRunRepository runs = scope.ServiceProvider.GetRequiredService<IRunRepository>();
+            await runs.EvictCachedRunAsync(jobScope, entry.RunId, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task AcknowledgeAsync(IAuthorityPipelineWorkRepository outbox, AuthorityPipelineWorkOutboxEntry entry,
+        CancellationToken ct)
+    {
+        if (entry.ManualRetryGeneration is not null)
+            await outbox.FinishManualRetryDeliveryAsync(entry, null, null, ct).ConfigureAwait(false);
+        else
+            await outbox.MarkProcessedAsync(entry.OutboxId, ct).ConfigureAwait(false);
     }
 
     protected override AuthorityPipelineWorkProcessorOptions VerifyOptions(

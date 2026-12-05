@@ -58,7 +58,9 @@ public sealed class AuthorityPipelineExecuteWorkHandler(
 
         try
         {
-            completed = await orchestrator.CompleteQueuedAuthorityPipelineAsync(request, cancellationToken).ConfigureAwait(false);
+            completed = entry.ManualRetryGeneration is not null
+                ? await orchestrator.CompleteManualAuthorityRetryAsync(request, entry, cancellationToken).ConfigureAwait(false)
+                : await orchestrator.CompleteQueuedAuthorityPipelineAsync(request, cancellationToken).ConfigureAwait(false);
         }
         catch (ConflictException ex) when (ex.Code == PreSealFindingConflictReviewService.AwaitingReviewCode)
         {
