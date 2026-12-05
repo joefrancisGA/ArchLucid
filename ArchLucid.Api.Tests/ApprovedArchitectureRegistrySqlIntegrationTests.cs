@@ -38,23 +38,30 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         var own = new GreenfieldIntegrationTenantScope.Scope(ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
         var sibling = own with { ProjectId = Guid.NewGuid() };
         var foreign = GreenfieldIntegrationTenantScope.CreateUniqueScope();
+
         foreach (var scope in new[] { own, sibling, foreign })
             await GreenfieldIntegrationTenantScope.EnsureScopeAsync(factory.SqlConnectionString, scope, ct);
 
         using HttpClient author = CreateCaller(factory, own);
         using HttpClient neighbor = CreateCaller(factory, sibling);
         using HttpClient otherTenant = CreateCaller(factory, foreign);
-        using HttpResponseMessage create = await author.PostAsJsonAsync(RegistryPath,
-            new CreateApprovedArchitectureRegistryEntryRequest
-            {
-                DisplayName = "Synthetic golden path",
-                TechnologyName = "Synthetic technology",
-                Summary = "Historical citation fixture",
-            }, ct);
+        var request = new CreateApprovedArchitectureRegistryEntryRequest
+        {
+            DisplayName = "Synthetic golden path",
+            TechnologyName = "Synthetic technology",
+            Summary = "Historical citation fixture",
+        };
+        author.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
+        using HttpResponseMessage create = await author.PostAsJsonAsync(RegistryPath, request, ct);
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var created = await create.ReadJsonForTestAsync<ApprovedArchitectureRegistryEntryResponse>(
             IntegrationTestBase.CreateApiJsonOptions(), ct);
         Assert.Equal(nameof(ApprovedArchitectureRegistryEntryStatus.Approved), created.Status);
+        using HttpResponseMessage createReplay = await author.PostAsJsonAsync(RegistryPath, request, ct);
+        Assert.Equal(HttpStatusCode.Created, createReplay.StatusCode);
+        Assert.Equal(create.Headers.Location, createReplay.Headers.Location);
+        Assert.Equal("true", Assert.Single(createReplay.Headers.GetValues("X-Idempotency-Replayed")));
+        author.DefaultRequestHeaders.Remove("Idempotency-Key");
         Assert.Equal(created.Status, Assert.Single((await ListAsync(author, ct)).Entries, e => e.EntryId == created.EntryId).Status);
         string retirePath = RegistryPath + "/" + created.EntryId + "/retire";
 
@@ -73,6 +80,11 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         Assert.Equal(created.DisplayName, retained.DisplayName);
         Assert.Equal(created.TechnologyName, retained.TechnologyName);
         Assert.Equal(created.Summary, retained.Summary);
+        using HttpResponseMessage retireReplay = await author.PostAsync(retirePath, content: null, ct);
+        Assert.Equal(HttpStatusCode.OK, retireReplay.StatusCode);
+        var replay = await retireReplay.ReadJsonForTestAsync<ApprovedArchitectureRegistryEntryResponse>(
+            IntegrationTestBase.CreateApiJsonOptions(), ct);
+        Assert.Equal(retained.UpdatedUtc, replay.UpdatedUtc);
 
         Finding historical = new()
         {
@@ -85,6 +97,7 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         Assert.NotNull(resolved);
         Assert.Equal(Guid.Parse(created.EntryId), resolved.EntryId);
         Assert.Equal(ApprovedArchitectureRegistryEntryStatus.Retired, resolved.Status);
+
         foreach (var isolated in new[] { sibling, foreign })
         {
             Assert.Null(ApprovedArchitectureRegistryEntryFindingResolver.Resolve(

@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
 using ArchLucid.Contracts.Serialization;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Infrastructure;
 
 using Dapper;
@@ -15,10 +16,11 @@ namespace ArchLucid.Persistence.Data.Repositories;
 public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory connectionFactory)
     : IApprovedArchitectureRegistryRepository
 {
-    public async Task CreateAsync(
+    public async Task<bool> CreateAsync(
         ScopeContext scope,
         ApprovedArchitectureRegistryEntry entry,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(entry);
@@ -38,9 +40,7 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
                                CreatedUtc,
                                UpdatedUtc
                            )
-                           VALUES
-                           (
-                               @EntryId,
+                           SELECT @EntryId,
                                @TenantId,
                                @WorkspaceId,
                                @ProjectId,
@@ -50,12 +50,19 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
                                @Status,
                                @CreatedUtc,
                                @UpdatedUtc
+                           WHERE NOT EXISTS (
+                               SELECT 1 FROM dbo.ApprovedArchitectureRegistryEntries WITH (UPDLOCK, HOLDLOCK)
+                               WHERE EntryId = @EntryId AND TenantId = @TenantId
+                                 AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId
                            );
                            """;
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        using IDbConnection? ownedConnection = unitOfWork?.SupportsExternalTransaction == true
+            ? null
+            : await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbConnection connection = ownedConnection ?? unitOfWork!.Connection;
 
-        await connection.ExecuteAsync(new CommandDefinition(
+        int affected = await connection.ExecuteAsync(new CommandDefinition(
             sql,
             new
             {
@@ -70,7 +77,10 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
                 entry.CreatedUtc,
                 entry.UpdatedUtc,
             },
+            transaction: ownedConnection is null ? unitOfWork!.Transaction : null,
             cancellationToken: cancellationToken));
+
+        return affected > 0;
     }
 
     public async Task<IReadOnlyList<ApprovedArchitectureRegistryEntry>> ListAsync(
@@ -111,7 +121,8 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
     public async Task<ApprovedArchitectureRegistryEntry?> GetByEntryIdAsync(
         ScopeContext scope,
         Guid entryId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         PersistenceTenantScope.RequireScopedTenant(scope);
@@ -132,14 +143,19 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
                       WHERE EntryId = @EntryId{PersistenceTenantScope.AndTripleWhere(scope)};
                       """;
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        using IDbConnection? ownedConnection = unitOfWork?.SupportsExternalTransaction == true
+            ? null
+            : await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbConnection connection = ownedConnection ?? unitOfWork!.Connection;
 
         DynamicParameters parameters = new();
         parameters.Add("EntryId", entryId);
         PersistenceTenantScope.AddScopeTripleIfNeeded(parameters, scope);
 
         ApprovedArchitectureRegistryEntryRow? row = await connection.QueryFirstOrDefaultAsync<ApprovedArchitectureRegistryEntryRow>(
-            new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+            new CommandDefinition(sql, parameters,
+                transaction: ownedConnection is null ? unitOfWork!.Transaction : null,
+                cancellationToken: cancellationToken));
 
         return row is null ? null : ToEntry(row);
     }
@@ -148,7 +164,8 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
         ScopeContext scope,
         Guid entryId,
         DateTime updatedUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         PersistenceTenantScope.RequireScopedTenant(scope);
@@ -157,10 +174,13 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
                       UPDATE dbo.ApprovedArchitectureRegistryEntries
                       SET Status = @Status,
                           UpdatedUtc = @UpdatedUtc
-                      WHERE EntryId = @EntryId{PersistenceTenantScope.AndTripleWhere(scope)};
+                      WHERE EntryId = @EntryId AND Status <> @Status{PersistenceTenantScope.AndTripleWhere(scope)};
                       """;
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        using IDbConnection? ownedConnection = unitOfWork?.SupportsExternalTransaction == true
+            ? null
+            : await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbConnection connection = ownedConnection ?? unitOfWork!.Connection;
 
         DynamicParameters parameters = new();
         parameters.Add("EntryId", entryId);
@@ -168,7 +188,9 @@ public sealed class ApprovedArchitectureRegistryRepository(IDbConnectionFactory 
         parameters.Add("UpdatedUtc", updatedUtc);
         PersistenceTenantScope.AddScopeTripleIfNeeded(parameters, scope);
 
-        int affected = await connection.ExecuteAsync(new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+        int affected = await connection.ExecuteAsync(new CommandDefinition(sql, parameters,
+            transaction: ownedConnection is null ? unitOfWork!.Transaction : null,
+            cancellationToken: cancellationToken));
 
         return affected > 0;
     }

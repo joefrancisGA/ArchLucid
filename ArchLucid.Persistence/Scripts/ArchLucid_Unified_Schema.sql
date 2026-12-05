@@ -12106,7 +12106,7 @@ END;
 
 GO
 
-/* Scoped posture baseline repair. Also prepended to an unjournaled 449 so its legacy table guards are no-ops. */
+/* Scoped posture baseline repair (idempotent): ensures baseline posture observation schema + indexes exist. */
 IF OBJECT_ID(N'dbo.PostureObservations', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PostureObservations
