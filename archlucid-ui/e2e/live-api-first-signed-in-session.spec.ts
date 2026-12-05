@@ -32,6 +32,7 @@ import { readMainWordDocument, wordDocumentContainsReviewTitle } from "./helpers
 
 const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
 const partialWarning = "partial-child-enumeration";
+const evidenceConflictReason = "unresolved_evidence_conflict";
 const appOrigin = process.env.PLAYWRIGHT_BASE_URL?.trim() || "http://127.0.0.1:3000";
 const emptyInventoryCompanions = [
   "federated-credentials.json", "entra-group-memberships.json", "application-owners.json",
@@ -40,11 +41,14 @@ const emptyInventoryCompanions = [
 ];
 
 type SessionProduct = "architecture" | "security";
-type Capture = { snapshotId: string; subscriptionId: string; resourceId: string; evidenceZip: PilotEvidenceZip };
+type CaptureKind = "complete" | "incomplete-inventory" | "conflicting-evidence";
+type Capture = {
+  kind: CaptureKind; snapshotId: string; subscriptionId: string; resourceId: string; evidenceZip: PilotEvidenceZip;
+};
 type PathReport = {
   snapshotId?: string;
   analysisCoverage?: {
-    resourceCoverage?: { evidenceArtifactId?: string; rows?: { resourceId?: string }[] };
+    resourceCoverage?: { evidenceArtifactId?: string; rows?: { resourceId?: string; reason?: string }[] };
     reasonCodes?: string[];
     canAssertAbsence?: boolean;
     stages?: { stage?: string; state?: string }[];
@@ -86,7 +90,7 @@ async function authenticatedMutationHeaders(page: Page, product: SessionProduct)
   return { Origin: appOrigin, "X-ArchLucid-Product-Line": product, [BFF_CSRF_HEADER]: csrf.value };
 }
 
-async function captureAzureEvidence(page: Page, partial: boolean): Promise<Capture> {
+async function captureAzureEvidence(page: Page, kind: CaptureKind): Promise<Capture> {
   const subscriptionId = randomUUID();
   const scope = `/subscriptions/${subscriptionId}`;
   const group = `${scope}/resourceGroups/first-session`;
@@ -104,14 +108,15 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
       name: "firstsessionnetwork", location: "eastus", resourceGroup: "first-session",
       properties: { addressSpace: { addressPrefixes: ["10.43.0.0/16"] } },
     },
-    ...(partial ? [{ ...account, properties: { allowBlobPublicAccess: false } }] : []),
+    ...(kind === "conflicting-evidence" ? [{ ...account, properties: { allowBlobPublicAccess: false } }] : []),
   ];
   const zip = zipSync({
     ...Object.fromEntries(emptyInventoryCompanions.map((name) => [name, strToU8("[]")])),
     "manifest.json": strToU8(JSON.stringify({
       schemaVersion: 1, scriptVersion: "first-session-test", collectionTimestamp: new Date().toISOString(),
       subscriptionId, subscriptionName: "First-session synthetic subscription", scope, switchesUsed: [],
-      azModuleVersion: "test", warnings: partial ? [partialWarning] : [],
+      // A collection gap rejects analysis before FND-116 resource evidence can be produced.
+      azModuleVersion: "test", warnings: kind === "incomplete-inventory" ? [partialWarning] : [],
     })),
     "resources.json": strToU8(JSON.stringify(resources)),
   });
@@ -125,7 +130,7 @@ async function captureAzureEvidence(page: Page, partial: boolean): Promise<Captu
   expect(response.status(), "capture-upload: unexpected HTTP status").toBe(202);
   const accepted = (await response.json()) as { snapshotId?: string };
   expect(accepted.snapshotId, "upload returns an exact snapshot ID").toMatch(/^[a-f0-9-]{36}$/i);
-  return { snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
+  return { kind, snapshotId: accepted.snapshotId!, subscriptionId, resourceId, evidenceZip };
 }
 
 function securityReportPath(snapshotId: string): string {
@@ -148,39 +153,52 @@ async function timed<T>(phase: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function readPathReport(
-  page: Page, capture: Capture, partial: boolean, requireEvidenceConflict = false,
-): Promise<PathReport> {
+async function expectPathReport(page: Page, capture: Capture): Promise<void> {
   let report: PathReport = {};
+  const isFixtureAccount = (row: { resourceId?: string }) =>
+    row.resourceId?.toLowerCase() === capture.resourceId.toLowerCase();
   await expect.poll(async () => {
     const response = await firstSessionHttp("security-report", () => page.request.get(securityReportPath(capture.snapshotId), {
       headers: { "X-ArchLucid-Product-Line": "security" }, timeout: 20_000,
     }));
-    if (response.status() === 404) {
-      return undefined;
-    }
+    if (response.status() === 404) return "report-not-found";
     expect(response.ok(), `security-report: HTTP ${response.status()}`).toBe(true);
     report = await response.json() as PathReport;
+    if (report.snapshotId !== capture.snapshotId) return "report-snapshot-mismatch";
     const coverage = report.analysisCoverage;
-    return partial
-      ? coverage?.stages?.find((stage) => stage.stage === "inventory_capture")?.state === "incomplete"
-        && (!requireEvidenceConflict || coverage?.reasonCodes?.includes("unresolved_evidence_conflict") === true)
-      : coverage?.resourceCoverage?.evidenceArtifactId === capture.snapshotId;
-  }, { timeout: 90_000, message: "the report reflects the uploaded capture and its real coverage" }).toBe(true);
-  expect(report.snapshotId).toBe(capture.snapshotId);
+    const inventoryState = coverage?.stages?.find((stage) => stage.stage === "inventory_capture")?.state;
+    if (capture.kind === "incomplete-inventory") {
+      return inventoryState === "incomplete" ? "ready" : "inventory-not-incomplete";
+    }
+
+    if (capture.kind === "conflicting-evidence" && inventoryState !== "complete") {
+      return "conflict-inventory-not-complete";
+    }
+    const resourceCoverage = coverage?.resourceCoverage;
+    if (resourceCoverage?.evidenceArtifactId !== capture.snapshotId) return "resource-receipt-not-for-capture";
+    if (capture.kind === "conflicting-evidence") {
+      if (!coverage?.reasonCodes?.includes(evidenceConflictReason)) return "conflict-reason-missing";
+      if (!resourceCoverage.rows?.some((row) => isFixtureAccount(row) && row.reason === evidenceConflictReason)) {
+        return "fixture-account-conflict-missing";
+      }
+    }
+    return "ready";
+  }, { timeout: 90_000, message: `the report reflects the ${capture.kind} capture and its real coverage` }).toBe("ready");
+
   const coverage = report.analysisCoverage;
-  if (partial) {
-    // A partial capture is not eligible for a complete analysis receipt. Do not wait for one
-    // or infer that missing paths mean no risk.
+  if (capture.kind === "incomplete-inventory") {
+    // An incomplete capture is not eligible for a complete analysis receipt.
     expect(coverage?.reasonCodes).toContain("inventory_coverage_unverified");
     expect(coverage?.canAssertAbsence).toBe(false);
   } else {
     expect(coverage?.reasonCodes).not.toContain("inventory_coverage_unverified");
-    const rows = coverage?.resourceCoverage?.rows ?? [];
-    expect(rows.some((row) => row.resourceId?.toLowerCase() === capture.resourceId.toLowerCase()),
-      "the verified report covers the fixture's storage account").toBe(true);
+    if (capture.kind === "conflicting-evidence") {
+      expect(coverage?.canAssertAbsence).toBe(false);
+    } else {
+      expect(coverage?.resourceCoverage?.rows?.some(isFixtureAccount) ?? false,
+        "the verified report covers the fixture's storage account").toBe(true);
+    }
   }
-  return report;
 }
 
 async function finalizeArchReview(page: Page, runId: string): Promise<APIResponse> {
@@ -212,8 +230,9 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
     const label = partial ? "partial evidence" : "complete evidence";
     test(`SecureNow: signed in → findings → diagram → Mermaid export (${label})`, async ({ page }) => {
       await timed("sign-in to authenticated session", () => signIn(page, "security"));
-      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
-      await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
+      const capture = await timed("submit evidence to capture accepted", () =>
+        captureAzureEvidence(page, partial ? "incomplete-inventory" : "complete"));
+      await timed("capture accepted to analysis evidence ready", () => expectPathReport(page, capture));
       const panel = page.getByTestId("attack-path-report-section");
       await timed("analysis evidence ready to findings visible", async () => {
         await page.goto(`/governance/remediation-factory?toSnapshot=${capture.snapshotId}#attack-path-report`, {
@@ -275,10 +294,9 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
 
     test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, { tag: partial ? "@first-session-archlucid-conflict" : "@first-session-archlucid-complete" }, async ({ page, request }) => {
       await timed("sign-in to authenticated session", () => signIn(page, "security"));
-      const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
-      const report = await timed("capture accepted to analysis evidence ready", () =>
-        readPathReport(page, capture, partial, partial));
-      if (partial) expect(report.analysisCoverage?.reasonCodes).toContain("unresolved_evidence_conflict");
+      const capture = await timed("submit evidence to capture accepted", () =>
+        captureAzureEvidence(page, partial ? "conflicting-evidence" : "complete"));
+      await timed("capture accepted to analysis evidence ready", () => expectPathReport(page, capture));
       const topologyLabel = `First Session Network ${capture.snapshotId.slice(0, 8)}`;
       const wordExportReviewName = `WordProof-${randomUUID().replaceAll("-", "")}`;
       const runId = await timed("analysis evidence ready to review workspace opened", async () => {
