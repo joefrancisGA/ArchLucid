@@ -117,9 +117,12 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests(ITestOut
         string query = Query(inventory.ServiceId, now);
         var stale = await ReadAsync(owner, snapshotRoute + Query(inventory.ServiceId, now.AddDays(10)), ct);
         Assert.Equal("stale", Assert.Single(stale.Assessment!.Relationships).Status);
-        var untrusted = await ReadAsync(owner, snapshotRoute + query + "&trustedChecks=%5B%7B%22status%22%3A%22absent%22%7D%5D", ct);
-        Assert.DoesNotContain(untrusted.Assessment!.Classes, row => row.CanAssertScopedAbsence);
-        Assert.Equal("unknown", Assert.Single(untrusted.Assessment.Classes, row => row.DependencyClass == "DnsConfiguration").Status);
+        await AssertStatusAsync(owner, snapshotRoute + query + "&trustedChecks=%5B%7B%22status%22%3A%22absent%22%7D%5D",
+            HttpStatusCode.BadRequest, ct);
+        var withoutTrustedChecks = await ReadAsync(owner, snapshotRoute + query, ct);
+        Assert.DoesNotContain(withoutTrustedChecks.Assessment!.Classes, row => row.CanAssertScopedAbsence);
+        Assert.Equal("unknown", Assert.Single(withoutTrustedChecks.Assessment.Classes,
+            row => row.DependencyClass == "DnsConfiguration").Status);
 
         output.WriteLine("FND118: policy, sibling project, entitlement, independent declaration, and seal controls");
         using HttpClient foreign = CreateReader(factory, sibling, ArchLucidRoles.Admin);
@@ -231,13 +234,17 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests(ITestOut
         string dependency = networkAttachment ? ContinuitySubnet : Storage;
         string dependencyType = networkAttachment ? "Microsoft.Network/virtualNetworks/subnets" : "Microsoft.Storage/storageAccounts";
         var resources = new List<AzureInventoryResourceRecord> { Resource(Site, "Microsoft.Web/sites"), Resource(dependency, dependencyType) };
+        const string unknownId = Arm + "Microsoft.Unknown/widgets/fnd118";
+        const string unknownType = "Microsoft.Unknown/widgets";
         if (partial)
-            resources.Add(Resource(Arm + "Microsoft.Unknown/widgets/fnd118", "Microsoft.Unknown/widgets", unknown: true));
+            resources.Add(Resource(unknownId, unknownType, unknown: true));
         await snapshots.MaterializeSnapshotAsync(scope, snapshotId, new AzureInventorySnapshotMaterializeWriteRequest
         {
             CaptureStatus = partial ? AzureInventoryCaptureStatus.Partial : AzureInventoryCaptureStatus.Succeeded,
             CaptureMethod = AzureInventoryCaptureMethod.CustomerScript, SubscriptionId = Subscription,
             ResourceCount = resources.Count, RelationshipCount = 1, Resources = resources,
+            // SQL reconstructs IsUnknownType from the materialized unknown-resource row.
+            UnknownResources = partial ? [new() { AzureResourceId = unknownId, ResourceType = unknownType }] : [],
             WarningCount = partial ? 1 : 0, CompletenessWarningsJson = partial ? "[\"insufficient-permission\"]" : null,
             Relationships =
             [
