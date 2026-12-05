@@ -19,9 +19,8 @@ public sealed class CreateGovernancePreviewRequestValidator : AbstractValidator<
 
         RuleFor(x => x.Environment)
             .Cascade(CascadeMode.Stop)
-            .Transform(e => e?.Trim())
             .NotEmpty().WithMessage("Environment is required.")
-            .Must(e => GovernanceEnvironment.IsKnown(e))
+            .Must(e => GovernanceEnvironment.IsKnown(e.Trim()))
             .WithMessage("Environment must be one of: dev, test, prod.");
     }
 }
