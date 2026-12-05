@@ -82,6 +82,8 @@ public sealed partial class AgentOutputLlmSemanticJudge
                         cancellationToken: linked.Token)
                     .ConfigureAwait(false);
 
+                cancellationToken.ThrowIfCancellationRequested();
+                linked.Token.ThrowIfCancellationRequested();
                 return TryParseJudgeResponse(raw);
             }
         }
@@ -94,6 +96,7 @@ public sealed partial class AgentOutputLlmSemanticJudge
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "LLM semantic judge failed for TraceId={TraceId}", traceId);
 
