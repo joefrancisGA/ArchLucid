@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:466 -->
+<!-- audit-core-const-count:476 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -471,6 +471,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `KnowledgeModelClarificationAnswersApplied` | `KnowledgeModelClarificationAnswersApplied` | `ReviewClarificationQuestionsController` (`POST /v1/architecture/review/{runId}/knowledge-model/clarification-answers`) |
 | `GovernanceApprovalRequested` | `GovernanceApprovalRequested` | `GovernanceController` (`POST /v1/governance/approval-requests`) |
 | `GovernanceSlackInteractivityDispatched` | `GovernanceSlackInteractivityDispatched` | `SlackInteractivityController` (`POST …/integrations/webhooks/slack/interactivity`; signature-verified dispatch) |
+| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` (`POST …/integrations/webhooks/teams/interactivity`; HMAC-verified dispatch) |
 | `ArtifactsGenerated` | `ArtifactsGenerated` | `AuthorityPipelineStagesExecutor` |
 | `ArtifactSynthesisFailed` | `ArtifactSynthesisFailed` | `AuthorityPipelineStagesExecutor` (artifact stage `catch` before rethrow) |
 | `ArtifactSynthesisPartial` | `ArtifactSynthesisPartial` | `AuthorityPipelineStagesExecutor` (partial bundle branch) |
@@ -524,6 +525,8 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `InternalArchitectureFakeResultsSeeded` | `InternalArchitectureFakeResultsSeeded` | `InternalArchitectureDiagnosticsController` (`POST …/internal/architecture/runs/{runId}/seed-fake-results`) |
 | `InternalCrossTenantRollupRefreshed` | `InternalCrossTenantRollupRefreshed` | `InternalCrossTenantAnalyticsController` (`POST /v1/internal/analytics/cross-tenant/daily/refresh`) |
 | `AuthorityCommittedChainPersisted` | `AuthorityCommittedChainPersisted` | `AuthorityCommitPersistenceStage` (Working career — **Required**), `DemoSeedService`, `ReplayRunService` (**informational**) |
+| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry`) |
+| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry/{entryId}/retire`) |
 | `ArtifactDownloaded` | `ArtifactDownloaded` | `ArtifactExportController` |
 | `BundleDownloaded` | `BundleDownloaded` | `ArtifactExportController` |
 | `SupportBundleDownloaded` | `SupportBundleDownloaded` | `SupportBundleController` (`POST /v1/admin/support-bundle`) |
@@ -571,6 +574,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `OperationalSecurityExceptionRevoked` | `OperationalSecurityException.Revoked` | `OperationalSecurityExceptionService` |
 | `RemediationInstanceClosed` | `RemediationInstance.Closed` | `RemediationInstanceService` |
 | `RemediationInstanceCreated` | `RemediationInstance.Created` | `RemediationInstanceService` |
+| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (scoped operational plan review or denial, without claiming execution) |
 | `RemediationInstanceExecuted` | `RemediationInstance.Executed` | `RemediationInstanceService` |
 | `SecurityEvidencePathVerificationRecorded` | `SecurityEvidencePath.VerificationRecorded` | `SecurityEvidencePathExplanationService` (scoped persisted path verification decision; `IAuditService.LogAsync` in explanation verification flow) |
 | `ValueReportGenerated` | `ValueReportGenerated` | `ValueReportController`, `InMemoryValueReportJobQueue` |
@@ -611,6 +615,9 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `AlertRoutingWebhookPingExecuted` | `AlertRoutingWebhookPingExecuted` | `WebhooksController` (`POST /v1/webhooks/subscriptions/{subscriptionId}/test`); legacy `WebhookConnectionsController` (`POST /v1/integrations/webhooks/{routingSubscriptionId}/test`) |
 | `AlertDeliverySucceeded` | `AlertDeliverySucceeded` | `AlertDeliveryDispatcher` |
 | `AlertDeliveryFailed` | `AlertDeliveryFailed` | `AlertDeliveryDispatcher` |
+| `AlertMaintenanceShadowScheduled` | `AlertMaintenanceShadowScheduled` | `GovernedMaintenanceShadowJournal` |
+| `AlertMaintenanceShadowDecision` | `AlertMaintenanceShadowDecision` | `GovernedMaintenanceShadowJournal` |
+| `AlertMaintenanceShadowCompleted` | `AlertMaintenanceShadowCompleted` | `GovernedMaintenanceShadowJournal` |
 | `CompositeAlertRuleCreated` | `CompositeAlertRuleCreated` | `CompositeAlertRulesController` |
 | `CompositeAlertTriggered` | `CompositeAlertTriggered` | `CompositeAlertService` |
 | `AlertSuppressedByPolicy` | `AlertSuppressedByPolicy` | `CompositeAlertService` |
@@ -662,6 +669,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `GovernanceConflictDetected` | `GovernanceConflictDetected` | `GovernanceResolutionController` |
 | `GovernanceApprovalSubmitted` | `GovernanceApprovalSubmitted` | `GovernanceWorkflowService` |
 | `GovernanceApprovalApproved` | `GovernanceApprovalApproved` | `GovernanceWorkflowService` |
+| `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage` |
 | `PilotScorecardBaselinesUpdated` | `PilotScorecardBaselinesUpdated` | `PilotInProductScorecardService` (`PUT /v1/pilots/scorecard/baselines`) |
 | `PilotCloseoutRecorded` | `PilotCloseoutRecorded` | `PilotsController` (`POST /v1/pilots/closeout`) |
 | `PatternInsightsListed` | `PatternInsightsListed` | `PatternInsightsController` (`GET /v1/analytics/patterns`) |
@@ -805,6 +813,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `TenantTeamsIncomingWebhookConnectionRemoved` | `TenantTeamsIncomingWebhookConnectionRemoved` | `TeamsIncomingWebhookConnectionsController` |
 | `ExecDigestPreferencesUpdated` | `ExecDigestPreferencesUpdated` | `TenantExecDigestPreferencesController` |
 | `SponsorDigestPreferencesUpdated` | `SponsorDigestPreferencesUpdated` | `TenantSponsorDigestPreferencesController` (`POST /v1/tenant/sponsor-digest-preferences`) |
+| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetySettingsController` (`PUT /v1/admin/settings/operational-safety`) |
 | `TenantEntraDirectoryBound` | `TenantEntraDirectoryBound` | `TenantTrialController` (`POST …/tenant/link-entra`) |
 | `TenantTrialConverted` | `TenantTrialConverted` | `TenantTrialController` |
 | `TrialLifecycleTransition` | `TrialLifecycleTransition` | `TrialLifecycleTransitionEngine` |
@@ -954,6 +963,7 @@ When adding a `Run` constant, add a row here and bump `audit-core-const-count`.
 | `Baseline.Architecture.RunQualityGateRejected` | `Architecture.RunQualityGateRejected` | `ArchitectureRunExecuteOrchestrator` (agent-output quality gate blocks execute completion) |
 | `Baseline.Governance.ApprovalRequestSubmitted` | `Governance.ApprovalRequestSubmitted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestApproved` | `Governance.ApprovalRequestApproved` | `GovernanceWorkflowService` |
+| `Baseline.Governance.ApprovalRequestChangesRequested` | `Governance.ApprovalRequestChangesRequested` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestRejected` | `Governance.ApprovalRequestRejected` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ManifestPromoted` | `Governance.ManifestPromoted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.EnvironmentActivated` | `Governance.EnvironmentActivated` | `GovernanceWorkflowService` |

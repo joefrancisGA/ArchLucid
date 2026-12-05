@@ -1,3 +1,8 @@
+> **Scope:** Contributor-reference — platform capacity plan for consumed Azure OpenAI and Azure AI Search accounts; not a buyer or operator cookbook.
+
+> **Spine doc:** [`START_HERE.md`](../START_HERE.md).
+
+
 # Platform capacity plan (consumed OpenAI / Search)
 
 ArchLucid Container Apps **consume** platform-owned Azure OpenAI and Azure AI Search accounts (see **TB-093** / **TB-096**). This document records sizing expectations enforced by Terraform `check` blocks (**TB-916**).
