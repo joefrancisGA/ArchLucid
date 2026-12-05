@@ -65,6 +65,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<IPostureObservationLedger, SqlPostureObservationLedger>();
+        services.AddScoped<IPostureBaselineAdoption, SqlPostureObservationLedger>();
         services.AddScoped<SecureNowPostureCapture>();
         services.AddScoped<SecureNowPostureTrend>();
         services.AddScoped<ISecureNowAnalysisRecoveryJobs, SqlSecureNowAnalysisRecoveryJobs>();

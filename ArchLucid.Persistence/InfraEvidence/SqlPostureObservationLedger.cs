@@ -17,7 +17,7 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 /// <summary>Append-only historical observations and exact observation bindings to existing designations.</summary>
 public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connections, IScopeContextProvider scopes)
-    : IPostureObservationLedger
+    : IPostureObservationLedger, IPostureBaselineAdoption
 {
     private const string Scope = "TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId";
     private const string ObservationKey = Scope + """
@@ -112,6 +112,72 @@ public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connection
             SubscriptionId = subscriptionId, Projection = Convert.FromHexString(projectionSha256),
             Security = (int)AzureInventoryBaselineKind.Security,
         }, ct);
+    }
+
+    public async Task<Guid?> AdoptAsync(ProjectScopeKey scope, Guid captureId, string projectionSha256,
+        string actor, string? notes, CancellationToken ct)
+    {
+        DemandScope(scope);
+        if (captureId == Guid.Empty || !IsSha256(projectionSha256) || string.IsNullOrWhiteSpace(actor)
+            || actor.Length > 256 || notes is { Length: > 2000 })
+            throw new ArgumentException("An exact capture, projection and authenticated actor are required.");
+
+        // Acquire the same snapshot-to-observation lock order as AppendAsync. The exact observation's
+        // update lock serializes adoptions, even when there is not yet a binding for this projection.
+        const string readSource = $"""
+            DECLARE @SubscriptionId UNIQUEIDENTIFIER, @ObservedUtc DATETIME2(7);
+            SELECT @SubscriptionId = TRY_CONVERT(UNIQUEIDENTIFIER, SubscriptionId), @ObservedUtc = CapturedUtc
+            FROM dbo.AzureInventorySnapshots WITH (HOLDLOCK)
+            WHERE {Scope} AND SnapshotId = @CaptureId AND LEN(SubscriptionId) = 36
+                AND CaptureStatus = @Succeeded;
+
+            SELECT SnapshotId, SubscriptionId, ProjectionSha256, EffectiveUtc, PayloadSha256, ObservationJson
+            FROM dbo.PostureObservations WITH (UPDLOCK, HOLDLOCK)
+            WHERE {ObservationKey} AND EffectiveUtc = @ObservedUtc AND EffectiveUtc <= SYSUTCDATETIME();
+            """;
+        await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
+        await using SqlTransaction tx = (SqlTransaction)await db.BeginTransactionAsync(ct);
+        byte[] projection = Convert.FromHexString(projectionSha256);
+        LedgerRow? source = await db.QuerySingleOrDefaultAsync<LedgerRow>(new CommandDefinition(readSource,
+            new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, CaptureId = captureId, Projection = projection,
+                Succeeded = (int)AzureInventoryCaptureStatus.Succeeded }, tx, cancellationToken: ct));
+        if (source is null || !Read(source).Complete)
+            return null;
+
+        // The designation is the durable actor/time record. Commit it with its binding or not at all.
+        // Replays never revise the first actor, acceptance time or notes, and never re-adopt prior state.
+        const string adopt = $"""
+            DECLARE @Prior UNIQUEIDENTIFIER, @ExistingCount INT, @Now DATETIME2(7) = SYSUTCDATETIME();
+            SELECT @ExistingCount = COUNT(*)
+            FROM (SELECT TOP (2) DesignationId FROM dbo.PostureBaselineBindings WITH (UPDLOCK, HOLDLOCK)
+                WHERE {ObservationKey}) observedBindings;
+            IF @ExistingCount > 1
+                SELECT CAST(NULL AS UNIQUEIDENTIFIER);
+            ELSE IF @ExistingCount = 1
+            BEGIN
+                SELECT @Prior = DesignationId FROM dbo.PostureBaselineBindings WHERE {ObservationKey};
+                SELECT @Prior;
+            END
+            ELSE
+            BEGIN
+                INSERT dbo.AzureInventoryBaselines
+                    (BaselineId, TenantId, WorkspaceId, ProjectId, SnapshotId, BaselineKind,
+                     SubscriptionId, DesignatedBy, DesignatedUtc, Notes)
+                VALUES (@DesignationId, @TenantId, @WorkspaceId, @ProjectId, @CaptureId, @Security,
+                        CONVERT(NVARCHAR(36), @SubscriptionId), @Actor, @Now, @Notes);
+
+                INSERT dbo.PostureBaselineBindings
+                    (TenantId, WorkspaceId, ProjectId, DesignationId, SubscriptionId, SnapshotId, ProjectionSha256, AcceptedUtc)
+                VALUES (@TenantId, @WorkspaceId, @ProjectId, @DesignationId, @SubscriptionId, @CaptureId, @Projection, @Now);
+                SELECT @DesignationId;
+            END;
+            """;
+        Guid? designation = await db.QuerySingleAsync<Guid?>(new CommandDefinition(adopt,
+            new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, CaptureId = captureId, source.SubscriptionId,
+                Projection = projection, DesignationId = Guid.NewGuid(), Security = (int)AzureInventoryBaselineKind.Security,
+                Actor = actor, Notes = notes }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return designation;
     }
 
     public async Task<Accepted?> ReadAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId,
