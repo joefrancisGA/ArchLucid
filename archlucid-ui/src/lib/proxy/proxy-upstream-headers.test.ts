@@ -9,6 +9,7 @@ import { PRODUCT_LINE_UPSTREAM_HEADER } from "@/lib/product-line/product-line-ht
 import { buildProxyUpstreamHeaders } from "@/lib/proxy/proxy-upstream-headers";
 
 function mockNextRequest(options?: {
+  readonly method?: string;
   readonly authorization?: string | null;
   readonly bffSessionCookie?: string | null;
   readonly scopeHeaders?: Record<string, string>;
@@ -22,6 +23,7 @@ function mockNextRequest(options?: {
   }
 
   return {
+    method: options?.method ?? "GET",
     headers: new Headers(Object.keys(headerInit).length > 0 ? headerInit : undefined),
     cookies: {
       get: (name: string) => {
@@ -34,6 +36,36 @@ function mockNextRequest(options?: {
     },
   } as NextRequest;
 }
+
+describe("SecureNow posture adoption credentials and header", () => {
+  const path = "v1/infra-evidence/azure-inventory/baselines";
+  const header = "SecureNow-Posture-Projection";
+  const digest = "A".repeat(64);
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("forwards the exact projection on the baseline POST with a participant bearer", () => {
+    const request = mockNextRequest({
+      method: "POST", authorization: "Bearer participant-token", scopeHeaders: { [header]: digest },
+    });
+    const headers = buildProxyUpstreamHeaders(request, path);
+    expect(headers.get(header)).toBe(digest);
+    expect(headers.get("Authorization")).toBe("Bearer participant-token");
+    expect(buildProxyUpstreamHeaders(request, "v1/findings").get(header)).toBeNull();
+    expect(buildProxyUpstreamHeaders(mockNextRequest({ scopeHeaders: { [header]: digest } }), path).get(header)).toBeNull();
+  });
+
+  it("never supplies a shared API key or shared bearer for an explicit adoption", () => {
+    vi.stubEnv("ARCHLUCID_API_KEY", "shared-test-key");
+    vi.stubEnv("ARCHLUCID_PROXY_BEARER_TOKEN", "shared-test-bearer");
+    const headers = buildProxyUpstreamHeaders(mockNextRequest({ method: "POST", scopeHeaders: { [header]: digest } }), path);
+    expect(headers.get("Authorization")).toBeNull();
+    expect(headers.get("X-Api-Key")).toBeNull();
+    expect(headers.get(header)).toBeNull();
+    expect(buildProxyUpstreamHeaders(mockNextRequest({ method: "POST" }), path).get("Authorization"))
+      .toBe("Bearer shared-test-bearer");
+  });
+});
 
 describe("buildProxyUpstreamHeaders product line (OP-03)", () => {
   const originalProductEnv = process.env.NEXT_PUBLIC_ARCHLUCID_PRODUCT;
