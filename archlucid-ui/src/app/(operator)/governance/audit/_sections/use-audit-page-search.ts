@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
-import type { AuditEvent, CursorPagedResponse } from "@/lib/api";
+import type { AuditEvent } from "@/lib/api";
 import { getAuditEventTypes } from "@/lib/api";
 import { GOVERNANCE_AUDIT_PATH } from "@/lib/governance/governance-route-paths";
 import {
@@ -39,7 +39,6 @@ import { useAuditPageUrlState } from "./use-audit-page-url-state";
 import { useAuditPageCtoDemoFilter } from "./use-audit-page-cto-demo-filter";
 import { useAuditPageDateRange } from "./use-audit-page-date-range";
 import { useAuditPageSearchQuery } from "./use-audit-page-search-query";
-import { shouldInjectAuditDemoOnSearchError } from "./resolve-audit-search-page-for-ui";
 
 export type UseAuditPageSearchResult = {
   readonly runId: string;
@@ -77,10 +76,7 @@ export type UseAuditPageSearchResult = {
   readonly onClearCtoDemoAuditFilter: () => void;
   readonly auditFiltersActive: boolean;
   readonly currentFilters: () => AuditFilterFields;
-  readonly executeSearch: (filters: AuditFilterFields, loadMoreCursor?: string | null) => Promise<CursorPagedResponse<AuditEvent>>;
-  readonly applySearchPageToState: (page: CursorPagedResponse<AuditEvent>, filters: AuditFilterFields) => void;
-  readonly applyDemoAuditFallback: () => void;
-  readonly setSearching: Dispatch<SetStateAction<boolean>>;
+  readonly runSearchForFilters: (filters: AuditFilterFields) => Promise<void>;
   readonly setAuditDatePreset: Dispatch<SetStateAction<null | "24h" | "7d">>;
 };
 
@@ -300,11 +296,7 @@ export function useAuditPageSearch(
     runId,
     setFromUtc,
     setToUtc,
-    setFailure,
-    setSearching: query.setSearching,
-    executeSearch: query.executeSearch,
-    applySearchPageToState: query.applySearchPageToState,
-    applyDemoAuditFallback: query.applyDemoAuditFallback,
+    runSearchForFilters: query.runSearchForFilters,
   });
 
   const clearFiltersAndSearch = useCallback(async () => {
@@ -318,9 +310,6 @@ export function useAuditPageSearch(
     router.replace(auditTrailClearFiltersHrefFromSearch(searchParams.toString(), pathname ?? GOVERNANCE_AUDIT_PATH), {
       scroll: false,
     });
-    query.setSearching(true);
-    setFailure(null);
-
     const empty: AuditFilterFields = {
       eventType: "",
       fromUtc: "",
@@ -330,20 +319,8 @@ export function useAuditPageSearch(
       runId: "",
     };
 
-    try {
-      const page = await query.executeSearch(empty);
-
-      // The reset already replaced the search URL, including its cursor.
-      query.applySearchPageToState(page, empty, { cursorUrlAlreadyCleared: true });
-    } catch (e) {
-      if (shouldInjectAuditDemoOnSearchError(empty)) {
-        query.applyDemoAuditFallback();
-      } else {
-        setFailure(toApiLoadFailure(e));
-      }
-    } finally {
-      query.setSearching(false);
-    }
+    // The reset already replaced the search URL, including its cursor.
+    await query.runSearchForFilters(empty, { cursorUrlAlreadyCleared: true });
   }, [dateRange, pathname, query, router, searchParams]);
 
   const auditFiltersActive =
@@ -391,10 +368,7 @@ export function useAuditPageSearch(
     onClearCtoDemoAuditFilter,
     auditFiltersActive,
     currentFilters,
-    executeSearch: query.executeSearch,
-    applySearchPageToState: query.applySearchPageToState,
-    applyDemoAuditFallback: query.applyDemoAuditFallback,
-    setSearching: query.setSearching,
+    runSearchForFilters: query.runSearchForFilters,
     setAuditDatePreset: dateRange.setAuditDatePreset,
   };
 }

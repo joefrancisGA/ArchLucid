@@ -1,11 +1,8 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 
-import type { ApiLoadFailureState } from "@/lib/api-load-failure";
-import { toApiLoadFailure } from "@/lib/api-load-failure";
-import type { AuditEvent, CursorPagedResponse } from "@/lib/api";
 import type { OperatorSavedView } from "@/lib/api/operator-saved-views";
 import type { AuditSavedViewFilters } from "@/lib/operator/operator-saved-view-types";
 
@@ -13,15 +10,12 @@ import {
   type AuditFilterFields,
   buildAuditSavedViewPayload,
 } from "./audit-page-helpers";
-import { shouldInjectAuditDemoOnSearchError } from "./resolve-audit-search-page-for-ui";
 
 export type UseAuditSavedViewsParams = {
   readonly currentFilters: () => AuditFilterFields;
   readonly auditDatePreset: null | "24h" | "7d";
   readonly advancedAuditFiltersOpen: boolean;
-  readonly executeSearch: (filters: AuditFilterFields, loadMoreCursor?: string | null) => Promise<CursorPagedResponse<AuditEvent>>;
-  readonly applySearchPageToState: (page: CursorPagedResponse<AuditEvent>, filters: AuditFilterFields) => void;
-  readonly applyDemoAuditFallback: () => void;
+  readonly runSearchForFilters: (filters: AuditFilterFields) => Promise<void>;
   readonly setEventType: Dispatch<SetStateAction<string>>;
   readonly setFromUtc: Dispatch<SetStateAction<string>>;
   readonly setToUtc: Dispatch<SetStateAction<string>>;
@@ -30,8 +24,6 @@ export type UseAuditSavedViewsParams = {
   readonly setRunId: Dispatch<SetStateAction<string>>;
   readonly setAuditDatePreset: Dispatch<SetStateAction<null | "24h" | "7d">>;
   readonly setAdvancedAuditFiltersOpen: Dispatch<SetStateAction<boolean>>;
-  readonly setSearching: Dispatch<SetStateAction<boolean>>;
-  readonly setFailure: (failure: ApiLoadFailureState | null) => void;
 };
 
 export type UseAuditSavedViewsResult = {
@@ -44,9 +36,7 @@ export function useAuditSavedViews(params: UseAuditSavedViewsParams): UseAuditSa
     currentFilters,
     auditDatePreset,
     advancedAuditFiltersOpen,
-    executeSearch,
-    applySearchPageToState,
-    applyDemoAuditFallback,
+    runSearchForFilters,
     setEventType,
     setFromUtc,
     setToUtc,
@@ -55,11 +45,7 @@ export function useAuditSavedViews(params: UseAuditSavedViewsParams): UseAuditSa
     setRunId,
     setAuditDatePreset,
     setAdvancedAuditFiltersOpen,
-    setSearching,
-    setFailure,
   } = params;
-
-  const loadGeneration = useRef(0);
 
   const getAuditSavedViewPayload = useCallback(
     () => buildAuditSavedViewPayload(currentFilters(), auditDatePreset, advancedAuditFiltersOpen),
@@ -68,7 +54,6 @@ export function useAuditSavedViews(params: UseAuditSavedViewsParams): UseAuditSa
 
   const loadAuditSavedView = useCallback(
     async (view: OperatorSavedView) => {
-      const generation = ++loadGeneration.current;
       const filters = view.payload.filters as AuditSavedViewFilters;
       const nextFilters: AuditFilterFields = {
         eventType: filters.eventType ?? "",
@@ -89,44 +74,17 @@ export function useAuditSavedViews(params: UseAuditSavedViewsParams): UseAuditSa
       setAdvancedAuditFiltersOpen(
         filters.advancedAuditFiltersOpen ?? view.payload.columnVisibility?.showAdvancedFilters === true,
       );
-      setSearching(true);
-      setFailure(null);
-
-      try {
-        const page = await executeSearch(nextFilters);
-
-        if (generation === loadGeneration.current) {
-          applySearchPageToState(page, nextFilters);
-        }
-      } catch (error) {
-        if (generation !== loadGeneration.current) {
-          return;
-        }
-
-        if (shouldInjectAuditDemoOnSearchError(nextFilters)) {
-          applyDemoAuditFallback();
-        } else {
-          setFailure(toApiLoadFailure(error));
-        }
-      } finally {
-        if (generation === loadGeneration.current) {
-          setSearching(false);
-        }
-      }
+      await runSearchForFilters(nextFilters);
     },
     [
-      applyDemoAuditFallback,
-      applySearchPageToState,
-      executeSearch,
+      runSearchForFilters,
       setActorUserId,
       setAdvancedAuditFiltersOpen,
       setAuditDatePreset,
       setCorrelationId,
       setEventType,
-      setFailure,
       setFromUtc,
       setRunId,
-      setSearching,
       setToUtc,
     ],
   );
