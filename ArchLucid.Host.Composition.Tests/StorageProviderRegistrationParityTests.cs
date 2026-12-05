@@ -120,8 +120,6 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(DenyRecordedReplayAuthority),
         typeof(IRecordedReplayAuthority),
         typeof(IsolatedRecordedReplayWorker),
-        typeof(IAssessmentCorrectionSupersessionStore),
-        typeof(AssessmentCorrectionSupersessionRecorder),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =

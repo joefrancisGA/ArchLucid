@@ -12,10 +12,29 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Host.Composition.Configuration;
 
-/// <summary>SQL-backed selective historical revalidation and assessment-correction persistence (FND-108 / FND-110).</summary>
+/// <summary>Selective historical revalidation and assessment-correction services (FND-108 / FND-110).</summary>
 internal static class HistoricalRevalidationServiceRegistrar
 {
-    public static void Register(IServiceCollection services)
+    public static void RegisterSql(IServiceCollection services)
+    {
+        RegisterSelectiveCampaignStack(services);
+        services.AddScoped<IAssessmentCorrectionSupersessionStore, SqlAssessmentCorrectionSupersessionStore>();
+        RegisterCorrectionReadServices(services);
+    }
+
+    public static void RegisterInMemory(IServiceCollection services)
+    {
+        services.AddSingleton<IAssessmentCorrectionSupersessionStore, InMemoryAssessmentCorrectionSupersessionStore>();
+        RegisterCorrectionReadServices(services);
+    }
+
+    private static void RegisterCorrectionReadServices(IServiceCollection services)
+    {
+        services.AddScoped<AssessmentCorrectionSupersessionRecorder>();
+        services.AddScoped<AssessmentCorrectionStatusService>();
+    }
+
+    private static void RegisterSelectiveCampaignStack(IServiceCollection services)
     {
         services.TryAddScoped<IHistoricalCampaignAuthority, UnconfiguredHistoricalCampaignAuthority>();
         services.TryAddScoped<DenyRecordedReplayAuthority>();
@@ -30,7 +49,5 @@ internal static class HistoricalRevalidationServiceRegistrar
             provider.GetRequiredService<IsolatedRecordedReplayWorker>(),
             Array.Empty<RecordedReplayImage>()));
         services.AddScoped<HistoricalCampaignCoordinator>();
-        services.AddScoped<IAssessmentCorrectionSupersessionStore, SqlAssessmentCorrectionSupersessionStore>();
-        services.AddScoped<AssessmentCorrectionSupersessionRecorder>();
     }
 }
