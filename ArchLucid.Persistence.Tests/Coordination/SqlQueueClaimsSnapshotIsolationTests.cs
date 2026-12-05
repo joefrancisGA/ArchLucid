@@ -1,9 +1,12 @@
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Coordination.Export;
 using ArchLucid.Persistence.Coordination.Projection;
 using ArchLucid.Persistence.Cosmos;
+using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.Tenancy;
+using ArchLucid.TestSupport;
 
 using Dapper;
 
@@ -82,8 +85,10 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
         }
     }
 
-    [SkippableFact]
-    public async Task Blob_export_claim_preserves_new_requester_binding_and_skips_legacy_rows()
+    [SkippableTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Blob_export_claim_preserves_new_requester_binding_and_skips_legacy_rows(bool startInSerializable)
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
 
@@ -111,11 +116,25 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
                 """, new { legacyId, legacyRun, tenant, workspace, project, destination });
             await repository.EnqueueAsync(newRun, tenant, workspace, project, destination, actorKey, requesterId, ct);
 
-            IReadOnlyList<RunExportBlobPushOutboxEntry> claims = await repository.DequeuePendingAsync(100, 60, ct);
+            ISqlConnectionFactory claimFactory = factory;
+            if (startInSerializable)
+            {
+                SqlConnectionStringBuilder claimPool = new(fixture.ConnectionString)
+                {
+                    ApplicationName = "ArchLucid.Tests.SerializableBlobExportClaim",
+                    MaxPoolSize = 1,
+                };
+                claimFactory = new SerializableSessionFactory(new SqlConnectionFactory(claimPool.ConnectionString));
+            }
+
+            DapperRunExportBlobPushOutboxRepository claimRepository = new(claimFactory);
+            IReadOnlyList<RunExportBlobPushOutboxEntry> claims = await claimRepository.DequeuePendingAsync(100, 60, ct);
             RunExportBlobPushOutboxEntry claim = claims.Should().ContainSingle(row => row.RunId == newRun).Subject;
             claim.RequestedByActorKey.Should().Be(actorKey);
             claim.RequestedByDirectoryUserId.Should().Be(requesterId);
             claims.Should().NotContain(row => row.RunId == legacyRun);
+            (await claimRepository.DequeuePendingAsync(100, 60, ct))
+                .Should().NotContain(row => row.RunId == newRun || row.RunId == legacyRun);
             bool legacyUnchanged = await connection.ExecuteScalarAsync<bool>("""
                 SELECT CONVERT(bit, CASE WHEN LockedUntilUtc IS NULL AND ProcessedUtc IS NULL
                     AND DeadLetteredUtc IS NULL AND AttemptCount = 0 THEN 1 ELSE 0 END)
@@ -128,6 +147,56 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
             await connection.ExecuteAsync(
                 "DELETE FROM dbo.RunExportBlobPushOutbox WHERE OutboxId = @legacyId OR RunId = @newRun;",
                 new { legacyId, newRun });
+        }
+    }
+
+    [SkippableFact]
+    public async Task Warm_standby_claims_oldest_catalog_once_even_from_serializable_session()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        CancellationToken ct = CancellationToken.None;
+        string connectionString = new SqlConnectionStringBuilder(fixture.ConnectionString)
+        {
+            InitialCatalog = "ArchLucidStandbyClaim_" + Guid.NewGuid().ToString("N"),
+        }.ConnectionString;
+
+        await SqlServerTestCatalogCommands.EnsureCatalogExistsAsync(connectionString, ct);
+        try
+        {
+            DatabaseMigrator.RunSystem(connectionString);
+            DedicatedSystemSqlConnectionFactory factory = new(connectionString);
+            DapperWarmTenantCatalogStandbyRepository seed = new(factory);
+            DapperWarmTenantCatalogStandbyRepository claims = new(new SerializableSystemSessionFactory(factory));
+            await using (SqlConnection connection = await factory.CreateOpenConnectionAsync(ct))
+            {
+                (await connection.ExecuteScalarAsync<bool>(
+                    "SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID();")).Should().BeTrue();
+            }
+
+            DateTimeOffset ready = new(2026, 12, 5, 0, 0, 0, TimeSpan.Zero);
+            Guid older = Guid.NewGuid(), newer = Guid.NewGuid();
+            await seed.InsertStandbyAsync(new WarmTenantCatalogStandbyRecord
+            {
+                StandbyId = newer, SqlLogicalDatabaseName = "fixture_newer", CreatedUtc = ready.AddMinutes(1), SchemaReadyUtc = ready,
+            }, ct);
+            await seed.InsertStandbyAsync(new WarmTenantCatalogStandbyRecord
+            {
+                StandbyId = older, SqlLogicalDatabaseName = "fixture_older", CreatedUtc = ready, SchemaReadyUtc = ready,
+            }, ct);
+
+            WarmTenantCatalogStandbyRecord first = Assert.IsType<WarmTenantCatalogStandbyRecord>(
+                await claims.TryClaimOldestUnclaimedAsync(ct));
+            first.StandbyId.Should().Be(older);
+            first.ClaimedUtc.Should().NotBeNull();
+            WarmTenantCatalogStandbyRecord second = Assert.IsType<WarmTenantCatalogStandbyRecord>(
+                await claims.TryClaimOldestUnclaimedAsync(ct));
+            second.StandbyId.Should().Be(newer);
+            (await claims.TryClaimOldestUnclaimedAsync(ct)).Should().BeNull();
+        }
+        finally
+        {
+            SqlServerTestCatalogCommands.DropCatalogIfExists(connectionString);
         }
     }
 
@@ -160,23 +229,33 @@ public sealed class SqlQueueClaimsSnapshotIsolationTests(SqlServerPersistenceFix
     // that reset transaction isolation when a pooled connection is checked out.
     private sealed class SerializableSessionFactory(ISqlConnectionFactory inner) : ISqlConnectionFactory
     {
-        public async Task<SqlConnection> CreateOpenConnectionAsync(CancellationToken ct)
+        public Task<SqlConnection> CreateOpenConnectionAsync(CancellationToken ct) => OpenSerializableAsync(inner.CreateOpenConnectionAsync, ct);
+    }
+
+    private sealed class SerializableSystemSessionFactory(ISystemSqlConnectionFactory inner) : ISystemSqlConnectionFactory
+    {
+        public string SystemConnectionString => inner.SystemConnectionString;
+
+        public Task<SqlConnection> CreateOpenConnectionAsync(CancellationToken ct) => OpenSerializableAsync(inner.CreateOpenConnectionAsync, ct);
+    }
+
+    private static async Task<SqlConnection> OpenSerializableAsync(
+        Func<CancellationToken, Task<SqlConnection>> open, CancellationToken ct)
+    {
+        SqlConnection connection = await open(ct);
+        try
         {
-            SqlConnection connection = await inner.CreateOpenConnectionAsync(ct);
-            try
-            {
-                await connection.ExecuteAsync(new CommandDefinition(
-                    "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;", cancellationToken: ct));
-                Assert.Equal(4, await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-                    "SELECT transaction_isolation_level FROM sys.dm_exec_sessions WHERE session_id = @@SPID;",
-                    cancellationToken: ct)));
-                return connection;
-            }
-            catch
-            {
-                await connection.DisposeAsync();
-                throw;
-            }
+            await connection.ExecuteAsync(new CommandDefinition(
+                "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;", cancellationToken: ct));
+            Assert.Equal(4, await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                "SELECT transaction_isolation_level FROM sys.dm_exec_sessions WHERE session_id = @@SPID;",
+                cancellationToken: ct)));
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
         }
     }
 }
