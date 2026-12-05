@@ -177,6 +177,30 @@ def _job(text: str, job_id: str) -> str:
     return remainder[:end]
 
 
+def _needs_job(block: str, job: str) -> bool:
+    """Match a named prerequisite in scalar, flow-list, or block-list needs."""
+    declaration = re.search(r"(?m)^(?P<indent>[ \t]+)needs:[ \t]*(?P<value>[^#\n]*)(?:#[^\n]*)?$", block)
+    if not declaration:
+        return False
+    value = declaration["value"].strip()
+    if value.startswith("[") and value.endswith("]"):
+        entries = value[1:-1].split(",")
+    elif value:
+        entries = [value]
+    else:
+        indent = declaration["indent"]
+        entries = []
+        for line in block[declaration.end():].splitlines():
+            code = line.split("#", 1)[0].rstrip()
+            if not code.strip():
+                continue
+            item = re.fullmatch(r"[ \t]*-[ \t]+(.+)", code[len(indent):]) if code.startswith(indent) else None
+            if not item:
+                break
+            entries.append(item[1])
+    return any(entry.strip().strip("'\"") == job for entry in entries)
+
+
 def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[str]:
     """Check job-level gating and keep the remaining fast-core and FND-011 checks live."""
     errors: list[str] = []
@@ -197,10 +221,7 @@ def collect_dispatch_errors(*, main_ci: str, push_ci: str, fnd011: str) -> list[
 
         # Be tolerant of YAML refactors: allow both list and inline-array `needs:` syntaxes,
         # and ignore whitespace/newlines inside expressions.
-        needs_ok = re.search(
-            r"(?ms)^\s+needs:\s*(?:\n\s*-\s*openapi-contract-snapshot\b|\[[^\]]*\bopenapi-contract-snapshot\b[^\]]*\]|\s*openapi-contract-snapshot\b)",
-            block,
-        )
+        needs_ok = _needs_job(block, "openapi-contract-snapshot")
         success_ok = re.search(
             r"needs\.openapi-contract-snapshot\.result\s*==\s*['\"]success['\"]",
             block,
