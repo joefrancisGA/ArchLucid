@@ -201,17 +201,26 @@ public sealed class SecureNowRelationshipRemovalShadow(
 
         var byPath = await findings.ListFindingIdsBySnapshotInScopeAsync(project, from, ct).ConfigureAwait(false);
         List<Guid> ids = [];
+        HashSet<Guid> idSet = new();
         foreach (var path in paths)
         {
             if (!byPath.TryGetValue(path.Path.PathId, out var linked) || linked is not [{ } id] || id == Guid.Empty)
                 return null;
+            if (!idSet.Add(id))
+                return null;
             ids.Add(id);
         }
-        if (ids.Distinct().Count() != ids.Count)
-            return null;
         var rows = await findings.ListByIdsInScopeAsync(project, ids, ct).ConfigureAwait(false);
-        if (rows.Count != ids.Count || rows.Select(row => row.FindingId).Distinct().Count() != ids.Count)
+        if (rows.Count != ids.Count)
             return null;
+
+        HashSet<Guid> rowIdSet = new();
+        foreach (var row in rows)
+        {
+            if (!idSet.Contains(row.FindingId) || !rowIdSet.Add(row.FindingId))
+                return null;
+        }
+
         var byId = rows.ToDictionary(row => row.FindingId);
         for (int index = 0; index < paths.Length; index++)
         {
