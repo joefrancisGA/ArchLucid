@@ -13,6 +13,11 @@ Pinned working-tree reference: `41156476579a533f2907d29ddf73f12210050f8f`. This 
 
 ## Focused Authority readout
 
+- **Restart parity (`restart-clean-seal`).** The 2026-12-03 [two-probe receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631) failed on `23c5a5c7` before worker restart (coarse `restart-clean-seal` marker on that branch). Cause: authority outbox could commit before the evidence bundle bound; fixed via [#9461](https://github.com/joefrancisGA/ArchLucid/pull/9461). **Verification:** `Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption` on current `master` ([#9464](https://github.com/joefrancisGA/ArchLucid/pull/9464) or **workflow_dispatch** `beta-evidence-restart-parity.yml`). Use `restart-clean-outbox-*` substages on failure. Paste the green run URL here when complete.
+- **Golden target design (`design-neither-platform`).** The original `gc-001` brief was admitted and its seal verified without an Azure extractor pin. The committed target manifest selected neither App Service/Container Apps nor Azure SQL. This is a missing proposed design in this synthetic case, not a result about discovered resources. Compare admitted capabilities, the topology proposal and the canonical manifest projection to find the first missing step. The passing paired-inventory case is complementary, not a substitute.
+
+Neither result changes the locked Golden artifacts or justifies re-locking them.
+
 ### December 5 local follow-up
 
 - The queued-create transaction repair in [#9468](https://github.com/joefrancisGA/ArchLucid/pull/9468) passed the disposable SQL worker-interruption case locally without skips. Three checkpoints were reused and publication succeeded once. RC53 does not contain that fix. Keep candidate status open until the named restart case passes on a selected RC that includes it.
@@ -20,11 +25,6 @@ Pinned working-tree reference: `41156476579a533f2907d29ddf73f12210050f8f`. This 
 
 
 The [two-case receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631/artifacts/15747014601) used `23c5a5c7`. Release compilation succeeded. Two cases failed, with no passes or skips.
-
-- **Restart parity (`restart-clean-seal`).** The 2026-12-03 [two-probe receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631) failed on `23c5a5c7` before worker restart (coarse `restart-clean-seal` marker on that branch). Cause: authority outbox could commit before the evidence bundle bound; fixed via [#9461](https://github.com/joefrancisGA/ArchLucid/pull/9461). **Verification:** `Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption` on current `master` ([#9464](https://github.com/joefrancisGA/ArchLucid/pull/9464) or **workflow_dispatch** `beta-evidence-restart-parity.yml`). Use `restart-clean-outbox-*` substages on failure. Paste the green run URL here when complete.
-- **Golden target design (`design-neither-platform`).** The original `gc-001` brief was admitted and its seal verified without an Azure extractor pin. The committed target manifest selected neither App Service/Container Apps nor Azure SQL. This is a missing proposed design in this synthetic case, not a result about discovered resources. Compare admitted capabilities, the topology proposal and the canonical manifest projection to find the first missing step. The passing paired-inventory case is complementary, not a substitute.
-
-Neither result changes the locked Golden artifacts or justifies re-locking them.
 
 ## TB-2028 production-build reading
 
