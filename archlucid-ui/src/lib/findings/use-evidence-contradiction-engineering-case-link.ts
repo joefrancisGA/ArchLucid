@@ -20,22 +20,21 @@ export function useEvidenceContradictionEngineeringCaseLink(
   findingId: string | undefined,
 ): EvidenceContradictionEngineeringCaseLinkState {
   const { callerAuthorityRank, isAuthorityLoading } = useOperatorNavAuthority();
-  const [href, setHref] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const normalizedRunId = runId?.trim() ?? "";
+  const normalizedFindingId = findingId?.trim() ?? "";
+  const requestKey = !isAuthorityLoading && callerAuthorityRank >= AUTHORITY_RANK.AdminAuthority
+    && normalizedRunId.length > 0 && normalizedFindingId.length > 0
+    ? JSON.stringify([normalizedRunId, normalizedFindingId])
+    : null;
+  const [result, setResult] = useState<{ key: string; href: string | null } | null>(null);
 
   useEffect(() => {
-    const normalizedRunId = runId?.trim() ?? "";
-    const normalizedFindingId = findingId?.trim() ?? "";
-
-    if (isAuthorityLoading || normalizedRunId.length === 0 || normalizedFindingId.length === 0
-      || callerAuthorityRank < AUTHORITY_RANK.AdminAuthority) {
-      setHref(null);
-      setLoading(false);
+    if (requestKey === null) {
+      setResult(null);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
 
     void getEvidenceContradictionEngineeringCaseLink(normalizedRunId, normalizedFindingId).then((response) => {
       if (cancelled) {
@@ -44,14 +43,18 @@ export function useEvidenceContradictionEngineeringCaseLink(
 
       const impactsPath = response?.engineeringImpactsPath?.trim() ?? "";
 
-      setHref(impactsPath.length > 0 ? evidenceContradictionEngineeringImpactsProxyHref(impactsPath) : null);
-      setLoading(false);
+      setResult({
+        key: requestKey,
+        href: impactsPath.length > 0 ? evidenceContradictionEngineeringImpactsProxyHref(impactsPath) : null,
+      });
     });
 
     return () => {
       cancelled = true;
     };
-  }, [callerAuthorityRank, findingId, isAuthorityLoading, runId]);
+  }, [normalizedFindingId, normalizedRunId, requestKey]);
 
-  return { href, loading };
+  // A prior result must not paint for another request or after authority is lost.
+  const current = requestKey !== null && result?.key === requestKey ? result : null;
+  return { href: current?.href ?? null, loading: requestKey !== null && current === null };
 }
