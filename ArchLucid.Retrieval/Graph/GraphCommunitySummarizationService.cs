@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Retrieval;
+using ArchLucid.Core.Text;
 using ArchLucid.Retrieval.Models;
 
 using Microsoft.Extensions.Logging;
@@ -128,7 +129,7 @@ public sealed class GraphCommunitySummarizationService(
                     community.CommunityId);
             }
 
-            return context.Length <= 2_000 ? context : context[..2_000];
+            return UnicodeTextBoundary.DisplayPrefix(context, 2_000);
         }
     }
 }

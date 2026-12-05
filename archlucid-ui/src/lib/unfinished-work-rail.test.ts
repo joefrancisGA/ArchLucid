@@ -239,7 +239,7 @@ describe("buildUnfinishedWorkRailItems (TB-2209)", () => {
     });
   });
 
-  it("collapses draft rows that duplicate an active review title", () => {
+  it("keeps an independent draft even if its title matches an active review", () => {
     const items = buildUnfinishedWorkRailItems({
       drafts: [
         draft({
@@ -259,11 +259,10 @@ describe("buildUnfinishedWorkRailItems (TB-2209)", () => {
       incompleteWizards: [],
     });
 
-    expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({
-      kind: "review-in-progress",
-      title: "ArchLucid",
-    });
+    expect(items.map(({ id }) => id)).toEqual([
+      "review-in-progress:run-mid",
+      "architecture-draft:arch-1",
+    ]);
   });
 
   it("orders by urgency then recency and respects maxItems", () => {

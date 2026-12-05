@@ -80,10 +80,12 @@ jobs:
               raise SystemExit(f"total={total}, executed={executed}, passed={passed}")
           prefix = "ArchLucid.Application.Tests.InfraEvidence.SecureNowArchitectProductReachabilityShadowTests."
           expected = sorted([
-              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run", "Passed"),
+              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(existingReachability: False)", "Passed"),
+              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(existingReachability: True)", "Passed"),
               (prefix + "An_actual_empty_witness_is_reusable_only_with_complete_unchanged_evidence", "Passed"),
               (prefix + "Coalesced_changes_find_a_new_path_even_though_either_change_alone_has_no_path", "Passed"),
               (prefix + "Missing_predecessor_lineage_cannot_authorize_reuse_for_a_complete_capture", "Passed"),
+              (prefix + "Removed_relationship_invalidates_only_the_lost_reachability_like_an_independent_full_run", "Passed"),
           ])
           observed = sorted((row.get("testName"), row.get("outcome"))
                             for row in trx.findall(".//{*}UnitTestResult")

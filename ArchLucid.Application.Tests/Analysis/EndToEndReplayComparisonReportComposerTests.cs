@@ -67,6 +67,25 @@ public sealed class EndToEndReplayComparisonReportComposerTests
         Assert.Equal(source.Token, second.Token);
     }
 
+    [Theory]
+    [InlineData(false, false, "resolved manifest bodies were not compared")]
+    [InlineData(true, false, "resolved manifest comparison found no material changes")]
+    [InlineData(true, true, "The resolved manifest changed, but agent outputs were not compared")]
+    public async Task Interpret_manifest_version_change_according_to_available_comparison(
+        bool compared, bool changed, string expected)
+    {
+        ReplayComparisonBuildContext context = CreateContext();
+        context.Report.RunDiff.ManifestVersionsDiffer = true;
+        if (compared)
+        {
+            context.Report.ManifestDiff = new() { AddedServices = changed ? ["orders-api"] : [] };
+        }
+
+        await new ReplayComparisonInterpretationDiffSlice().ApplyAsync(context);
+
+        Assert.Contains(expected, Assert.Single(context.Report.InterpretationNotes));
+    }
+
     private static ReplayComparisonBuildContext CreateContext() => new()
     {
         LeftRunId = "left",

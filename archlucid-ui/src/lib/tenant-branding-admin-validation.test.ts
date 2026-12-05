@@ -44,4 +44,22 @@ describe("validateTenantBrandingAdminFields", () => {
     expect(result.valid).toBe(true);
     expect(result.activateReadinessMessage).toBeNull();
   });
+  it.each([
+    ["#00000000", "#ffffff", false],
+    ["#000000", "#ffffff80", false],
+    ["#000000ff", "#ffffffFF", true],
+  ] as const)("only activates opaque surface colors (%s on %s)", (foreground, background, valid) => {
+    const result = validateTenantBrandingAdminFields({
+      companyDisplayName: "Example",
+      primaryColor: "#000000",
+      backgroundColor: background,
+      foregroundColor: foreground,
+      logoPrimaryAssetId: "logo",
+      serverIssues: [],
+    });
+    expect(result.valid).toBe(valid);
+    if (!valid) {
+      expect(result.activateReadinessMessage).toMatch(/opaque/i);
+    }
+  });
 });

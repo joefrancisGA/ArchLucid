@@ -32,7 +32,7 @@ public sealed class DapperPilotScorecardMetricsReader(IReadOnlyDbConnectionFacto
                                 FROM dbo.FindingFeedback ff WITH (NOLOCK)
                                 WHERE ff.TenantId = @TenantId
                                   AND ff.Score = 1) AS TotalFindingsResolved,
-                               (SELECT AVG(CAST(DATEDIFF_BIG(MINUTE, r.CreatedUtc, gm.CreatedUtc) AS FLOAT))
+                               (SELECT AVG(CAST(DATEDIFF_BIG(MILLISECOND, r.CreatedUtc, gm.CreatedUtc) AS FLOAT) / 60000.0)
                                 FROM dbo.Runs r WITH (NOLOCK)
                                 INNER JOIN dbo.GoldenManifests gm WITH (NOLOCK) ON gm.RunId = r.RunId
                                 WHERE r.TenantId = @TenantId

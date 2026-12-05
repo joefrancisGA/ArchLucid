@@ -94,7 +94,7 @@ export function resolvePolicyPackDetailHubPeerLink(
   currentSurfaceId: PolicyPackDetailHubSurfaceId,
   policyPackId?: string,
   productLine: ProductLineId = "architecture",
-): PolicyPackDetailHubLink {
+): PolicyPackDetailHubLink | null {
   if (currentSurfaceId === "policy-packs") {
     const id = policyPackId?.trim() ?? "";
 
@@ -105,10 +105,7 @@ export function resolvePolicyPackDetailHubPeerLink(
       };
     }
 
-    return {
-      ...POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK,
-      href: policyPacksPathForProductLine(productLine),
-    };
+    return null;
   }
 
   return {

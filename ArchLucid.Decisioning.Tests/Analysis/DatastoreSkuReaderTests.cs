@@ -58,6 +58,42 @@ public sealed class DatastoreSkuReaderTests
         observedSku.Should().Be("GRS");
     }
 
+    [Theory]
+    [InlineData("sku", "Standard_GZRS")]
+    [InlineData("skuName", "Standard_RAGZRS")]
+    [InlineData("tf.account_replication_type", "ra-gzrs")]
+    public void TryRead_maps_geo_zone_skus_to_geo_redundant(string property, string sku)
+    {
+        bool parsed = DatastoreSkuReader.TryRead(
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [property] = sku },
+            out DatastoreSkuTier tier,
+            out string observedSku);
+
+        parsed.Should().BeTrue();
+        tier.Should().Be(DatastoreSkuTier.GeoRedundant);
+        observedSku.Should().Be(sku);
+    }
+
+    [Theory]
+    [InlineData("Standard_GZRS", DatastoreSkuTier.GeoRedundant, "Standard_GZRS")]
+    [InlineData("Standard_LRS", DatastoreSkuTier.ZoneRedundant, "zoneRedundant=true")]
+    public void TryRead_keeps_the_stronger_redundancy_evidence(
+        string sku, DatastoreSkuTier expectedTier, string expectedEvidence)
+    {
+        bool parsed = DatastoreSkuReader.TryRead(
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["zoneRedundant"] = "true",
+                ["sku"] = sku,
+            },
+            out DatastoreSkuTier tier,
+            out string observedSku);
+
+        parsed.Should().BeTrue();
+        tier.Should().Be(expectedTier);
+        observedSku.Should().Be(expectedEvidence);
+    }
+
     [Fact]
     public void TryRead_maps_single_region_when_geo_redundant_is_no_token()
     {

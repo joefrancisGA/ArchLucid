@@ -41,6 +41,28 @@ public sealed class AzureInventoryChangeAttributionResolverTests
     }
 
     [Fact]
+    public void Enrich_does_not_attribute_removal_to_the_prior_resource_editor()
+    {
+        Guid snapshotAId = Guid.NewGuid();
+        Guid snapshotBId = Guid.NewGuid();
+        const string armId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        AzureInventorySnapshotDetailReadModel snapshotA = BuildSnapshot(snapshotAId, Guid.NewGuid(), armId,
+            [
+                (AzureInventorySystemDataPropertyKeys.LastModifiedBy, "prior-editor@example.test"),
+                (AzureInventorySystemDataPropertyKeys.LastModifiedByType, "User"),
+            ]);
+        AzureInventorySnapshotDetailReadModel snapshotB = BuildSnapshot(snapshotBId, Guid.NewGuid(), armId + "-other", []);
+        AzureInventoryChangeRecord removal = BuildChange(snapshotAId, snapshotBId, armId, AzureInventoryChangeType.ResourceRemoved);
+
+        List<AzureInventoryChangeRecord> enriched = AzureInventoryChangeAttributionResolver.Enrich([removal], snapshotA, snapshotB);
+
+        enriched.Should().ContainSingle();
+        enriched[0].Should().BeSameAs(removal);
+        enriched[0].ChangedByDisplayName.Should().BeNull();
+        enriched[0].ChangedByKind.Should().BeNull();
+    }
+
+    [Fact]
     public void Enrich_resolves_managed_identity_display_name_for_service_principal_actor()
     {
         Guid snapshotAId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

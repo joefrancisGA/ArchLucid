@@ -24,6 +24,22 @@ public sealed class AdaptiveAnalysisDepthPlannerTests
     }
 
     [Fact]
+    public void Plan_skips_missing_rows_before_sorting_without_changing_budget()
+    {
+        IReadOnlyList<AdaptiveAnalysisBudgetTraceEntry> trace = AdaptiveAnalysisDepthPlanner.Plan(
+            [
+                new AdaptiveAnalysisBranchSignal { BranchKey = "b", HasContradiction = true },
+                null!,
+                new AdaptiveAnalysisBranchSignal { BranchKey = "a", HasContradiction = true },
+            ],
+            maxBudgetUnits: 3);
+
+        trace.Select(static entry => entry.BranchKey).Should().Equal("a", "b");
+        trace[0].BudgetConsumedUnits.Should().Be(3);
+        trace[1].Reason.Should().Be(AdaptiveAnalysisExtensionReason.BudgetExhausted);
+    }
+
+    [Fact]
     public void Plan_applies_an_extension_that_exactly_spends_the_remaining_budget()
     {
         IReadOnlyList<AdaptiveAnalysisBudgetTraceEntry> trace = AdaptiveAnalysisDepthPlanner.Plan(

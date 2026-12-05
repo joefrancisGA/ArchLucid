@@ -8,13 +8,17 @@ namespace ArchLucid.Core.AzureExtractor;
 /// <summary>Resolves stored load balancer and application gateway backend targets (NR-25).</summary>
 public static class AzureInventoryLoadBalancerBackendTrafficResolver
 {
-    public sealed record BackendTarget(string TargetArmId, int? RulePort);
+    public sealed record BackendTarget(string TargetArmId, int? RulePort)
+    {
+        /// <summary>Other configured ports on the same pool, in ascending order.</summary>
+        public IReadOnlyList<int> AdditionalRulePorts { get; init; } = [];
+    }
 
     public static IReadOnlyList<BackendTarget> ResolveLoadBalancerBackends(GraphNode loadBalancerNode)
     {
         ArgumentNullException.ThrowIfNull(loadBalancerNode);
 
-        Dictionary<string, int?> portByPoolId = BuildLoadBalancerPortByPoolId(loadBalancerNode.Properties);
+        Dictionary<string, SortedSet<int>> portsByPoolId = BuildLoadBalancerPortsByPoolId(loadBalancerNode.Properties);
 
         if (!loadBalancerNode.Properties.TryGetValue("backendAddressPools", out string? poolsJson)
             || string.IsNullOrWhiteSpace(poolsJson))
@@ -22,12 +26,12 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
             return [];
         }
 
-        return ParseLoadBalancerBackendTargets(poolsJson, portByPoolId);
+        return ParseLoadBalancerBackendTargets(poolsJson, portsByPoolId);
     }
 
     private static List<BackendTarget> ParseLoadBalancerBackendTargets(
         string poolsJson,
-        IReadOnlyDictionary<string, int?> portByPoolId)
+        IReadOnlyDictionary<string, SortedSet<int>> portsByPoolId)
     {
         List<BackendTarget> targets = [];
 
@@ -45,7 +49,7 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
                     return targets;
                 }
 
-                return ParseLoadBalancerBackendTargets(nestedPoolsJson, portByPoolId);
+                return ParseLoadBalancerBackendTargets(nestedPoolsJson, portsByPoolId);
             }
 
             if (!AzureExtractorJsonArrayRoot.TryCloneRows(poolsRoot, out JsonElement[] pools))
@@ -56,20 +60,25 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
             foreach (JsonElement pool in pools)
             {
                 string? poolId = TryReadPoolId(pool);
-                int? rulePort = null;
+                SortedSet<int>? ports = null;
 
                 if (!string.IsNullOrWhiteSpace(poolId))
                 {
-                    portByPoolId.TryGetValue(ArmResourceIdNormalizer.Normalize(poolId), out rulePort);
+                    portsByPoolId.TryGetValue(ArmResourceIdNormalizer.Normalize(poolId), out ports);
                 }
+
+                int? rulePort = ports is { Count: > 0 } ? ports.Min : null;
+                IReadOnlyList<int> additionalPorts = ports is { Count: > 1 }
+                    ? Array.AsReadOnly(ports.Skip(1).ToArray())
+                    : [];
 
                 if (!TryGetBackendAddressPoolPropertiesBag(pool, out JsonElement properties))
                 {
                     continue;
                 }
 
-                AddIpConfigurationTargets(targets, properties, "backendIPConfigurations", rulePort, nestedAddress: false);
-                AddIpConfigurationTargets(targets, properties, "loadBalancerBackendAddresses", rulePort, nestedAddress: true);
+                AddIpConfigurationTargets(targets, properties, "backendIPConfigurations", rulePort, nestedAddress: false, additionalPorts);
+                AddIpConfigurationTargets(targets, properties, "loadBalancerBackendAddresses", rulePort, nestedAddress: true, additionalPorts);
             }
         }
         catch (JsonException)
@@ -154,14 +163,14 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
         return targets;
     }
 
-    private static Dictionary<string, int?> BuildLoadBalancerPortByPoolId(IReadOnlyDictionary<string, string> properties)
+    private static Dictionary<string, SortedSet<int>> BuildLoadBalancerPortsByPoolId(IReadOnlyDictionary<string, string> properties)
     {
-        Dictionary<string, int?> portByPoolId = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, SortedSet<int>> portsByPoolId = new(StringComparer.OrdinalIgnoreCase);
 
         if (!properties.TryGetValue("loadBalancingRules", out string? rulesJson)
             || string.IsNullOrWhiteSpace(rulesJson))
         {
-            return portByPoolId;
+            return portsByPoolId;
         }
 
         try
@@ -175,10 +184,10 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
 
                 if (string.IsNullOrWhiteSpace(nestedRulesJson))
                 {
-                    return portByPoolId;
+                    return portsByPoolId;
                 }
 
-                return BuildLoadBalancerPortByPoolId(
+                return BuildLoadBalancerPortsByPoolId(
                     new Dictionary<string, string>(StringComparer.Ordinal)
                     {
                         ["loadBalancingRules"] = nestedRulesJson,
@@ -187,7 +196,7 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
 
             if (!AzureExtractorJsonArrayRoot.TryCloneRows(rulesRoot, out JsonElement[] rules))
             {
-                return portByPoolId;
+                return portsByPoolId;
             }
 
             foreach (JsonElement rule in rules)
@@ -214,16 +223,25 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
                     continue;
                 }
 
-                int? port = TryReadBackendPort(ruleProperties);
-                portByPoolId[ArmResourceIdNormalizer.Normalize(poolId)] = port;
+                if (TryReadBackendPort(ruleProperties) is not int port)
+                    continue;
+
+                string normalizedPoolId = ArmResourceIdNormalizer.Normalize(poolId);
+                if (!portsByPoolId.TryGetValue(normalizedPoolId, out SortedSet<int>? ports))
+                {
+                    ports = [];
+                    portsByPoolId.Add(normalizedPoolId, ports);
+                }
+
+                ports.Add(port);
             }
         }
         catch (JsonException)
         {
-            return portByPoolId;
+            return portsByPoolId;
         }
 
-        return portByPoolId;
+        return portsByPoolId;
     }
 
     /// <summary>
@@ -235,7 +253,8 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
         JsonElement poolProperties,
         string collectionName,
         int? rulePort,
-        bool nestedAddress)
+        bool nestedAddress,
+        IReadOnlyList<int>? additionalPorts = null)
     {
         if (!TryGetPropertyIgnoreCase(poolProperties, collectionName, out JsonElement configurations)
             || configurations.ValueKind is not JsonValueKind.Array)
@@ -268,7 +287,10 @@ public static class AzureInventoryLoadBalancerBackendTrafficResolver
                 continue;
             }
 
-            targets.Add(new BackendTarget(ArmResourceIdNormalizer.Normalize(backendArmId), rulePort));
+            targets.Add(new BackendTarget(ArmResourceIdNormalizer.Normalize(backendArmId), rulePort)
+            {
+                AdditionalRulePorts = additionalPorts ?? [],
+            });
         }
     }
 

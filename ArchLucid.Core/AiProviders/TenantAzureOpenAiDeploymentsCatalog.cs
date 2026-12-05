@@ -51,9 +51,9 @@ public static class TenantAzureOpenAiDeploymentsCatalog
                     return false;
                 }
 
-                if (!normalized.TryAdd(tier, deployment))
+                if (!normalized.TryAdd(tier.Trim(), deployment))
                 {
-                    error = "Deployment tier keys must be unique, ignoring case.";
+                    error = "Deployment tier keys must be unique, ignoring case and surrounding whitespace.";
 
                     return false;
                 }

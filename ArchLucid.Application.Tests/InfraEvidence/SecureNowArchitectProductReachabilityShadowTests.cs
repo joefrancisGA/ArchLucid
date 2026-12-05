@@ -126,6 +126,76 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
     }
 
     [Fact]
+    public async Task Removed_relationship_invalidates_only_the_lost_reachability_like_an_independent_full_run()
+    {
+        var before = Capture(Id(60), added: true, existingReachability: true);
+        var after = Capture(Id(61), added: false, existingReachability: true);
+        var snapshots = Snapshots(before, after);
+        var incremental = new ObservedPaths();
+        var engine = CreateEngine(snapshots, incremental);
+
+        var initial = await engine.RunAsync(Scope, Id(60), Actor, CancellationToken.None);
+        Assert.True(initial.Succeeded);
+        Assert.Equal(2, initial.PathsPersisted);
+        Assert.Equal(new[] { Disconnected, Terminal },
+            incremental.Findings.Select(finding => finding.ExternalResourceId).Order(StringComparer.Ordinal));
+
+        var diff = AzureInventoryDiffComparer.Compare(before, after, Id(60), Id(61));
+        var dropped = Assert.Single(diff);
+        Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, dropped.ChangeType);
+        Assert.Equal(Bridge, dropped.AzureResourceId);
+        Assert.Equal(Terminal, dropped.OldValue);
+        Assert.Null(dropped.NewValue);
+
+        var privilege = new Mock<IPrivilegePathEngine>(MockBehavior.Strict);
+        privilege.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
+        toxic.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var audit = new Mock<IAuditService>(MockBehavior.Strict);
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
+            new SecureNowArchitectPathCarryForwardService(incremental.Repository.Object), privilege.Object,
+            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+        var scoped = new Mock<IScopeContextProvider>(MockBehavior.Strict);
+        scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
+        var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
+            Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = false }), runner);
+
+        await consumer.OnDiffComputedAsync(new AzureInventoryDiffSummaryRecord
+        {
+            DiffId = Id(62), SnapshotAId = Id(60), SnapshotBId = Id(61), SubscriptionId = Subscription, TotalChanges = diff.Count,
+        }, diff, CancellationToken.None);
+
+        var full = new ObservedPaths();
+        var fromScratch = await CreateEngine(Snapshots(after), full).RunAsync(Scope, Id(61), Actor, CancellationToken.None);
+        Assert.True(fromScratch.Succeeded);
+        Assert.Equal(1, fromScratch.PathsPersisted);
+
+        // The deleted edge must not reappear after carry-forward. The sibling still has both original hops.
+        (string From, string Kind, string To)[] expected =
+            [(PublicIp, "EXPOSES", Bridge), (Bridge, "CONNECTS_TO", Disconnected)];
+        foreach (var store in new[] { incremental, full })
+        {
+            var path = Assert.Single(store.Paths, row => row.Path.SnapshotId == Id(61));
+            Assert.Equal(PathKind.IntendedReachability, path.Path.PathKind);
+            Assert.All(path.Hops, hop => Assert.Equal(ProvenanceKind.ObservedFact, hop.ProvenanceKind));
+            Assert.Equal(expected, path.Hops.OrderBy(h => h.HopOrdinal)
+                .Select(h => (h.FromNodeId, h.EdgeType, h.ToNodeId)).ToArray());
+            Assert.Equal(Disconnected, Assert.Single(store.Findings, finding => finding.PathId == path.Path.PathId).ExternalResourceId);
+            Assert.Empty(store.Coverage[Id(61)]);
+        }
+        Assert.Equal(2, incremental.Paths.Count(row => row.Path.SnapshotId == Id(60)));
+        Assert.Contains(Id(60), incremental.ReadSnapshotIds);
+        Assert.Empty(full.ReadSnapshotIds);
+        privilege.VerifyAll();
+        toxic.VerifyAll();
+    }
+
+    [Fact]
     public async Task An_actual_empty_witness_is_reusable_only_with_complete_unchanged_evidence()
     {
         var before = Capture(Id(20), added: false);

@@ -10,8 +10,10 @@ namespace ArchLucid.Application.Tests.Exports.ArchitectureReviewBoard;
 [Trait("Category", "Unit")]
 public sealed class ArchitectureReviewBoardExportDecisionHonestyTests
 {
-    [Fact]
-    public void Create_uses_buyer_facing_decision_trace_titles_and_rule_audit_detail()
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public void Create_uses_buyer_facing_decision_trace_titles_and_rule_audit_detail(DateTimeKind createdKind)
     {
         (ArchitectureRunDetail detail, ArchitectureAnalysisReport report) =
             ArchitectureReviewBoardExportPipelineFixture.CreateSyntheticFinalizedReview();
@@ -23,7 +25,7 @@ public sealed class ArchitectureReviewBoardExportDecisionHonestyTests
             AppliedRuleIds = ["rule-1"],
             AcceptedFindingIds = [],
             RejectedFindingIds = [],
-            CreatedUtc = new DateTime(2026, 5, 16, 10, 0, 0, DateTimeKind.Utc),
+            CreatedUtc = new DateTime(2026, 5, 16, 10, 0, 0, createdKind),
         };
 
         detail.DecisionTraces =

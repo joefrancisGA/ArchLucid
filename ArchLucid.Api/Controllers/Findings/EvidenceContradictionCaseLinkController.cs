@@ -1,3 +1,4 @@
+using ArchLucid.Api.Attributes;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Support;
 using ArchLucid.Application;
@@ -69,7 +70,7 @@ public sealed partial class EvidenceContradictionCaseLinkController(
         RunDetailDto? detail = await authorityQuery.GetRunDetailAsync(scope, runId, cancellationToken);
 
         if (detail is null)
-            return this.NotFoundProblem("Run not found.", ProblemTypes.NotFound);
+            return this.NotFoundProblem("Run not found.", ProblemTypes.RunNotFound);
 
         bool reviewerMayReadEngineeringCases = (await authorization
             .AuthorizeAsync(User, null, ArchLucidPolicies.AdminAuthority)
@@ -80,7 +81,9 @@ public sealed partial class EvidenceContradictionCaseLinkController(
             .ConfigureAwait(false);
 
         if (link is null)
-            return this.NotFoundProblem("No retained evidence-contradiction pin matched this finding.", ProblemTypes.NotFound);
+            return this.NotFoundProblem(
+                "No retained evidence-contradiction pin matched this finding.",
+                ProblemTypes.ResourceNotFound);
 
         return Ok(link);
     }

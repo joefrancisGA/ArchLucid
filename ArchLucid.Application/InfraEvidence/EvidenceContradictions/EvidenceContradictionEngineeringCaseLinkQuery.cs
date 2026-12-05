@@ -27,6 +27,10 @@ public sealed class EvidenceContradictionEngineeringCaseLinkQuery(EvidenceContra
         if (snapshot is null || snapshot.RunId != runDetail.Run.RunId)
             return null;
 
+        if (runDetail.Run.TenantId != scope.TenantId || runDetail.Run.WorkspaceId != scope.WorkspaceId
+            || runDetail.Run.ScopeProjectId != scope.ProjectId)
+            return null;
+
         Finding? finding = snapshot.ChecklistCoverage.FirstOrDefault(row =>
             string.Equals(row.FindingId, findingId.Trim(), StringComparison.Ordinal));
 

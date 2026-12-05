@@ -1,12 +1,12 @@
 using System.Text.Json;
 
+using ArchLucid.Decisioning.Governance.PolicyPacks.CuratedRules;
+
 namespace ArchLucid.Decisioning.Findings;
 
 /// <summary>Collects assigned rule identifiers from a <see cref="PolicyPackContentDocument" />.</summary>
 public static class PolicyPackAssignedRuleIdCollector
 {
-    private const string CuratedRulesMetadataKey = "pack.curatedRules.v1";
-
     public static HashSet<string> Collect(PolicyPackContentDocument pack)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -24,7 +24,7 @@ public static class PolicyPackAssignedRuleIdCollector
         foreach (Guid ruleId in pack.ComplianceRuleIds)
             ruleIds.Add(ruleId.ToString("D"));
 
-        if (pack.Metadata.TryGetValue(CuratedRulesMetadataKey, out string? curatedJson)
+        if (pack.Metadata.TryGetValue(PolicyPackCuratedRulesMetadataKey.V1, out string? curatedJson)
             && !string.IsNullOrWhiteSpace(curatedJson))
             AddCuratedRuleIdsFromMetadata(curatedJson, ruleIds);
 
@@ -37,13 +37,16 @@ public static class PolicyPackAssignedRuleIdCollector
         {
             using JsonDocument document = JsonDocument.Parse(curatedJson);
 
-            if (!document.RootElement.TryGetProperty("rules", out JsonElement rules)
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("rules", out JsonElement rules)
                 || rules.ValueKind != JsonValueKind.Array)
                 return;
 
             foreach (JsonElement rule in rules.EnumerateArray())
             {
-                if (!rule.TryGetProperty("id", out JsonElement idElement)
+                if (rule.ValueKind != JsonValueKind.Object
+                    || !rule.TryGetProperty("id", out JsonElement idElement)
                     || idElement.ValueKind != JsonValueKind.String)
                     continue;
 

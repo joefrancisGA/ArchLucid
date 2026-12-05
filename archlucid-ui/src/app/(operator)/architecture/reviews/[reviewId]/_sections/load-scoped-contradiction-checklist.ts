@@ -8,13 +8,16 @@ import type { RunDetail } from "@/types/authority";
 
 /** Read the existing operator envelope only on the deferred findings surface for a review with a recorded conflict. */
 export async function loadScopedContradictionChecklist(runId: string, summary: RunDetail, anchorGraphSnapshotId?: string) {
+  let resolvedHeaders: ReturnType<typeof resolveServerScopeHeadersForRun> | undefined;
+  const resolveScopeHeaders = () => resolvedHeaders ??= resolveServerScopeHeadersForRun(runId);
+
   return resolveScopedContradictionChecklist(runId, summary, anchorGraphSnapshotId, {
     resolveScopeProjectId: async () => {
-      const scopeHeaders = await resolveServerScopeHeadersForRun(runId);
+      const scopeHeaders = await resolveScopeHeaders();
 
       return normalizeProjectId(projectIdFromScopeHeaders(scopeHeaders));
     },
-    resolveScopeHeaders: () => resolveServerScopeHeadersForRun(runId),
+    resolveScopeHeaders,
     fetchRunDetail: async (id, scopeHeaders) => (await getRunDetail(id, { scopeHeaders })).data,
   });
 }

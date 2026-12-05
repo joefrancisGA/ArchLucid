@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+using ArchLucid.Core.Json;
+
 namespace ArchLucid.Core.Billing.AzureMarketplace;
 
 /// <summary>
@@ -91,16 +93,12 @@ public static class MarketplaceChangePlanReader
             return numeric.ToString(CultureInfo.InvariantCulture);
         }
 
-        if (element.TryGetDouble(out double wholeNumber)
-            && double.IsFinite(wholeNumber)
-            && wholeNumber >= 0
-            && wholeNumber < 9223372036854775808d
-            && wholeNumber == Math.Floor(wholeNumber))
-        {
-            return ((long)wholeNumber).ToString(CultureInfo.InvariantCulture);
-        }
+        string raw = element.GetRawText();
 
-        return element.GetRawText();
+        if (ExactIntegralNumber.TryParseInt64(raw, out long wholeNumber) && wholeNumber >= 0)
+            return wholeNumber.ToString(CultureInfo.InvariantCulture);
+
+        return raw;
     }
 
     private static bool TryNormalizeBooleanString(string? raw, out string? value)
@@ -139,35 +137,7 @@ public static class MarketplaceChangePlanReader
         return false;
     }
 
-    private static bool TryParseWholeNumberLongString(string? raw, out long value)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            value = default;
-
-            return false;
-        }
-
-        string trimmed = raw.Trim();
-
-        if (long.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
-        {
-            return true;
-        }
-
-        if (double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric < 9223372036854775808d
-            && numeric == Math.Floor(numeric))
-        {
-            value = (long)numeric;
-
-            return true;
-        }
-
-        value = default;
-
-        return false;
-    }
+    private static bool TryParseWholeNumberLongString(string? raw, out long value) =>
+        long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out value)
+        || (ExactIntegralNumber.TryParseInt64(raw, out value) && value >= 0);
 }

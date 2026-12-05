@@ -21,13 +21,10 @@ public static class AdaptiveAnalysisDepthPlanner
         int remaining = maxBudgetUnits;
         List<AdaptiveAnalysisBudgetTraceEntry> trace = [];
 
-        foreach (AdaptiveAnalysisBranchSignal branch in branches.OrderBy(b => b.BranchKey, StringComparer.Ordinal))
+        foreach (AdaptiveAnalysisBranchSignal branch in branches
+                     .OfType<AdaptiveAnalysisBranchSignal>()
+                     .OrderBy(static branch => branch.BranchKey, StringComparer.Ordinal))
         {
-            if (branch is null)
-            {
-                continue;
-            }
-
             AdaptiveAnalysisExtensionReason? trigger = ResolveTrigger(branch);
 
             if (trigger is null)

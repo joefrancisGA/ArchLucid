@@ -36,6 +36,21 @@ public sealed class InventoryDiagramLoadBalancerBackendRelationshipApplierTests
     }
 
     [Fact]
+    public void Compile_load_balancer_includes_each_configured_backend_port_on_one_edge()
+    {
+        GraphSnapshot graph = BuildLoadBalancerVmGraph(includeBackendMember: true, includeRulePort: true);
+        GraphNode loadBalancer = graph.Nodes.Single(node => node.NodeId == "lb");
+        string rules = loadBalancer.Properties["loadBalancingRules"];
+        loadBalancer.Properties["loadBalancingRules"] =
+            $"[{rules[1..^1].Replace("443", "8443", StringComparison.Ordinal)},{rules[1..^1]}]";
+
+        DiagramAst ast = compiler.Compile(graph, DiagramMode.FullSubscription);
+
+        FindLoadBalancerToVmEdge(ast).Label.Should().Be(
+            "probable · Backend pool membership is configured on ports 443, 8443. Observed traffic was not stored.");
+    }
+
+    [Fact]
     public void Compile_load_balancer_without_rule_port_omits_port_on_line()
     {
         GraphSnapshot graph = BuildLoadBalancerVmGraph(includeBackendMember: true, includeRulePort: false);

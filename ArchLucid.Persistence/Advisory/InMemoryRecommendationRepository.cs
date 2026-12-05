@@ -86,7 +86,7 @@ public sealed class InMemoryRecommendationRepository : IRecommendationRepository
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        int n = Math.Clamp(take <= 0 ? 50 : take, 1, 500);
+        int n = RecommendationScopeHistoryLimits.ClampTake(take);
         lock (_gate)
         {
             List<RecommendationRecord> result = _items

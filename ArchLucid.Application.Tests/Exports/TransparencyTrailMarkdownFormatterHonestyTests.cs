@@ -42,6 +42,23 @@ public sealed class TransparencyTrailMarkdownFormatterHonestyTests
         markdown.Should().Contain("Skipped MUST questions were stored empty.");
     }
 
+    [Fact]
+    public void AppendMarkdownSection_discloses_unrecorded_skipped_entries_and_keeps_recorded_questions()
+    {
+        TransparencyTrail trail = new()
+        {
+            Skipped = [null!, new SkippedQuestionTrailEntry { QuestionKey = "q-one", Tier = ElicitationQuestionTier.Must }],
+        };
+        StringBuilder markdown = new();
+
+        TransparencyTrailMarkdownFormatter.AppendMarkdownSection(markdown, trail);
+
+        markdown.ToString().Should().Contain("Some skipped-question entries were not recorded.")
+            .And.Contain("Skipped MUST questions (1)")
+            .And.Contain("q-one")
+            .And.Contain("No recorded skipped questions were classified as SHOULD.");
+    }
+
     [Theory]
     [InlineData("""{"inferred":[{}]}""", InferredTrailEntry.KeyNotStoredLabel, InferredTrailEntry.ValueNotStoredLabel)]
     [InlineData("""{"inferred":[{"key":null,"value":null}]}""", InferredTrailEntry.KeyNotStoredLabel, InferredTrailEntry.ValueNotStoredLabel)]

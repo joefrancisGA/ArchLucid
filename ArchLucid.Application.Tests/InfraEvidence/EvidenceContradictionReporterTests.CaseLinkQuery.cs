@@ -3,7 +3,9 @@ using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Application.InfraEvidence.EvidenceReconciliation;
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Analysis;
+using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.BlobStore;
@@ -95,6 +97,114 @@ public sealed partial class EvidenceContradictionReporterTests
             Assert.NotNull(linked);
             Assert.Equal(caseId, linked.ReviewCaseId);
             Assert.Equal($"/v1/internal/engineering/coverage-gaps/{caseId:D}/impacts", linked.EngineeringImpactsPath);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Engineering_case_link_query_withholds_when_run_scope_disagrees()
+    {
+        var f = new Fixture();
+        Guid run = Guid.NewGuid();
+        Guid inventory = f.Query.AuthorizedBinding.Scope.SnapshotId;
+        var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, run, inventory);
+        var scope = new ScopeContext
+        {
+            TenantId = pin.Binding.Scope.Project.TenantId,
+            WorkspaceId = pin.Binding.Scope.Project.WorkspaceId,
+            ProjectId = pin.Binding.Scope.Project.ProjectId,
+        };
+        var snapshot = new FindingsSnapshot
+        {
+            FindingsSnapshotId = Guid.NewGuid(),
+            RunId = run,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            ChecklistCoverage =
+            [
+                new Finding
+                {
+                    FindingId = "scoped-contradiction",
+                    FindingType = AuthorityAnalysisCoverage.ScopedContradictionFindingType,
+                },
+            ],
+        };
+        var detail = new RunDetailDto
+        {
+            Run = new()
+            {
+                RunId = run,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ScopeProjectId = Guid.NewGuid(),
+            },
+            FindingsSnapshot = snapshot,
+        };
+        var query = new EvidenceContradictionEngineeringCaseLinkQuery(
+            new EvidenceContradictionWorkflow(
+                new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)),
+                f.Reporter));
+
+        Assert.Null(await query.TryGetAsync(scope, true, detail, "scoped-contradiction", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Apply_queued_retention_attaches_retained_pin()
+    {
+        var f = new Fixture();
+        var folder = Directory.CreateTempSubdirectory("fnd115-retention-applier-");
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+
+        try
+        {
+            Guid run = Guid.NewGuid();
+            Guid inventory = f.Query.AuthorizedBinding.Scope.SnapshotId;
+            var pin = new EvidenceContradictionReporter.EvidencePin(f.Query.AuthorizedBinding, run, inventory);
+            var ledger = new HeldCheckLedger();
+            ledger.EnqueueEvidenceContradictionRetentionWork(new EvidenceContradictionRetentionWorkItem(
+                new(f.Query, Reconciliation.Mode.Current),
+                f.Assertions,
+                FindingSeverity.Error,
+                ConsequenceMateriality.Significant,
+                pin));
+            FindingAnalysisContext analysisContext = new()
+            {
+                RunId = run,
+                ContextSnapshotId = inventory,
+                HeldCheckLedger = ledger,
+            };
+            var scoping = new Mock<IScopeContextProvider>(MockBehavior.Strict);
+            scoping.Setup(provider => provider.GetCurrentScope()).Returns(new ScopeContext
+            {
+                TenantId = pin.Binding.Scope.Project.TenantId,
+                WorkspaceId = pin.Binding.Scope.Project.WorkspaceId,
+                ProjectId = pin.Binding.Scope.Project.ProjectId,
+            });
+            var workflow = new EvidenceContradictionWorkflow(
+                new ScopedEvidenceReconciler(new EvidenceValidationPipeline(), f.Authority, new FakeTimeProvider(Instant)),
+                f.Reporter,
+                new EvidenceContradictionArtifact(new LocalFileArtifactBlobStore(folder.FullName, scoping.Object),
+                    NullLogger<EvidenceContradictionArtifact>.Instance));
+            f.Repository.Setup(repository => repository.ObserveAsync(pin.Binding.Scope.Project,
+                It.IsAny<CoverageEngineeringSignal>(), budget.Token)).Returns(Task.CompletedTask);
+
+            var snapshot = new FindingsSnapshot
+            {
+                FindingsSnapshotId = Guid.NewGuid(),
+                RunId = run,
+                GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+                ResourceCoverage = new(ResourceAnalysisCoverageProjection.Schema, AnalysisCoverageStates.Incomplete, inventory,
+                    new Dictionary<string, int>(StringComparer.Ordinal) { ["partial"] = 0 }, 0, []),
+            };
+            var sut = new EvidenceContradictionFindingsRetentionApplier(workflow);
+
+            await sut.ApplyQueuedRetentionAsync(snapshot, analysisContext, budget.Token);
+
+            Finding note = Assert.Single(snapshot.ChecklistCoverage);
+            Assert.True(note.Properties.ContainsKey("evidenceContradiction.retainedPin.v1"));
+            Assert.Equal(FindingsSnapshotGenerationStatus.Complete, snapshot.GenerationStatus);
         }
         finally
         {

@@ -163,6 +163,23 @@ public sealed class RequirementSkuTierFindingEngineTests
         finding.Title.Should().Contain("GRS");
     }
 
+    [Theory]
+    [InlineData("Standard_GZRS")]
+    [InlineData("Standard_RAGZRS")]
+    public async Task AnalyzeAsync_emits_none_when_geo_redundant_requirement_and_geo_zone_sku(string sku)
+    {
+        GraphSnapshot graph = BuildFixture(
+            sku: sku,
+            includeZoneRedundantText: false,
+            requirementText: "Payment storage must be geo-redundant.");
+
+        RequirementSkuTierFindingEngine sut = new();
+
+        IReadOnlyList<Finding> findings = await sut.AnalyzeAsync(graph, null, CancellationToken.None);
+
+        findings.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task AnalyzeAsync_emits_none_when_sku_missing()
     {

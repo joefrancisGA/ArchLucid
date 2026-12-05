@@ -41,7 +41,7 @@ public static class DeskContinuityValues
             parsed.LastOpenArchitectureId = NormalizeOptionalId(parsed.LastOpenArchitectureId);
             parsed.LastOpenReviewId = NormalizeOptionalId(parsed.LastOpenReviewId);
             parsed.LastOpenDraftId = NormalizeOptionalId(parsed.LastOpenDraftId);
-            parsed.LastVisitWatermarkUtc = NormalizeOptionalTimestamp(parsed.LastVisitWatermarkUtc);
+            parsed.LastVisitWatermarkUtc = ContinuityUtcTimestamp.Normalize(parsed.LastVisitWatermarkUtc);
 
             return parsed;
         }
@@ -60,7 +60,7 @@ public static class DeskContinuityValues
             LastOpenArchitectureId = NormalizeOptionalId(continuity.LastOpenArchitectureId),
             LastOpenReviewId = NormalizeOptionalId(continuity.LastOpenReviewId),
             LastOpenDraftId = NormalizeOptionalId(continuity.LastOpenDraftId),
-            LastVisitWatermarkUtc = NormalizeOptionalTimestamp(continuity.LastVisitWatermarkUtc),
+            LastVisitWatermarkUtc = ContinuityUtcTimestamp.Normalize(continuity.LastVisitWatermarkUtc),
         };
 
         return JsonSerializer.Serialize(normalized, JsonOptions);
@@ -107,27 +107,5 @@ public static class DeskContinuityValues
         string trimmed = value.Trim();
 
         return trimmed.Length > 0 ? trimmed : null;
-    }
-
-    private static string? NormalizeOptionalTimestamp(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        string trimmed = value.Trim();
-
-        if (trimmed.Length == 0)
-        {
-            return null;
-        }
-
-        if (!DateTimeOffset.TryParse(trimmed, out _))
-        {
-            return null;
-        }
-
-        return trimmed;
     }
 }

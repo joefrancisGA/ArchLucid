@@ -209,6 +209,79 @@ describe("useQuickScanClient", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("does not start a sample while a live analysis is pending", async () => {
+    let resolveAnalysis!: (response: Response) => void;
+    const pendingAnalysis = new Promise<Response>((resolve) => { resolveAnalysis = resolve; });
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(pendingAnalysis)
+      .mockResolvedValue({ ok: true, json: async () => SAMPLE_ANALYSIS });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = renderHook(() => useQuickScanClient());
+    act(() => result.current.setFormValues({
+      systemName: "Contoso",
+      primaryEnvironment: "Azure",
+      primaryEnvironmentOther: "",
+      description: "A multi-region workflow with audit logging.",
+      architectureConcerns: [],
+    }));
+    act(() => result.current.handleFormSubmit({
+      preventDefault: vi.fn(),
+    } as unknown as FormEvent<HTMLFormElement>));
+    expect(result.current.submitting).toBe(true);
+
+    await act(async () => result.current.showSampleResult("Available"));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result.current.result).toBeNull();
+    await act(async () => {
+      resolveAnalysis({ ok: true, text: async () => JSON.stringify(REAL_ANALYSIS) } as Response);
+    });
+    expect(result.current.result).toEqual(REAL_ANALYSIS);
+
+    await act(async () => result.current.showSampleResult("Available"));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.result).toEqual(SAMPLE_ANALYSIS);
+  });
+
+  it("waits for a failed live analysis before automatically loading a SampleOnly fallback", async () => {
+    let resolveAnalysis!: (response: Response) => void;
+    const pendingAnalysis = new Promise<Response>((resolve) => { resolveAnalysis = resolve; });
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(pendingAnalysis)
+      .mockResolvedValue({ ok: true, json: async () => SAMPLE_ANALYSIS });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result, rerender } = renderHook(() => useQuickScanClient());
+    act(() => result.current.setFormValues({
+      systemName: "Contoso",
+      primaryEnvironment: "Azure",
+      primaryEnvironmentOther: "",
+      description: "A multi-region workflow with audit logging.",
+      architectureConcerns: [],
+    }));
+    act(() => result.current.handleFormSubmit({
+      preventDefault: vi.fn(),
+    } as unknown as FormEvent<HTMLFormElement>));
+    useQuickScanStatusQueryMock.mockReturnValue({ data: {
+      enabled: true,
+      capacityAvailable: false,
+      requireSignIn: false,
+      sampleResultAvailable: true,
+      capacityState: "SampleOnly",
+    } satisfies QuickScanStatusResponse });
+    rerender();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveAnalysis({ ok: false, status: 503, text: async () => "" } as Response);
+    });
+
+    expect(result.current.submitting).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.result).toEqual(SAMPLE_ANALYSIS);
+  });
+
   it("ignores stale sample responses when a newer sample request was started", async () => {
     let resolveFirst: ((value: Response) => void) | undefined;
     const firstSamplePromise = new Promise<Response>((resolve) => {

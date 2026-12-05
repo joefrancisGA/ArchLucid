@@ -11,6 +11,9 @@ public static partial class AzureExtractorPackageZipValidator
     {
         ArgumentNullException.ThrowIfNull(manifestEntry);
 
+        string missingOrUnreadableVersion =
+            $"Missing or unreadable schemaVersion in manifest.json. Supported schema versions: {AzureExtractorZipSchema.MinimumSupportedVersion}–{AzureExtractorZipSchema.CurrentVersion}.";
+
         try
         {
             using Stream manifestStream = manifestEntry.Open();
@@ -18,14 +21,14 @@ public static partial class AzureExtractorPackageZipValidator
             using JsonDocument document = JsonDocument.Parse(manifestStream);
 
             if (document.RootElement.ValueKind is not JsonValueKind.Object)
-                return "Missing or unsupported schemaVersion in manifest.json (required value: 1).";
+                return missingOrUnreadableVersion;
 
             if (!TryGetPropertyCaseInsensitive(document.RootElement, "schemaVersion", out JsonElement schemaVersionElement))
-                return "Missing or unsupported schemaVersion in manifest.json (required value: 1).";
+                return missingOrUnreadableVersion;
 
             if (!TryReadSchemaVersion(schemaVersionElement, out int schemaVersion))
             {
-                return "Missing or unsupported schemaVersion in manifest.json (required value: 1).";
+                return missingOrUnreadableVersion;
             }
 
             if (!AzureExtractorZipSchema.IsSupported(schemaVersion))
