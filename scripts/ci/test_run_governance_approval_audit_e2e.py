@@ -3,6 +3,7 @@ import json
 import signal
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -254,6 +255,140 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(runner.run(ui), 1)
                 start = call.call_args_list[-1].args[0]
                 remove.assert_called_once_with(start[start.index("--name") + 1])
+
+    def test_cleanup_failure_does_not_replace_the_original_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            ui = Path(d)
+            (ui / "node_modules/playwright").mkdir(parents=True)
+            (ui / "node_modules/playwright/cli.js").touch()
+            chromium = ui / "chromium"
+            chromium.touch()
+            with (patch.object(runner, "UI", ui),
+                  patch.object(runner.shutil, "which", return_value="/bin/test"),
+                  patch.object(runner, "local_docker"),
+                  patch.object(runner, "pinned_sql_image", return_value="image"),
+                  patch.object(runner, "remove_sql", side_effect=runner.SetupError("cleanup failed")),
+                  patch.object(runner, "command",
+                               side_effect=[str(chromium), "", subprocess.TimeoutExpired("docker", 30)])):
+                with self.assertRaisesRegex(runner.SetupError, "cleanup failed"):
+                    runner.run(ui)
+            reports = list((ui / "test-results").glob("*/e2e-runner-failure.json"))
+            self.assertEqual(len(reports), 1)
+            report = json.loads(reports[0].read_text())
+            self.assertEqual(report["stage"], "sql-startup")
+            self.assertEqual(report["failure_kind"], "deadline_exceeded")
+
+    def test_command_preserves_process_exit_status(self):
+        with self.assertRaises(runner.ProcessExit) as caught:
+            runner.command([sys.executable, "-c", "raise SystemExit(137)"], timeout=5)
+        self.assertEqual(caught.exception.status, 137)
+
+    def test_stage_commands_and_checks_spend_the_remaining_budget(self):
+        with (patch.object(runner, "source_revision", return_value=None),
+              patch.object(runner.time, "monotonic", side_effect=[100, 128, 129, 130]),
+              patch.object(runner, "command") as command,
+              patch.object(runner, "api_status") as api_status):
+            stage = runner.RunStage("approval")
+            stage.start("preflight")
+            stage.command(["node", "example"], timeout=10)
+            stage.api_status("http://127.0.0.1/health/ready")
+            with self.assertRaises(runner.StageDeadline):
+                stage.command(["docker", "example"], timeout=5)
+        command.assert_called_once_with(["node", "example"], timeout=2)
+        api_status.assert_called_once_with("http://127.0.0.1/health/ready", timeout=1)
+
+    def test_first_failure_report_distinguishes_setup_from_browser(self):
+        revision = "a" * 40
+        fixture_data = {"defaultTenantId": "tenant-fixture",
+                        "workspaceA": {"workspaceId": "workspace", "projectId": "project", "runId": "run"}}
+        cases = (
+            ("preflight", None, "stage_failed", None),
+            ("api-build", "preflight", "process_exit", 137),
+            ("sql-startup", "api-build", "deadline_exceeded", None),
+            ("sql-readiness", "sql-startup", "deadline_exceeded", None),
+            ("fixture-setup", "sql-readiness", "stage_failed", None),
+            ("api-readiness", "fixture-setup", "process_exit", -signal.SIGKILL),
+            ("fixture-readiness", "api-readiness", "stage_failed", None),
+            ("browser-case", "fixture-readiness", "process_exit", 1),
+            ("browser-result", "browser-case", "invalid_input_or_report", None),
+            ("success", None, None, None),
+        )
+        for phase, previous, kind, exit_code in cases:
+            with self.subTest(phase=phase), tempfile.TemporaryDirectory() as d:
+                ui = Path(d)
+                (ui / "node_modules/playwright").mkdir(parents=True)
+                (ui / "node_modules/playwright/cli.js").touch()
+                chromium = ui / "chromium"
+                chromium.touch()
+                fixture = ui / "fixture.json"
+                fixture.write_text(json.dumps(fixture_data))
+                tmp = ui / "private"
+                tmp.mkdir()
+                (tmp / "api.log").write_text("private-log-marker")
+                marker = "private-command-marker"
+
+                def fake_command(args, **kw):
+                    if args[:2] == ["node", "-e"]:
+                        return str(chromium)
+                    if args[:2] == ["dotnet", "build"] and phase == "api-build":
+                        raise runner.ProcessExit(marker, 137)
+                    if args[:2] == ["docker", "run"] and phase == "sql-startup":
+                        raise subprocess.TimeoutExpired(marker, 5)
+                    if args[:2] == ["docker", "port"]:
+                        return "127.0.0.1:44321"
+                    if args[0] == "openssl" and phase == "fixture-setup":
+                        raise runner.SetupError(marker)
+                    if args[:3] == ["node", "node_modules/playwright/cli.js", "test"]:
+                        if phase == "browser-case":
+                            raise runner.ProcessExit(marker, 1)
+                        payload = '{"suites": [null]}' if phase == "browser-result" else json.dumps(passing_report())
+                        Path(kw["env"]["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text(payload)
+                    return ""
+
+                def check_ready(label, check, _seconds):
+                    if label == "disposable SQL" and phase == "sql-readiness":
+                        raise runner.StageDeadline(marker)
+                    self.assertTrue(check())
+
+                def http(_url, method="GET", *_args, **_kwargs):
+                    return (403 if phase == "fixture-readiness" else 204) if method == "POST" else 200
+
+                with (patch.object(runner, "UI", ui), patch.object(runner, "FIXTURE", fixture),
+                      patch.object(runner, "source_revision", return_value=revision),
+                      patch.object(runner.shutil, "which", return_value=None if phase == "preflight" else "/bin/test"),
+                      patch.object(runner, "local_docker"), patch.object(runner, "pinned_sql_image", return_value="image"),
+                      patch.object(runner, "remove_sql") as remove, patch.object(runner, "finish_process") as finish,
+                      patch.object(runner, "reserve_ports", return_value=(41001, 41002)),
+                      patch.object(runner, "mint", return_value="private-token-marker"),
+                      patch.object(runner, "command", side_effect=fake_command),
+                      patch.object(runner, "wait_for", side_effect=check_ready),
+                      patch.object(runner, "api_status", side_effect=http),
+                      patch.object(runner.subprocess, "Popen") as popen):
+                    popen.return_value.poll.return_value = -signal.SIGKILL if phase == "api-readiness" else None
+                    self.assertEqual(runner.run(tmp), 0 if phase == "success" else 1)
+                if phase in ("api-readiness", "fixture-readiness", "browser-case", "browser-result", "success"):
+                    finish.assert_called_once_with(popen.return_value)
+                if phase not in ("preflight", "api-build"):
+                    remove.assert_called_once()
+                files = list((ui / "test-results").glob("*/e2e-runner-failure.json"))
+                if phase == "success":
+                    self.assertEqual(files, [])
+                    continue
+                self.assertEqual(len(files), 1)
+                raw = files[0].read_text()
+                self.assertNotIn(marker, raw)
+                self.assertNotIn("private-log-marker", raw)
+                self.assertNotIn("private-token-marker", raw)
+                self.assertNotIn(str(ui), raw)
+                self.assertNotIn("127.0.0.1", raw)
+                report = json.loads(raw)
+                self.assertEqual(report, {
+                    "schema_version": 1, "source_revision": revision, "case": "approval",
+                    "stage": phase, "last_passed_stage": previous, "failure_kind": kind,
+                    "exit_code": exit_code, "stage_limit_seconds": runner.STAGE_LIMITS[phase],
+                    "stage_elapsed_seconds": report["stage_elapsed_seconds"],
+                })
+                self.assertGreaterEqual(report["stage_elapsed_seconds"], 0)
 
 
 if __name__ == "__main__":
