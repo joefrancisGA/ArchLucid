@@ -17,6 +17,8 @@ using ArchLucid.TestSupport;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using OperationalSafetyPolicy = ArchLucid.Application.OperationalDependencies.OperationalSafetyPolicy;
+
 namespace ArchLucid.Api.Tests;
 
 public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
