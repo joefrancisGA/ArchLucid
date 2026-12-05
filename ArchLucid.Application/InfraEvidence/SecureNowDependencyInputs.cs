@@ -245,6 +245,13 @@ public sealed class SecureNowDependencyInputs(
             ? (snapshot, receipt, claim.InputVersion, witness.Value.Rows) : null;
     }
 
+    internal async Task<SecurityEvidencePathWithHops[]?> ReadPathsMatchingReceiptAsync(
+        ScopeContext scope, SecureNowDependencyReceipt receipt, CancellationToken ct)
+    {
+        var witness = await ReadPathWitnessAsync(scope, receipt.SnapshotId, ct);
+        return witness is { } value && value.Digest == receipt.Paths ? value.Rows : null;
+    }
+
     private async Task<(string Digest, SecurityEvidencePathWithHops[] Rows)?> ReadPathWitnessAsync(
         ScopeContext scope, Guid snapshotId, CancellationToken ct)
     {

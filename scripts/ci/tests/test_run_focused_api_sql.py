@@ -381,6 +381,18 @@ class FocusedApiSqlResultTests(TestCase):
             ("failed", {"stage": "not-reported"}, None),
         )
 
+    def test_fnd125_worker_reports_only_the_stage_allowed_for_each_case(self):
+        boundary = RUNNER.BOUNDARY_MARKER
+        for name, expected, other in (
+            (RUNNER.FND125_PARITY_CASE, "fnd125-shadow-parity", "fnd125-shadow-mismatch"),
+            (RUNNER.FND125_MISMATCH_CASE, "fnd125-shadow-mismatch", "fnd125-shadow-parity"),
+        ):
+            with self.subTest(name=name):
+                output = (f"{boundary}fnd125-baseline-full\n{boundary}{expected}\n"
+                          f"{boundary}{other}\n{boundary}fnd125-independent-full-control private-value\n")
+                self.assertEqual(self.inventory_report(output, name=name),
+                                 ("failed", {"stage": other}, None))
+
     def test_failed_download_boundary_never_publishes_an_assertion_message_or_payload(self):
         name = ("ArchLucid.Api.Tests.Security.AuditExportTenantIsolationIntegrationTests."
                 "Copying_sealed_review_download_links_cannot_cross_tenant_scope")

@@ -25,7 +25,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Application")]
-public sealed class SecureNowArchitectProductReachabilityShadowTests
+public sealed partial class SecureNowArchitectProductReachabilityShadowTests
 {
     private const string Prefix = "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg/providers/";
     private const string PublicIp = Prefix + "microsoft.network/publicipaddresses/entry";
