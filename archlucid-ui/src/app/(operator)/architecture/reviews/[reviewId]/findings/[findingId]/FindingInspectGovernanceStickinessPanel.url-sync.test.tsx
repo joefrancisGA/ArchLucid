@@ -92,7 +92,7 @@ describe("FindingInspectGovernanceStickinessPanel URL sync", () => {
     window.history.replaceState({}, "", "/architecture/reviews/run-1/findings/finding-1/inspect");
   });
 
-  it("follows waiverConfirm query changes without a popstate event", async () => {
+  it("opens and closes with waiverConfirm query changes without a popstate event", async () => {
     const renderPanel = () => (
       <SearchParamsRerenderHost>
         <FindingInspectGovernanceStickinessPanel findingId="finding-1" runId="run-1" />
@@ -115,6 +115,16 @@ describe("FindingInspectGovernanceStickinessPanel URL sync", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Create risk exception?" })).toBeInTheDocument();
+    });
+
+    act(() => {
+      searchParamsHarness.applyQuery("");
+      window.history.replaceState({}, "", "/architecture/reviews/run-1/findings/finding-1/inspect");
+    });
+    rerender(renderPanel());
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Create risk exception?" })).not.toBeInTheDocument();
     });
   });
 });
