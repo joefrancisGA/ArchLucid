@@ -18,7 +18,7 @@ export function GovernanceFindingsQueueSortHeaderCell(props: {
   const directionLabel = props.sortAsc ? "ascending" : "descending";
 
   return (
-    <EnterpriseTableHeaderCell className={props.className}>
+    <EnterpriseTableHeaderCell className={props.className} sortDirection={isActive ? directionLabel : undefined}>
       <div className="flex flex-col items-start">
         <button
           type="button"
