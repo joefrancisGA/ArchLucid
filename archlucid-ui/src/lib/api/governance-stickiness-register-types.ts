@@ -44,6 +44,8 @@ export type ArchitectureDecisionRegisterEntry = {
   buyerConfidenceSource?: string | null;
   recordedAtUtc: string;
   supportingFindingIds: string[];
+  findingsSnapshotId?: string | null;
+  temporallyHeldSupportingFindingIds?: string[];
 };
 
 export type ArchitectureDecisionRegisterResponse = {

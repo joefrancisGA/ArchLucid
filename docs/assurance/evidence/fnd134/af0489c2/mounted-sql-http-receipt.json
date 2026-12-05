@@ -1,0 +1,24 @@
+{
+  "kind": "local-focused-test-receipt",
+  "masterCommit": "af0489c290b0b9ed44bc4b8f5a331476e813a1b1",
+  "testCommit": "3b6473b296c0db755a593c66eaead8af554380ac",
+  "sql": "SQL Server 2022 Developer 16.0.4205.1, fresh disposable catalog",
+  "testRunner": "VSTest 18.0.1, exact repository test and helper sources linked in a focused local project",
+  "build": "Release, optional analyzers disabled for local memory limits, no production source or migration changes",
+  "results": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test": {
+    "name": "ArchLucid.Api.Tests.Fnd134TemporalFindingsSqlIntegrationTests.Mounted_findings_and_csv_use_the_pinned_sql_temporal_hold",
+    "duration": "00:00:41.7297350"
+  },
+  "rawTrxSha256": "d5dd040486e74c4a5b5bbc4243fb7f6cc87f94dfdfc50106657934e5588dddd8",
+  "notCovered": [
+    "hosted execution",
+    "inspection detail endpoint",
+    "OpenAPI and generated client verification",
+    "production catalog or release receipt"
+  ]
+}

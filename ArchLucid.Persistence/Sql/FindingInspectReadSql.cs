@@ -6,6 +6,16 @@ namespace ArchLucid.Persistence.Sql;
 /// </summary>
 internal static class FindingInspectReadSql
 {
+    // A sealed inspect may only select a finding row from the manifest-pinned snapshot.
+    private const string SealedSnapshotPredicate = """
+        AND (r.GoldenManifestId IS NULL OR EXISTS (
+            SELECT 1 FROM dbo.GoldenManifests m
+            WHERE m.ManifestId = r.GoldenManifestId AND m.RunId = r.RunId
+              AND m.TenantId = r.TenantId AND m.WorkspaceId = r.WorkspaceId AND m.ProjectId = r.ScopeProjectId
+              AND m.FindingsSnapshotId = fs.FindingsSnapshotId
+        ))
+        """;
+
     /// <summary>Identity-only projection with the same scoped newest-run selection as inspect.</summary>
     public const string RunIdentity = """
         SELECT TOP 1 r.RunId
@@ -20,6 +30,7 @@ internal static class FindingInspectReadSql
           AND r.WorkspaceId = @WorkspaceId
           AND r.ScopeProjectId = @ScopeProjectId
           AND r.ArchivedUtc IS NULL
+        """ + "\n" + SealedSnapshotPredicate + "\n" + """
         ORDER BY r.CreatedUtc DESC, r.RunId DESC;
         """;
 
@@ -41,6 +52,7 @@ internal static class FindingInspectReadSql
     /// <summary>Primary inspect row including <c>PayloadJson</c>.</summary>
     public const string MainInspectWithTypedPayload = """
                                                      SELECT TOP 1
+                                                         fr.FindingRecordId,
                                                          fr.FindingId,
                                                          fr.FindingType,
                                                          fr.Severity,
@@ -95,12 +107,14 @@ internal static class FindingInspectReadSql
                                                        AND r.ScopeProjectId = @ScopeProjectId
                                                        AND (@ExpectedRunId IS NULL OR r.RunId = @ExpectedRunId)
                                                        AND (r.ArchivedUtc IS NULL)
+                                                     """ + "\n" + SealedSnapshotPredicate + "\n" + """
                                                      ORDER BY r.CreatedUtc DESC, r.RunId DESC;
                                                      """;
 
     /// <summary>Primary inspect row with payload omitted (metadata-only typed payload built in-process).</summary>
     public const string MainInspectWithoutTypedPayload = """
                                                         SELECT TOP 1
+                                                            fr.FindingRecordId,
                                                             fr.FindingId,
                                                             fr.FindingType,
                                                             fr.Severity,
@@ -155,6 +169,7 @@ internal static class FindingInspectReadSql
                                                           AND r.ScopeProjectId = @ScopeProjectId
                                                           AND (@ExpectedRunId IS NULL OR r.RunId = @ExpectedRunId)
                                                           AND (r.ArchivedUtc IS NULL)
+                                                        """ + "\n" + SealedSnapshotPredicate + "\n" + """
                                                         ORDER BY r.CreatedUtc DESC, r.RunId DESC;
                                                         """;
 
@@ -163,7 +178,7 @@ internal static class FindingInspectReadSql
     ///     FindingRecords and child rows filter tenant/workspace/project because FindingId is not unique within a tenant,
     ///     and run-only predicates can still surface a FindingRecords row when <c>fr.TenantId</c> diverges from the run.
     ///     Child rows loaded from <c>FindingRecords</c> also bind <c>r.RunId = @RunId</c> from the primary inspect row so
-    ///     duplicate finding ids across reruns do not merge evidence from another run in the same project.
+    ///     related nodes and actions cannot mix across snapshots of the same run or across reruns.
     /// </summary>
     public const string FollowUpBatch = """
                                        SELECT frn.NodeId
@@ -172,6 +187,7 @@ internal static class FindingInspectReadSql
                                        INNER JOIN dbo.FindingsSnapshots fs ON fs.FindingsSnapshotId = fr.FindingsSnapshotId
                                        INNER JOIN dbo.Runs r ON r.RunId = fs.RunId
                                        WHERE fr.FindingId = @FindingId
+                                         AND fr.FindingRecordId = @FindingRecordId
                                          AND fr.TenantId = @TenantId
                                          AND fr.WorkspaceId = @WorkspaceId
                                          AND fr.ProjectId = @ScopeProjectId
@@ -190,6 +206,7 @@ internal static class FindingInspectReadSql
                                        INNER JOIN dbo.FindingsSnapshots fs ON fs.FindingsSnapshotId = fr.FindingsSnapshotId
                                        INNER JOIN dbo.Runs r ON r.RunId = fs.RunId
                                        WHERE fr.FindingId = @FindingId
+                                         AND fr.FindingRecordId = @FindingRecordId
                                          AND fr.TenantId = @TenantId
                                          AND fr.WorkspaceId = @WorkspaceId
                                          AND fr.ProjectId = @ScopeProjectId
@@ -208,6 +225,7 @@ internal static class FindingInspectReadSql
                                        INNER JOIN dbo.FindingsSnapshots fs ON fs.FindingsSnapshotId = fr.FindingsSnapshotId
                                        INNER JOIN dbo.Runs r ON r.RunId = fs.RunId
                                        WHERE fr.FindingId = @FindingId
+                                         AND fr.FindingRecordId = @FindingRecordId
                                          AND fr.TenantId = @TenantId
                                          AND fr.WorkspaceId = @WorkspaceId
                                          AND fr.ProjectId = @ScopeProjectId

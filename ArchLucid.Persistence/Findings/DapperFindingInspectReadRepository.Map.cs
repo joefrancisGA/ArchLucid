@@ -95,6 +95,8 @@ public sealed partial class DapperFindingInspectReadRepository
 
     private sealed class MainRow
     {
+        public Guid FindingRecordId { get; init; }
+
         public string? FindingType { get; init; }
 
         public string? TemporalConclusionHold { get; init; }

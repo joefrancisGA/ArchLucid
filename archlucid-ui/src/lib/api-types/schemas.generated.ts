@@ -1095,6 +1095,8 @@ export interface components {
             confidenceSource?: null | string;
             decisionId?: string;
             /** Format: uuid */
+            findingsSnapshotId?: null | string;
+            /** Format: uuid */
             manifestId?: string;
             rationale?: string;
             /** Format: date-time */
@@ -1103,6 +1105,7 @@ export interface components {
             runId?: string;
             selectedOption?: string;
             supportingFindingIds?: string[];
+            temporallyHeldSupportingFindingIds?: string[];
             title?: string;
         };
         ArchitectureDecisionRegisterResponse: {
@@ -3876,6 +3879,8 @@ export interface components {
             fitTargetNodeId?: null | string;
             honestyLabel?: string;
             mermaidMode?: string;
+            pathFromNodeId?: null | string;
+            pathToNodeId?: null | string;
             resourceGroupName?: null | string;
             seedNodeId?: null | string;
             /** Format: uuid */
@@ -4856,6 +4861,7 @@ export interface components {
             semanticSupportBand?: null | components["schemas"]["FindingSemanticSupportBand"];
             severity?: components["schemas"]["FindingSeverity"];
             severityStored?: boolean;
+            temporalConclusionHold?: null | string;
             trackedExternally?: boolean;
             treatment?: null | components["schemas"]["FindingTreatment"];
             trustLabel?: null | string;
@@ -10139,10 +10145,13 @@ export interface components {
             severity?: string;
             /** Format: int32 */
             sortOrder?: number;
+            temporalConclusionHold?: null | string;
             title?: string;
             trackedExternally?: boolean;
         };
         RunFindingsListResponse: {
+            /** Format: uuid */
+            findingsSnapshotId?: null | string;
             hasMore?: boolean;
             items?: components["schemas"]["RunFindingListItem"][];
             /** Format: uuid */
@@ -10944,6 +10953,7 @@ export interface components {
         };
         SecurityEvidencePathReportResponse: {
             analysisCoverage?: null | components["schemas"]["AnalysisCoverageSummary"];
+            authorityTemporalEvidenceStatus?: null | string;
             inventoryVerifications?: components["schemas"]["SecurityEvidencePathReportVerificationResponse"][];
             /** Format: uuid */
             snapshotId?: string;
