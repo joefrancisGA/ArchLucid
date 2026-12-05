@@ -187,8 +187,21 @@ export function useShellInFlightOperations(): readonly TrackedInFlightOperation[
           continue;
         }
 
+        // A Re-run reuses run:{runId}. An old poll must not change the replacement attempt,
+        // even if the active ID list did not change or the response has a recent heartbeat.
+        const isCurrentActiveAttempt = (): boolean => {
+          const current = getInFlightOperations().find((item) => item.operationId === operationId);
+          return !cancelled && current?.startedAtMs === row.startedAtMs
+            && !isTerminalOperationState(current.state);
+        };
+
         try {
           const detail = await getOperation(operationId);
+
+          if (!isCurrentActiveAttempt()) {
+            continue;
+          }
+
           const runId = detail.resultRef?.runId ?? row.runId;
           const href = resolveOperationDetailHref(row.href, runId);
 
@@ -222,10 +235,18 @@ export function useShellInFlightOperations(): readonly TrackedInFlightOperation[
             }
 
             window.setTimeout(() => {
-              removeInFlightOperation(operationId);
+              const current = getInFlightOperations().find((item) => item.operationId === operationId);
+
+              if (current?.startedAtMs === row.startedAtMs && isTerminalOperationState(current.state)) {
+                removeInFlightOperation(operationId);
+              }
             }, SHELL_IN_FLIGHT_TERMINAL_HOLD_MS);
           }
         } catch (error: unknown) {
+          if (!isCurrentActiveAttempt()) {
+            continue;
+          }
+
           if (isAdvisoryDraftOperationMissingError(error)) {
             patchInFlightOperation(operationId, {
               stepLabel: advisoryDraftOperationMissingMessage(),
