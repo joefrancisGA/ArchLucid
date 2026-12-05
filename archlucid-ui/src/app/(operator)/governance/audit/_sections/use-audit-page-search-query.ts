@@ -53,8 +53,30 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
   const [loadingMore, setLoadingMore] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
 
+  const searchGenerationRef = useRef(0);
+  const firstPageInFlightRef = useRef(false);
+  const activeScopeKey = JSON.stringify(scope);
+  const scopeKeyRef = useRef(activeScopeKey);
+  scopeKeyRef.current = activeScopeKey;
+
   const initialAutoSearchPrimedRef = useRef(false);
   const lastAutoSearchUrlRunIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    appliedSearchFiltersRef.current = null;
+    setEvents([]);
+    setHasMoreResults(false);
+    setAuditNextCursor(null);
+    setSearching(false);
+    setLoadingMore(false);
+    setLastRefreshedAt(null);
+
+    return () => {
+      searchGenerationRef.current += 1;
+      firstPageInFlightRef.current = false;
+      initialAutoSearchPrimedRef.current = false;
+    };
+  }, [activeScopeKey]);
 
   const syncCursorToUrl = useCallback(
     (nextCursor: string) => {
@@ -91,7 +113,7 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
 
   const applySearchPageToState = useCallback(
     (page: CursorPagedResponse<AuditEvent>, filters: AuditFilterFields, options?: { readonly append?: boolean; readonly cursorUrlAlreadyCleared?: boolean }) => {
-      const slice = resolveAuditSearchPageForUi(page, filters);
+      const slice = resolveAuditSearchPageForUi(page, filters, { continuation: options?.append });
 
       if (options?.append === true) {
         setEvents((prev) => {
@@ -134,26 +156,42 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
     setLastRefreshedAt(new Date());
   }, [setFailure]);
 
-  const runSearch = useCallback(async () => {
+  const runSearchForFilters = useCallback(async (
+    filters: AuditFilterFields,
+    options?: { readonly cursorUrlAlreadyCleared?: boolean },
+  ) => {
+    const generation = ++searchGenerationRef.current;
+    const isCurrent = () => searchGenerationRef.current === generation && scopeKeyRef.current === activeScopeKey;
+    firstPageInFlightRef.current = true;
     setSearching(true);
+    setLoadingMore(false);
     pendingUrlCursorRef.current = "";
-
-    const filters = currentFilters();
 
     try {
       const page = await executeSearch(filters);
 
-      applySearchPageToState(page, filters);
+      if (isCurrent()) {
+        applySearchPageToState(page, filters, options);
+      }
     } catch (e) {
+      if (!isCurrent()) {
+        return;
+      }
+
       if (shouldInjectAuditDemoOnSearchError(filters)) {
         applyDemoAuditFallback();
       } else {
         setFailure(toApiLoadFailure(e));
       }
     } finally {
-      setSearching(false);
+      if (isCurrent()) {
+        firstPageInFlightRef.current = false;
+        setSearching(false);
+      }
     }
-  }, [applyDemoAuditFallback, applySearchPageToState, currentFilters, executeSearch, setFailure]);
+  }, [activeScopeKey, applyDemoAuditFallback, applySearchPageToState, executeSearch, setFailure]);
+
+  const runSearch = useCallback(() => runSearchForFilters(currentFilters()), [currentFilters, runSearchForFilters]);
 
   useEffect(() => {
     const urlRunIdParam = searchParams.get("runId")?.trim() ?? "";
@@ -178,27 +216,30 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
     initialAutoSearchPrimedRef.current = true;
     lastAutoSearchUrlRunIdRef.current = urlRunIdParam;
     void runSearch();
-  }, [pathname, runId, runSearch, searchParams, workspaceRun?.activeRunId]);
+  }, [activeScopeKey, pathname, runId, runSearch, searchParams, workspaceRun?.activeRunId]);
 
   const loadMore = useCallback(async () => {
     const filters = appliedSearchFiltersRef.current;
 
-    if (events.length === 0 || !auditNextCursor || !filters) {
+    if (firstPageInFlightRef.current || !auditNextCursor || !filters) {
       return;
     }
 
+    const generation = searchGenerationRef.current;
+    const canApply = () => appliedSearchFiltersRef.current === filters
+      && searchGenerationRef.current === generation && scopeKeyRef.current === activeScopeKey;
     setLoadingMore(true);
     setFailure(null);
 
     try {
       const page = await executeSearch(filters, auditNextCursor);
 
-      if (appliedSearchFiltersRef.current !== filters) {
+      if (!canApply()) {
         return;
       }
 
       setHasMoreResults(page.hasMore);
-      setAuditNextCursor(page.nextCursor);
+      setAuditNextCursor(page.nextCursor ?? null);
       syncCursorToUrl(page.nextCursor ?? "");
 
       setEvents((prev) => {
@@ -214,44 +255,47 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
         return merged;
       });
     } catch (e) {
-      if (appliedSearchFiltersRef.current === filters) {
+      if (canApply()) {
         setFailure(toApiLoadFailure(e));
       }
     } finally {
-      if (appliedSearchFiltersRef.current === filters) {
+      if (canApply()) {
         setLoadingMore(false);
       }
     }
-  }, [auditNextCursor, events.length, executeSearch, setFailure, syncCursorToUrl]);
+  }, [activeScopeKey, auditNextCursor, executeSearch, setFailure, syncCursorToUrl]);
 
   const restoreUrlCursorPage = useCallback(async () => {
     const cursor = pendingUrlCursorRef.current.trim();
     const filters = appliedSearchFiltersRef.current;
 
-    if (cursor.length === 0 || !filters) {
+    if (firstPageInFlightRef.current || cursor.length === 0 || !filters) {
       return;
     }
 
+    const generation = searchGenerationRef.current;
+    const canApply = () => appliedSearchFiltersRef.current === filters
+      && searchGenerationRef.current === generation && scopeKeyRef.current === activeScopeKey;
     setLoadingMore(true);
     setFailure(null);
 
     try {
       const page = await executeSearch(filters, cursor);
 
-      if (appliedSearchFiltersRef.current === filters) {
+      if (canApply()) {
         applySearchPageToState(page, filters, { append: true });
         pendingUrlCursorRef.current = "";
       }
     } catch (e) {
-      if (appliedSearchFiltersRef.current === filters) {
+      if (canApply()) {
         setFailure(toApiLoadFailure(e));
       }
     } finally {
-      if (appliedSearchFiltersRef.current === filters) {
+      if (canApply()) {
         setLoadingMore(false);
       }
     }
-  }, [applySearchPageToState, executeSearch, setFailure]);
+  }, [activeScopeKey, applySearchPageToState, executeSearch, setFailure]);
 
   useEffect(() => {
     pendingUrlCursorRef.current = parseAuditTrailCursorFromSearch(searchParams.get("cursor"));
@@ -275,11 +319,8 @@ export function useAuditPageSearchQuery(options: UseAuditPageSearchQueryOptions)
     searching,
     loadingMore,
     lastRefreshedAt,
-    setSearching,
-    executeSearch,
-    applySearchPageToState,
-    applyDemoAuditFallback,
     runSearch,
+    runSearchForFilters,
     loadMore,
   };
 }

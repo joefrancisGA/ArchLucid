@@ -265,22 +265,6 @@ export function AuditResultsSection(props: AuditResultsSectionProps) {
             ) : (
               <AuditEventsOperatorTable events={displayEvents} ariaLabel="Audit trail search results" />
             )}
-            {events.length > 0 && hasMoreResults ? (
-              <div className="mt-4">
-                <button
-                  type="button"
-                  onClick={() => void loadMore()}
-                  disabled={loadingMore || searching}
-                  aria-label={
-                    callerAuthorityRank < AUTHORITY_RANK.ExecuteAuthority
-                      ? auditLoadMoreButtonTitleReader
-                      : auditLoadMoreButtonTitleOperator
-                  }
-                >
-                  {loadingMore ? "Loading…" : "Load more"}
-                </button>
-              </div>
-            ) : null}
             {buyerPolishedShell && events.length > 0 ? (
               <section
                 aria-labelledby="audit-buyer-completion-heading"
@@ -377,7 +361,23 @@ export function AuditResultsSection(props: AuditResultsSectionProps) {
                         </Link>{" "}
                         when you need another export-ready package after completing this sample path.
                       </p>
-                    </div>
+                    {hasMoreResults ? (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => void loadMore()}
+            disabled={loadingMore || searching}
+            aria-label={
+              callerAuthorityRank < AUTHORITY_RANK.ExecuteAuthority
+                ? auditLoadMoreButtonTitleReader
+                : auditLoadMoreButtonTitleOperator
+            }
+          >
+            {loadingMore ? "Loading…" : "Load more"}
+          </button>
+        </div>
+      ) : null}
+      </div>
                   )}
               </AuditBuyerUtilitiesDetailsDisclosure>
             ) : null}

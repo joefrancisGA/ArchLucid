@@ -1,7 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AuditEvent, CursorPagedResponse } from "@/lib/api";
 import type { OperatorSavedView } from "@/lib/api/operator-saved-views";
 
 import { useAuditSavedViews } from "./use-audit-saved-views";
@@ -18,54 +17,30 @@ function view(id: string): OperatorSavedView {
 }
 
 describe("useAuditSavedViews", () => {
-  it("ignores a delayed search after another saved view is selected", async () => {
-    const older = Promise.withResolvers<CursorPagedResponse<AuditEvent>>();
-    const newer = Promise.withResolvers<CursorPagedResponse<AuditEvent>>();
-    const executeSearch = vi.fn().mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
-    const applySearchPageToState = vi.fn();
-    const setSearching = vi.fn();
+  it("restores fields and delegates the search to the shared request coordinator", async () => {
+    const runSearchForFilters = vi.fn(async () => {});
+    const setActorUserId = vi.fn();
     const setValue = vi.fn();
     const { result } = renderHook(() => useAuditSavedViews({
       currentFilters: vi.fn(),
       auditDatePreset: null,
       advancedAuditFiltersOpen: false,
-      executeSearch,
-      applySearchPageToState,
-      applyDemoAuditFallback: vi.fn(),
+      runSearchForFilters,
       setEventType: setValue,
       setFromUtc: setValue,
       setToUtc: setValue,
       setCorrelationId: setValue,
-      setActorUserId: setValue,
+      setActorUserId,
       setRunId: setValue,
       setAuditDatePreset: setValue,
       setAdvancedAuditFiltersOpen: setValue,
-      setSearching,
-      setFailure: vi.fn(),
     }));
 
-    let first: Promise<void> | undefined;
-    let second: Promise<void> | undefined;
-    act(() => {
-      first = result.current.loadAuditSavedView(view("first"));
-      second = result.current.loadAuditSavedView(view("second"));
-    });
+    await act(() => result.current.loadAuditSavedView(view("reviewer")));
 
-    const page = { items: [], hasMore: false, nextCursor: null, requestedTake: 20 };
-    await act(async () => {
-      older.resolve(page);
-      await first;
+    expect(setActorUserId).toHaveBeenCalledExactlyOnceWith("reviewer");
+    expect(runSearchForFilters).toHaveBeenCalledExactlyOnceWith({
+      actorUserId: "reviewer", eventType: "", fromUtc: "", toUtc: "", correlationId: "", runId: "",
     });
-    expect(applySearchPageToState).not.toHaveBeenCalled();
-    expect(setSearching).toHaveBeenLastCalledWith(true);
-
-    await act(async () => {
-      newer.resolve(page);
-      await second;
-    });
-    expect(applySearchPageToState).toHaveBeenCalledExactlyOnceWith(
-      page, expect.objectContaining({ actorUserId: "second" }),
-    );
-    expect(setSearching).toHaveBeenLastCalledWith(false);
   });
 });
