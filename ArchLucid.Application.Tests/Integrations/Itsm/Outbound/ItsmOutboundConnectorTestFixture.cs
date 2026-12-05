@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArchLucid.Application.Integrations.Itsm;
 using ArchLucid.Application.Integrations.Itsm.OAuth;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
@@ -42,7 +43,7 @@ internal static class ItsmOutboundConnectorTestFixture
             RunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
             TypedPayload = JsonSerializer.SerializeToElement(
                 new ArchitectureFinding { FindingId = findingId, Severity = severity, Message = "Hello" },
-                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                ContractJson.Default),
             HumanReviewStatus = FindingHumanReviewStatus.Pending,
             Evidence = [],
             RecommendedActions = []

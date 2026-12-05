@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
@@ -54,7 +55,7 @@ public sealed class ItsmOutboundIssueCreationServiceTests
                     Message = "Hello",
                     Classification = classification,
                 },
-                options: new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                options: ContractJson.Default),
             HumanReviewStatus = FindingHumanReviewStatus.Pending,
             Evidence = [],
             RecommendedActions = []
@@ -590,7 +591,7 @@ public sealed class ItsmOutboundIssueCreationServiceTests
                     Severity = FindingSeverity.Critical,
                     TypedPayload = JsonSerializer.SerializeToElement(
                         new ArchitectureFinding { Severity = FindingSeverity.Critical, Message = "Z" },
-                        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                        ContractJson.Default),
                     HumanReviewStatus = FindingHumanReviewStatus.Pending,
                     Evidence = [],
                     RecommendedActions = []
