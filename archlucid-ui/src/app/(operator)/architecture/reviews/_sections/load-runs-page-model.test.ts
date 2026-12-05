@@ -140,9 +140,24 @@ describe("loadRunsPageModel", () => {
     vi.mocked(tryStaticDemoRunSummariesPaged).mockReturnValue({ items: [sampleRun], totalCount: 1 });
     // The inventory client returns the keyset wire body, which the page loader validates.
     type InventoryResponse = Awaited<ReturnType<typeof fetchPagedReviewsInventory>>;
+
+    const nonTerminalEmptyFirstPage = {
+      items: [],
+      requestedTake: 50,
+      hasMore: true,
+      nextCursor: "later",
+    } satisfies InventoryResponse;
+
+    const terminalEmptyFirstPage = {
+      items: [],
+      requestedTake: 50,
+      hasMore: false,
+    } satisfies InventoryResponse;
+
     vi.mocked(fetchPagedReviewsInventory)
-      .mockResolvedValueOnce({ items: [], requestedTake: 50, hasMore: true, nextCursor: "later" } as unknown as InventoryResponse)
-      .mockResolvedValueOnce({ items: [], requestedTake: 50, hasMore: false } as unknown as InventoryResponse);
+      .mockResolvedValueOnce(nonTerminalEmptyFirstPage)
+      .mockResolvedValueOnce(terminalEmptyFirstPage);
+
     try {
       expect(await loadRunsPageModel({})).toMatchObject({
         runs: [], nextCursorForClient: "later", usedStaticRunsFallback: false,
