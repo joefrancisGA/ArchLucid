@@ -25,6 +25,50 @@ import type { AdminHealthConfigLintPayload, ConfigurationHealthPayload } from ".
 import type { AdminHealthPageViewModel } from "./admin-health-view-model";
 import type { AdminHealthPageServerLoad } from "./load-admin-health-page-data";
 
+type ProbeFailure = {
+  readonly ok: false;
+  readonly status?: number;
+  readonly reason: string;
+};
+
+type ProbeResult<T> = { readonly ok: true; readonly data: T } | ProbeFailure;
+
+async function fetchAdminHealthProbe<T>(
+  path: string,
+  init: RequestInit,
+  decode: (body: unknown) => T = (body) => body as T,
+): Promise<ProbeResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(path, init);
+  } catch {
+    return { ok: false, reason: "request failed" };
+  }
+
+  if (!response.ok) {
+    return { ok: false, status: response.status, reason: `HTTP ${response.status}` };
+  }
+
+  try {
+    const body: unknown = await response.json();
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return { ok: false, reason: "unreadable response" };
+    }
+    return { ok: true, data: decode(body) };
+  } catch {
+    return { ok: false, reason: "unreadable response" };
+  }
+}
+
+function isAccessFailure(probe: ProbeFailure): boolean {
+  return probe.status === 401 || probe.status === 403;
+}
+
+function decodeCircuitGates(body: unknown): CircuitGateRow[] {
+  const entry = findCircuitBreakersEntry((body as HealthDetailedResponse).entries);
+  return entry === null ? [] : parseCircuitGatesFromHealthEntry(entry.data);
+}
+
 export function useAdminHealthPage(loaded: AdminHealthPageServerLoad): AdminHealthPageViewModel {
   const isDemo = loaded.demo;
 
@@ -56,80 +100,48 @@ export function useAdminHealthPage(loaded: AdminHealthPageServerLoad): AdminHeal
     });
 
     try {
+      // These probes answer independent questions. A failed request or unreadable body
+      // must not suppress the successful probes or be reported as a readiness failure.
       const [readyRes, versionRes, healthRes, ratesRes, lintRes, configurationHealthRes] = await Promise.all([
-        fetch(ADMIN_HEALTH_READY_PATH, jsonInit),
-        fetch(ADMIN_HEALTH_VERSION_PATH, jsonInit),
-        fetch(ADMIN_HEALTH_DIAGNOSTICS_PATH, jsonInit),
-        fetch(ADMIN_HEALTH_OPERATOR_RATES_PATH, jsonInit),
-        fetch(ADMIN_HEALTH_CONFIG_LINT_PATH, jsonInit),
-        fetch(ADMIN_HEALTH_CONFIGURATION_HEALTH_PATH, jsonInit),
+        fetchAdminHealthProbe<HealthReadyResponse>(ADMIN_HEALTH_READY_PATH, jsonInit),
+        fetchAdminHealthProbe<VersionInfoResponse>(ADMIN_HEALTH_VERSION_PATH, jsonInit),
+        fetchAdminHealthProbe(ADMIN_HEALTH_DIAGNOSTICS_PATH, jsonInit, decodeCircuitGates),
+        fetchAdminHealthProbe<OperatorTaskSuccessRatesResponse>(ADMIN_HEALTH_OPERATOR_RATES_PATH, jsonInit),
+        fetchAdminHealthProbe<AdminHealthConfigLintPayload>(ADMIN_HEALTH_CONFIG_LINT_PATH, jsonInit),
+        fetchAdminHealthProbe<ConfigurationHealthPayload>(ADMIN_HEALTH_CONFIGURATION_HEALTH_PATH, jsonInit),
       ]);
 
-      if (readyRes.ok) {
-        const r = (await readyRes.json()) as HealthReadyResponse;
-        setReady(r);
-      } else {
-        setReady(null);
-        setReadyError(`Readiness check failed (HTTP ${readyRes.status}).`);
-      }
+      setReady(readyRes.ok ? readyRes.data : null);
+      setReadyError(readyRes.ok ? null : `Readiness check failed (${readyRes.reason}).`);
+      setVersion(versionRes.ok ? versionRes.data : null);
 
-      if (versionRes.ok) {
-        setVersion((await versionRes.json()) as VersionInfoResponse);
-      } else {
-        setVersion(null);
-      }
-
-      if (healthRes.status === 401 || healthRes.status === 403) {
-        setCircuitGates([]);
-        setCircuitNote(
-          "Circuit breaker detail requires an authenticated administrator session. Sign in with read access to load protective gate status.",
-        );
-      } else if (healthRes.ok) {
-        const h = (await healthRes.json()) as HealthDetailedResponse;
-        const cb = findCircuitBreakersEntry(h.entries);
-
-        if (cb !== null) {
-          setCircuitGates(parseCircuitGatesFromHealthEntry(cb.data as Record<string, unknown> | null | undefined));
-        } else {
-          setCircuitGates([]);
-        }
+      if (healthRes.ok) {
+        setCircuitGates(healthRes.data);
       } else {
         setCircuitGates([]);
-        setCircuitNote(`Full health report unavailable (HTTP ${healthRes.status}).`);
+        setCircuitNote(isAccessFailure(healthRes)
+          ? "Circuit breaker detail requires an authenticated administrator session. Sign in with read access to load protective gate status."
+          : `Full health report unavailable (${healthRes.reason}).`);
       }
 
       if (ratesRes.ok) {
-        setRates((await ratesRes.json()) as OperatorTaskSuccessRatesResponse);
+        setRates(ratesRes.data);
       } else {
         setRates(null);
-        setRatesNote("Endpoint not yet available or not authorized — onboarding metrics require a successful `ReadAuthority` session.");
+        setRatesNote(ratesRes.status !== undefined
+          ? "Endpoint not yet available or not authorized — onboarding metrics require a successful `ReadAuthority` session."
+          : `Onboarding metrics unavailable (${ratesRes.reason}).`);
       }
 
-      if (lintRes.ok) {
-        setConfigLint((await lintRes.json()) as AdminHealthConfigLintPayload);
-        setConfigLintNote(null);
-      } else {
-        setConfigLint(null);
-        setConfigLintNote(
-          lintRes.status === 401 || lintRes.status === 403
-            ? "Config lint requires an Admin session — sign in with a tenant administrator account."
-            : `Config lint unavailable (HTTP ${lintRes.status}).`,
-        );
-      }
+      setConfigLint(lintRes.ok ? lintRes.data : null);
+      setConfigLintNote(lintRes.ok ? null : isAccessFailure(lintRes)
+        ? "Config lint requires an Admin session — sign in with a tenant administrator account."
+        : `Config lint unavailable (${lintRes.reason}).`);
 
-      if (configurationHealthRes.ok) {
-        setConfigurationHealth((await configurationHealthRes.json()) as ConfigurationHealthPayload);
-        setConfigurationHealthNote(null);
-      } else {
-        setConfigurationHealth(null);
-        setConfigurationHealthNote(
-          configurationHealthRes.status === 401 || configurationHealthRes.status === 403
-            ? "Configuration probes require an Admin session — sign in with a tenant administrator account."
-            : `Configuration probes unavailable (HTTP ${configurationHealthRes.status}).`,
-        );
-      }
-    } catch (e) {
-      setReadyError(e instanceof Error ? e.message : String(e));
+      setConfigurationHealth(configurationHealthRes.ok ? configurationHealthRes.data : null);
+      setConfigurationHealthNote(configurationHealthRes.ok ? null : isAccessFailure(configurationHealthRes)
+        ? "Configuration probes require an Admin session — sign in with a tenant administrator account."
+        : `Configuration probes unavailable (${configurationHealthRes.reason}).`);
     } finally {
       setLastRefreshedAt(new Date());
       setLoading(false);
