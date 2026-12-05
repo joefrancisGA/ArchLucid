@@ -9,16 +9,20 @@ on:
       - 'ArchLucid.Api.Tests/InfraEvidence/PostureBaselineAdoptionControllerTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureCapture.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureOverview.cs'
+      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceInventoryController.PosturePreview.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
       - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureObservationLedger.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureBaselineAdoption.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureBaselineHistory.cs'
       - 'ArchLucid.Host.Composition/Configuration/SqlAuthorityPipelineRepositoryRegistrar.cs'
       - 'ArchLucid.Persistence/InfraEvidence/SqlPostureObservationLedger.cs'
       - 'ArchLucid.Persistence/Migrations/449_PostureObservationLedger.sql'
       - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlPostureObservationLedgerTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureCaptureTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureTrendTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureOverviewTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd129SecureNowPostureSqlReplayTests.cs'
       - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
       - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventoryDiffRepository.cs'
@@ -46,7 +50,7 @@ jobs:
       - name: Run evidence projection regressions
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecureNowPostureCaptureTests|FullyQualifiedName~SecureNowPostureTrendTests'
+          --filter 'FullyQualifiedName~SecureNowPostureCaptureTests|FullyQualifiedName~SecureNowPostureTrendTests|FullyQualifiedName~SecureNowPostureOverviewTests'
           --results-directory "$RUNNER_TEMP/fnd126" --logger 'trx;LogFileName=journal.trx'
       - name: Start disposable SQL Server
         shell: bash
@@ -88,6 +92,10 @@ jobs:
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")
           adoption = "ArchLucid.Persistence.Tests.InfraEvidence.SqlPostureObservationLedgerTests.Explicit_adoption_requires_exact_complete_evidence_and_preserves_original_designations"
+          overview = "ArchLucid.Application.Tests.InfraEvidence.SecureNowPostureOverviewTests.Equivalent_exposure_count_is_zero_but_changed_assets_are_not_erased"
+          rows = ElementTree.parse(base / "journal.trx").findall(".//{*}UnitTestResult")
+          if sum(row.get("testName") == overview and row.get("outcome") == "Passed" for row in rows) != 1:
+              raise SystemExit("Expected the exact posture overview comparison test to execute and pass")
           rows = ElementTree.parse(base / "sql.trx").findall(".//{*}UnitTestResult")
           if sum(row.get("testName") == adoption and row.get("outcome") == "Passed" for row in rows) != 1:
               raise SystemExit("Expected the exact posture baseline adoption SQL test to execute and pass")

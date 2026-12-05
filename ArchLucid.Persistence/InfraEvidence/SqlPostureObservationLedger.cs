@@ -17,7 +17,7 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 /// <summary>Append-only historical observations and exact observation bindings to existing designations.</summary>
 public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connections, IScopeContextProvider scopes)
-    : IPostureObservationLedger, IPostureBaselineAdoption
+    : IPostureObservationLedger, IPostureBaselineAdoption, IPostureBaselineHistory
 {
     private const string Scope = "TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId";
     private const string ObservationKey = Scope + """
@@ -228,6 +228,35 @@ public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connection
         return records.Select(Read).ToArray();
     }
 
+    public async Task<Accepted?> ReadLatestAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId, DateTime asOfUtc,
+        CancellationToken ct)
+    {
+        DemandScope(scope);
+        if (subscriptionId == Guid.Empty || asOfUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("An exact subscription and UTC time are required.");
+
+        const string sql = """
+            SELECT TOP (2) b.DesignationId, b.AcceptedUtc, o.SnapshotId, o.SubscriptionId, o.ProjectionSha256,
+                   o.EffectiveUtc, o.PayloadSha256, o.ObservationJson
+            FROM dbo.PostureBaselineBindings b JOIN dbo.PostureObservations o
+              ON o.TenantId = b.TenantId AND o.WorkspaceId = b.WorkspaceId AND o.ProjectId = b.ProjectId
+             AND o.SubscriptionId = b.SubscriptionId AND o.SnapshotId = b.SnapshotId
+             AND o.ProjectionSha256 = b.ProjectionSha256
+            WHERE b.TenantId = @TenantId AND b.WorkspaceId = @WorkspaceId AND b.ProjectId = @ProjectId
+              AND b.SubscriptionId = @SubscriptionId AND b.AcceptedUtc <= @AsOfUtc
+            ORDER BY b.AcceptedUtc DESC, b.DesignationId;
+            """;
+        await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
+        var parameters = new DynamicParameters(new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, SubscriptionId = subscriptionId });
+        parameters.Add("AsOfUtc", asOfUtc, DbType.DateTime2);
+        LedgerRow[] rows = (await db.QueryAsync<LedgerRow>(new CommandDefinition(sql, parameters, cancellationToken: ct))).ToArray();
+        if (rows.Length == 0 || rows[0].AcceptedUtc is not { } accepted ||
+            (rows.Length == 2 && rows[1].AcceptedUtc == accepted))
+            return null;
+
+        return new(rows[0].DesignationId, Utc(accepted), Read(rows[0]));
+    }
+
     private async Task<WriteResult> WriteAsync(string sql, object parameters, CancellationToken ct)
     {
         await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
@@ -269,6 +298,7 @@ public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connection
 
     private sealed class LedgerRow
     {
+        public Guid DesignationId { get; init; }
         public Guid SnapshotId { get; init; }
         public Guid SubscriptionId { get; init; }
         public DateTime EffectiveUtc { get; init; }

@@ -141,6 +141,12 @@ public sealed class SqlPostureObservationLedgerTests(SqlServerPersistenceFixture
         Assert.Equal(initial.CaptureId, retained.Observation.CaptureId);
         Assert.Equal(later.CaptureId, accepted.Observation.CaptureId);
         Assert.Single(accepted.Observation.Exposures);
+        var latest = Assert.IsType<Accepted>(await ledger.ReadLatestAcceptanceAsync(scope, subscription, DateTime.UtcNow, default));
+        Assert.Equal(second, latest.DesignationId);
+        var atFirst = Assert.IsType<Accepted>(await ledger.ReadLatestAcceptanceAsync(scope, subscription, prior.AcceptedUtc, default));
+        Assert.Equal(first, atFirst.DesignationId);
+        Assert.Null(await ledger.ReadLatestAcceptanceAsync(scope, Guid.NewGuid(), DateTime.UtcNow, default));
+        Assert.Null(await foreignLedger.ReadLatestAcceptanceAsync(foreign, subscription, DateTime.UtcNow, default));
 
         Task<Guid?> AdoptAsync(Observation observation, string actor, string? notes = null) =>
             ledger.AdoptAsync(scope, observation.CaptureId, observation.ProjectionSha256, actor, notes, default);
