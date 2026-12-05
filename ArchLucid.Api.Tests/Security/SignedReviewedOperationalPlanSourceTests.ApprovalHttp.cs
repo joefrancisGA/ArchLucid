@@ -296,6 +296,14 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
                 ValidIssuer = "fnd122-approval-test",
                 ValidAudience = "fnd122-approval-api",
                 IssuerSigningKey = key,
+
+                // Be explicit so the isolated host behaves deterministically and matches production expectations.
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateIssuerSigningKey = true,
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero,
+
                 RoleClaimType = "roles",
 
                 // Pin critical validation toggles and timing behavior explicitly to avoid
