@@ -242,11 +242,8 @@ internal static class FindingVerificationReportProvenance
 
             if (candidate.Method is VerificationMethodKind.IndependentModel or VerificationMethodKind.HumanAdjudication)
             {
-                if (candidate.EvidenceSnapshotId is not Guid evidenceSnapshot || evidenceSnapshot == Guid.Empty
-                    || candidate.EvidenceRowId is not Guid evidenceRow || evidenceRow == Guid.Empty)
-                {
-                    return null;
-                }
+                // These methods require trusted producer bindings, not just stored evidence IDs.
+                return null;
             }
 
             return candidate;
