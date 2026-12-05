@@ -36,6 +36,10 @@ public interface IAuthorityPipelineWorkRepository : IRecoverableOutboxRepository
     /// </summary>
     Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken);
 
+    /// <summary>Reopens exactly one unchanged, unprocessed dead letter in the caller's run transaction.</summary>
+    Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+        IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Rows awaiting completion (excluding dead-letter rows).</summary>
     Task<long> CountPendingAsync(CancellationToken cancellationToken = default);
 

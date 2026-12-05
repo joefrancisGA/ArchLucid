@@ -252,6 +252,36 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
         return rows.Count == 1 ? rows[0] : null;
     }
 
+    /// <inheritdoc />
+    public async Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+        IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentException.ThrowIfNullOrWhiteSpace(retainedPayload);
+
+        const string sql = """
+            DECLARE @Matches TABLE (OutboxId uniqueidentifier PRIMARY KEY);
+            INSERT @Matches (OutboxId)
+            SELECT TOP (2) OutboxId
+            FROM dbo.AuthorityPipelineWorkOutbox WITH (UPDLOCK, HOLDLOCK)
+            WHERE TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId AND RunId = @RunId;
+
+            UPDATE o SET DeadLetteredUtc = NULL, NextAttemptUtc = NULL, AttemptCount = 0,
+                         LockedUntilUtc = NULL, LastAttemptError = NULL
+            FROM dbo.AuthorityPipelineWorkOutbox AS o JOIN @Matches AS m ON m.OutboxId = o.OutboxId
+            WHERE (SELECT COUNT(*) FROM @Matches) = 1
+              AND o.ProcessedUtc IS NULL AND o.DeadLetteredUtc IS NOT NULL AND o.LockedUntilUtc IS NULL
+              AND CONVERT(varbinary(max), o.PayloadJson) = CONVERT(varbinary(max), @PayloadJson);
+            SELECT @@ROWCOUNT;
+            """;
+
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql,
+            new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId, PayloadJson = retainedPayload },
+            transaction, cancellationToken: cancellationToken)) == 1;
+    }
+
     private static object GetActiveDrainParameters()
     {
         ScopeContext? activeDrain = AmbientScopeContext.CurrentOverride;

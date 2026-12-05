@@ -914,6 +914,9 @@ public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper 
             inner.RecordDeadLetterAsync(outboxId, failedAttemptErrorSummaryTruncatedTo400, cancellationToken);
         public Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken) =>
             inner.ReadUniqueRetainedPayloadAsync(scope, runId, cancellationToken);
+        public Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+            IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.TryReopenDeadLetterAsync(scope, runId, retainedPayload, connection, transaction, cancellationToken);
         public Task<long> CountPendingAsync(CancellationToken cancellationToken = default) => inner.CountPendingAsync(cancellationToken);
         public Task<long> CountActionablePendingAsync(CancellationToken cancellationToken = default) =>
             inner.CountActionablePendingAsync(cancellationToken);

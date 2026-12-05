@@ -18,6 +18,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+from governance_review_retry import exercise as exercise_review_retry
 from governance_worker_recovery import recover
 
 
@@ -36,6 +37,8 @@ CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
+    "retry": ("live-api-authority-review-retry.spec.ts", "authority-review-retry", "review-retry",
+              ("browser-admission", "browser-retry", "durable-recovery")),
 }
 
 
@@ -231,7 +234,7 @@ def run(tmp, case="approval"):
         mark(stage, "started")
         command(["dotnet", "build", "ArchLucid.Api/ArchLucid.Api.csproj", "-c", "Release"], timeout=900)
 
-        if case == "worker":
+        if case in ("worker", "retry"):
             command(["dotnet", "build", "ArchLucid.Worker/ArchLucid.Worker.csproj", "-c", "Release"], timeout=900)
 
         stage = "sql-fixture"
@@ -291,7 +294,7 @@ def run(tmp, case="approval"):
                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
                     **clean_env(), "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": api_url,
                     "ConnectionStrings__ArchLucid": sql_connection,
-                    **({"Hosting__Role": "Api", **async_authority} if case == "worker" else {}),
+                    **({"Hosting__Role": "Api", **async_authority} if case in ("worker", "retry") else {}),
                     "ArchLucid__StorageProvider": "Sql", "ArchLucidAuth__Mode": "JwtBearer",
                     "ArchLucidAuth__Authority": "", "ArchLucidAuth__Audience": "",
                     "ArchLucidAuth__JwtSigningPublicKeyPemPath": str(tmp / "jwt-public.pem"),
@@ -356,7 +359,7 @@ def run(tmp, case="approval"):
                      "LIVE_E2E_APPROVAL_API_LOG_FILE": str(tmp / "api.log"),
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
         }
-        if case == "worker":
+        if case in ("worker", "retry"):
             exchange = tmp / "worker-exchange"
             exchange.mkdir()
             application = "ArchLucid.E2eWorkerRecovery." + hashlib.sha256(tmp.name.encode()).hexdigest()[:16]
@@ -376,14 +379,20 @@ def run(tmp, case="approval"):
                             "ArchLucid__TenantHealthScoring__Enabled": "false",
                             "HostLeaderElection__LeaseDurationSeconds": "15",
                             "HostLeaderElection__RenewIntervalSeconds": "5",
+                            **({"AuthorityPipelineWork__MaxAttemptsBeforeDeadLetter": "1"} if case == "retry" else {}),
                         })
 
             with subprocess.Popen(browser_args, cwd=UI, start_new_session=True, env={
-                **browser_env, "LIVE_E2E_WORKER_RECOVERY_EXCHANGE": str(exchange),
+                **browser_env,
+                ("LIVE_E2E_REVIEW_RETRY_EXCHANGE" if case == "retry" else "LIVE_E2E_WORKER_RECOVERY_EXCHANGE"): str(exchange),
             }) as browser:
                 try:
-                    recover(exchange=exchange, sql=lambda query: sql(query, CATALOG), application=application,
-                            start_worker=start_worker, browser=browser, error=SetupError)
+                    kwargs = dict(exchange=exchange, sql=lambda query: sql(query, CATALOG), application=application,
+                                  start_worker=start_worker, browser=browser, error=SetupError)
+                    if case == "retry":
+                        exercise_review_retry(**kwargs, finish_process=finish_process)
+                    else:
+                        recover(**kwargs)
                     if browser.wait(timeout=85):
                         raise SetupError("the recovered review did not pass its browser checks")
                 finally:
