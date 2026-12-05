@@ -1,0 +1,76 @@
+name: Career ZIP API-first proof
+on:
+  push:
+    branches: ["codex/career-zip-api-first-proof-20261205"]
+    paths: [".github/workflows/career-zip-api-first-proof.yml"]
+permissions:
+  contents: read
+jobs:
+  export:
+    name: Exact sealed ZIP through API then Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Scope and harness preflight
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          docker context inspect --format '{{.Endpoints.docker.Host}}' | grep -q '^unix:///'
+          python -m pip install --quiet PyJWT cryptography
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/ci -p test_run_governance_approval_audit_e2e.py
+      - name: Install Node dependencies without Chromium
+        working-directory: archlucid-ui
+        run: npm ci
+      - name: Prove direct ZIP, exact seal, and a single API export audit event
+        run: |
+          python3 scripts/ci/run_governance_approval_audit_e2e.py --case sealed-export-api
+          printf '%s\n' "source=$(git rev-parse HEAD)" "api_export=passed" > "$RUNNER_TEMP/career-zip-proof-summary.txt"
+      - name: Install Chromium and build the shell only after the API proves export
+        working-directory: archlucid-ui
+        env:
+          NEXT_PUBLIC_ARCHLUCID_AUTH_MODE: jwt-bearer
+          NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npx playwright install --with-deps chromium
+          npm run build
+          test -s .next/standalone/server.js
+      - name: Prove the browser ZIP and a single export audit in a fresh disposable catalog
+        env:
+          PYTHONPATH: scripts/ci
+        run: |
+          python3 - <<'PY'
+          import tempfile
+          from pathlib import Path
+          import run_governance_approval_audit_e2e as runner
+
+          original = runner.clean_env
+          runner.clean_env = lambda: {**original(), "LIVE_E2E_SKIP_NEXT_BUILD": "1"}
+          with tempfile.TemporaryDirectory(prefix="career-zip-chromium-") as tmp:
+              raise SystemExit(runner.run(Path(tmp), "sealed-export"))
+          PY
+          printf '%s\n' "browser_export=passed" >> "$RUNNER_TEMP/career-zip-proof-summary.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: career-zip-proof-sanitized
+          path: |
+            ${{ runner.temp }}/career-zip-proof-summary.txt
+            archlucid-ui/test-results/e2e-runner-*/e2e-runner-failure.json
+            archlucid-ui/test-results/approval-audit-*/governance-approval-failure.json
+          if-no-files-found: ignore
+          retention-days: 7

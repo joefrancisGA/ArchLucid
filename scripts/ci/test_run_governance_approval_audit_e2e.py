@@ -27,12 +27,52 @@ class RunnerTests(unittest.TestCase):
         runner.verify_report(passing_report())
 
     def test_graph_and_sealed_export_require_their_own_proof(self):
-        for case in ("graph-complete", "graph-conflict", "sealed-export"):
+        for case in ("graph-complete", "graph-conflict", "sealed-export", "sealed-export-api"):
             runner.verify_report(passing_report(case), case)
             with self.subTest(case=case), self.assertRaises(runner.SetupError):
                 runner.verify_report(passing_report(), case)
         with self.assertRaisesRegex(runner.SetupError, "ordered proof stages"):
             runner.verify_report(passing_report("graph-complete"), "graph-conflict")
+
+    def test_api_export_does_not_require_chromium_or_use_the_browser_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            ui = Path(d)
+            tmp = ui / "private"
+            tmp.mkdir()
+            (ui / "node_modules/playwright").mkdir(parents=True)
+            (ui / "node_modules/playwright/cli.js").touch()
+            fixture = ui / "fixture.json"
+            fixture.write_text(json.dumps({"defaultTenantId": "tenant",
+                "workspaceA": {"workspaceId": "workspace", "projectId": "project", "runId": "run"}}))
+            launch = None
+
+            def command(args, **kwargs):
+                nonlocal launch
+                self.assertNotEqual(args[:2], ["node", "-e"])
+                if args[:2] == ["docker", "port"]:
+                    return "127.0.0.1:44321"
+                if args[:3] == ["node", "node_modules/playwright/cli.js", "test"]:
+                    launch = args
+                    env = kwargs["env"]
+                    self.assertEqual(env["LIVE_E2E_SEALED_EXPORT_API_ONLY"], "1")
+                    self.assertEqual(env["LIVE_E2E_GOVERNANCE_SEALED_EXPORT"], "0")
+                    Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text(json.dumps(passing_report("sealed-export-api")))
+                return ""
+
+            def http(_url, method="GET", *_args, **_kwargs):
+                return 204 if method == "POST" else 200
+
+            with (patch.object(runner, "UI", ui), patch.object(runner, "FIXTURE", fixture),
+                  patch.object(runner.shutil, "which", return_value="/bin/test"),
+                  patch.object(runner, "local_docker"), patch.object(runner, "pinned_sql_image", return_value="image"),
+                  patch.object(runner, "reserve_ports", return_value=(41001, 41002)),
+                  patch.object(runner, "mint", return_value="fixture-jwt"), patch.object(runner, "command", side_effect=command),
+                  patch.object(runner, "api_status", side_effect=http), patch.object(runner, "remove_sql"),
+                  patch.object(runner, "finish_process"), patch.object(runner, "source_revision", return_value=None),
+                  patch.object(runner.subprocess, "Popen") as popen):
+                popen.return_value.poll.return_value = None
+                self.assertEqual(runner.run(tmp, "sealed-export-api"), 0)
+            self.assertEqual(launch[3:6], ["-c", "playwright.sealed-export-api.proof.config.ts", "sealed-export-api.proof.ts"])
 
     def test_worker_requires_its_own_proof(self):
         runner.verify_report(passing_report("worker"), "worker")

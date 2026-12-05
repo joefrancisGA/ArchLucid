@@ -40,6 +40,8 @@ CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
     "sealed-export": (SPEC, "governance-sealed-export", "approval-audit",
                       ("evidence-backed-fixture", *PROOF_STAGES, "sealed-control-denied", "sealed-export")),
+    "sealed-export-api": ("sealed-export-api.proof.ts", "sealed-export-api", "sealed-export-api",
+                          ("evidence-backed-fixture", "zip-matches-seal", "durable-export-audit")),
     "graph-complete": ("live-api-first-signed-in-session.spec.ts", "first-session-archlucid-complete", "first-session-proof",
                        ("graph-api", "graph-browser", "complete-export")),
     "graph-conflict": ("live-api-first-signed-in-session.spec.ts", "first-session-archlucid-conflict", "first-session-proof",
@@ -64,6 +66,8 @@ STAGE_LIMITS = {
     "fixture-setup": 110,
     "api-readiness": 240,
     "fixture-readiness": 100,
+    "api-export-case": 420,
+    "api-export-result": 15,
     "browser-case": 1200,
     "browser-result": 15,
 }
@@ -328,6 +332,7 @@ def retain_approval_failure(tmp):
 
 def run(tmp, case="approval"):
     spec_file, tag, _, _ = CASES[case]
+    api_only = case == "sealed-export-api"
     stage = RunStage(case)
     stage.start("preflight")
     container = None
@@ -339,10 +344,13 @@ def run(tmp, case="approval"):
                 raise SetupError(f"{tool} is not installed")
         if not (UI / "node_modules/playwright/cli.js").is_file():
             raise SetupError("install the UI dependencies and Playwright Chromium before running")
-        chromium = stage.command(["node", "-e", "process.stdout.write(require('playwright').chromium.executablePath())"],
-                           cwd=UI, timeout=10, capture=True)
-        if not chromium or not Path(chromium).is_file():
-            raise SetupError("install Chromium with npx playwright install --with-deps chromium")
+        if not api_only:
+            chromium = stage.command(
+                ["node", "-e", "process.stdout.write(require('playwright').chromium.executablePath())"],
+                cwd=UI, timeout=10, capture=True,
+            )
+            if not chromium or not Path(chromium).is_file():
+                raise SetupError("install Chromium with npx playwright install --with-deps chromium")
         local_docker(stage.command)
 
         stage.start("api-build")
@@ -466,11 +474,13 @@ def run(tmp, case="approval"):
             "Authorization": f"Bearer {submitter}", "Accept": "application/json"
         }) == 200, 90)
 
-        stage.start("browser-case")
+        execution_stage = "api-export-case" if api_only else "browser-case"
+        stage.start(execution_stage)
         report_path = tmp / "playwright.json"
-        browser_args = ["node", "node_modules/playwright/cli.js", "test", spec_file,
+        config = ["-c", "playwright.sealed-export-api.proof.config.ts"] if api_only else []
+        browser_args = ["node", "node_modules/playwright/cli.js", "test", *config, spec_file,
                         "--grep", f"@{tag}$", "--workers=1", "--retries=0", "--reporter=list,json",
-                        f"--global-timeout={STAGE_LIMITS['browser-case'] * 1000}",
+                        f"--global-timeout={STAGE_LIMITS[execution_stage] * 1000}",
                         f"--output={tmp / 'test-results'}"]
         browser_env = {
                      **clean_env(), "CI": "1", "PORT": str(ui_port), "PLAYWRIGHT_BASE_URL": app_url,
@@ -489,6 +499,7 @@ def run(tmp, case="approval"):
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
                      "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "sealed-export" else "0",
                      "LIVE_E2E_GOVERNANCE_PREPARE_SEALED_FIXTURE": "1" if case == "sealed-export" else "0",
+                     "LIVE_E2E_SEALED_EXPORT_API_ONLY": "1" if api_only else "0",
                      "LIVE_E2E_EXPORT_CONTROL_RUN_ID": run_id if case == "sealed-export" else "",
                      "LIVE_E2E_FIRST_SIGNED_IN_SESSION": "1" if case.startswith("graph-") else "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
@@ -537,8 +548,8 @@ def run(tmp, case="approval"):
                 finally:
                     finish_process(browser)
         else:
-            stage.command(browser_args, cwd=UI, timeout=STAGE_LIMITS["browser-case"], env=browser_env)
-        stage.start("browser-result")
+            stage.command(browser_args, cwd=UI, timeout=STAGE_LIMITS[execution_stage], env=browser_env)
+        stage.start("api-export-result" if api_only else "browser-result")
         try:
             verify_report(json.loads(report_path.read_text()), case)
         except (AttributeError, TypeError) as exc:
