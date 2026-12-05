@@ -14,9 +14,14 @@ FND-061 remains closed at its delivered scope. The 51-action [FND-061 audit refr
 | Persisted AWS/GCP inventory package download | The existing ReadAuthority boundary supplies the current project scope, provider and package ID. The first payload query binds tenant, workspace, project, provider and package ID in the same statement that selects package bytes. Audit and response occur only after an in-scope row was returned. | The focused test locks the current query shape. It does not execute hosted HTTP, provider access, or SQL Server. |
 | Shared caches | The starting evidence is the warm draft cases in [#8748](https://github.com/joefrancisGA/ArchLucid/pull/8748) and the findings, replay and download case in [#8749](https://github.com/joefrancisGA/ArchLucid/pull/8749). | Inventory cache-first paths outside the reviewed set and record evidence at the exact revision. |
 | Aggregate run explanation (HTTP warm cache) | The real run/share gate precedes detail hydration and the scope-and-row-version-keyed summary cache. A same-scope second request hits the in-process Hybrid cache; a different project or revoked share returns 404 with no detail hydration or summary-cache lookup. | This is one controller boundary, not hosted HTTP, SQL, Redis L2 or coverage of other summary consumers. |
-| Deferred and recurring services | Recurrence is the first worker sampled. | Enumerate remaining scheduled, queue and outbox consumers. For each, record trusted scope and actor, first protected read, and allowed and denied coverage. |
+| Evidence contradiction engineering case link (HTTP) | Run/share gate on the controller precedes run detail hydration and `EvidenceContradictionEngineeringCaseLinkQuery`. The application query binds tenant, workspace, and project to `RunRecord` before reading checklist pins or calling `ReadRetainedReviewAsync`. Focused wrong-project control on the query withholds without a matched case. Controller unit tests assert share denial, seal conflict, and admin-flag ordering before `TryGetAsync`. | Hosted HTTP, SQL, and live share revocation are not certified by the controller tests alone. |
+| Retrieval indexing outbox processor | Trusted drain scope must match the outbox entry before dequeue side effects. Run header and manifest anchors must bind to the job scope before cache-backed indexing reads. [RetrievalIndexingOutboxAuthorizationTests](../../ArchLucid.Host.Composition.Tests/Coordination/RetrievalIndexingOutboxAuthorizationTests.cs) deny foreign tenant, workspace, project, run, manifest, and anchor mismatches before protected reads. | Hosted lease timing and SQL integration remain outside this slice. |
+| Post-commit projection outbox | Same recoverable-outbox scope binding model as other deferred processors; [PostCommitProjectionOutboxAuthorizationTests](../../ArchLucid.Host.Composition.Tests/Coordination/PostCommitProjectionOutboxAuthorizationTests.cs) cover wrong-scope denial before protected reads. | Not every other outbox path or hosted lease. |
+| Run export blob push outbox | Requester binding and scoped run verification before blob push; [RunExportBlobPushRequesterAuthorizationTests](../../ArchLucid.Host.Composition.Tests/Coordination/RunExportBlobPushRequesterAuthorizationTests.cs). | Does not certify every export surface. |
+| Authority pipeline work outbox processor | Trusted drain scope must match the outbox entry before dequeue side effects. Run header binding rejects tenant, workspace, project, run, and archived mismatches before orchestration or protected reads. Stale JSON project IDs are overwritten from authoritative run scope before ingestion. | Focused tests in `AuthorityPipelineWorkProcessorTests`; not every other outbox path or hosted lease. |
+| Deferred and recurring services | Recurrence, retrieval indexing, projection, export blob push, and authority pipeline work are sampled. | Remaining scheduled or queue consumers without a documented row; inventory shared-cache paths. |
 
-Restore the named merge requirement only after the remaining coverage and hosted evidence are reviewed. No branch rules changed in this slice.
+The combined [FND-061 evidence authorization workflow](../../.github/workflows/fnd061-evidence-authorization.yml) now includes `EvidenceContradictionCaseLinkControllerShareAccessTests`, engineering case-link query regressions, retention applier regressions, and `EvidenceContradictionRetentionWorkPlannerTests` alongside the existing cohort. Full merge-gate restoration for the original FND-061 named requirement remains owner-gated until hosted evidence review completes; this slice expands executable CI coverage only.
 
 ## Aggregate run explanation warm-cache verification
 
@@ -42,3 +47,13 @@ requests made two cache lookups but only one generation. The denial branches
 made neither a detail read nor a cache lookup. The share decision is synthetic,
 so this does not attest live share revocation or Redis L2. The existing merge
 requirement is unchanged.
+
+## Evidence contradiction engineering case link verification
+
+[EvidenceContradictionCaseLinkControllerShareAccessTests](../../ArchLucid.Api.Tests/EvidenceContradictionCaseLinkControllerShareAccessTests.cs)
+substitutes the share gate, authority query, manifest hash service, admin authorization decision, and case-link query.
+The fixtures prove validation and share denial occur before any run hydration or `TryGetAsync`, that a seal
+hash conflict returns 409 without invoking the case-link query, and that `AdminAuthority` success or failure
+selects the engineering-case reader flag passed into the application query. Wrong-project withholding on
+`EvidenceContradictionEngineeringCaseLinkQuery` remains in application tests; this class covers the HTTP
+controller boundary only.

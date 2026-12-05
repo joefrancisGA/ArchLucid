@@ -19,6 +19,7 @@ import {
 export type CoverageChecklistPanelProps = {
   readonly items: readonly ChecklistCoverageItem[];
   readonly className?: string;
+  readonly runId?: string;
 };
 
 /** TB-384: compact hygiene checklist separate from decision-grade findings. */
@@ -71,7 +72,12 @@ export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): Reac
                 : FINDINGS_SNAPSHOT_CHECKLIST_RECOMMENDATION_NOT_STORED}
             </p>
             {item.contradiction !== undefined ? (
-              <EvidenceContradictionReviewMount review={item.contradiction} className="mt-2" />
+              <EvidenceContradictionReviewMount
+                review={item.contradiction}
+                className="mt-2"
+                runId={props.runId}
+                findingId={item.findingId}
+              />
             ) : null}
           </li>
         ))}

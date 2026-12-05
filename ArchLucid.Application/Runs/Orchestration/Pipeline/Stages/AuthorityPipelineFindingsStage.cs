@@ -4,6 +4,7 @@ using System.Text.Json;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Findings;
+using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.ArchitectureIntelligence;
@@ -52,7 +53,9 @@ public sealed class AuthorityPipelineFindingsStage(
     IEvidenceGraphMaterializer? evidenceGraphMaterializer = null,
     FindingSemanticSupportBandOverlayWriter? semanticSupportBandOverlayWriter = null,
     TimeProvider? timeProvider = null,
-    IOptionsMonitor<AnalysisStageExecutionOptions>? reviewOptions = null) : IAuthorityPipelineFindingsStage
+    IOptionsMonitor<AnalysisStageExecutionOptions>? reviewOptions = null,
+    IEvidenceContradictionRetentionWorkPlanner? evidenceContradictionRetentionWorkPlanner = null,
+    IEvidenceContradictionFindingsRetentionApplier? evidenceContradictionFindingsRetentionApplier = null) : IAuthorityPipelineFindingsStage
 {
     private readonly IFindingsOrchestrator _findingsOrchestrator =
         findingsOrchestrator ?? throw new ArgumentNullException(nameof(findingsOrchestrator));
@@ -110,6 +113,12 @@ public sealed class AuthorityPipelineFindingsStage(
 
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
+    private readonly IEvidenceContradictionRetentionWorkPlanner? _evidenceContradictionRetentionWorkPlanner =
+        evidenceContradictionRetentionWorkPlanner;
+
+    private readonly IEvidenceContradictionFindingsRetentionApplier? _evidenceContradictionFindingsRetentionApplier =
+        evidenceContradictionFindingsRetentionApplier;
+
     /// <inheritdoc />
     public async Task ExecuteAsync(AuthorityPipelineContext context, CancellationToken cancellationToken)
     {
@@ -123,12 +132,21 @@ public sealed class AuthorityPipelineFindingsStage(
 
         _evidenceGraphMaterializer?.Materialize(context.GraphSnapshot!, analysisContext);
 
+        _evidenceContradictionRetentionWorkPlanner?.TryEnqueueForAuthorityRun(run, analysisContext);
+
         FindingsSnapshot findingsSnapshot = await _findingsOrchestrator.GenerateFindingsSnapshotAsync(
             run.RunId,
             context.ContextSnapshot!.SnapshotId,
             context.GraphSnapshot!,
             cancellationToken,
             analysisContext);
+
+        if (_evidenceContradictionFindingsRetentionApplier is not null)
+        {
+            await _evidenceContradictionFindingsRetentionApplier
+                .ApplyQueuedRetentionAsync(findingsSnapshot, analysisContext, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         if (context.CaptureTopologyShadowInput)
             context.TopologyShadowAnalysisContext = analysisContext;
