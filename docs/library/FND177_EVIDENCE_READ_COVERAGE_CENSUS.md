@@ -10,7 +10,7 @@
 | Outbox / deferred drains | DecisionEngine V2 node materialization worker | Focused scope-binding tests shipped |
 | Durable SecureNow recovery | `SecureNowAnalysisDurableRecovery` admission re-read | Resume boundary covered in first slice |
 | Shared caches | Draft warm paths (#8748), replay/findings/download (#8749) | Partial — record evidence at pinned revision |
-| Metering / cache infra | `ApiRequestUsageEventBatchFlushHostedService`, Redis graph invalidation subscriber | **Not yet censused** — no evidence-read regression |
+| Metering / cache infra | `ApiRequestUsageEventBatchFlushHostedService`, Redis graph invalidation subscriber | **Metering-only (2026-12-05):** `ApiRequestUsageEventBatchFlushHostedService` drains `ApiRequestUsageEventBuffer` into usage persistence; no run/manifest/evidence hydration. Existing `ApiRequestUsageEventBatchFlushHostedServiceTests` cover buffer semantics only. Redis graph invalidation subscriber still **not censused**. |
 | Billing / integration webhooks | Stripe / ITSM inbound handlers | **Not yet censused** — explicit actor paths only |
 | Background catalog maintenance | Warm tenant catalog replenish, migration outbox drainer | **Not yet censused** |
 
