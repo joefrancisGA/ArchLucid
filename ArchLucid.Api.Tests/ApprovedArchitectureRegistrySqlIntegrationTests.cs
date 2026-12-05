@@ -7,11 +7,15 @@ using ArchLucid.Api.Tests.Billing;
 using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.TestSupport;
 
+using Dapper;
+
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchLucid.Api.Tests;
@@ -61,7 +65,6 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         Assert.Equal(HttpStatusCode.Created, createReplay.StatusCode);
         Assert.Equal(create.Headers.Location, createReplay.Headers.Location);
         Assert.Equal("true", Assert.Single(createReplay.Headers.GetValues("X-Idempotency-Replayed")));
-        author.DefaultRequestHeaders.Remove("Idempotency-Key");
         Assert.Equal(created.Status, Assert.Single((await ListAsync(author, ct)).Entries, e => e.EntryId == created.EntryId).Status);
         string retirePath = RegistryPath + "/" + created.EntryId + "/retire";
 
@@ -85,6 +88,27 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         var replay = await retireReplay.ReadJsonForTestAsync<ApprovedArchitectureRegistryEntryResponse>(
             IntegrationTestBase.CreateApiJsonOptions(), ct);
         Assert.Equal(retained.UpdatedUtc, replay.UpdatedUtc);
+
+        using HttpResponseMessage createAfterRetire = await author.PostAsJsonAsync(RegistryPath, request, ct);
+        Assert.Equal(HttpStatusCode.Created, createAfterRetire.StatusCode);
+        Assert.Equal(create.Headers.Location, createAfterRetire.Headers.Location);
+        Assert.Equal("true", Assert.Single(createAfterRetire.Headers.GetValues("X-Idempotency-Replayed")));
+        Assert.Equal(await create.Content.ReadAsStringAsync(ct), await createAfterRetire.Content.ReadAsStringAsync(ct));
+        Assert.Equal(retained.UpdatedUtc, Assert.Single((await ListAsync(author, ct)).Entries, e => e.EntryId == created.EntryId).UpdatedUtc);
+
+        await using SqlConnection connection = new(factory.SqlConnectionString);
+        string[] mutationAudits = (await connection.QueryAsync<string>(new CommandDefinition(
+            """
+            SELECT EventType FROM dbo.AuditEvents
+            WHERE TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId
+              AND TRY_CONVERT(uniqueidentifier, JSON_VALUE(CASE WHEN ISJSON(DataJson) = 1 THEN DataJson END, '$.entryId')) = @EntryId
+            ORDER BY EventType;
+            """,
+            new { own.TenantId, own.WorkspaceId, own.ProjectId, EntryId = Guid.Parse(created.EntryId) },
+            cancellationToken: ct))).ToArray();
+        Assert.Equal(
+            [AuditEventTypes.ApprovedArchitectureRegistryEntryCreated, AuditEventTypes.ApprovedArchitectureRegistryEntryRetired],
+            mutationAudits);
 
         Finding historical = new()
         {

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 
 using ArchLucid.Api.Controllers.Governance;
 using ArchLucid.Api.Models.ApprovedArchitectureRegistry;
@@ -102,6 +103,33 @@ public sealed class ApprovedArchitectureRegistryRetryTests
         Assert.Equal(retired.UpdatedUtc, replay.UpdatedUtc);
         _audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e =>
             e.EventType == AuditEventTypes.ApprovedArchitectureRegistryEntryRetired),
+            It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Keyed_create_replayed_after_retirement_returns_original_receipt_without_reopening_entry()
+    {
+        var request = new CreateApprovedArchitectureRegistryEntryRequest
+        {
+            DisplayName = "Golden flow",
+            TechnologyName = "Queue",
+            Summary = "Original receipt",
+        };
+        ApprovedArchitectureRegistryController author = CreateController(_scope);
+        CreatedResult original = Assert.IsType<CreatedResult>(await author.CreateEntry(request, CancellationToken.None));
+        var response = Assert.IsType<ApprovedArchitectureRegistryEntryResponse>(original.Value);
+        Guid entryId = Guid.Parse(response.EntryId);
+        Assert.IsType<OkObjectResult>(await author.RetireEntry(entryId, CancellationToken.None));
+
+        ApprovedArchitectureRegistryController retry = CreateController(_scope);
+        CreatedResult replayed = Assert.IsType<CreatedResult>(await retry.CreateEntry(request, CancellationToken.None));
+        Assert.Equal(original.Location, replayed.Location);
+        Assert.Equal("true", retry.Response.Headers["X-Idempotency-Replayed"].ToString());
+        Assert.Equal(JsonSerializer.Serialize(original.Value), JsonSerializer.Serialize(replayed.Value));
+        Assert.Equal(ApprovedArchitectureRegistryEntryStatus.Retired,
+            Assert.Single(await _repository.ListAsync(_scope, CancellationToken.None)).Status);
+        _audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e =>
+            e.EventType == AuditEventTypes.ApprovedArchitectureRegistryEntryCreated),
             It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
