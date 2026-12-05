@@ -94,13 +94,22 @@ export function useInferredUniversalIntakeAnswers(
   const applyInference = useCallback(async (): Promise<void> => {
     const currentInput = inputRef.current;
     const generation = ++inferenceGeneration.current;
+
+    const getEvidenceFilesSelectionKey = (files: readonly File[]) =>
+      files
+        .map((file) => `${file.name}::${file.size}::${file.lastModified}`)
+        .join("||");
+
+    const currentEvidenceFilesKey = getEvidenceFilesSelectionKey(currentInput.evidenceFiles);
+
     const isCurrentInference = () => {
       const latest = inputRef.current;
+      const latestEvidenceFilesKey = getEvidenceFilesSelectionKey(latest.evidenceFiles);
       return mountedRef.current
         && generation === inferenceGeneration.current
         && latest.enabled !== false
         && latest.briefText === currentInput.briefText
-        && latest.evidenceFiles === currentInput.evidenceFiles
+        && latestEvidenceFilesKey === currentEvidenceFilesKey
         && latest.blocksLlmRephrase === currentInput.blocksLlmRephrase;
     };
     const progress = evidenceExtractionProgressRef.current;
