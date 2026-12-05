@@ -35,6 +35,40 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaises(runner.SetupError):
             runner.verify_report(passing_report("worker"), "retry")
 
+    def test_retry_scenarios_cannot_substitute_for_each_other(self):
+        for case in runner.RETRY_SCENARIOS:
+            for reported in runner.RETRY_SCENARIOS:
+                with self.subTest(case=case, reported=reported):
+                    if reported == case:
+                        runner.verify_report(passing_report(reported), case)
+                    else:
+                        with self.assertRaisesRegex(runner.SetupError, "ordered proof stages"):
+                            runner.verify_report(passing_report(reported), case)
+
+    def test_cancel_receipt_requires_no_seal_and_original_checkpoint(self):
+        run = "9f400d89-59bf-4a13-90d5-03514a2c4877"
+        checkpoint = "670a879b-1c63-4cff-8ff7-b844a9314b43"
+        outbox = "b0f64a2b-93c2-47af-92cf-c2040d546057"
+        process = type("Process", (), {"poll": lambda self: None})()
+        for counts in ("0:1:1:1:1", "1:1:1:1:1", "0:1:1:1:0"):
+            with self.subTest(counts=counts), tempfile.TemporaryDirectory() as d:
+                exchange = Path(d)
+                (exchange / "review-id").write_text(run)
+                answers = iter((outbox, "", "1", checkpoint, "0", "", "", "", "1", "1", "", "1", counts, ""))
+                stopped = []
+                kwargs = dict(exchange=exchange, sql=lambda _: next(answers), application="E2eTest",
+                              start_worker=lambda _: process, browser=process, error=runner.SetupError,
+                              finish_process=stopped.append, scenario="cancel")
+                if counts == "0:1:1:1:1":
+                    review_retry.exercise(**kwargs)
+                    self.assertEqual(json.loads((exchange / "canceled.json").read_text()), {"runId": run})
+                else:
+                    with self.assertRaisesRegex(runner.SetupError, "without a seal"):
+                        review_retry.exercise(**kwargs)
+                    self.assertFalse((exchange / "canceled.json").exists())
+                self.assertEqual(stopped, [process])
+                self.assertIsNone(next(answers, None))
+
     def test_retry_requires_one_new_seal_and_retry_audit_with_the_same_checkpoint(self):
         run_id = "9f400d89-59bf-4a13-90d5-03514a2c4877"
         manifest_id = "670a879b-1c63-4cff-8ff7-b844a9314b43"

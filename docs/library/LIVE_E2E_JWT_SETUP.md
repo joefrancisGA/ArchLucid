@@ -18,12 +18,19 @@ From the repository root on a Docker-capable Linux or WSL checkout with the .NET
 ```bash
 python3 scripts/ci/run_governance_approval_audit_e2e.py
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case worker
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-cancel
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-publish-wins
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-restart
 ```
 
 This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
 
 - **Approval (default):** uses the seeded product-tour review and two scoped identities. Clicking Approve must retain the exact request and approve mode in the URL before form entry. The approval must survive reload and have exactly one matching durable audit event. On browser failure, the runner saves a compact JSON report under `archlucid-ui/test-results/approval-audit-*/`. It identifies the failing step, first same-origin browser failure (which may be a background request), and the related API request summary when its correlation ID is present in the local log. It contains no raw URLs, tokens, cookies, bodies or log lines.
 - **Worker:** submits a review in the browser, pauses the original dedicated Worker after durable ingestion and before graph generation, and hard-stops it. The harness expires only the dead Worker's outbox lease in the disposable catalog. The replacement must acknowledge the same delivery, preserve the ingestion checkpoint and leave exactly one graph, which the browser must read back for that review. This is Authority pipeline recovery in simulator mode, not a proof of LLM resumption or deployment recovery.
+- **Retry:** forces a graph-stage fault, then uses the review's actual Re-run control. The original review, ingestion checkpoint, and delivery must survive, with one graph, one seal, and one retry audit event.
+- **Retry cancellation:** orders the two outcomes at a SQL publication boundary. If Cancel wins, the released Worker must leave the original review canceled with no seal. If publication wins, the browser must get a terminal conflict from Cancel and the same seal must remain readable.
+- **Retry after restarts:** admits Re-run without a Worker, restarts the API without reseeding, and hard-stops the next Worker while it holds the delivery. A replacement must recover it after lease expiry, without reissuing Re-run or manually modifying the delivery row.
 
 ### Verify an export with a prepared evidence-backed review
 

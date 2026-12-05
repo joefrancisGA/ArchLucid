@@ -1,11 +1,22 @@
 """Verify the persisted consequences of one customer-initiated retry in disposable SQL."""
 
 import json
+import os
+import re
+import signal
 import time
 import uuid
 
 
-def exercise(*, exchange, sql, application, start_worker, browser, error, finish_process):
+def exercise(*, exchange, sql, application, start_worker, browser, error, finish_process,
+             scenario="recover", api_application=None, restart_api=None):
+    if scenario not in ("recover", "cancel", "publish", "restart"):
+        raise ValueError("Unknown review retry scenario")
+    if (scenario == "publish" and not api_application) or (scenario == "restart" and restart_api is None):
+        raise ValueError("Missing review retry scenario configuration")
+    if any(not re.fullmatch(r"[A-Za-z0-9.]{1,100}", label) for label in (application, api_application or application)):
+        raise ValueError("Invalid fixture application label")
+
     def wait(label, probe, seconds, worker=None):
         end = time.monotonic() + seconds
         while time.monotonic() < end:
@@ -24,6 +35,37 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
         pending = exchange / f"{name}.tmp"
         pending.write_text(json.dumps(payload))
         pending.replace(exchange / f"{name}.json")
+
+    def held_worker():
+        return observe(f"""
+            SELECT COUNT(*) FROM sys.dm_exec_requests r JOIN sys.dm_exec_sessions s ON s.session_id = r.session_id
+            WHERE s.program_name = N'{application}' AND r.database_id = DB_ID() AND r.wait_type = N'WAITFOR';
+        """) == "1"
+
+    def hold(target, predicate):
+        nonlocal gate
+        sql("CREATE TABLE dbo.E2eReviewRetryGate (GateId int PRIMARY KEY, Released bit NOT NULL); "
+            "INSERT dbo.E2eReviewRetryGate VALUES (1, 0);")
+        gate = True
+        sql(f"""
+            CREATE TRIGGER dbo.E2eReviewRetryGateTrigger ON {target} AFTER INSERT, UPDATE AS
+            BEGIN
+              SET NOCOUNT ON;
+              IF APP_NAME() = N'{application}' AND EXISTS (SELECT 1 FROM inserted WHERE {key} AND {predicate})
+              BEGIN
+                DECLARE @deadline datetime2 = DATEADD(second, 50, SYSUTCDATETIME());
+                WHILE EXISTS (SELECT 1 FROM dbo.E2eReviewRetryGate WITH (READCOMMITTEDLOCK)
+                              WHERE GateId = 1 AND Released = 0)
+                BEGIN
+                  IF SYSUTCDATETIME() >= @deadline THROW 51003, 'Disposable retry gate expired', 1;
+                  WAITFOR DELAY '00:00:00.200';
+                END;
+              END;
+            END;
+        """)
+
+    def release():
+        sql("UPDATE dbo.E2eReviewRetryGate SET Released = 1 WHERE GateId = 1;")
 
     submitted = exchange / "review-id"
     wait("browser submitted the review", submitted.is_file, 240)
@@ -49,6 +91,7 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
         END;
     """)
     worker = None
+    gate = False
     try:
         worker = start_worker("fault-worker")
         wait("initial review failed without a seal", lambda: observe(f"""
@@ -67,7 +110,81 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
             raise error("the failed review must retain its checkpoint and have no published seal")
         sql(f"DROP TRIGGER {trigger};")
         trigger = None
+        if scenario == "cancel":
+            hold("dbo.AnalysisStageRecovery", "Pipeline = N'authority' AND Stage = N'seal_and_publish' AND State = N'running'")
+        elif scenario == "publish":
+            # dbo.Runs is a synonym in migrated catalogs. The trigger belongs on the physical review table.
+            hold("dbo.Reviews", "LegacyRunStatus = N'Committed' AND GoldenManifestId IS NOT NULL AND RetryCount = 1")
+        elif scenario == "restart":
+            finish_process(worker)
+            worker = None
+            hold("dbo.AnalysisStageRecovery", "Pipeline = N'authority' AND Stage = N'graph' AND State = N'running'")
         receipt("failed", {"runId": run_id})
+
+        if scenario == "restart":
+            wait("browser retry was durably admitted", lambda: observe(f"""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox
+                WHERE {key} AND OutboxId = '{outbox_id}' AND ManualRetryGeneration = 1
+                  AND ProcessedUtc IS NULL AND DeadLetteredUtc IS NULL AND LockedUntilUtc IS NULL;
+            """) == "1", 55)
+            restart_api()
+            worker = start_worker("interrupted-retry-worker")
+            wait("retried delivery was leased before Worker restart", held_worker, 85, worker)
+            if observe(f"""
+                SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox
+                WHERE {key} AND OutboxId = '{outbox_id}' AND ManualRetryGeneration = 1
+                  AND ProcessedUtc IS NULL AND DeadLetteredUtc IS NULL AND LockedUntilUtc > SYSUTCDATETIME();
+            """) != "1":
+                raise error("the interrupted Worker did not own the original retry delivery")
+            first_pid = worker.pid
+            os.killpg(first_pid, signal.SIGKILL)
+            if worker.wait(timeout=7) != -signal.SIGKILL:
+                raise error("the retry Worker was not hard-stopped")
+            release()
+            # The fixture configures a short lease. Let it expire naturally instead of rewriting the delivery.
+            worker = start_worker("replacement-retry-worker")
+            if worker.pid == first_pid:
+                raise error("the replacement retry Worker did not have a distinct PID")
+            receipt("restarted", {"runId": run_id})
+
+        if scenario in ("cancel", "publish"):
+            wait("Worker held at the publication boundary", held_worker, 110, worker)
+            receipt("at-publication", {"runId": run_id})
+            if scenario == "publish":
+                wait("cancel is waiting on the Worker publication transaction", lambda: observe(f"""
+                    SELECT COUNT(*) FROM sys.dm_exec_requests r
+                    JOIN sys.dm_exec_sessions a ON a.session_id = r.session_id
+                    JOIN sys.dm_exec_sessions w ON w.session_id = r.blocking_session_id
+                    WHERE a.program_name = N'{api_application}' AND w.program_name = N'{application}'
+                      AND r.wait_type LIKE N'LCK[_]M[_]%';
+                """) == "1", 30, worker)
+                release()
+            else:
+                wait("cancel committed while publication was held", lambda: observe(f"""
+                    SELECT COUNT(*) FROM dbo.Runs r JOIN dbo.AuthorityPipelineWorkOutbox o ON o.RunId = r.RunId
+                    WHERE r.{key} AND r.LegacyRunStatus = N'Failed' AND r.GoldenManifestId IS NULL
+                      AND r.LastFailureReason LIKE N'%user_requested%' AND o.OutboxId = '{outbox_id}'
+                      AND o.ManualRetryGeneration = 1 AND o.ProcessedUtc IS NOT NULL;
+                """) == "1", 35, worker)
+                release()
+                wait("the released Worker left the publication stage without publishing", lambda: observe(f"""
+                    SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE {key}
+                      AND Pipeline = N'authority' AND Stage = N'seal_and_publish' AND State IN (N'retry', N'failed');
+                """) == "1", 70, worker)
+                if observe(f"""
+                    SELECT CONCAT(
+                      (SELECT COUNT(*) FROM dbo.GoldenManifests WHERE {key}), ':',
+                      (SELECT COUNT(*) FROM dbo.Runs WHERE {key} AND GoldenManifestId IS NULL
+                        AND RetryCount = 1 AND LastFailureReason LIKE N'%user_requested%'), ':',
+                      (SELECT COUNT(*) FROM dbo.GraphSnapshots WHERE {key}), ':',
+                      (SELECT COUNT(*) FROM dbo.AuditEvents WHERE {key} AND EventType = N'Run.RetryRequested'), ':',
+                      (SELECT COUNT(*) FROM dbo.AnalysisStageRecovery WHERE {key} AND Pipeline = N'authority'
+                        AND Stage = N'context_ingestion' AND State = N'succeeded' AND Attempts = 1
+                        AND ResultReference = N'{str(uuid.UUID(checkpoint))}'));
+                """) != "0:1:1:1:1":
+                    raise error("canceled review did not keep its checkpoint and graph without a seal")
+                receipt("canceled", {"runId": run_id})
+                return
 
         try:
             manifest = wait("the original review publishes a seal after browser retry", lambda: observe(f"""
@@ -113,3 +230,5 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
             finish_process(worker)
         if trigger is not None:
             sql(f"DROP TRIGGER IF EXISTS {trigger};")
+        if gate:
+            sql("DROP TRIGGER IF EXISTS dbo.E2eReviewRetryGateTrigger; DROP TABLE IF EXISTS dbo.E2eReviewRetryGate;")

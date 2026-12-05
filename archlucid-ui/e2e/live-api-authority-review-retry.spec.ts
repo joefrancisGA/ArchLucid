@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { OPERATOR_SCOPE_COOKIE_NAME } from "@/lib/operator/operator-scope-cookie";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
@@ -14,6 +14,7 @@ const exchange = process.env.LIVE_E2E_REVIEW_RETRY_EXCHANGE;
 const guid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const sameId = (left: string | undefined, right: string): boolean =>
   left?.replaceAll("-", "").toLowerCase() === right.replaceAll("-", "").toLowerCase();
+type Scenario = "recover" | "cancel" | "publish" | "restart";
 
 async function waitForReceipt(name: string, runId: string) {
   let receipt: { runId?: string; manifestId?: string } | undefined;
@@ -25,16 +26,27 @@ async function waitForReceipt(name: string, runId: string) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
       throw error;
     }
-  }, { timeout: 130_000, message: `disposable SQL should verify the ${name} state of this review` }).toBe(true);
+  }, { timeout: 200_000, message: `disposable SQL should verify the ${name} state of this review` }).toBe(true);
   return receipt!;
 }
 
 test.use({ trace: "off" });
-test("the review's Re-run control recovers the original review and leaves one seal", {
-  tag: "@authority-review-retry",
-}, async ({ page, baseURL }) => {
-  test.skip(!exchange, "Run through the disposable SQL fixture supervisor.");
-  test.setTimeout(360_000);
+const scenarios = [
+  ["recover", "the review's Re-run control recovers the original review and leaves one seal", "@authority-review-retry"],
+  ["cancel", "Cancel wins before publication and stays canceled after the Worker is released", "@authority-review-retry-cancel"],
+  ["publish", "publication wins a concurrent Cancel without losing the original seal", "@authority-review-retry-publish-wins"],
+  ["restart", "the accepted retry survives both API and Worker restarts", "@authority-review-retry-restart"],
+] as const;
+
+for (const [scenario, title, tag] of scenarios) {
+  test(title, { tag }, async ({ page, baseURL }) => {
+    test.skip(!exchange, "Run through the disposable SQL fixture supervisor.");
+    test.setTimeout(480_000);
+    await runReviewRetry(page, baseURL, scenario);
+  });
+}
+
+async function runReviewRetry(page: Page, baseURL: string | undefined, scenario: Scenario) {
   const app = new URL(baseURL ?? "");
   if (app.protocol !== "http:" || app.hostname !== "127.0.0.1" || !app.port) {
     throw new Error("Review retry requires the disposable loopback application.");
@@ -99,6 +111,58 @@ test("the review's Re-run control recovers the original review and leaves one se
   expect(sameId(decodeURIComponent(accepted.headers().location ?? "").split("run:").at(-1), runId)).toBe(true);
   console.info("review-retry: browser-retry=passed");
 
+  if (scenario === "restart") {
+    await waitForReceipt("restarted", runId);
+    console.info("review-retry: api-worker-restart=passed");
+  }
+
+  const operationId = `run:${runId}`;
+  const operationPath = `/api/proxy/v1/operations/${encodeURIComponent(operationId)}`;
+  const readState = async () => {
+    const response = await page.request.get(operationPath, {
+      headers: { "X-ArchLucid-Product-Line": "architecture" }, maxRedirects: 0, timeout: 10_000,
+    });
+    if (!response.ok()) return `http-${response.status()}`;
+    const body = await response.json() as { state?: string };
+    return body.state?.toLowerCase();
+  };
+
+  if (scenario === "cancel" || scenario === "publish") {
+    await waitForReceipt("at-publication", runId);
+    await page.getByTestId("shell-in-flight-operations-trigger").click();
+    const row = page.getByTestId("shell-in-flight-operation-row").and(
+      page.locator(`[data-operation-id="${operationId}"]`),
+    );
+    await row.getByTestId("shell-in-flight-operation-cancel").click();
+    const stop = page.getByRole("button", { name: "Stop operation", exact: true });
+    const [canceled] = await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return url.origin === app.origin && response.request().method() === "POST"
+          && decodeURIComponent(url.pathname) === `/api/proxy/v1/operations/${operationId}/cancel`;
+      }, { timeout: 45_000 }),
+      stop.click(),
+    ]);
+
+    if (scenario === "cancel") {
+      expect(canceled.status()).toBe(200);
+      expect((await canceled.json() as { state?: string }).state?.toLowerCase()).toBe("canceled");
+      console.info("review-retry: browser-cancel=passed");
+      await waitForReceipt("canceled", runId);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectLiveRunDetailPageReady(page, 40_000);
+      await expect.poll(readState, { timeout: 20_000 }).toBe("canceled");
+      expect(reviewSubmissions, "One review should have been submitted").toBe(1);
+      expect(executeRequests, "Cancel must not submit another retry").toBe(1);
+      console.info("review-retry: durable-cancellation=passed");
+      return;
+    }
+
+    expect(canceled.status()).toBe(409);
+    expect((await canceled.json() as { detail?: string }).detail).toMatch(/already terminal/i);
+    console.info("review-retry: cancel-conflict=passed");
+  }
+
   const { manifestId } = await waitForReceipt("recovered", runId);
   expect(manifestId).toMatch(guid);
   const sealed = await page.request.get(`/api/proxy/v1/authority/signed-review-records/${manifestId}/summary`, {
@@ -112,7 +176,10 @@ test("the review's Re-run control recovers the original review and leaves one se
   await page.reload({ waitUntil: "domcontentloaded" });
   await expectLiveRunDetailPageReady(page, 40_000);
   await expect(page.getByTestId("review-package-failure-recovery")).toHaveCount(0);
+  if (scenario === "publish" || scenario === "restart") {
+    await expect.poll(readState, { timeout: 20_000 }).toBe("succeeded");
+  }
   expect(reviewSubmissions, "retry must not submit a new review").toBe(1);
   expect(executeRequests, "one click must request exactly one execution").toBe(1);
   console.info("review-retry: durable-recovery=passed");
-});
+}
