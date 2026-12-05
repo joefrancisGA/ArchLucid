@@ -46,6 +46,7 @@ namespace ArchLucid.Api.Tests;
 [Collection("ArchLucidEnvMutation")]
 public sealed class PreSealFindingConflictSqlIntegrationTests(ITestOutputHelper output)
 {
+    // Hosted disposable-SQL evidence for FND-076 restart parity (#9461 outbox/bundle ordering on master).
     [SkippableFact]
     public async Task Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption()
     {
