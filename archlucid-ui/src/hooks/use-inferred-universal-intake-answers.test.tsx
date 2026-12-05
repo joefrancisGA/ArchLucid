@@ -17,6 +17,45 @@ afterEach(() => {
 });
 
 describe("useInferredUniversalIntakeAnswers document retry", () => {
+  it("ignores progress and completion from a document that was replaced", async () => {
+    type Extraction = Awaited<ReturnType<typeof extractEvidenceDocumentText>>;
+    const oldExtraction = Promise.withResolvers<Extraction>();
+    const newExtraction = Promise.withResolvers<Extraction>();
+    mockedExtract.mockReturnValueOnce(oldExtraction.promise).mockReturnValueOnce(newExtraction.promise);
+    const oldFile = new File(["first"], "old.pdf", { type: "application/pdf" });
+    const newFile = new File(["second"], "new.pdf", { type: "application/pdf" });
+    const onAnswersChange = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ evidenceFiles }) => useInferredUniversalIntakeAnswers({
+        briefText: "",
+        evidenceFiles,
+        answers: {},
+        onAnswersChange,
+        blocksLlmRephrase: true,
+      }),
+      { initialProps: { evidenceFiles: [oldFile] } },
+    );
+    await waitFor(() => expect(mockedExtract).toHaveBeenCalledTimes(1));
+
+    rerender({ evidenceFiles: [newFile] });
+    await waitFor(() => expect(mockedExtract).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      oldExtraction.resolve({ ok: true, text: "A discarded architecture used PostgreSQL for all purchases.", truncated: false });
+    });
+
+    expect(result.current.isExtractingEvidenceText).toBe(true);
+    expect(result.current.evidenceExtractionProgress).toMatchObject({
+      phase: "processing", documentNames: ["new.pdf"], completion: null,
+    });
+    expect(onAnswersChange).not.toHaveBeenCalled();
+
+    const currentText = "The current architecture reconciles purchases through an order management service.";
+    await act(async () => {
+      newExtraction.resolve({ ok: true, text: currentText, truncated: false });
+    });
+    expect(result.current.evidenceExtractionProgress.completion?.extractedCharacterCount).toBe(currentText.length);
+  });
+
   it.each(["non-success result", "rejected request"])(
     "lets an explicit suggestion retry recover from a %s without retrying on brief edits",
     async (failure) => {
