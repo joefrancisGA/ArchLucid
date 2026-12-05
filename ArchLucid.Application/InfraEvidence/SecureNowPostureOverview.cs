@@ -1,0 +1,57 @@
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+
+namespace ArchLucid.Application.InfraEvidence;
+
+/// <summary>Bounded, aggregate read for the SecureNow operator preview. Does not expose path or asset identities.</summary>
+public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, IPostureBaselineHistory baselines,
+    IScopeContextProvider scopes, TimeProvider time)
+{
+    private const int MaxDisplayedObservations = 8;
+    private static readonly TimeSpan Lookback = TimeSpan.FromDays(90);
+    private static readonly TimeSpan MaxObservationAge = TimeSpan.FromDays(45);
+
+    public sealed record Observation(Guid CaptureId, DateTime ObservedUtc, string ProjectionSha256,
+        int IntendedExposureCount);
+
+    public sealed record Baseline(Guid DesignationId, DateTime AcceptedUtc, DateTime ObservedUtc,
+        int IntendedExposureCount);
+
+    public sealed record View(string Comparison, string Reason, Baseline? AcceptedBaseline, int? LatestIntendedExposureCount,
+        int? BaselineDelta, int? NewlyExposedCount, bool RecentSampleLimited, IReadOnlyList<Observation> CompleteObservations);
+
+    public async Task<View> ReadAsync(Guid subscriptionId, CancellationToken ct)
+    {
+        if (subscriptionId == Guid.Empty)
+            throw new ArgumentException("An exact subscription is required.", nameof(subscriptionId));
+
+        var scope = ProjectScopeKey.From(scopes.GetCurrentScope());
+        DateTime now = time.GetUtcNow().UtcDateTime;
+        var accepted = await baselines.ReadLatestAcceptanceAsync(scope, subscriptionId, now, ct);
+        var recent = await ledger.ListAsync(scope, subscriptionId, now - Lookback, now, MaxDisplayedObservations + 1, ct);
+        if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
+            (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
+            return new("unknown", "observation_history_unbounded_or_foreign", null, null, null, null, false, []);
+
+        var validBaseline = accepted is not null && accepted.AcceptedUtc <= now &&
+            accepted.Observation.EffectiveUtc <= accepted.AcceptedUtc && accepted.Observation.Complete ? accepted : null;
+        var history = recent.Where(item => item.EffectiveUtc <= now).ToArray();
+        // The existing evaluator only uses the newest timestamp group for its baseline delta. The UI
+        // does not expose rolling-window values from this bounded sample.
+        var comparison = SecureNowPostureTrend.Assess(subscriptionId, validBaseline, history, now, Lookback, MaxObservationAge);
+        string state = comparison.State switch
+        {
+            SecureNowPostureTrend.Status.Known => "known",
+            SecureNowPostureTrend.Status.Incomparable => "incomparable",
+            _ => "unknown",
+        };
+        var baseline = validBaseline is null ? null : new Baseline(validBaseline.DesignationId, validBaseline.AcceptedUtc,
+            validBaseline.Observation.EffectiveUtc, validBaseline.Observation.Exposures.Length);
+        var candidates = history.Take(MaxDisplayedObservations).Where(item => item.Complete).Select(item =>
+            new Observation(item.CaptureId, item.EffectiveUtc, item.ProjectionSha256, item.Exposures.Length)).ToArray();
+        return new(state, comparison.State == SecureNowPostureTrend.Status.Known ? "comparable" : comparison.Reason,
+            baseline, comparison.ExposureCount, comparison.BaselineDelta,
+            comparison.State == SecureNowPostureTrend.Status.Known ? comparison.NewlyExposedAssets.Length : null,
+            history.Length > MaxDisplayedObservations, candidates);
+    }
+}

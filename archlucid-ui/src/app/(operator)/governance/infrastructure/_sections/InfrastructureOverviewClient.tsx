@@ -44,6 +44,7 @@ import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNo
 import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
+import { SecureNowPosturePreview } from "@/components/infra-evidence/SecureNowPosturePreview";
 import { SecureNowRemediationHomeSection } from "@/components/product-line/SecureNowRemediationHomeSection";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { ArchLucidOpenGateReturnHomeSection } from "@/components/architecture/ArchLucidOpenGateReturnHomeSection";
@@ -158,6 +159,7 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
             {secureNowHome ? <SecureNowHomeWorkspaceStatus /> : null}
             <SecureNowFindingsHomeSection />
             <SecureNowInfrastructureHomeSection />
+            {!secureNowHome ? <SecureNowPosturePreview /> : null}
             <SecureNowRemediationHomeSection />
             <SecureNowComplianceHomeSection />
             <SecureNowDataSourcesHomeSection />
