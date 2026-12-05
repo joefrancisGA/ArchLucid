@@ -1,0 +1,86 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { Page, TestInfo } from "@playwright/test";
+
+/** CW-001 is opt-in evidence from the synthetic Free mock test, not a second journey. */
+export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestInfo) {
+  if (process.env.SECURENOW_FREE_WALKTHROUGH_CAPTURE !== "1") return undefined;
+
+  const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const output = testInfo.outputPath("cognitive-walkthrough");
+  const reviewer = path.join(output, "reviewer");
+  const witness = path.join(output, "test-witness");
+  const checkpoints: Array<{
+    id: string;
+    screenshot: string;
+    viewportText: string;
+    scrollY: number;
+  }> = [];
+  const stepNames: string[] = [];
+  const startedAt = new Date().toISOString();
+
+  await fs.mkdir(reviewer, { recursive: true });
+
+  return {
+    async capture(name: "first-view" | "evidence" | "diagram") {
+      const location = new URL(page.url());
+      if (location.protocol !== "http:" || location.hostname !== "127.0.0.1" ||
+          location.pathname !== "/security/public-ip-assessment") {
+        throw new Error("CW-001 only captures the loopback synthetic assessment page");
+      }
+      const id = "step-" + (checkpoints.length + 1);
+      const screenshot = id + ".png";
+      const viewportText = id + ".txt";
+      await page.screenshot({ path: path.join(reviewer, screenshot), animations: "disabled" });
+      const { text, scrollY } = await page.evaluate(() => {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        const visible: string[] = [];
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          const label = node.textContent?.trim();
+          const parent = node.parentElement;
+          if (!label || !parent || parent.closest("script,style,template,svg,[aria-hidden=true]") ||
+              !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          range.selectNodeContents(node);
+          if (Array.from(range.getClientRects()).some(rect =>
+            rect.height > 0 && rect.width > 0 && rect.bottom > 0 && rect.right > 0 &&
+            rect.top < window.innerHeight && rect.left < window.innerWidth,
+          )) visible.push(label);
+        }
+        return { text: visible.join("\n"), scrollY: window.scrollY };
+      });
+      await fs.writeFile(path.join(reviewer, viewportText), text + "\n", "utf8");
+      checkpoints.push({ id, screenshot, viewportText, scrollY });
+      stepNames.push(name);
+    },
+    async finish() {
+      const writeJson = (file: string, value: object) =>
+        fs.writeFile(file, JSON.stringify(value, null, 2) + "\n", "utf8");
+      await fs.mkdir(witness, { recursive: true });
+      await writeJson(path.join(witness, "outcome.json"), {
+        revision,
+        test: testInfo.title,
+        checkpoints: checkpoints.map(({ id }, index) => ({ id, name: stepNames[index] })),
+        stepsAsserted: [
+          "Open the direct assessment with a preloaded synthetic snapshot and display its public IP.",
+          "Open Technical justification and Evidence references and verify the documented reachability limitation and cited inventory row.",
+          "View the full architecture diagram, verify the capture-gaps notice, and download matching Mermaid source for the same snapshot.",
+        ],
+      });
+      await writeJson(path.join(reviewer, "manifest.json"), {
+        schemaVersion: 1,
+        journey: "CW-001",
+        revision,
+        startedAt,
+        testMode: "synthetic-mock",
+        participant: "A first-time SecureNow Free evaluator familiar with Azure inventory, using the fixture Reader role.",
+        goal: "Find a public IP, explain what SecureNow can and cannot conclude about it, and find the supporting evidence. Identify what else can be taken away for the same snapshot.",
+        entry: "A direct assessment link with a synthetic snapshot already selected.",
+        excluded: ["Homepage discovery", "Sign-in or live preview grants", "Observed network reachability", "Human usability observation"],
+        viewport: page.viewportSize(),
+        checkpoints,
+      });
+    },
+  };
+}
