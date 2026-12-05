@@ -20,6 +20,7 @@ import {
 import {
   classifyFirstSessionGraphNotFound, firstSessionHttp, firstSessionPublicationReceipt, hasFirstSessionProblem,
 } from "./helpers/first-session-http-evidence";
+import { beginFirstSessionReviewOpenDiagnostics } from "./helpers/first-session-review-open-diagnostics";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
 import {
   ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
@@ -293,8 +294,23 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         const id = await submitPrivateBetaSimplifiedPilotWizard(
           page, capture.evidenceZip, diagram, partial ? undefined : { reviewName: wordExportReviewName },
         );
-        await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
-        await expectLiveRunDetailPageReady(page, 90_000);
+        const reviewOpenDiagnostics = await beginFirstSessionReviewOpenDiagnostics(page, appOrigin, toRunGuidPathSegment(id));
+        try {
+          await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
+          await expectLiveRunDetailPageReady(page, 90_000);
+        } catch (error) {
+          if (reviewOpenDiagnostics) {
+            try {
+              const body = JSON.stringify(await reviewOpenDiagnostics());
+              console.info("first-session-review-open:", body);
+              await test.info().attach("first-session-review-open", { body, contentType: "application/json" });
+            } catch {
+              // Diagnostic failures must not replace the original failure.
+              console.info("first-session-review-open: unavailable");
+            }
+          }
+          throw error;
+        }
         await openReviewDetailWorkspaceTab(page, id, "findings");
         await expect(page.getByTestId("run-detail-findings-workspace")
           .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
