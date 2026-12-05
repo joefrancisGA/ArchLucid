@@ -24,8 +24,23 @@ export type RunDetailNextReviewFooterClientProps = {
 export function RunDetailNextReviewFooterClient(
   props: RunDetailNextReviewFooterClientProps,
 ): React.JSX.Element | null {
+  // Still subscribe to operator-scope changes so this component re-renders when scope updates,
+  // but derive the remount key from the same effective scope headers used by the fetch below.
   const scope = useOperatorScopeRecord();
-  const loadKey = JSON.stringify([scope?.tenantId, scope?.workspaceId, scope?.projectId, props.runId]);
+
+  const loadKey = useMemo(() => {
+    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
+    const projectId = projectIdFromScopeHeaders(scopeHeaders);
+
+    // Ensure stable key generation regardless of object key insertion order.
+    const stableHeaders = JSON.stringify(
+      Object.entries(scopeHeaders)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => [key, value] as const),
+    );
+
+    return JSON.stringify([projectId ?? null, stableHeaders, props.runId]);
+  }, [scope, props.runId]);
 
   // Drop previous results immediately on navigation or a workspace/project switch.
   return <ScopedNextReviewFooter key={loadKey} runId={props.runId} />;
