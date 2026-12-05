@@ -14,6 +14,7 @@ import { GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH } from "@/lib/gov
 import type { CloudResourceExplorerWorkCountKind } from "@/lib/infra-evidence/infra-evidence-explorer-work-counts";
 import { formatResourceHubTabViewLabel } from "@/lib/infra-evidence/infra-evidence-hub-tab-labels";
 import { applyOperatorUrlSelectionSwitch } from "@/lib/operator/operator-url-selection-switch";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 
 export const RESOURCE_EXPLORER_NAME_PREFIX_PARAM = "namePrefix";
 export const RESOURCE_EXPLORER_RESOURCE_TYPE_PARAM = "resourceType";
@@ -49,7 +50,7 @@ const ALLOWED_TABS: ReadonlySet<ResourceHubTab> = new Set([
 ]);
 
 function clampResourceExplorerTopFilterValue(raw: string): string {
-  return raw.trim().slice(0, GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH);
+  return graphemePrefix(raw.trim(), GOVERNANCE_INFRASTRUCTURE_RESOURCES_FILTER_MAX_LENGTH);
 }
 
 export function parseResourceExplorerNamePrefixFromSearch(raw: string | null | undefined): string {
@@ -364,7 +365,7 @@ export function resourceExplorerFilterHrefFromSearch(
   const params = new URLSearchParams(currentSearch);
 
   if (patch.namePrefix !== undefined) {
-    const trimmed = patch.namePrefix.trim();
+    const trimmed = clampResourceExplorerTopFilterValue(patch.namePrefix);
 
     if (trimmed.length === 0) {
       params.delete(RESOURCE_EXPLORER_NAME_PREFIX_PARAM);
@@ -374,7 +375,7 @@ export function resourceExplorerFilterHrefFromSearch(
   }
 
   if (patch.resourceType !== undefined) {
-    const trimmed = patch.resourceType.trim();
+    const trimmed = clampResourceExplorerTopFilterValue(patch.resourceType);
 
     if (trimmed.length === 0) {
       params.delete(RESOURCE_EXPLORER_RESOURCE_TYPE_PARAM);
