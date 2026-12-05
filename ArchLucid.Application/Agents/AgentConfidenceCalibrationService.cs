@@ -47,6 +47,8 @@ public sealed class AgentConfidenceCalibrationService(
         if (!_options.Enabled)
             return;
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
         string canonicalRunId = AnalysisRunIdCanonicalization.CanonicalRunIdForLookup(runId);
         IReadOnlyList<AgentResult> results = await AnalysisRunIdCanonicalization.LoadAgentResultsByRunIdAsync(
@@ -56,6 +58,7 @@ public sealed class AgentConfidenceCalibrationService(
                 useRollupProjection: false,
                 cancellationToken)
             .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         foreach (AgentResult result in results)
         {
@@ -67,10 +70,12 @@ public sealed class AgentConfidenceCalibrationService(
             double calibrated = await _calibrator
                 .CalibrateAsync(agentType, result.Confidence, cancellationToken)
                 .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
 
             await _agentResultEnrichmentRepository
                 .UpsertCalibratedConfidenceAsync(result.ResultId, calibrated, cancellationToken)
                 .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         if (_logger.IsEnabled(LogLevel.Debug))
