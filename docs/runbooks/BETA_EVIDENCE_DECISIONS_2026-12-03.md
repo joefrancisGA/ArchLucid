@@ -20,6 +20,14 @@ The [two-case receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47
 
 Neither result changes the locked Golden artifacts or justifies re-locking them.
 
+### December 5 local follow-up
+
+- The queued-create transaction repair in [#9468](https://github.com/joefrancisGA/ArchLucid/pull/9468) passed the disposable SQL worker-interruption case locally without skips. Three checkpoints were reused and publication succeeded once. RC53 does not contain that fix. Keep candidate status open until the named restart case passes on a selected RC that includes it.
+- The Golden target probe still fails in disposable SQL. The create response had already sealed the review, and a separate attempt to run the public execute step returned the already-complete conflict. The pinned model retained both requested capabilities, but the run contained no persisted topology-agent result and no target topology. The next fix must carry a proposal into the pre-seal path or make an explicit draft step precede sealing. Do not translate requested capabilities into observed inventory or revise an existing seal to make the probe pass.
+
+
+The [two-case receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631/artifacts/15747014601) used `23c5a5c7`. Release compilation succeeded. Two cases failed, with no passes or skips.
+
 ## TB-2028 production-build reading
 
 [RC52 build artifact](https://github.com/joefrancisGA/ArchLucid/actions/runs/47018081354/artifacts/15696034894), checkout `43b244877d75c910543a20aedddd6e784cfb21e2`: `/welcome` was **1,825,119 uncompressed first-load JS bytes** (1,782.3 kB on the repo's byte/1024 metric, 29 chunks), below the 1,804.6 kB ceiling (1,779.6 + 25.0). This is production build output, not live deployed network traffic. The relevant layouts and marketing-strip blobs differ from the later [TB-2028 fix](https://github.com/joefrancisGA/ArchLucid/pull/9005). The later [master artifact checked](https://github.com/joefrancisGA/ArchLucid/actions/runs/47062470214/artifacts/15702066384) contains the baseline only, not route statistics. Fetch `.next/diagnostics/route-bundle-stats.json` on the selected post-fix build and use the unchanged `check:first-load-js` validator. Do not substitute compressed transfer size or the historical measurement.
