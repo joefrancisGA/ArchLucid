@@ -51,7 +51,9 @@ The wrong-selected-artifact control in #9197 reproduced stale resource rows and 
 
 **Focused UI regressions:** `select-scoped-evidence-contradiction-reviews.test.ts`, `ArchitectureFindingsDualPane.test.tsx`, `InfraDiagramUnresolvedContradictionReport.test.tsx`.
 
-**Still open before FND-115 closeout:** topology diagram annotation for unresolved disputes, live workbench/browser and export walks, automatic material retention on all authority runs (beyond configured run IDs and staging publisher), and customer adjudication. Verified backend closeout above is unchanged.
+**Still open before FND-115 closeout:** live workbench/browser and export walks on deployed environments, automatic material retention on all authority runs (beyond configured run IDs and staging publisher), and customer adjudication. Verified backend closeout above is unchanged.
+
+**Topology annotation (engineering mounted on master):** `ArchitectureGraphContradictionAside` on embedded run-detail graphs and `/insights/evidence-graph` via `loadRunDetailGraphContradiction` / `useRunDetailGraphContradictionAlternatives` — advisory alternatives only, not graph edges. Deployed browser verification remains open.
 
 ## Disposable staging publisher proof
 

@@ -20,8 +20,14 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 
 Python parity for notice triage remains in `scripts/assurance/evaluate_correction_notice.py`.
 
+## Partial UI and export mount (FND-110 — not row closure)
+
+- **Governance sealed records:** `AssessmentCorrectionStatusPanel` on the signed-records list loads `GET /v1/operator/assessment-corrections/{originalAssessmentId}` through the browser proxy when the operator supplies the original assessment id and pinned descriptor SHA-256.
+- **Export:** plain-text `assessment-correction-status.txt` via `formatAssessmentCorrectionStatusExport` — read-only disposition only; explicitly does not send customer notices (**FND-111**).
+- **Focused UI regressions:** `parse-assessment-correction-status.test.ts`, `AssessmentCorrectionStatusPanel.test.tsx`.
+
 ## Remaining (not closed by this slice)
 
 - **FND-109:** Governed customer-specific materiality criteria and independent human adjudication hooks for consequential uncertainty.
-- **FND-110:** UI/export mounting and a live `IHistoricalCampaignAuthority` successor approval source. SQL append + required audit shipped in migration **454**; read API at `GET /v1/operator/assessment-corrections/{originalAssessmentId}` (`AssessmentCorrectionStatusController`).
+- **FND-110:** Automatic binding from sealed manifests and architecture run detail, live `IHistoricalCampaignAuthority` successor approval source, and cross-surface export parity beyond the sealed-records panel. SQL append + required audit shipped in migration **454**; read API at `GET /v1/operator/assessment-corrections/{originalAssessmentId}` (`AssessmentCorrectionStatusController`).
 - **FND-111:** Integration with authorized notification infrastructure, delivery tracking, and obligation records (no live notices from this slice).

@@ -51,6 +51,7 @@ import { SignedRecordsListTableDeferred } from "./signed-records-list-deferred-c
 import { SignedRecordsListEmptyStates } from "./SignedRecordsListEmptyStates";
 import { SignedRecordsListPartialCaptureFootnote } from "./SignedRecordsListPartialCaptureFootnote";
 import { SignedRecordsUnscopedListPartialHonesty } from "./SignedRecordsUnscopedListPartialHonesty";
+import { AssessmentCorrectionStatusPanel } from "@/components/governance/AssessmentCorrectionStatusPanel";
 import { useSignedRecordsListClient } from "./use-signed-records-list-client";
 
 export default function SignedRecordsListClient() {
@@ -296,6 +297,7 @@ export default function SignedRecordsListClient() {
       ) : null}
 
       {scopedRunFilterActive ? <SignedRecordsListNextReviewFooterClient runId={scopedRunId} /> : null}
+      <AssessmentCorrectionStatusPanel />
       {buyerPolishedShell ? <SignedRecordsListBuyerChrome /> : null}
     </>
   );
