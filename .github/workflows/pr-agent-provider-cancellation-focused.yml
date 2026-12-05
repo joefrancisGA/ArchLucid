@@ -34,5 +34,5 @@ jobs:
         run: >-
           dotnet test ArchLucid.AgentRuntime.Tests/ArchLucid.AgentRuntime.Tests.csproj
           --configuration Release
-          --filter 'FullyQualifiedName~FallbackCancellationBoundaryTests|FullyQualifiedName~FallbackAgentCompletionClientTests|FullyQualifiedName~AzureOpenAiTooManyRequestsRetryTests'
+          --filter 'FullyQualifiedName~FallbackCancellationBoundaryTests|FullyQualifiedName~FallbackAgentCompletionClientTests|FullyQualifiedName~AzureOpenAiTooManyRequestsRetryTests|FullyQualifiedName~PremiumInsightDensityLlmJudgeTests'
           --logger 'console;verbosity=normal'
