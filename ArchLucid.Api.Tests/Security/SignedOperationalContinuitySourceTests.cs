@@ -19,6 +19,7 @@ public sealed class SignedOperationalContinuitySourceTests
     [Theory]
     [InlineData("valid")]
     [InlineData("verified-alternate")]
+    [InlineData("both-grants-removed")]
     [InlineData("unverified-alternate-capacity")]
     [InlineData("wrong-purpose")]
     [InlineData("wrong-signature")]
@@ -32,7 +33,8 @@ public sealed class SignedOperationalContinuitySourceTests
         var scope = new OperationalDependencyScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var snapshot = new OperationalDependencySnapshot(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "1",
             now.AddMinutes(-4).UtcDateTime);
-        bool hasAlternate = variant is "verified-alternate" or "unverified-alternate-capacity";
+        bool removeBoth = variant == "both-grants-removed";
+        bool hasAlternate = removeBoth || variant is "verified-alternate" or "unverified-alternate-capacity";
         List<DependencyNode> nodes =
         [
             new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
@@ -67,12 +69,15 @@ public sealed class SignedOperationalContinuitySourceTests
         var assessment = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
         var context = new OperationalContinuityContext(scope, snapshot, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
         var action = new OperationalContinuityChange(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity", "grant-only");
+        OperationalContinuityChange[] changes = removeBoth
+            ? [action, new(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity-backup", "grant-backup")]
+            : [action];
         var receipt = new OperationalContinuityReceipt(variant == "wrong-scope"
                 ? context with { Scope = scope with { ProjectId = Guid.NewGuid() } } : context,
             now.AddMinutes(-2), variant == "expired" ? now : now.AddMinutes(2), true,
             observations,
             [new("orders", "requires-grant", grants, AlternativesAccountedFor: true,
-                FailoverExercised: hasAlternate, CapacityVerified: variant == "verified-alternate", "grant-observation")],
+                FailoverExercised: hasAlternate, CapacityVerified: removeBoth || variant == "verified-alternate", "grant-observation")],
             new OperationalContinuityObjective(0, 300, "staged-slo"));
         using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using ECDsa unrelated = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -93,7 +98,7 @@ public sealed class SignedOperationalContinuitySourceTests
 
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new OperationalContinuityAttestation(
                 variant == "wrong-purpose" ? SignedOperationalRouteSetSource.Purpose : SignedOperationalContinuitySource.Purpose,
-                1, now.AddMinutes(-1), new OperationalContinuityScenarioPackage(receipt, [action])));
+                1, now.AddMinutes(-1), new OperationalContinuityScenarioPackage(receipt, changes)));
             byte[] signature = (variant == "wrong-signature" ? unrelated : signer).SignData(payload,
                 HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope("continuity-stage", payload, signature));
@@ -115,6 +120,25 @@ public sealed class SignedOperationalContinuitySourceTests
                 Assert.Contains("recovery-time-unverified", result.ReportMarkdown, StringComparison.Ordinal);
                 Assert.Contains("signed-continuity:sha256:", result.ReportMarkdown, StringComparison.Ordinal);
                 Assert.DoesNotContain("orders-observation", result.ReportMarkdown, StringComparison.Ordinal);
+            }
+            else if (removeBoth)
+            {
+                Assert.Same(assessment.Relationships, result.Relationships);
+                Assert.StartsWith(assessment.DiagramMermaid, result.DiagramMermaid);
+                Assert.StartsWith(assessment.ReportMarkdown, result.ReportMarkdown);
+                Assert.Contains("Modeled operational continuity (not observed)", result.DiagramMermaid, StringComparison.Ordinal);
+                Assert.Equal(2, result.DiagramMermaid.Split("Orders: available-in-modeled-scope", StringSplitOptions.None).Length - 1);
+                Assert.Equal(1, result.DiagramMermaid.Split("Orders: new-modeled-outage", StringSplitOptions.None).Length - 1);
+                const string combinedHeading = "## IdentityGrant + IdentityGrant";
+                int combinedStart = result.ReportMarkdown.IndexOf(combinedHeading, StringComparison.Ordinal);
+                Assert.True(combinedStart > 0);
+                Assert.DoesNotContain("new-modeled-outage", result.ReportMarkdown[..combinedStart], StringComparison.Ordinal);
+                string combined = result.ReportMarkdown[combinedStart..];
+                Assert.Contains("- Control grant-only / evidence native-identity", combined, StringComparison.Ordinal);
+                Assert.Contains("- Control grant-backup / evidence native-identity-backup", combined, StringComparison.Ordinal);
+                Assert.Contains("Orders: available → unavailable (new-modeled-outage)", combined, StringComparison.Ordinal);
+                Assert.Contains("New critical outages among modeled services: 1–1.", combined, StringComparison.Ordinal);
+                Assert.Contains("signed-continuity:sha256:", combined, StringComparison.Ordinal);
             }
             else if (hasAlternate)
             {
