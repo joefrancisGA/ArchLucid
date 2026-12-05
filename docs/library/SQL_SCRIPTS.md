@@ -254,6 +254,7 @@ Applied only to the **control catalog** via **`DatabaseMigrator.RunSystem`**. Ke
 | **002_TenantDatabaseBindings.sql** | **`dbo.TenantDatabaseBindings`** + **`dbo.TenantDatabaseProvisioningJobs`** (jobs dropped in **004**). |
 | **003_WarmTenantCatalogStandby.sql** | Warm catalog pool for signup latency (**TB-018**). |
 | **004_DropUnusedTenantDatabaseProvisioningJobs.sql** | **`DROP TABLE dbo.TenantDatabaseProvisioningJobs`** (unused; provisioning uses bindings + warm standby). |
+| **009_HistoricalProductDefects.sql** | FND-108 global product defects and per-product corrected replay image bindings. |
 
 ### 4.5 Adding a new system-plane migration `System/0NN_…`
 
