@@ -45,9 +45,12 @@ public static class FindingSemanticSupportBandEmissionApplicator
                 continue;
 
             finding.SemanticSupportBand = scoredBand;
-            finding.SemanticSupportBandScorerVersion = llmBand is null
-                ? FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV2
-                : null;
+
+            // If the semantic support band was produced by the heuristic scorer, stamp its version.
+            // If it was produced by the LLM judge, do not overwrite the version with null; preserve any
+            // existing value to avoid downstream defaulting/mis-stamping.
+            if (llmBand is null)
+                finding.SemanticSupportBandScorerVersion = FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV2;
         }
     }
 
