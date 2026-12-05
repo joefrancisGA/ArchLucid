@@ -506,6 +506,23 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-governance
 
+2026-12-05 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted density-sort contract `Error`/`Warning` dual-path vs assigned-to-me — **proven** `sortGovernanceFindingsRowsBySignal` `SEVERITY_RANK` omitted `error` and `warning` so working-mode findings queue ranked `Info` (rank 4) ahead of contract Error/Warning (rank 99) when density tied; added `error: 1` and `warning: 2` aligned with assigned-to-me. Cheap-disproof closed pass-6 monitors — **valid-no-repro** Critical vs High tie (`critical` 0 / `high` 1, not a tie), **valid-no-repro** descending severity inverts due (`-result` of the full compare), **invalid** unknown approval filter label (union exhaustive), **invalid** clear-all preserves architecture (documented scope), **valid-no-repro** sourceReview sort ignores severity (existing descending source-review test). Regression `ranks contract Error and Warning severity ahead of Info when density scores tie`; density-sort + assigned-to-me **10/10**. Reseeded five pass-7 `(candidate)` monitors. Private beta: Invited operators on the working-mode findings queue see contract Error and Warning findings above Info-class rows when insight density ties, matching assigned-to-me severity order, instead of Info rows ranking first.
+
+- [x] (proven) `sortGovernanceFindingsRowsBySignal` — contract `Error`/`Warning` ranked unknown vs assigned-to-me — **hit 2026-12-05 seed hunt:** `error` rank 1, `warning` rank 2; regression `ranks contract Error and Warning severity ahead of Info when density scores tie`. Private beta: Invited operators on the working-mode findings queue see contract Error and Warning findings above Info-class rows when insight density ties, matching assigned-to-me severity order, instead of Info rows ranking first.
+- [x] (valid-no-repro) `severityRank` — legacy High/Medium mixed with contract enums Critical vs High tie — **cheap-disproof 2026-12-05 seed hunt:** Critical is rank 0 and High is rank 1.
+- [x] (valid-no-repro) `sortGovernanceAssignedToMeQueueRows` — descending severity inverts due tie-break — **cheap-disproof 2026-12-05 seed hunt:** `sortAsc` false negates the full compare by design.
+- [x] (invalid) `governanceApprovalStatusFilterLabel` — unknown filter enum exhaustiveness — **cheap-disproof 2026-12-05 seed hunt:** TypeScript union is `pending`/`approved`/`rejected`; default is unreachable.
+- [x] (invalid) `governanceFindingsClearAllFiltersHref` — architecture scope preserved when clearing — **cheap-disproof 2026-12-05 seed hunt:** documented to preserve review/architecture scope.
+- [x] (valid-no-repro) `compareGovernanceAssignedToMeQueueRows` — sourceReview sort ignores severity — **cheap-disproof 2026-12-05 seed hunt:** existing `sorts by source review descending` regression.
+
+- [x] (superseded) pass-6 `(candidate)` queue — **superseded 2026-12-05 seed hunt (hit):** closed at zone header; see pass-7 reseed.
+
+- [ ] (candidate) `parseAuditTrailActionFromSearch` — padded action vs runId trim — locus: `audit-trail-filters-url.ts` `parseAuditTrailActionFromSearch`; input: `?action=%20ReviewCompleted`; wrong outcome: eventType state keeps padding so the chip/API miss; reachability: bookmarked audit URL (monitor).
+- [ ] (candidate) `buildGovernanceFindingsArchitectureRunIdSet` — parentArchitectureId ordinal vs runId lowercase — locus: `governance-findings-architecture-scope.ts`; input: draft registry parent id different case from URL `architectureId`; wrong outcome: linked review omitted from scope set; reachability: architecture draft registry vs findings query (monitor).
+- [ ] (candidate) `parseAlertsInboxStatusFromSearch` — case-sensitive chip includes — locus: `alerts-inbox-status-url.ts`; input: `?status=resolved`; wrong outcome: falls back to Open; reachability: alerts inbox URL (monitor).
+- [ ] (candidate) `parseAlertsInboxSeverityFromSearch` — case-sensitive vs assigned-to-me lowercase — locus: `alerts-inbox-severity-url.ts`; input: `?severity=critical`; wrong outcome: filter dropped to all; reachability: alerts inbox URL (monitor).
+- [ ] (candidate) `matchesManifest` — ordinal GUID compare — locus: `decision-register-export.ts` `matchesManifest`; input: uppercase vs lowercase runId/manifestId context; wrong outcome: semantic stamp omitted on historical export; reachability: FND-134 export context (monitor).
+
 2026-11-25 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted pass-5 contract `Warning` monitor — **proven** `severityRank` left Warning at rank 99 so `Info` (rank 4) sorted ahead of contract Warning; added `warning: 2` aligned with `FindingSeverity` ordering. **valid-no-repro** Error/High tie-break (shared rank 1 then `compareDue`), **valid-no-repro** `Denied` under rejected filter (`isRejectedStatus`), **valid-no-repro** hideGeneric `yes` (`parseGovernanceFindingsHideGenericFromSearch` accepts `1`/`true` only), **valid-no-repro** oldest-finding Error/Critical tie (helper ignores severity; due/aging only). Regression `ranks contract Warning severity ahead of Info`; assigned-to-me sort **6/6**. Reseeded five pass-6 `(candidate)` monitors. Private beta: invited operators see contract Warning findings above Info-class rows on the assigned-to-me default severity sort.
 
 2026-11-25 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted pass-4 `Error` severity monitor to hunt-ready — **proven** assigned-to-me `severityRank` treated contract `Error` as unknown (rank 99) while quick-approve and density sort treat Error as High-equivalent; extended map with `error`, `informational`, and `info` aligned to `governance-findings-density-sort`. **valid-no-repro** padded approval filter token (`parseGovernanceApprovalStatusFilter` trims), **valid-no-repro** clear-all decision-register lingering (no register params in clear-all mutate), **valid-no-repro** desk-cache scoped review open (production locator + registry path; local unrelated test drift). Regressions `ranks contract Error severity ahead of Medium` and `ranks informational severity after Low`; assigned-to-me sort **5/5**. Reseeded five pass-5 `(candidate)` monitors. Private beta: invited operators on the assigned-to-me queue see Error-severity findings sort with other High-class rows instead of at the bottom of the default severity sort.
@@ -556,11 +573,7 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 - [x] (superseded) pass-5 `(candidate)` queue — **superseded 2026-11-25 seed hunt #30 (hit):** closed at zone header; see pass-6 reseed.
 
-- [ ] (candidate) `severityRank` — legacy `High`/`Medium`/`Low` mixed with contract enums on one queue — locus: severityRank map; input: Critical vs High tie; pass-6 reseed.
-- [ ] (candidate) `sortGovernanceAssignedToMeQueueRows` — descending severity sort may invert due tie-break — locus: sortAsc false; input: same severity opposite due order; pass-6 reseed.
-- [ ] (candidate) `governanceApprovalStatusFilterLabel` — unknown filter enum exhaustiveness — locus: switch default; input: future filter value; pass-6 reseed.
-- [ ] (candidate) `governanceFindingsClearAllFiltersHref` — architecture scope preserved when clearing — locus: clear-all; input: architectureId + facets; pass-6 reseed.
-- [ ] (candidate) `compareGovernanceAssignedToMeQueueRows` — sourceReview sort ignores severity — locus: sortKey sourceReview; input: mixed severities same run label; pass-6 reseed.
+- [x] (superseded) pass-6 `(candidate)` queue — **superseded 2026-12-05 seed hunt (hit):** closed at zone header; see pass-7 reseed.
 
 
 
@@ -599,11 +612,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** governance lib; findings URL helpers
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
-- **hunts:** 8
-- **bugs-found:** 4
+- **hunts:** 9
+- **bugs-found:** 5
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-25
-- **last-bug:** 2026-11-25
+- **last-hunt:** 2026-12-05
+- **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
