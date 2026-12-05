@@ -306,12 +306,12 @@ export function ArchitectureDiagramReadyView(props: ArchitectureDiagramReadyView
             incomingModelRef.current = null;
           }
         }}
-        onApplyMerge={() => {
+        onApplyMerge={(takeIncomingConflictIds) => {
           const incoming = incomingModelRef.current;
           const userModel = panel.diagramModel;
 
           if (incoming !== null && userModel !== null) {
-            panel.commitMergedRegenerate(userModel, incoming);
+            panel.commitMergedRegenerate(userModel, incoming, takeIncomingConflictIds);
           }
 
           setMergeDialogOpen(false);

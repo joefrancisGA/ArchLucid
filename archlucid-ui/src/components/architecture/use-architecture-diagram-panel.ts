@@ -9,7 +9,10 @@ import { finalizeArchitectureDiagramPatchesForAccept } from "@/lib/architecture/
 import type { ArchitectureDiagramPatch } from "@/lib/architecture/architecture-diagram-patch-types";
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
-import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
+import {
+  applyIncomingLabelResolutionsToMergedModel,
+  mergeArchitectureDiagramVersions,
+} from "@/lib/architecture/merge-architecture-diagram-versions";
 import { buildArchitectureDiagramWalkthrough } from "@/lib/architecture/build-architecture-diagram-walkthrough";
 import { summarizeArchitectureDiagramProvenance } from "@/lib/architecture/architecture-diagram-provenance";
 import { formatArchitectureDiagramMissingExplanation } from "@/lib/architecture/architecture-diagram-readiness";
@@ -671,9 +674,18 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   }, [props.architectureName, props.runId, props.sourceText, props.userAssertions]);
 
   const commitMergedRegenerate = useCallback(
-    (userModel: ArchitectureDiagramModel, incomingModel: ArchitectureDiagramModel) => {
+    (
+      userModel: ArchitectureDiagramModel,
+      incomingModel: ArchitectureDiagramModel,
+      takeIncomingConflictIds: readonly string[] = [],
+    ) => {
       const merged = mergeArchitectureDiagramVersions({ user: userModel, incoming: incomingModel });
-      const nextMermaid = architectureDiagramModelToMermaid(merged.merged, { dark });
+      const resolvedModel = applyIncomingLabelResolutionsToMergedModel(
+        merged.merged,
+        merged.conflicts,
+        takeIncomingConflictIds,
+      );
+      const nextMermaid = architectureDiagramModelToMermaid(resolvedModel, { dark });
       const appendResult = appendArchitectureDiagramVersion({
         runId: props.runId,
         contentFingerprint,
@@ -684,7 +696,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
       setStorageWriteFailed(appendResult.writeFailed);
       setCacheVersion((current) => current + 1);
-      setDiagramModel(merged.merged);
+      setDiagramModel(resolvedModel);
       setMermaidSource(nextMermaid);
       setLiveModelSynced(true);
       setPhase(isValidMermaidArchitectureDiagram(nextMermaid) ? "ready" : "invalid");
