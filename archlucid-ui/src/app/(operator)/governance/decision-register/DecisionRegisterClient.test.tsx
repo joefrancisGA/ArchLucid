@@ -167,4 +167,16 @@ describe("DecisionRegisterClient view switcher", () => {
 
     expect(screen.queryByTestId("decision-register-filters")).not.toBeInTheDocument();
   });
+
+  it("queries the entire end date for a saved same-day window", async () => {
+    searchParamsState.query = "runId=r-1&from=2026-08-25&to=2026-08-25";
+    renderDecisionRegisterClient();
+
+    await waitFor(() => {
+      expect(mockedGetRegister).toHaveBeenCalledWith("default", {
+        recordedAfterUtc: "2026-08-25T00:00:00.000Z",
+        recordedBeforeUtc: "2026-08-25T23:59:59.9999999Z",
+      });
+    });
+  });
 });
