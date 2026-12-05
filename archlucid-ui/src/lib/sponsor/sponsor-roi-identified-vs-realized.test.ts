@@ -38,13 +38,28 @@ describe("resolveSponsorRoiIdentifiedVsRealized", () => {
     expect(buckets.deferredWaivedAcceptedUsd).toBe(20_000);
   });
 
+  it("keeps a partial disposition basis unknown and preserves a measured zero", () => {
+    const summary = sampleSummary();
+    const buckets = resolveSponsorRoiIdentifiedVsRealized({
+      ...summary,
+      basisBreakdown: {
+        ...summary.basisBreakdown!,
+        openEstimatedUsd: null as unknown as number,
+        realizedUsd: 0,
+      },
+    });
+
+    expect(buckets.identifiedPendingApprovalUsd).toBeNull();
+    expect(buckets.realizedCommittedUsd).toBe(0);
+  });
+
   it("falls back to headline total when basis breakdown is absent", () => {
     const buckets = resolveSponsorRoiIdentifiedVsRealized(
       sampleSummary({ basisBreakdown: undefined, totalEstimatedUsdSavings: 55_000 }),
     );
 
     expect(buckets.identifiedPendingApprovalUsd).toBe(55_000);
-    expect(buckets.realizedCommittedUsd).toBe(0);
+    expect(buckets.realizedCommittedUsd).toBeNull();
     expect(buckets.hasBasisBreakdown).toBe(false);
   });
 });
