@@ -13,6 +13,12 @@ Pinned working-tree reference: `41156476579a533f2907d29ddf73f12210050f8f`. This 
 
 ## Focused Authority readout
 
+### December 5 local follow-up
+
+- The queued-create transaction repair in [#9468](https://github.com/joefrancisGA/ArchLucid/pull/9468) passed the disposable SQL worker-interruption case locally without skips. Three checkpoints were reused and publication succeeded once. RC53 does not contain that fix. Keep candidate status open until the named restart case passes on a selected RC that includes it.
+- The Golden target probe still fails in disposable SQL. The create response had already sealed the review, and a separate attempt to run the public execute step returned the already-complete conflict. The pinned model retained both requested capabilities, but the run contained no persisted topology-agent result and no target topology. The next fix must carry a proposal into the pre-seal path or make an explicit draft step precede sealing. Do not translate requested capabilities into observed inventory or revise an existing seal to make the probe pass.
+
+
 The [two-case receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631/artifacts/15747014601) used `23c5a5c7`. Release compilation succeeded. Two cases failed, with no passes or skips.
 
 - **Restart parity (`restart-clean-seal`).** The 2026-12-03 [two-probe receipt](https://github.com/joefrancisGA/ArchLucid/actions/runs/47142143631) failed on `23c5a5c7` before worker restart (coarse `restart-clean-seal` marker on that branch). Cause: authority outbox could commit before the evidence bundle bound; fixed via [#9461](https://github.com/joefrancisGA/ArchLucid/pull/9461). **Verification:** `Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption` on current `master` ([#9464](https://github.com/joefrancisGA/ArchLucid/pull/9464) or **workflow_dispatch** `beta-evidence-restart-parity.yml`). Use `restart-clean-outbox-*` substages on failure. Paste the green run URL here when complete.
