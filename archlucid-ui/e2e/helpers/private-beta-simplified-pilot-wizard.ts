@@ -33,11 +33,13 @@ type PilotWizardDocument = { name: string; contentType: string; content: string 
  * Submits the baseline simplified pilot wizard (`?baseline=1`) and returns the created run id.
  * With a ZIP, require its upload receipt to be carried in the subsequent create request.
  * An inline document is entered in the actual wizard before the review is created.
+ * A caller asserting a downstream export can supply its own unique review name.
  */
 export async function submitPrivateBetaSimplifiedPilotWizard(
   page: Page,
   evidenceZip?: PilotEvidenceZip,
   document?: PilotWizardDocument,
+  options: { reviewName?: string } = {},
 ): Promise<string> {
   const documentsDisclosure = new URLSearchParams({
     [SIMPLIFIED_PILOT_ADVANCED_CONFIG_OPEN_PARAM]: "1",
@@ -95,7 +97,7 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
   // Baseline wizard prefills CustomerWebApp. Earlier private-beta cases in the same SQL catalog
   // already commit that name, and a timed-out first attempt still occupies it, so Playwright
   // retry 409s with "A review named 'CustomerWebApp' already exists" unless this create is unique.
-  const uniqueName = uniquePrivateBetaSystemName("PrivateBetaInvitee");
+  const uniqueName = options.reviewName ?? uniquePrivateBetaSystemName("PrivateBetaInvitee");
 
   const description = page.getByRole("textbox", { name: "Description" });
   const descriptionText = (await description.inputValue()).trim();
