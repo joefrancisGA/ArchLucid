@@ -24,14 +24,39 @@ internal static class AuthorityFindingGraphSelfCheck
             || snapshot.GenerationStatus != FindingsSnapshotGenerationStatus.Complete)
             return;
 
-        var uniqueNodes = graph.Nodes.Where(node => node is not null && !string.IsNullOrWhiteSpace(node.NodeId))
-            .GroupBy(node => node.NodeId, StringComparer.Ordinal).Where(group => group.Take(2).Count() == 1)
-            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        var uniqueFindings = snapshot.Findings.Concat(snapshot.ChecklistCoverage)
-            .Where(finding => finding is not null && !string.IsNullOrWhiteSpace(finding.FindingId))
-            .GroupBy(finding => finding.FindingId, StringComparer.OrdinalIgnoreCase)
-            .Where(group => group.Take(2).Count() == 1)
-            .Select(group => group.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        static global::System.Collections.Generic.HashSet<string> UniqueOnlyIds(
+            global::System.Collections.Generic.IEnumerable<string> ids,
+            global::System.Collections.Generic.IEqualityComparer<string> comparer)
+        {
+            var uniques = new global::System.Collections.Generic.HashSet<string>(comparer);
+            var duplicates = new global::System.Collections.Generic.HashSet<string>(comparer);
+
+            foreach (string id in ids)
+            {
+                if (duplicates.Contains(id))
+                    continue;
+
+                if (!uniques.Add(id))
+                {
+                    uniques.Remove(id);
+                    duplicates.Add(id);
+                }
+            }
+
+            return uniques;
+        }
+
+        var uniqueNodes = UniqueOnlyIds(
+            graph.Nodes
+                .Where(node => node is not null && !string.IsNullOrWhiteSpace(node.NodeId))
+                .Select(node => node.NodeId),
+            StringComparer.Ordinal);
+
+        var uniqueFindings = UniqueOnlyIds(
+            snapshot.Findings.Concat(snapshot.ChecklistCoverage)
+                .Where(finding => finding is not null && !string.IsNullOrWhiteSpace(finding.FindingId))
+                .Select(finding => finding.FindingId),
+            StringComparer.OrdinalIgnoreCase);
 
         foreach (Finding finding in snapshot.Findings)
         {
