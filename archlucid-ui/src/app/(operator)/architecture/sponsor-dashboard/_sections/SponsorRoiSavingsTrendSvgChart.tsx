@@ -35,33 +35,36 @@ function formatUsdTooltip(value: number | null, monthLabel: string): string {
     return `${AMOUNT_NOT_RETURNED} — ${monthLabel}`;
   }
 
-  const rounded = Math.round(value).toLocaleString();
+  const rounded = Math.round(Math.abs(value)).toLocaleString();
 
-  return `$${rounded} — ${monthLabel}`;
+  return `${value < 0 ? "-" : ""}$${rounded} — ${monthLabel}`;
 }
 
-function buildYAxisTicks(maxValue: number, tickCount: number): number[] {
-  const safeMax = Math.max(maxValue, 1);
-  const step = safeMax / Math.max(tickCount - 1, 1);
-  const ticks: number[] = [];
+function buildYAxisTicks(minValue: number, maxValue: number): number[] {
+  const step = (maxValue - minValue) / 3;
+  const ticks = Array.from({ length: 4 }, (_, i) => Math.round(minValue + step * i));
 
-  for (let i = 0; i < tickCount; i += 1) {
-    ticks.push(Math.round(step * i));
+  if (!ticks.includes(0)) {
+    ticks.push(0);
+    ticks.sort((a, b) => a - b);
   }
 
   return ticks;
 }
 
 function formatYAxisLabel(value: number): string {
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(1)}M`;
+  const sign = value < 0 ? "-" : "";
+  const amount = Math.abs(value);
+
+  if (amount >= 1_000_000) {
+    return `${sign}$${(amount / 1_000_000).toFixed(1)}M`;
   }
 
-  if (value >= 1_000) {
-    return `$${Math.round(value / 1_000)}k`;
+  if (amount >= 1_000) {
+    return `${sign}$${Math.round(amount / 1_000)}k`;
   }
 
-  return `$${value}`;
+  return `${sign}$${amount}`;
 }
 
 /** Inline SVG bar chart for sponsor ROI savings trend (TB-245). */
@@ -75,10 +78,13 @@ export function SponsorRoiSavingsTrendSvgChart(props: SponsorRoiSavingsTrendSvgC
   const finiteSavings = points
     .map((point) => point.totalEstimatedUsdSavings)
     .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  const maxSavings = Math.max(...finiteSavings, 1);
-  const yTicks = buildYAxisTicks(maxSavings, 4);
+  const minSavings = Math.floor(Math.min(...finiteSavings, 0));
+  const maxSavings = Math.max(Math.ceil(Math.max(...finiteSavings, 0)), minSavings + 3);
+  const savingsRange = maxSavings - minSavings;
+  const yTicks = buildYAxisTicks(minSavings, maxSavings);
   const plotWidth = CHART_WIDTH - PADDING_LEFT - PADDING_RIGHT;
   const plotHeight = chartHeightPx - PADDING_TOP - PADDING_BOTTOM;
+  const zeroY = PADDING_TOP + plotHeight - ((0 - minSavings) / savingsRange) * plotHeight;
   const barSlotWidth = plotWidth / points.length;
   const barWidth = Math.max(12, Math.min(32, barSlotWidth * 0.6));
 
@@ -91,7 +97,7 @@ export function SponsorRoiSavingsTrendSvgChart(props: SponsorRoiSavingsTrendSvgC
       data-testid="exec-roi-trend-svg-chart"
     >
       {yTicks.map((tick) => {
-        const yRatio = tick / maxSavings;
+        const yRatio = (tick - minSavings) / savingsRange;
         const y = PADDING_TOP + plotHeight - yRatio * plotHeight;
 
         return (
@@ -117,14 +123,12 @@ export function SponsorRoiSavingsTrendSvgChart(props: SponsorRoiSavingsTrendSvgC
       })}
       {points.map((point, index) => {
         const monthLabel = formatMonthLabel(point.snapshotUtc);
-        const savingsKnown =
-          typeof point.totalEstimatedUsdSavings === "number" && Number.isFinite(point.totalEstimatedUsdSavings);
-        const barHeight = savingsKnown
-          ? Math.max(4, (point.totalEstimatedUsdSavings! / maxSavings) * plotHeight)
-          : 0;
+        const value = point.totalEstimatedUsdSavings;
+        const savings = typeof value === "number" && Number.isFinite(value) ? value : 0;
+        const barHeight = (Math.abs(savings) / savingsRange) * plotHeight;
         const centerX = PADDING_LEFT + barSlotWidth * index + barSlotWidth / 2;
         const x = centerX - barWidth / 2;
-        const y = PADDING_TOP + plotHeight - barHeight;
+        const y = savings < 0 ? zeroY : zeroY - barHeight;
 
         return (
           <g key={point.snapshotUtc}>
@@ -138,7 +142,7 @@ export function SponsorRoiSavingsTrendSvgChart(props: SponsorRoiSavingsTrendSvgC
               width={barWidth}
               height={barHeight}
               rx={2}
-              className="fill-emerald-500/85"
+              className={savings < 0 ? "fill-rose-500/85" : "fill-emerald-500/85"}
               data-testid="exec-roi-trend-svg-bar"
             />
             <text

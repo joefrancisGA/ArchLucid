@@ -7,7 +7,7 @@ namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
 internal static class PortfolioUncertaintyInput
 {
-    private const int MaxServices = 32;
+    internal const int MaxServices = 32;
     private const int MaxRollouts = 6;
     private const int MaxStages = 8;
     private const int MaxScenarios = 8;

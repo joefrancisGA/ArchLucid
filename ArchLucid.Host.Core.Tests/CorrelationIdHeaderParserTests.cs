@@ -10,6 +10,21 @@ namespace ArchLucid.Host.Core.Tests;
 [Trait("Category", "Unit")]
 public sealed class CorrelationIdHeaderParserTests
 {
+    [Theory]
+    [InlineData("  abc-123.XY_  ", "abc-123.XY_")]
+    [InlineData("abc 123", null)]
+    [InlineData("   ", null)]
+    public void TryParse_uses_the_same_canonical_token_as_the_header_path(string raw, string? expected)
+    {
+        HeaderDictionary headers = new() { [CorrelationIdHeaderParser.HeaderName] = raw };
+
+        CorrelationIdHeaderParser.TryParse(raw, out string? outbound).Should().Be(expected is not null);
+        CorrelationIdHeaderParser.TryGetValidIncomingCorrelationId(headers, out string? inbound)
+            .Should().Be(expected is not null);
+        outbound.Should().Be(expected);
+        inbound.Should().Be(expected);
+    }
+
     [Fact]
     public void TryGetValidIncomingCorrelationId_returns_false_when_header_absent()
     {

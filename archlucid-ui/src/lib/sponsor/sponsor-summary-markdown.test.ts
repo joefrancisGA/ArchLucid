@@ -22,6 +22,25 @@ describe("buildSponsorSummaryMarkdown realized value honesty", () => {
     expect(markdown).toContain("Realized value was not stored.");
   });
 
+  it("does not sum missing disposition amounts as zero in the sponsor export", () => {
+    const markdown = buildSponsorSummaryMarkdown(minimalSummary({
+      basisBreakdown: {
+        openEstimatedUsd: 50,
+        needsEvidenceUsd: null as unknown as number,
+        acceptedRiskUsd: 0,
+        deferredUsd: 8,
+        waivedUsd: null as unknown as number,
+        realizedUsd: -5,
+        rejectedNotApplicableUsd: 0,
+        totalPotentialUsd: 50,
+      },
+    }));
+
+    expect(markdown).toContain("**Identified savings (open or awaiting evidence):** Savings amount was not stored.");
+    expect(markdown).toContain("**Findings marked remediated:** -$5");
+    expect(markdown).toContain("**Excluded from realized (deferred / waived / accepted-risk / not applicable):** Savings amount was not stored.");
+  });
+
   it("states when median time to remediation was not stored", () => {
     const markdown = buildSponsorSummaryMarkdown(
       minimalSummary({
@@ -29,6 +48,7 @@ describe("buildSponsorSummaryMarkdown realized value honesty", () => {
           findingsRemediatedCount30Days: 0,
           activeWaiversCount: 0,
           waiversRetiredCount30Days: 0,
+          waiverExpiryReversionCount30Days: 0,
           medianTimeToRemediationDays: null,
         },
       }),
@@ -73,6 +93,7 @@ describe("buildSponsorSummaryMarkdown realized value honesty", () => {
           findingsRemediatedCount30Days: 1,
           activeWaiversCount: 0,
           waiversRetiredCount30Days: 0,
+          waiverExpiryReversionCount30Days: 0,
           medianTimeToRemediationDays: 0,
         },
       }),

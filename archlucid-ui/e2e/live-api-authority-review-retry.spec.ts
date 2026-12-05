@@ -134,27 +134,41 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
   };
 
   if (scenario === "cancel" || scenario === "publish") {
+    const operationTrigger = page.getByTestId("shell-in-flight-operations-trigger");
+    await test.step("Open the in-flight review controls", async () => {
+      await operationTrigger.click({ timeout: 8_000 });
+    });
+    console.info("review-retry: shell-opened");
+    // The review route can render compact GUIDs while review creation and Location use dashed GUIDs.
+    const compactOperationId = `run:${runId.replaceAll("-", "")}`;
+    const row = page.getByTestId("shell-in-flight-operation-row").and(page.locator(
+      `[data-operation-id="${operationId}" i], [data-operation-id="${compactOperationId}" i]`,
+    ));
+    await test.step("Open the exact review's Cancel confirmation", async () => {
+      await row.getByTestId("shell-in-flight-operation-cancel").click({ timeout: 8_000 });
+    });
+    const stop = page.getByRole("alertdialog", { name: "Stop this in-flight operation?" })
+      .getByRole("button", { name: "Stop operation", exact: true });
+    await expect(stop).toBeEnabled({ timeout: 8_000 });
+    console.info("review-retry: cancel-confirmation-visible");
     await waitForReceipt("at-publication", runId);
     console.info("review-retry: publication-hold-observed");
-    await page.getByTestId("shell-in-flight-operations-trigger").click({ timeout: 7_000 });
-    const row = page.getByTestId("shell-in-flight-operation-row").and(
-      page.locator(`[data-operation-id="${operationId}"]`),
-    );
-    await row.getByTestId("shell-in-flight-operation-cancel").click({ timeout: 7_000 });
-    const stop = page.getByRole("button", { name: "Stop operation", exact: true });
-    const isCancelRequest = (request: Request): boolean => {
+    const matchesCancel = (request: Request) => {
       const url = new URL(request.url());
-      return url.origin === app.origin && request.method() === "POST"
-        && decodeURIComponent(url.pathname) === `/api/proxy/v1/operations/${operationId}/cancel`;
+      const match = decodeURIComponent(url.pathname).match(/^\/api\/proxy\/v1\/operations\/run:([^/]+)\/cancel$/i);
+      return url.origin === app.origin && request.method() === "POST" && sameId(match?.[1], runId);
     };
-    const [canceled] = await Promise.all([
-      page.waitForResponse((response) => isCancelRequest(response.request()), { timeout: 45_000 }),
-      page.waitForRequest(isCancelRequest, { timeout: 10_000 }).then(() => {
-        console.info("review-retry: cancel-post-observed");
+    const [request, canceled] = await Promise.all([
+      page.waitForRequest(matchesCancel, { timeout: 10_000 }).then(async (outgoing) => {
+        await signalSupervisor("cancel-sent", runId);
+        console.info("review-retry: cancel-request=passed");
+        return outgoing;
       }),
-      stop.click({ timeout: 7_000 }),
+      page.waitForResponse((response) => matchesCancel(response.request()), { timeout: 45_000 }),
+      stop.click({ timeout: 8_000 }),
     ]);
-    console.info(`review-retry: cancel-response-status=${canceled.status()}`);
+    expect(canceled.request()).toBe(request);
+    console.info("review-retry: cancel-response-http=" + canceled.status());
 
     if (scenario === "cancel") {
       expect(canceled.status()).toBe(200);
@@ -164,6 +178,7 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
       await page.reload({ waitUntil: "domcontentloaded" });
       await expectLiveRunDetailPageReady(page, 40_000);
       await expect.poll(readState, { timeout: 20_000 }).toBe("canceled");
+      await expect(page.getByText(/^Review canceled[.] Your submitted intake/).filter({ visible: true }).first()).toBeVisible();
       expect(reviewSubmissions, "One review should have been submitted").toBe(1);
       expect(executeRequests, "Cancel must not submit another retry").toBe(1);
       console.info("review-retry: durable-cancellation=passed");
@@ -172,6 +187,8 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
 
     expect(canceled.status()).toBe(409);
     expect((await canceled.json() as { detail?: string }).detail).toMatch(/already terminal/i);
+    await expect(page.getByText("Review finished before it could be canceled", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open review", exact: true })).toBeVisible();
     console.info("review-retry: cancel-conflict=passed");
   }
 

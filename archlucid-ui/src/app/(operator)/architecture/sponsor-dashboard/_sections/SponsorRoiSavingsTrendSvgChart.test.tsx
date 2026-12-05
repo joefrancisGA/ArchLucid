@@ -22,6 +22,23 @@ describe("SponsorRoiSavingsTrendSvgChart", () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
+  it("plots losses below zero and does not draw a positive bar for a measured zero", () => {
+    const { container } = render(
+      <SponsorRoiSavingsTrendSvgChart points={[
+        { snapshotUtc: "2026-01-15T00:00:00Z", totalEstimatedUsdSavings: -200 },
+        { snapshotUtc: "2026-02-15T00:00:00Z", totalEstimatedUsdSavings: 0 },
+        { snapshotUtc: "2026-03-15T00:00:00Z", totalEstimatedUsdSavings: 400 },
+      ]} />,
+    );
+    const [loss, zero, gain] = [...container.querySelectorAll('[data-testid="exec-roi-trend-svg-bar"]')];
+
+    expect(zero?.getAttribute("height")).toBe("0");
+    const baselineY = Number(zero?.getAttribute("y"));
+    expect(Number(loss?.getAttribute("y"))).toBeCloseTo(baselineY);
+    expect(Number(loss?.getAttribute("height"))).toBeCloseTo(Number(gain?.getAttribute("height")) / 2);
+    expect(Number(gain?.getAttribute("y")) + Number(gain?.getAttribute("height"))).toBeCloseTo(baselineY);
+  });
+
   it("renders omitted savings as a zero-height bar instead of coercing to $0", () => {
     const { container } = render(
       <SponsorRoiSavingsTrendSvgChart

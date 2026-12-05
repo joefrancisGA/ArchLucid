@@ -20,7 +20,7 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceService*Tests.cs'
       - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
 permissions:
   contents: read
 concurrency:
@@ -48,6 +48,10 @@ jobs:
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
           --filter 'FullyQualifiedName~HostOperationalPlanReviewAuthorityTests|FullyQualifiedName~RemediationCentralAuthorizationTests|FullyQualifiedName~SignedReviewedOperationalPlanSourceTests'
           --results-directory "$RUNNER_TEMP/fnd122" --logger 'trx;LogFileName=host.trx'
+      - name: Run the signed approval boundary against disposable SQL
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/fnd122-sql"
+          --case ArchLucid.Api.Tests.Security.Fnd122SignedApprovalSqlTests.Signed_approval_persists_one_receipt_but_withdrawal_after_committed_intent_persists_none
       - name: Require executed passing cases
         run: |
           python3 - <<'PY'

@@ -13,6 +13,37 @@ public sealed class RemediationPortfolioUncertaintyTests
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void Workbench_projects_a_reviewed_staged_alternative_and_the_modeled_evidence_gap_without_authority()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 7, [["B"]])],
+            mandatory: ["A", "B"]);
+        var reviewed = World([Evidence("first", "shared", ["A"]), Evidence("second", "shared", ["A", "B"])]);
+        var staged = new Rollout("staged", RolloutKind.Staged,
+            [new("first", Window(0, 120), ["A"]), new("second", Window(120, 600), ["B"])], [], [reviewed]);
+        var unknown = Full(World([Evidence("deploy", "shared", ["A", "B"])],
+            gaps: [new(["A", "B"], "verify-shared-failover")]));
+        var request = Create(f, [staged, unknown]);
+        var pin = Assert.IsType<Pin>(PinReviewedInput(f.Graph, request));
+        var scope = f.Pin.Binding.Scope.Project;
+        var advisory = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin, f.Graph, request,
+            new TestClock(), CancellationToken.None);
+
+        Assert.Equal("feasible_within_modeled_bounds", advisory.Status);
+        var alternative = Assert.IsType<RemediationPortfolioStagedAlternative>(advisory.StagedAlternative);
+        Assert.Equal("staged", alternative.RolloutId);
+        Assert.Equal(["first", "second"], alternative.StageIds);
+        Assert.Equal(2, alternative.ActionCount);
+        Assert.Contains("verify-shared-failover", advisory.EvidenceGaps);
+        Assert.False(advisory.AuthorizesExecution);
+
+        var invalid = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin with { CaptureSha256 = new string('0', 64) },
+            f.Graph, request, new TestClock(), CancellationToken.None);
+        Assert.Equal("insufficient_evidence", invalid.Status);
+        Assert.Null(invalid.StagedAlternative);
+        Assert.False(invalid.AuthorizesExecution);
+    }
+
+    [Fact]
     public void Overlapping_impacts_on_the_same_service_are_unioned_and_unknown_additive_estimates_are_not_used()
     {
         var f = FixtureForAB(disruption: 2);
@@ -85,6 +116,43 @@ public sealed class RemediationPortfolioUncertaintyTests
         var missingCost = Run(f, unpriced);
         Assert.Equal(Verdict.InsufficientEvidence, missingCost.Verdict);
         Assert.Contains(Assert.Single(missingCost.Rollouts).RequiredDiscovery, x => x.Reason == "resource_estimate_missing");
+    }
+
+    [Fact]
+    public void Report_keeps_an_unreviewed_option_out_of_the_recommendation_until_its_disruption_is_bounded()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 10, [["B"]])],
+            budget: 1, disruption: 1);
+        var unreviewed = World([Evidence("deploy", "shared", ["A"])], [Out("shared", 0, 25, ["A"])],
+            [new(["B"], "verify-B-disruption")]);
+        var request = Create(f, [Full(unreviewed)]);
+        var result = Run(f, request);
+        Assert.Equal(["A"], result.Recommended!.Portfolio.Plan.SelectedActionIds);
+        Assert.Contains(Assert.Single(result.Rollouts).RequiredDiscovery, row => row.EvidenceGap
+            && row.ActionIds.SequenceEqual(["B"]) && row.Reason == "verify-B-disruption");
+        string html = PortfolioExplanationView.RenderUncertaintyHtml(result);
+        Assert.Contains("Missing disruption evidence does not count as zero.", html);
+        Assert.Contains("<strong>Selected actions</strong> A</p>", html);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
+        Assert.Contains("Evidence needed before comparison", html);
+        Assert.Contains("verify-B-disruption", html);
+        Assert.DoesNotContain("<strong>Selected actions</strong> B</p>", html);
+
+        // With the same benefit and budget, an independently reviewed smaller disruption bound is fair to compare.
+        var reviewed = World([Evidence("deploy", "shared", ["A", "B"])],
+            [Out("shared", 0, 25, ["A"]), Out("shared", 0, 5, ["B"])]);
+        var comparable = Run(f, Create(f, [Full(reviewed)]));
+        Assert.Equal(["B"], comparable.Recommended!.Portfolio.Plan.SelectedActionIds);
+        string comparableHtml = PortfolioExplanationView.RenderUncertaintyHtml(comparable);
+        Assert.Contains("<strong>Selected actions</strong> B</p>", comparableHtml);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 5</p>", comparableHtml);
+        Assert.DoesNotContain("verify-B-disruption", comparableHtml);
+
+        var held = Run(f, request with { Planning = request.Planning with { MandatoryActionIds = ["B"] } });
+        Assert.Null(held.Recommended);
+        string heldHtml = PortfolioExplanationView.RenderUncertaintyHtml(held);
+        Assert.Contains("Insufficient evidence", heldHtml);
+        Assert.Contains("<h2>No recommendation</h2>", heldHtml);
     }
 
     [Fact]

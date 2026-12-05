@@ -25,6 +25,14 @@ class RunnerTests(unittest.TestCase):
     def test_accepts_one_completed_case_and_all_proof_stages(self):
         runner.verify_report(passing_report())
 
+    def test_graph_and_sealed_export_require_their_own_proof(self):
+        for case in ("graph-complete", "graph-conflict", "sealed-export"):
+            runner.verify_report(passing_report(case), case)
+            with self.subTest(case=case), self.assertRaises(runner.SetupError):
+                runner.verify_report(passing_report(), case)
+        with self.assertRaisesRegex(runner.SetupError, "ordered proof stages"):
+            runner.verify_report(passing_report("graph-complete"), "graph-conflict")
+
     def test_worker_requires_its_own_proof(self):
         runner.verify_report(passing_report("worker"), "worker")
         with self.assertRaises(runner.SetupError):
@@ -54,6 +62,7 @@ class RunnerTests(unittest.TestCase):
             with self.subTest(counts=counts), tempfile.TemporaryDirectory() as d:
                 exchange = Path(d)
                 (exchange / "review-id").write_text(run)
+                (exchange / "cancel-sent").write_text(run)
                 answers = iter((outbox, "", "1", checkpoint, "0", "", "", "", "1", "1", "", "1", counts, ""))
                 stopped = []
                 kwargs = dict(exchange=exchange, sql=lambda _: next(answers), application="E2eTest",

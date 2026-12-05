@@ -22,6 +22,9 @@ python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-cancel
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-publish-wins
 python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-restart
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case graph-complete
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case graph-conflict
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case sealed-export
 ```
 
 This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
@@ -31,6 +34,9 @@ This local command owns a fresh loopback SQL Server container and starts the Rel
 - **Retry:** forces a graph-stage fault, then uses the review's actual Re-run control. The original review, ingestion checkpoint, and delivery must survive, with one graph, one seal, and one retry audit event.
 - **Retry cancellation:** orders the two outcomes at a SQL publication boundary. If Cancel wins, the released Worker must leave the original review canceled with no seal. If publication wins, the browser must get a terminal conflict from Cancel and the same seal must remain readable.
 - **Retry after restarts:** admits Re-run without a Worker, restarts the API without reseeding, and hard-stops the next Worker while it holds the delivery. A replacement must recover it after lease expiry, without reissuing Re-run or manually modifying the delivery row.
+
+- **First-session graph:** runs the complete or conflicting ArchLucid scenario independently. The consistent case requires the submitted topology in the actual scoped graph response and in the browser after using the Load graph control. The conflicting case must not publish an architecture graph or a seal and must deny both finalization and Word export.
+- **Sealed ZIP:** the owned harness can try the normal admitted Working draft workflow to create a review with asserted intake, then run approval and sealed ZIP verification with a distinct browser reviewer. It does not seed finding rows, fake engine coverage, or lower any gates. A seal is not proof of ZIP eligibility. The canned review serves as a negative control.
 
 ### Verify an export with a prepared evidence-backed review
 

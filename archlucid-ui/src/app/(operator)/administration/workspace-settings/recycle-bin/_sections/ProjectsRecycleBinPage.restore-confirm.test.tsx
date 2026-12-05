@@ -70,6 +70,24 @@ describe("ProjectsRecycleBinPage restore confirm (TB-1290)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("closes the previous confirmation when the new deep link no longer resolves", async () => {
+    const fetchMock = vi.fn(async () => Response.json(recycleBinPayload));
+    vi.stubGlobal("fetch", fetchMock);
+    recycleBinNavigation.searchParams = new URLSearchParams("restoreProject=proj-1");
+    try {
+      const { rerender } = render(<ProjectsRecycleBinPage />);
+      expect(await screen.findByRole("heading", { name: PROJECTS_RECYCLE_BIN_RESTORE_CONFIRM_TITLE })).toBeInTheDocument();
+
+      recycleBinNavigation.searchParams = new URLSearchParams("restoreProject=missing-project");
+      rerender(<ProjectsRecycleBinPage />);
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: PROJECTS_RECYCLE_BIN_RESTORE_CONFIRM_TITLE })).not.toBeInTheDocument());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      recycleBinNavigation.searchParams = new URLSearchParams();
+    }
+  });
+
   it("does not POST restore until the confirm dialog is accepted", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();

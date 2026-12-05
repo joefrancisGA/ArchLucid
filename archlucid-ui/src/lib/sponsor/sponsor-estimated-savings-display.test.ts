@@ -34,6 +34,26 @@ describe("presentSponsorEstimatedSavings", () => {
     expect(result.footnote).toBeNull();
   });
 
+  it.each([undefined, null, NaN, Infinity])(
+    "shows an unreturned amount as missing even with fresh cost evidence (%s)",
+    (amount) => {
+      const result = presentSponsorEstimatedSavings(amount, {
+        loading: false,
+        summary: summary({ systemCount: 1, costEvidenceFreshnessStatus: "Fresh" }),
+      });
+
+      expect(result.display).toBe("Amount not returned");
+    },
+  );
+
+  it("preserves the sign of a returned loss", () => {
+    const result = presentSponsorEstimatedSavings(-125, {
+      loading: false,
+      summary: summary({ systemCount: 1, costEvidenceFreshnessStatus: "Fresh" }),
+    });
+    expect(result.display).toBe("-$125");
+  });
+
   it("formats positive savings when reviews exist", () => {
     const result = presentSponsorEstimatedSavings(125000, {
       loading: false,

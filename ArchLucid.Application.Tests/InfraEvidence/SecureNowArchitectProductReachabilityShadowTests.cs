@@ -126,9 +126,9 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
     }
 
     [Fact]
-    public async Task Removed_relationship_invalidates_only_the_lost_reachability_like_an_independent_full_run()
+    public async Task Journaled_relationship_removal_denies_unchanged_reuse_and_matches_independent_full_run()
     {
-        var before = Capture(Id(60), added: true, existingReachability: true);
+        var before = Capture(Id(60), added: true, existingReachability: true, capturedMinutesAgo: 2);
         var after = Capture(Id(61), added: false, existingReachability: true);
         var snapshots = Snapshots(before, after);
         var incremental = new ObservedPaths();
@@ -165,10 +165,45 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
             Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = false }), runner);
 
-        await consumer.OnDiffComputedAsync(new AzureInventoryDiffSummaryRecord
+        var summary = new AzureInventoryDiffSummaryRecord
         {
-            DiffId = Id(62), SnapshotAId = Id(60), SnapshotBId = Id(61), SubscriptionId = Subscription, TotalChanges = diff.Count,
-        }, diff, CancellationToken.None);
+            DiffId = Id(62), SnapshotAId = Id(60), SnapshotBId = Id(61), SubscriptionId = Subscription,
+            TotalChanges = diff.Count, CreatedUtc = Now.UtcDateTime,
+        };
+        // Model the durable IE-06 row with the diff ID assigned at persistence.
+        IReadOnlyList<AzureInventoryChangeRecord> committed =
+        [
+            new()
+            {
+                ChangeId = dropped.ChangeId, DiffId = summary.DiffId,
+                SnapshotAId = dropped.SnapshotAId, SnapshotBId = dropped.SnapshotBId,
+                ChangeType = dropped.ChangeType, CloudResourceId = dropped.CloudResourceId,
+                AzureResourceId = dropped.AzureResourceId, ProvenanceKind = dropped.ProvenanceKind,
+                Property = dropped.Property, OldValue = dropped.OldValue, NewValue = dropped.NewValue,
+            },
+        ];
+        var persisted = new Mock<IAzureInventoryDiffRepository>(MockBehavior.Strict);
+        persisted.Setup(r => r.TryGetByDiffIdAsync(It.Is<ScopeContext>(s => SameScope(s)), summary.DiffId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+        persisted.Setup(r => r.ListChangesByDiffIdPagedAsync(It.Is<ScopeContext>(s => SameScope(s)), summary.DiffId, 1, 100, null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((committed, committed.Count));
+        var journal = new SecureNowReassessmentJournalWindow(
+            new InventoryChangeJournal(snapshots.Object, persisted.Object, scoped.Object), new FakeTimeProvider(Now));
+        var target = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(Scope), Id(61));
+        Guid subscriptionId = Guid.Parse(Subscription);
+        var window = await journal.ReadAsync(target, Id(60), subscriptionId, [summary.DiffId],
+            TimeSpan.FromHours(1), TimeSpan.FromMinutes(5), CancellationToken.None);
+        Assert.Null(window.Rejection);
+        Assert.True(window.WholeScopeRequired); // The versioned coordinator must not take the unchanged fast path.
+        var receipt = Assert.Single(Assert.Single(window.Transitions).Changes);
+        Assert.Equal(dropped.ChangeId, receipt.ChangeId);
+        Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, receipt.Kind);
+        Assert.Null(await journal.ConfirmUnchangedAsync(target, Id(60), subscriptionId, summary.DiffId,
+            TimeSpan.FromHours(1), CancellationToken.None));
+
+        // The separately configured legacy shadow consumes the same exact persisted delta.
+        await consumer.OnDiffComputedAsync(summary, committed, CancellationToken.None);
 
         var full = new ObservedPaths();
         var fromScratch = await CreateEngine(Snapshots(after), full).RunAsync(Scope, Id(61), Actor, CancellationToken.None);
@@ -372,6 +407,9 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         new(snapshots.Object, observed.Repository.Object, observed.Ingest.Object,
             NullLogger<IntendedReachabilityEngine>.Instance, observed.SearchCoverage.Object);
 
+    private static bool SameScope(ScopeContext scope) => ProjectScopeKey.From(Scope)
+        .Matches(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+
     private static Mock<IAzureInventorySnapshotRepository> Snapshots(params AzureInventorySnapshotDetailReadModel[] captures)
     {
         var repository = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
@@ -381,14 +419,14 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
                     It.Is<ScopeContext>(s => s.TenantId == Scope.TenantId && s.WorkspaceId == Scope.WorkspaceId &&
                         s.ProjectId == Scope.ProjectId), capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture);
-            repository.Setup(r => r.TryGetBySnapshotIdAsync(Scope, capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
+            repository.Setup(r => r.TryGetBySnapshotIdAsync(It.Is<ScopeContext>(s => SameScope(s)), capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture.Header);
         }
         return repository;
     }
 
     private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true,
-        bool existingReachability = false)
+        bool existingReachability = false, int capturedMinutesAgo = 1)
     {
         List<AzureInventoryResourceRelationshipReadModel> edges = [];
         if (ingress)
@@ -403,7 +441,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             Header = new()
             {
                 SnapshotId = snapshotId, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId,
-                ProjectId = Scope.ProjectId, SubscriptionId = Subscription, CapturedUtc = Now.UtcDateTime.AddMinutes(-1),
+                ProjectId = Scope.ProjectId, SubscriptionId = Subscription, CapturedUtc = Now.UtcDateTime.AddMinutes(-capturedMinutesAgo),
                 CaptureStatus = incomplete ? AzureInventoryCaptureStatus.Partial : AzureInventoryCaptureStatus.Succeeded,
                 CaptureMethod = AzureInventoryCaptureMethod.CustomerScript, CaptureVersion = "fixture-v1",
                 CollectorVersion = "fixture-collector-v1", ResourceCount = 4, RelationshipCount = edges.Count,
