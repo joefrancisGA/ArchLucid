@@ -8,7 +8,7 @@ This matrix complements **[PRODUCT_PACKAGING.md](PRODUCT_PACKAGING.md)** four-bo
 
 | Signal | Current value |
 | --- | --- |
-| Registry rows | **261** controller route families (`route-tier-policy-nav-registry-count`) |
+| Registry rows | **264** controller route families (`route-tier-policy-nav-registry-count`) |
 | Executable registry | `scripts/ci/data/route_tier_policy_nav_registry.json` |
 | CI command | `python scripts/ci/assert_route_tier_policy_nav.py` |
 | Regenerate intentionally | `python scripts/ci/assert_route_tier_policy_nav.py --sync` |
@@ -68,7 +68,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 - **Allowlist / exemption reasons:** `scripts/ci/data/route_tier_policy_nav_exemptions.json`.
 - **Nav / exemption overrides:** `scripts/ci/data/route_tier_policy_nav_overrides.json`.
 
-<!-- route-tier-policy-nav-registry-count:261 -->
+<!-- route-tier-policy-nav-registry-count:264 -->
 
 | Controller source | API prefix (normalized) | commercial_tier (class) | class_policy | Operator nav href (parity only) | Exemption code |
 | --- | --- | --- | --- | --- | --- |
@@ -116,6 +116,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Admin/MarketingPricingQuoteFollowUpAdminController.cs` | `/v1/admin/marketing/pricing-quote-requests` | none | PlatformInternalOperationsAuthority |  |  |
 | `Admin/MeteringAdminController.cs` | `/v1/admin/metering` | none | AdminAuthority | /administration/ai-usage |  |
 | `Admin/OperationalErrorsAdminController.cs` | `/v1/admin/operational-errors` | none | PlatformInternalOperationsAuthority | /internal/operational-errors |  |
+| `Admin/OperationalSafetySettingsController.cs` | `/v1/admin/settings/operational-safety` | none | AdminAuthority |  |  |
 | `Admin/OperationsController.cs` | `/v1/operations` | none | ReadAuthority |  |  |
 | `Admin/PromptVariantsAdminController.cs` | `/v1/admin/prompt-variants` | none | AdminAuthority |  |  |
 | `Admin/ReferenceEvidenceAdminController.cs` | `/v1/admin/reference-evidence` | none | AdminAuthority |  |  |
@@ -214,6 +215,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Findings/FindingVerificationController.cs` | `/v1/runs` | standard | ExecuteAuthority |  |  |
 | `Findings/InsightDensityNoveltyRatesController.cs` | `/v1/tenants/current/insight-density` | standard | ExecuteAuthority |  |  |
 | `Findings/InsightDensityVerificationConfirmedRatesController.cs` | `/v1/tenants/current/insight-density` | standard | ExecuteAuthority |  |  |
+| `Governance/ApprovedArchitectureRegistryController.cs` | `/v1/approved-architecture-registry` | none | ReadAuthority |  |  |
 | `Governance/GovernanceController.cs` | `/v1/governance` | standard | ReadAuthority | /governance/approval-queue |  |
 | `Governance/GovernanceCoverageController.cs` | `/v1/governance` | standard | ReadAuthority |  |  |
 | `Governance/GovernanceEnvironmentCatalogController.cs` | `/v1/governance/environment-catalog` | standard | ReadAuthority |  |  |
@@ -253,6 +255,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Integrations/ItsmProviderIntegrationPageController.cs` | `/v1/integrations/itsm` | standard | Authorize |  |  |
 | `Integrations/SlackInteractivityController.cs` | `/v1/integrations/webhooks/slack` | none | AllowAnonymous |  | partner_webhook_ingest |
 | `Integrations/TeamsIncomingWebhookConnectionsController.cs` | `/v1/integrations/teams` | standard | Authorize |  |  |
+| `Integrations/TeamsInteractivityController.cs` | `/v1/integrations/webhooks/teams` | none | AllowAnonymous |  |  |
 | `Integrations/TenantItsmConnectorConnectionsController.cs` | `/v1/integrations/itsm/connections` | standard | Authorize | /administration/connection-status |  |
 | `Integrations/TenantItsmOutboundSettingsController.cs` | `/v1/integrations/itsm/settings` | standard | Authorize | /administration/connection-status |  |
 | `Integrations/WebhookConnectionsController.cs` | `/v1/integrations/webhooks` | standard | ReadAuthority |  |  |

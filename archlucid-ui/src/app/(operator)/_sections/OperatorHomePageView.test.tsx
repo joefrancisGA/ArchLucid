@@ -50,7 +50,6 @@ vi.mock("./operator-home-page-view-deferred-chunks", () => ({
   ),
   OperatorHomeGateDeferred: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   OperatorHomeStickinessCockpitDeferred: () => <div data-testid="operator-home-stickiness-cockpit" />,
-  CtoDemoSponsorLandingRedirectDeferred: () => null,
 }));
 
 vi.mock("@/lib/demo-ui-env", async (importOriginal) => {

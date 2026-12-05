@@ -201,7 +201,11 @@ public sealed class ArchitectureRunAuthorityCoordination(
         output.EvidenceBundle = evidenceBundle;
         output.Tasks = tasks;
 
-        if (enlistUnitOfWork is null)
+        if (enlistUnitOfWork is not null)
+        {
+            output.EnlistedRunHeader = authorityRun;
+        }
+        else
         {
             await PatchAuthorityRunHeaderAsync(
                 authorityRun.RunId,

@@ -100,17 +100,7 @@ public sealed class ArchitectureRunExecuteAuditHook(
         if (!ArchitectureRunExecuteRunIdHelper.TryParseRunGuid(runId, out Guid failedRunGuid))
             return;
 
-        AuditEvent retryRequested = retryScope.CreateAuditEvent(
-            AuditEventTypes.Run.RetryRequested,
-            actor,
-            actor,
-            JsonSerializer.Serialize(new
-            {
-                runId,
-                previousStatus = run.Status.ToString(),
-            },
-                AuditJsonSerializationOptions.Instance));
-        retryRequested.RunId = failedRunGuid;
+        AuditEvent retryRequested = CreateFailedRunRetryRequested(retryScope, failedRunGuid, runId, actor, run.Status);
 
         await DurableAuditLogRetry.TryLogAsync(
             ct => _auditService.LogAsync(retryRequested, ct),
@@ -118,6 +108,17 @@ public sealed class ArchitectureRunExecuteAuditHook(
             $"{AuditEventTypes.Run.RetryRequested}:{LogSanitizer.Sanitize(runId)}",
             cancellationToken,
             auditEventTypeForMetrics: AuditEventTypes.Run.RetryRequested);
+    }
+
+    internal static AuditEvent CreateFailedRunRetryRequested(ScopeContext scope, Guid runGuid, string runId,
+        string actor, ArchitectureRunStatus previousStatus)
+    {
+        AuditEvent retry = scope.CreateAuditEvent(
+            AuditEventTypes.Run.RetryRequested, actor, actor,
+            JsonSerializer.Serialize(new { runId, previousStatus = previousStatus.ToString() },
+                AuditJsonSerializationOptions.Instance));
+        retry.RunId = runGuid;
+        return retry;
     }
 
     public async Task LogLegacyReadyForCommitPromotedAsync(

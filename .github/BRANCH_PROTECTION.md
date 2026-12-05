@@ -38,7 +38,7 @@ Use **exact** names as they appear on a completed run (Settings shows autocomple
 | `cohort-real-llm-gate` — when **`vars.ARCHLUCID_GOLDEN_COHORT_REAL_LLM`** is **`true`**; see [`docs/runbooks/GOLDEN_COHORT_REAL_LLM_GATE.md`](docs/runbooks/GOLDEN_COHORT_REAL_LLM_GATE.md) |
 | `PR: coverage comment` — optional on **full CI** (`workflow_dispatch`): posts only on same-repo **pull_request** events when wired that way; trimmed PR runs skip merged coverage so this job does not apply on PR |
 
-**Note:** Matrix Terraform jobs publish **one check per matrix value**; include each leg you care about.
+**Terraform validation is build-only.** The Terraform names above identify merge-queue and RC build checks. Matrix Terraform jobs publish one check per root on those builds. Do not add those check names as ordinary PR requirements or count skipped PR jobs as validation.
 
 Checks from **`.NET: full regression (SQL)`** through **`Containers: Docker build smoke`** (and **`PR: coverage comment`**) run only on **full CI** (`workflow_dispatch`), not on trimmed **pull_request** runs.
 
@@ -96,7 +96,7 @@ Optional script apply (review diff first): `.\scripts\ci\apply-golden-cohort-gat
 
 Create a ruleset targeting your default branch, enable **Require status checks**, and add the same check names. Rulesets can target multiple branches in one place.
 
-**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` runs pre-corset jobs except GitLeaks, plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Terraform validate, hosted-prod sync parity, and guard jobs retain their PR scopes. The full post-corset matrix remains available under **Actions → CI → Run workflow** (`workflow_dispatch`).
+**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` runs pre-corset jobs except GitLeaks, plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Terraform provider prewarm and validation skip ordinary PRs. Hosted-prod scaffold parity remains advisory on PRs. The full post-corset matrix runs only on numbered RC branches via **Actions → CI → Run workflow** (`workflow_dispatch`).
 
 ## Staging CD automation: temporary hold (2026-11-02)
 

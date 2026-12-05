@@ -64,6 +64,7 @@ public sealed partial class DapperFindingInspectReadRepository
             scope.WorkspaceId,
             ScopeProjectId = scope.ProjectId,
             row.RunId,
+            row.FindingRecordId,
             RequireExactRun = requireExactRun,
             EventType = AuditEventTypes.AuthorityCommittedChainPersisted,
             ActiveStatus = "Active",

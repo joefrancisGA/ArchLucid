@@ -1,17 +1,9 @@
-# Example: ArchLucid structured manifest delta as a sticky pull-request comment.
-# Copy into your own workflow and wire secrets; do not put API keys in repo YAML.
-#
-# Two trigger surfaces are supported:
-#   * `pull_request` — the comment is upserted on every push to the PR branch.
-#   * `workflow_dispatch` — manual trigger that takes the PR number as an input,
-#     useful for back-filling a stale comment without pushing a new commit.
+# Example: update a pull request's sticky ArchLucid manifest delta comment.
+# This repository runs the example only when manually requested.
+# A configured consumer can opt into pull_request events in its own copy.
 name: example-manifest-delta-pr-comment
 
 on:
-  pull_request:
-    # Re-running on `synchronize` is what makes the comment "live" — every PR
-    # push refreshes the delta against the same base/target ids.
-    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -43,9 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The pull_request trigger is copy-paste documentation for buyers; this repo
-      # does not wire ARCHLUCID_* secrets/vars by default. Soft-skip instead of
-      # failing every PR (same pattern as trial-funnel-test-mode.yml).
+      # The example is optional and may not have the ArchLucid inputs configured.
       - name: Skip when ArchLucid compare inputs are not configured
         id: gate
         env:
@@ -69,6 +59,6 @@ jobs:
           api-token: ${{ secrets.ARCHLUCID_READONLY_API_KEY }}
           base-run-id: ${{ inputs.base_run_id || vars.ARCHLUCID_BASE_RUN_ID }}
           target-run-id: ${{ inputs.target_run_id || vars.ARCHLUCID_TARGET_RUN_ID }}
-          pr-number: ${{ inputs.pr_number || github.event.pull_request.number }}
+          pr-number: ${{ inputs.pr_number }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           operator-compare-url-template: 'https://operator.example.com/compare?left={baseRunId}&right={targetRunId}'

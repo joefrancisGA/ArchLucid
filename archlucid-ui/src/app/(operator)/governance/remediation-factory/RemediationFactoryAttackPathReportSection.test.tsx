@@ -66,6 +66,7 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     );
 
     expect(screen.getByText("Vulnerable attack paths")).toBeInTheDocument();
+    expect(screen.getByTestId("attack-path-report-authority-temporal-limit")).toHaveTextContent("do not verify");
 
     const row = screen.getByTestId(`security-evidence-ranked-path-row-${confirmedPathId}`);
     expect(row).toHaveTextContent("Exposed on the network. Deep privilege.");

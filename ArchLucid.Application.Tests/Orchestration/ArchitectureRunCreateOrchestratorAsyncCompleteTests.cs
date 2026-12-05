@@ -30,8 +30,7 @@ using Moq;
 namespace ArchLucid.Application.Tests.Orchestration;
 
 /// <summary>
-///     Async create complete must not enlist a unit of work across authority coordination
-///     (that serializes later admits behind the pipeline and trips the 60s UI proxy).
+///     Async completion enlists the queued handoff without holding a transaction across inline coordination.
 /// </summary>
 [Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
@@ -49,6 +48,16 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
     {
         Guid runId = Guid.NewGuid();
         string runIdText = runId.ToString("N");
+        RunRecord enlistedHeader = new()
+        {
+            RunId = runId,
+            TenantId = AuthorityTestScope.TenantId,
+            WorkspaceId = AuthorityTestScope.WorkspaceId,
+            ScopeProjectId = AuthorityTestScope.ProjectId,
+            RowVersion = [2],
+        };
+        CoordinationResult coordinated = BuildSuccessfulCoordination("req-async-queue-enlist", runIdText, deferred: true);
+        coordinated.EnlistedRunHeader = enlistedHeader;
         Mock<IArchitectureRunAuthorityCoordination> coordination = new();
         coordination
             .Setup(c => c.CreateRunAsync(
@@ -56,7 +65,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
                 It.IsAny<CancellationToken>(),
                 It.Is<IArchLucidUnitOfWork?>(uow => uow != null),
                 runId))
-            .ReturnsAsync(BuildSuccessfulCoordination("req-async-queue-enlist", runIdText, deferred: true));
+            .ReturnsAsync(coordinated);
 
         Mock<IEvidenceBundleRepository> evidence = new();
         evidence
@@ -72,7 +81,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
         Mock<IRunRepository> runs = new();
         runs
             .Setup(r => r.GetByIdAsync(AuthorityTestScope, runId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new RunRecord { RunId = runId, ArchitectureRequestId = "req-async-queue-enlist" });
+            .ReturnsAsync(new RunRecord { RunId = runId, RowVersion = [1] });
 
         Mock<IAsyncAuthorityPipelineModeResolver> asyncMode = new();
         asyncMode
@@ -83,6 +92,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
             coordination.Object,
             runs.Object,
             evidence.Object,
+            ArchLucidUnitOfWorkTestDoubles.ExternalTransactionFactory(),
             asyncAuthorityPipelineModeResolver: asyncMode.Object);
 
         ArchitectureRequest request = new()
@@ -114,6 +124,15 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
                 null,
                 It.IsAny<Guid?>()),
             Times.Never);
+        runs.Verify(r => r.GetByIdAsync(AuthorityTestScope, runId, It.IsAny<CancellationToken>()), Times.Never);
+        runs.Verify(
+            r => r.UpdateAsync(
+                enlistedHeader,
+                It.IsAny<CancellationToken>(),
+                It.Is<System.Data.IDbConnection?>(connection => connection != null),
+                It.Is<System.Data.IDbTransaction?>(transaction => transaction != null)),
+            Times.Once);
+        enlistedHeader.ArchitectureRequestId.Should().Be(request.RequestId);
     }
 
     [Fact]

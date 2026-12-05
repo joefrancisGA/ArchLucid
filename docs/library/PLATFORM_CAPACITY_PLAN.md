@@ -1,3 +1,5 @@
+> **Scope:** Platform operators and contributors maintaining the Azure OpenAI and Azure AI Search capacity assumed by ArchLucid deployments.
+
 # Platform capacity plan (consumed OpenAI / Search)
 
 ArchLucid Container Apps **consume** platform-owned Azure OpenAI and Azure AI Search accounts (see **TB-093** / **TB-096**). This document records sizing expectations enforced by Terraform `check` blocks (**TB-916**).

@@ -12,6 +12,10 @@ const operatorDir = join(sectionsDir, "..");
 const homePageViewSource = readFileSync(join(sectionsDir, "OperatorHomePageView.tsx"), "utf8");
 const homePageSource = readFileSync(join(operatorDir, "page.tsx"), "utf8");
 const deferredSource = readFileSync(join(sectionsDir, "operator-home-page-view-deferred-chunks.tsx"), "utf8");
+const demoRedirectDeferredSource = readFileSync(
+  join(sectionsDir, "../../../components/cto-demo/CtoDemoSponsorLandingRedirectDeferred.tsx"),
+  "utf8",
+);
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 const belowFoldSource = readFileSync(join(sectionsDir, "OperatorHomeBelowFoldPanels.tsx"), "utf8");
 const advancedGuidancePanelSource = readFileSync(
@@ -49,9 +53,15 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(homePageViewSource).toContain("OperatorHomeGateDeferred");
   });
 
-  it("defers CTO demo redirect off the home page server graph", () => {
+  it("defers the CTO demo redirect without pulling the shared dashboard wrapper module", () => {
     expect(homePageSource).not.toContain('@/components/cto-demo/CtoDemoSponsorLandingRedirect"');
-    expect(homePageSource).toContain("CtoDemoSponsorLandingRedirectDeferred");
+    expect(homePageSource).toContain('from "@/components/cto-demo/CtoDemoSponsorLandingRedirectDeferred"');
+    expect(homePageSource).not.toContain("operator-home-page-view-deferred-chunks");
+    expect(demoRedirectDeferredSource).not.toContain("operator-home-page-view-deferred-chunks");
+    expect(demoRedirectDeferredSource).not.toContain('@/components/cto-demo/CtoDemoSponsorLandingRedirect"');
+    expect(demoRedirectDeferredSource).toMatch(
+      /createDeferredComponentFromManifest\(\s*"operator-home-cto-demo-sponsor-landing"/u,
+    );
   });
 
   it("streams dashboard load under Suspense (no top-level dashboard await)", () => {
@@ -71,7 +81,7 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/dev-testing/DevTestingQuickSwitchPanel")');
     expect(manifestLoaderSource).toContain('import("@/components/operator-home/OperatorHomeGate")');
     expect(manifestLoaderSource).toContain('import("@/components/cto-demo/CtoDemoSponsorLandingRedirect")');
-    expect(deferredSource).toContain("operator-home-cto-demo-sponsor-landing");
+    expect(deferredSource).not.toContain("operator-home-cto-demo-sponsor-landing");
   });
 
   it("defers pilot command center in buyer-polished hero", () => {

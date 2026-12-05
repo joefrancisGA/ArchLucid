@@ -63,6 +63,26 @@ class TestCheckPushCorsetOpenapiSnapshot(unittest.TestCase):
             msg=result.stdout + result.stderr,
         )
 
+    def test_openapi_dependency_need_not_be_first(self) -> None:
+        main_ci = (REPO_ROOT / sut._CI_REL).read_text(encoding="utf-8")
+        push_ci = (REPO_ROOT / sut._PUSH_REL).read_text(encoding="utf-8")
+        fnd011 = (REPO_ROOT / sut._FND011_REL).read_text(encoding="utf-8")
+        self.assertIn("      - ci-path-lanes\n      - openapi-contract-snapshot", main_ci)
+        self.assertEqual(sut.collect_dispatch_errors(main_ci=main_ci, push_ci=push_ci, fnd011=fnd011), [])
+
+    def test_needs_parser_does_not_accept_a_comment_or_a_different_job(self) -> None:
+        cases = (
+            ("    needs: [gitleaks, 'openapi-contract-snapshot']", True),
+            ("    needs: openapi-contract-snapshot", True),
+            ("    needs:\n      - gitleaks\n      - openapi-contract-snapshot # required", True),
+            ("    needs: [openapi-contract-snapshot-shadow]", False),
+            ("    needs:\n      - gitleaks # openapi-contract-snapshot", False),
+            ("    needs:\n      - gitleaks\n    steps:\n      - run: openapi-contract-snapshot", False),
+        )
+        for block, expected in cases:
+            with self.subTest(block=block):
+                self.assertEqual(sut._needs_job(block, "openapi-contract-snapshot"), expected)
+
     def test_automatic_openapi_or_manual_skip_regression_fails(self) -> None:
         main_ci = (REPO_ROOT / sut._CI_REL).read_text(encoding="utf-8")
         push_ci = (REPO_ROOT / sut._PUSH_REL).read_text(encoding="utf-8")

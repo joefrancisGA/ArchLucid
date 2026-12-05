@@ -18,6 +18,7 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
     private readonly ClosedLoopContinueRunSingleFlight _continueRunSingleFlight;
     private readonly IArchitectureIntelligenceReviewTierBudgetGuard _tierBudgetGuard;
     private readonly ClosedLoopModelPersistenceHelper _persistenceHelper;
+    private readonly GoldenTargetTopologyDraftStage? _goldenTargetDraftStage;
 
     public ClosedLoopArchitectureReasoningOrchestrator(
         IClosedLoopExtractionStage extractionStage,
@@ -28,7 +29,8 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
         IReviewResultCache reviewResultCache,
         IArchitectureIntelligenceReviewTierBudgetGuard tierBudgetGuard,
         ClosedLoopModelPersistenceHelper persistenceHelper,
-        ClosedLoopContinueRunSingleFlight? continueRunSingleFlight = null)
+        ClosedLoopContinueRunSingleFlight? continueRunSingleFlight = null,
+        GoldenTargetTopologyDraftStage? goldenTargetDraftStage = null)
     {
         _extractionStage = extractionStage ?? throw new ArgumentNullException(nameof(extractionStage));
         _interviewStage = interviewStage ?? throw new ArgumentNullException(nameof(interviewStage));
@@ -39,6 +41,7 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator : IClose
         _persistenceHelper = persistenceHelper ?? throw new ArgumentNullException(nameof(persistenceHelper));
         _continueRunSingleFlight = continueRunSingleFlight ?? new ClosedLoopContinueRunSingleFlight();
         _tierBudgetGuard = tierBudgetGuard ?? throw new ArgumentNullException(nameof(tierBudgetGuard));
+        _goldenTargetDraftStage = goldenTargetDraftStage;
     }
 
     public Task<ClosedLoopReasoningResult> RunForNewAuthorityRunAsync(

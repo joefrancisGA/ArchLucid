@@ -224,20 +224,9 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
                 ResourceCount = inventory.Length, Resources = inventory,
             }, ct);
             var key = ProjectSnapshotScopeKey.Create(project, snapshot);
-
-            SecurityEvidencePathWithHops ReachabilityPath(string terminal)
-            {
-                Guid id = Guid.NewGuid();
-                return new(new()
-                {
-                    PathId = id, TenantId = project.TenantId, WorkspaceId = project.WorkspaceId, ProjectId = project.ProjectId,
-                    SnapshotId = snapshot, PathKind = PathKind.IntendedReachability, PathConfidenceBand = PathConfidenceBand.HighlyLikely,
-                }, [new() { PathId = id, TenantId = project.TenantId, HopOrdinal = 1, ToNodeId = terminal, HopConfidenceBand = PathConfidenceBand.HighlyLikely }]);
-            }
-
-            var rows = inventory.Take(exposed).Select(resource => ReachabilityPath(resource.AzureResourceId)).ToList();
+            var rows = inventory.Take(exposed).Select(resource => CreateReachabilityPath(resource.AzureResourceId)).ToList();
             if (exposed == 2)
-                rows.Add(ReachabilityPath(inventory[0].AzureResourceId)); // Two supports for one asset.
+                rows.Add(CreateReachabilityPath(inventory[0].AzureResourceId)); // Two supports for one asset.
             paths.Setup(p => p.ListWithHopsBySnapshotAsync(key, ct)).ReturnsAsync(rows);
             search.Setup(s => s.ListBySnapshotAsync(It.Is<ScopeContext>(c => project.Matches(c.TenantId, c.WorkspaceId, c.ProjectId)),
                 snapshot, ct)).ReturnsAsync([]);
@@ -266,6 +255,16 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             blobs.Setup(b => b.TryGetExistingUriAsync("artifact-contents", blobKey, ct)).ReturnsAsync(blobKey);
             blobs.Setup(b => b.ReadAsync(blobKey, ct)).ReturnsAsync(blob);
             return (snapshot, AnalysisDependencyFingerprint.Digest(receipt));
+
+            SecurityEvidencePathWithHops CreateReachabilityPath(string terminal)
+            {
+                Guid id = Guid.NewGuid();
+                return new(new()
+                {
+                    PathId = id, TenantId = project.TenantId, WorkspaceId = project.WorkspaceId, ProjectId = project.ProjectId,
+                    SnapshotId = snapshot, PathKind = PathKind.IntendedReachability, PathConfidenceBand = PathConfidenceBand.HighlyLikely,
+                }, [new() { PathId = id, TenantId = project.TenantId, HopOrdinal = 1, ToNodeId = terminal, HopConfidenceBand = PathConfidenceBand.HighlyLikely }]);
+            }
         }
     }
 }

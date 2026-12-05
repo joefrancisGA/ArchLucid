@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Omit FND-011 SQL only for a proven docs-only PR merge result."""
+"""Omit build checks only for a proven Markdown-only PR merge result."""
 
+import argparse
 import re
 import subprocess
-import sys
 
 
 def _git(*args: str) -> bytes | None:
@@ -27,5 +27,13 @@ def requires_http(base: str) -> bool:
     return not all(path.startswith(b"docs/") and path.endswith(b".md") for path in paths)
 
 
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", nargs="?", default="")
+    parser.add_argument("--output-key", choices=("run_http", "run_checks"), default="run_http")
+    args = parser.parse_args()
+    print(f"{args.output_key}={str(requires_http(args.base)).lower()}")
+
+
 if __name__ == "__main__":
-    print("run_http=" + str(len(sys.argv) != 2 or requires_http(sys.argv[1])).lower())
+    main()

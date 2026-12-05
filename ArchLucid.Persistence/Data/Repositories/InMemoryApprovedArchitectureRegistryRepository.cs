@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
@@ -11,10 +12,11 @@ public sealed class InMemoryApprovedArchitectureRegistryRepository : IApprovedAr
     private readonly Lock _gate = new();
     private readonly List<ApprovedArchitectureRegistryEntry> _items = [];
 
-    public Task CreateAsync(
+    public Task<bool> CreateAsync(
         ScopeContext scope,
         ApprovedArchitectureRegistryEntry entry,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(entry);
@@ -26,9 +28,14 @@ public sealed class InMemoryApprovedArchitectureRegistryRepository : IApprovedAr
         row.ProjectId = scope.ProjectId;
 
         lock (_gate)
+        {
+            if (_items.Any(existing => existing.EntryId == row.EntryId))
+                return Task.FromResult(false);
+
             _items.Add(row);
 
-        return Task.CompletedTask;
+            return Task.FromResult(true);
+        }
     }
 
     public Task<IReadOnlyList<ApprovedArchitectureRegistryEntry>> ListAsync(
@@ -56,7 +63,8 @@ public sealed class InMemoryApprovedArchitectureRegistryRepository : IApprovedAr
     public Task<ApprovedArchitectureRegistryEntry?> GetByEntryIdAsync(
         ScopeContext scope,
         Guid entryId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
@@ -77,7 +85,8 @@ public sealed class InMemoryApprovedArchitectureRegistryRepository : IApprovedAr
         ScopeContext scope,
         Guid entryId,
         DateTime updatedUtc,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IArchLucidUnitOfWork? unitOfWork = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
@@ -90,7 +99,7 @@ public sealed class InMemoryApprovedArchitectureRegistryRepository : IApprovedAr
                 && e.WorkspaceId == scope.WorkspaceId
                 && e.ProjectId == scope.ProjectId);
 
-            if (index < 0)
+            if (index < 0 || _items[index].Status == ApprovedArchitectureRegistryEntryStatus.Retired)
                 return Task.FromResult(false);
 
             ApprovedArchitectureRegistryEntry updated = Clone(_items[index]);

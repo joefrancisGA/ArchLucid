@@ -6,6 +6,7 @@ import { ROUTE_TITLES } from "@/lib/route-static-titles";
 import { productLineMicrosoftTeamsLabel } from "@/lib/product-line/product-line-display-name";
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
+import { policyPackIdFromPathname } from "@/lib/product-line/securenow-compliance-routes";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
 import { SECURENOW_NAV_LABELS } from "@/lib/product-line/securenow-nav-labels";
 import { SIGNED_MANIFEST_LABEL } from "@/lib/usability/canonical-product-terms";
@@ -70,10 +71,10 @@ export function getRouteTitle(pathname: string, productLineId: ProductLineId = r
     return SIGNED_MANIFEST_LABEL;
   }
 
-  if (/^\/governance\/policy-packs\/[^/]+$/.test(normalized)) {
-    const tail = normalized.split("/").filter((s) => s.length > 0).pop() ?? "";
+  const policyPackId = policyPackIdFromPathname(lookupPath) ?? policyPackIdFromPathname(normalized);
 
-    if (isInvalidDynamicRouteToken(tail)) {
+  if (policyPackId !== null) {
+    if (isInvalidDynamicRouteToken(policyPackId)) {
       return "Not found";
     }
 

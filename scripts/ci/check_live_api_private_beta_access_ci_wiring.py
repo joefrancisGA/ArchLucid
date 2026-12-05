@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private-beta access path: ci.yml job plus a trunk-push workflow that fires before invites."""
+"""Private-beta access path: ci.yml job plus an RC push workflow that fires before invites."""
 
 from __future__ import annotations
 
@@ -377,7 +377,7 @@ def _require_private_beta_job_timeout(rel_path: str, text: str, errors: list[str
     if timeout_minutes < _MIN_TIMEOUT_MINUTES:
         errors.append(
             f"{rel_path}: {_JOB_NAME} timeout-minutes={timeout_minutes} is below {_MIN_TIMEOUT_MINUTES}; "
-            "Playwright create→execute→commit smoke exceeds 30m on trunk push",
+            "Playwright create→execute→commit smoke exceeds 30m on RC push",
         )
 
 
@@ -569,15 +569,19 @@ def main(argv: list[str] | None = None) -> int:
         _require_private_beta_failure_triage_wiring(_CI_REL, ci_text, _CI_TRIAGE_ARTIFACT, errors)
 
     if not push_path.is_file():
-        errors.append(f"missing {_PUSH_REL} (trunk push must run private-beta Playwright before invites)")
+        errors.append(f"missing {_PUSH_REL} (RC push must run private-beta Playwright before invites)")
     else:
         text = push_path.read_text(encoding="utf-8", errors="replace")
 
         if "push:" not in text:
             errors.append(f"{_PUSH_REL}: missing on.push trigger")
 
-        if "branches: [main, master, RC35]" not in text:
-            errors.append(f"{_PUSH_REL}: missing push branches main/master/RC35")
+        if not re.search(r"(?m)^  push:\n    branches: \[RC35\]$", text):
+            errors.append(f"{_PUSH_REL}: automatic pushes must be limited to RC35")
+
+        push_job = _extract_yaml_job_block(text, _JOB_MARKER) or ""
+        if "    if: startsWith(github.ref, 'refs/heads/RC')\n" not in push_job:
+            errors.append(f"{_PUSH_REL}: the private-beta build must run only on RC branches")
 
         if _JOB_NAME not in text:
             errors.append(f"{_PUSH_REL}: missing job name {_JOB_NAME}")
@@ -595,13 +599,13 @@ def main(argv: list[str] | None = None) -> int:
         if "private-beta-access-on-push-${{ github.ref }}" not in text:
             errors.append(
                 f"{_PUSH_REL}: concurrency group must be private-beta-access-on-push-${{ github.ref }} "
-                "(one smoke per ref; later trunk pushes queue behind the current invite-wave witness)",
+                "(one smoke per ref; later RC pushes queue behind the current invite-wave witness)",
             )
 
         if "cancel-in-progress: false" not in text:
             errors.append(
                 f"{_PUSH_REL}: must set cancel-in-progress: false so the current invite-wave witness "
-                "runs to completion instead of being cancelled by a later trunk push; "
+                "runs to completion instead of being cancelled by a later RC push; "
                 "the active JwtBearer witness must not be cancelled",
             )
 
@@ -613,13 +617,13 @@ def main(argv: list[str] | None = None) -> int:
 
         if _INVITE_FLOW_SPEC not in text:
             errors.append(
-                f"{_PUSH_REL}: must run {_INVITE_FLOW_SPEC} on trunk push "
+                f"{_PUSH_REL}: must run {_INVITE_FLOW_SPEC} on RC push "
                 "(admin invite round-trip guards private-beta invite surfaces)",
             )
 
         if _WAVE3_SPEC not in text:
             errors.append(
-                f"{_PUSH_REL}: must run {_WAVE3_SPEC} on trunk push "
+                f"{_PUSH_REL}: must run {_WAVE3_SPEC} on RC push "
                 "(diagnostics, sign-in recovery, deep-link returnUrl, duplicate-invite idempotency)",
             )
 
