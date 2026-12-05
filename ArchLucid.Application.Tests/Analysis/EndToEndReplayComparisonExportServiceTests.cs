@@ -155,6 +155,23 @@ public sealed class EndToEndReplayComparisonExportServiceTests
         markdown.Should().NotContain("\n## Injected heading");
     }
 
+    [Fact]
+    public void GenerateHtml_short_profile_wraps_summary_bullet_groups_and_keeps_them_escaped()
+    {
+        Mock<IEndToEndReplayComparisonSummaryFormatter> formatter = new();
+        formatter.Setup(f => f.FormatMarkdown(It.IsAny<EndToEndReplayComparisonReport>()))
+            .Returns("## First group\r\n- Use A & B\r\n- Second item\r\n## Last group\r\n- Last item");
+
+        EndToEndReplayComparisonExportService sut = new(formatter.Object);
+        EndToEndReplayComparisonReport report = new() { LeftRunId = "left", RightRunId = "right" };
+
+        string html = sut.GenerateHtml(report, EndToEndComparisonExportProfile.Short)
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        html.Should().Contain("<h2>First group</h2>\n<ul>\n<li>Use A &amp; B</li>\n<li>Second item</li>\n</ul>\n");
+        html.Should().Contain("<h2>Last group</h2>\n<ul>\n<li>Last item</li>\n</ul>\n");
+    }
+
     [SkippableFact]
     public void GenerateHtml_short_profile_omits_run_metadata_and_interpretation_sections()
     {
