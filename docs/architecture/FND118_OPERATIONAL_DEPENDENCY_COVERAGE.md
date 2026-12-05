@@ -1,3 +1,5 @@
+> **Scope:** Architecture and SecureNow engineering closeout for scoped dependency coverage. Records the delivered behavior and verified fixture scope, not production completeness.
+
 # FND-118 — Scoped dependency completeness and evidence drill-down
 
 The result separates a **recorded relationship** from a **claim about coverage**. For example, an Azure capture can verify a specific private endpoint while leaving DNS and external dependency coverage unknown. Directory or subscription visibility, source freshness, and declared failover semantics are not inferred from capture success.
