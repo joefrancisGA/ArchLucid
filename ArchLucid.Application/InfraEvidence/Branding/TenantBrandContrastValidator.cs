@@ -43,6 +43,10 @@ public static class TenantBrandContrastValidator
         if (trimmed.Length is not (6 or 8))
             return false;
 
+        // The deployed surfaces render CSS alpha. RGB-only contrast is valid only for opaque pairs.
+        if (trimmed.Length == 8 && !trimmed.EndsWith("ff", StringComparison.OrdinalIgnoreCase))
+            return false;
+
         if (!int.TryParse(trimmed[..6], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int rgb))
             return false;
 
