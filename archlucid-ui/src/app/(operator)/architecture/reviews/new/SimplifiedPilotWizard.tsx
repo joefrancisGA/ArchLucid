@@ -28,6 +28,7 @@ import { OPERATOR_LAYOUT } from "@/lib/design-tokens";
 import { SIMPLIFIED_PILOT_WIZARD_STEP_FIELD_GROUPS } from "@/lib/simplified-pilot-wizard-step-fields";
 import { applyWizardPreset, wizardPresets } from "@/lib/wizard-presets";
 import type { WizardCreateRunPayloadOptions } from "@/lib/wizard-payload";
+import { uploadTier1InventoryPackage } from "@/lib/upload-tier1-inventory-package";
 import { buildDefaultWizardValues, type WizardFormValues } from "@/lib/wizard-schema";
 import type { WizardStepDefinition, WizardStepFieldGroup } from "@/lib/wizard-step-sequence";
 import { useWizardBaselineMetricsActions } from "@/lib/use-wizard-baseline-metrics-actions";
@@ -54,6 +55,7 @@ export type SimplifiedPilotWizardProps = {
   blocksLlmExecution: boolean;
   onRunCreated: (runId: string) => void;
   onPendingZipFileChange?: (file: File | null) => void;
+  pendingZipFile?: File | null;
 };
 
 /**
@@ -61,7 +63,8 @@ export type SimplifiedPilotWizardProps = {
  * baseline metrics → review. Reuses the same `WizardFormValues` payload as the full wizard.
  */
 export function SimplifiedPilotWizard(props: SimplifiedPilotWizardProps) {
-  const { onRunCreated, llmBudgetStatus, blocksLlmExecution, onPendingZipFileChange } = props;
+  const { onRunCreated, llmBudgetStatus, blocksLlmExecution, onPendingZipFileChange, pendingZipFile } = props;
+  const uploadedZip = useRef<{ file: File; packageId: string } | null>(null);
   const pathname = usePathname() ?? "/architecture/reviews/new";
   const searchParams = useSearchParams();
   const searchParamsRef = useRef(searchParams);
@@ -89,7 +92,27 @@ export function SimplifiedPilotWizard(props: SimplifiedPilotWizardProps) {
   const buildPayloadOptions = (): WizardCreateRunPayloadOptions => ({
     requestSource: "wizard",
     focusedPilotModeEnabled,
+    expectedAzureEvidencePackageId: uploadedZip.current?.file === pendingZipFile
+      ? uploadedZip.current?.packageId
+      : undefined,
   });
+
+  const preparePayloadOptions = async (): Promise<WizardCreateRunPayloadOptions> => {
+    if (!pendingZipFile || uploadedZip.current?.file === pendingZipFile) {
+      return buildPayloadOptions();
+    }
+
+    // Scope-only upload, before a review exists. Create must pin this exact receipt.
+    const result = await uploadTier1InventoryPackage("azure", pendingZipFile);
+    if (!result.ok) {
+      throw new Error(result.message);
+    }
+    if (!result.packageId) {
+      throw new Error("The Azure ZIP upload did not return a package receipt. The review has not started.");
+    }
+    uploadedZip.current = { file: pendingZipFile, packageId: result.packageId };
+    return buildPayloadOptions();
+  };
 
   /** Baseline capture is persisted on its own endpoint before the review step opens. */
   const beforeAdvance = async (stepIndex: number): Promise<boolean> => {
@@ -107,6 +130,7 @@ export function SimplifiedPilotWizard(props: SimplifiedPilotWizardProps) {
     onRunCreated,
     resolveStepFieldGroup: simplifiedPilotStepFieldGroup,
     buildPayloadOptions,
+    preparePayloadOptions,
     beforeAdvance,
   });
 

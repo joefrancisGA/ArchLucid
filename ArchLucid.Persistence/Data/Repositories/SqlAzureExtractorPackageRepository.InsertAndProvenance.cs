@@ -54,14 +54,27 @@ public sealed partial class SqlAzureExtractorPackageRepository
                 cancellationToken: cancellationToken));
     }
 
-    public async Task<AzureExtractorPackageProvenance?> TryGetLatestProvenanceByRunIdAsync(
+    public Task<AzureExtractorPackageProvenance?> TryGetLatestProvenanceByRunIdAsync(
         ScopeContext scope,
         Guid runId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ReadProvenanceAsync(scope, runId, packageId: null, cancellationToken);
+
+    public Task<AzureExtractorPackageProvenance?> TryGetStagedProvenanceByPackageIdAsync(
+        ScopeContext scope,
+        Guid packageId,
+        CancellationToken cancellationToken = default) =>
+        ReadProvenanceAsync(scope, runId: null, packageId, cancellationToken);
+
+    private async Task<AzureExtractorPackageProvenance?> ReadProvenanceAsync(
+        ScopeContext scope,
+        Guid? runId,
+        Guid? packageId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        const string sql = """
+        const string scopedSelect = """
                            SELECT TOP (1)
                                PackageId,
                                SchemaVersion,
@@ -73,9 +86,10 @@ public sealed partial class SqlAzureExtractorPackageRepository
                            WHERE TenantId = @TenantId
                                AND WorkspaceId = @WorkspaceId
                                AND ProjectId = @ProjectId
-                               AND RunId = @RunId
-                           ORDER BY CreatedUtc DESC;
                            """;
+        string sql = scopedSelect + (packageId.HasValue
+            ? "\n    AND PackageId = @PackageId AND RunId IS NULL;"
+            : "\n    AND RunId = @RunId ORDER BY CreatedUtc DESC;");
 
         using System.Data.IDbConnection conn =
             await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
@@ -85,7 +99,7 @@ public sealed partial class SqlAzureExtractorPackageRepository
                 sql,
                 new
                 {
-                    scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId,
+                    scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId, PackageId = packageId,
                 },
                 cancellationToken: cancellationToken));
 

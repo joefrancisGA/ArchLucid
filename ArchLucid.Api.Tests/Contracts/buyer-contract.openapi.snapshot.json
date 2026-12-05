@@ -5049,6 +5049,13 @@
           "environment": {
             "type": "string"
           },
+          "expectedAzureEvidencePackageId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "failureModeNoteSnapshot": {
             "type": [
               "null",

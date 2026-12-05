@@ -10,6 +10,7 @@ export type WizardCreateRunPayloadOptions = {
   requestSource?: "wizard";
   wizardPresetUsed?: string;
   focusedPilotModeEnabled?: boolean;
+  expectedAzureEvidencePackageId?: string;
 };
 
 function resolveWizardPolicyReferences(
@@ -95,6 +96,10 @@ export function wizardValuesToCreateRunPayload(
 
   if (values.securityBaselineHints.length > 0) {
     payload.securityBaselineHints = values.securityBaselineHints.map((s) => s.trim()).filter(Boolean);
+  }
+
+  if (options?.expectedAzureEvidencePackageId !== undefined) {
+    payload.expectedAzureEvidencePackageId = options.expectedAzureEvidencePackageId;
   }
 
   if (documents.length > 0) {

@@ -24,6 +24,15 @@ public sealed class NoOpAzureExtractorPackageRepository : IAzureExtractorPackage
         return Task.FromResult<AzureExtractorPackageProvenance?>(null);
     }
 
+    public Task<AzureExtractorPackageProvenance?> TryGetStagedProvenanceByPackageIdAsync(
+        ScopeContext scope,
+        Guid packageId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<AzureExtractorPackageProvenance?>(null);
+    }
+
     public Task<bool> HasAnyInWorkspaceAsync(ScopeContext scope, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

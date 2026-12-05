@@ -55,7 +55,8 @@ public sealed class RunEvidencePackagePinService(
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(request);
 
-        PinnedEvidencePackageRow[] ordered = await BuildPinnedRowsAsync(scope, cancellationToken).ConfigureAwait(false);
+        PinnedEvidencePackageRow[] ordered = await BuildPinnedRowsAsync(
+            scope, cancellationToken, request.ExpectedAzureEvidencePackageId).ConfigureAwait(false);
 
         (string json, byte[] hash) = SerializePinnedRows(ordered);
         header.PinnedEvidencePackagePinsJson = json;
@@ -147,13 +148,22 @@ public sealed class RunEvidencePackagePinService(
 
     private async Task<PinnedEvidencePackageRow[]> BuildPinnedRowsAsync(
         ScopeContext scope,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? expectedAzurePackageId = null)
     {
         List<PinnedEvidencePackageRow> rows = [];
 
         AzureExtractorPackageDownloadRecord? azureDownload = await _azureExtractorPackageRepository
             .TryGetLatestDownloadInScopeAsync(scope, cancellationToken)
             .ConfigureAwait(false);
+
+        if (expectedAzurePackageId is Guid expected
+            && (expected == Guid.Empty || azureDownload is null
+                || azureDownload.PackageId != expected || azureDownload.RunId.HasValue))
+        {
+            throw new ConflictException(
+                "Review cannot start: the selected Azure evidence package is no longer current in this project. Select the ZIP again and retry.");
+        }
 
         if (azureDownload is not null)
         {
