@@ -127,6 +127,7 @@ export function TeamsNotificationsSelector(props: TeamsNotificationsSelectorProp
       <div className="space-y-4">
         {TEAMS_NOTIFICATION_CATEGORIES.map((category) => {
           const collapsed = collapsedGroups.has(category.id);
+          const itemsId = `teams-category-${category.id}-items`;
 
           return (
             <section
@@ -138,76 +139,68 @@ export function TeamsNotificationsSelector(props: TeamsNotificationsSelectorProp
                 <h3 id={`teams-category-${category.id}`} className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>
                   {category.title}
                 </h3>
-                {category.defaultCollapsed === true ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    aria-expanded={!collapsed}
-                    onClick={() =>
-                      setCollapsedGroups(
-                        (() => {
-                          const next = new Set(collapsedGroups);
-
-                          if (next.has(category.id)) {
-                            next.delete(category.id);
-                          } else {
-                            next.add(category.id);
-                          }
-
-                          return next;
-                        })(),
-                      )
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={`${collapsed ? "Show" : "Hide"} ${category.title}`}
+                  aria-controls={itemsId}
+                  aria-expanded={!collapsed}
+                  onClick={() => {
+                    const next = new Set(collapsedGroups);
+                    if (collapsed) {
+                      next.delete(category.id);
+                    } else {
+                      next.add(category.id);
                     }
-                  >
-                    {collapsed ? "Show" : "Hide"}
-                  </Button>
-                ) : null}
+                    setCollapsedGroups(next);
+                  }}
+                >
+                  {collapsed ? "Show" : "Hide"}
+                </Button>
               </div>
 
-              {!collapsed ? (
-                <ul className="m-0 list-none space-y-3 p-4">
-                  {category.items.map((item) => {
-                    const checkboxId = `teams-trigger-${item.eventType.replace(/\./g, "-")}`;
-                    const checked = props.enabledTriggers.has(item.eventType);
+              <ul id={itemsId} hidden={collapsed} className="m-0 list-none space-y-3 p-4">
+                {category.items.map((item) => {
+                  const checkboxId = `teams-trigger-${item.eventType.replace(/\./g, "-")}`;
+                  const checked = props.enabledTriggers.has(item.eventType);
 
-                    return (
-                      <li key={item.eventType}>
-                        <label
-                          htmlFor={checkboxId}
-                          className={cn(
-                            "flex min-h-11 cursor-pointer items-start gap-3 leading-snug",
-                            OPERATOR_TYPOGRAPHY.body,
-                          )}
-                        >
-                          <input
-                            id={checkboxId}
-                            type="checkbox"
-                            checked={checked}
-                            disabled={!props.canMutate || props.saving}
-                            onChange={(event) => props.onToggle(item.eventType, event.target.checked)}
-                            className="mt-1 h-4 w-4 shrink-0"
-                            aria-describedby={`${checkboxId}-help`}
-                          />
-                          <span>
-                            <span className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium text-al-text-primary">{item.label}</span>
-                              {item.recommended === true ? (
-                                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
-                                  Suggested
-                                </span>
-                              ) : null}
-                            </span>
-                            <span id={`${checkboxId}-help`} className="block text-al-text-secondary">
-                              {item.description}
-                            </span>
+                  return (
+                    <li key={item.eventType}>
+                      <label
+                        htmlFor={checkboxId}
+                        className={cn(
+                          "flex min-h-11 cursor-pointer items-start gap-3 leading-snug",
+                          OPERATOR_TYPOGRAPHY.body,
+                        )}
+                      >
+                        <input
+                          id={checkboxId}
+                          type="checkbox"
+                          checked={checked}
+                          disabled={!props.canMutate || props.saving}
+                          onChange={(event) => props.onToggle(item.eventType, event.target.checked)}
+                          className="mt-1 h-4 w-4 shrink-0"
+                          aria-describedby={`${checkboxId}-help`}
+                        />
+                        <span>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium text-al-text-primary">{item.label}</span>
+                            {item.recommended === true ? (
+                              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-neutral-900 dark:text-neutral-200">
+                                Suggested
+                              </span>
+                            ) : null}
                           </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
+                          <span id={`${checkboxId}-help`} className="block text-al-text-secondary">
+                            {item.description}
+                          </span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
           );
         })}
