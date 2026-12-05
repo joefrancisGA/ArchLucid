@@ -45,7 +45,7 @@ internal sealed class SignedReviewedPortfolioWorkbenchSource(IConfiguration conf
                 return null;
 
             cancellationToken.ThrowIfCancellationRequested();
-            return input;
+            return input with { AttestationDigest = verified.Digest };
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or NotSupportedException)
         {

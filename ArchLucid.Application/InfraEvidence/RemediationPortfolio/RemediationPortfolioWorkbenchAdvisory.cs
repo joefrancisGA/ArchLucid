@@ -1,11 +1,16 @@
 using System.Data.Common;
 
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
 public sealed record ReviewedPortfolioWorkbenchInput(DateTimeOffset ExpiresAt, string ProposalSha256,
-    RemediationPortfolioProposal Proposal, PortfolioUncertainty.Pin Pin, PortfolioUncertainty.Request Request);
+    RemediationPortfolioProposal Proposal, PortfolioUncertainty.Pin Pin, PortfolioUncertainty.Request Request)
+{
+    // Set only by the authenticated source. Never part of the signed wire input.
+    internal string? AttestationDigest { get; init; }
+}
 
 public interface IReviewedPortfolioWorkbenchSource
 {
@@ -23,15 +28,20 @@ public sealed record RemediationPortfolioAdvisory(string Status, RemediationPort
 }
 
 public sealed class RemediationPortfolioWorkbenchAdvisory(IReviewedPortfolioWorkbenchSource source,
-    RemediationPortfolioGraphReader reader, TimeProvider clock)
+    RemediationPortfolioGraphReader reader, TimeProvider clock, OperationalSafetyPolicySettings policies)
 {
     public async Task<RemediationPortfolioAdvisory> ReadAsync(ProjectScopeKey scope, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var approved = await source.ReadAsync(scope, ct);
-        if (approved is not { Proposal.Binding.Scope: { } snapshot, Pin.Graph.Binding: { } binding }
+        if (approved is not { Proposal.Binding.Scope: { } snapshot, Pin.Graph.Binding: { } binding,
+                AttestationDigest: { Length: 64 } attestation }
             || snapshot.Project != scope || binding != approved.Proposal.Binding || approved.ExpiresAt <= clock.GetUtcNow())
             return RemediationPortfolioAdvisory.Hold("reviewed_capture_missing_or_expired");
+
+        var policyScope = new OperationalDependencyScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+        if (!await PoliciesStillMatchAsync(policyScope, approved.Request.Capture?.Services, ct))
+            return RemediationPortfolioAdvisory.Hold("reviewed_policy_changed_or_unavailable");
 
         RemediationPortfolioGraph graph;
         try
@@ -45,8 +55,48 @@ public sealed class RemediationPortfolioWorkbenchAdvisory(IReviewedPortfolioWork
         }
 
         var result = Evaluate(scope, approved.Pin, graph, approved.Request, clock, ct);
-        return approved.ExpiresAt > clock.GetUtcNow() ? result
-            : RemediationPortfolioAdvisory.Hold("reviewed_capture_missing_or_expired");
+        if (result.StagedAlternative is not null || result.Status != "insufficient_evidence")
+        {
+            if (!await PoliciesStillMatchAsync(policyScope, approved.Request.Capture?.Services, ct))
+                return RemediationPortfolioAdvisory.Hold("reviewed_policy_changed_or_unavailable");
+        }
+
+        // Rebind the actual signed bytes and delegated actor, not just the proposal or graph digest.
+        var latest = await source.ReadAsync(scope, ct);
+        return latest?.AttestationDigest == attestation && approved.ExpiresAt > clock.GetUtcNow()
+            ? result : RemediationPortfolioAdvisory.Hold("reviewed_capture_changed_or_withdrawn");
+    }
+
+    private async Task<bool> PoliciesStillMatchAsync(OperationalDependencyScope scope,
+        IReadOnlyList<PortfolioUncertainty.Service>? services, CancellationToken ct)
+    {
+        if (services is not { Count: > 0 and <= PortfolioUncertaintyInput.MaxServices })
+            return false;
+
+        HashSet<string> checkedIds = new(StringComparer.Ordinal);
+        try
+        {
+            foreach (var service in services)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (service is not { Policy: { UnavailableReason: null } pinned }
+                    || !OperationalSafetyPolicyRules.IsValidServiceId(service.Id) || !checkedIds.Add(service.Id)
+                    || !OperationalSafetyPolicyRules.Matches(pinned, scope, service.Id))
+                    return false;
+
+                var current = await policies.ReadAsync(service.Id, ct);
+                if (current.Effective.UnavailableReason is not null || current.Effective.Scope != scope
+                    || !string.Equals(current.Effective.Pin, pinned.Pin, StringComparison.Ordinal))
+                    return false;
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or DbException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return false;
+        }
+
+        return true;
     }
 
     internal static RemediationPortfolioAdvisory Evaluate(ProjectScopeKey scope, PortfolioUncertainty.Pin pin,
