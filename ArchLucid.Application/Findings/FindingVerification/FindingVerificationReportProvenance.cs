@@ -235,7 +235,9 @@ internal static class FindingVerificationReportProvenance
                 || !string.Equals(candidate.SubjectId, finding.FindingId, StringComparison.Ordinal)
                 || candidate.TenantId != scope.TenantId || candidate.WorkspaceId != scope.WorkspaceId
                 || candidate.ProjectId != scope.ProjectId || candidate.SourceSnapshotId != report.SourceFindingsSnapshotId
-                || candidate.Method is VerificationMethodKind.Unknown or VerificationMethodKind.DeterministicEvidence)
+                || candidate.Method is VerificationMethodKind.Unknown or VerificationMethodKind.DeterministicEvidence
+                || (candidate.Method == VerificationMethodKind.SelfCheck
+                    && candidate.Independence == VerificationIndependenceKind.Independent))
             {
                 return null;
             }
