@@ -1,6 +1,6 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 import { OPERATOR_SCOPE_COOKIE_NAME } from "@/lib/operator/operator-scope-cookie";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
@@ -135,20 +135,26 @@ async function runReviewRetry(page: Page, baseURL: string | undefined, scenario:
 
   if (scenario === "cancel" || scenario === "publish") {
     await waitForReceipt("at-publication", runId);
-    await page.getByTestId("shell-in-flight-operations-trigger").click();
+    console.info("review-retry: publication-hold-observed");
+    await page.getByTestId("shell-in-flight-operations-trigger").click({ timeout: 7_000 });
     const row = page.getByTestId("shell-in-flight-operation-row").and(
       page.locator(`[data-operation-id="${operationId}"]`),
     );
-    await row.getByTestId("shell-in-flight-operation-cancel").click();
+    await row.getByTestId("shell-in-flight-operation-cancel").click({ timeout: 7_000 });
     const stop = page.getByRole("button", { name: "Stop operation", exact: true });
+    const isCancelRequest = (request: Request): boolean => {
+      const url = new URL(request.url());
+      return url.origin === app.origin && request.method() === "POST"
+        && decodeURIComponent(url.pathname) === `/api/proxy/v1/operations/${operationId}/cancel`;
+    };
     const [canceled] = await Promise.all([
-      page.waitForResponse((response) => {
-        const url = new URL(response.url());
-        return url.origin === app.origin && response.request().method() === "POST"
-          && decodeURIComponent(url.pathname) === `/api/proxy/v1/operations/${operationId}/cancel`;
-      }, { timeout: 45_000 }),
-      stop.click(),
+      page.waitForResponse((response) => isCancelRequest(response.request()), { timeout: 45_000 }),
+      page.waitForRequest(isCancelRequest, { timeout: 10_000 }).then(() => {
+        console.info("review-retry: cancel-post-observed");
+      }),
+      stop.click({ timeout: 7_000 }),
     ]);
+    console.info(`review-retry: cancel-response-status=${canceled.status()}`);
 
     if (scenario === "cancel") {
       expect(canceled.status()).toBe(200);
