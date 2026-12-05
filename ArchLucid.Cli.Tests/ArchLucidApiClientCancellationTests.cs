@@ -11,7 +11,7 @@ public sealed class ArchLucidApiClientCancellationTests
     [InlineData("comparison")]
     [InlineData("run")]
     [InlineData("bounded")]
-    public async Task Canceled_http_operation_is_not_reported_as_an_api_failure(string path)
+    public async Task Canceled_http_operation_propagates_cancellation(string path)
     {
         using HttpClient http = CreateHttp(ct => Task.FromCanceled<HttpResponseMessage>(ct));
         ArchLucidApiClient client = new(http);
