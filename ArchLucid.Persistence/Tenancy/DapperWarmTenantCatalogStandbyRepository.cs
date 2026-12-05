@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
 
@@ -58,9 +60,13 @@ public sealed class DapperWarmTenantCatalogStandbyRepository(ISystemSqlConnectio
                            );
                            """;
 
+        // Do not inherit a pooled session's isolation level for the skip-locked claim.
+        await using SqlTransaction transaction =
+            (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
         Row? row = await connection.QuerySingleOrDefaultAsync<Row>(
-            new CommandDefinition(sql, cancellationToken: cancellationToken));
+            new CommandDefinition(sql, transaction: transaction, cancellationToken: cancellationToken));
 
+        await transaction.CommitAsync(cancellationToken);
         return row?.ToRecord();
     }
 

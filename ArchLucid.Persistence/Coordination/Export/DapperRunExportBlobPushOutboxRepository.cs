@@ -1,3 +1,4 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 using ArchLucid.Core.Tenancy;
 
@@ -105,9 +106,13 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                            """;
 
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
+        // A pooled session can retain Serializable. The READPAST claim must run at a compatible level.
+        await using SqlTransaction transaction =
+            (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
         IEnumerable<RunExportBlobPushOutboxEntry> rows = await connection.QueryAsync<RunExportBlobPushOutboxEntry>(
-            new CommandDefinition(sql, new { Take = take, LeaseSeconds = lease }, cancellationToken: ct));
+            new CommandDefinition(sql, new { Take = take, LeaseSeconds = lease }, transaction, cancellationToken: ct));
 
+        await transaction.CommitAsync(ct);
         return rows.OrderBy(row => row.CreatedUtc)
             .ThenBy(row => new System.Data.SqlTypes.SqlGuid(row.OutboxId))
             .ToList();
