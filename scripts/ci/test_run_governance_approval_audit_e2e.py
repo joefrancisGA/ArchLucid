@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import run_governance_approval_audit_e2e as runner
 import governance_sealed_export_fixture as export_fixture
+import governance_review_retry as review_retry
 
 
 def passing_report(case="approval"):
@@ -29,6 +30,34 @@ class RunnerTests(unittest.TestCase):
         runner.verify_report(passing_report("worker"), "worker")
         with self.assertRaises(runner.SetupError):
             runner.verify_report(passing_report(), "worker")
+
+    def test_retry_requires_its_own_browser_proof(self):
+        runner.verify_report(passing_report("retry"), "retry")
+        with self.assertRaises(runner.SetupError):
+            runner.verify_report(passing_report("worker"), "retry")
+
+    def test_retry_requires_one_new_seal_and_retry_audit_with_the_same_checkpoint(self):
+        run_id = "9f400d89-59bf-4a13-90d5-03514a2c4877"
+        manifest_id = "670a879b-1c63-4cff-8ff7-b844a9314b43"
+        process = type("Process", (), {"poll": lambda self: None})()
+        for counts in ("1:1:1:1", "1:1:2:1", "1:1:1:2"):
+            with self.subTest(counts=counts), tempfile.TemporaryDirectory() as d:
+                exchange = Path(d)
+                (exchange / "review-id").write_text(run_id)
+                answers = iter(("1", "", "1", "checkpoint", "0", "", manifest_id, "checkpoint", counts))
+                stopped = []
+                kwargs = dict(exchange=exchange, sql=lambda _: next(answers), application="E2eTest",
+                              start_worker=lambda _: process, browser=process, error=runner.SetupError,
+                              finish_process=stopped.append)
+                if counts == "1:1:1:1":
+                    review_retry.exercise(**kwargs)
+                    self.assertEqual(json.loads((exchange / "recovered.json").read_text()),
+                                     {"runId": run_id, "manifestId": manifest_id})
+                else:
+                    with self.assertRaisesRegex(runner.SetupError, "exactly one review, graph, seal and retry audit"):
+                        review_retry.exercise(**kwargs)
+                    self.assertFalse((exchange / "recovered.json").exists())
+                self.assertEqual(stopped, [process])
 
     def test_export_requires_the_archive_and_audit_proof(self):
         runner.verify_report(passing_report("export"), "export")
