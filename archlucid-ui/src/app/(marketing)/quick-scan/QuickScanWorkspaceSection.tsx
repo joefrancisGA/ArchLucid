@@ -115,6 +115,7 @@ export function QuickScanWorkspaceSection(props: QuickScanWorkspaceSectionProps)
               Prefer to explore a prebuilt sample without running an AI analysis?{" "}
               <button
                 type="button"
+                disabled={client.submitting}
                 onClick={() => {
                   client.showSampleResult(client.capacityState);
                 }}
@@ -189,6 +190,7 @@ export function QuickScanWorkspaceSection(props: QuickScanWorkspaceSectionProps)
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   type="button"
+                  disabled={client.submitting}
                   onClick={() => {
                     client.showSampleResult(client.capacityState);
                   }}
