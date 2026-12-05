@@ -94,6 +94,7 @@ internal sealed class AgentCompletionFallbackChain
             IAgentCompletionClient client = _fallbacks[i];
 
             Exception? iterationFailure = null;
+            bool emittedChunk = false;
             bool completed = false;
 
             await using IAsyncEnumerator<string> fallbackEnumerator = AgentCompletionStreamingBridge
@@ -117,6 +118,10 @@ internal sealed class AgentCompletionFallbackChain
                 catch (Exception ex) when (i < _fallbacks.Count - 1 && AgentCompletionFallbackEligibility.IsFallbackEligible(ex))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    // Once output is visible, another generation cannot replace it.
+                    if (emittedChunk)
+                        throw;
+
                     iterationFailure = ex;
 
                     if (_logger.IsEnabled(LogLevel.Warning))
@@ -136,6 +141,7 @@ internal sealed class AgentCompletionFallbackChain
                     break;
                 }
 
+                emittedChunk = true;
                 yield return fallbackEnumerator.Current;
             }
 
