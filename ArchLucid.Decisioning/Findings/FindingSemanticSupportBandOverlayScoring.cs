@@ -22,7 +22,7 @@ public static class FindingSemanticSupportBandOverlayScoring
             ?? FindingSemanticSupportBandScorer.Score(findingMessage, citationExcerpts);
 
         // Reuse explicit or stored versions only with an assigned band. When this call
-        // calculates a new band, it used today's heuristic. Legacy unversioned bands stay on v1.
+        // calculates a new band, it uses today's heuristic. Legacy unversioned bands stay on v1.
         string version;
         if (finding.SemanticSupportBand is null)
             version = FindingSemanticSupportBandScorerVersions.As057QuoteOverlapV2;
