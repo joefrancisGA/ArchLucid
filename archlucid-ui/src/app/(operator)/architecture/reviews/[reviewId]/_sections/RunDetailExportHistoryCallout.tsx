@@ -1,20 +1,17 @@
 "use client";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
-import { useRunExportHistoryQuery } from "@/hooks/use-run-export-history-query";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 type RunDetailExportHistoryCalloutProps = {
-  readonly runId: string;
+  readonly failure: ApiLoadFailureState | null;
+  readonly blockedReason: string | null;
 };
 
 /** Wave-62 suggestion 729: fail-closed run export history blocked-reason on run detail exports. */
-export function RunDetailExportHistoryCallout(props: RunDetailExportHistoryCalloutProps) {
-  const { blockedReason, failure } = useRunExportHistoryQuery(props.runId, {
-    enabled: props.runId.trim().length > 0,
-  });
-
+export function RunDetailExportHistoryCallout({ blockedReason, failure }: RunDetailExportHistoryCalloutProps) {
   if (blockedReason === null && failure === null) {
     return null;
   }

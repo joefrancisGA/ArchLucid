@@ -1,11 +1,11 @@
 import type { components } from "@/lib/openapi-schemas";
 
 import { formatExportSealedManifestAwareApiError } from "@/lib/api/export-sealed-manifest-conflict";
-import { runExportHistoryBlockedReason } from "@/lib/exports/run-export-history-blocked-reason";
+import { runExportHistoryBlockedReason, runExportHistoryCareerBlockedReason } from "@/lib/exports/run-export-history-blocked-reason";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 
-import { apiGetSealedManifestAware } from "./api-get-sealed-manifest-aware";
 import { trimRequiredPathSegment } from "./api-boundary-normalization";
+import { apiGet } from "./http";
 
 export type RunExportHistoryResponse = components["schemas"]["RunExportHistoryResponse"];
 
@@ -14,11 +14,14 @@ export async function getRunExportHistory(runId: string): Promise<RunExportHisto
   const normalizedRunId = trimRequiredPathSegment(runId, "runId");
 
   try {
-    return await apiGetSealedManifestAware<RunExportHistoryResponse>(
+    return await apiGet<RunExportHistoryResponse>(
       `/v1/architecture/review/${encodeURIComponent(normalizedRunId)}/exports`,
     );
   } catch (error: unknown) {
     const failure = toApiLoadFailure(error);
+    if (runExportHistoryCareerBlockedReason(failure) !== null) {
+      throw error;
+    }
     const blockedReason = runExportHistoryBlockedReason(failure);
 
     throw new Error(blockedReason ?? formatExportSealedManifestAwareApiError(failure));

@@ -24,6 +24,7 @@ import {
 } from "@/components/operator/OperatorShellMessage";
 import { OperatorSectionRetryButton } from "@/components/operator/OperatorSectionRetryButton";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useRunExportHistoryQuery } from "@/hooks/use-run-export-history-query";
 import { downloadArchitectureRequestJson } from "@/lib/api/downloads-blob-trigger-architecture-request";
 import { downloadArtifactBundleZip } from "@/lib/api/downloads-blob-trigger-artifact-bundle";
 import { downloadRunExportZip } from "@/lib/api/downloads-blob-trigger-run-export";
@@ -37,6 +38,7 @@ import { SAMPLE_REVIEW_EXPORT_UNAVAILABLE_HINT } from "@/lib/api/downloads-blob-
 import { FIRST_REVIEW_SAMPLE_EXPORT_BADGE_LINE } from "@/lib/architecture/first-review-sample-export-badge-copy";
 import { REVIEW_COMMIT_EVIDENCE_BEFORE_SEAL_LINE } from "@/lib/reviews/review-commit-evidence-before-seal-copy";
 import { showError } from "@/lib/toast";
+import { runExportHistoryCareerBlockedReason } from "@/lib/exports/run-export-history-blocked-reason";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { BUYER_MANIFEST_DELIVERABLES_HEADING } from "@/lib/buyer/buyer-polish-copy";
 import { buildCompareTwoReviewsHref } from "@/lib/compare-two-reviews-route";
@@ -170,6 +172,13 @@ export function RunDetailArtifactsExportsSection(
     runId,
     manifestVersion: sealedManifestVersion,
   });
+  const { failure: exportHistoryFailure, blockedReason: exportHistoryBlockedReason } = useRunExportHistoryQuery(runId);
+  // The critical review bundle supplies this review's published manifest binding. A
+  // scoped server Career veto explains why that seal is not sufficient to export.
+  const reviewZipCareerBlockedReason = !buyerPolishedArtifactTable && !usedStaticDemoRun && manifestId.trim().length > 0
+    ? runExportHistoryCareerBlockedReason(exportHistoryFailure)
+    : null;
+  const reviewZipBlockedReason = reviewZipCareerBlockedReason ?? collateralExportBlockedReason;
   const showDecisionReceipt =
     feasibilityVerdict !== null && isExportableDecisionVerdict(feasibilityVerdict.kind);
   const packageSealedForDeliverables = sealedManifestVersion !== null;
@@ -269,7 +278,7 @@ export function RunDetailArtifactsExportsSection(
   }, [collateralExportBlockedReason, manifestId, runId]);
 
   const onDownloadReviewExportZip = useCallback(() => {
-    if (collateralExportBlockedReason !== null) {
+    if (reviewZipBlockedReason !== null) {
       return;
     }
 
@@ -291,7 +300,7 @@ export function RunDetailArtifactsExportsSection(
           setReviewExportBusy(false);
         }
       });
-  }, [collateralExportBlockedReason, runId]);
+  }, [reviewZipBlockedReason, runId]);
 
   const onDownloadRunPackageDocx = useCallback(() => {
     if (collateralExportBlockedReason !== null) {
@@ -785,7 +794,7 @@ export function RunDetailArtifactsExportsSection(
             {buyerPolishedArtifactTable ? null : (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex max-w-[14rem] flex-col gap-1">
-                  {collateralExportBlockedReason !== null ? (
+                  {reviewZipBlockedReason !== null ? (
                     <>
                       <Button variant="outline" size="sm" disabled data-testid="run-detail-review-export-blocked">
                         Download review export (ZIP)
@@ -795,24 +804,29 @@ export function RunDetailArtifactsExportsSection(
                         className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-review-export-blocked-reason"
                       >
-                        {collateralExportBlockedReason}
+                        {reviewZipCareerBlockedReason !== null ? "This review is sealed. " : null}
+                        {reviewZipBlockedReason}
                       </p>
-                      <RunDetailDeliverablesBlockedPrerequisiteLine
-                        packageSealed={packageSealedForDeliverables}
-                        testIdSuffix="review-export-zip"
-                      />
-                      <p
-                        className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-                        data-testid="run-detail-review-export-blocked-finalize-partial"
-                      >
-                        {RUN_DETAIL_DELIVERABLES_BLOCKED_EXPORT_FINALIZE_AND_PARTIAL_CAPTURE_LINE}
-                      </p>
-                      <p
-                        className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-                        data-testid="run-detail-review-export-zip-finalize-not-load-failure"
-                      >
-                        {RUN_DETAIL_REVIEW_EXPORT_ZIP_FINALIZE_NOT_LOAD_FAILURE_LINE}
-                      </p>
+                      {reviewZipCareerBlockedReason === null ? (
+                        <>
+                          <RunDetailDeliverablesBlockedPrerequisiteLine
+                            packageSealed={packageSealedForDeliverables}
+                            testIdSuffix="review-export-zip"
+                          />
+                          <p
+                            className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                            data-testid="run-detail-review-export-blocked-finalize-partial"
+                          >
+                            {RUN_DETAIL_DELIVERABLES_BLOCKED_EXPORT_FINALIZE_AND_PARTIAL_CAPTURE_LINE}
+                          </p>
+                          <p
+                            className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                            data-testid="run-detail-review-export-zip-finalize-not-load-failure"
+                          >
+                            {RUN_DETAIL_REVIEW_EXPORT_ZIP_FINALIZE_NOT_LOAD_FAILURE_LINE}
+                          </p>
+                        </>
+                      ) : null}
                     </>
                   ) : (
                     <Button
@@ -857,7 +871,9 @@ export function RunDetailArtifactsExportsSection(
       <RunDetailExportRecordComparisonHistoryCallout
         exportRecordId={exportUrlParams.get("exportRecordId") ?? ""}
       />
-      <RunDetailExportHistoryCallout runId={runId} />
+      {reviewZipCareerBlockedReason === null || !deliverablesOpen ? (
+        <RunDetailExportHistoryCallout failure={exportHistoryFailure} blockedReason={exportHistoryBlockedReason} />
+      ) : null}
       <RunDetailExportBlobPushPanel runId={runId} disabled={collateralExportBlockedReason !== null} />
       <RunDetailAssuranceGuardCallouts runId={runId} />
     </section>

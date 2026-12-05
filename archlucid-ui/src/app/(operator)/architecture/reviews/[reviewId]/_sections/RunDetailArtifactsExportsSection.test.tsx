@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-1",
@@ -39,6 +39,15 @@ const exportHarness = vi.hoisted(() => {
 });
 
 const showErrorMock = vi.hoisted(() => vi.fn());
+const exportHistoryMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/hooks/use-run-export-history-query", () => ({
+  useRunExportHistoryQuery: exportHistoryMock,
+}));
+
+beforeEach(() => {
+  exportHistoryMock.mockReturnValue({ failure: null, blockedReason: null });
+});
 
 vi.mock("@/lib/api/downloads-blob-trigger-run-export", () => ({
   downloadRunExportZip: exportHarness.download,
@@ -343,6 +352,45 @@ describe("RunDetailArtifactsExportsSection", () => {
     expect(
       screen.getByText(/Downloads aren't available for this sample review/i),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    { problemType: "career-artifact-blocked", expected: "This review is sealed. Too few engines produced findings.", showFinalize: false },
+    { problemType: "conflict", expected: "Export blocked: run is not bound to a committed sealed manifest version.", showFinalize: true },
+  ])("keeps the ZIP disabled and uses the correct reason for $problemType", ({ problemType, expected, showFinalize }) => {
+    exportHarness.reset();
+    const detail = "Too few engines produced findings.";
+    exportHistoryMock.mockReturnValue({
+      failure: {
+        message: detail,
+        httpStatus: 409,
+        problem: { type: `https://archlucid.example.org/errors#${problemType}`, detail },
+        correlationId: null,
+        retryAfterSeconds: null,
+      },
+      blockedReason: detail,
+    });
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={null}
+        manifestSummary={null}
+        trustEvidenceCard={null}
+      />,
+    );
+
+    const zip = screen.getByRole("button", { name: "Download review export (ZIP)" });
+    expect(zip).toBeDisabled();
+    expect(screen.getByTestId("run-detail-review-export-blocked-reason")).toHaveTextContent(expected);
+    expect(Boolean(screen.queryByTestId("run-detail-review-export-zip-finalize-not-load-failure"))).toBe(showFinalize);
+    fireEvent.click(zip);
+    expect(exportHarness.download).not.toHaveBeenCalled();
   });
 
   it("does not surface a prior review export failure after navigation", async () => {

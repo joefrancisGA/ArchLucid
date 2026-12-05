@@ -53,6 +53,9 @@ vi.mock("@/components/GoldenManifestExportMenu", () => ({ GoldenManifestExportMe
 vi.mock("./RunDetailExportRecordCompareCallout", () => ({ RunDetailExportRecordCompareCallout: () => null }));
 vi.mock("./RunDetailExportRecordStatusCallout", () => ({ RunDetailExportRecordStatusCallout: () => null }));
 vi.mock("./RunDetailExportHistoryCallout", () => ({ RunDetailExportHistoryCallout: () => null }));
+vi.mock("@/hooks/use-run-export-history-query", () => ({
+  useRunExportHistoryQuery: () => ({ failure: null, blockedReason: null }),
+}));
 vi.mock("./RunDetailExportRecordComparisonHistoryCallout", () => ({
   RunDetailExportRecordComparisonHistoryCallout: () => null,
 }));

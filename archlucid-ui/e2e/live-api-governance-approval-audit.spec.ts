@@ -222,9 +222,10 @@ test.describe("live governance approval to audit", () => {
       expect(problem.type).toMatch(/#career-artifact-blocked$/);
       expect(problem.blockReasonCode).toBe("measurement_floor_incomplete");
       expect(problem.detail).toMatch(/below the \d+-engine measurement floor for career export/i);
-      await expect(page.getByRole("alert").filter({
-        has: page.getByText(problem.detail!, { exact: true }),
-      })).toBeVisible();
+      const reason = page.getByTestId("run-detail-review-export-blocked-reason");
+      await expect(reason).toBeVisible();
+      await expect(reason).toHaveText(`This review is sealed. ${problem.detail}`);
+      await expect(page.getByTestId("run-detail-review-export-zip-finalize-not-load-failure")).toHaveCount(0);
     });
     console.info("sealed-export-denied: browser-denial=passed");
 
