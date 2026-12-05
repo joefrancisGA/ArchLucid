@@ -23,11 +23,13 @@ using ArchLucid.Core.Tenancy;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Host.Core.Auth.Services;
+using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
 using ArchLucid.Persistence.Tenancy;
 
 using Asp.Versioning;
+
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -52,7 +54,12 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
     [InlineData("expired-after-audit")]
     [InlineData("expired-before-review")]
     [InlineData("plan-owner")]
-    public async Task Approval_route_commits_only_a_current_independent_signed_review(string scenario)
+    public Task Approval_route_commits_only_a_current_independent_signed_review(string scenario) =>
+        RunApprovalScenarioAsync(scenario);
+
+    internal static async Task RunApprovalScenarioAsync(string scenario,
+        IProjectScopedRemediationInstanceRepository? sqlInstances = null, IAuditRepository? auditRows = null,
+        Func<RemediationInstanceRecord, Task>? seedSql = null)
     {
         using Fixture fixture = new();
         var proof = fixture.Proof with
@@ -77,15 +84,34 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         var step = Assert.Single(Assert.Single(plan.Stages).Steps);
         var storage = new ApprovalStorage(fixture, scope);
 
+        if (sqlInstances is not null)
+        {
+            Assert.NotNull(auditRows);
+            Assert.NotNull(seedSql);
+            await seedSql(storage.Record);
+        }
+
+        IProjectScopedRemediationInstanceRepository instances = sqlInstances ?? storage.Instances.Object;
+        async Task<RemediationInstanceRecord> ReadAsync(CancellationToken ct = default)
+        {
+            var row = await instances.TryGetByIdInScopeAsync(fixture.Scope, step.InstanceId, ct);
+            Assert.NotNull(row);
+            return row;
+        }
+        Task<IReadOnlyList<RemediationEvidenceRecord>> ReceiptsAsync(CancellationToken ct = default) =>
+            instances.ListEvidenceByInstanceInScopeAsync(fixture.Scope, step.InstanceId, ct);
+
         List<string> outcomes = [];
         string? approvalIntentActor = null;
         Mock<IAuditService> audit = new(MockBehavior.Strict);
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns((AuditEvent row, CancellationToken ct) =>
+            .Returns(async (AuditEvent row, CancellationToken ct) =>
             {
                 ct.ThrowIfCancellationRequested();
                 if (row.EventType != AuditEventTypes.RemediationOperationalPlanReviewDecision)
-                    return Task.CompletedTask;
+                    return;
+                if (auditRows is not null)
+                    await auditRows.AppendAsync(row, ct);
 
                 Assert.Equal(scope.TenantId, row.TenantId);
                 Assert.Equal(scope.WorkspaceId, row.WorkspaceId);
@@ -98,8 +124,13 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
 
                 if (outcome == "approval-commit-requested")
                 {
-                    Assert.Empty(storage.Receipts);
-                    Assert.Equal(RemediationInstanceStatus.PreflightPassed, storage.Record.Status);
+                    Assert.Empty(await ReceiptsAsync(ct));
+                    Assert.Equal(RemediationInstanceStatus.PreflightPassed, (await ReadAsync(ct)).Status);
+                    if (auditRows is not null)
+                    {
+                        var committed = await auditRows.GetByScopeAsync(scope.TenantId, scope.WorkspaceId, scope.ProjectId, 20, ct);
+                        Assert.Contains(committed, entry => entry.EventId == row.EventId);
+                    }
                     approvalIntentActor = row.ActorUserId;
                     // Deterministic interleaving at the durable intent, after the first share and
                     // source checks but before the service re-reads the signed dossier.
@@ -108,12 +139,11 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
                     if (scenario == "expired-after-audit")
                         fixture.Clock.Now = proof.ExpiresAt;
                 }
-                return Task.CompletedTask;
             });
 
         SymmetricSecurityKey signingKey = new(RandomNumberGenerator.GetBytes(32));
         fixture.Http.HttpContext = null;
-        await using WebApplication app = BuildApprovalHost(fixture, scope, storage, audit.Object, signingKey);
+        await using WebApplication app = BuildApprovalHost(fixture, scope, storage, instances, audit.Object, signingKey);
         await app.StartAsync();
         var service = app.Services.GetRequiredService<RemediationInstanceService>();
         try
@@ -129,10 +159,10 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             fixture.Http.HttpContext = null;
         }
 
-        var before = storage.Record;
+        var before = await ReadAsync();
         Assert.NotNull(before.PreflightResultJson);
         Assert.NotNull(before.RowVersion);
-        Assert.Empty(storage.Receipts);
+        Assert.Empty(await ReceiptsAsync());
         Assert.Equal(new[] { "binding-requested" }, outcomes);
         outcomes.Clear();
         if (scenario == "expired-before-review")
@@ -147,22 +177,23 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         using var result = JsonDocument.Parse(body);
         var payload = result.RootElement;
 
+        var after = await ReadAsync();
         if (scenario == "current")
         {
             Assert.True(payload.GetProperty("succeeded").GetBoolean());
             Assert.Equal(fixture.Reviewer, approvalIntentActor);
             Assert.Equal(new[] { "approval-commit-requested" }, outcomes);
-            Assert.Equal(RemediationInstanceStatus.Approved, storage.Record.Status);
-            Assert.Equal(fixture.Reviewer, storage.Record.ApprovedByActorKey);
-            Assert.Equal(fixture.Now.UtcDateTime, storage.Record.ApprovedUtc);
-            Assert.Null(storage.Record.ExecutionSnapshotId);
+            Assert.Equal(RemediationInstanceStatus.Approved, after.Status);
+            Assert.Equal(fixture.Reviewer, after.ApprovedByActorKey);
+            Assert.Equal(fixture.Now.UtcDateTime, after.ApprovedUtc);
+            Assert.Null(after.ExecutionSnapshotId);
 
-            RemediationEvidenceRecord receipt = Assert.Single(storage.Receipts);
+            RemediationEvidenceRecord receipt = Assert.Single(await ReceiptsAsync());
             Assert.Equal(RemediationEvidencePhase.Approval, receipt.Phase);
             Assert.Equal(scope.TenantId, receipt.TenantId);
             Assert.Equal(step.InstanceId, receipt.InstanceId);
             Assert.Equal(fixture.Reviewer, receipt.ActorKey);
-            Assert.Equal(storage.Record.ApprovedUtc, receipt.CreatedUtc);
+            Assert.Equal(after.ApprovedUtc, receipt.CreatedUtc);
             using var evidence = JsonDocument.Parse(receipt.PayloadJson);
             var persisted = evidence.RootElement;
             Assert.Equal(scope.WorkspaceId, persisted.GetProperty("workspaceId").GetGuid());
@@ -202,22 +233,27 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             bool afterAudit = scenario is "withdrawn-after-audit" or "expired-after-audit";
             Assert.Equal(afterAudit ? fixture.Reviewer : null, approvalIntentActor);
             Assert.Equal(afterAudit ? new[] { "approval-commit-requested", blocker } : new[] { blocker }, outcomes);
-            Assert.Same(before, storage.Record);
-            Assert.Equal(RemediationInstanceStatus.PreflightPassed, storage.Record.Status);
-            Assert.Null(storage.Record.ApprovedByActorKey);
-            Assert.Null(storage.Record.ApprovedUtc);
-            Assert.Empty(storage.Receipts);
+            if (sqlInstances is null)
+                Assert.Same(before, after);
+            Assert.Equal(before.RowVersion, after.RowVersion);
+            Assert.Equal(before.PreflightSnapshotId, after.PreflightSnapshotId);
+            Assert.Equal(before.PreflightResultJson, after.PreflightResultJson);
+            Assert.Equal(RemediationInstanceStatus.PreflightPassed, after.Status);
+            Assert.Null(after.ApprovedByActorKey);
+            Assert.Null(after.ApprovedUtc);
+            Assert.Empty(await ReceiptsAsync());
         }
 
         if (scenario == "withdrawn-after-audit")
             Assert.False(File.Exists(fixture.Path));
-        storage.Instances.Verify(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
+        if (sqlInstances is null)
+            storage.Instances.Verify(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
             It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>()),
             scenario == "current" ? Times.Once() : Times.Never());
     }
 
-    private static WebApplication BuildApprovalHost(Fixture fixture, ScopeContext scope, ApprovalStorage storage, IAuditService audit,
-        SymmetricSecurityKey key)
+    private static WebApplication BuildApprovalHost(Fixture fixture, ScopeContext scope, ApprovalStorage storage,
+        IProjectScopedRemediationInstanceRepository instances, IAuditService audit, SymmetricSecurityKey key)
     {
         Mock<IScopeContextProvider> scopeProvider = new(MockBehavior.Strict);
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(scope);
@@ -239,7 +275,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         builder.Services.AddSingleton<IOperationalPlanReviewAuthority, HostOperationalPlanReviewAuthority>();
         builder.Services.AddSingleton(new OperationalSafetyPolicySettings(settings.Object, scopeProvider.Object,
             Mock.Of<IArchLucidUnitOfWorkFactory>(MockBehavior.Strict), audit, NullLogger<OperationalSafetyPolicySettings>.Instance));
-        builder.Services.AddSingleton(sp => new RemediationInstanceService(storage.Instances.Object,
+        builder.Services.AddSingleton(sp => new RemediationInstanceService(instances,
             Mock.Of<IRemediationPatternMatchRepository>(MockBehavior.Strict), Mock.Of<IRemediationPatternRepository>(MockBehavior.Strict),
             Mock.Of<IOperationalSecurityExceptionRepository>(MockBehavior.Strict), storage.Snapshots.Object,
             Mock.Of<IAdvisoryTerraformRepresentationService>(MockBehavior.Strict), audit,
