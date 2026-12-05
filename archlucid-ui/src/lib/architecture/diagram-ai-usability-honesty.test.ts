@@ -36,7 +36,8 @@ describe("diagram AI usability honesty (DAU-12)", () => {
       "utf8",
     );
 
-    expect(source).toMatch(/diagramVisionEnabled === true/);
+    expect(source).toMatch(/useDiagramVisionHostEnabledQuery/);
+    expect(source).toMatch(/diagramVisionEnabled/);
     expect(source).not.toMatch(/analyz(e|es|ed) your (PNG|diagram image)/i);
   });
 });

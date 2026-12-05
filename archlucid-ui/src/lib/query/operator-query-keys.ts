@@ -110,6 +110,8 @@ export const operatorQueryKeys = {
     ["operator", "architecture", "seal-delta", architectureId] as const,
   architectureDeskDiagramSources: (latestReviewId: string) =>
     ["operator", "architecture", "desk-diagram-sources", latestReviewId] as const,
+  diagramVisionHostEnabled: (runId: string) =>
+    ["operator", "architecture", "diagram-vision-host-enabled", runId] as const,
   architectureInventoryBinding: (architectureId: string) =>
     ["operator", "architecture", "inventory-binding", architectureId] as const,
   architectureShares: (architectureId: string) =>

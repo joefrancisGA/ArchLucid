@@ -16,7 +16,7 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 | DAU-08 | Reconcile MatchKind overlay on canvas | Shipped (this branch) |
 | DAU-09 | NL patches on model | Shipped (prior + accept provenance / compound add+connect) |
 | DAU-10 | Inferred notes + regenerate merge | Shipped (explicit take-incoming per conflict) |
-| DAU-11 | Vision opt-in desk | Shipped (this lane) |
+| DAU-11 | Vision opt-in desk | Shipped (host probe + desk wiring) |
 | DAU-12 | Honesty ratchet + acceptance | Shipped (this document + tests) |
 
 ## Done tests (kernel)
@@ -28,6 +28,8 @@ Kernel: **LLM Mermaid is not the diagram of record.** Structured `ArchitectureDi
 - `archlucid-ui/src/components/architecture/ArchitectureDiagramInferredPanel.test.tsx`
 - `archlucid-ui/src/components/architecture/ArchitectureDiagramRegenerateMergeDialog.test.tsx`
 - `archlucid-ui/src/lib/architecture/filter-vision-diagram-ingest-selection.test.ts`
+- `archlucid-ui/src/lib/architecture/probe-diagram-vision-host-enabled.test.ts`
+- `archlucid-ui/src/components/architecture/ArchitectureDiagramVisionInterpretDialog.test.tsx`
 - `archlucid-ui/src/lib/architecture-spine/architecture-review-diagram-input-contract.test.ts`
 - `archlucid-ui/src/lib/architecture/diagram-ai-usability-honesty.test.ts`
 - `ArchLucid.Core.Tests/Configuration/DiagramVisionOptionsTests.cs`

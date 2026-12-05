@@ -13,11 +13,18 @@ vi.mock("@/hooks/use-architecture-desk-diagram-sources-query", () => ({
     useArchitectureDeskDiagramSourcesQueryMock(...args),
 }));
 
+const useDiagramVisionHostEnabledQueryMock = vi.fn();
+
+vi.mock("@/hooks/use-diagram-vision-host-enabled-query", () => ({
+  useDiagramVisionHostEnabledQuery: (...args: unknown[]) => useDiagramVisionHostEnabledQueryMock(...args),
+}));
+
 import { ArchitectureIdentityDeskDiagramSourcesStrip } from "@/components/architecture/ArchitectureIdentityDeskDiagramSourcesStrip";
 
 describe("ArchitectureIdentityDeskDiagramSourcesStrip (AS-044)", () => {
   beforeEach(() => {
     useWorkspaceModeMock.mockReturnValue({ isWorkingMode: true });
+    useDiagramVisionHostEnabledQueryMock.mockReturnValue({ data: false });
   });
 
   it("renders nothing outside Working mode", () => {

@@ -18,6 +18,12 @@ export async function postArchitectureDiagramVisionIngest(
   );
 
   if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error(
+        "Diagram vision is not enabled on this deployment. Ask a platform administrator to enable ArchLucid:DiagramVision:Enabled.",
+      );
+    }
+
     throw new Error(`Vision ingest failed (${response.status})`);
   }
 
