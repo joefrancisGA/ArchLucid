@@ -103,7 +103,7 @@ async function readJson<T>(response: APIResponse, stage: string): Promise<T> {
 type ApprovalDiagnostics = { step: <T>(title: string, run: () => Promise<T>) => Promise<T> };
 
 const test = base.extend<{ approvalDiagnostics: ApprovalDiagnostics }>({
-  approvalDiagnostics: async ({ page, baseURL }, use, testInfo) => {
+  approvalDiagnostics: async ({ page, baseURL }, provideFixture, testInfo) => {
     let origin: string | null = null;
     try { origin = loopbackOrigin(baseURL ?? ""); } catch { /* The test validates its own setup. */ }
     let step = "Validate the disposable fixture and identities";
@@ -121,7 +121,7 @@ const test = base.extend<{ approvalDiagnostics: ApprovalDiagnostics }>({
     page.on("response", responseListener);
     page.on("requestfailed", transportListener);
     try {
-      await use({
+      await provideFixture({
         async step(title, run) {
           const parent = step;
           step = title;
