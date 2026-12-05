@@ -37,7 +37,7 @@ public sealed class OperationalDependencyCoverageController(
     IAzureInventorySnapshotRepository inventory, IAuthorityQueryService authorityQueries, IManifestHashService manifestHashes,
     IArchitectureDiagramReconciliationRepository reconciliation, IInfraEvidenceRunReadAccess citedRunAccess,
     OperationalDependencyGraphQuery dependencies, OperationalRouteEvidenceReader? routeEvidence = null,
-    OperationalContinuityPreviewReader? continuity = null) : ControllerBase
+    OperationalContinuityPreviewReader? continuity = null, OperationalDnsCoverageReader? dnsCoverage = null) : ControllerBase
 {
     /// <summary>Assessment and evidence drill-down for an authorized architecture review's recorded dependency graph.</summary>
     [HttpGet("runs/{runId:guid}/operational-dependency-coverage")]
@@ -156,7 +156,10 @@ public sealed class OperationalDependencyCoverageController(
                 ProblemTypes.ValidationFailed);
         }
 
-        OperationalDependencyCoverageResponse? response = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, ct);
+        OperationalDependencyCoverageResponse? response =
+            dnsCoverage is not null && disablePublicAccessOn is null && removePrivateDnsLink is null
+                ? await dnsCoverage.EvaluateAsync(graph, request, ct)
+                : OperationalDependencyCoverageEvaluator.Evaluate(graph, request, ct);
         if (response is null)
             return Unavailable();
         if (request is null && graph.PrivateDnsLinks is { } catalog)
