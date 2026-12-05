@@ -31,6 +31,15 @@ public sealed class AgentModelExecutionProfileParserTests
         profile.Should().Be(AgentModelExecutionProfile.HighAssurance);
     }
 
+    [Theory]
+    [InlineData("2.000000000000000000000000000001")]
+    [InlineData("20.000000000000001e-1")]
+    [InlineData("1e-1000")]
+    public void TryParse_rejects_a_fraction_before_ordinal_conversion(string raw)
+    {
+        AgentModelExecutionProfileParser.TryParse(raw, out _).Should().BeFalse();
+    }
+
     [Fact]
     public void TryParse_rejects_string_encoded_boolean_balanced_ordinal()
     {

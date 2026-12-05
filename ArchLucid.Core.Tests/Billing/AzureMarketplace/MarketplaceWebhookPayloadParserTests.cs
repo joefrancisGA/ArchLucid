@@ -127,6 +127,18 @@ public sealed class MarketplaceWebhookPayloadParserTests
         planId.Should().Be("42424242");
     }
 
+    [Theory]
+    [InlineData("9007199254740993.0", "9007199254740993")]
+    [InlineData("\"9007199254740993.0\"", "9007199254740993")]
+    [InlineData("9223372036854775807.0", "9223372036854775807")]
+    [InlineData("9007199254740993.000000001", "9007199254740993.000000001")]
+    public void TryGetPlanId_preserves_exact_numeric_plan_identity(string token, string expected)
+    {
+        using JsonDocument document = JsonDocument.Parse($$"""{"planId":{{token}}}""");
+        MarketplaceWebhookPayloadParser.TryGetPlanId(document.RootElement, out string? planId).Should().BeTrue();
+        planId.Should().Be(expected);
+    }
+
     [Fact]
     public void ReadQuantity_reads_boolean_quantity_instead_of_fallback()
     {
