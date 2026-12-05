@@ -87,7 +87,7 @@ public sealed class GovernedExposurePreviewTests
             Guid.NewGuid(), Now.AddMinutes(-4), true, 23, 3, false);
         var opened = PostureAlertPreview.Evaluate(Scope, policy, prior, null, Now);
         Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, opened.State);
-        Assert.False(opened.SendsNotification);
+        Assert.True(opened.WouldSendNotification);
 
         var episode = new PostureAlertPreview.Episode(Scope, prior.SubjectKey, policy.Revision, prior.EvidenceId,
             prior.ObservedUtc, true, false);
