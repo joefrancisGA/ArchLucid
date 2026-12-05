@@ -119,35 +119,7 @@ public sealed class IntendedReachabilityEngine(
             SecurityEvidencePathInsertResult insertResult = insertResults[index];
             byte[] canonicalHash = SecurityEvidencePathCanonicalHash.ComputeSha256(pathWrites[index].Hops);
 
-            PrivilegePathSeverityResult severity = IntendedReachabilitySeverityTable.Resolve(
-                candidate.HasInsufficientEvidenceHop,
-                candidate.ScopeTaggedProduction);
-
-            ingestItems.Add(new OperationalSecurityFindingIngestItem
-            {
-                Provider = CloudProvider.Azure,
-                SourceSystem = SecureNowArchitectConstants.SourceSystem,
-                SourceFindingId = Convert.ToHexStringLower(canonicalHash),
-                PathId = insertResult.PathId,
-                CloudResourceId = candidate.TerminalCloudResourceId,
-                ExternalResourceId = candidate.TerminalAssetNodeId,
-                ResourceType = candidate.TerminalResourceType,
-                SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
-                ControlId = SecureNowArchitectConstants.IntendedReachabilityControlId,
-                ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = IntendedReachabilityPathNarrative.BuildTitle(candidate),
-                Description = IntendedReachabilityPathNarrative.BuildDescription(candidate),
-                Severity = severity.Severity,
-                BusinessCriticality = severity.BusinessCriticality,
-                BlastRadius = severity.BlastRadius,
-                Status = OperationalSecurityFindingStatus.Open,
-                RawEvidenceReference = $"snapshot:{snapshotId:D}",
-                Metadata = new Dictionary<string, string?>
-                {
-                    ["pathKind"] = PathKind.IntendedReachability.ToString(),
-                    ["hopCount"] = candidate.Hops.Count.ToString(),
-                },
-            });
+            ingestItems.Add(ProjectFinding(candidate, insertResult.PathId, snapshotId, snapshot.Header.SubscriptionId, canonicalHash));
         }
 
         OperationalSecurityFindingBatchIngestResult ingestResult = await findingIngestService.IngestBatchAsync(
@@ -163,6 +135,40 @@ public sealed class IntendedReachabilityEngine(
             PathsPersisted = pathsPersisted,
             FindingsIngested = ingestResult.IngestedCount,
             FindingsDeduplicated = ingestResult.DeduplicatedCount,
+        };
+    }
+
+    internal static OperationalSecurityFindingIngestItem ProjectFinding(ReachabilityPathCandidate candidate,
+        Guid pathId, Guid snapshotId, string? subscriptionId, byte[] canonicalHash)
+    {
+        PrivilegePathSeverityResult severity = IntendedReachabilitySeverityTable.Resolve(
+            candidate.HasInsufficientEvidenceHop,
+            candidate.ScopeTaggedProduction);
+
+        return new OperationalSecurityFindingIngestItem
+        {
+            Provider = CloudProvider.Azure,
+            SourceSystem = SecureNowArchitectConstants.SourceSystem,
+            SourceFindingId = Convert.ToHexStringLower(canonicalHash),
+            PathId = pathId,
+            CloudResourceId = candidate.TerminalCloudResourceId,
+            ExternalResourceId = candidate.TerminalAssetNodeId,
+            ResourceType = candidate.TerminalResourceType,
+            SubscriptionOrAccountId = subscriptionId,
+            ControlId = SecureNowArchitectConstants.IntendedReachabilityControlId,
+            ControlFramework = SecureNowArchitectConstants.SourceSystem,
+            Title = IntendedReachabilityPathNarrative.BuildTitle(candidate),
+            Description = IntendedReachabilityPathNarrative.BuildDescription(candidate),
+            Severity = severity.Severity,
+            BusinessCriticality = severity.BusinessCriticality,
+            BlastRadius = severity.BlastRadius,
+            Status = OperationalSecurityFindingStatus.Open,
+            RawEvidenceReference = $"snapshot:{snapshotId:D}",
+            Metadata = new Dictionary<string, string?>
+            {
+                ["pathKind"] = PathKind.IntendedReachability.ToString(),
+                ["hopCount"] = candidate.Hops.Count.ToString(),
+            },
         };
     }
 

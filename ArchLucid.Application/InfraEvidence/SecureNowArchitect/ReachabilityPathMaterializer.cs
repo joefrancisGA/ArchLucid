@@ -30,12 +30,15 @@ internal static class ReachabilityPathMaterializer
                 ProvenanceKind = hop.ProvenanceKind,
                 HopConfidenceBand = MapConfidenceBand(hop),
                 InferenceSource = MapInferenceSource(hop),
-                EvidenceReference = $"snapshot:{snapshotId:D}:{hop.EdgeType}:{hop.FromNodeId}->{hop.ToNodeId}",
+                EvidenceReference = EvidenceReference(snapshotId, hop.EdgeType, hop.FromNodeId, hop.ToNodeId),
             });
         }
 
         return records;
     }
+
+    internal static string EvidenceReference(Guid snapshotId, string edgeType, string fromNodeId, string toNodeId) =>
+        $"snapshot:{snapshotId:D}:{edgeType}:{fromNodeId}->{toNodeId}";
 
     private static PathConfidenceBand MapConfidenceBand(PrivilegePathEdge hop)
     {

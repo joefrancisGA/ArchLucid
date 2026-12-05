@@ -111,6 +111,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IRemediationFactoryWorkbenchQueryService, RemediationFactoryWorkbenchQueryService>();
         services.AddScoped<IAuditContinuousReadinessService, AuditContinuousReadinessService>();
         services.AddScoped<IAuditEvaluationFindingHandoffService, AuditEvaluationFindingHandoffService>();
+        services.AddScoped<SecureNowRelationshipRemovalShadow>();
         services.AddScoped<AzureInventorySnapshotPostMaterializeCoordinator>();
         services.AddScoped<IAzureInventorySnapshotPostMaterializeCoordinator>(provider =>
             provider.GetRequiredService<AzureInventorySnapshotPostMaterializeCoordinator>());

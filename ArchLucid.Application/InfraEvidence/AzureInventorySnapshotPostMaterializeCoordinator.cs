@@ -44,7 +44,8 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     IInventoryChangeJournal? inventoryChangeJournal = null,
     ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
     HistoricalImpactCapture? historicalImpact = null,
-    SecureNowPostureCapture? postureCapture = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    SecureNowPostureCapture? postureCapture = null,
+    SecureNowRelationshipRemovalShadow? relationshipRemovalShadow = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,
@@ -259,6 +260,15 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
 
         SecureNowDependencyReceipt? receipt = await inputs.CreateReceiptAsync(
             scope, target, version.Paths, maxAgeHours, recovery.CompleteForCarryForward, ct);
+        if (receipt is not null && plan == "full_recompute" && !recovery.ReusedPathStage
+            && prior is { } previousSnapshot && diff is { } observedDiff
+            && relationshipRemovalShadow is not null && relationshipRemovalShadow.IsSelected(target.SnapshotId)
+            && budget.CanSpendAdvisoryTime(SecureNowRelationshipRemovalShadow.RequiredRemaining))
+        {
+            await relationshipRemovalShadow.ObserveAsync(scope, target, previousSnapshot, observedDiff, receipt,
+                maxAgeHours, budget.Token);
+        }
+
         AzureInventorySnapshotRecord? current = await snapshotRepository.TryGetBySnapshotIdAsync(scope, target.SnapshotId, ct);
 
         if (current is null || SnapshotBinding(target) != SnapshotBinding(current) ||
