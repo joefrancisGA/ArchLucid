@@ -1,5 +1,6 @@
 "use client";
 
+import { marketingSectionScrollBehavior } from "@/lib/marketing/marketing-section-scroll";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useState, type ReactElement } from "react";
@@ -46,7 +47,7 @@ function scrollToSection(elementId: string): void {
   const target = document.getElementById(elementId);
 
   if (target !== null) {
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.scrollIntoView({ behavior: marketingSectionScrollBehavior(), block: "start" });
   }
 }
 
