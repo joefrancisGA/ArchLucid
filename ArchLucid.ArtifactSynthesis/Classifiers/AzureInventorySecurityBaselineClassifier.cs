@@ -57,6 +57,46 @@ public static class AzureInventorySecurityBaselineClassifier
             ? " Resource id was not stored; name was used to locate the row."
             : string.Empty;
 
+        if (resourceType.Equals("Microsoft.MachineLearningServices/workspaces", StringComparison.OrdinalIgnoreCase))
+        {
+            row.TryGetProperty("properties", out JsonElement mlProperties);
+            MachineLearningWorkspaceIsolationPosture mlPosture = EvaluateMachineLearningWorkspaceIsolation(mlProperties);
+
+            if (mlPosture == MachineLearningWorkspaceIsolationPosture.SatisfiedForReviewedScope)
+                return null;
+
+            return new InventorySecurityBaselineFinding(
+                resourceId,
+                resourceType,
+                (mlPosture == MachineLearningWorkspaceIsolationPosture.PublicNetworkEnabled
+                    ? "Azure Machine Learning workspace reports public network access enabled. Review managed-network isolation and outbound approval before treating the workspace as network-isolated."
+                    : mlPosture == MachineLearningWorkspaceIsolationPosture.OutboundNotRestricted
+                        ? "Azure Machine Learning workspace managed network does not report approved-outbound-only isolation. Confirm managed-network settings and private endpoints for regulated workloads."
+                        : "Insufficient evidence: Azure Machine Learning workspace network and identity isolation is unverified. Collect publicNetworkAccess, managed network isolation mode, and identity configuration.")
+                + fallbackDisclosure,
+                "network-isolation");
+        }
+
+        if (resourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+        {
+            row.TryGetProperty("properties", out JsonElement apimProperties);
+            ApimCredentialPosture posture = EvaluateApiManagementCredentialPosture(apimProperties);
+
+            if (posture == ApimCredentialPosture.SatisfiedForReviewedScope)
+                return null;
+
+            return new InventorySecurityBaselineFinding(
+                resourceId,
+                resourceType,
+                (posture == ApimCredentialPosture.InlineCredentialRisk
+                    ? "API Management stores named values that may include inline secrets. Prefer Key Vault references and rotate issuer credentials through your credential process; secret values were not read."
+                    : posture == ApimCredentialPosture.ManagementEndpointExposed
+                        ? "API Management reports a public management endpoint or missing virtual-network integration. Review exposure before concluding credential posture."
+                        : "Insufficient evidence: API Management credential and network posture is unverified. Collect tier, identity, named-value binding, and management exposure settings.")
+                + fallbackDisclosure,
+                "api-management-credential-posture");
+        }
+
         if (resourceType.Equals("Microsoft.EventGrid/topics", StringComparison.OrdinalIgnoreCase)
             || resourceType.Equals("Microsoft.EventGrid/domains", StringComparison.OrdinalIgnoreCase))
         {
@@ -119,6 +159,117 @@ public static class AzureInventorySecurityBaselineClassifier
         InsufficientEvidence,
         Enabled,
         Disabled,
+    }
+
+    public enum ApimCredentialPosture
+    {
+        InsufficientEvidence,
+        ManagementEndpointExposed,
+        InlineCredentialRisk,
+        SatisfiedForReviewedScope,
+    }
+
+    public enum MachineLearningWorkspaceIsolationPosture
+    {
+        InsufficientEvidence,
+        PublicNetworkEnabled,
+        OutboundNotRestricted,
+        SatisfiedForReviewedScope,
+    }
+
+    public static MachineLearningWorkspaceIsolationPosture EvaluateMachineLearningWorkspaceIsolation(JsonElement properties)
+    {
+        if (properties.ValueKind != JsonValueKind.Object)
+            return MachineLearningWorkspaceIsolationPosture.InsufficientEvidence;
+
+        bool? publicNetworkAccess = ReadNullableBool(properties, "publicNetworkAccess");
+        string isolationMode = string.Empty;
+
+        if (properties.TryGetProperty("managedNetwork", out JsonElement managedNetwork)
+            && managedNetwork.ValueKind == JsonValueKind.Object)
+            isolationMode = ReadString(managedNetwork, "isolationMode");
+
+        if (publicNetworkAccess == true)
+            return MachineLearningWorkspaceIsolationPosture.PublicNetworkEnabled;
+
+        if (isolationMode.Length > 0
+            && !isolationMode.Equals("AllowInternetOutbound", StringComparison.OrdinalIgnoreCase)
+            && !isolationMode.Equals("AllowOnlyApprovedOutbound", StringComparison.OrdinalIgnoreCase))
+            return MachineLearningWorkspaceIsolationPosture.InsufficientEvidence;
+
+        if (isolationMode.Equals("AllowInternetOutbound", StringComparison.OrdinalIgnoreCase))
+            return MachineLearningWorkspaceIsolationPosture.OutboundNotRestricted;
+
+        bool hasIdentity = properties.TryGetProperty("identity", out JsonElement identity)
+            && identity.ValueKind == JsonValueKind.Object
+            && !string.IsNullOrWhiteSpace(ReadString(identity, "type"));
+
+        if (publicNetworkAccess == false
+            && isolationMode.Equals("AllowOnlyApprovedOutbound", StringComparison.OrdinalIgnoreCase)
+            && hasIdentity)
+            return MachineLearningWorkspaceIsolationPosture.SatisfiedForReviewedScope;
+
+        if (!publicNetworkAccess.HasValue && isolationMode.Length == 0 && !hasIdentity)
+            return MachineLearningWorkspaceIsolationPosture.InsufficientEvidence;
+
+        if (publicNetworkAccess == false && isolationMode.Length == 0)
+            return MachineLearningWorkspaceIsolationPosture.OutboundNotRestricted;
+
+        return MachineLearningWorkspaceIsolationPosture.SatisfiedForReviewedScope;
+    }
+
+    public static ApimCredentialPosture EvaluateApiManagementCredentialPosture(JsonElement properties)
+    {
+        if (properties.ValueKind != JsonValueKind.Object)
+            return ApimCredentialPosture.InsufficientEvidence;
+
+        bool? publicNetworkAccess = ReadNullableBool(properties, "publicNetworkAccess");
+        string virtualNetworkType = ReadString(properties, "virtualNetworkType");
+        bool inlineNamedValue = false;
+        bool keyVaultReferenceObserved = false;
+
+        if (properties.TryGetProperty("namedValues", out JsonElement namedValues)
+            && namedValues.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement namedValue in namedValues.EnumerateArray())
+            {
+                if (!namedValue.TryGetProperty("properties", out JsonElement namedValueProperties))
+                    continue;
+
+                if (namedValueProperties.TryGetProperty("keyVault", out JsonElement keyVault)
+                    && keyVault.ValueKind == JsonValueKind.Object
+                    && !string.IsNullOrWhiteSpace(ReadString(keyVault, "secretIdentifier")))
+                    keyVaultReferenceObserved = true;
+
+                if (namedValueProperties.TryGetProperty("value", out JsonElement inline)
+                    && inline.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(inline.GetString()))
+                    inlineNamedValue = true;
+            }
+        }
+
+        if (virtualNetworkType.Length > 0
+            && !virtualNetworkType.Equals("External", StringComparison.OrdinalIgnoreCase)
+            && !virtualNetworkType.Equals("Internal", StringComparison.OrdinalIgnoreCase)
+            && !virtualNetworkType.Equals("None", StringComparison.OrdinalIgnoreCase))
+            return ApimCredentialPosture.InsufficientEvidence;
+
+        if (publicNetworkAccess == true)
+            return ApimCredentialPosture.ManagementEndpointExposed;
+
+        if (inlineNamedValue && !keyVaultReferenceObserved)
+            return ApimCredentialPosture.InlineCredentialRisk;
+
+        bool hasIdentity = properties.TryGetProperty("identity", out JsonElement identity)
+            && identity.ValueKind == JsonValueKind.Object
+            && !string.IsNullOrWhiteSpace(ReadString(identity, "type"));
+        bool hasNetworkEvidence = publicNetworkAccess.HasValue || virtualNetworkType.Length > 0;
+        bool hasNamedValueEvidence = inlineNamedValue || keyVaultReferenceObserved;
+
+        if (!hasIdentity && !hasNetworkEvidence && !hasNamedValueEvidence)
+            return ApimCredentialPosture.InsufficientEvidence;
+
+        return ApimCredentialPosture.SatisfiedForReviewedScope;
     }
 
     public static EventGridLocalAuthenticationPosture EvaluateEventGridLocalAuthentication(JsonElement properties)
@@ -349,6 +500,21 @@ public static class AzureInventorySecurityBaselineClassifier
         string publicNetworkAccess = ReadString(properties, "publicNetworkAccess");
 
         return publicNetworkAccess.Equals("Enabled", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool? ReadNullableBool(JsonElement row, string propertyName)
+    {
+        if (!row.TryGetProperty(propertyName, out JsonElement value))
+            return null;
+
+        if (value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            return value.GetBoolean();
+
+        if (value.ValueKind == JsonValueKind.String
+            && bool.TryParse(value.GetString(), out bool parsed))
+            return parsed;
+
+        return null;
     }
 
     private static string ReadString(JsonElement row, string propertyName)

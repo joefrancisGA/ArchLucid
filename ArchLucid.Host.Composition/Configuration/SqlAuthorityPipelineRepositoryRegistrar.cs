@@ -61,6 +61,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<IHistoricalCampaignStore, SqlHistoricalCampaignStore>();
         services.AddScoped<HistoricalImpactCapture>();
         services.AddScoped<HistoricalImpactQuery>();
+        HistoricalRevalidationServiceRegistrar.Register(services);
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<IPostureObservationLedger, SqlPostureObservationLedger>();

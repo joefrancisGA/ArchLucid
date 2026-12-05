@@ -36,6 +36,7 @@ public static class DeclarationSignalPolicyKeyMap
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
         {
             ["event-grid-local-authentication"] = CreateThemeSet("sec-base-036"),
+            ["api-management-credential-posture"] = CreateThemeSet("sec-base-001"),
             ["data-protection"] = CreateThemeSet(
                 // CIS Azure — storage public access / network / SQL public
                 "cis-az-006", // Storage account public access disabled

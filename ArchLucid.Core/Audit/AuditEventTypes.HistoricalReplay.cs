@@ -10,4 +10,6 @@ public static partial class AuditEventTypes
     public const string HistoricalIndependentAssuranceCompleted = "HistoricalReplay.IndependentAssuranceCompleted";
     public const string HistoricalReplayArtifactErased = "HistoricalReplay.ArtifactErased";
     public const string HistoricalReplayArtifactVerifiedForUse = "HistoricalReplay.ArtifactVerifiedForUse";
+
+    public const string AssessmentCorrectionSupersessionRecorded = "HistoricalReplay.AssessmentCorrectionSupersessionRecorded";
 }

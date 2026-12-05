@@ -1,5 +1,8 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Application.Analysis.HistoricalRevalidation;
+using ArchLucid.Application.Replay.Historical.Campaigns;
+using ArchLucid.Application.Replay.Historical.Execution;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
@@ -111,6 +114,14 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(IHistoricalCampaignStore),
         typeof(HistoricalImpactCapture),
         typeof(HistoricalImpactQuery),
+        typeof(IHistoricalCampaignAuthority),
+        typeof(HistoricalCampaignCoordinator),
+        typeof(RecordedHistoricalReplay),
+        typeof(DenyRecordedReplayAuthority),
+        typeof(IRecordedReplayAuthority),
+        typeof(IsolatedRecordedReplayWorker),
+        typeof(IAssessmentCorrectionSupersessionStore),
+        typeof(AssessmentCorrectionSupersessionRecorder),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =

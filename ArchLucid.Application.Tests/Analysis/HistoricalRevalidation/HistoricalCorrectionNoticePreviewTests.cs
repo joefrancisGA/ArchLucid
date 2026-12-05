@@ -1,0 +1,55 @@
+using ArchLucid.Application.Analysis.HistoricalRevalidation;
+using ArchLucid.Core.Analysis.HistoricalRevalidation;
+using ArchLucid.Core.Scoping;
+
+namespace ArchLucid.Application.Tests.Analysis.HistoricalRevalidation;
+
+public sealed class HistoricalCorrectionNoticePreviewTests
+{
+    private static readonly ProjectScopeKey Scope =
+        ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+    [Theory]
+    [InlineData(HistoricalCorrectionMateriality.VerifiedMaterial, HistoricalCorrectionNoticeObligation.RecordedNone, true,
+        HistoricalCorrectionNoticePreview.NoticeRequired)]
+    [InlineData(HistoricalCorrectionMateriality.VerifiedNoChange, HistoricalCorrectionNoticeObligation.RecordedNone, true,
+        HistoricalCorrectionNoticePreview.LogOnly)]
+    [InlineData(HistoricalCorrectionMateriality.VerifiedNoChange, HistoricalCorrectionNoticeObligation.RecordedRequired, true,
+        HistoricalCorrectionNoticePreview.NoticeRequired)]
+    [InlineData(HistoricalCorrectionMateriality.VerifiedNoChange, HistoricalCorrectionNoticeObligation.Unresolved, true,
+        HistoricalCorrectionNoticePreview.ReviewRequired)]
+    [InlineData(HistoricalCorrectionMateriality.Inconclusive, HistoricalCorrectionNoticeObligation.RecordedNone, true,
+        HistoricalCorrectionNoticePreview.ReviewRequired)]
+    [InlineData(HistoricalCorrectionMateriality.VerifiedMaterial, HistoricalCorrectionNoticeObligation.RecordedNone, false,
+        HistoricalCorrectionNoticePreview.ReviewRequired)]
+    public void Preview_matches_offline_notice_triage(
+        HistoricalCorrectionMateriality materiality,
+        HistoricalCorrectionNoticeObligation obligation,
+        bool scopeVerified,
+        string expected)
+    {
+        Assert.Equal(expected, HistoricalCorrectionNoticePreview.Preview(materiality, obligation, scopeVerified));
+    }
+
+    [Fact]
+    public void PreviewDistinct_collapses_identical_inputs_and_flags_conflicts()
+    {
+        HistoricalCorrectionNoticePreview.ReviewedCorrection first = new(
+            Scope, "corr-1", HistoricalCorrectionMateriality.VerifiedMaterial,
+            HistoricalCorrectionNoticeObligation.RecordedNone, true);
+        HistoricalCorrectionNoticePreview.ReviewedCorrection conflict = new(
+            Scope, "corr-1", HistoricalCorrectionMateriality.VerifiedNoChange,
+            HistoricalCorrectionNoticeObligation.RecordedNone, true);
+        IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([first, conflict]);
+        Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired, distinct.Values.Single());
+    }
+
+    [Fact]
+    public void PreviewDistinct_requires_verified_scope()
+    {
+        HistoricalCorrectionNoticePreview.ReviewedCorrection invalid = new(
+            Scope, "corr-1", HistoricalCorrectionMateriality.VerifiedMaterial,
+            HistoricalCorrectionNoticeObligation.RecordedNone, false);
+        Assert.Throws<ArgumentException>(() => HistoricalCorrectionNoticePreview.PreviewDistinct([invalid]));
+    }
+}

@@ -59,6 +59,7 @@
     "dbo.HistoricalImpactSources",
     "dbo.HistoricalRevalidationCampaigns",
     "dbo.HistoricalRevalidationResults",
+    "dbo.AssessmentCorrectionSupersessions",
     "dbo.IntegrationEventOutbox",
     "dbo.OperatorInferredConnections",
     "dbo.PilotCloseouts",

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "fnd179-cohort/v1",
+  "status": "template",
+  "baseline": "deterministic-v1-dedupe",
+  "proposalEngine": "read-only-preview",
+  "cohorts": []
+}
