@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Application.Integrations.Itsm.Outbound;
+using ArchLucid.Contracts.Common;
 
 using FluentAssertions;
 
@@ -24,7 +25,7 @@ public sealed class ItsmFindingAuthorityPayloadMapperConformanceTests
 
         JsonElement payload = JsonSerializer.SerializeToElement(
             finding,
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            ContractJson.Default);
 
         (string summary, string description) = ItsmFindingAuthorityPayloadMapper.BuildSummaryAndDescription(
             finding.FindingId,
