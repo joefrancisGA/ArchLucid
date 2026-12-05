@@ -43,17 +43,22 @@ describe("useInferredUniversalIntakeAnswers document retry", () => {
       oldExtraction.resolve({ ok: true, text: "A discarded architecture used PostgreSQL for all purchases.", truncated: false });
     });
 
-    expect(result.current.isExtractingEvidenceText).toBe(true);
-    expect(result.current.evidenceExtractionProgress).toMatchObject({
-      phase: "processing", documentNames: ["new.pdf"], completion: null,
+    await waitFor(() => {
+      expect(result.current.isExtractingEvidenceText).toBe(true);
+      expect(result.current.evidenceExtractionProgress).toMatchObject({
+        phase: "processing", documentNames: ["new.pdf"], completion: null,
+      });
+      expect(onAnswersChange).not.toHaveBeenCalled();
     });
-    expect(onAnswersChange).not.toHaveBeenCalled();
 
     const currentText = "The current architecture reconciles purchases through an order management service.";
     await act(async () => {
       newExtraction.resolve({ ok: true, text: currentText, truncated: false });
     });
-    expect(result.current.evidenceExtractionProgress.completion?.extractedCharacterCount).toBe(currentText.length);
+
+    await waitFor(() => {
+      expect(result.current.evidenceExtractionProgress.completion?.extractedCharacterCount).toBe(currentText.length);
+    });
   });
 
   it.each(["non-success result", "rejected request"])(
