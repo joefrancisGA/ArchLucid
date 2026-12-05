@@ -11,6 +11,9 @@ public sealed class SecurityEvidencePathReportResponse
         init;
     }
 
+    /// <summary>Inventory path ranks are not bound to a sealed authority finding's temporal evidence.</summary>
+    public string AuthorityTemporalEvidenceStatus => "not-verified";
+
     /// <summary>Scope-bound path analysis coverage, separate from inventory capture.</summary>
     public AnalysisCoverageSummary? AnalysisCoverage { get; init; }
 

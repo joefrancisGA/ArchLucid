@@ -175,6 +175,9 @@ export function RemediationFactoryAttackPathReportSection(props: {
           <AnalysisCoverageNotice coverage={props.reportQuery.data.analysisCoverage ?? null}
             expectedEvidenceArtifactId={props.reportQuery.data.snapshotId?.toLowerCase() === props.snapshotId.toLowerCase()
               ? props.snapshotId : null} />
+          <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-authority-temporal-limit">
+            Path ranks describe this inventory snapshot. They do not verify an architecture finding’s evidence timing.
+          </p>
           {props.partialCapture === true ? (
             <div className="space-y-1">
               <p
