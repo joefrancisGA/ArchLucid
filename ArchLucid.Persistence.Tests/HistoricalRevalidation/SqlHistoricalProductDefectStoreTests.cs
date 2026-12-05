@@ -1,5 +1,6 @@
 using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Analysis.HistoricalRevalidation;
+using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.HistoricalRevalidation;
