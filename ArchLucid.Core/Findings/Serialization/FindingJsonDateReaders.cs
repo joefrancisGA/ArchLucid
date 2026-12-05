@@ -5,31 +5,33 @@ namespace ArchLucid.Core.Findings.Serialization;
 
 internal static class FindingJsonDateReaders
 {
+    private static readonly string[] ReviewedAtFormats =
+    [
+        "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+        "yyyy-MM-dd'T'HH:mmK",
+        "yyyy-MM-dd HH:mm:ss.FFFFFFFK",
+        "yyyy-MM-dd HH:mmK",
+        "yyyy-MM-dd",
+        "r",
+    ];
+
     internal static bool TryReadReviewedAtUtc(JsonElement element, out DateTimeOffset value)
     {
         if (element.ValueKind == JsonValueKind.String)
         {
             string? raw = element.GetString();
 
-            if (!string.IsNullOrWhiteSpace(raw)
-                && DateTimeOffset.TryParse(
-                    raw,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal,
-                    out value))
+            if (string.IsNullOrWhiteSpace(raw))
             {
-                return true;
+                value = default;
+                return false;
             }
 
-            if (!string.IsNullOrWhiteSpace(raw)
-                && long.TryParse(raw.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long unixMilliseconds))
-            {
+            if (long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long unixMilliseconds))
                 return TryFromUnixMilliseconds(unixMilliseconds, out value);
-            }
 
-            value = default;
-
-            return false;
+            return DateTimeOffset.TryParseExact(raw, ReviewedAtFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out value);
         }
 
         if (element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out long numericUnixMilliseconds))
