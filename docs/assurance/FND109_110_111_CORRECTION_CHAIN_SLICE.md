@@ -23,5 +23,5 @@ Python parity for notice triage remains in `scripts/assurance/evaluate_correctio
 ## Remaining (not closed by this slice)
 
 - **FND-109:** Governed customer-specific materiality criteria and independent human adjudication hooks for consequential uncertainty.
-- **FND-110:** API/UI/export mounting and a live `IHistoricalCampaignAuthority` successor approval source. SQL append + required audit shipped in migration **454** and `AssessmentCorrectionSupersessionRecorder` (see `FND108_HOST_ADAPTER_SLICE.md` registration).
+- **FND-110:** UI/export mounting and a live `IHistoricalCampaignAuthority` successor approval source. SQL append + required audit shipped in migration **454**; read API at `GET /v1/operator/assessment-corrections/{originalAssessmentId}` (`AssessmentCorrectionStatusController`).
 - **FND-111:** Integration with authorized notification infrastructure, delivery tracking, and obligation records (no live notices from this slice).
