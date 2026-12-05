@@ -23,7 +23,9 @@ async function RunDetailArchitectureGraphIslandAsync(
 ): Promise<React.JSX.Element | null> {
   const m = props.model;
 
-  if (!m.resolvedDetail.run.graphSnapshotId) {
+  // The critical buyer summary reports presence without exposing the snapshot ID.
+  const { graphSnapshotId, hasGraphSnapshot } = m.resolvedDetail.run;
+  if (!graphSnapshotId && hasGraphSnapshot !== true) {
     return null;
   }
 

@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import run_governance_approval_audit_e2e as runner
+import governance_sealed_export_fixture as export_fixture
 
 
 def passing_report(case="approval"):
@@ -28,6 +29,35 @@ class RunnerTests(unittest.TestCase):
         runner.verify_report(passing_report("worker"), "worker")
         with self.assertRaises(runner.SetupError):
             runner.verify_report(passing_report(), "worker")
+
+    def test_export_requires_the_archive_and_audit_proof(self):
+        runner.verify_report(passing_report("export"), "export")
+        with self.assertRaises(runner.SetupError):
+            runner.verify_report(passing_report(), "export")
+
+    def test_export_preflight_rejects_a_duplicate_seal_or_an_ineligible_run(self):
+        target = {"runId": "target", "manifestId": "seal-a", "manifestHash": "hash-a"}
+        control = {"runId": "control", "manifestId": "seal-b", "manifestHash": "hash-b"}
+        calls = []
+
+        def request(method, path, body=None, *, expected=200):
+            calls.append((method, path, body, expected))
+            if method == "GET":
+                raise runner.SetupError("measurement floor")
+
+        with patch.object(export_fixture, "_provision_review", side_effect=[target, {**control, "manifestHash": "hash-a"}]):
+            with self.assertRaisesRegex(runner.SetupError, "independent sealed records"):
+                export_fixture.provision_pair(request, runner.SetupError)
+        self.assertEqual([entry[0] for entry in calls], ["PUT"])
+
+        calls.clear()
+        with patch.object(export_fixture, "_provision_review", side_effect=[target, control]):
+            with self.assertRaisesRegex(runner.SetupError, "measurement floor"):
+                export_fixture.provision_pair(request, runner.SetupError)
+        self.assertEqual(calls, [
+            ("PUT", "/v1/user/preferences/working-career-rehearsal-door", {"door": "rehearsal"}, 204),
+            ("GET", "/v1/architecture/review/target/exports", None, 200),
+        ])
 
     def test_worker_receipt_requires_a_distinct_replacement_and_one_graph(self):
         run = "9f400d89-59bf-4a13-90d5-03514a2c4877"

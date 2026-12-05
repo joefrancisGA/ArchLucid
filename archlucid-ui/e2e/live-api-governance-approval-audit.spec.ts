@@ -13,6 +13,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test as base, type APIResponse, type Request, type Response } from "@playwright/test";
 
+import { OPERATOR_SCOPE_COOKIE_NAME } from "@/lib/operator/operator-scope-cookie";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
 import type { GovernanceApprovalRequest } from "@/types/governance-workflow";
@@ -311,6 +312,9 @@ function registerApprovalJourney(withExport: boolean): void {
         expect(controlManifestId).not.toBe(sealIdentity.manifestId);
         expect(control.manifestHash.toLowerCase()).not.toBe(sealIdentity.manifestHash.toLowerCase());
 
+        await page.context().addCookies([{
+          name: OPERATOR_SCOPE_COOKIE_NAME, url: app, value: encodeURIComponent(JSON.stringify(reviewer.scope)),
+        }]);
         await page.goto(`${app}/architecture/reviews/${runId}`, { waitUntil: "domcontentloaded" });
         await ensureBuyerDeliverablesSectionExpanded(page, runId);
         const button = page.getByRole("button", { name: "Download review export (ZIP)", exact: true });

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run only the approval-to-audit browser case with an owned, disposable SQL catalog."""
+"""Run one targeted governance browser journey with an owned, disposable SQL catalog."""
 
 import argparse
 import hashlib
@@ -18,6 +18,7 @@ import time
 from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+from governance_sealed_export_fixture import provision_pair
 from governance_worker_recovery import recover
 
 
@@ -34,6 +35,7 @@ AUDIENCE = "api://archlucid-governance-approval-e2e"
 PROOF_STAGES = ("fixture", "browser-approval", "durable-audit")
 CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
+    "export": (SPEC, "governance-sealed-export", "approval-audit", (*PROOF_STAGES, "sealed-export")),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
 }
@@ -133,6 +135,33 @@ def api_status(url, method="GET", headers=None, body=None):
         return exc.code
     except (URLError, TimeoutError):
         return 0
+
+
+def fixture_request(api_url, token, method, path, body=None, *, expected=200):
+    client = build_opener(ProxyHandler({}), NoRedirect())
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    payload = json.dumps(body).encode() if body is not None else None
+    try:
+        with client.open(Request(api_url + path, data=payload, headers=headers, method=method), timeout=90) as response:
+            if response.status != expected:
+                raise SetupError(f"sealed fixture {method} {path}: expected HTTP {expected}, got {response.status}")
+            return json.load(response) if response.status != 204 else None
+    except HTTPError as exc:
+        detail = ""
+        # The export preflight's product reason is useful. Do not surface arbitrary response
+        # bodies, URLs or headers on other fixture stages.
+        if exc.code == 409 and method == "GET" and path.endswith("/exports"):
+            try:
+                problem = json.loads(exc.read(12_000))
+                if str(problem.get("type", "")).endswith("#career-artifact-blocked"):
+                    detail = " — " + " ".join(str(problem.get("detail", "")).split())[:250]
+            except (ValueError, AttributeError):
+                pass
+        raise SetupError(f"sealed fixture {method} {path}: HTTP {exc.code}{detail}") from None
+    except (URLError, TimeoutError):
+        raise SetupError(f"sealed fixture {method} {path}: disposable API could not be reached") from None
 
 
 def reserve_ports():
@@ -330,6 +359,15 @@ def run(tmp, case="approval"):
         }) == 200, 90)
         mark(stage, "passed")
 
+        control_run_id = ""
+        if case == "export":
+            stage = "sealed-export-fixture"
+            mark(stage, "started")
+            run_id, control_run_id = provision_pair(
+                lambda *args, **kwargs: fixture_request(api_url, submitter, *args, **kwargs), SetupError
+            )
+            mark(stage, "passed")
+
         stage = "browser-case"
         mark(stage, "started")
         report_path = tmp / "playwright.json"
@@ -351,8 +389,10 @@ def run(tmp, case="approval"):
                      "ARCHLUCID_PROXY_WORKSPACE_ID": fixture["workspaceA"]["workspaceId"],
                      "ARCHLUCID_PROXY_PROJECT_ID": fixture["workspaceA"]["projectId"],
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
-                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "0",
+                     "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "1" if case == "export" else "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
+                     "LIVE_E2E_EXPORT_CONTROL_RUN_ID": control_run_id,
+                     "LIVE_E2E_EXPORT_CONTROL_TOKEN": submitter if case == "export" else "",
                      "LIVE_E2E_APPROVAL_API_LOG_FILE": str(tmp / "api.log"),
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
         }
@@ -392,9 +432,9 @@ def run(tmp, case="approval"):
             command(browser_args, cwd=UI, timeout=1200, env=browser_env)
         verify_report(json.loads(report_path.read_text()), case)
         mark(stage, "passed")
-    except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+    except (SetupError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
         mark(stage, "failed")
-        if case == "approval" and stage == "browser-case":
+        if case in ("approval", "export") and stage == "browser-case":
             retain_approval_failure(tmp)
         # TimeoutExpired may stringify arguments; print only the stage in that case.
         print("stage deadline exceeded" if isinstance(exc, subprocess.TimeoutExpired) else str(exc),

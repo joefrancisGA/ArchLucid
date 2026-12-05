@@ -121,6 +121,9 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
 
     return asOfUserMs ?? maxMs;
   }, [useTemporal, asOfUserMs, maxMs]);
+  // The anchor review's graph can be persisted after the review was created.
+  // Only explicit backward browsing should resolve a graph by timestamp.
+  const browsingHistory = effectiveAsOfMs !== null && effectiveAsOfMs < maxMs;
 
   useEffect(() => {
     let canceled = false;
@@ -142,11 +145,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
         return;
       }
 
-      if (useTemporal) {
-        if (effectiveAsOfMs === null) {
-          return;
-        }
-
+      if (browsingHistory) {
         const safeMs = Math.min(Math.max(effectiveAsOfMs, minMs), maxMs);
         const asOfIso = new Date(safeMs).toISOString();
         const result = await loadArchitectureGraphViewModelAtAsOf(rid, asOfIso);
@@ -171,9 +170,6 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
           result.note !== null && result.note.trim().length > 0 ? result.note : null;
 
         setGraph(result.graph);
-        if (effectiveAsOfMs === maxMs && result.temporalResolution?.resolvedRunId.toLowerCase() === rid.toLowerCase()) {
-          setLoadedAnchorKey(rid);
-        }
         setPagingNote(combined);
         setLoading(false);
 
@@ -209,7 +205,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
     return () => {
       canceled = true;
     };
-  }, [props.runId, useTemporal, effectiveAsOfMs, minMs, maxMs]);
+  }, [props.runId, browsingHistory, effectiveAsOfMs, minMs, maxMs]);
 
   if (loading) {
     return (
@@ -233,11 +229,11 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
 
   if (failure !== null) {
     const temporalBlockedReason =
-      useTemporal ? architectureGraphTemporalSnapshotBlockedReason(failure) : null;
+      browsingHistory ? architectureGraphTemporalSnapshotBlockedReason(failure) : null;
 
     return (
       <>
-        {useTemporal && temporalBlockedReason !== null ? (
+        {temporalBlockedReason !== null ? (
           <ArchitectureGraphTemporalSnapshotGuardCallout failure={failure} />
         ) : (
           <OperatorApiProblem failure={failure} variant="warning" />
@@ -275,7 +271,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
           </label>
           <p className={cn("m-0 mt-1 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
             Scrub backward to the latest committed graph snapshot at or before the selected time for this review&apos;s
-            project.
+            project. The right edge shows this review&apos;s saved graph.
           </p>
           <input
             id="architecture-graph-as-of-range"
@@ -291,7 +287,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
             }}
           />
           <p className={cn("m-0 mt-1 font-mono text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)} aria-live="polite">
-            {new Date(scrubValueMs).toISOString()}
+            {browsingHistory ? new Date(scrubValueMs).toISOString() : "This review’s saved graph"}
           </p>
         </div>
       ) : null}
@@ -300,7 +296,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
           {pagingNote}
         </p>
       ) : null}
-      {loadedAnchorKey === props.runId.trim() && (!useTemporal || effectiveAsOfMs === maxMs)
+      {loadedAnchorKey === props.runId.trim() && !browsingHistory
         && props.contradictionAlternatives && props.contradictionAlternatives.length > 0 ? (
           <aside aria-label={CONTRADICTION_STATUS} className="rounded-md border border-al-border px-3 py-2">
             <p className={OPERATOR_TYPOGRAPHY.body}>{CONTRADICTION_STATUS}</p>
