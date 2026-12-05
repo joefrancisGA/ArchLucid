@@ -25,7 +25,17 @@ public static class GitHubAuthorityRunSummaryMarkdown
             sb.AppendLine();
 
             foreach (IGrouping<string, AuthorityRunCompletedFindingLink> group in findings
-                         .GroupBy(f => string.IsNullOrWhiteSpace(f.Severity) ? "unspecified" : f.Severity.Trim())
+                         .GroupBy(f =>
+                             {
+                                 string key = string.IsNullOrWhiteSpace(f.Severity) ? "unspecified" : f.Severity.Trim();
+
+                                 // Ensure the display label for the "unspecified" bucket is stable even when the
+                                 // incoming severity is a literal variant like "Unspecified" or " UNSPECIFIED ".
+                                 return string.Equals(key, "unspecified", StringComparison.OrdinalIgnoreCase)
+                                     ? "unspecified"
+                                     : key;
+                             },
+                             StringComparer.OrdinalIgnoreCase)
                          .OrderByDescending(g => g.Count()))
             {
                 sb.AppendLine($"- **{group.Key}:** {group.Count()}");
