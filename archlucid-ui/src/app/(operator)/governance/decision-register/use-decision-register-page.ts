@@ -190,8 +190,10 @@ export function useDecisionRegisterPage() {
       parsed.recordedAfterUtc = new Date(recordedAfter).toISOString();
     }
 
-    if (recordedBefore.trim().length > 0) {
-      parsed.recordedBeforeUtc = new Date(recordedBefore).toISOString();
+    const recordedEndDate = parseDecisionRegisterCustomDateFromSearch(recordedBefore);
+    if (recordedEndDate) {
+      // The API applies an inclusive DateTime2 bound. Keep the final tick of the selected UTC day.
+      parsed.recordedBeforeUtc = `${recordedEndDate}T23:59:59.9999999Z`;
     }
 
     if (minConfidence.trim().length > 0) {
