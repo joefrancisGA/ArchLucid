@@ -20,6 +20,13 @@ python3 scripts/assurance/verify_incremental_equivalence.py \
   --case-sha256 ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843
 ```
 
+Pinned changed control-state fixture (forces `recompute_complete_domain`, not carry-forward):
+
+```bash
+python3 scripts/assurance/verify_incremental_equivalence.py \
+  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json
+```
+
 The first run warms the incremental input from the before snapshot. A changed complete domain is recomputed conservatively, and an identical complete domain can reuse its result. A full observation is independently executed from the after snapshot and shares neither the old result nor a cached walk. Both encoded receipts bind the same target evidence, policy, configuration and engine version through the existing [FND-078 paired evaluator](FND078_PAIRED_ENGINE_EVALUATION.md). A separate bounded transitive closure checks both observations. Pair agreement alone never establishes truth.
 
 Use `--prepare` to inspect the exact synthetic fixture, pair plan, and target-domain pins for receipt replay. To check independently supplied synthetic observations, pass `--observations` containing exactly `baseline` and `candidate` FND-078 receipts and an externally trusted `--observations-sha256`. Case and observation digests use the shared canonical JSON representation, not the pretty-printed bytes. Replay verifies bindings and provenance, not who ran an adapter.

@@ -93,6 +93,15 @@ class NegativeDependencyCases(unittest.TestCase):
         self.assertIs(report["queries"][0]["incremental"], True)
         self.assertIn("vertices_added", report["queries"][0]["changedDependencies"])
 
+    def test_checked_in_control_change_forces_complete_domain_recompute(self):
+        path = ROOT / "scripts" / "assurance" / "regression-evidence" / "fnd086-control-change-recompute.json"
+        case = verification.paired.read(path)
+        report = verification.verify_shadow(case, verification.digest(case))
+        row, = report["queries"]
+        self.assertEqual("recompute_complete_domain", row["action"])
+        self.assertIn("control_state_changed", row["changedDependencies"])
+        self.assertFalse(report["rolloutAuthorized"])
+
     def test_incomplete_target_does_not_carry_forward_a_previous_negative(self):
         case = world(after=[domain(complete=False)])
         result = run(case)

@@ -65,6 +65,28 @@ public sealed class HistoricalFindingMaterialityTests
     }
 
     [Fact]
+    public void Rollup_marks_campaign_material_when_any_finding_decision_changed()
+    {
+        static HistoricalFindingComparisonReport.Observation Make(string id, Action<Finding>? change = null)
+        {
+            var finding = NewFinding();
+            finding.FindingId = id;
+            change?.Invoke(finding);
+            return new(finding, "decision-1");
+        }
+
+        var rows = HistoricalFindingComparisonReport.Build(Scope,
+            [Make("wording"), Make("action"), Make("missing")],
+            Scope,
+            [Make("wording", finding => finding.Title = "Reworded"),
+                Make("action", finding => finding.RecommendedActions = ["Keep monitoring"])],
+            hasComparableEvidenceCoverage: true);
+
+        Assert.Equal(Core.Analysis.HistoricalRevalidation.HistoricalCorrectionMateriality.VerifiedMaterial,
+            HistoricalFindingMaterialityRollup.Rollup(rows));
+    }
+
+    [Fact]
     public void Offline_report_rejects_foreign_scopes_and_duplicate_observations()
     {
         var one = new HistoricalFindingComparisonReport.Observation(NewFinding(), "decision-1");

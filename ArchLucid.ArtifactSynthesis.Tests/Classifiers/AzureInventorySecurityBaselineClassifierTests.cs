@@ -51,6 +51,66 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
         findings[0].Message.Should().Contain(expectedMessage);
     }
 
+    [Theory]
+    [InlineData("{\"publicNetworkAccess\":true}", "ManagementEndpointExposed")]
+    [InlineData("{\"namedValues\":[{\"properties\":{\"value\":\"inline-secret\"}}]}", "InlineCredentialRisk")]
+    [InlineData("{\"publicNetworkAccess\":false,\"virtualNetworkType\":\"Internal\",\"identity\":{\"type\":\"SystemAssigned\"}}", "SatisfiedForReviewedScope")]
+    [InlineData("{}", "InsufficientEvidence")]
+    public void EvaluateApiManagementCredentialPosture_distinguishes_inline_and_exposure_without_reading_secrets(
+        string propertiesJson, string expected)
+    {
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(propertiesJson);
+        AzureInventorySecurityBaselineClassifier.EvaluateApiManagementCredentialPosture(document.RootElement)
+            .ToString().Should().Be(expected);
+    }
+
+    [Fact]
+    public void ClassifyFromResourcesJson_flags_apim_inline_named_values()
+    {
+        const string json =
+            """
+            [
+              {
+                "resourceType": "Microsoft.ApiManagement/service",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+                "properties": {
+                  "publicNetworkAccess": false,
+                  "virtualNetworkType": "Internal",
+                  "identity": { "type": "SystemAssigned" },
+                  "namedValues": [
+                    { "properties": { "value": "inline" } }
+                  ]
+                }
+              }
+            ]
+            """;
+        var findings = AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(json);
+        findings.Should().ContainSingle();
+        findings[0].ControlFamily.Should().Be("api-management-credential-posture");
+        findings[0].Message.Should().Contain("inline secrets");
+    }
+
+    [Fact]
+    public void ClassifyFromResourcesJson_flags_machine_learning_workspace_with_public_network()
+    {
+        const string json =
+            """
+            [
+              {
+                "resourceType": "Microsoft.MachineLearningServices/workspaces",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1",
+                "properties": {
+                  "publicNetworkAccess": true
+                }
+              }
+            ]
+            """;
+        var findings = AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(json);
+        findings.Should().ContainSingle();
+        findings[0].ControlFamily.Should().Be("network-isolation");
+        findings[0].Message.Should().Contain("public network access");
+    }
+
     [Fact]
     public void ClassifyFromResourcesJson_flags_storage_account_with_blob_public_access()
     {
