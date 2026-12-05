@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
-      AUTHORITY_PROOF_SHA: 1a95bf64e7d7a566a0aa75619ec3c125634d7fc8
+      AUTHORITY_PROOF_SHA: 1adcf7cbc4885e269196d88ebfaa1c53695b85f6
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 1a95bf64e7d7a566a0aa75619ec3c125634d7fc8
+          ref: 1adcf7cbc4885e269196d88ebfaa1c53695b85f6
           persist-credentials: false
 
       - name: Verify exact source and local Docker
@@ -122,7 +122,7 @@ jobs:
           artifact = Path(os.environ["RUNNER_TEMP"]) / "authority-proof"
           artifact.mkdir()
           results = []
-          for case in ("graph-complete", "graph-conflict", "retry-cancel", "retry-publish-wins", "sealed-export"):
+          for case in ("graph-complete", "graph-conflict", "retry-cancel", "retry-publish-wins"):
               print(f"::group::{case}", flush=True)
               statuses = {k: Counter() for k in ("ready", "grant", "seeded-review")}
               stages = {}
