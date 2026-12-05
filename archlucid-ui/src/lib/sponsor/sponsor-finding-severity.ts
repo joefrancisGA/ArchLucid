@@ -1,3 +1,5 @@
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
+
 /**
  * Normalized severity label for findings tables (governance queue, sponsor shell).
  * Stays aligned with legacy GovernanceFindingsQueueClient behavior.
@@ -40,7 +42,7 @@ export function severityFromTrace(label: string | null | undefined): string {
     return "Low";
   }
 
-  return t.length > 32 ? `${t.slice(0, 29)}…` : t;
+  return t.length > 32 ? `${graphemePrefix(t, 29)}…` : t;
 }
 
 /**
