@@ -14,6 +14,8 @@ import {
   SPONSOR_ROI_REALIZED_NOT_STORED_LABEL,
   type SponsorRoiIdentifiedVsRealizedBuckets,
 } from "@/lib/sponsor/sponsor-roi-identified-vs-realized";
+import { AMOUNT_NOT_RETURNED } from "@/lib/amount-display-copy";
+import { formatUsd } from "@/lib/roi-assumptions";
 import { presentSponsorEstimatedSavings } from "@/lib/sponsor-estimated-savings-display";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { SponsorRoiSummary } from "@/lib/sponsor-report-markdown";
@@ -40,6 +42,7 @@ export function SponsorRoiIdentifiedVsRealizedPanel(
     loading: false,
     summary,
   });
+  const realizedNotReturned = buckets.realizedCommittedUsd === null;
   const realizedSavings = presentSponsorEstimatedSavings(buckets.realizedCommittedUsd, {
     loading: false,
     summary,
@@ -132,12 +135,12 @@ export function SponsorRoiIdentifiedVsRealizedPanel(
             className={`mt-1 ${OPERATOR_TYPOGRAPHY.executiveDashboardMetric}`}
             data-testid="exec-roi-realized-usd"
           >
-            {buckets.hasBasisBreakdown ? realizedSavings.display : SPONSOR_ROI_REALIZED_NOT_STORED_LABEL}
+            {realizedNotReturned ? SPONSOR_ROI_REALIZED_NOT_STORED_LABEL : realizedSavings.display}
           </div>
           {realizedSavings.footnote ? (
             <p className={cn("mt-2 text-al-text-primary dark:text-neutral-100", OPERATOR_TYPOGRAPHY.helper)}>{realizedSavings.footnote}</p>
           ) : null}
-          {!buckets.hasBasisBreakdown && props.dispositionReviewHref !== null && props.dispositionReviewHref !== undefined ? (
+          {realizedNotReturned && props.dispositionReviewHref !== null && props.dispositionReviewHref !== undefined ? (
             <div className="mt-3">
               <Button asChild type="button" size="sm" variant="outline">
                 <Link href={props.dispositionReviewHref} data-testid="exec-roi-realized-not-stored-open-review">
@@ -149,10 +152,10 @@ export function SponsorRoiIdentifiedVsRealizedPanel(
           <p className={cn("mt-2 text-al-text-primary dark:text-neutral-100", OPERATOR_TYPOGRAPHY.helper)}>
             {SPONSOR_ROI_REALIZED_COMMITTED_DESCRIPTION}
           </p>
-          {buckets.hasBasisBreakdown && buckets.deferredWaivedAcceptedUsd > 0 ? (
+          {buckets.hasBasisBreakdown && buckets.deferredWaivedAcceptedUsd !== 0 ? (
             <p className={cn("mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="exec-roi-excluded-basis">
-              Excluded from realized: deferred, waived, accepted-risk, or not-applicable $
-              {buckets.deferredWaivedAcceptedUsd.toFixed(0)}
+              Excluded from realized (deferred, waived, accepted-risk, or not applicable):{" "}
+              {buckets.deferredWaivedAcceptedUsd === null ? AMOUNT_NOT_RETURNED : formatUsd(buckets.deferredWaivedAcceptedUsd)}
             </p>
           ) : null}
         </div>

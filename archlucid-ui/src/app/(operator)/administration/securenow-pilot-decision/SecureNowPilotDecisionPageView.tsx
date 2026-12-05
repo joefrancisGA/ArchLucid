@@ -51,11 +51,14 @@ import { FatalPageReportProblemSupportRow } from "@/components/support/FatalPage
 import { cn } from "@/lib/utils";
 
 export function SecureNowPilotDecisionPageView(): React.JSX.Element {
-  const searchParams = useSearchParams();
+  const pathId = useSearchParams().get("pathId")?.trim() ?? "";
+  return <SecureNowPilotDecisionContent key={pathId} pathId={pathId} />;
+}
+
+function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }): React.JSX.Element {
   const partialCapture = useLatestSnapshotCaptureIsPartial(true);
   const partialCaptureSnapshotId = useLatestPartialCaptureSnapshotId(partialCapture);
   const partialCaptureReturnPath = useSecureNowPartialCaptureReturnPath();
-  const pathId = searchParams.get("pathId")?.trim() ?? "";
   const storageKey = pathId.length > 0 ? secureNowPilotDispositionStorageKey(pathId) : null;
   const [outcome, setOutcome] = useState("");
   const [rationale, setRationale] = useState("");

@@ -1,3 +1,4 @@
+import { AMOUNT_NOT_RETURNED } from "@/lib/amount-display-copy";
 import type { SponsorRoiSummary } from "@/lib/sponsor/sponsor-report-markdown";
 import { hasSponsorCommittedReviews } from "@/lib/sponsor/sponsor-dashboard-workspace-state";
 import { formatUsd } from "@/lib/roi-assumptions";
@@ -35,7 +36,7 @@ export function workspaceHasCostEvidenceBasis(summary: SponsorRoiSummary | null 
 
 /** Avoid prominent `$0` when the workspace cannot yet estimate portfolio savings. */
 export function presentSponsorEstimatedSavings(
-  usd: number | undefined,
+  usd: number | null | undefined,
   options: { readonly loading: boolean; readonly summary: SponsorRoiSummary | null | undefined },
 ): SponsorEstimatedSavingsPresentation {
   const v = BUYER_SPONSOR_SUMMARY_VOCABULARY;
@@ -46,13 +47,17 @@ export function presentSponsorEstimatedSavings(
 
   const hasReviews = hasSponsorCommittedReviews(options.summary);
   const hasCostEvidence = workspaceHasCostEvidenceBasis(options.summary);
-  const amount = typeof usd === "number" && Number.isFinite(usd) ? usd : 0;
+  const amount = typeof usd === "number" && Number.isFinite(usd) ? usd : null;
 
   if (!hasReviews || (!hasCostEvidence && amount === 0)) {
     return {
       display: v.estimatedSavingsNotAvailableYet,
       footnote: v.estimatedSavingsNotAvailableFootnote,
     };
+  }
+
+  if (amount === null) {
+    return { display: AMOUNT_NOT_RETURNED, footnote: null };
   }
 
   const basisDescription = (options.summary?.savingsPricingBasisDescription ?? "").trim();

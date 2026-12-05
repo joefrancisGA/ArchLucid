@@ -101,6 +101,17 @@ export type RemediationWaveProgressSummary = {
   targetSize: number | null;
 };
 
+export type RemediationPortfolioAdvisory = {
+  status: string;
+  stagedAlternative: {
+    rolloutId: string;
+    stageIds: string[];
+    actionCount: number;
+    worstCaseServiceSeconds: number;
+  } | null;
+  evidenceGaps: string[];
+};
+
 export type RemediationFactoryWorkbenchSummary = {
   factoryMetrics: {
     openFindings: number;
@@ -112,6 +123,7 @@ export type RemediationFactoryWorkbenchSummary = {
   };
   openInstancesByStatus: Record<string, number>;
   waves: RemediationWaveProgressSummary[];
+  portfolioAdvisory?: RemediationPortfolioAdvisory | null;
 };
 
 export type RemediationPrioritizedFinding = {

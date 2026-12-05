@@ -322,41 +322,29 @@ export function ProjectsRecycleBinPage() {
   }, [reload]);
 
   useEffect(() => {
-    if (urlRestoreProjectId.length === 0 || rows.length === 0) {
-      if (urlRestoreProjectId.length === 0 && pendingRestore !== null) {
-        setPendingRestoreState(null);
-      }
-
+    if (urlRestoreProjectId.length === 0) {
+      setPendingRestoreState(null);
       return;
     }
 
     for (const workspace of rows) {
       const project = workspace.deletedProjects.find((candidate) => candidate.projectId === urlRestoreProjectId);
-
       if (project === undefined) {
         continue;
       }
 
-      const nextPending: ProjectsRecycleBinPendingRestore = {
+      setPendingRestoreState({
         workspaceId: workspace.workspaceId,
         workspaceName: workspace.name,
         projectId: project.projectId,
         projectName: project.name,
         purgeAfterUtcIso: project.purgeAfterUtcIso,
-      };
-
-      if (
-        pendingRestore?.projectId === nextPending.projectId
-        && pendingRestore.workspaceId === nextPending.workspaceId
-      ) {
-        return;
-      }
-
-      setPendingRestoreState(nextPending);
-
+      });
       return;
     }
-  }, [pendingRestore, rows, urlRestoreProjectId]);
+
+    setPendingRestoreState(null);
+  }, [rows, urlRestoreProjectId]);
 
   async function restoreProject(workspaceId: string, projectId: string): Promise<void> {
     setRestoreBusyRow(`${workspaceId}:${projectId}`);

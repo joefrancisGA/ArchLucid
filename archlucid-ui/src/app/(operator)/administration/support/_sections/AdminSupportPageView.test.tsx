@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminSupportPageView } from "./AdminSupportPageView";
 import type { UseAdminSupportPageModel } from "./use-admin-support-page";
@@ -20,6 +20,29 @@ function model(overrides: Partial<UseAdminSupportPageModel> = {}): UseAdminSuppo
 }
 
 describe("AdminSupportPageView", () => {
+  const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  afterEach(() => {
+    if (clipboardDescriptor) Object.defineProperty(navigator, "clipboard", clipboardDescriptor);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  });
+
+  it("does not report success when the clipboard API is unavailable", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    render(<AdminSupportPageView model={model()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy support email" }));
+    expect(await screen.findByText("Could not copy the support email. Copy the address from the link above.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Email copied" })).not.toBeInTheDocument();
+  });
+
+  it("still reports success after a template copy completes", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<AdminSupportPageView model={model()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy support template" }));
+    expect(await screen.findByRole("button", { name: "Template copied" })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Pilot workspace"));
+  });
+
   it("shows guidance, report problem primary path, contact checklist, and visible bundle safety content", () => {
     render(<AdminSupportPageView model={model()} />);
 

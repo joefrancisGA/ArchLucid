@@ -78,7 +78,7 @@ internal sealed class SignedReviewedOperationalPlanSource(
     private static bool IsOrdinaryIntent(OperationalPlanReviewIntent intent) =>
         intent is OperationalPlanReviewIntent.Prepare or OperationalPlanReviewIntent.Inspect or OperationalPlanReviewIntent.Approve;
 
-    private static bool TryBindDelegatedActor(ClaimsPrincipal? principal, string actorKey)
+    internal static bool TryBindDelegatedActor(ClaimsPrincipal? principal, string actorKey)
     {
         if (!IsActorKey(actorKey) || principal?.Identity is not ClaimsIdentity { IsAuthenticated: true } identity
             || principal.Identities.Count(item => item.IsAuthenticated) != 1

@@ -25,7 +25,7 @@ namespace ArchLucid.Api.Tests.Security;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
-public sealed class SignedReviewedOperationalPlanSourceTests
+public sealed partial class SignedReviewedOperationalPlanSourceTests
 {
     [Theory]
     [InlineData("wrong-signature")]

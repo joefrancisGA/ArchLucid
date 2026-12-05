@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
+import { toast } from "sonner";
 
 import { ShellInFlightCancelAbandonClarity } from "@/components/shell/ShellInFlightCancelAbandonClarity";
 import { ConfirmationDialog } from "@/components/ConfirmationDialog";
@@ -10,7 +11,8 @@ import { OperatorErrorRecoveryContract } from "@/components/usability/OperatorEr
 import { useShellInFlightOperations } from "@/hooks/use-shell-in-flight-operations";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cancelOperation } from "@/lib/api/operations-api";
+import { cancelOperation, getOperation } from "@/lib/api/operations-api";
+import { isApiRequestError } from "@/lib/api-request-error";
 import { buildCancelAbandonInFlightClarity } from "@/lib/operations/cancel-abandon-in-flight-clarity";
 import { errorRecoveryContractForScenario } from "@/lib/error-recovery-contract-copy";
 import { formatOperationElapsed } from "@/lib/operations/format-operation-elapsed";
@@ -194,6 +196,7 @@ export function ShellInFlightOperationsAffordance(): React.JSX.Element | null {
       return;
     }
 
+    const trackedReview = getInFlightOperations().find((row) => row.operationId === trimmed && row.runId !== null);
     setCancellingIds((previous) => new Set([...previous, trimmed]));
 
     try {
@@ -207,6 +210,16 @@ export function ShellInFlightOperationsAffordance(): React.JSX.Element | null {
         });
       }
     } catch (error: unknown) {
+      if (trackedReview && isApiRequestError(error) && error.httpStatus === 409) {
+        const result = await getOperation(trimmed).catch(() => null);
+        if (result?.state === "Succeeded") {
+          toast.info("Review finished before it could be canceled", {
+            action: { label: "Open review", onClick: () => router.push(trackedReview.href) },
+          });
+          setOpen(false);
+          return;
+        }
+      }
       const detail = error instanceof Error ? error.message : "Try again in a moment.";
       setCancelFailureMessage(detail);
       setOpen(true);
@@ -293,6 +306,7 @@ export function ShellInFlightOperationsAffordance(): React.JSX.Element | null {
                         aria-label={`Cancel ${operation.title}`}
                         onClick={() => {
                           setCancelFailureMessage(null);
+                          setOpen(false);
                           setPendingCancelOperationId(operation.operationId);
                         }}
                       >
