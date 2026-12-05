@@ -16,7 +16,9 @@ import {
 import {
   fetchAuthMeViaProxy, LIVE_E2E_DEFAULT_TENANT_ID, readClaimValue, writeJwtBrowserSession,
 } from "./helpers/live-private-beta-access";
-import { firstSessionHttp, hasFirstSessionProblem } from "./helpers/first-session-http-evidence";
+import {
+  classifyFirstSessionGraphNotFound, firstSessionHttp, firstSessionPublicationReceipt, hasFirstSessionProblem,
+} from "./helpers/first-session-http-evidence";
 import { ensureFirstSessionPurposeChooserClosed } from "./helpers/live-seat-scope-assertions";
 import {
   ensureBuyerDeliverablesSectionExpanded, expectFinalizedManifestLinkVisible, expectLiveRunDetailPageReady,
@@ -181,6 +183,18 @@ async function finalizeArchReview(page: Page, runId: string): Promise<APIRespons
   }));
 }
 
+async function readReviewPublication(page: Page, runId: string) {
+  return firstSessionHttp("review-publication", async () => {
+    const response = await page.request.get(`/api/proxy/v1/authority/reviews/${encodeURIComponent(runId)}/buyer-summary`, {
+      headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 5_000,
+    });
+    return {
+      httpStatus: response.status(),
+      ...(response.ok() ? firstSessionPublicationReceipt(await response.json()) : {}),
+    };
+  });
+}
+
 // The BFF handshake carries the ephemeral test JWT. Do not upload it in browser traces.
 test.use({ viewport: { width: 1440, height: 1050 }, trace: "off" });
 
@@ -232,15 +246,15 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       await timed("sign-in to authenticated session", () => signIn(page, "security"));
       const capture = await timed("submit evidence to capture accepted", () => captureAzureEvidence(page, partial));
       await timed("capture accepted to analysis evidence ready", () => readPathReport(page, capture, partial));
-      const runId = await timed("analysis evidence ready to review findings visible", async () => {
+      const topologyLabel = `First Session Network ${capture.snapshotId.slice(0, 8)}`;
+      const runId = await timed("analysis evidence ready to review workspace opened", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
-        // The ZIP is attached after create. Supply asserted topology as part of the review
-        // request, so its evidence-backed export does not depend on a brief-only intake.
+        // Pin the uploaded ZIP for findings and supply independently asserted diagram topology.
         const marker = capture.snapshotId.slice(0, 8);
         const diagram = {
           name: "first-session-architecture.mmd",
           contentType: "text/vnd.mermaid",
-          content: `flowchart LR\n  network["First Session Network ${marker}"] --> storage["First Session Storage ${marker}"]`,
+          content: `flowchart LR\n  network["${topologyLabel}"] --> storage["First Session Storage ${marker}"]`,
         };
         const id = await submitPrivateBetaSimplifiedPilotWizard(page, capture.evidenceZip, diagram);
         await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
@@ -250,21 +264,41 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           .or(page.getByTestId("review-workbench-column-findings")).first()).toBeVisible();
         return id;
       });
-      await timed("findings to review architecture graph", async () => {
+      await timed("review snapshots published", async () => {
         await openReviewDetailWorkspaceTab(page, runId, "architecture");
         await expect(page.getByTestId("review-detail-workspace-panel-architecture")
           .or(page.getByTestId("review-workbench-column-architecture")).first()).toBeVisible();
-        await expect.poll(async () => {
-          const response = await firstSessionHttp("review-graph", () => page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
-            headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
-          }));
-          if (response.status() === 404) {
-            return "graph-not-materialized";
-          }
-          expect(response.ok(), `review-graph: HTTP ${response.status()}`).toBe(true);
-          const graph = await response.json() as { nodes?: unknown[] };
-          return (graph.nodes?.length ?? 0) > 0 ? "graph-has-nodes" : "graph-empty";
-        }, { timeout: 90_000, message: "the architecture tab has a graph generated for this review" }).toBe("graph-has-nodes");
+        try {
+          await expect.poll(async () => firstSessionHttp("review-graph", async () => {
+            const response = await page.request.get(`/api/proxy/v1/evidence-graph/reviews/${toRunGuidPathSegment(runId)}`, {
+              headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000,
+            });
+            if (response.status() === 404) {
+              return classifyFirstSessionGraphNotFound(await response.text());
+            }
+            if (!response.ok()) {
+              return `graph-http-${response.status()}`;
+            }
+            const graph = await response.json() as { nodes?: unknown[] };
+            return (graph.nodes?.length ?? 0) > 0 ? "graph-has-nodes" : "graph-empty";
+          }), { timeout: 90_000, message: "the review has a published architecture graph" }).toBe("graph-has-nodes");
+        } catch (error) {
+          const receipt = await readReviewPublication(page, runId).catch(() => ({ status: "unavailable" }));
+          await test.info().attach("review-publication", { body: JSON.stringify(receipt), contentType: "application/json" });
+          throw error;
+        }
+        // A mounted findings panel can be empty while the run is still processing or has rolled back.
+        await expect.poll(() => readReviewPublication(page, runId), {
+          timeout: 30_000, message: "the review has published a findings snapshot, even if it contains no findings",
+        }).toMatchObject({ httpStatus: 200, hasFindingsSnapshot: true });
+      });
+
+      await timed("published graph renders the submitted topology", async () => {
+        const query = new URLSearchParams({ runId: toRunGuidPathSegment(runId), graphMode: "architecture" });
+        await page.goto(`/insights/evidence-graph?${query}`, { waitUntil: "domcontentloaded" });
+        const graph = page.getByTestId("graph-canvas-ready");
+        await expect(graph.locator(".react-flow__node").filter({ hasText: topologyLabel }).first())
+          .toBeVisible({ timeout: 60_000 });
       });
 
       const exportPhase = partial ? "review graph to export denial verified" : "review graph to Word download verified";

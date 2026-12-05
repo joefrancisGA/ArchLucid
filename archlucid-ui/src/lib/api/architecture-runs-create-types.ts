@@ -31,6 +31,7 @@ export type CreateArchitectureRunRequestPayload = {
   policyReferences?: string[];
   topologyHints?: string[];
   securityBaselineHints?: string[];
+  expectedAzureEvidencePackageId?: string;
   infrastructureDeclarations?: CreateArchitectureRunInfrastructureDeclarationPayload[];
   requestSource?: "wizard" | "cli";
   wizardPresetUsed?: string;

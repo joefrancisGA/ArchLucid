@@ -13,6 +13,12 @@ public interface IAzureExtractorPackageRepository
         Guid runId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Scoped provenance for an upload staged before any review starts.</summary>
+    Task<AzureExtractorPackageProvenance?> TryGetStagedProvenanceByPackageIdAsync(
+        ScopeContext scope,
+        Guid packageId,
+        CancellationToken cancellationToken = default);
+
     Task<DateTime?> TryGetLatestCollectionTimestampUtcInScopeAsync(
         ScopeContext scope,
         CancellationToken cancellationToken = default);

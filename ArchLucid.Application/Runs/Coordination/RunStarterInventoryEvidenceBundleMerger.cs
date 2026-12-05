@@ -39,7 +39,7 @@ public static class RunStarterInventoryEvidenceBundleMerger
         if (request.CloudProvider is CloudProvider.Azure or CloudProvider.None)
         {
             AzureExtractorPackageProvenance? azureProvenance =
-                await azureExtractorPackageRepository.TryGetLatestProvenanceByRunIdAsync(scope, runId, cancellationToken);
+                await ResolveAzureProvenanceAsync(request, scope, runId, azureExtractorPackageRepository, cancellationToken);
 
             if (azureProvenance is not null)
             {
@@ -82,4 +82,11 @@ public static class RunStarterInventoryEvidenceBundleMerger
 
         return merged;
     }
+
+    internal static Task<AzureExtractorPackageProvenance?> ResolveAzureProvenanceAsync(
+        ArchitectureRequest request, ScopeContext scope, Guid runId,
+        IAzureExtractorPackageRepository azureExtractorPackageRepository, CancellationToken cancellationToken) =>
+        request.ExpectedAzureEvidencePackageId is Guid packageId
+            ? azureExtractorPackageRepository.TryGetStagedProvenanceByPackageIdAsync(scope, packageId, cancellationToken)
+            : azureExtractorPackageRepository.TryGetLatestProvenanceByRunIdAsync(scope, runId, cancellationToken);
 }
