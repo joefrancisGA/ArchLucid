@@ -88,6 +88,44 @@ public sealed class CutoverReadinessSqlIntegrationTests(SqlServerPersistenceFixt
         sliceNames.Should().HaveCount(14);
     }
 
+    [SkippableTheory]
+    [InlineData("[]", true)]
+    [InlineData(" [ \r\n\t ] ", true)]
+    [InlineData("[\"unprojected error\"]", false)]
+    [InlineData("{}", false)]
+    public async Task AssessAsync_OnlyExplicitlyEmptyContextErrorsAreCoveredWithoutChildren(
+        string errorsJson, bool expectedCovered)
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlCutoverReadinessService service = new(factory, NullLogger<SqlCutoverReadinessService>.Instance);
+
+        CutoverReadinessReport before = await service.AssessAsync(CancellationToken.None);
+        (Guid runId, Guid snapshotId) = await SeedJsonOnlyContextSnapshotAsync(factory, errorsJson);
+
+        try
+        {
+            CutoverReadinessReport after = await service.AssessAsync(CancellationToken.None);
+            CutoverSliceReadiness original = before.Slices.Single(s => s.SliceName == "ContextSnapshot.Errors");
+            CutoverSliceReadiness updated = after.Slices.Single(s => s.SliceName == "ContextSnapshot.Errors");
+
+            updated.TotalHeaderRows.Should().Be(original.TotalHeaderRows + 1);
+            updated.HeadersWithRelationalRows.Should().Be(original.HeadersWithRelationalRows + (expectedCovered ? 1 : 0));
+            updated.HeadersMissingRelationalRows.Should().Be(original.HeadersMissingRelationalRows + (expectedCovered ? 0 : 1));
+        }
+        finally
+        {
+            await using SqlConnection connection = await factory.CreateOpenConnectionAsync(CancellationToken.None);
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                DELETE FROM dbo.ContextSnapshots WHERE SnapshotId = @SnapshotId;
+                DELETE FROM dbo.Runs WHERE RunId = @RunId;
+                """,
+                new { SnapshotId = snapshotId, RunId = runId },
+                cancellationToken: CancellationToken.None));
+        }
+    }
+
     [SkippableFact]
     public async Task AssessAsync_ReportAggregates_AreConsistent()
     {
@@ -111,7 +149,8 @@ public sealed class CutoverReadinessSqlIntegrationTests(SqlServerPersistenceFixt
         report.SlicesNotReady.Should().HaveCount(notReadyCount);
     }
 
-    private static async Task SeedJsonOnlyContextSnapshotAsync(SqlConnectionFactory factory)
+    private static async Task<(Guid RunId, Guid SnapshotId)> SeedJsonOnlyContextSnapshotAsync(
+        SqlConnectionFactory factory, string errorsJson = "[]")
     {
         await using SqlConnection connection = await factory.CreateOpenConnectionAsync(CancellationToken.None);
 
@@ -160,10 +199,12 @@ public sealed class CutoverReadinessSqlIntegrationTests(SqlServerPersistenceFixt
                     }
                 }),
                 WarningsJson = JsonEntitySerializer.Serialize(new List<string>()),
-                ErrorsJson = JsonEntitySerializer.Serialize(new List<string>()),
+                ErrorsJson = errorsJson,
                 SourceHashesJson = JsonEntitySerializer.Serialize(new Dictionary<string, string>())
             },
             cancellationToken: CancellationToken.None));
+
+        return (runId, snapshotId);
     }
 
     private static async Task SeedRelationalContextSnapshotAsync(SqlConnectionFactory factory)
