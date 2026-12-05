@@ -1,3 +1,5 @@
+> **Scope:** Architecture and SecureNow engineering closeout for scoped dependency coverage. Records the delivered behavior and verified fixture scope, not production completeness.
+
 # FND-118 — Scoped dependency completeness and evidence drill-down
 
 The result separates a **recorded relationship** from a **claim about coverage**. For example, an Azure capture can verify a specific private endpoint while leaving DNS and external dependency coverage unknown. Directory or subscription visibility, source freshness, and declared failover semantics are not inferred from capture success.
@@ -35,3 +37,11 @@ npm run test:e2e:mock:functional -- e2e/operational-dependency-coverage.mock.spe
 ```
 
 For this verification pass, use the [SQL, OpenAPI, UI typecheck and generated-client run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47160640276) and the [workbench browser run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47161962999). A queued run or a skipped test is not evidence of a pass. Keep production collection and any trusted negative receipt integration outside this verification scope.
+
+## Delivered scope closeout
+
+The scoped read-only assessment shipped in [#8511](https://github.com/joefrancisGA/ArchLucid/pull/8511). The mounted regression and corrected share fixture shipped in [#9085](https://github.com/joefrancisGA/ArchLucid/pull/9085) and [#9104](https://github.com/joefrancisGA/ArchLucid/pull/9104).
+
+On December 4, 2026, the named `Both_products_preserve_scoped_coverage_and_native_evidence_through_authenticated_http` case ran locally against disposable SQL Server on [verification revision `a7399f2b`](https://github.com/joefrancisGA/ArchLucid/commit/a7399f2b08563d98c07a864162aa5ac9a1b5bfbd): **1 passed, 0 failed, 0 skipped**. It exercised authenticated requests against both product routes, exact native evidence, and the scoped authorization, entitlement, declaration and seal controls documented above. This is mounted synthetic evidence, not a hosted or release-candidate receipt.
+
+Only the delivered scope is closed. Representative production collection, trusted scoped negative receipts, and surfaces not exercised by the retained fixtures remain unverified. The result does not establish global dependency completeness or resolve FND-119 operational impact modeling.
