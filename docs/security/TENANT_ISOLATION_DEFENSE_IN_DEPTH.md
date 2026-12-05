@@ -133,6 +133,16 @@ These are evidence to request, not a statement that a live deployment was audite
 | Privileged and demo exceptions | Check [operator authority](../runbooks/INTERNAL_CROSS_TENANT_ANALYTICS.md) and confirm scope-free product paths cannot be used as operator access. For demo, check [production startup coverage](../../ArchLucid.Api.Tests/Startup/ProductionDemoFailFastHostIntegrationTests.cs) and ask for factory/catalog evidence before accepting a structural claim. | Platform operations and demo owners |
 | External claims | Compare proposed language to ADR 0037 and the [public claim boundary](../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise). TB-1419 is the separate automated wording guard. | Security architecture and GTM reviewers |
 
+## 2026-12-05 repository and disposable SQL review
+
+This review supports the **Implemented** evidence row for the ADR 0037 catalog boundary. It covers repository behavior and a local rehearsal using synthetic tenants on disposable SQL Server. It does not attest to a deployed environment, actual tenant bindings or credentials, or a third-party assessment.
+
+- **Catalog routing:** [the topology SQL integration test](../../ArchLucid.Persistence.Tests/SqlTopologyPlaneIsolationSqlIntegrationTests.cs) passed without skips. The test provisions separate tenant catalogs and checks that a tenant-scoped connection does not return the other tenant's project rows.
+- **Scope enforcement:** The [registry API SQL test](../../ArchLucid.Api.Tests/ApprovedArchitectureRegistrySqlIntegrationTests.cs) passed without skips with the [Architecture route mapping fix in PR #9491](https://github.com/joefrancisGA/ArchLucid/pull/9491). It verified keyed create replay, repeat retirement, and denial from the wrong project and tenant. That API result applies to the mapping fix, not to an unfixed build.
+- **Repository controls:** The ADR defense-in-depth guard and all 276 table classifications passed validation. Seventeen focused isolation and evidence-pack tests passed.
+
+For live assurance, separately verify the deployment's effective topology, active tenant bindings and scoped request behavior against the [architecture review checklist](#architecture-review-checklist). The source ADR and prior source review dates are unchanged.
+
 ## Architecture review checklist
 
 When scoring tenant isolation **do not** ask “is RLS enabled?” Instead verify:
