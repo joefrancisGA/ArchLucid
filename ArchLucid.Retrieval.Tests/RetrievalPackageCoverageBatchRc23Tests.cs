@@ -62,7 +62,7 @@ public sealed class RetrievalPackageCoverageBatchRc23Tests
         string chunkId = KnowledgeGraphNodeEmbeddingTextComposer.BuildChunkId(snapshotId, "node 1");
 
         documentId.Should().StartWith("graph-");
-        chunkId.Should().EndWith("#0");
+        chunkId.Should().Be($"{documentId}-chunk-0");
         KnowledgeGraphNodeEmbeddingTextComposer.TryParseGraphSnapshotId(documentId, out Guid parsed).Should().BeTrue();
         parsed.Should().Be(snapshotId);
     }

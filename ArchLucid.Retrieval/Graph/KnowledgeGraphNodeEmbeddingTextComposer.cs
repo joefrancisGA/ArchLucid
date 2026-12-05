@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Persistence.Graph;
+using ArchLucid.Retrieval.Models;
 
 namespace ArchLucid.Retrieval.Graph;
 
@@ -33,7 +34,7 @@ public static class KnowledgeGraphNodeEmbeddingTextComposer
 
     public static string BuildChunkId(Guid graphSnapshotId, string nodeId)
     {
-        return $"{BuildDocumentId(graphSnapshotId, nodeId)}#0";
+        return RetrievalChunk.BuildId(BuildDocumentId(graphSnapshotId, nodeId), 0);
     }
 
     public static bool TryParseGraphSnapshotId(string? documentId, out Guid graphSnapshotId)

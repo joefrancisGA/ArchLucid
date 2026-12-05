@@ -215,6 +215,45 @@ public sealed class GraphCommunitySummarizationServiceTests
         completionClient.Verify(c => c.SummarizeCommunityAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData("\U0001F680")]
+    [InlineData("e\u0301")]
+    public async Task BuildBoundedSummariesAsync_fallback_keeps_complete_unicode_at_the_limit(string boundaryText)
+    {
+        string labelPrefix = new('a', 1_989);
+        GraphSnapshot snapshot = new()
+        {
+            GraphSnapshotId = Guid.NewGuid(),
+            Nodes =
+            [
+                new GraphNode { NodeId = "a", Label = labelPrefix + boundaryText, NodeType = "Resource" },
+                new GraphNode { NodeId = "b", Label = "B", NodeType = "Resource" },
+            ],
+        };
+        Mock<IGraphCommunityDetector> detector = new();
+        detector.Setup(d => d.DetectCommunities(snapshot)).Returns(
+        [
+            new GraphCommunity { CommunityId = "community-0", MemberNodeIds = ["a", "b"] },
+        ]);
+        Mock<IGraphCommunitySummaryCompletionClient> completionClient = new();
+        completionClient
+            .Setup(c => c.SummarizeCommunityAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Test completion failure."));
+
+        GraphCommunitySummarizationService sut = new(
+            detector.Object,
+            completionClient.Object,
+            new MockOptionsMonitor<AdvancedRetrievalOptions>(
+                new AdvancedRetrievalOptions { Enabled = true, EnableCommunitySummarization = true }),
+            Mock.Of<ILogger<GraphCommunitySummarizationService>>());
+
+        IReadOnlyList<GraphCommunitySummary> summaries = await sut.BuildBoundedSummariesAsync(
+            snapshot, CancellationToken.None);
+
+        // The 10-unit prefix and 1,989 ASCII units leave one unit, less than either text element.
+        summaries.Should().ContainSingle().Which.Summary.Should().Be("Resource: " + labelPrefix);
+    }
+
     private sealed class MockOptionsMonitor<T>(T value) : IOptionsMonitor<T> where T : class
     {
         public T CurrentValue => value;
