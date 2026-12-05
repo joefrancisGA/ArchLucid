@@ -86,7 +86,18 @@ public static partial class RequestQualityAttributeMaterializer
                 return amount;
 
             if (unit.StartsWith("d", StringComparison.Ordinal))
-                return amount * 24m;
+            {
+                try
+                {
+                    return amount * 24m;
+                }
+                catch (OverflowException)
+                {
+                    // As with an unparseable amount, keep looking for a usable objective.
+                    match = match.NextMatch();
+                    continue;
+                }
+            }
 
             return amount;
         }
