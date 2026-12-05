@@ -35,6 +35,12 @@ CONTROLLER_OVERRIDES: dict[str, tuple[str, str, str, str | None]] = {
         "assigned",
         None,
     ),
+    "ArchLucid.Api.Controllers.Governance.ApprovedArchitectureRegistryController": (
+        "governance",
+        "architecture",
+        "assigned",
+        None,
+    ),
     "ArchLucid.Api.Controllers.Governance.ManifestsController": (
         "authority",
         "architecture",
