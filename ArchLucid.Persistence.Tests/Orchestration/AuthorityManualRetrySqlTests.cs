@@ -1,11 +1,16 @@
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Tenancy;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration;
+using ArchLucid.Persistence.Repositories;
 using ArchLucid.Persistence.Tests.Support;
 using ArchLucid.TestSupport;
 
 using Dapper;
 
 using Microsoft.Data.SqlClient;
+
+using Moq;
 
 namespace ArchLucid.Persistence.Tests.Orchestration;
 
@@ -115,17 +120,18 @@ public sealed class AuthorityManualRetrySqlTests(SqlServerPersistenceFixture fix
             Scope, runId, Canceled, TimeProvider.System.UtcNowDateTime(), ct);
         Assert.NotSame(cancel, await Task.WhenAny(cancel, Task.Delay(TimeSpan.FromMilliseconds(150), ct)));
 
-        // Exercise the narrow committed-status write under the exact production publication guard.
-        await connection.ExecuteAsync(new CommandDefinition(
-            "UPDATE dbo.Runs SET LegacyRunStatus = N'Committed' WHERE RunId = @runId",
-            new { runId }, publication, cancellationToken: ct));
+        // Exercise the real narrow publication write with a fixture manifest identifier.
+        Guid manifestId = Guid.NewGuid();
+        SqlRunRepository runs = new(factory, Mock.Of<IAuthorityRunListConnectionFactory>(), Mock.Of<ITenantRepository>());
+        await runs.MarkAuthorityPipelineCommittedAsync(DrainScope(), runId, manifestId,
+            TimeProvider.System.UtcNowDateTime(), ct, connection, publication);
         await publication.CommitAsync(ct);
 
         Assert.Equal(AuthorityManualRetryCancellation.AlreadyTerminal, await cancel);
         Assert.True(await repository.FinishManualRetryDeliveryAsync(entry, null, null, ct));
         Assert.Equal("Committed", await connection.QuerySingleAsync<string>(new CommandDefinition(
-            "SELECT LegacyRunStatus FROM dbo.Runs WHERE RunId = @runId AND LastFailureReason IS NULL",
-            new { runId }, cancellationToken: ct)));
+            "SELECT LegacyRunStatus FROM dbo.Runs WHERE RunId = @runId AND GoldenManifestId = @manifestId AND LastFailureReason IS NULL",
+            new { runId, manifestId }, cancellationToken: ct)));
     }
 
     private static async Task<AuthorityPipelineWorkOutboxEntry> LeaseAsync(
