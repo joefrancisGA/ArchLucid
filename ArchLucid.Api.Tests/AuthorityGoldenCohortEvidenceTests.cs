@@ -62,7 +62,30 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     };
 
     [SkippableFact]
-    public async Task Golden_brief_commits_requested_target_platforms_without_observed_inventory()
+    public Task Golden_brief_commits_requested_target_platforms_without_observed_inventory() =>
+        AssertGoldenTargetPlatformsAsync();
+
+    [SkippableFact]
+    public Task Golden_review_seals_explicit_target_design_without_observed_inventory() =>
+        AssertGoldenTargetPlatformsAsync(new ContextDocumentRequest
+        {
+            Name = "target-design.txt",
+            ContentType = "text/plain",
+            Content = """
+                Business outcome: Deliver a web application for order entry.
+                System boundary: The web application and its order datastore only.
+                Fixed decision: Use managed services in one Azure region.
+                Availability: Keep order entry usable during routine maintenance.
+                Unacceptable failure: Losing confirmed orders.
+                Architecture kind: Greenfield.
+
+                Target state:
+                Service: Azure App Service
+                Component: Azure SQL
+                """,
+        });
+
+    private async Task AssertGoldenTargetPlatformsAsync(ContextDocumentRequest? targetDesign = null)
     {
         RequireSql();
         using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
@@ -77,6 +100,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
         var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
         ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+        if (targetDesign is not null)
+            request.Documents.Add(targetDesign);
         FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
         var (header, _) = await CreateAndReadSnapshotAsync(factory, client, "golden-target-design", ct, request);
         FocusedBoundaryTestEvidence.Stage(output, "design-no-observed-inventory");
