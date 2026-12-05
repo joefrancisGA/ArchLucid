@@ -25,6 +25,21 @@ public sealed class AdvisoryTerraformRepresentationBuilderTests
     }
 
     [Fact]
+    public void Build_publishes_lf_only_text_before_computing_its_content_hash()
+    {
+        AdvisoryTerraformBuildResult result =
+            AdvisoryTerraformRepresentationBuilder.Build(BuildSnapshot(), aztfexportAvailable: false);
+
+        foreach (string content in result.Files.Values)
+        {
+            content.Should().EndWith("\n");
+            content.Should().NotContain("\r");
+        }
+
+        result.ContentHashSha256.Should().Equal(AdvisoryTerraformContentHasher.Compute(result.Files));
+    }
+
+    [Fact]
     public void Build_resource_mapping_preserves_the_complete_terraform_resource_type()
     {
         AdvisoryTerraformBuildResult result =

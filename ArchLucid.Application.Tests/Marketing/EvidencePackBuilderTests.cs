@@ -84,6 +84,17 @@ public sealed class EvidencePackBuilderTests
         second.ETag.Should().Be(first.ETag);
     }
 
+    [Fact]
+    public async Task BuildAsync_canonicalizes_newlines_only_in_generated_readme()
+    {
+        StubSourceProvider provider = new([new("source.md", "first\r\nsecond\r\n"u8.ToArray())]);
+
+        EvidencePackArtifact artifact = await new EvidencePackBuilder(provider, TimeProvider.System).BuildAsync();
+
+        ReadZipEntryAsString(artifact.Bytes, "README.md").Should().Contain("\n").And.NotContain("\r");
+        ReadZipEntryAsString(artifact.Bytes, "source.md").Should().Be("first\r\nsecond\r\n");
+    }
+
     [SkippableFact]
     public async Task BuildAsync_EtagMatchesEvidencePackEtagComputeOverSourceEntriesOnly()
     {
