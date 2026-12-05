@@ -35,9 +35,8 @@ describe("policy-pack-detail-hub-vocabulary (TB-2283)", () => {
   });
 
   it("resolves the peer surface from hub and pack detail", () => {
-    expect(resolvePolicyPackDetailHubPeerLink("policy-packs")).toEqual(
-      POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK,
-    );
+    expect(resolvePolicyPackDetailHubPeerLink("policy-packs")).toBeNull();
+    expect(resolvePolicyPackDetailHubPeerLink("policy-packs", " ")).toBeNull();
 
     expect(resolvePolicyPackDetailHubPeerLink("policy-packs", "pack-abc")).toEqual({
       ...POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK,
@@ -57,7 +56,7 @@ describe("policy-pack-detail-hub-vocabulary (TB-2283)", () => {
       ...POLICY_PACK_DETAIL_HUB_PACK_DETAIL_LINK,
       href: `${SECURENOW_POLICY_PACKS_PATH}/pack-abc`,
     });
-    expect(resolvePolicyPackDetailHubPeerLink("pack-detail", undefined, "security").href).toBe(
+    expect(resolvePolicyPackDetailHubPeerLink("pack-detail", undefined, "security")?.href).toBe(
       SECURENOW_POLICY_PACKS_PATH,
     );
   });

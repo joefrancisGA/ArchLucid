@@ -12,6 +12,8 @@ import {
   WHY_MARKETING_PDF_SECTION_TITLE,
   WHY_PROOF_LADDER_PRIMARY_HREF,
   WHY_PROOF_LADDER_SAMPLE_HREF,
+  WHY_PROOF_LADDER_SAMPLE_LABEL,
+  WHY_RETAIL_SAMPLE_PREVIEW_HREF,
 } from "@/lib/why-page-copy";
 import { CANONICAL_ANONYMOUS_PROOF_HREF } from "@/lib/showcase-static-demo";
 
@@ -30,7 +32,9 @@ describe("why-page-copy (TB-1305)", () => {
 
   it("TB-1302: proof ladder primary follows see-it / Claims-static universe", () => {
     expect(WHY_PROOF_LADDER_PRIMARY_HREF).toBe("/see-it");
-    expect(WHY_PROOF_LADDER_SAMPLE_HREF).toBe(CANONICAL_ANONYMOUS_PROOF_HREF);
+    expect(WHY_PROOF_LADDER_SAMPLE_LABEL).toMatch(/Healthcare Claims/i);
+    expect(WHY_PROOF_LADDER_SAMPLE_HREF).toBe("/showcase/claims-intake-modernization");
+    expect(WHY_RETAIL_SAMPLE_PREVIEW_HREF).toBe(CANONICAL_ANONYMOUS_PROOF_HREF);
   });
 
   it("TB-2301: hero product screenshot asset exists and copy stays honest", () => {

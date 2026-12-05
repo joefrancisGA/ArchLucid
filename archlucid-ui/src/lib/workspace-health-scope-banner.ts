@@ -28,7 +28,10 @@ export function formatSponsorWorkspaceScopeDescription(
   record: OperatorScopeRecord | null,
   headers: SessionScopeHeaderTriplet,
 ): string {
-  if (record !== null) {
+  if (record !== null && (["tenantId", "workspaceId", "projectId"] as const).every((key) => {
+    const requestId = headers[key].trim().toLowerCase();
+    return requestId.length > 0 && record[key].trim().toLowerCase() === requestId;
+  })) {
     const fallback = defaultLabelsForScopeIds(record.workspaceId, record.projectId);
     const workspace =
       record.workspaceLabel.trim().length > 0 ? record.workspaceLabel.trim() : fallback.workspace;
