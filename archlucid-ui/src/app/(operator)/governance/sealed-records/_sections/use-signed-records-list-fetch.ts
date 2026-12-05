@@ -128,9 +128,11 @@ export function useSignedRecordsListFetch(options: {
 
         let runs = coerced.value.items;
         let staticFallbackUsed = false;
-        const staticFallback = tryStaticDemoRunSummariesPaged(projectId);
+        const allowSample = request.page === 1 && request.cursor.length === 0 && runs.length === 0
+          && !coerced.value.hasMore && !coerced.value.nextCursor;
+        const staticFallback = allowSample ? tryStaticDemoRunSummariesPaged(projectId) : null;
 
-        if (runs.length === 0 && staticFallback !== null) {
+        if (staticFallback !== null) {
           runs = staticFallback.items;
           staticFallbackUsed = true;
         }

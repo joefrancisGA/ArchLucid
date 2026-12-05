@@ -17,6 +17,14 @@ vi.mock("@/lib/server-run-scope", () => ({
 
 import { fetchPagedReviewsInventory } from "@/lib/api/reviews-paged-inventory";
 
+import { tryStaticDemoRunSummariesPaged } from "@/lib/operator/operator-static-demo";
+
+vi.mock("@/lib/operator/operator-static-demo", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/operator/operator-static-demo")>(),
+  isStaticDemoPayloadFallbackEnabled: () => true,
+  tryStaticDemoRunSummariesPaged: vi.fn(() => null),
+}));
+
 import { REVIEWS_HUB_DEFAULT_PAGE_SIZE } from "@/lib/inventory-showing-count";
 
 import { fetchReviewsHubPagedInventory, formatRunsPageProjectTitle, loadRunsPageModel } from "./load-runs-page-model";
@@ -51,7 +59,7 @@ describe("fetchReviewsHubPagedInventory", () => {
   });
 
   it("delegates to fetchPagedReviewsInventory with the hub request shape", async () => {
-    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0 });
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 50, hasMore: false });
 
     await fetchReviewsHubPagedInventory({
       projectId: "claims-intake",
@@ -72,7 +80,7 @@ describe("fetchReviewsHubPagedInventory", () => {
   });
 
   it("uses scope-wide inventory for the default hub request", async () => {
-    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0 });
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 50, hasMore: false });
 
     await fetchReviewsHubPagedInventory({
       projectId: "default",
@@ -94,8 +102,61 @@ describe("fetchReviewsHubPagedInventory", () => {
 });
 
 describe("loadRunsPageModel", () => {
+  const sampleRun = { runId: "sample-review", projectId: "default", description: "Sample", createdUtc: "2026-01-01T00:00:00Z" };
+
+  it.each([{ page: "1", cursor: "after-last" }, { page: "2" }])(
+    "keeps a failed continuation visible instead of replacing it with a sample",
+    async (navigation) => {
+      vi.mocked(fetchPagedReviewsInventory).mockRejectedValueOnce(new Error("Review inventory unavailable"));
+      vi.mocked(tryStaticDemoRunSummariesPaged).mockReturnValueOnce({ items: [sampleRun], totalCount: 1 });
+
+      const model = await loadRunsPageModel(navigation);
+
+      try {
+        expect(model.loadFailure).toMatchObject({ message: expect.stringContaining("Review inventory unavailable") });
+        expect(model.runs).toEqual([]);
+        expect(model.usedStaticRunsFallback).toBe(false);
+      } finally {
+        vi.mocked(tryStaticDemoRunSummariesPaged).mockReset().mockReturnValue(null);
+      }
+    },
+  );
+
+  it("does not treat an empty continuation as an empty workspace", async () => {
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValueOnce({
+      items: [], totalCount: 0, page: 1, pageSize: 50, hasMore: false,
+    });
+    vi.mocked(tryStaticDemoRunSummariesPaged).mockReturnValueOnce({ items: [sampleRun], totalCount: 1 });
+
+    try {
+      const model = await loadRunsPageModel({ cursor: "after-last" });
+      expect(model).toMatchObject({ runs: [], usedStaticRunsFallback: false, welcomeOnboardingEligible: false });
+    } finally {
+      vi.mocked(tryStaticDemoRunSummariesPaged).mockReset().mockReturnValue(null);
+    }
+  });
+
+  it("uses a sample only for the empty terminal first page", async () => {
+    vi.mocked(tryStaticDemoRunSummariesPaged).mockReturnValue({ items: [sampleRun], totalCount: 1 });
+    // The inventory client returns the keyset wire body, which the page loader validates.
+    type InventoryResponse = Awaited<ReturnType<typeof fetchPagedReviewsInventory>>;
+    vi.mocked(fetchPagedReviewsInventory)
+      .mockResolvedValueOnce({ items: [], requestedTake: 50, hasMore: true, nextCursor: "later" } as unknown as InventoryResponse)
+      .mockResolvedValueOnce({ items: [], requestedTake: 50, hasMore: false } as unknown as InventoryResponse);
+    try {
+      expect(await loadRunsPageModel({})).toMatchObject({
+        runs: [], nextCursorForClient: "later", usedStaticRunsFallback: false,
+      });
+      expect(await loadRunsPageModel({})).toMatchObject({
+        runs: [expect.objectContaining({ runId: "sample-review" })], usedStaticRunsFallback: true,
+      });
+    } finally {
+      vi.mocked(tryStaticDemoRunSummariesPaged).mockReset().mockReturnValue(null);
+    }
+  });
+
   it("reads the first value of repeated navigation parameters", async () => {
-    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0 });
+    vi.mocked(fetchPagedReviewsInventory).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 50, hasMore: false });
     const frameworkQuery = {
       projectId: ["claims-intake", "default"],
       page: ["1", "2"],
