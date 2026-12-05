@@ -59,84 +59,22 @@ export function verdictTierLabel(tier: VerdictTier): string {
   return tier;
 }
 
-/** Best-effort mapper for free-text sponsor risk posture strings. */
+/** Maps known postures conservatively. Unknown prose is not a stored verdict. */
 export function tryVerdictTierFromRiskPosture(riskPosture: string | null | undefined): VerdictTier | null {
   const normalized = (riskPosture ?? "").trim().toLowerCase();
-
-  if (normalized.length === 0) {
-    return null;
-  }
-
-  if (!riskPostureMapsToKnownTier(normalized)) {
-    return null;
-  }
-
-  return verdictTierFromRiskPosture(riskPosture ?? "");
-}
-
-function riskPostureMapsToKnownTier(normalized: string): boolean {
-  if (
-    normalized.includes("proceed")
-    || normalized.includes("approved")
-    || normalized.includes("low")
-    || normalized.includes("green")
-    || normalized.includes("feasible")
-  ) {
-    return true;
-  }
-
-  if (
-    normalized.includes("hold")
-    || normalized.includes("critical")
-    || normalized.includes("hard")
-    || normalized.includes("blocked")
-    || normalized.includes("red")
-  ) {
-    return true;
-  }
-
-  if (
-    normalized.includes("remediate")
-    || normalized.includes("elevated")
-    || normalized.includes("residual")
-    || normalized.includes("medium")
-    || normalized.includes("yellow")
-    || normalized.includes("amber")
-    || normalized.includes("soft")
-  ) {
-    return true;
-  }
-
-  return false;
-}
-
-/** Best-effort mapper for free-text sponsor risk posture strings. */
-export function verdictTierFromRiskPosture(riskPosture: string): VerdictTier {
-  const normalized = riskPosture.trim().toLowerCase();
-
-  if (normalized.length === 0) {
-    return "Remediate";
-  }
-
-  if (
-    normalized.includes("proceed") ||
-    normalized.includes("approved") ||
-    normalized.includes("low") ||
-    normalized.includes("green") ||
-    normalized.includes("feasible")
-  ) {
-    return "Proceed";
-  }
-
-  if (
-    normalized.includes("hold") ||
-    normalized.includes("critical") ||
-    normalized.includes("hard") ||
-    normalized.includes("blocked") ||
-    normalized.includes("red")
-  ) {
+  if (/^(?:hold|blocked|critical|red|hard[ -]?infeasible)\.?$/.test(normalized)
+    || /\b(?:critical hold|hold required)\b/.test(normalized)) {
     return "Hold";
   }
+  if (/^(?:proceed|approved(?: with monitoring)?|low(?: risk)?|green|feasible)\.?$/.test(normalized)) {
+    return "Proceed";
+  }
+  if (/^(?:remediate|elevated(?: residual risk)?|residual risk|medium|moderate|yellow|amber|soft[ -]?infeasible|approved with remediation items)\.?$/.test(normalized)) {
+    return "Remediate";
+  }
+  return null;
+}
 
-  return "Remediate";
+export function verdictTierFromRiskPosture(riskPosture: string): VerdictTier {
+  return tryVerdictTierFromRiskPosture(riskPosture) ?? "Remediate";
 }

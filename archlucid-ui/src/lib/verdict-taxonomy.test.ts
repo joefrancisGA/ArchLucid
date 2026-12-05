@@ -9,6 +9,13 @@ import {
   verdictTierTone,
 } from "@/lib/verdict-taxonomy";
 
+it("does not return Proceed for infeasible, negative or explicitly held decisions", () => {
+  expect(tryVerdictTierFromRiskPosture("Hard infeasible")).toBe("Hold");
+  expect(tryVerdictTierFromRiskPosture("Critical hold required. Other residual risks are low.")).toBe("Hold");
+  expect(tryVerdictTierFromRiskPosture("Not approved")).toBeNull();
+  expect(tryVerdictTierFromRiskPosture("Approved with monitoring")).toBe("Proceed");
+});
+
 describe("verdict-taxonomy", () => {
   it("maps feasibility kinds to unified tiers", () => {
     expect(verdictTierFromFeasibilityKind("Feasible")).toBe("Proceed");
