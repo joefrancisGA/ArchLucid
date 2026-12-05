@@ -27,6 +27,7 @@ describe("decision-register-export (FC-79)", () => {
       buyerConfidenceSource: "Evidence-backed",
       recordedAtUtc: "2026-01-02T12:00:00.000Z",
       supportingFindingIds: ["finding-1"],
+    findingsSnapshotId: "pinned-findings",
     },
   ] satisfies readonly ArchitectureDecisionRegisterEntry[];
 
@@ -135,7 +136,8 @@ describe("decision-register-export (FC-79)", () => {
       };
       const document = buildDecisionRegisterExportDocument(
         [{ ...decisions[0], supportingFindingIds: [heldId, otherId] }],
-        { findings: [{ ...finding, temporalConclusionHold }, finding, { ...finding, findingId: otherId }] },
+        { runId: decisions[0].runId, manifestId: decisions[0].manifestId, findingsSnapshotId: "pinned-findings",
+          findings: [{ ...finding, temporalConclusionHold }, finding, { ...finding, findingId: otherId }] },
       );
 
       expect(document.decisions[0]?.supportingFindingIds).toEqual([heldId, otherId]);
@@ -161,7 +163,9 @@ describe("decision-register-export (FC-79)", () => {
         semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
       },
     ];
-    const document = buildDecisionRegisterExportDocument(decisions, { findings });
+    const context = { runId: decisions[0].runId, manifestId: decisions[0].manifestId,
+      findingsSnapshotId: "pinned-findings", findings };
+    const document = buildDecisionRegisterExportDocument(decisions, context);
 
     expect(document.semanticSupportBandStamp?.scorerVersion).toBe(
       FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
@@ -170,6 +174,18 @@ describe("decision-register-export (FC-79)", () => {
     expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
       "finding-1": "Supported",
     });
+    const mismatched = buildDecisionRegisterExportDocument(decisions, { ...context, findingsSnapshotId: "newer-findings" });
+    expect(mismatched.semanticSupportBandStamp).toBeUndefined();
+    expect(mismatched.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+
+    const heldDecisions = [{ ...decisions[0], temporallyHeldSupportingFindingIds: ["finding-1"] }];
+    const held = buildDecisionRegisterExportDocument(heldDecisions, context);
+    expect(held.decisions[0]).toMatchObject({
+      temporalEvidenceStatus: "held", confidence: "0.9", supportingFindingIds: ["finding-1"],
+    });
+    expect(held.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+    expect(held.semanticSupportBandStamp).toBeUndefined();
+    expect(formatDecisionRegisterExportCsv(heldDecisions)).toContain(",finding-1,held\n");
   });
 
   it("keeps a multiline rationale in one CSV cell without shifting later fields", () => {
