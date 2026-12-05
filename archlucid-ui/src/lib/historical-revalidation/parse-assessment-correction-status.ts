@@ -129,6 +129,13 @@ export function parseAssessmentCorrectionStatusView(value: unknown): AssessmentC
   }
 
   const historyRaw = value.history ?? value.History;
+
+  // If the server sends `history`/`History` with the wrong shape, treat this as a parse failure
+  // rather than silently falling back to an empty history (which can mask API regressions).
+  if (historyRaw != null && !Array.isArray(historyRaw)) {
+    return null;
+  }
+
   const history = Array.isArray(historyRaw)
     ? historyRaw.map(parseSupersessionRow).filter((row): row is AssessmentCorrectionSupersessionRow => row !== null)
     : [];
