@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
 
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Notifications.Email;
@@ -45,16 +47,27 @@ public sealed class SmtpEmailProvider(IOptionsMonitor<EmailNotificationOptions> 
         using (MailMessage mail = new(from, new MailAddress(message.To.Trim())))
         {
             mail.Subject = message.Subject;
-            mail.Body = message.HtmlBody;
-            mail.IsBodyHtml = true;
-
-            if (!string.IsNullOrWhiteSpace(message.TextBody))
-                mail.AlternateViews.Add(
-                    AlternateView.CreateAlternateViewFromString(message.TextBody, null, "text/plain"));
+            SetMessageBody(mail, message);
 
             await smtp.SendMailAsync(mail, cancellationToken).ConfigureAwait(false);
         }
 #pragma warning restore SYSLIB0014
 #pragma warning restore CA1416
+    }
+
+    internal static void SetMessageBody(MailMessage mail, EmailMessage message)
+    {
+        if (string.IsNullOrWhiteSpace(message.TextBody))
+        {
+            mail.Body = message.HtmlBody;
+            mail.IsBodyHtml = true;
+            return;
+        }
+
+        // RFC 2046 orders the preferred alternative last. Setting Body would emit it first.
+        mail.AlternateViews.Add(
+            AlternateView.CreateAlternateViewFromString(message.TextBody, Encoding.UTF8, MediaTypeNames.Text.Plain));
+        mail.AlternateViews.Add(
+            AlternateView.CreateAlternateViewFromString(message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
     }
 }
