@@ -49,14 +49,10 @@ public static class KnowledgeGraphNodeEmbeddingTextComposer
         if (!span.StartsWith("graph-", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        int dash = span.IndexOf("-node-", StringComparison.OrdinalIgnoreCase);
+        ReadOnlySpan<char> graphDocumentBody = span["graph-".Length..];
+        int separator = graphDocumentBody.IndexOf("-node-", StringComparison.OrdinalIgnoreCase);
 
-        if (dash < 0)
-            return false;
-
-        ReadOnlySpan<char> guidSpan = span.Slice("graph-".Length, dash - "graph-".Length);
-
-        return Guid.TryParse(guidSpan, out graphSnapshotId);
+        return separator > 0 && Guid.TryParse(graphDocumentBody[..separator], out graphSnapshotId);
     }
 
     private static string SanitizeNodeId(string nodeId)
