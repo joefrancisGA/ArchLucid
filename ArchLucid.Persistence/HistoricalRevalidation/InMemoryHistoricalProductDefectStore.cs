@@ -17,7 +17,15 @@ public sealed class InMemoryHistoricalProductDefectStore : IHistoricalProductDef
         HistoricalProductDefectRecord draft,
         CancellationToken cancellationToken)
     {
-        if (!defects.TryAdd(draft.DefectId, draft with { Status = HistoricalProductDefectStatus.Draft, Images = [] }))
+        HistoricalProductDefectRecord snapshot = draft with
+        {
+            Status = HistoricalProductDefectStatus.Draft,
+            AffectedVersions = Array.AsReadOnly(draft.AffectedVersions.ToArray()),
+            AffectedSha256Digests = Array.AsReadOnly(draft.AffectedSha256Digests.ToArray()),
+            Images = Array.AsReadOnly(Array.Empty<HistoricalProductDefectImageBinding>()),
+        };
+
+        if (!defects.TryAdd(snapshot.DefectId, snapshot))
             return Task.FromResult(HistoricalProductDefectWriteOutcome.Conflict);
 
         return Task.FromResult(HistoricalProductDefectWriteOutcome.Created);
@@ -37,7 +45,10 @@ public sealed class InMemoryHistoricalProductDefectStore : IHistoricalProductDef
         if (current.Images.Any(row => string.Equals(row.Product, image.Product, StringComparison.Ordinal)))
             return Task.FromResult(HistoricalProductDefectWriteOutcome.Conflict);
 
-        HistoricalProductDefectRecord next = current with { Images = current.Images.Append(image).ToArray() };
+        HistoricalProductDefectRecord next = current with
+        {
+            Images = Array.AsReadOnly(current.Images.Append(image).ToArray()),
+        };
 
         if (!defects.TryUpdate(defectId, next, current))
             return Task.FromResult(HistoricalProductDefectWriteOutcome.Conflict);
