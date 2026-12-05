@@ -4,6 +4,7 @@ using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
+using FindingPropertyKeys = ArchLucid.Contracts.Findings.FindingPropertyKeys;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Services;
@@ -103,6 +104,57 @@ internal static class FindingVerificationReportProvenance
             finding.FindingId, report.SourceFindingsSnapshotId, snapshot, probe, sourceCreatedUtc);
     }
 
+    internal static IReadOnlyList<FindingVerificationProvenance> CollectForExport(
+        ScopeContext scope,
+        FindingVerificationReportRecord report,
+        Finding? finding,
+        DateTime sourceCreatedUtc,
+        IndependentFindingVerificationReceipt? independentAssessment)
+    {
+        if (finding is null)
+        {
+            return Array.Empty<FindingVerificationProvenance>();
+        }
+
+        List<FindingVerificationProvenance> records = [];
+        void TryAdd(FindingVerificationProvenance? candidate)
+        {
+            if (candidate is null || records.Any(existing => ProvenanceEquals(existing, candidate)))
+            {
+                return;
+            }
+
+            records.Add(candidate);
+        }
+
+        TryAdd(ForFinding(scope, report, finding, sourceCreatedUtc));
+        TryAdd(ReadStoredProvenance(scope, report, finding));
+        TryAdd(MatchIndependentAssessment(scope, report, finding.FindingId, finding, independentAssessment));
+
+        return records;
+    }
+
+    internal static FindingVerificationProvenance? MatchIndependentAssessment(
+        ScopeContext scope,
+        FindingVerificationReportRecord report,
+        string resultId,
+        Finding? source,
+        IndependentFindingVerificationReceipt? receipt)
+    {
+        if (source is null || receipt?.Provenance is not
+            { Method: VerificationMethodKind.IndependentModel, Independence: VerificationIndependenceKind.Independent,
+              SubjectKind: VerificationSubjectKind.Finding } proof)
+        {
+            return null;
+        }
+
+        return proof.TenantId == scope.TenantId && proof.WorkspaceId == scope.WorkspaceId
+            && proof.ProjectId == scope.ProjectId && proof.SourceSnapshotId == report.SourceFindingsSnapshotId
+            && string.Equals(proof.SubjectId, source.FindingId, StringComparison.Ordinal)
+            && string.Equals(proof.SubjectId, resultId, StringComparison.Ordinal)
+            ? proof : null;
+    }
+
     internal static FindingVerificationReportResponse MapResponse(
         ScopeContext scope, FindingVerificationReportRecord report, RunDetailDto? detail)
     {
@@ -162,6 +214,50 @@ internal static class FindingVerificationReportProvenance
             + $"Source {proof.SubjectKind} {proof.SubjectId}, snapshot {proof.SourceSnapshotId:D}. Outcome: {proof.Outcome}. "
             + $"{freshness}{coverage}{limits}{proof.Limitations}";
     }
+
+    private static FindingVerificationProvenance? ReadStoredProvenance(
+        ScopeContext scope, FindingVerificationReportRecord report, Finding finding)
+    {
+        if (finding.Properties is not { } properties
+            || !properties.TryGetValue(FindingPropertyKeys.VerificationProvenanceV1, out string? raw)
+            || string.IsNullOrWhiteSpace(raw) || raw.Length > 8_192)
+        {
+            return null;
+        }
+
+        try
+        {
+            var candidate = JsonSerializer.Deserialize<FindingVerificationProvenance>(
+                raw, InventoryVerificationProvenanceProjection.JsonOptions);
+
+            if (candidate is null || candidate.SchemaVersion != FindingVerificationProvenance.CurrentSchemaVersion
+                || candidate.SubjectKind != VerificationSubjectKind.Finding
+                || !string.Equals(candidate.SubjectId, finding.FindingId, StringComparison.Ordinal)
+                || candidate.TenantId != scope.TenantId || candidate.WorkspaceId != scope.WorkspaceId
+                || candidate.ProjectId != scope.ProjectId || candidate.SourceSnapshotId != report.SourceFindingsSnapshotId
+                || candidate.Method is VerificationMethodKind.Unknown or VerificationMethodKind.DeterministicEvidence
+                || (candidate.Method == VerificationMethodKind.SelfCheck
+                    && candidate.Independence == VerificationIndependenceKind.Independent))
+            {
+                return null;
+            }
+
+            if (candidate.Method is VerificationMethodKind.IndependentModel or VerificationMethodKind.HumanAdjudication)
+            {
+                // These methods require trusted producer bindings, not just stored evidence IDs.
+                return null;
+            }
+
+            return candidate;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool ProvenanceEquals(FindingVerificationProvenance left, FindingVerificationProvenance right) =>
+        left == right;
 
     private static bool Bound(Dictionary<string, string> properties, string key, Guid expected) =>
         expected != Guid.Empty && properties.TryGetValue(key, out string? text) &&

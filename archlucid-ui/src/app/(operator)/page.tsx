@@ -6,7 +6,7 @@ import { resolveOperatorHomePageMetadataTitle } from "@/lib/product-line/resolve
 import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
 import { resolveProductLineIdForServer } from "@/lib/product-line/resolve-product-line-id-server";
 
-import { CtoDemoSponsorLandingRedirectDeferred } from "./_sections/operator-home-page-view-deferred-chunks";
+import { CtoDemoSponsorLandingRedirectDeferred } from "@/components/cto-demo/CtoDemoSponsorLandingRedirectDeferred";
 import { OperatorHomePageSuspenseFallback } from "./_sections/OperatorHomePageSuspenseFallback";
 import { OperatorHomeRunsDashboardAsync } from "./_sections/OperatorHomeRunsDashboardAsync";
 import { ProductLineHomeSwitch } from "@/components/product-line/ProductLineHomeSwitch";

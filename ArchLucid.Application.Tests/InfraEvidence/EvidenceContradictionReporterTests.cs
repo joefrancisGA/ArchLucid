@@ -213,7 +213,7 @@ public sealed partial class EvidenceContradictionReporterTests
         Assert.Equal(1, detail.Counts["partial"]);
         Assert.Equal(cap + 3, detail.Counts[state]);
         var conflict = Assert.Single(detail.Rows,
-            row => row.Reason == "unresolved_evidence_conflict");
+            row => row.Reason == AuthorityAnalysisCoverage.EvidenceConflictReasonCode);
         Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
         Assert.Null(conflict.FindingCount);
         Assert.True(coverage.HasCommitBlockingFailures);

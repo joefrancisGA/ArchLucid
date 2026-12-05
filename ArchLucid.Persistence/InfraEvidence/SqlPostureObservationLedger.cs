@@ -167,8 +167,16 @@ public sealed class SqlPostureObservationLedger(ISqlConnectionFactory connection
         await using SqlConnection db = await connections.CreateOpenConnectionAsync(ct);
         await using SqlTransaction tx = (SqlTransaction)await db.BeginTransactionAsync(ct);
         int result = await db.QuerySingleAsync<int>(new CommandDefinition(sql, parameters, tx, cancellationToken: ct));
+        var outcome = result switch
+        {
+            0 => WriteResult.Recorded,
+            1 => WriteResult.Duplicate,
+            2 => WriteResult.Conflict,
+            3 => WriteResult.SourceUnavailable,
+            _ => throw new InvalidOperationException("Unexpected posture ledger write outcome."),
+        };
         await tx.CommitAsync(ct);
-        return (WriteResult)result;
+        return outcome;
     }
 
     private void DemandScope(ProjectScopeKey scope)

@@ -44,4 +44,10 @@ public static class FindingPropertyKeys
 
     /// <summary>Stored <c>InventoryFalsificationOutcome</c> name when a deterministic probe already ran.</summary>
     public const string InventoryFalsificationOutcome = "inventoryFalsificationOutcome";
+
+    /// <summary>
+    /// FND-180 scoped <see cref="FindingVerificationProvenance"/> JSON for self-check, model, or human producers.
+    /// Deterministic inventory receipts stay on their typed verification properties.
+    /// </summary>
+    public const string VerificationProvenanceV1 = "findingVerification.provenance.v1";
 }

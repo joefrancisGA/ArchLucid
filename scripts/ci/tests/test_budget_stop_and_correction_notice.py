@@ -2,7 +2,7 @@ from dataclasses import replace
 import importlib
 import unittest
 
-from evaluate_correction_notice import Materiality as Change, NoticeObligation as Duty, preview_notice
+from scripts.assurance.evaluate_correction_notice import Materiality as Change, NoticeObligation as Duty, preview_notice
 
 
 class ReviewBoundaryTests(unittest.TestCase):

@@ -146,6 +146,7 @@ internal static class ArchitectureIntelligenceServiceCollectionExtensions
         services.AddScoped<ClosedLoopModelPersistenceHelper>();
         services.AddScoped<IClosedLoopExtractionStage, ClosedLoopExtractionStage>();
         services.AddScoped<IClosedLoopInterviewStage, ClosedLoopInterviewStage>();
+        services.AddScoped<GoldenTargetTopologyDraftStage>();
         services.AddScoped<IClosedLoopReviewStage, ClosedLoopReviewStage>();
         services.AddScoped<IClosedLoopRecommendationStage, ClosedLoopRecommendationStage>();
         services.AddScoped<IClosedLoopPublishStage, ClosedLoopPublishStage>();

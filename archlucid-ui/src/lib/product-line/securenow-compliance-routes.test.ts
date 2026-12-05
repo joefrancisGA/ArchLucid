@@ -21,6 +21,7 @@ import {
   isPolicyPacksRoutePath,
   isStandardsAndRulesRoutePath,
   policyPackDetailPathForProductLine,
+  policyPackIdFromPathname,
   policyPacksHubPathFromPathname,
   policyPacksPathForProductLine,
   remapEvidenceSourceFindingsQueueHref,
@@ -58,6 +59,14 @@ describe("securenow-compliance-routes", () => {
     expect(policyPacksHubPathFromPathname(`${GOVERNANCE_POLICY_PACKS_PATH}/pack-1`)).toBe(
       GOVERNANCE_POLICY_PACKS_PATH,
     );
+  });
+
+  it("reads the pack id from either product namespace including hash and query suffixes", () => {
+    expect(policyPackIdFromPathname(`${SECURENOW_POLICY_PACKS_PATH}/pack-1`)).toBe("pack-1");
+    expect(policyPackIdFromPathname(`${SECURENOW_POLICY_PACKS_PATH}/pack-1#overview`)).toBe("pack-1");
+    expect(policyPackIdFromPathname(`${GOVERNANCE_POLICY_PACKS_PATH}/pack-1?tab=rules`)).toBe("pack-1");
+    expect(policyPackIdFromPathname(SECURENOW_POLICY_PACKS_PATH)).toBeNull();
+    expect(policyPackIdFromPathname(`${SECURENOW_POLICY_PACKS_PATH}/pack-1/rules`)).toBeNull();
   });
 
   it("remaps hub policy, standards, and findings Source labels for SecureNow", () => {
