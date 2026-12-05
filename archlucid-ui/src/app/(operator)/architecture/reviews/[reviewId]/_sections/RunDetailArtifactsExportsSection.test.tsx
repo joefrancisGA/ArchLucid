@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-1",
@@ -39,6 +39,17 @@ const exportHarness = vi.hoisted(() => {
 });
 
 const showErrorMock = vi.hoisted(() => vi.fn());
+const historyQueryMock = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-run-export-history-query", () => ({
+  useRunExportHistoryQuery: historyQueryMock,
+}));
+
+beforeEach(() => {
+  historyQueryMock.mockReset();
+  historyQueryMock.mockReturnValue({
+    careerBlockedReason: null, failure: null, blockedReason: null, isFetching: false,
+  });
+});
 
 vi.mock("@/lib/api/downloads-blob-trigger-run-export", () => ({
   downloadRunExportZip: exportHarness.download,
@@ -343,6 +354,68 @@ describe("RunDetailArtifactsExportsSection", () => {
     expect(
       screen.getByText(/Downloads aren't available for this sample review/i),
     ).toBeInTheDocument();
+  });
+
+  it("shows the server's Career block and stored engine evidence without attempting a ZIP download", () => {
+    exportHarness.reset();
+    historyQueryMock.mockReturnValue({
+      careerBlockedReason: "Only 12 catalog engines produced findings.",
+      failure: null, blockedReason: null, isFetching: false,
+    });
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+        enginesSucceeded={12}
+        findingsSnapshot={{
+          findings: [{ engineType: "inventory" }],
+          engineFailures: [{ engineType: "coverage", exceptionMessage: "private detail" }],
+        }}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Download review export (ZIP)" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription("Only 12 catalog engines produced findings.");
+    expect(screen.getByText("Recorded engine coverage used for export: 12.")).toBeInTheDocument();
+    expect(screen.getByText("inventory")).toBeInTheDocument();
+    expect(screen.getByText("coverage")).toBeInTheDocument();
+    expect(screen.queryByText("private detail")).not.toBeInTheDocument();
+    expect(historyQueryMock).toHaveBeenCalledWith("run-1", { enabled: true });
+    fireEvent.click(button);
+    expect(exportHarness.download).not.toHaveBeenCalled();
+  });
+
+  it("does not disable the ZIP when export history cannot be read for unrelated reasons", () => {
+    historyQueryMock.mockReturnValue({
+      careerBlockedReason: null, failure: { message: "Gateway unavailable" }, blockedReason: null, isFetching: false,
+    });
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Download review export (ZIP)" });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAccessibleDescription(/could not be checked in advance/);
   });
 
   it("does not surface a prior review export failure after navigation", async () => {
