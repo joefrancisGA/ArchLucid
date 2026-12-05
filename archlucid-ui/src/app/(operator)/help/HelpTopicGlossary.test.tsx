@@ -228,7 +228,7 @@ describe("HelpGlossaryPageView", () => {
     expect(document.getElementById("term-finding")).not.toBeNull();
   });
 
-  it("waits for category navigation to commit before scrolling to a featured term", async () => {
+  it("waits for category navigation to commit before scrolling and focusing a featured term", async () => {
     if (entry === null) {
       throw new Error("Expected glossary documentation entry.");
     }
@@ -243,12 +243,15 @@ describe("HelpGlossaryPageView", () => {
 
     try {
       const view = render(<HelpGlossaryPageView entry={entry} />);
-      fireEvent.click(within(screen.getByTestId("glossary-featured-terms")).getByRole("button", { name: "Finding" }));
+      const featured = within(screen.getByTestId("glossary-featured-terms")).getByRole("button", { name: "Finding" });
+      featured.focus();
+      fireEvent.click(featured);
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
       expect(navigation.replace).toHaveBeenCalledWith("/help/glossary?via=help", { scroll: false });
       expect(screen.queryByTestId("glossary-term-finding")).not.toBeInTheDocument();
       expect(window.location.hash).toBe("");
+      expect(featured).toHaveFocus();
 
       navigation.params = new URLSearchParams("via=help");
       window.history.replaceState(null, "", "/help/glossary?via=help");
@@ -256,9 +259,34 @@ describe("HelpGlossaryPageView", () => {
 
       const finding = screen.getByTestId("glossary-term-finding");
       expect(scrollIntoView.mock.contexts).toContain(finding);
+      expect(finding).toHaveFocus();
+      expect(finding).toHaveAccessibleName("Finding");
       expect(window.location.search).toBe("?via=help");
       expect(window.location.hash).toBe("#term-finding");
     } finally {
+      window.history.replaceState(null, "", priorHref);
+    }
+  });
+
+  it("does not animate featured term jumps when the user prefers reduced motion", () => {
+    if (entry === null) {
+      throw new Error("Expected glossary documentation entry.");
+    }
+
+    const matchMedia = vi.fn().mockReturnValue({ matches: true });
+    const priorHref = window.location.href;
+    const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+    scrollIntoView.mockClear();
+    vi.stubGlobal("matchMedia", matchMedia);
+
+    try {
+      render(<HelpGlossaryPageView entry={entry} />);
+      fireEvent.click(within(screen.getByTestId("glossary-featured-terms")).getByRole("button", { name: "Finding" }));
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+      expect(matchMedia).toHaveBeenCalledWith("(prefers-reduced-motion: reduce)");
+    } finally {
+      vi.unstubAllGlobals();
       window.history.replaceState(null, "", priorHref);
     }
   });

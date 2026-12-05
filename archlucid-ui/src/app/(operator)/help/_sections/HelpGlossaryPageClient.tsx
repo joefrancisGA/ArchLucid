@@ -68,6 +68,8 @@ function GlossaryTermEntry(props: GlossaryTermEntryProps): React.ReactElement {
   return (
     <article
       id={`term-${props.term.id}`}
+      aria-labelledby={`term-${props.term.id}-heading`}
+      tabIndex={-1}
       className={cn(
         OPERATOR_SHELL_SCROLL_OFFSET_CLASS,
         "scroll-mt-24 border-b border-neutral-200 py-4 last:border-b-0 dark:border-neutral-800",
@@ -75,7 +77,9 @@ function GlossaryTermEntry(props: GlossaryTermEntryProps): React.ReactElement {
       data-testid={`glossary-term-${props.term.id}`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>{props.term.label}</h3>
+        <h3 id={`term-${props.term.id}-heading`} className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>
+          {props.term.label}
+        </h3>
         <span className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
           {CUSTOMER_GLOSSARY_CATEGORY_LABELS[props.term.category]}
         </span>
@@ -243,7 +247,9 @@ export function HelpGlossaryPageClient(): React.ReactElement {
     const target = document.getElementById(`term-${pendingJumpTermId}`);
 
     if (target !== null) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      target.focus({ preventScroll: true });
       window.history.replaceState(null, "", `#${target.id}`);
     }
 
