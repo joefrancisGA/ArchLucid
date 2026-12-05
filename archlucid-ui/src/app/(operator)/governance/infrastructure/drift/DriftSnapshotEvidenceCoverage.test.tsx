@@ -75,6 +75,31 @@ describe("DriftSnapshotEvidenceCoverage", () => {
     expect(screen.getByRole("button", { name: "Review recorded evidence coverage" })).toBeInTheDocument();
   });
 
+  it("does not promote a pinned disputed row even if the summary claims current complete coverage", () => {
+    const conflicted = withConflict(pin, pin);
+    const summary = {
+      state: "complete",
+      freshness: "current",
+      canAssertAbsence: true,
+      reasonCodes: [],
+    };
+    useReport.mockReturnValue({
+      ...conflicted,
+      data: {
+        ...conflicted.data,
+        analysisCoverage: { ...conflicted.data.analysisCoverage, ...summary },
+      },
+    });
+    render(<DriftSnapshotEvidenceCoverage snapshotId={pin} />);
+    fireEvent.click(screen.getByRole("button", { name: "Review recorded evidence coverage" }));
+
+    const panel = screen.getByRole("region", { name: "Recorded evidence coverage" });
+    expect(within(panel).getByText("Evidence conflict unresolved")).toBeInTheDocument();
+    expect(within(panel).getByText(/neither a definitive adverse finding nor a finding of no exposure/)).toBeInTheDocument();
+    expect(within(panel).queryByText("Coverage complete")).not.toBeInTheDocument();
+    expect(within(panel).queryByText(/Findings: 0/)).not.toBeInTheDocument();
+  });
+
   it.each([[other, pin], [pin, other]])("rejects mismatched report or evidence pins (%s, %s)", (reportPin, artifactPin) => {
     useReport.mockReturnValue(withConflict(reportPin, artifactPin));
     render(<DriftSnapshotEvidenceCoverage snapshotId={pin} />);
