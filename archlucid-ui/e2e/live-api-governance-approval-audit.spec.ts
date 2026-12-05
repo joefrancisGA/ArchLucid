@@ -342,7 +342,18 @@ function registerApprovalJourney(withExport: boolean): void {
           page.waitForResponse((response) => {
             const url = new URL(response.url());
             return url.origin === app && url.pathname === exportPath && response.request().method() === "GET";
-          }, { timeout: 45_000 }).then((response) => {
+          }, { timeout: 45_000 }).then(async (response) => {
+            if (response.status() === 409) {
+              const problem = await redactTransport("ZIP export eligibility", () => response.json()) as {
+                blockReasonCode?: unknown;
+              };
+              const allowedCodes = ["asserted_trail_empty", "measurement_floor_incomplete", "simulator_rehearsal",
+                "pre_commit_gate_disabled", "quality_gate_incomplete", "transparency_trail_incomplete",
+                "degraded_finding_coverage", "decision_grade_provenance"];
+              const code = typeof problem.blockReasonCode === "string" && allowedCodes.includes(problem.blockReasonCode)
+                ? problem.blockReasonCode : "other-conflict";
+              throw new Error(`The production Career ZIP gate returned HTTP 409 (${code}).`);
+            }
             expect(response.ok(), `review ZIP response returned HTTP ${response.status()}`).toBe(true);
           }),
           button.click(),

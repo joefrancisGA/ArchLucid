@@ -26,7 +26,7 @@ export async function prepareEvidenceBackedSealedReview(
     throw new Error("Sealed ZIP setup requires the owned loopback API.");
   }
 
-  async function send(stage: string, path: string, method: "GET" | "POST" | "PATCH", data?: object) {
+  async function send(stage: string, path: string, method: "GET" | "POST" | "PATCH" | "PUT", data?: object) {
     let response: APIResponse;
     try {
       response = await request.fetch(origin + path, {
@@ -43,6 +43,11 @@ export async function prepareEvidenceBackedSealedReview(
     return response;
   }
 
+  // This harness intentionally runs Simulator. Record its honest rehearsal posture through
+  // the normal preference API before execution, without changing the measurement floor.
+  const posture = await send("label simulator rehearsal", "/v1/user/preferences/working-career-rehearsal-door",
+    "PUT", { door: "rehearsal" });
+  expect(posture.status()).toBe(204);
   const draftRoot = "/v1/architecture/draft";
   const draft = await (await send("create draft", draftRoot, "POST", {
     freeTextIntent: "Design an internal Azure document search application with private SQL, managed identity, and Microsoft Entra authentication.",
