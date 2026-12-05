@@ -302,13 +302,14 @@ def run(tmp, case="approval"):
         def start_api(label, seed):
             with (tmp / f"{label}.log").open("w") as log:
                 return subprocess.Popen(
-                ["dotnet", "run", "--no-build", "--no-launch-profile", "-c", "Release",
-                 "--project", "ArchLucid.Api/ArchLucid.Api.csproj"],
-                cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
+                    ["dotnet", "run", "--no-build", "--no-launch-profile", "-c", "Release",
+                     "--project", "ArchLucid.Api/ArchLucid.Api.csproj"],
+                    cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
                     **clean_env(), "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": api_url,
                     "ConnectionStrings__ArchLucid": f"{sql_connection};Application Name={api_application}",
                     **({"Hosting__Role": "Api", **async_authority} if case in SPLIT_HOST_CASES else {}),
-                    "ArchLucid__StorageProvider": "Sql", "ArchLucidAuth__Mode": "JwtBearer",
+                    "ArchLucid__StorageProvider": "Sql", "ArchLucid__SqlTopology__Mode": "SingleCatalog",
+                    "ArchLucidAuth__Mode": "JwtBearer",
                     "ArchLucidAuth__Authority": "", "ArchLucidAuth__Audience": "",
                     "ArchLucidAuth__JwtSigningPublicKeyPemPath": str(tmp / "jwt-public.pem"),
                     "ArchLucidAuth__JwtLocalIssuer": ISSUER, "ArchLucidAuth__JwtLocalAudience": AUDIENCE,
@@ -320,8 +321,8 @@ def run(tmp, case="approval"):
                     "ArchLucid__CiLiveE2e__GrantDefaultTenantEnterprise": "true",
                     "AzureOpenAI__Endpoint": "", "AzureOpenAI__ApiKey": "", "AzureOpenAI__DeploymentName": "",
                     "AzureOpenAI__EmbeddingDeploymentName": "",
-                },
-            )
+                    },
+                )
 
         api_process = start_api("api", seed=True)
 
@@ -340,6 +341,7 @@ def run(tmp, case="approval"):
             if api_process.pid == prior:
                 raise SetupError("the retry did not restart the API process")
             wait_for("restarted disposable API", api_ready, 100)
+
         grant_status = api_status(
             api_url + "/v1/e2e/tenant/grant-enterprise-commercial", "POST",
             {"Content-Type": "application/json", "X-ArchLucid-E2e-Harness-Secret": harness_secret},

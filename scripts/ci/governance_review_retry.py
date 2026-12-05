@@ -122,6 +122,10 @@ def exercise(*, exchange, sql, application, start_worker, browser, error, finish
         receipt("failed", {"runId": run_id})
 
         if scenario == "restart":
+            accepted = exchange / "retry-accepted"
+            wait("browser received retry acceptance", accepted.is_file, 55)
+            if uuid.UUID(accepted.read_text().strip()) != uuid.UUID(run_id):
+                raise error("the browser did not accept the original review's retry")
             wait("browser retry was durably admitted", lambda: observe(f"""
                 SELECT COUNT(*) FROM dbo.AuthorityPipelineWorkOutbox
                 WHERE {key} AND OutboxId = '{outbox_id}' AND ManualRetryGeneration = 1
