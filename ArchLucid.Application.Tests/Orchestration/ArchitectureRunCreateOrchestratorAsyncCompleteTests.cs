@@ -54,7 +54,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
             .Setup(c => c.CreateRunAsync(
                 It.IsAny<ArchitectureRequest>(),
                 It.IsAny<CancellationToken>(),
-                It.Is<IArchLucidUnitOfWork?>(uow => uow is not null),
+                It.Is<IArchLucidUnitOfWork?>(uow => uow != null),
                 runId))
             .ReturnsAsync(BuildSuccessfulCoordination("req-async-queue-enlist", runIdText, deferred: true));
 
@@ -104,7 +104,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
             c => c.CreateRunAsync(
                 request,
                 It.IsAny<CancellationToken>(),
-                It.Is<IArchLucidUnitOfWork?>(uow => uow is not null),
+                It.Is<IArchLucidUnitOfWork?>(uow => uow != null),
                 runId),
             Times.Once);
         coordination.Verify(
