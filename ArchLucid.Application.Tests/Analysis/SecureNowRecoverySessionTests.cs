@@ -1,9 +1,13 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
+using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -133,6 +137,55 @@ public sealed class SecureNowRecoverySessionTests
             _ => throw new InvalidOperationException("Completed work must not be invoked."), null, CancellationToken.None);
 
         Assert.Equal(prior, result);
+        store.VerifyAll();
+    }
+
+    [Theory]
+    [InlineData("current", false, false, true)]
+    [InlineData("current", true, true, true)]
+    [InlineData("current", null, true, true)]
+    [InlineData("stale", false, true, false)]
+    [InlineData("missing", false, true, false)]
+    public async Task Recovered_drift_coverage_only_trusts_digests_from_the_current_build(
+        string build, bool? reportedIncomplete, bool expectedIncomplete, bool retainsDigest)
+    {
+        SecureNowAnalysisRecoveryJob job = new()
+        {
+            TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid(),
+            SnapshotId = Guid.NewGuid(), InputVersion = new string('A', 64)
+        };
+        Mock<IAnalysisRecoveryRepository> store = new(MockBehavior.Strict);
+        const string stage = "securenow.drift";
+        SecureNowRecoverySession session = new(store.Object, job, 3, new FakeTimeProvider(),
+            NullLogger.Instance, CancellationToken.None, versioned: true);
+        var key = new AnalysisRecoveryStageKey(SecureNowRecoverySession.Scope(job), "securenow", job.SnapshotId, stage);
+        string version = session.VersionFor(stage);
+        string digest = new('B', 64);
+        AnalysisRecoveryClaim claim = new()
+        {
+            State = "succeeded", InputVersion = version, Fence = 1, Attempts = 1,
+            ResultReference = JsonSerializer.Serialize(new PrivilegePathEngineResult
+            {
+                Succeeded = true,
+                ResourceAnalysisCoverageIncomplete = reportedIncomplete,
+                ResourceAnalysisCoverageModuleBuildId = build switch
+                {
+                    "current" => FourRealityDriftResourceCoverage.ModuleBuildId,
+                    "stale" => Guid.Empty,
+                    _ => null
+                },
+                ResourceAnalysisCoverageDigest = digest
+            }, AuditJsonSerializationOptions.Instance)
+        };
+        store.Setup(repo => repo.ReadAsync(key, CancellationToken.None)).ReturnsAsync(claim);
+        store.Setup(repo => repo.ClaimAsync(key, version, It.IsAny<Guid>(), 30, 3, CancellationToken.None))
+            .ReturnsAsync(claim);
+
+        await session.ExecuteAsync<PrivilegePathEngineResult>(stage,
+            _ => throw new InvalidOperationException("Completed work must not be invoked."), null, CancellationToken.None);
+
+        Assert.Equal(expectedIncomplete, session.ResourceAnalysisCoverageIncomplete);
+        Assert.Equal(retainsDigest ? digest : null, session.ResourceAnalysisCoverageDigest);
         store.VerifyAll();
     }
 
