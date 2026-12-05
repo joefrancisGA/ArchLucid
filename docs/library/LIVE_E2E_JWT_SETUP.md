@@ -13,6 +13,16 @@ Run Playwright **`live-api-*.spec.ts`** against **`ArchLucidAuth:Mode=JwtBearer`
 
 ## Assumptions
 
+### Run only the approval-to-audit browser case
+
+From the repository root on a Docker-capable Linux or WSL checkout with the .NET SDK, UI dependencies, Playwright Chromium, OpenSSL, and Python with PyJWT and cryptography installed:
+
+```bash
+python3 scripts/ci/run_governance_approval_audit_e2e.py
+```
+
+This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. It uses the seeded product-tour review in the disposable catalog, mints two scoped identities, and runs just the approval-to-audit spec. The fixture check requires the sealed review and no prior approvals. The run is successful only after the browser proves the approval survives reload and the audit lookup finds one matching decision. The API process, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
+
 - **Non-production only:** configuration validation rejects **`JwtSigningPublicKeyPemPath`** in Production (use Entra **`Authority`** + metadata there).
 - **Claim shape:** tokens use short JWT claim names **`roles`** (array or repeated) and **`name`** aligned with **`LIVE_JWT_ACTOR_NAME`** (default **`JwtE2eAdmin`**). The API sets **`JwtBearerOptions.MapInboundClaims = false`** for this path so **`roles`** matches **`[Authorize]`** role checks.
 - **Next.js BFF:** browser calls that go through **`archlucid-ui`’s API proxy** may not send **`Authorization`**; set **`ARCHLUCID_PROXY_BEARER_TOKEN`** to the same value as **`LIVE_JWT_TOKEN`** so the server attaches **`Authorization: Bearer`** upstream.

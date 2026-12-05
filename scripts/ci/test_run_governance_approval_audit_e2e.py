@@ -1,0 +1,100 @@
+import copy
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import run_governance_approval_audit_e2e as runner
+
+
+def passing_report():
+    return {"suites": [{"file": runner.SPEC, "suites": [{"specs": [{"tests": [{
+        "status": "expected",
+        "results": [{"status": "passed", "stdout": [
+            {"text": f"approval-audit: {stage}=passed\n"} for stage in runner.PROOF_STAGES
+        ]}],
+    }]}]}]}]}
+
+
+class RunnerTests(unittest.TestCase):
+    def test_accepts_one_completed_case_and_all_proof_stages(self):
+        runner.verify_report(passing_report())
+
+    def test_rejects_empty_skipped_flaky_or_unproven_reports(self):
+        for status in ("skipped", "flaky", "unexpected"):
+            report = passing_report()
+            result = report["suites"][0]["suites"][0]["specs"][0]["tests"][0]
+            result["status"] = status
+            with self.subTest(status=status), self.assertRaises(runner.SetupError):
+                runner.verify_report(report)
+        with self.assertRaises(runner.SetupError):
+            runner.verify_report({})
+        for mode in ("missing", "reordered", "duplicate"):
+            report = passing_report()
+            output = report["suites"][0]["suites"][0]["specs"][0]["tests"][0]["results"][0]["stdout"]
+            if mode == "missing":
+                output.pop()
+            elif mode == "reordered":
+                output.reverse()
+            else:
+                output.append(output[-1])
+            with self.subTest(mode=mode), self.assertRaises(runner.SetupError):
+                runner.verify_report(report)
+
+    def test_rejects_an_extra_test_or_missing_actual_pass(self):
+        report = passing_report()
+        tests = report["suites"][0]["suites"][0]["specs"][0]["tests"]
+        tests.append(copy.deepcopy(tests[0]))
+        with self.assertRaisesRegex(runner.SetupError, "one selected"):
+            runner.verify_report(report)
+        tests.pop()
+        tests[0]["results"][0]["status"] = "skipped"
+        with self.assertRaisesRegex(runner.SetupError, "one pass"):
+            runner.verify_report(report)
+
+    def test_requires_exactly_one_loopback_binding(self):
+        self.assertEqual(runner.owned_sql_port("127.0.0.1:42723"), 42723)
+        for binding in ("0.0.0.0:1433", "127.0.0.1:0", "127.0.0.1:99999",
+                        "127.0.0.1:1433\n[::]:1433", ""):
+            with self.subTest(binding=binding), self.assertRaises(runner.SetupError):
+                runner.owned_sql_port(binding)
+
+    def test_only_starts_the_approved_image(self):
+        image_id = "sha256:" + "a" * 64
+        with patch.object(runner, "command", side_effect=[
+            "", image_id + "\nmcr.microsoft.com/mssql/server@" + runner.SQL_DIGEST
+        ]):
+            self.assertEqual(runner.pinned_sql_image(), image_id)
+        with patch.object(runner, "command", side_effect=["", image_id + "\nwrong-digest"]):
+            with self.assertRaisesRegex(runner.SetupError, "approved digest"):
+                runner.pinned_sql_image()
+
+    def test_remote_docker_context_fails_preflight(self):
+        with patch.dict(runner.os.environ, {"DOCKER_CONTEXT": "remote", "DOCKER_HOST": "unix:///local"}):
+            with patch.object(runner, "command", return_value="ssh://remote") as command:
+                with self.assertRaises(runner.SetupError):
+                    runner.local_docker()
+                self.assertIn("remote", command.call_args.args[0])
+
+    def test_container_is_removed_even_if_start_times_out(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ui = Path(tmp)
+            (ui / "node_modules/playwright").mkdir(parents=True)
+            (ui / "node_modules/playwright/cli.js").touch()
+            chromium = ui / "chromium"
+            chromium.touch()
+            with (patch.object(runner, "UI", ui),
+                  patch.object(runner.shutil, "which", return_value="/bin/test"),
+                  patch.object(runner, "local_docker"),
+                  patch.object(runner, "pinned_sql_image", return_value="image-id"),
+                  patch.object(runner, "remove_sql") as remove,
+                  patch.object(runner, "command",
+                               side_effect=[str(chromium), "", subprocess.TimeoutExpired("docker", 30)]) as call):
+                self.assertEqual(runner.run(ui), 1)
+                start = call.call_args_list[-1].args[0]
+                remove.assert_called_once_with(start[start.index("--name") + 1])
+
+
+if __name__ == "__main__":
+    unittest.main()

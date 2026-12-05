@@ -1,5 +1,6 @@
 /**
- * Opt-in against an already-running disposable loopback API/UI and SQL catalog.
+ * One-command disposable harness: python3 scripts/ci/run_governance_approval_audit_e2e.py
+ * To run against an already-running disposable loopback API/UI and SQL catalog instead:
  * Set LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT=1 and LIVE_E2E_APPROVAL_FIXTURE_RUN_ID to
  * a pre-provisioned sealed review with no prior approvals and a dev-to-test transition.
  * Supply LIVE_JWT_TOKEN (submit and audit read) and LIVE_JWT_PEER_TOKEN (approve)
@@ -151,6 +152,7 @@ test.describe("live governance approval to audit", () => {
       expect(existingApprovals.length, "the dedicated fixture must not have prior approval requests").toBe(0);
       return version;
     });
+    console.info("approval-audit: fixture=passed");
 
     const marker = `approval-audit-e2e-${randomUUID()}`;
     const submitted = await test.step("Submit one approval as the fixture submitter", async () => {
@@ -196,6 +198,7 @@ test.describe("live governance approval to audit", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(row.getByText("Approved", { exact: true })).toBeVisible({ timeout: 30_000 });
     });
+    console.info("approval-audit: browser-approval=passed");
 
     await test.step("Verify that the durable audit record matches the review, approval and reviewer", async () => {
       await expect.poll(async () => {
@@ -211,5 +214,6 @@ test.describe("live governance approval to audit", () => {
         reviewComment: marker, hasCorrelation: true,
       }]);
     });
+    console.info("approval-audit: durable-audit=passed");
   });
 });
