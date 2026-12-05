@@ -338,6 +338,50 @@ public sealed class CircuitBreakingAgentCompletionClientTests
         gate.ConsecutiveFailureCount.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Late_buffered_completion_is_neutral_after_caller_cancels(bool recoveryProbe)
+    {
+        using CancellationTokenSource cancellation = new();
+        Mock<IAgentCompletionClient> inner = new(MockBehavior.Strict);
+        inner.Setup(client => client.CompleteJsonAsync("s", "u", null, null, cancellation.Token))
+            .ReturnsAsync(() =>
+            {
+                cancellation.Cancel();
+                return "{\"late\":true}";
+            });
+        inner.Setup(client => client.CompleteJsonAsync("s", "u", null, null, CancellationToken.None))
+            .ReturnsAsync("{}");
+
+        TestClock clock = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        CircuitBreakerGate gate = new("late-buffered-completion",
+            new CircuitBreakerOptions { FailureThreshold = 1, DurationOfBreakSeconds = 30 },
+            clock.ToFunc());
+        if (recoveryProbe)
+        {
+            gate.RecordFailure();
+            clock.Advance(TimeSpan.FromSeconds(31));
+        }
+
+        ResiliencePipeline retry = LlmCallResilienceDefaults.BuildLlmRetryPipeline(
+            maxRetryAttempts: 3, baseDelay: TimeSpan.FromMilliseconds(1));
+        using CircuitBreakingAgentCompletionClient sut = new(
+            inner.Object, gate, retry, NullLogger<CircuitBreakingAgentCompletionClient>.Instance);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            sut.CompleteJsonAsync("s", "u", cancellationToken: cancellation.Token));
+
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        Assert.Equal(recoveryProbe ? "Open" : "Closed", gate.CurrentState);
+        Assert.Equal(recoveryProbe ? 1 : 0, gate.ConsecutiveFailureCount);
+        Assert.Equal("{}", await sut.CompleteJsonAsync("s", "u", cancellationToken: CancellationToken.None));
+        Assert.Equal("Closed", gate.CurrentState);
+        inner.Verify(client => client.CompleteJsonAsync("s", "u", null, null, cancellation.Token), Times.Once);
+        inner.Verify(client => client.CompleteJsonAsync("s", "u", null, null, CancellationToken.None), Times.Once);
+        inner.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task Half_open_unenumerated_stream_does_not_reserve_recovery_probe()
     {
