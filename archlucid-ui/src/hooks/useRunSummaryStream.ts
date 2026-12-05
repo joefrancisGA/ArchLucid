@@ -83,7 +83,9 @@ export function useRunSummaryStreamTransport(
 
     let disposed = false;
     let phase: RunSummaryStreamPhase = "streaming";
+    let sseOpened = false;
     let interval: number | undefined;
+    let connectingWatchdog: number | undefined;
     let fallbackRead: AbortController | undefined;
     let es: EventSource | null = null;
     setStreamPhase("streaming");
@@ -166,11 +168,19 @@ export function useRunSummaryStreamTransport(
       void tickFallback();
     };
 
+    const clearConnectingWatchdog = () => {
+      if (connectingWatchdog !== undefined) {
+        window.clearTimeout(connectingWatchdog);
+        connectingWatchdog = undefined;
+      }
+    };
+
     const startFallback = () => {
       if (!isActive()) {
         return;
       }
 
+      clearConnectingWatchdog();
       phase = "poll-fallback";
       setSseConnected(false);
       setStreamPhase(phase);
@@ -190,6 +200,7 @@ export function useRunSummaryStreamTransport(
     const cleanup = () => {
       disposed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearConnectingWatchdog();
       stopFallback();
       es?.close();
     };
@@ -203,11 +214,22 @@ export function useRunSummaryStreamTransport(
       return cleanup;
     }
 
+    // EventSource may neither open nor error. Until onopen, use HTTP fallback.
+    connectingWatchdog = window.setTimeout(() => {
+      connectingWatchdog = undefined;
+
+      if (!sseOpened && isActive()) {
+        startFallback();
+      }
+    }, 0);
+
     es.onopen = () => {
       if (!isActive()) {
         return;
       }
 
+      sseOpened = true;
+      clearConnectingWatchdog();
       phase = "streaming";
       stopFallback();
       setSseConnected(true);

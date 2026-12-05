@@ -259,7 +259,8 @@ export function useInferredUniversalIntakeAnswers(
       setRephrasedQuestionKeys(new Set(appliedRephrasedKeys));
     }
     finally {
-      if (needsDocumentExtraction) {
+      // Skip progress completion after unmount; window timers are gone by then.
+      if (needsDocumentExtraction && mountedRef.current) {
         progress.complete({ suggestedAnswerCount });
       }
 

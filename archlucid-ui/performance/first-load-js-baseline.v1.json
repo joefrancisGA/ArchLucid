@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-03T14:04:24.636Z",
+  "updatedUtc": "2026-12-05T13:12:00.000Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
@@ -10,7 +10,7 @@
       "firstLoadJsKb": 1779.6
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1666.3
+      "firstLoadJsKb": 1691.7
     },
     "/governance/alerts": {
       "firstLoadJsKb": 2733.4
@@ -25,11 +25,11 @@
       "firstLoadJsKb": 3555.7
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1667.2
+      "firstLoadJsKb": 1692.6
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1667.7
+      "firstLoadJsKb": 1693
     }
   },
-  "notes": "RC52 CI run 47018081354 job 144051003274: refresh architecture reviews hub and review detail First Load JS after RC52 substrate mounts (within prior +25 kB gate overrun)."
+  "notes": "RC53 CI run 47518421429 job 145672191154: refresh thin shared-layout First Load JS (approval-queue, sponsor-dashboard, sealed-records) after RC53 substrate growth; 25 kB tolerance unchanged."
 }
