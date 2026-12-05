@@ -83,6 +83,8 @@ public sealed class RealLlmOutputStructuralValidatorTests
     [Theory]
     [InlineData(AgentType.Topology, "2")]
     [InlineData(AgentType.Cost, "999")]
+    [InlineData(AgentType.Topology, "1.000000000000000000000000000001")]
+    [InlineData(AgentType.Topology, "\"1.000000000000000000000000000001\"")]
     public void ValidateAgentResultStructure_rejects_param_agentType_mismatch(AgentType expected, string wrongJsonType)
     {
         string json = MinimalValidResultJson(wrongJsonType, 1, true);

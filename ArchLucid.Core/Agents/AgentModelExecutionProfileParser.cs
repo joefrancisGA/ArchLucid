@@ -1,6 +1,6 @@
 namespace ArchLucid.Core.Agents;
 
-using System.Globalization;
+using ArchLucid.Core.Json;
 
 /// <summary>Parses API and tenant-setting profile labels (TB-870).</summary>
 public static class AgentModelExecutionProfileParser
@@ -23,7 +23,7 @@ public static class AgentModelExecutionProfileParser
             return true;
         }
 
-        if (TryParseWholeNumberString(normalized, out int ordinal)
+        if (ExactIntegralNumber.TryParseInt32(normalized, out int ordinal)
             && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(ordinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out AgentModelExecutionProfile ordinalValue))
         {
             profile = ordinalValue;
@@ -43,27 +43,6 @@ public static class AgentModelExecutionProfileParser
         return false;
     }
 
-    private static bool TryParseWholeNumberString(string raw, out int value)
-    {
-        if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
-        {
-            return true;
-        }
-
-        if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric == Math.Floor(numeric))
-        {
-            value = (int)numeric;
-
-            return true;
-        }
-
-        value = default;
-
-        return false;
-    }
 
     public static string Format(AgentModelExecutionProfile profile)
     {
