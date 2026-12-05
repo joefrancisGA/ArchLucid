@@ -3,6 +3,10 @@ name: FND-006 Finding Identity Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - '.github/workflows/fnd006-finding-identity.yml'
+      - 'schemas/findings/identity-correlation/**'
+      - 'scripts/tests/test_fnd006_finding_identity.py'
   merge_group:
     branches: [main, master]
   workflow_dispatch:
