@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 import { strToU8, unzipSync, zipSync } from "fflate";
 
+import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { BFF_SESSION_COOKIE_NAME } from "@/lib/proxy/bff-session-cookie";
 import { BFF_CSRF_COOKIE_NAME, BFF_CSRF_HEADER } from "@/lib/proxy/bff-session-constants";
@@ -226,12 +227,25 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
       const query = new URLSearchParams({
         snapshotId: capture.snapshotId, diagramSubscription: capture.subscriptionId, mermaidMode: "executive",
       });
+      const diagram = page.locator('[data-testid="architecture-diagram-svg-host"] svg').first();
+      const diagramCoverage = page.getByTestId("infra-diagrams-partial-evidence-notice");
+      async function expectDiagramAndCoverage() {
+        await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
+        await expect(diagram).toBeVisible({ timeout: 90_000 });
+        await expect.poll(() => new URL(page.url()).searchParams.get("snapshotId")).toBe(capture.snapshotId);
+        if (partial) {
+          await expect(diagramCoverage).toBeVisible();
+          await expect(diagramCoverage).toHaveText(PARTIAL_INVENTORY_EVIDENCE_NOTICE);
+        } else {
+          await expect(diagramCoverage).toHaveCount(0);
+        }
+      }
+
       await timed("findings to rendered diagram", async () => {
         await page.goto(`/governance/infrastructure/diagrams?${query}`, { waitUntil: "domcontentloaded" });
-        await expect(page.getByTestId("archlucid-wordmark-link")).toHaveText(/SecureNow/, { timeout: 60_000 });
-        await expect(page.locator('[data-testid="architecture-diagram-svg-host"] svg').first()).toBeVisible({ timeout: 90_000 });
+        await expectDiagramAndCoverage();
       });
-      await timed("rendered diagram to Mermaid download verified", async () => {
+      async function downloadMermaid() {
         const downloadControl = page.getByTestId("infra-diagrams-export-mmd");
         await expect(downloadControl).toBeEnabled();
         const [download] = await Promise.all([page.waitForEvent("download"), downloadControl.click()]);
@@ -239,7 +253,19 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         const data = await readFile(await download.path(), "utf8");
         expect(data).toMatch(/\b(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\b/);
         expect(data).toMatch(/firstsession(?:storage|network)/i);
-      });
+        // Compare Mermaid source without comments such as export metadata.
+        return data.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("%%"));
+      }
+
+      const original = await timed("rendered diagram to Mermaid download verified", downloadMermaid);
+      if (partial) {
+        await timed("partial evidence remains usable after reload and export", async () => {
+          await page.reload({ waitUntil: "domcontentloaded" });
+          await expectDiagramAndCoverage();
+          expect(await downloadMermaid()).toEqual(original);
+          await expect(diagramCoverage).toBeVisible();
+        });
+      }
     });
 
     test(`ArchLucid: signed in → review → findings and diagram → export decision (${label})`, async ({ page, request }) => {
