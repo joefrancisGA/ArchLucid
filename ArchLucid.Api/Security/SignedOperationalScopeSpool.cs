@@ -35,7 +35,8 @@ internal static class SignedOperationalScopeSpool
         {
             // A private-flow key must not authorize alternative-route or continuity attestations.
             foreach (string other in new[] { SignedOperationalRouteEvidenceSource.SectionPath,
-                "SecureNow:OperationalRouteSetEvidence", "SecureNow:OperationalContinuityEvidence" })
+                "SecureNow:OperationalRouteSetEvidence", "SecureNow:OperationalContinuityEvidence",
+                SignedOperationalDnsCoverageSource.Section })
             {
                 if (other == section)
                     continue;
