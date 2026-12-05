@@ -26,6 +26,7 @@ internal static partial class InfrastructureExtensions
         services.AddScoped<IAuthorizationHandler, TrialLimitAuthorizationHandler>();
         services.AddScoped<IReviewedOperationalPlanSource, SignedReviewedOperationalPlanSource>();
         services.AddScoped<IOperationalPlanReviewAuthority, HostOperationalPlanReviewAuthority>();
+        services.AddScoped<SignedReviewedPortfolioReport>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, TrialLimitAuthorizationResultHandler>();
 
         return services;

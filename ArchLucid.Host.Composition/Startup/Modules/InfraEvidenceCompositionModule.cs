@@ -18,6 +18,7 @@ using ArchLucid.Application.InfraEvidence.SecurityDeclaredConnections;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.RemediationMetrics;
 using ArchLucid.Application.InfraEvidence.RemediationPatterns;
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 using ArchLucid.Application.InfraEvidence.RemediationWaves;
 using ArchLucid.Application.InfraEvidence.SecurityCrosswalk;
@@ -109,6 +110,8 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IRemediationWaveService, RemediationWaveService>();
         services.AddScoped<IRemediationFactoryMetricsService, RemediationFactoryMetricsService>();
         services.AddScoped<IRemediationFactoryWorkbenchQueryService, RemediationFactoryWorkbenchQueryService>();
+        services.AddScoped<RemediationPortfolioGraphReader>();
+        services.AddScoped<PortfolioUncertainty.IOptimizer, BoundedRemediationPortfolioOptimizer>();
         services.AddScoped<IAuditContinuousReadinessService, AuditContinuousReadinessService>();
         services.AddScoped<IAuditEvaluationFindingHandoffService, AuditEvaluationFindingHandoffService>();
         services.AddScoped<AzureInventorySnapshotPostMaterializeCoordinator>();
