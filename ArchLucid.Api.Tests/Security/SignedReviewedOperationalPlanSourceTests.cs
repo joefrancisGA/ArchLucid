@@ -165,7 +165,71 @@ public sealed class SignedReviewedOperationalPlanSourceTests
             null, CancellationToken.None));
     }
 
-    private static HostOperationalPlanReviewAuthority CreateStagingHost(Fixture f)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Signed_planning_window_cannot_override_the_current_project_freeze(bool overlapsFreeze)
+    {
+        using Fixture f = new();
+        var original = f.Proof.Dossier;
+        var stage = Assert.Single(original.Plan.Stages);
+        var assessment = Assert.Single(original.Assessments);
+        // A later portion of the common maintenance window is still usable. The
+        // evaluator has to reject this exact proposed stage, not an empty schedule.
+        var projectPolicy = f.Policy with
+        {
+            Policy = f.Policy.Policy with
+            {
+                MaintenanceWindows = [new(f.Now.AddHours(1), f.Now.AddHours(4))],
+                ChangeFreezes = [overlapsFreeze
+                    ? new(f.Now.AddMinutes(90), f.Now.AddMinutes(105))
+                    : new(f.Now.AddHours(3), f.Now.AddHours(4))],
+                MinimumAvailableOperators = 2,
+            },
+        };
+        var servicePolicy = new VersionedOperationalSafetyPolicy(Guid.NewGuid(), new(
+            MaintenanceWindows: [new(f.Now.AddHours(1), f.Now.AddHours(4))],
+            PreferStaffedWindow: true,
+            RequireRollbackEvidence: false));
+        var effective = OperationalSafetyPolicyRules.Resolve(
+            assessment.Context.Scope, assessment.Context.ServiceId, projectPolicy, servicePolicy);
+        var dossier = original with
+        {
+            Assessments = [assessment with
+            {
+                Policy = effective,
+                // The signed planner's input is distinct from the earlier topology observation window.
+                Facts = assessment.Facts with { ProposedWindow = stage.Window, AvailableOperators = 2 },
+            }],
+        };
+        var pin = Assert.IsType<AuthorityPin>(PinReviewedDossier(dossier));
+        Assert.Equal(f.Proof.Pin.PlanSha256, pin.PlanSha256);
+        f.Publish(f.Proof with { Pin = pin, Dossier = dossier });
+
+        var authority = CreateStagingHost(f, projectPolicy, servicePolicy);
+        var reviewed = await authority.ResolveAsync(f.Scope, f.PlanId, f.Reviewer, OperationalPlanReviewIntent.Approve,
+            null, CancellationToken.None);
+        Assert.NotNull(reviewed);
+        Assert.Equal(pin, reviewed.Pin);
+        var advisory = Evaluate(reviewed.Pin, reviewed.Dossier, f.Now);
+        Assert.False(advisory.AuthorizesExecution);
+        if (overlapsFreeze)
+        {
+            Assert.Equal(State.CandidateAdvice, advisory.State);
+            Assert.Null(advisory.ReviewBeforeUtc);
+            Assert.Contains(advisory.Issues, issue => issue.Code == "change-window_violated"
+                && issue.StageId == stage.Id && issue.ServiceId == assessment.Context.ServiceId
+                && issue.RequiredDiscovery == "outside-maintenance-or-overlaps-freeze");
+        }
+        else
+        {
+            Assert.Equal(State.ReadyForHumanReview, advisory.State);
+            Assert.Empty(advisory.Issues);
+        }
+    }
+
+    private static HostOperationalPlanReviewAuthority CreateStagingHost(Fixture f,
+        VersionedOperationalSafetyPolicy? projectPolicy = null, VersionedOperationalSafetyPolicy? servicePolicy = null)
     {
         var scopeProvider = new Mock<IScopeContextProvider>();
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
@@ -179,7 +243,8 @@ public sealed class SignedReviewedOperationalPlanSourceTests
         var settingsRepository = new Mock<ITenantSettingsRepository>();
         settingsRepository.Setup(r => r.ReadOperationalSafetySettingsAsync(f.Scope.TenantId, It.IsAny<string>(),
             It.IsAny<string?>(), CancellationToken.None))
-            .ReturnsAsync(new TenantOperationalSafetySettingValues(OperationalSafetyPolicyCodec.Encode(f.Policy), null));
+            .ReturnsAsync(new TenantOperationalSafetySettingValues(OperationalSafetyPolicyCodec.Encode(projectPolicy ?? f.Policy),
+                servicePolicy is null ? null : OperationalSafetyPolicyCodec.Encode(servicePolicy)));
         var settings = new OperationalSafetyPolicySettings(settingsRepository.Object, scopeProvider.Object,
             Mock.Of<IArchLucidUnitOfWorkFactory>(), Mock.Of<ArchLucid.Core.Audit.IAuditService>(),
             NullLogger<OperationalSafetyPolicySettings>.Instance);
