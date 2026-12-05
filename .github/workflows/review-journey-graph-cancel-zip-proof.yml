@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 55
     env:
-      AUTHORITY_PROOF_SHA: 3b402d18c1b86bc8ce304d315810823662fba61c
+      AUTHORITY_PROOF_SHA: 06408e8478a5f12556828cd23ca405cf140c6286
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 3b402d18c1b86bc8ce304d315810823662fba61c
+          ref: 06408e8478a5f12556828cd23ca405cf140c6286
           persist-credentials: false
 
       - name: Verify exact source and local Docker
