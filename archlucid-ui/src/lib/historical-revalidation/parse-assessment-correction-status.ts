@@ -42,7 +42,12 @@ function readNullableGuid(record: Record<string, unknown>, ...keys: string[]): s
     return null;
   }
 
-  return value;
+  // Validate the GUID/UUID format (RFC 4122). Return null for non-GUID strings
+  // to avoid misleading callers into thinking the result is always a GUID.
+  const guidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  return guidRegex.test(value) ? value : null;
 }
 
 function parseDisplayState(raw: string | null): AssessmentCorrectionDisplayState {
