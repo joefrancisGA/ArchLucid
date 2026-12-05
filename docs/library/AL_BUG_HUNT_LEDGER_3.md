@@ -744,13 +744,28 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-api
+2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-api (`shouldRotate: false`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` PDF 200 `application/json` (`assertBinaryDownloadContentType` rejects JSON before prefix; HTML PDF regressions in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `downloadComparisonDriftReport` HTML login before docx (office MIME prefixes; no zip format; pass-38 JSON family); **invalid** `downloadFindingInspectPackage` — locus missing in `archlucid-ui/src/lib/api` (inspect is JSON `getFindingInspect`, not a package download); **valid-no-repro** `fetchBrowserDownload` always returns `applyCorrelationHeaders` correlationId on non-ok (`fetchScopedProxyFileGet` uses it); **valid-no-repro** `openScopedProxyFileGetInNewTab` omitted-prefix HTML shares `fetchScopedProxyFileGet`. Inverse dual-path: **proven** `tryParseJsonResponseText` / `apiGet` / `apiPostJson` / `apiPatchJson` / `apiPutJson` threw `SyntaxError` on 200 HTML login bodies instead of `ApiRequestError` with correlation (`parseJsonRecord` already catches). Helper now returns null on invalid JSON; mutate verbs use `parseOkJsonResponseOrThrow`; PUT empty 200 still succeeds. Regressions `http-verbs-json-parse.test.ts`. Scoped vitest JSON-parse + related HTTP **25/25**; full `src/lib/api` **338/339** (1 pre-existing `download-audit-export-csv` charset mock miss, also fails on origin/master). Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+
+- [x] (proven) `tryParseJsonResponseText` / JSON HTTP verbs — 200 HTML login throws SyntaxError — hit 2026-12-05 thorough hunt: `http-verbs-json-parse.test.ts`. Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+- [x] (valid-no-repro) `downloadSponsorRoiBoardPack` PDF JSON 200 — **cheap-disproof 2026-12-05 thorough hunt:** `assertBinaryDownloadContentType` JSON reject + PDF prefix.
+- [x] (valid-no-repro) `downloadComparisonDriftReport` HTML before docx — **cheap-disproof 2026-12-05 thorough hunt:** office MIME prefixes; no zip format.
+- [x] (invalid) `downloadFindingInspectPackage` — **cheap-disproof 2026-12-05 thorough hunt:** function does not exist in zone paths.
+- [x] (valid-no-repro) `fetchBrowserDownload` correlation on failure — **cheap-disproof 2026-12-05 thorough hunt:** request correlationId always returned.
+- [x] (valid-no-repro) `openScopedProxyFileGetInNewTab` omitted-prefix HTML — **cheap-disproof 2026-12-05 thorough hunt:** shared `fetchScopedProxyFileGet`.
+
+- [ ] (candidate) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — locus: `learning-evolution-api.ts` after `response.ok`; input: 200 `text/html`; wrong outcome: SyntaxError without correlation; reachability: GET `/v1/recommendation-learning/latest` via browser proxy (monitor pass-41).
+- [ ] (candidate) `rebuildLearningProfile` / `parseLearningProfile` — POST 200 HTML — locus: `recommendation-replay-api.ts`; input: 200 login page; wrong outcome: SyntaxError; reachability: POST `/v1/recommendation-learning/rebuild` (monitor pass-41).
+- [ ] (candidate) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — locus: catch in `background-jobs-api.ts`; input: 200 HTML; wrong outcome: generic "not valid JSON" without correlation id; reachability: GET `/v1/jobs/{id}/file` (monitor pass-41).
+- [ ] (candidate) `listArchitectureShares` DELETE 200 HTML — locus: `architecture-share-api.ts` `JSON.parse` after empty-body check; input: 200 `text/html`; wrong outcome: SyntaxError; reachability: share-list DELETE (monitor pass-41).
+- [ ] (candidate) `completeItsmAtlassianOAuthConsent` — 200 HTML — locus: `itsm-outbound-connections-oauth.ts`; input: 200 login page; wrong outcome: SyntaxError; reachability: Atlassian OAuth complete POST (monitor pass-41).
+
 2026-12-02 thorough hunt (dry #60 pass-39): no rotation (`shouldRotate: false`; `ui-lib-api` low-yield streak **2→3/3** — one more dry before park). Cheap-disproof closed five pass-39 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` markdown mode `assertBinaryDownloadContentType` requires `text/markdown` so `application/pdf` 200 is rejected (same prefix guard as `pilots-collateral-download-api.test.ts` PDF-vs-markdown family; HTML covered in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `fetchScopedProxyFileGet` surfaces `!response.ok` before `response.blob()` (`downloads-blob-trigger-scoped-proxy.ts` ~53–59); **valid-no-repro** markdown export rejects `application/octet-stream` when `text/markdown` prefix declared (`manifest-markdown-export-api.test.ts`; pass-38 octet-stream class); **valid-no-repro** `openScopedProxyFileGetInNewTab` shares `fetchScopedProxyFileGet` guards (`downloads-blob-trigger-scoped-proxy.test.ts` download HTML/octet-stream cases); **valid-no-repro** architecture create POST maps 409 via `architectureRequestCreateMutationBlockedReason` in `postCreateArchitectureRun` before return (`architecture-runs-create-helpers.ts`). Reseeded five pass-40 `(candidate)` monitors below. Scoped vitest on named files **blocked** (`vitest-setup-rtl-mock.tsx` → `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
 
-- [ ] (candidate) `downloadSponsorRoiBoardPack` — PDF mode rejects `application/json` problem body on 200 — locus: `assertBinaryDownloadContentType`; input: 200 `application/json`; monitor pass-40.
-- [ ] (candidate) `downloadComparisonDriftReport` — drift HTML login before zip/docx save — locus: scoped proxy prefixes; input: `text/html` 200; monitor pass-40 / pass-38 recycle.
-- [ ] (candidate) `downloadFindingInspectPackage` — inspect package MIME guard — locus: `assertBinaryDownloadContentType`; input: HTML masquerade; monitor pass-40.
-- [ ] (candidate) `fetchBrowserDownload` — correlation id preserved on download failure path — locus: `downloads-blob-trigger-browser.ts`; input: non-ok response; monitor pass-40.
-- [ ] (candidate) `openScopedProxyFileGetInNewTab` — rejects HTML when prefixes omitted (open-specific regression) — locus: `fetchScopedProxyFileGet`; input: HTML 200; monitor pass-40.
+- [x] (candidate) `downloadSponsorRoiBoardPack` — PDF mode rejects `application/json` problem body on 200 — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `downloadComparisonDriftReport` — drift HTML login before zip/docx save — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `downloadFindingInspectPackage` — inspect package MIME guard — closed 2026-12-05 as invalid (see hunt note).
+- [x] (candidate) `fetchBrowserDownload` — correlation id preserved on download failure path — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `openScopedProxyFileGetInNewTab` — rejects HTML when prefixes omitted (open-specific regression) — closed 2026-12-05 as valid-no-repro (see hunt note).
 
 - [x] (valid-no-repro) `downloadSponsorRoiBoardPack` — markdown mode rejects PDF/HTML masquerade — **cheap-disproof 2026-12-02 thorough hunt #60 (pass-39):** `assertBinaryDownloadContentType` `text/markdown` prefix; `sponsor-roi-board-pack-api.test.ts` HTML; `pilots-collateral-download-api.test.ts` PDF-vs-markdown.
 - [x] (valid-no-repro) `fetchScopedProxyFileGet` — non-ok before blob on 401 — **cheap-disproof 2026-12-02 thorough hunt #60 (pass-39):** `downloads-blob-trigger-scoped-proxy.ts` !ok branch throws before `blob()`.
@@ -892,11 +907,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** UI API client; fetch boundaries
 - **paths:** archlucid-ui/src/lib/api/
 - **test-filter:** lib/api
-- **hunts:** 12
-- **bugs-found:** 12
+- **hunts:** 13
+- **bugs-found:** 13
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-01
-- **last-bug:** 2026-12-01
+- **last-hunt:** 2026-12-05
+- **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
