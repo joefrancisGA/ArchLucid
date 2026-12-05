@@ -155,8 +155,9 @@ export function RunDetailCreateHomeActivityTechnicalDisclosures(
       open={technicalOpen}
       data-testid="architecture-activity-technical-detail"
       onToggle={(event) => {
-        event.preventDefault();
-        setTechnicalOpen(!technicalOpen);
+        if (event.target === event.currentTarget) {
+          setTechnicalOpen(event.currentTarget.open);
+        }
       }}
     >
       <summary className="cursor-pointer font-semibold">{RUN_DETAIL_CREATE_HOME_ACTIVITY_TECHNICAL_DETAIL_SUMMARY}</summary>
@@ -166,8 +167,9 @@ export function RunDetailCreateHomeActivityTechnicalDisclosures(
           open={outcomeMetricsOpen}
           data-testid="architecture-activity-outcome-metrics"
           onToggle={(event) => {
-            event.preventDefault();
-            setOutcomeMetricsOpen(!outcomeMetricsOpen);
+            if (event.target === event.currentTarget) {
+              setOutcomeMetricsOpen(event.currentTarget.open);
+            }
           }}
         >
           <summary className="cursor-pointer font-semibold">Outcome metrics and taxonomy</summary>
