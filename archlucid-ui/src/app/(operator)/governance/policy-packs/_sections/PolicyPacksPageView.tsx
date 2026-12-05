@@ -313,7 +313,6 @@ export function PolicyPacksPageView(props: Props) {
       <div className={cn("mb-4 grid gap-4", OPERATOR_LAYOUT.sectionStack)}>
         <PolicyPacksActivePackSummaryCard
           effective={m.effective}
-          effectiveContent={m.effectiveContent}
           selectedPack={m.selectedPackSummary}
           enforcedRuleCount={enforcedRuleCount}
           canMutatePacks={m.canMutatePacks}
