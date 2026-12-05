@@ -119,6 +119,43 @@ public sealed class RemediationPortfolioUncertaintyTests
     }
 
     [Fact]
+    public void Report_keeps_an_unreviewed_option_out_of_the_recommendation_until_its_disruption_is_bounded()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 10, [["B"]])],
+            budget: 1, disruption: 1);
+        var unreviewed = World([Evidence("deploy", "shared", ["A"])], [Out("shared", 0, 25, ["A"])],
+            [new(["B"], "verify-B-disruption")]);
+        var request = Create(f, [Full(unreviewed)]);
+        var result = Run(f, request);
+        Assert.Equal(["A"], result.Recommended!.Portfolio.Plan.SelectedActionIds);
+        Assert.Contains(Assert.Single(result.Rollouts).RequiredDiscovery, row => row.EvidenceGap
+            && row.ActionIds.SequenceEqual(["B"]) && row.Reason == "verify-B-disruption");
+        string html = PortfolioExplanationView.RenderUncertaintyHtml(result);
+        Assert.Contains("Missing disruption evidence does not count as zero.", html);
+        Assert.Contains("<strong>Selected actions</strong> A</p>", html);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
+        Assert.Contains("Evidence needed before comparison", html);
+        Assert.Contains("verify-B-disruption", html);
+        Assert.DoesNotContain("<strong>Selected actions</strong> B</p>", html);
+
+        // With the same benefit and budget, an independently reviewed smaller disruption bound is fair to compare.
+        var reviewed = World([Evidence("deploy", "shared", ["A", "B"])],
+            [Out("shared", 0, 25, ["A"]), Out("shared", 0, 5, ["B"])]);
+        var comparable = Run(f, Create(f, [Full(reviewed)]));
+        Assert.Equal(["B"], comparable.Recommended!.Portfolio.Plan.SelectedActionIds);
+        string comparableHtml = PortfolioExplanationView.RenderUncertaintyHtml(comparable);
+        Assert.Contains("<strong>Selected actions</strong> B</p>", comparableHtml);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 5</p>", comparableHtml);
+        Assert.DoesNotContain("verify-B-disruption", comparableHtml);
+
+        var held = Run(f, request with { Planning = request.Planning with { MandatoryActionIds = ["B"] } });
+        Assert.Null(held.Recommended);
+        string heldHtml = PortfolioExplanationView.RenderUncertaintyHtml(held);
+        Assert.Contains("Insufficient evidence", heldHtml);
+        Assert.Contains("<h2>No recommendation</h2>", heldHtml);
+    }
+
+    [Fact]
     public void A_freeze_allows_staged_rollout_and_evidence_is_required_for_intermediate_states()
     {
         var f = FixtureForAB();

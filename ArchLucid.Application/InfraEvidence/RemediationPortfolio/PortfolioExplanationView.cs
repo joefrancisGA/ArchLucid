@@ -72,6 +72,80 @@ public static class PortfolioExplanationView
         return html.Append("</main></body></html>").ToString();
     }
 
+    /// <summary>Renders only an already authorized FND-121 result; does not admit or rank actions.</summary>
+    public static string RenderUncertaintyHtml(PortfolioUncertainty.Result report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        var html = new StringBuilder("""
+            <!doctype html><html lang="en"><head><meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Advisory portfolio under uncertainty</title></head><body><main>
+            <h1>Advisory portfolio under uncertainty</h1>
+            <p>Review only. Modeled bounds are not observed outages or execution authority.
+            Missing disruption evidence does not count as zero.</p>
+            """);
+        Text(html, "Result", UncertaintyVerdict(report.Verdict));
+        Text(html, "Model version", report.ModelVersion);
+        Text(html, "Reviewed input fingerprint", report.InputSha256);
+        Text(html, "Policy fingerprints", Items(report.PolicyPins));
+        if (!report.SearchComplete)
+            html.Append("<p>Search incomplete. This result does not establish the best possible portfolio.</p>");
+
+        html.Append("<section id=\"portfolio-recommendation\">");
+        if (report.Recommended is { } option)
+        {
+            html.Append(report.SearchComplete ? "<h2>Recommended for review</h2>" : "<h2>Validated candidate for review</h2>");
+            Text(html, "Rollout", option.RolloutId);
+            Text(html, "Selected actions", Items(option.Portfolio.Plan.SelectedActionIds));
+            Text(html, "Worst modeled disruption (service-seconds)", Number(option.WorstCaseServiceSeconds));
+        }
+        else
+            html.Append("<h2>No recommendation</h2><p>The absence of a recommendation is not evidence of safety.</p>");
+        html.Append("</section>");
+
+        foreach (var rollout in report.Rollouts)
+        {
+            html.Append("<section><h2>").Append(E(rollout.RolloutId)).Append("</h2>");
+            Text(html, "Result", UncertaintyVerdict(rollout.Verdict));
+            Text(html, "Search status", rollout.SearchStatus);
+            if (rollout.OutputTruncated)
+                html.Append("<p>Only a subset of alternatives is shown.</p>");
+            if (rollout.Alternatives.Count > 0)
+            {
+                StartTable(html, "Alternatives with reviewed bounds", "Selected actions", "Worst modeled service-seconds");
+                foreach (var alternative in rollout.Alternatives)
+                    Row(html, Items(alternative.Portfolio.Plan.SelectedActionIds), Number(alternative.WorstCaseServiceSeconds));
+                EndTable(html);
+            }
+            FindingsTable(rollout.RequiredDiscovery, "Evidence needed before comparison");
+            FindingsTable(rollout.Exclusions, "Excluded under the pinned model");
+            html.Append("</section>");
+        }
+        if (report.Issues.Count > 0)
+            Text(html, "Planning issues", Items(report.Issues.Select(issue => $"{issue.SubjectId} ({issue.Reason})")));
+        return html.Append("</main></body></html>").ToString();
+
+        void FindingsTable(IReadOnlyList<PortfolioUncertainty.Finding> findings, string caption)
+        {
+            if (findings.Count == 0)
+                return;
+            StartTable(html, caption, "Affected actions", "Scenario", "Stage", "Service", "Reason");
+            foreach (var finding in findings)
+                Row(html, Items(finding.ActionIds), finding.ScenarioId, finding.StageId, finding.ServiceId, finding.Reason);
+            EndTable(html);
+        }
+    }
+
+    private static string UncertaintyVerdict(PortfolioUncertainty.Verdict verdict) => verdict switch
+    {
+        PortfolioUncertainty.Verdict.FeasibleWithinModeledBounds => "Feasible within modeled bounds",
+        PortfolioUncertainty.Verdict.Infeasible => "Infeasible under the pinned model",
+        PortfolioUncertainty.Verdict.InsufficientEvidence => "Insufficient evidence",
+        PortfolioUncertainty.Verdict.SearchInterrupted => "Search interrupted",
+        _ => "Invalid or unavailable reviewed inputs",
+    };
+
     private static void Plan(StringBuilder html, PortfolioExplanation.Plan explained)
     {
         Summary(html, explained.Alternative);
