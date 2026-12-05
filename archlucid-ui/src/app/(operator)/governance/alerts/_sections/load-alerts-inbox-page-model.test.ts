@@ -24,6 +24,25 @@ describe("loadAlertsInboxPageModel", () => {
     expect(model.loadFailure?.message).toContain("Inbox unavailable");
   });
 
+  it("does not substitute a demo alert on an empty continuation page", async () => {
+    fixtures.listAlertsCursor.mockResolvedValueOnce({ items: [], nextCursor: null, hasMore: false });
+
+    const model = await loadAlertsInboxPageModel({ status: "Open", cursor: "pagination-cursor" });
+
+    expect(model.items).toEqual([]);
+    expect(model.usedDemoSample).toBe(false);
+  });
+
+  it("preserves continuation metadata on an empty first page", async () => {
+    fixtures.listAlertsCursor.mockResolvedValueOnce({ items: [], nextCursor: "next-page", hasMore: true });
+
+    const model = await loadAlertsInboxPageModel({ status: "Open" });
+
+    expect(model.items).toEqual([]);
+    expect(model.hasMore).toBe(true);
+    expect(model.nextCursor).toBe("next-page");
+  });
+
   it("uses the labeled sample when the all-statuses filter allows it", async () => {
     fixtures.listAlertsCursor.mockRejectedValueOnce(new Error("Inbox unavailable"));
 
