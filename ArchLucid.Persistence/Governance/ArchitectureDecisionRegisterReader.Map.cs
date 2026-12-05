@@ -17,6 +17,7 @@ public sealed partial class ArchitectureDecisionRegisterReader
                     DecisionId = row.DecisionId,
                     ManifestId = row.ManifestId,
                     RunId = row.RunId,
+                    FindingsSnapshotId = row.FindingsSnapshotId,
                     Category = row.Category,
                     Title = row.Title,
                     SelectedOption = row.SelectedOption,
@@ -36,19 +37,19 @@ public sealed partial class ArchitectureDecisionRegisterReader
         List<ArchitectureDecisionRegisterEntry> decisions,
         IEnumerable<EvidenceRow> evidence)
     {
-        Dictionary<string, List<string>> byManifestDecision = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, List<EvidenceRow>> byManifestDecision = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (EvidenceRow er in evidence)
         {
             string key = $"{er.ManifestId:N}|{er.DecisionId}";
 
-            if (!byManifestDecision.TryGetValue(key, out List<string>? list))
+            if (!byManifestDecision.TryGetValue(key, out List<EvidenceRow>? list))
             {
                 list = [];
                 byManifestDecision[key] = list;
             }
 
-            list.Add(er.FindingId);
+            list.Add(er);
         }
 
         List<ArchitectureDecisionRegisterEntry> enriched = [];
@@ -56,8 +57,8 @@ public sealed partial class ArchitectureDecisionRegisterReader
         foreach (ArchitectureDecisionRegisterEntry decision in decisions)
         {
             string key = $"{decision.ManifestId:N}|{decision.DecisionId}";
-            byManifestDecision.TryGetValue(key, out List<string>? findingIds);
-            findingIds ??= [];
+            byManifestDecision.TryGetValue(key, out List<EvidenceRow>? links);
+            links ??= [];
 
             enriched.Add(
                 new ArchitectureDecisionRegisterEntry
@@ -65,6 +66,7 @@ public sealed partial class ArchitectureDecisionRegisterReader
                     DecisionId = decision.DecisionId,
                     ManifestId = decision.ManifestId,
                     RunId = decision.RunId,
+                    FindingsSnapshotId = decision.FindingsSnapshotId,
                     Category = decision.Category,
                     Title = decision.Title,
                     SelectedOption = decision.SelectedOption,
@@ -73,7 +75,9 @@ public sealed partial class ArchitectureDecisionRegisterReader
                     ConfidenceSource = decision.ConfidenceSource,
                     BuyerConfidenceSource = decision.BuyerConfidenceSource,
                     RecordedAtUtc = decision.RecordedAtUtc,
-                    SupportingFindingIds = findingIds,
+                    SupportingFindingIds = links.Select(link => link.FindingId).ToArray(),
+                    TemporallyHeldSupportingFindingIds = links.Where(link => link.HasTemporalHold)
+                        .Select(link => link.FindingId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 });
         }
 
@@ -136,6 +140,8 @@ public sealed partial class ArchitectureDecisionRegisterReader
             init;
         }
 
+        public Guid? FindingsSnapshotId { get; init; }
+
         public DateTime RecordedAtUtc
         {
             get;
@@ -145,6 +151,8 @@ public sealed partial class ArchitectureDecisionRegisterReader
 
     private sealed class EvidenceRow
     {
+        public bool HasTemporalHold { get; init; }
+
         public Guid ManifestId
         {
             get;
