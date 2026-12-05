@@ -1,13 +1,18 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useId, useRef, useState } from "react";
 
+import { ConfirmationDialog } from "@/components/ConfirmationDialog";
+import { useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { useInfraEvidenceSnapshotsQuery } from "@/hooks/use-infra-evidence-snapshots-query";
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { adoptSecureNowPostureBaseline, isExactPostureObservation } from "@/lib/infra-evidence/securenow-posture-adoption-api";
+import { AUTHORITY_RANK } from "@/lib/nav-authority";
+import { getOperatorScopeQueryKeySnapshot } from "@/lib/operator/operator-scope-query-key";
 import { proxyJsonGet } from "@/lib/proxy-json-client";
 
 type PostureView = {
@@ -25,6 +30,7 @@ type PostureView = {
     intendedExposureCount: number;
   }[];
 };
+type CompleteObservation = PostureView["completeObservations"][number];
 
 const SUBSCRIPTION_ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const EMPTY_SUBSCRIPTION = "00000000-0000-0000-0000-000000000000";
@@ -83,7 +89,15 @@ function ScopedPosturePreview() {
 function PostureSubscription() {
   const select = useId();
   const scope = useOperatorScopeQueryKey();
+  const { callerAuthorityRank, isAuthorityLoading } = useOperatorNavAuthority();
+  const canAdopt = !isAuthorityLoading && callerAuthorityRank >= AUTHORITY_RANK.ExecuteAuthority;
+  const queryClient = useQueryClient();
   const [subscription, setSubscription] = useState("");
+  const [review, setReview] = useState<CompleteObservation | null>(null);
+  const [adoptionError, setAdoptionError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState(false);
+  const [adopting, setAdopting] = useState(false);
+  const adoptionInFlight = useRef(false);
   const snapshots = useInfraEvidenceSnapshotsQuery(1, 25);
   const choices = new Map<string, string>();
   for (const snapshot of snapshots.data?.items ?? []) {
@@ -94,8 +108,9 @@ function PostureSubscription() {
   }
 
   const selectable = !snapshots.isError && choices.has(subscription);
+  const queryKey = ["securenow-posture-preview", scope, subscription] as const;
   const posture = useQuery({
-    queryKey: ["securenow-posture-preview", scope, subscription],
+    queryKey,
     enabled: selectable,
     refetchOnWindowFocus: false,
     retry: false,
@@ -105,6 +120,37 @@ function PostureSubscription() {
     ),
   });
 
+  const reviewStillAvailable = review !== null && isExactPostureObservation(review) &&
+    posture.data?.completeObservations.some((item) =>
+      item.captureId === review.captureId && item.projectionSha256 === review.projectionSha256) === true;
+  const canConfirm = canAdopt && selectable && !posture.isError && !posture.isFetching && reviewStillAvailable;
+
+  async function confirmAdoption(): Promise<void> {
+    if (!review || !canConfirm || adoptionInFlight.current) return;
+    const scopeStamp = `${scope.tenantId}:${scope.workspaceId}:${scope.projectId}`;
+    if (getOperatorScopeQueryKeySnapshot() !== scopeStamp) return;
+
+    adoptionInFlight.current = true;
+    setAdopting(true);
+    setAdoptionError(null);
+    setConfirmation(false);
+    try {
+      await adoptSecureNowPostureBaseline(review);
+      if (getOperatorScopeQueryKeySnapshot() === scopeStamp) {
+        setReview(null);
+        setConfirmation(true);
+        void queryClient.invalidateQueries({ queryKey, exact: true });
+      }
+    } catch {
+      if (getOperatorScopeQueryKeySnapshot() === scopeStamp) {
+        setAdoptionError("Could not confirm acceptance. Retry the same observation to check without creating a duplicate.");
+      }
+    } finally {
+      adoptionInFlight.current = false;
+      setAdopting(false);
+    }
+  }
+
   if (snapshots.isPending) return <p role="status">Loading subscriptions…</p>;
   if (snapshots.isError) return <p role="status">Could not load subscriptions. Close and reopen to retry.</p>;
   if (choices.size === 0) return <p role="status">No subscriptions found in the 25 most recent captures.</p>;
@@ -113,7 +159,12 @@ function PostureSubscription() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor={select} className={OPERATOR_TYPOGRAPHY.body}>Subscription</label>
-        <select id={select} value={selectable ? subscription : ""} onChange={(event) => setSubscription(event.target.value)}
+        <select id={select} value={selectable ? subscription : ""} disabled={adopting} onChange={(event) => {
+          setSubscription(event.target.value);
+          setReview(null);
+          setAdoptionError(null);
+          setConfirmation(false);
+        }}
           className="rounded border border-neutral-300 bg-transparent px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 dark:border-neutral-700">
           <option value="">Choose a subscription</option>
           {Array.from(choices, ([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -124,13 +175,40 @@ function PostureSubscription() {
         {selectable && (posture.isError || (posture.isSuccess && !posture.data))
           ? <p>Could not load exposure history. Close and reopen to retry.</p> : null}
         {selectable && !posture.isError && !posture.isFetching && posture.data
-          ? <PostureComparison view={posture.data} /> : null}
+          ? <PostureComparison view={posture.data} onReview={canAdopt && !adopting ? (observation) => {
+            setConfirmation(false);
+            setAdoptionError(null);
+            setReview(observation);
+          } : undefined} /> : null}
+        {confirmation ? <p>Baseline acceptance confirmed. Earlier baselines were kept.</p> : null}
       </div>
+      <ConfirmationDialog
+        open={review !== null && canAdopt}
+        onOpenChange={(open) => {
+          if (!open && !adoptionInFlight.current) {
+            setReview(null);
+            setAdoptionError(null);
+          }
+        }}
+        title="Accept this observation as baseline?"
+        description={review
+          ? `Observation from ${utcLabel(review.observedUtc)}, with ${review.intendedExposureCount} assets with intended exposure. Earlier accepted baselines remain in history.`
+          : "Earlier accepted baselines remain in history."}
+        variant="default"
+        confirmLabel="Confirm acceptance"
+        busy={adopting}
+        confirmDisabled={!canConfirm}
+        onConfirm={() => { void confirmAdoption(); }}
+        extraContent={adoptionError ? <p role="alert">{adoptionError}</p> : null}
+      />
     </div>
   );
 }
 
-export function PostureComparison({ view }: Readonly<{ view: PostureView }>) {
+export function PostureComparison({ view, onReview }: Readonly<{
+  view: PostureView;
+  onReview?: (observation: CompleteObservation) => void;
+}>) {
   const latest = view.latestIntendedExposureCount;
   const delta = view.comparison === "known" && view.acceptedBaseline != null &&
     typeof latest === "number" && Number.isSafeInteger(latest) && latest >= 0 &&
@@ -160,6 +238,11 @@ export function PostureComparison({ view }: Readonly<{ view: PostureView }>) {
                 <summary>{utcLabel(observation.observedUtc)} — {observation.intendedExposureCount} assets with intended exposure</summary>
                 <p className="break-all">Snapshot <code>{observation.captureId}</code></p>
                 <p className="break-all">Projection <code>{observation.projectionSha256}</code></p>
+                {onReview && isExactPostureObservation(observation)
+                  ? <Button type="button" variant="outline" size="sm" onClick={() => onReview(observation)}>
+                    Accept as baseline
+                  </Button>
+                  : null}
               </details>
             </li>
           ))}

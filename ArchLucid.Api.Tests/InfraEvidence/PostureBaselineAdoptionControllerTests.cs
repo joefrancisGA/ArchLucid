@@ -95,6 +95,23 @@ public sealed class PostureBaselineAdoptionControllerTests
     }
 
     [Fact]
+    public async Task Browser_payload_without_projection_cannot_create_a_legacy_designation()
+    {
+        var adoption = new Mock<IPostureBaselineAdoption>(MockBehavior.Strict);
+        var metadata = new Mock<IAzureInventoryBaselineService>(MockBehavior.Strict);
+        var controller = Controller(adoption.Object, metadata.Object);
+
+        var result = await controller.DesignateBaseline(new()
+        {
+            SnapshotId = Guid.NewGuid(), BaselineKind = AzureInventoryBaselineKind.Security,
+        }, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, Assert.IsAssignableFrom<ObjectResult>(result).StatusCode);
+        adoption.VerifyNoOtherCalls();
+        metadata.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task Legacy_security_designation_never_opts_into_posture_adoption()
     {
         Guid snapshot = Guid.NewGuid();
