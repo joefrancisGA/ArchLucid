@@ -47,6 +47,32 @@ public sealed class ItsmPullForwardRunnerTests
         triggers.ActivatedTriggerCount.Should().Be(1);
     }
 
+    [Fact]
+    public void AggregateTriggers_counts_each_paid_pilot_ledger_once_not_each_blocker()
+    {
+        using TempRepoFixture repo = TempRepoFixture.CreateWithFixtures(includeLedger: true);
+        File.WriteAllText(Path.Combine(repo.LedgerDirectory, "pilot-b.json"), """
+            {
+              "schema": "archlucid.paid-pilot-evidence-ledger.v1",
+              "paidPilot": true,
+              "blockers": [{ "category": "connector-gap" }, { "category": "connector-gap" }]
+            }
+            """);
+        File.WriteAllText(Path.Combine(repo.LedgerDirectory, "unpaid.json"), """
+            {
+              "schema": "archlucid.paid-pilot-evidence-ledger.v1",
+              "paidPilot": false,
+              "blockers": [{ "category": "connector-gap" }]
+            }
+            """);
+
+        ItsmPullForwardTriggerCounts triggers = ItsmPullForwardEvidenceParser.AggregateTriggers(
+            repo.Root, new ItsmPullForwardOptions { LedgerDirectory = repo.LedgerDirectory });
+
+        triggers.ConnectorPrimaryBlockerPilotCount.Should().Be(2);
+        triggers.ActivatedTriggerCount.Should().Be(1);
+    }
+
     private sealed class TempRepoFixture : IDisposable
     {
         public string Root { get; }

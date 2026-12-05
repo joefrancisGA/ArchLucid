@@ -224,6 +224,8 @@ public sealed class PilotValueReportService(
         CancellationToken cancellationToken)
     {
         List<CommittedRunRef> rows = [];
+        HashSet<string> seenRunIds = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seenCursors = new(StringComparer.Ordinal);
         string? cursor = null;
         int pageCount = 0;
         bool inventoryTruncated = false;
@@ -259,12 +261,22 @@ public sealed class PilotValueReportService(
                     break;
                 }
 
-                if (s.CreatedUtc < toExclusive && IsCommittedSummary(s))
+                if (s.CreatedUtc < toExclusive && IsCommittedSummary(s) &&
+                    seenRunIds.Add(Guid.TryParse(s.RunId, out Guid runGuid) ? runGuid.ToString("N") : s.RunId))
+                {
                     rows.Add(new CommittedRunRef(s.RunId, s.CreatedUtc));
+                }
             }
 
-            if (stopPaging || !hasMore || string.IsNullOrEmpty(next))
+            if (stopPaging || !hasMore)
                 break;
+
+            if (string.IsNullOrEmpty(next) || !seenCursors.Add(next))
+            {
+                inventoryTruncated = true;
+                _logger.LogWarning("Pilot value report: run-summary inventory stopped because its cursor did not advance.");
+                break;
+            }
 
             cursor = next;
         }
