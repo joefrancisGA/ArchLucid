@@ -1,3 +1,5 @@
+> **Scope:** Engineering reference for temporal evidence classification and decision boundaries in ArchLucid and SecureNow.
+
 # Temporal evidence decisions
 The typed temporal assessment evaluates already authorized observations in one project snapshot. Collection or ingestion timestamps by themselves never establish continuity. The assessment requires a supported common half-open effective interval, shrunk for clock uncertainty. Missing, ambiguous or foreign observations do not support a conclusion.
 The read-only recollection planner returns exact affected requirements, stops at the supplied attempt/time budget and does not collect data. A conclusive unsealed finding explicitly marked with an unresolved temporal hold is rejected by the existing shared finalize-readiness and commit evidence validator. The marker never grants readiness or removes an existing hold. This does not retrofit the evidence producer to legacy runs or prove content that lacks an independently verified time window. No change to default behavior for untouched findings.

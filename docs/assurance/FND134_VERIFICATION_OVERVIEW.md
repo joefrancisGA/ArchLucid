@@ -1,3 +1,5 @@
+> **Scope:** Engineering verification of the delivered FND-134 temporal read and export slice, including its remaining release evidence and scope limits.
+
 # FND-134 temporal evidence verification
 
 An unresolved temporal hold cannot establish either the presence or the absence of a condition. The parent remains open. This overview does not grant release approval or convert local fixtures into current product evidence.
