@@ -14,12 +14,19 @@ public static class AzureEvidenceAuthorityPolicy
 {
     public const int Revision = 1;
 
-    public static EvidenceAuthorityRegistry Create(AnalyticalCapabilityRegistry capabilities)
+    public static EvidenceAuthorityRegistry Create(AnalyticalCapabilityRegistry capabilities) =>
+        new(capabilities, Revision, BaselineRules());
+
+    public static EvidenceAuthorityRegistry CreateWithStagingStorageObservation(AnalyticalCapabilityRegistry capabilities) =>
+        new(new AnalyticalCapabilityRegistry(capabilities.Registrations.Append(AzureStagingStorageObservation.Registration)),
+            Revision, BaselineRules().Concat(AzureStagingStorageObservation.SourceRules));
+
+    private static SourceRule[] BaselineRules()
     {
         var startsAt = new DateTimeOffset(2026, 11, 29, 0, 0, 0, TimeSpan.Zero);
         var maxAge = TimeSpan.FromDays(1);
 
-        return new(capabilities, Revision,
+        return
         [
             new(ObservedControlPlane("Microsoft.Storage/storageAccounts", DeclarationSecurityPropertyLogicalNames.AllowBlobPublicAccess),
                 AzureInventoryBaselineAnalyticalCapability.StorageBlobObservationSource,
@@ -33,7 +40,7 @@ public static class AzureEvidenceAuthorityPolicy
                 FourRealityDriftAnalyticalCapability.PublicNetworkObservationSource,
                 FourRealityDriftAnalyticalCapability.InventorySnapshotSchema,
                 ProvenanceKind.ObservedFact, 1, startsAt, null, maxAge),
-        ]);
+        ];
     }
 
     private static Claim ObservedControlPlane(string resourceType, string property) =>
