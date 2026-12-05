@@ -249,7 +249,7 @@ export function buildSponsorSummaryMarkdown(
 
     for (const issue of summary.topSystemicIssues) {
       lines.push(
-        `| ${normalizeInline(issue.category)} | ${formatSponsorSystemicIssueSeverity(issue.severity)} | ${issue.count} |`,
+        `| ${formatSponsorSystemicIssueCategory(issue.category)} | ${formatSponsorSystemicIssueSeverity(issue.severity)} | ${issue.count} |`,
       );
     }
 
