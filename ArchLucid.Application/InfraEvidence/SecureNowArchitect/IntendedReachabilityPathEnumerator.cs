@@ -15,9 +15,11 @@ internal static class IntendedReachabilityPathEnumerator
     internal static ReachabilityPathEnumerationResult EnumerateWithLimits(
         InventoryReachabilityPathGraphSnapshot graph,
         PrivilegePathEngineOptions options,
-        SecureNowArchitectEngineRunScope? runScope = null)
+        SecureNowArchitectEngineRunScope? runScope = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(graph);
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(options);
         SecurityEvidencePathSearchLimitTracker limits = new();
 
@@ -43,6 +45,7 @@ internal static class IntendedReachabilityPathEnumerator
         foreach (string startNode in startNodes.Where(node => neighborhood is null || neighborhood.CanReachSeed(node))
                      .OrderBy(static node => node, StringComparer.OrdinalIgnoreCase))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (results.Count >= options.MaxPaths)
             {
                 limits.RecordMaxPaths();
@@ -60,7 +63,7 @@ internal static class IntendedReachabilityPathEnumerator
                 results,
                 seenPathSignatures, neighborhood, runScope, resourceIds,
                 neighborhood?.TouchesSeed(startNode) == true,
-                limits);
+                limits, cancellationToken);
         }
 
         limits.SetPathsEmitted(results.Count);
@@ -84,8 +87,9 @@ internal static class IntendedReachabilityPathEnumerator
         SecureNowArchitectEngineRunScope? runScope,
         IReadOnlyDictionary<string, Guid> resourceIds,
         bool touchedSeed,
-        SecurityEvidencePathSearchLimitTracker limits)
+        SecurityEvidencePathSearchLimitTracker limits, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (SecurityEvidencePathSearchLimitGuard.StopForPathCap(
                 limits,
                 options,
@@ -164,7 +168,7 @@ internal static class IntendedReachabilityPathEnumerator
                 results,
                 seenPathSignatures, neighborhood, runScope, resourceIds,
                 touchedSeed || neighborhood?.TouchesSeed(edge.ToNodeId) == true,
-                limits);
+                limits, cancellationToken);
 
             path.RemoveAt(path.Count - 1);
             visited.Remove(edge.ToNodeId);

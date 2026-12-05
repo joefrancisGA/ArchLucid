@@ -136,6 +136,70 @@ public sealed class AgentConfidenceCalibrationServiceTests
             Times.Once);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ApplyCalibratedConfidenceForRunAsync_stops_at_canceled_handoff(int callsBeforeCancellation)
+    {
+        using CancellationTokenSource cancellation = new();
+        if (callsBeforeCancellation == 0)
+            cancellation.Cancel();
+
+        List<string> calls = [];
+        void CompleteStage(string stage)
+        {
+            calls.Add(stage);
+            if (calls.Count == callsBeforeCancellation)
+                cancellation.Cancel();
+        }
+
+        const string runId = "calibration-run";
+        ScopeContext scope = new();
+        AgentResult[] rows =
+        [
+            new() { ResultId = "first", RunId = runId, TaskId = "task-1", AgentType = AgentType.Topology, Confidence = 0.7 },
+            new() { ResultId = "second", RunId = runId, TaskId = "task-2", AgentType = AgentType.Topology, Confidence = 0.8 },
+        ];
+
+        Mock<IAgentResultRepository> resultRepository = new(MockBehavior.Strict);
+        resultRepository.Setup(r => r.GetByRunIdAsync(scope, runId, cancellation.Token))
+            .ReturnsAsync(() =>
+            {
+                CompleteStage("read");
+                return rows;
+            });
+        Mock<IAgentConfidenceCalibrator> calibrator = new(MockBehavior.Strict);
+        calibrator.Setup(c => c.CalibrateAsync(AgentType.Topology, It.IsAny<double>(), cancellation.Token))
+            .ReturnsAsync(() =>
+            {
+                CompleteStage("calibrate");
+                return 0.6;
+            });
+        Mock<IAgentResultEnrichmentRepository> enrichmentRepository = new(MockBehavior.Strict);
+        enrichmentRepository.Setup(r => r.UpsertCalibratedConfidenceAsync(It.IsAny<string>(), 0.6, cancellation.Token))
+            .Returns((string id, double _, CancellationToken _) =>
+            {
+                CompleteStage($"persist:{id}");
+                return Task.CompletedTask;
+            });
+        Mock<IScopeContextProvider> scopeProvider = new(MockBehavior.Strict);
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(scope);
+
+        AgentConfidenceCalibrationService sut = new(
+            resultRepository.Object, enrichmentRepository.Object, scopeProvider.Object, calibrator.Object,
+            Options.Create(new AgentConfidenceCalibrationOptions { Enabled = true }),
+            NullLogger<AgentConfidenceCalibrationService>.Instance);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            sut.ApplyCalibratedConfidenceForRunAsync(runId, cancellation.Token));
+
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        string[] expectedCalls = ["read", "calibrate", "persist:first"];
+        calls.Should().Equal(expectedCalls.Take(callsBeforeCancellation));
+    }
+
     [Fact]
     public async Task CompareQuality_ApplyCalibratedConfidenceForRunAsync_merges_results_when_stored_under_legacy_run_id_key()
     {

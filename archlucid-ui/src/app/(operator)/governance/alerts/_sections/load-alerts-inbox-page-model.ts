@@ -12,6 +12,18 @@ export const ALERTS_INBOX_PAGE_SIZE = 25;
 /** Radix Select maps this to null API filter for “all statuses”. */
 export const ALERTS_INBOX_ALL_STATUSES_VALUE = "__all__";
 
+/** An example may fill an empty initial view, but it is not part of the cursor stream. */
+export function shouldUseAlertsInboxDemoSample(
+  statusFilter: string | null,
+  cursor: string | null,
+  page?: Pick<AlertsInboxPageModel, "items" | "nextCursor" | "hasMore">,
+): boolean {
+  return (cursor ?? "").trim().length === 0
+    && (statusFilter === null || statusFilter === "Open")
+    && (page === undefined || (page.items.length === 0 && !page.hasMore && page.nextCursor === null))
+    && shouldMergeOperatorDemoAlertSample();
+}
+
 /** Server loader for the alerts inbox first paint (TB-564) — keyset/cursor page. */
 export async function loadAlertsInboxPageModel(
   resolved: AlertsInboxSearchParams = {},
@@ -39,10 +51,8 @@ export async function loadAlertsInboxPageModel(
     loadFailure = toApiLoadFailure(error);
   }
 
-  if (items.length === 0 && (statusFilter === null || statusFilter === "Open") && shouldMergeOperatorDemoAlertSample()) {
+  if (shouldUseAlertsInboxDemoSample(statusFilter, cursor, { items, nextCursor, hasMore })) {
     items = [tryStaticDemoAlertInboxRow()];
-    nextCursor = null;
-    hasMore = false;
     usedDemoSample = true;
     loadFailure = null;
   }

@@ -39,6 +39,10 @@ DEPENDENCY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlInte
                           "Actual_worker_restarts_and_reuses_verified_secure_now_paths")
 EQUIVALENCE_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                            "Actual_worker_checks_negative_reuse_against_independent_full_captures")
+FND125_PARITY_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                      "Actual_worker_compares_journaled_removal_with_full_recomputation")
+FND125_MISMATCH_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
+                        "Actual_worker_publishes_full_receipt_despite_relationship_removal_shadow_mismatch")
 SECURENOW_WORKER_CASES = {FULL_WORKER_CASE, DEPENDENCY_WORKER_CASE}
 AUTHORITY_WORKER_CASE = ("ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests."
                          "Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once")
@@ -67,6 +71,8 @@ BOUNDARY_STATUS = {
     FULL_WORKER_CASE: {},
     DEPENDENCY_WORKER_CASE: {},
     EQUIVALENCE_WORKER_CASE: {},
+    FND125_PARITY_CASE: {},
+    FND125_MISMATCH_CASE: {},
     AUTHORITY_WORKER_CASE: {"authority-required-admission": 202, "authority-control-admission": 202},
     TENANT_DOWNLOAD_CASE: {"docx-owner": 200, "packet-owner": 200, "docx-foreign": 404, "packet-foreign": 404},
     SAME_TENANT_CACHE_CASE: {
@@ -81,6 +87,7 @@ SECURENOW_RESTART_STAGES = {
     "fixture-bootstrap", "fixture-materialization", "job-admission", "first-worker-checkpoint",
     "hard-stop", "replacement-worker-recovery", "durability-and-fencing",
 }
+FND125_WORKER_STAGES = {"fnd125-fixture-bootstrap", "fnd125-baseline-full", "fnd125-independent-full-control"}
 BOUNDARY_CHECKS = {
     RESTART_PARITY_CASE: {
         f"{phase}-{state}"
@@ -118,6 +125,8 @@ BOUNDARY_CHECKS = {
         "equivalence-exposure-full-control", "equivalence-exposure-removed",
         "equivalence-identity-changed", "equivalence-incomplete-matching-hash",
     },
+    FND125_PARITY_CASE: FND125_WORKER_STAGES | {"fnd125-shadow-parity"},
+    FND125_MISMATCH_CASE: FND125_WORKER_STAGES | {"fnd125-shadow-mismatch"},
     FREE_PREVIEW_CASE: {"host-start", "assessment-payload", "diagram-download", "no-extra-evidence-reads"}
     | {f"{stage}-problem" for stage in FREE_PREVIEW_NOT_FOUND},
     TENANT_DOWNLOAD_CASE: {"seed-sealed-review", "docx-payload", "packet-payload", "docx-foreign-problem", "packet-foreign-problem"},

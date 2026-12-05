@@ -92,5 +92,5 @@ export function buildPolicyPackEnforcedRuleRows(
 export function formatActivePolicyPackSummaryBody(packName: string, ruleCount: number): string {
   const ruleLabel = ruleCount === 1 ? "1 rule" : `${ruleCount} rules`;
 
-  return `${packName} is enabled for this workspace and applies ${ruleLabel} to this review.`;
+  return `${packName} is enabled for this workspace. The effective set resolves ${ruleLabel} for this scope.`;
 }

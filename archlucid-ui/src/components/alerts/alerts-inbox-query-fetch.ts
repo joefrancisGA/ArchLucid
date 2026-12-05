@@ -7,9 +7,10 @@ import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import type { AlertsInboxSummaryCounts } from "@/lib/alerts-inbox-summary";
 import type { AlertsInboxWorkspaceContext } from "@/lib/alerts-inbox-workspace-context";
-import { shouldMergeOperatorDemoAlertSample, tryStaticDemoAlertInboxRow } from "@/lib/operator/operator-static-demo";
+import { tryStaticDemoAlertInboxRow } from "@/lib/operator/operator-static-demo";
 import {
   ALERTS_INBOX_PAGE_SIZE,
+  shouldUseAlertsInboxDemoSample,
 } from "@/app/(operator)/governance/alerts/_sections/load-alerts-inbox-page-model";
 import type { AlertRecord } from "@/types/alerts";
 
@@ -26,30 +27,14 @@ export async function fetchAlertsInboxPage(
 ): Promise<AlertsInboxPageQueryResult> {
   try {
     const data = await listAlertsCursor(statusFilter, ALERTS_INBOX_PAGE_SIZE, cursor);
-    let items = data.items;
-    let nextCursor = data.nextCursor;
-    let hasMore = data.hasMore;
-
-    if (shouldMergeOperatorDemoAlertSample() && items.length === 0) {
-      const demoRow = tryStaticDemoAlertInboxRow();
-
-      if (statusFilter === null || statusFilter === "Open") {
-        items = [demoRow];
-        nextCursor = null;
-        hasMore = false;
-      }
+    if (shouldUseAlertsInboxDemoSample(statusFilter, cursor, data)) {
+      return { items: [tryStaticDemoAlertInboxRow()], nextCursor: null, hasMore: false, loadFailure: null };
     }
 
-    return { items, nextCursor, hasMore, loadFailure: null };
+    return { items: data.items, nextCursor: data.nextCursor, hasMore: data.hasMore, loadFailure: null };
   } catch (error) {
-    if (shouldMergeOperatorDemoAlertSample()) {
-      const demoRow = tryStaticDemoAlertInboxRow();
-
-      if (statusFilter === null || statusFilter === "Open") {
-        return { items: [demoRow], nextCursor: null, hasMore: false, loadFailure: null };
-      }
-
-      return { items: [], nextCursor: null, hasMore: false, loadFailure: null };
+    if (shouldUseAlertsInboxDemoSample(statusFilter, cursor)) {
+      return { items: [tryStaticDemoAlertInboxRow()], nextCursor: null, hasMore: false, loadFailure: null };
     }
 
     return { items: [], nextCursor: null, hasMore: false, loadFailure: toApiLoadFailure(error) };

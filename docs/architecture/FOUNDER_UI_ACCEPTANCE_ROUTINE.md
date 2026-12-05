@@ -346,10 +346,14 @@ Scheduled job runs **public** `@release-smoke` + founder console/network + axe (
 ```text
 1. Full CI suite passes.
 2. Founder Playwright suite passes against the chosen deployed URL.
-3. Lighthouse (median) on representative public + authenticated routes.
-4. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
-5. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
-6. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
+3. Claims Intake Modernization showcase (G-QA-04) on that same deployed URL.
+   - GET /showcase/claims-intake-modernization returns HTTP 200.
+   - The sponsor summary and marketing body are visible. The DemoPreviewNotAvailable shell is absent.
+   - The disclosure identifies an illustrative sample, not a live preview.
+4. Lighthouse (median) on representative public + authenticated routes.
+5. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
+6. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
+7. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
 ```
 
 Optional: confirm warn-only [`founder-ui-acceptance.yml`](../../.github/workflows/founder-ui-acceptance.yml) is green or reviewed if enabled (**M-103**).

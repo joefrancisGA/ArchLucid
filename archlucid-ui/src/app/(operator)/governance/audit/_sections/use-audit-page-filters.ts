@@ -62,9 +62,7 @@ export function useAuditPageFilters(serverLoad: AuditPageServerLoad): UseAuditPa
     currentFilters: search.currentFilters,
     auditDatePreset: search.auditDatePreset,
     advancedAuditFiltersOpen: search.advancedAuditFiltersOpen,
-    executeSearch: search.executeSearch,
-    applySearchPageToState: search.applySearchPageToState,
-    applyDemoAuditFallback: search.applyDemoAuditFallback,
+    runSearchForFilters: search.runSearchForFilters,
     setEventType: search.setEventType,
     setFromUtc: search.setFromUtc,
     setToUtc: search.setToUtc,
@@ -73,8 +71,6 @@ export function useAuditPageFilters(serverLoad: AuditPageServerLoad): UseAuditPa
     setRunId: search.setRunId,
     setAuditDatePreset: search.setAuditDatePreset,
     setAdvancedAuditFiltersOpen: search.setAdvancedAuditFiltersOpen,
-    setSearching: search.setSearching,
-    setFailure: search.setFailure,
   });
 
   return {

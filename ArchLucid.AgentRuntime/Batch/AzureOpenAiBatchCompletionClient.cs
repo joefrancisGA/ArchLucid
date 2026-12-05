@@ -53,6 +53,7 @@ public sealed class AzureOpenAiBatchCompletionClient : IBatchAgentCompletionClie
             IReadOnlyList<BatchChatCompletionItem> requests,
             CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (requests is null || requests.Count < 1)
             throw new ArgumentException("At least one batch request is required.", nameof(requests));
 
@@ -67,11 +68,14 @@ public sealed class AzureOpenAiBatchCompletionClient : IBatchAgentCompletionClie
         string jsonl = BuildRequestJsonl(_deploymentName, requests);
         byte[] jsonlBytes = Encoding.UTF8.GetBytes(jsonl);
 
+        cancellationToken.ThrowIfCancellationRequested();
         string inputFileId = await _transport.UploadBatchInputFileAsync(jsonlBytes, cancellationToken)
             .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         string batchJobId = await _transport.CreateBatchJobAsync(inputFileId, cancellationToken)
             .ConfigureAwait(false);
 
+        cancellationToken.ThrowIfCancellationRequested();
         TimeSpan pollInterval = TimeSpan.FromSeconds(Math.Max(5, options.PollIntervalSeconds));
         TimeSpan maxWait = TimeSpan.FromMinutes(Math.Max(1, options.MaxWaitMinutes));
         DateTimeOffset deadline = _timeProvider.GetUtcNow().Add(maxWait);
@@ -91,6 +95,7 @@ public sealed class AzureOpenAiBatchCompletionClient : IBatchAgentCompletionClie
             status = await _transport.GetBatchStatusAsync(batchJobId, cancellationToken).ConfigureAwait(false);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         if (!string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
@@ -100,11 +105,13 @@ public sealed class AzureOpenAiBatchCompletionClient : IBatchAgentCompletionClie
         string? outputFileId = await _transport.GetBatchOutputFileIdAsync(batchJobId, cancellationToken)
             .ConfigureAwait(false);
 
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(outputFileId))
             throw new InvalidOperationException($"Azure OpenAI batch job {batchJobId} completed without an output file id.");
 
         string outputJsonl = await _transport.DownloadFileContentAsync(outputFileId, cancellationToken)
             .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<BatchChatCompletionResult> results = AlignResults(ParseOutputJsonl(outputJsonl), requestPositions);
         int promptTokens = results.Sum(static r => r.PromptTokens);
         int completionTokens = results.Sum(static r => r.CompletionTokens);

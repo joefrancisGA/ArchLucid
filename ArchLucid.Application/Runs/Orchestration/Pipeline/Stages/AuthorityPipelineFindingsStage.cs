@@ -132,7 +132,9 @@ public sealed class AuthorityPipelineFindingsStage(
 
         _evidenceGraphMaterializer?.Materialize(context.GraphSnapshot!, analysisContext);
 
-        _evidenceContradictionRetentionWorkPlanner?.TryEnqueueForAuthorityRun(run, analysisContext);
+        if (_evidenceContradictionRetentionWorkPlanner is not null)
+            await _evidenceContradictionRetentionWorkPlanner.TryEnqueueForAuthorityRunAsync(run, analysisContext, cancellationToken)
+                .ConfigureAwait(false);
 
         FindingsSnapshot findingsSnapshot = await _findingsOrchestrator.GenerateFindingsSnapshotAsync(
             run.RunId,

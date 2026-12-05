@@ -95,6 +95,41 @@ describe("useNewRunWizardPendingEvidence (TB-2246)", () => {
     );
   });
 
+  it("does not let an obsolete upload clear progress for the latest attempt", async () => {
+    vi.mocked(detectTier1InventoryPlatformFromFile).mockResolvedValue("aws");
+    const uploads: Array<{ progress: (percent: number) => void; complete: () => void }> = [];
+    vi.mocked(uploadWizardPendingInventoryEvidence).mockImplementation((_runId, _platform, _file, options) =>
+      new Promise((resolve) => {
+        uploads.push({ progress: (value) => options?.onUploadProgress?.(value), complete: () => resolve({ ok: true }) });
+      }),
+    );
+    const onInventoryFileSelected = vi.fn();
+    const { result } = renderHook(() => useNewRunWizardPendingEvidence({
+      runId: "run-replacement",
+      autoUploadOnCreate: false,
+      onInventoryFileSelected,
+    }));
+
+    async function selectAndUpload() {
+      const prior = onInventoryFileSelected.mock.calls.length;
+      act(() => result.current.handlePendingEvidenceFileChange(buildAwsInventoryZipFile()));
+      await waitFor(() => expect(onInventoryFileSelected).toHaveBeenCalledTimes(prior + 1));
+      act(() => { void result.current.uploadPendingEvidence("run-replacement"); });
+    }
+
+    await selectAndUpload();
+    await selectAndUpload();
+    expect(uploads).toHaveLength(2);
+    act(() => { uploads[1]?.progress(25); });
+    act(() => { uploads[0]?.progress(90); });
+    expect(result.current.evidenceUploadProgressPercent).toBe(25);
+    await act(async () => { uploads[0]?.complete(); });
+    expect(result.current.evidenceUploadState).toBe("uploading");
+    expect(result.current.evidenceUploadProgressPercent).toBe(25);
+    await act(async () => { uploads[1]?.complete(); });
+    expect(result.current.evidenceUploadState).toBe("success");
+  });
+
   it("ignores inventory platform detection that completes after pending evidence is cleared", async () => {
     let resolvePlatform!: (platform: "aws") => void;
     vi.mocked(detectTier1InventoryPlatformFromFile).mockReturnValue(

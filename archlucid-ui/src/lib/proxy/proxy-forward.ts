@@ -4,6 +4,10 @@ import {
   generateCorrelationId,
 } from "@/lib/correlation";
 import { resolveUpstreamApiBaseUrlForProxy } from "@/lib/config";
+import {
+  isPostureBaselineAdoptionRequest,
+  POSTURE_BASELINE_PROJECTION_HEADER,
+} from "@/lib/infra-evidence/securenow-posture-adoption-contract";
 import { buildProxyUpstreamPath } from "@/lib/proxy-upstream-path";
 import { enforceProxyRateLimit } from "@/lib/proxy-rate-limit";
 import {
@@ -70,7 +74,24 @@ async function forward(
     return bffGuard.response;
   }
 
-  const sandbox = trySandboxProxyMock(method, pathSegments, correlationId);
+  const postureAdoption = isPostureBaselineAdoptionRequest(method, path, request.headers);
+  if (postureAdoption) {
+    const hasParticipantBearer = /^Bearer [^\s,]+$/i.test(upstreamHeaders.get("Authorization") ?? "");
+    const status = !hasParticipantBearer ? 401 : !upstreamHeaders.has(POSTURE_BASELINE_PROJECTION_HEADER) ? 400 : null;
+    if (status !== null) {
+      return respondWithProxyProblem(status, {
+        type: "about:blank",
+        title: "Posture baseline adoption was not forwarded",
+        status,
+        detail: status === 401
+          ? "Sign in as an operator before accepting a posture baseline."
+          : "Select one exact posture projection before accepting a baseline.",
+      }, correlationId);
+    }
+  }
+
+  // Do not allow a sandbox success response to stand in for the audited adoption record.
+  const sandbox = postureAdoption ? undefined : trySandboxProxyMock(method, pathSegments, correlationId);
 
   if (sandbox) {
     // The guard already slid the idle clock. Returning the mock here used to drop those Set-Cookie headers.

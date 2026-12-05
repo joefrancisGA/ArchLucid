@@ -421,6 +421,20 @@ describe("ResourcesExplorerClient", () => {
     expect(screen.getByTestId("infra-resource-explorer-page-shortcuts")).toBeInTheDocument();
   });
 
+  it("keeps an over-limit pasted filter draft on a grapheme boundary", async () => {
+    searchParams = new URLSearchParams("");
+    listOperatorSavedViews.mockResolvedValue([]);
+    render(<ResourcesExplorerClient />);
+    await screen.findByTestId("infra-resource-row-11111111-1111-1111-1111-111111111111");
+
+    const input = screen.getByTestId("infra-resource-explorer-name-prefix");
+    const prefix = "a".repeat(49);
+    fireEvent.change(input, { target: { value: prefix + "e\u0301" } });
+
+    expect(input).toHaveValue(prefix);
+    expect(input).not.toHaveAttribute("maxlength");
+  });
+
   it("sorts resources by name on initial load and toggles sort from column headers", async () => {
     vi.mocked(fetchCloudResourceExplorerPage).mockResolvedValueOnce({
       items: [

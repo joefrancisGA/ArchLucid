@@ -116,6 +116,52 @@ public sealed class AzureOpenAiBatchCompletionClientJsonTests
         transport.Verify(t => t.GetBatchOutputFileIdAsync("job", It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public async Task RunChatCompletionsBatchAsync_stops_after_caller_cancels(int transportCallsBeforeCancellation)
+    {
+        using CancellationTokenSource cancellation = new();
+        if (transportCallsBeforeCancellation == 0)
+            cancellation.Cancel();
+
+        Mock<IAzureOpenAiBatchTransport> transport = new(MockBehavior.Strict);
+        List<string> calls = [];
+        string CompleteStage(string stage, string result)
+        {
+            calls.Add(stage);
+            if (calls.Count == transportCallsBeforeCancellation)
+                cancellation.Cancel();
+
+            // Simulate a transport that returns a completed response as cancellation arrives.
+            return result;
+        }
+
+        CancellationToken token = cancellation.Token;
+        transport.Setup(t => t.UploadBatchInputFileAsync(It.IsAny<byte[]>(), token))
+            .ReturnsAsync(() => CompleteStage("upload", "input"));
+        transport.Setup(t => t.CreateBatchJobAsync("input", token))
+            .ReturnsAsync(() => CompleteStage("create", "job"));
+        transport.Setup(t => t.GetBatchStatusAsync("job", token))
+            .ReturnsAsync(() => CompleteStage("poll", "completed"));
+        transport.Setup(t => t.GetBatchOutputFileIdAsync("job", token))
+            .ReturnsAsync(() => CompleteStage("lookup", "output"));
+        transport.Setup(t => t.DownloadFileContentAsync("output", token))
+            .ReturnsAsync(() => CompleteStage("download", OutputLine("req-1", "{}")));
+        AzureOpenAiBatchCompletionClient client = CreateClient(transport.Object);
+
+        OperationCanceledException failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            client.RunChatCompletionsBatchAsync([Request("req-1")], token));
+
+        Assert.Equal(token, failure.CancellationToken);
+        string[] expectedStages = ["upload", "create", "poll", "lookup", "download"];
+        calls.Should().Equal(expectedStages.Take(transportCallsBeforeCancellation));
+    }
+
     private static BatchChatCompletionItem Request(string id) => new(id, "system", "user");
 
     private static string OutputLine(string id, string content) =>

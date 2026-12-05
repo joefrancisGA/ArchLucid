@@ -139,6 +139,8 @@ public sealed class AgentOutputFaithfulnessEvaluator(
                     cancellationToken: linked.Token)
                 .ConfigureAwait(false);
 
+            cancellationToken.ThrowIfCancellationRequested();
+            linked.Token.ThrowIfCancellationRequested();
             return TryParseFaithfulnessResponse(raw);
         }
         catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
@@ -150,6 +152,7 @@ public sealed class AgentOutputFaithfulnessEvaluator(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "LLM faithfulness judge failed for TraceId={TraceId}", traceId);
 

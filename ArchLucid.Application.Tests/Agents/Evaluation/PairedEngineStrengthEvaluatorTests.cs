@@ -97,4 +97,41 @@ public sealed class PairedEngineStrengthEvaluatorTests
         report.ConfidenceOrInconclusiveStatus.Should().Contain(
             expectedStronger ? "Candidate ahead" : "same-engine judge");
     }
+
+    [Theory]
+    [InlineData(null, "baseline", "both engine identities")]
+    [InlineData("", "baseline", "both engine identities")]
+    [InlineData("candidate", "  ", "both engine identities")]
+    [InlineData(" candidate ", "candidate", "same-engine")]
+    public void Evaluate_does_not_claim_independent_engine_strength_when_identity_is_unverified(
+        string? candidateIdentity, string? baselineIdentity, string expectedReason)
+    {
+        PairedEngineStrengthCaseResult[] cases =
+        [
+            new()
+            {
+                ScenarioId = "s1",
+                AnalysisFamily = "topology",
+                Outcome = PairedEngineStrengthOutcome.Win,
+                CandidateEngineIdentity = "candidate",
+                BaselineEngineIdentity = "baseline",
+            },
+            new()
+            {
+                ScenarioId = "s2",
+                AnalysisFamily = "topology",
+                Outcome = PairedEngineStrengthOutcome.Win,
+                CandidateEngineIdentity = candidateIdentity!,
+                BaselineEngineIdentity = baselineIdentity!,
+            },
+        ];
+
+        PairedEngineStrengthReport report = PairedEngineStrengthEvaluator.Evaluate("cohort-v1", 2, cases);
+
+        Assert.False(report.CandidateStrongerThanBaseline);
+        Assert.StartsWith("Inconclusive:", report.ConfidenceOrInconclusiveStatus);
+        Assert.Contains(expectedReason, report.ConfidenceOrInconclusiveStatus);
+        report.Cases.Should().Equal(cases);
+    }
+
 }

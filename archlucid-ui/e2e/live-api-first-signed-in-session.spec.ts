@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
-import { strToU8, unzipSync, zipSync } from "fflate";
+import { strToU8, zipSync } from "fflate";
 
 import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
@@ -28,6 +28,7 @@ import {
 import {
   submitPrivateBetaSimplifiedPilotWizard, type PilotEvidenceZip,
 } from "./helpers/private-beta-simplified-pilot-wizard";
+import { readMainWordDocument, wordDocumentContainsReviewTitle } from "./helpers/word-export-review-title";
 
 const enabled = process.env.LIVE_E2E_FIRST_SIGNED_IN_SESSION === "1";
 const partialWarning = "partial-child-enumeration";
@@ -279,6 +280,7 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
         readPathReport(page, capture, partial, partial));
       if (partial) expect(report.analysisCoverage?.reasonCodes).toContain("unresolved_evidence_conflict");
       const topologyLabel = `First Session Network ${capture.snapshotId.slice(0, 8)}`;
+      const wordExportReviewName = `WordProof-${randomUUID().replaceAll("-", "")}`;
       const runId = await timed("analysis evidence ready to review workspace opened", async () => {
         await page.context().addCookies([{ name: PRODUCT_LINE_COOKIE, value: "architecture", url: appOrigin }]);
         // Pin the uploaded ZIP for findings and supply independently asserted diagram topology.
@@ -288,7 +290,9 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           contentType: "text/vnd.mermaid",
           content: `flowchart LR\n  network["${topologyLabel}"] --> storage["First Session Storage ${marker}"]`,
         };
-        const id = await submitPrivateBetaSimplifiedPilotWizard(page, capture.evidenceZip, diagram);
+        const id = await submitPrivateBetaSimplifiedPilotWizard(
+          page, capture.evidenceZip, diagram, partial ? undefined : { reviewName: wordExportReviewName },
+        );
         await page.goto(`/architecture/reviews/${encodeURIComponent(id)}`, { waitUntil: "domcontentloaded" });
         await expectLiveRunDetailPageReady(page, 90_000);
         await openReviewDetailWorkspaceTab(page, id, "findings");
@@ -403,7 +407,9 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           const [download] = await Promise.all([page.waitForEvent("download"), exportButton.click()]);
           expect(download.suggestedFilename()).toMatch(/\.docx$/i);
           const document = await readFile(await download.path());
-          expect(unzipSync(document)["word/document.xml"]?.length).toBeGreaterThan(0);
+          const documentXml = readMainWordDocument(document);
+          expect(await page.evaluate(wordDocumentContainsReviewTitle, { documentXml, expectedName: wordExportReviewName }),
+            "the downloaded Word report must name the review created by this browser session").toBe(true);
           console.info("first-session-proof: complete-export=passed");
         }
       });

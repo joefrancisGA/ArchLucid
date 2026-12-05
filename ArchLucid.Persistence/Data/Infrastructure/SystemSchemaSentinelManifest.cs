@@ -45,5 +45,15 @@ public static class SystemSchemaSentinelManifest
             ],
             IndexNames = ["PK_ProviderQualityState"],
         },
+        new SchemaSentinelExpectation
+        {
+            TableName = "HistoricalProductDefects",
+            Columns =
+            [
+                new SchemaSentinelColumn { ColumnName = "DefectId", SqlDataType = "uniqueidentifier" },
+                new SchemaSentinelColumn { ColumnName = "Status", SqlDataType = "nvarchar" },
+            ],
+            IndexNames = ["PK_HistoricalProductDefects"],
+        },
     ];
 }

@@ -8,6 +8,22 @@
 - Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) as one input for page inventory. Reconcile it against actual SecureNow route and navigation exposure by role and edition. A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
 - Keep the existing [Playwright testing guide](../../archlucid-ui/docs/TESTING_AND_TROUBLESHOOTING.md#8-e2e-tests-playwright), [live E2E reference](../library/LIVE_E2E_HAPPY_PATH.md), and [SecureNow preview instructions](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#customer-facing-preview) authoritative for how each run works and what it proves.
 
+## CW-001 SecureNow Free pilot
+
+From `archlucid-ui` in a Git checkout with the usual Playwright dependencies:
+
+```bash
+SECURENOW_FREE_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-free.mock.config.ts --grep 'shows cited IP limitations'
+```
+
+This opt-in mode doesn't change the existing scenario's assertions or run the AI review. It captures the first assessment view, the opened evidence, and the rendered diagram. A completed run writes a packet under the test's `test-results/securenow-free/**/cognitive-walkthrough/` directory (or the configured Playwright output directory). The packet is ready when `reviewer/manifest.json` is present.
+
+- **Before revealing the test path:** share only the reviewer manifest and the screenshot/text for the *current* checkpoint. Move to the next checkpoint only after the reviewer has made its prediction.
+- **After the blind pass:** compare those predictions with `test-witness/outcome.json` and the captured screens. Treat the text extract as an aid and use the screenshot to confirm what was actually in view.
+
+Run from the source revision used by the UI. For a prebuilt or externally started local server, verify that its source revision matches the checkout before describing the evidence as pinned. The pilot starts at a direct link with a preloaded synthetic snapshot. It doesn't cover homepage discovery, sign-in, live grants, or real network reachability.
+
 ## What to capture
 
 Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:

@@ -36,7 +36,7 @@ public sealed partial class ArchLucidApiClient
 
             return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("GET /version", ex);
 
@@ -56,7 +56,7 @@ public sealed partial class ArchLucidApiClient
 
             return response.IsSuccessStatusCode;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("Health check", ex);
 
@@ -78,7 +78,7 @@ public sealed partial class ArchLucidApiClient
 
             return ((int)response.StatusCode, body);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GET {normalized}", ex);
 
@@ -110,9 +110,10 @@ public sealed partial class ArchLucidApiClient
 
             byte[] buffer = new byte[8192];
 
-            while (accumulator.Length < maxBytes + 1)
+            long probeByteLimit = (long)maxBytes + 1;
+            while (accumulator.Length < probeByteLimit)
             {
-                int toRead = (int)Math.Min(buffer.Length, maxBytes + 1 - accumulator.Length);
+                int toRead = (int)Math.Min(buffer.Length, probeByteLimit - accumulator.Length);
 
                 if (toRead <= 0)
                     break;
@@ -144,7 +145,7 @@ public sealed partial class ArchLucidApiClient
 
             return (code, text, truncated);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GET {normalized} (bounded)", ex);
 

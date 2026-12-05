@@ -17,6 +17,7 @@ internal static class HistoricalRevalidationServiceRegistrar
 {
     public static void RegisterSql(IServiceCollection services)
     {
+        services.AddScoped<IHistoricalProductDefectStore, SqlHistoricalProductDefectStore>();
         RegisterSelectiveCampaignStack(services);
         services.AddScoped<IAssessmentCorrectionSupersessionStore, SqlAssessmentCorrectionSupersessionStore>();
         RegisterCorrectionReadServices(services);
@@ -24,8 +25,10 @@ internal static class HistoricalRevalidationServiceRegistrar
 
     public static void RegisterInMemory(IServiceCollection services)
     {
+        services.AddSingleton<IHistoricalProductDefectStore, InMemoryHistoricalProductDefectStore>();
         services.AddSingleton<IAssessmentCorrectionSupersessionStore, InMemoryAssessmentCorrectionSupersessionStore>();
         RegisterCorrectionReadServices(services);
+        RegisterSelectiveCampaignStack(services);
     }
 
     private static void RegisterCorrectionReadServices(IServiceCollection services)
@@ -36,18 +39,30 @@ internal static class HistoricalRevalidationServiceRegistrar
 
     private static void RegisterSelectiveCampaignStack(IServiceCollection services)
     {
-        services.TryAddScoped<IHistoricalCampaignAuthority, UnconfiguredHistoricalCampaignAuthority>();
+        services.AddScoped<HistoricalProductDefectRegistry>();
+        services.AddScoped<HistoricalProductDefectReplayImageCatalog>();
+        services.TryAddScoped<IHistoricalCampaignAuthority, HistoricalProductDefectCampaignAuthority>();
         services.TryAddScoped<DenyRecordedReplayAuthority>();
         services.TryAddScoped<IRecordedReplayAuthority>(provider => provider.GetRequiredService<DenyRecordedReplayAuthority>());
         services.AddScoped<IsolatedRecordedReplayWorker>();
-        services.AddScoped(provider => new RecordedHistoricalReplay(
+        services.AddScoped(CreateRecordedHistoricalReplay);
+        services.AddScoped<HistoricalCampaignCoordinator>();
+    }
+
+    private static RecordedHistoricalReplay CreateRecordedHistoricalReplay(IServiceProvider provider)
+    {
+        HistoricalProductDefectReplayImageCatalog catalog =
+            provider.GetRequiredService<HistoricalProductDefectReplayImageCatalog>();
+        IReadOnlyList<RecordedReplayImage> approvedImages =
+            catalog.ListApprovedAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+        return new RecordedHistoricalReplay(
             provider.GetRequiredService<IRecordedReplayAuthority>(),
             provider.GetRequiredService<IScopeContextProvider>(),
             provider.GetRequiredService<IAuditService>(),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<RecordedHistoricalReplay>>(),
             provider.GetRequiredService<IsolatedRecordedReplayWorker>(),
-            Array.Empty<RecordedReplayImage>()));
-        services.AddScoped<HistoricalCampaignCoordinator>();
+            approvedImages);
     }
 }

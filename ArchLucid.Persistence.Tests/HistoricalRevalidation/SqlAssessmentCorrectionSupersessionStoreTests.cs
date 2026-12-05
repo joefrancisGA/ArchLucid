@@ -38,7 +38,7 @@ public sealed class SqlAssessmentCorrectionSupersessionStoreTests(SqlServerPersi
             await work.CommitAsync(CancellationToken.None);
         }
 
-        AssessmentCorrectionSupersession conflict = row with { CorrectedAssessmentId = Guid.NewGuid() };
+        AssessmentCorrectionSupersession conflict = CreateRow(original, now, supersessionId: row.SupersessionId);
         await using var conflictDb = await connections.CreateOpenConnectionAsync(CancellationToken.None);
         await using (var work = new DapperArchLucidUnitOfWork(conflictDb, conflictDb.BeginTransaction()))
         {
@@ -55,9 +55,12 @@ public sealed class SqlAssessmentCorrectionSupersessionStoreTests(SqlServerPersi
         Assert.Empty(await store.ReadForOriginalAssessmentAsync(foreign, original, CancellationToken.None));
     }
 
-    private static AssessmentCorrectionSupersession CreateRow(Guid original, DateTimeOffset recorded) => new()
+    private static AssessmentCorrectionSupersession CreateRow(
+        Guid original,
+        DateTimeOffset recorded,
+        Guid? supersessionId = null) => new()
     {
-        SupersessionId = Guid.NewGuid(),
+        SupersessionId = supersessionId ?? Guid.NewGuid(),
         OriginalAssessmentId = original,
         CorrectedAssessmentId = Guid.NewGuid(),
         OriginalDescriptorSha256 = new string('a', 64),

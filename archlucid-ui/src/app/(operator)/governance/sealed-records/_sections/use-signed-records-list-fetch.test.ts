@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useSignedRecordsListFetch } from "./use-signed-records-list-fetch";
 
-const mocks = vi.hoisted(() => ({ replace: vi.fn(), listRuns: vi.fn() }));
+const mocks = vi.hoisted(() => ({ replace: vi.fn(), listRuns: vi.fn(), demoRuns: vi.fn() }));
 const router = { replace: mocks.replace };
 let searchParams = new URLSearchParams();
 
@@ -14,7 +14,7 @@ vi.mock("next/navigation", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({ listRunsByProjectPaged: mocks.listRuns }));
 vi.mock("@/lib/operator/operator-static-demo", () => ({
-  tryStaticDemoRunSummariesPaged: () => null,
+  tryStaticDemoRunSummariesPaged: mocks.demoRuns,
 }));
 
 const listPath = "/governance/sealed-records";
@@ -32,7 +32,24 @@ function setLocation(query = "") {
 describe("sealed-record pagination", () => {
   beforeEach(() => {
     mocks.listRuns.mockReset();
+    mocks.demoRuns.mockReset().mockReturnValue(null);
     mocks.listRuns.mockResolvedValue({ items: [], requestedTake: 100, hasMore: true, nextCursor: "page-2" });
+  });
+
+  it.each([
+    { query: "cursor=later", hasMore: false, nextCursor: null },
+    { query: "", hasMore: true, nextCursor: "later" },
+  ])("does not insert a sample into a live cursor stream", async ({ query, hasMore, nextCursor }) => {
+    mocks.demoRuns.mockReturnValue({
+      items: [{ runId: "sample-review", hasGoldenManifest: true, goldenManifestId: "sample-record" }],
+    });
+    mocks.listRuns.mockResolvedValue({ items: [], requestedTake: 100, hasMore, nextCursor });
+    setLocation(query);
+
+    const { result } = renderHook(() => useSignedRecordsListFetch(options));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current).toMatchObject({ rows: [], usedStaticFallback: false, hasMore, nextCursor });
   });
 
   it("uses the original cursor across a concurrent insert and discards the old page after a filter reset", async () => {

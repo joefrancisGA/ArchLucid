@@ -39,6 +39,8 @@ internal static class InsightDensityJudgeCandidateSelector
                 timeProvider,
                 logger,
                 cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         if (ShouldApplyVerificationSort(options)
@@ -52,6 +54,8 @@ internal static class InsightDensityJudgeCandidateSelector
                 timeProvider,
                 logger,
                 cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         if (InsightDensityHumanAcceptResidualLookup.ShouldApplyHumanAcceptResidualSort(options)
@@ -66,6 +70,8 @@ internal static class InsightDensityJudgeCandidateSelector
                 timeProvider,
                 logger,
                 cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         return SelectEngineJudgedCandidates(

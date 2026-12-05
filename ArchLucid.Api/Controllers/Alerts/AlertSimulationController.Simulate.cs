@@ -48,6 +48,10 @@ public sealed partial class AlertSimulationController
                 request,
                 ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex) when (IsSealedManifestSimulationBlock(ex))
         {
             return MapSealedManifestSimulationBlock(ex);

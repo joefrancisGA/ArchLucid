@@ -4,15 +4,11 @@ import type { Dispatch, SetStateAction } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-import type { ApiLoadFailureState } from "@/lib/api-load-failure";
-import { toApiLoadFailure } from "@/lib/api-load-failure";
-import type { AuditEvent, CursorPagedResponse } from "@/lib/api";
 import { auditTrailDateRangePresetHrefFromSearch, parseAuditTrailDateRangePresetFromSearch } from "@/lib/governance/audit-trail-date-range-url";
 import { GOVERNANCE_AUDIT_PATH } from "@/lib/governance/governance-route-paths";
 
 import type { AuditFilterFields } from "./audit-page-helpers";
 import { toDatetimeLocalInputValue } from "./audit-page-helpers";
-import { shouldInjectAuditDemoOnSearchError } from "./resolve-audit-search-page-for-ui";
 
 type UseAuditPageDateRangeOptions = {
   readonly eventType: string;
@@ -21,17 +17,7 @@ type UseAuditPageDateRangeOptions = {
   readonly runId: string;
   readonly setFromUtc: Dispatch<SetStateAction<string>>;
   readonly setToUtc: Dispatch<SetStateAction<string>>;
-  readonly setFailure: (failure: ApiLoadFailureState | null) => void;
-  readonly setSearching: Dispatch<SetStateAction<boolean>>;
-  readonly executeSearch: (
-    filters: AuditFilterFields,
-    loadMoreCursor?: string | null,
-  ) => Promise<CursorPagedResponse<AuditEvent>>;
-  readonly applySearchPageToState: (
-    page: CursorPagedResponse<AuditEvent>,
-    filters: AuditFilterFields,
-  ) => void;
-  readonly applyDemoAuditFallback: () => void;
+  readonly runSearchForFilters: (filters: AuditFilterFields) => Promise<void>;
 };
 
 export function useAuditPageDateRange(options: UseAuditPageDateRangeOptions) {
@@ -42,11 +28,7 @@ export function useAuditPageDateRange(options: UseAuditPageDateRangeOptions) {
     runId,
     setFromUtc,
     setToUtc,
-    setFailure,
-    setSearching,
-    executeSearch,
-    applySearchPageToState,
-    applyDemoAuditFallback,
+    runSearchForFilters,
   } = options;
 
   const router = useRouter();
@@ -70,44 +52,10 @@ export function useAuditPageDateRange(options: UseAuditPageDateRangeOptions) {
   }, [setFromUtc, setToUtc, urlDatePreset]);
 
   const runDateRangeSearch = useCallback(
-    async (fromUtc: string, toUtc: string) => {
-      setFailure(null);
-      setSearching(true);
-
-      const filters: AuditFilterFields = {
-        eventType,
-        fromUtc,
-        toUtc,
-        correlationId,
-        actorUserId,
-        runId,
-      };
-
-      try {
-        const page = await executeSearch(filters);
-
-        applySearchPageToState(page, filters);
-      } catch (e) {
-        if (shouldInjectAuditDemoOnSearchError(filters)) {
-          applyDemoAuditFallback();
-        } else {
-          setFailure(toApiLoadFailure(e));
-        }
-      } finally {
-        setSearching(false);
-      }
-    },
-    [
-      actorUserId,
-      applyDemoAuditFallback,
-      applySearchPageToState,
-      correlationId,
-      eventType,
-      executeSearch,
-      runId,
-      setFailure,
-      setSearching,
-    ],
+    (fromUtc: string, toUtc: string) => runSearchForFilters({
+      eventType, fromUtc, toUtc, correlationId, actorUserId, runId,
+    }),
+    [actorUserId, correlationId, eventType, runId, runSearchForFilters],
   );
 
   const applyAuditDatePreset = useCallback(

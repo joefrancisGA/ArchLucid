@@ -27,6 +27,8 @@ public sealed class DbUpMigrationHealthCheck(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (ArchLucidOptions.EffectiveIsInMemory(_archLucidOptions.Value.StorageProvider))
 
             return HealthCheckResult.Healthy(
@@ -45,8 +47,12 @@ public sealed class DbUpMigrationHealthCheck(
             await using SqlConnection connection =
                 await sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             (bool tableMissing, IReadOnlyList<string> appliedScriptNames) =
                 await ReadAppliedScriptNamesAsync(connection, cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (tableMissing)
 
@@ -76,7 +82,7 @@ public sealed class DbUpMigrationHealthCheck(
                     ["appliedCount"] = appliedScriptNames.Count,
                 });
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             return HealthCheckResult.Unhealthy("DbUp migration status probe failed.", ex);
         }

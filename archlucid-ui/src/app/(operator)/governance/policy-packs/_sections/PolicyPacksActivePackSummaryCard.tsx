@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusTag } from "@/components/ui/status-tag";
 import { formatActivePolicyPackSummaryBody } from "@/lib/policy/policy-pack-enforced-rules";
 import { policyPackBuyerGovernanceDetailHref } from "@/lib/policy/policy-pack-buyer-label";
+import { parsePolicyPackContentDocument } from "@/lib/policy/policy-pack-impact-preview";
 import { POLICY_PACKS_ACTIVE_PACK_CARD_TITLE } from "@/lib/policy/policy-packs-page";
 import { policyPackTypeBuyerDisplayLabel } from "@/lib/policy/policy-pack-type-label";
 import {
@@ -12,83 +13,38 @@ import {
   OPERATOR_LINK,
   OPERATOR_TYPOGRAPHY,
 } from "@/lib/design-tokens";
-import type { EffectivePolicyPackSet, PolicyPack, PolicyPackContentDocument } from "@/types/policy-packs";
+import type { EffectivePolicyPackSet, PolicyPack } from "@/types/policy-packs";
 import { cn } from "@/lib/utils";
 
 export type PolicyPacksActivePackSummaryCardProps = {
   readonly effective: EffectivePolicyPackSet | null;
-  readonly effectiveContent: PolicyPackContentDocument | null;
   readonly selectedPack: PolicyPack | undefined;
   readonly enforcedRuleCount: number;
   readonly canMutatePacks: boolean;
   readonly onOpenCatalog: () => void;
 };
 
-function resolveActivePackName(
-  effective: EffectivePolicyPackSet | null,
-  selectedPack: PolicyPack | undefined,
-): string {
-  if (effective === null) {
-    return "Not loaded";
-  }
-
-  const fromEffective = effective?.packs[0]?.name?.trim() ?? "";
-
-  if (fromEffective.length > 0) {
-    return fromEffective;
-  }
-
-  const fromSelected = selectedPack?.name?.trim() ?? "";
-
-  if (fromSelected.length > 0) {
-    return fromSelected;
-  }
-
-  return "No active pack";
-}
-
-function resolveActivePackVersion(
-  effective: EffectivePolicyPackSet | null,
-  selectedPack: PolicyPack | undefined,
-): string {
-  if (effective === null) {
-    return "";
-  }
-
-  const fromEffective = effective?.packs[0]?.version?.trim() ?? "";
-
-  if (fromEffective.length > 0) {
-    return fromEffective;
-  }
-
-  const fromSelected = selectedPack?.currentVersion?.trim() ?? "";
-
-  return fromSelected.length > 0 ? fromSelected : "Version not returned";
-}
-
 export function PolicyPacksActivePackSummaryCard(props: PolicyPacksActivePackSummaryCardProps) {
   const {
     effective,
-    effectiveContent,
     selectedPack,
     enforcedRuleCount,
     canMutatePacks,
     onOpenCatalog,
   } = props;
   const effectiveNotLoaded = effective === null;
-  const packName = resolveActivePackName(effective, selectedPack);
-  const packVersion = resolveActivePackVersion(effective, selectedPack);
-  const packType = effectiveNotLoaded
-    ? ""
-    : selectedPack?.packType ?? effective?.packs[0]?.packType ?? "";
-  const isEnabled =
-    !effectiveNotLoaded &&
-    selectedPack !== undefined &&
-    (effective?.packs ?? []).some((pack) => pack.policyPackId === selectedPack.policyPackId);
-  const showPackVersionTag =
-    !effectiveNotLoaded && (effective?.packs[0] !== undefined || selectedPack !== undefined);
-  const ruleSetId = effectiveContent?.metadata?.ruleSetId?.trim() ?? "healthcare-claims-v3";
-  const detailHref = policyPackBuyerGovernanceDetailHref(ruleSetId);
+  const activePack = effective?.packs[0];
+  const registeredActivePack =
+    activePack?.policyPackId && activePack.policyPackId === selectedPack?.policyPackId ? selectedPack : undefined;
+  const packName = effectiveNotLoaded
+    ? "Not loaded"
+    : activePack === undefined
+      ? "No active pack"
+      : activePack.name?.trim() || registeredActivePack?.name?.trim() || "Pack name not returned";
+  const packVersion = activePack?.version?.trim();
+  const packType = activePack?.packType?.trim() || registeredActivePack?.packType || "";
+  const ruleSetId = parsePolicyPackContentDocument(activePack?.contentJson ?? undefined)?.metadata?.ruleSetId;
+  const detailHref = typeof ruleSetId === "string" ? policyPackBuyerGovernanceDetailHref(ruleSetId) : null;
 
   return (
     <Card data-testid="policy-packs-active-pack-summary">
@@ -98,18 +54,23 @@ export function PolicyPacksActivePackSummaryCard(props: PolicyPacksActivePackSum
       <CardContent className="space-y-3 pt-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}>{packName}</p>
-          <StatusTag kind={isEnabled ? "ready" : "neutral"} label={isEnabled ? "Enabled in workspace" : "Not in scope"} />
-          {showPackVersionTag ? (
+          {!effectiveNotLoaded ? (
+            <StatusTag
+              kind={activePack ? "ready" : "neutral"}
+              label={activePack ? "Enabled in workspace" : "Not in scope"}
+            />
+          ) : null}
+          {activePack ? (
             <StatusTag
               kind="neutral"
-              label={packVersion === "Version not returned" ? packVersion : `Version ${packVersion}`}
+              label={packVersion ? `Version ${packVersion}` : "Version not returned"}
             />
           ) : null}
         </div>
         <p className={cn("m-0 text-al-text-secondary", OPERATOR_KPI_CARD_DESCRIPTION)}>
           {effectiveNotLoaded
             ? "Effective policy pack set not loaded for this workspace scope."
-            : packName === "No active pack"
+            : activePack === undefined
               ? "No active pack is resolved for this workspace scope."
               : formatActivePolicyPackSummaryBody(packName, enforcedRuleCount)}
         </p>
@@ -148,9 +109,9 @@ export function PolicyPacksActivePackSummaryCard(props: PolicyPacksActivePackSum
             <Link className={OPERATOR_LINK.inline} href={detailHref}>
               View pack details
             </Link>
-          ) : (
+          ) : activePack ? (
             <span className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>View enforced rules below</span>
-          )}
+          ) : null}
         </div>
       </CardContent>
     </Card>

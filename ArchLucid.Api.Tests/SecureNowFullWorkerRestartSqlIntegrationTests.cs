@@ -41,7 +41,7 @@ namespace ArchLucid.Api.Tests;
 [Trait("Category", "Integration")]
 [Trait("Suite", "Core")]
 [Collection("ArchLucidEnvMutation")]
-public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHelper output)
+public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHelper output)
 {
     private const string WorkerPathVariable = "ARCHLUCID_FULL_WORKER_REHEARSAL_DLL";
     private const string WorkerSqlName = "ArchLucid.FullWorkerRestartRehearsal";
@@ -941,7 +941,7 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
     }
 
     private static Process StartWorker(string workerDll, string cs, Action<string>? observe = null, bool authority = false,
-        bool dependencyAware = false)
+        bool dependencyAware = false, Guid? relationshipRemovalShadowSnapshot = null)
     {
         ProcessStartInfo start = new("dotnet")
         {
@@ -974,6 +974,11 @@ public sealed class SecureNowFullWorkerRestartSqlIntegrationTests(ITestOutputHel
             start.Environment["AnalysisExecution__EnableDurableAuthorityRecovery"] = "true";
         start.Environment["AnalysisExecution__EnableDependencyAwareAnalysisReuse"] = dependencyAware ? "true" : "false";
         start.Environment["AnalysisExecution__EnableAnalyticalDependencyGraph"] = "false";
+        if (relationshipRemovalShadowSnapshot is { } shadow)
+        {
+            start.Environment["ArchLucid__SecureNowArchitect__Neighborhood__RelationshipRemovalShadowSnapshotId"] = shadow.ToString("D");
+            start.Environment["Logging__LogLevel__ArchLucid.Application.InfraEvidence.SecureNowRelationshipRemovalShadow"] = "Information";
+        }
         start.Environment["HostLeaderElection__LeaseDurationSeconds"] = "15";
         start.Environment["HostLeaderElection__RenewIntervalSeconds"] = "5";
         Process worker = Process.Start(start) ?? throw new InvalidOperationException("Could not start ArchLucid.Worker.");

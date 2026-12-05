@@ -99,6 +99,22 @@ public sealed class IntegrationEventDeadLetterCurlFormatterTests
     }
 
     [Fact]
+    public void Format_preserves_apostrophes_inside_receiver_and_event_values()
+    {
+        IntegrationEventOutboxEntry entry = new()
+        {
+            OutboxId = Guid.NewGuid(),
+            EventType = "example.reviewer's-note",
+            PayloadUtf8 = Encoding.UTF8.GetBytes("{}"),
+        };
+
+        string command = IntegrationEventDeadLetterCurlFormatter.Format(entry, "https://receiver.example/team's-events");
+
+        Assert.Contains("'https://receiver.example/team'\\''s-events'", command);
+        Assert.Contains("'ce-type: example.reviewer'\\''s-note'", command);
+    }
+
+    [Fact]
     public void Format_throws_when_entry_is_null()
     {
         Action act = () => IntegrationEventDeadLetterCurlFormatter.Format(null!, "https://receiver.example");
