@@ -1,9 +1,6 @@
-import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
-
-const hydration = createPreferenceHydrationGuard();
-
 import { DEFAULT_IANA_TIME_ZONE_ID } from "@/lib/default-iana-time-zone";
 import { isUtcIanaTimeZoneId, toStoredIanaTimeZoneId } from "@/lib/iana-time-zone-select";
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
 import { delayForWarmupRetry, WARMUP_MAX_ATTEMPTS } from "@/lib/warmup-retry";
 
 export const IANA_TIME_ZONE_PREFERENCE_STORAGE_KEY = "archlucid.iana-time-zone-preference.v1";
@@ -14,6 +11,7 @@ export { DEFAULT_IANA_TIME_ZONE_ID as DEFAULT_IANA_TIME_ZONE_PREFERENCE } from "
 
 let inFlightTimeZonePut: Promise<boolean> | null = null;
 let queuedTimeZonePutId: string | null = null;
+const hydration = createPreferenceHydrationGuard();
 
 function dispatchIanaTimeZonePreferenceChanged(): void {
   window.dispatchEvent(new CustomEvent(IANA_TIME_ZONE_PREFERENCE_CHANGED_EVENT));
@@ -221,7 +219,7 @@ export function resetIanaTimeZonePreferenceSessionStateForTests(): void {
 export function resetIanaTimeZonePutSerializationForTests(): void {
   inFlightTimeZonePut = null;
   queuedTimeZonePutId = null;
-  userPersistIntentDepth = 0;
+  hydration.resetForTests();
 }
 
 export function subscribeIanaTimeZonePreferenceChanges(onChange: () => void): () => void {

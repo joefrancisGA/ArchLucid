@@ -14,5 +14,9 @@ export function createPreferenceHydrationGuard() {
     endUserWrite: () => {
       pendingWrites = Math.max(0, pendingWrites - 1);
     },
+    resetForTests: () => {
+      generation += 1;
+      pendingWrites = 0;
+    },
   };
 }
