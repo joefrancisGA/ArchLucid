@@ -297,6 +297,14 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
                 ValidAudience = "fnd122-approval-api",
                 IssuerSigningKey = key,
                 RoleClaimType = "roles",
+
+                // Pin critical validation toggles and timing behavior explicitly to avoid
+                // relying on framework defaults and to keep tests deterministic.
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ClockSkew = TimeSpan.Zero,
             };
         });
         builder.Services.AddAuthorization(options =>
