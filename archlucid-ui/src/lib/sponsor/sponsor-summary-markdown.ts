@@ -15,6 +15,7 @@ import {
   SPONSOR_ROI_IDENTIFIED_PENDING_LABEL,
   SPONSOR_ROI_REALIZED_COMMITTED_LABEL,
   SPONSOR_ROI_REALIZED_NOT_STORED_LABEL,
+  resolveSponsorRoiIdentifiedVsRealized,
 } from "@/lib/sponsor/sponsor-roi-identified-vs-realized";
 
 export type SponsorRoiSystemicIssueTrendPoint = {
@@ -194,12 +195,12 @@ export function buildSponsorSummaryMarkdown(
   lines.push(`- **Scope (headline):** ${resolveSponsorHeadlineScopeLabel(summary)}`);
 
   if (summary.basisBreakdown) {
-    const identifiedPending = summary.basisBreakdown.openEstimatedUsd + summary.basisBreakdown.needsEvidenceUsd;
+    const buckets = resolveSponsorRoiIdentifiedVsRealized(summary);
 
-    lines.push(`- **${SPONSOR_ROI_IDENTIFIED_PENDING_LABEL}:** ${formatUsd(identifiedPending)}`);
-    lines.push(`- **${SPONSOR_ROI_REALIZED_COMMITTED_LABEL}:** ${formatUsd(summary.basisBreakdown.realizedUsd)}`);
+    lines.push(`- **${SPONSOR_ROI_IDENTIFIED_PENDING_LABEL}:** ${formatUsd(buckets.identifiedPendingApprovalUsd)}`);
+    lines.push(`- **${SPONSOR_ROI_REALIZED_COMMITTED_LABEL}:** ${formatUsd(buckets.realizedCommittedUsd)}`);
     lines.push(
-      `- **Excluded from realized (deferred / waived / accepted-risk / not applicable):** ${formatUsd(summary.basisBreakdown.deferredUsd + summary.basisBreakdown.waivedUsd + summary.basisBreakdown.acceptedRiskUsd + summary.basisBreakdown.rejectedNotApplicableUsd)}`,
+      `- **Excluded from realized (deferred / waived / accepted-risk / not applicable):** ${formatUsd(buckets.deferredWaivedAcceptedUsd)}`,
     );
   } else {
     lines.push(`- **Estimated USD savings (headline):** ${formatUsd(summary.totalEstimatedUsdSavings)}`);
@@ -249,7 +250,7 @@ export function buildSponsorSummaryMarkdown(
 
     for (const issue of summary.topSystemicIssues) {
       lines.push(
-        `| ${normalizeInline(issue.category)} | ${formatSponsorSystemicIssueSeverity(issue.severity)} | ${issue.count} |`,
+        `| ${formatSponsorSystemicIssueCategory(issue.category)} | ${formatSponsorSystemicIssueSeverity(issue.severity)} | ${issue.count} |`,
       );
     }
 
