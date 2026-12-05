@@ -1,0 +1,34 @@
+name: FND-108 product-defect registry
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd108-product-defect-registry.yml'
+      - 'ArchLucid.Application/Replay/Historical/Campaigns/HistoricalProductDefect*.cs'
+      - 'ArchLucid.Application.Tests/Replay/Campaigns/HistoricalProductDefectRegistryTests.cs'
+      - 'ArchLucid.Core/Analysis/HistoricalRevalidation/HistoricalProductDefect*.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/HistoricalRevalidation/IHistoricalProductDefectStore.cs'
+      - 'ArchLucid.Persistence/HistoricalRevalidation/*HistoricalProductDefect*'
+      - 'ArchLucid.Persistence/Migrations/System/009_HistoricalProductDefects.sql'
+permissions:
+  contents: read
+jobs:
+  product-defect-registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~HistoricalProductDefectRegistryTests'
+          --results-directory "$RUNNER_TEMP/fnd108-defect" --logger 'trx;LogFileName=defect.trx'
+      - run: >-
+          python3 -c 'import os, pathlib, xml.etree.ElementTree as ET;
+          r = ET.parse(pathlib.Path(os.environ["RUNNER_TEMP"]) / "fnd108-defect/defect.trx").findall(".//{*}UnitTestResult");
+          assert len(r) > 0 and all(x.get("outcome") == "Passed" for x in r)'

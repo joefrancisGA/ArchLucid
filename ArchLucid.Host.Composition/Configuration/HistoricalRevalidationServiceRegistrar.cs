@@ -17,6 +17,7 @@ internal static class HistoricalRevalidationServiceRegistrar
 {
     public static void RegisterSql(IServiceCollection services)
     {
+        services.AddScoped<IHistoricalProductDefectStore, SqlHistoricalProductDefectStore>();
         RegisterSelectiveCampaignStack(services);
         services.AddScoped<IAssessmentCorrectionSupersessionStore, SqlAssessmentCorrectionSupersessionStore>();
         RegisterCorrectionReadServices(services);
@@ -24,8 +25,10 @@ internal static class HistoricalRevalidationServiceRegistrar
 
     public static void RegisterInMemory(IServiceCollection services)
     {
+        services.AddSingleton<IHistoricalProductDefectStore, InMemoryHistoricalProductDefectStore>();
         services.AddSingleton<IAssessmentCorrectionSupersessionStore, InMemoryAssessmentCorrectionSupersessionStore>();
         RegisterCorrectionReadServices(services);
+        RegisterSelectiveCampaignStack(services);
     }
 
     private static void RegisterCorrectionReadServices(IServiceCollection services)
@@ -36,7 +39,8 @@ internal static class HistoricalRevalidationServiceRegistrar
 
     private static void RegisterSelectiveCampaignStack(IServiceCollection services)
     {
-        services.TryAddScoped<IHistoricalCampaignAuthority, UnconfiguredHistoricalCampaignAuthority>();
+        services.AddScoped<HistoricalProductDefectRegistry>();
+        services.TryAddScoped<IHistoricalCampaignAuthority, HistoricalProductDefectCampaignAuthority>();
         services.TryAddScoped<DenyRecordedReplayAuthority>();
         services.TryAddScoped<IRecordedReplayAuthority>(provider => provider.GetRequiredService<DenyRecordedReplayAuthority>());
         services.AddScoped<IsolatedRecordedReplayWorker>();
