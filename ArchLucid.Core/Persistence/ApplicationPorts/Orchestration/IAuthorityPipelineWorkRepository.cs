@@ -37,8 +37,26 @@ public interface IAuthorityPipelineWorkRepository : IRecoverableOutboxRepository
     Task<string?> ReadUniqueRetainedPayloadAsync(ProjectScopeKey scope, Guid runId, CancellationToken cancellationToken);
 
     /// <summary>Reopens exactly one unchanged, unprocessed dead letter in the caller's run transaction.</summary>
-    Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+    Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload, int generation,
         IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>Identifies a durable retry operation, including a terminal delivery whose run still has that generation.</summary>
+    Task<bool> HasBoundManualRetryOperationAsync(ProjectScopeKey scope, Guid runId, int generation, CancellationToken ct) =>
+        Task.FromResult(false);
+
+    /// <summary>Checks the claimed delivery and run generation, taking the publication lock when enlisted.</summary>
+    Task<bool> CanContinueManualRetryAsync(ProjectScopeKey scope, AuthorityPipelineWorkOutboxEntry entry,
+        IDbConnection? connection, IDbTransaction? transaction, CancellationToken ct, Guid? pendingManifest = null) =>
+        Task.FromResult(false);
+
+    /// <summary>Serializes cancellation with publication on the scoped run row.</summary>
+    Task<AuthorityManualRetryCancellation> TryCancelManualRetryAsync(ProjectScopeKey scope, Guid runId,
+        string failureReason, DateTime completedUtc, CancellationToken ct) =>
+        Task.FromResult(AuthorityManualRetryCancellation.NotOwned);
+
+    /// <summary>Applies an acknowledgment, backoff or dead letter only to the observed fenced delivery.</summary>
+    Task<bool> FinishManualRetryDeliveryAsync(AuthorityPipelineWorkOutboxEntry entry, DateTime? nextAttemptUtc,
+        string? error, CancellationToken ct, string? terminalRunFailure = null) => Task.FromResult(false);
 
     /// <summary>Rows awaiting completion (excluding dead-letter rows).</summary>
     Task<long> CountPendingAsync(CancellationToken cancellationToken = default);

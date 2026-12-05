@@ -2,6 +2,7 @@ using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.ContextIngestion.Models;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Orchestration;
 
 namespace ArchLucid.Host.Composition.Orchestration;
 
@@ -30,6 +31,11 @@ internal sealed class DtfAuthorityRunOrchestrator(AuthorityRunOrchestrator inner
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default)
         => _innerOrchestrator.CompleteQueuedAuthorityPipelineAsync(request, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RunRecord> CompleteManualAuthorityRetryAsync(ContextIngestionRequest request,
+        AuthorityPipelineWorkOutboxEntry entry, CancellationToken cancellationToken) =>
+        _innerOrchestrator.CompleteManualAuthorityRetryAsync(request, entry, cancellationToken);
 
     /// <inheritdoc />
     public Task<RunRecord> ResumeApprovedPreSealReviewAsync(

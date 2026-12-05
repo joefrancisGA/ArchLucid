@@ -33,7 +33,7 @@ public sealed class InMemoryAuthorityPipelineWorkRepository : IAuthorityPipeline
     }
 
     /// <inheritdoc />
-    public Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload,
+    public Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload, int generation,
         IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException("Reopening an Authority dead letter requires a durable run transaction.");
 
