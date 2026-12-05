@@ -1,6 +1,7 @@
 using ArchLucid.Api.Auth.Services;
 using ArchLucid.Api.Configuration;
 using ArchLucid.Api.Demo;
+using ArchLucid.Api.Security;
 using ArchLucid.Api.Startup;
 using ArchLucid.Application.Governance.Preview;
 using ArchLucid.Core.Configuration;
@@ -42,6 +43,7 @@ internal static class ApiSimulatorCompositionServiceCollectionBuilder
         services.AddArchLucidAuth(configuration);
         services.AddArchLucidSaml2IfEnabled(configuration, hostEnvironment);
         services.AddArchLucidAuthorization();
+        services.AddProvisionedRuntimeTelemetry();
         services.AddArchLucidOpenTelemetry(configuration, hostEnvironment, "ArchLucid.Architecture.Tests");
         services.AddArchLucidRateLimiting(configuration);
         services.Configure<E2EHarnessOptions>(configuration.GetSection(E2EHarnessOptions.SectionName));
