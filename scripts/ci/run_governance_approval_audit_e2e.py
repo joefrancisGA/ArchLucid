@@ -33,12 +33,21 @@ CATALOG = "ArchLucidGovernanceApprovalE2e"
 ISSUER = "https://governance-approval-e2e.archlucid.local"
 AUDIENCE = "api://archlucid-governance-approval-e2e"
 PROOF_STAGES = ("fixture", "browser-approval", "durable-audit")
+RETRY_SCENARIOS = {"retry": "recover", "retry-cancel": "cancel", "retry-publish-wins": "publish",
+                   "retry-restart": "restart"}
+SPLIT_HOST_CASES = ("worker", *RETRY_SCENARIOS)
 CASES = {
     "approval": (SPEC, "governance-approval-audit", "approval-audit", PROOF_STAGES),
     "worker": ("live-api-authority-worker-recovery.spec.ts", "authority-worker-recovery", "worker-recovery",
                ("browser-admission", "durable-replacement", "browser-result")),
     "retry": ("live-api-authority-review-retry.spec.ts", "authority-review-retry", "review-retry",
               ("browser-admission", "browser-retry", "durable-recovery")),
+    "retry-cancel": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-cancel", "review-retry",
+                     ("browser-admission", "browser-retry", "browser-cancel", "durable-cancellation")),
+    "retry-publish-wins": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-publish-wins", "review-retry",
+                           ("browser-admission", "browser-retry", "cancel-conflict", "durable-recovery")),
+    "retry-restart": ("live-api-authority-review-retry.spec.ts", "authority-review-retry-restart", "review-retry",
+                      ("browser-admission", "browser-retry", "api-worker-restart", "durable-recovery")),
 }
 
 
@@ -234,7 +243,7 @@ def run(tmp, case="approval"):
         mark(stage, "started")
         command(["dotnet", "build", "ArchLucid.Api/ArchLucid.Api.csproj", "-c", "Release"], timeout=900)
 
-        if case in ("worker", "retry"):
+        if case in SPLIT_HOST_CASES:
             command(["dotnet", "build", "ArchLucid.Worker/ArchLucid.Worker.csproj", "-c", "Release"], timeout=900)
 
         stage = "sql-fixture"
@@ -287,20 +296,24 @@ def run(tmp, case="approval"):
             "FeatureManagement__AsyncAuthorityPipeline": "true",
             "AnalysisExecution__EnableDurableAuthorityRecovery": "true",
         }
-        with (tmp / "api.log").open("w") as log:
-            api_process = subprocess.Popen(
+        suffix = hashlib.sha256(tmp.name.encode()).hexdigest()[:16]
+        api_application = "ArchLucid.E2eAuthorityApi." + suffix
+
+        def start_api(label, seed):
+            with (tmp / f"{label}.log").open("w") as log:
+                return subprocess.Popen(
                 ["dotnet", "run", "--no-build", "--no-launch-profile", "-c", "Release",
                  "--project", "ArchLucid.Api/ArchLucid.Api.csproj"],
                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, env={
                     **clean_env(), "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": api_url,
-                    "ConnectionStrings__ArchLucid": sql_connection,
-                    **({"Hosting__Role": "Api", **async_authority} if case in ("worker", "retry") else {}),
+                    "ConnectionStrings__ArchLucid": f"{sql_connection};Application Name={api_application}",
+                    **({"Hosting__Role": "Api", **async_authority} if case in SPLIT_HOST_CASES else {}),
                     "ArchLucid__StorageProvider": "Sql", "ArchLucidAuth__Mode": "JwtBearer",
                     "ArchLucidAuth__Authority": "", "ArchLucidAuth__Audience": "",
                     "ArchLucidAuth__JwtSigningPublicKeyPemPath": str(tmp / "jwt-public.pem"),
                     "ArchLucidAuth__JwtLocalIssuer": ISSUER, "ArchLucidAuth__JwtLocalAudience": AUDIENCE,
                     "Authentication__ApiKey__DevelopmentBypassAll": "false",
-                    "Demo__Enabled": "true", "Demo__SeedOnStartup": "true",
+                    "Demo__Enabled": "true", "Demo__SeedOnStartup": "true" if seed else "false",
                     "AgentExecution__Mode": "Simulator",
                     "Cors__AllowedOrigins__0": app_url, "HostLeaderElection__Enabled": "false",
                     "ArchLucid__E2eHarness__SharedSecret": harness_secret,
@@ -310,12 +323,23 @@ def run(tmp, case="approval"):
                 },
             )
 
+        api_process = start_api("api", seed=True)
+
         def api_ready():
             if api_process.poll() is not None:
                 raise SetupError("disposable API exited before readiness")
             return api_status(api_url + "/health/ready") == 200
 
         wait_for("disposable API", api_ready, 240)
+
+        def restart_api():
+            nonlocal api_process
+            prior = api_process.pid
+            finish_process(api_process)
+            api_process = start_api("restarted-api", seed=False)
+            if api_process.pid == prior:
+                raise SetupError("the retry did not restart the API process")
+            wait_for("restarted disposable API", api_ready, 100)
         grant_status = api_status(
             api_url + "/v1/e2e/tenant/grant-enterprise-commercial", "POST",
             {"Content-Type": "application/json", "X-ArchLucid-E2e-Harness-Secret": harness_secret},
@@ -359,10 +383,10 @@ def run(tmp, case="approval"):
                      "LIVE_E2E_APPROVAL_API_LOG_FILE": str(tmp / "api.log"),
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
         }
-        if case in ("worker", "retry"):
+        if case in SPLIT_HOST_CASES:
             exchange = tmp / "worker-exchange"
             exchange.mkdir()
-            application = "ArchLucid.E2eWorkerRecovery." + hashlib.sha256(tmp.name.encode()).hexdigest()[:16]
+            application = "ArchLucid.E2eWorkerRecovery." + suffix
 
             def start_worker(label):
                 # Use the exact executable and only the disposable, runner-created catalog.
@@ -379,18 +403,20 @@ def run(tmp, case="approval"):
                             "ArchLucid__TenantHealthScoring__Enabled": "false",
                             "HostLeaderElection__LeaseDurationSeconds": "15",
                             "HostLeaderElection__RenewIntervalSeconds": "5",
-                            **({"AuthorityPipelineWork__MaxAttemptsBeforeDeadLetter": "1"} if case == "retry" else {}),
+                            **({"AuthorityPipelineWork__MaxAttemptsBeforeDeadLetter": "1"} if case in RETRY_SCENARIOS else {}),
+                            **({"AuthorityPipelineWork__LeaseDurationSeconds": "60"} if case == "retry-restart" else {}),
                         })
 
             with subprocess.Popen(browser_args, cwd=UI, start_new_session=True, env={
                 **browser_env,
-                ("LIVE_E2E_REVIEW_RETRY_EXCHANGE" if case == "retry" else "LIVE_E2E_WORKER_RECOVERY_EXCHANGE"): str(exchange),
+                ("LIVE_E2E_REVIEW_RETRY_EXCHANGE" if case in RETRY_SCENARIOS else "LIVE_E2E_WORKER_RECOVERY_EXCHANGE"): str(exchange),
             }) as browser:
                 try:
                     kwargs = dict(exchange=exchange, sql=lambda query: sql(query, CATALOG), application=application,
                                   start_worker=start_worker, browser=browser, error=SetupError)
-                    if case == "retry":
-                        exercise_review_retry(**kwargs, finish_process=finish_process)
+                    if case in RETRY_SCENARIOS:
+                        exercise_review_retry(**kwargs, finish_process=finish_process, scenario=RETRY_SCENARIOS[case],
+                                              api_application=api_application, restart_api=restart_api)
                     else:
                         recover(**kwargs)
                     if browser.wait(timeout=85):
