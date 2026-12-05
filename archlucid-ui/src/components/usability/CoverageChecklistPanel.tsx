@@ -17,10 +17,12 @@ import {
   severityBadgeLabel,
   severityKindFromNumericValue,
 } from "@/lib/quick-decision-severity-labels";
+import { useEvidenceContradictionEngineeringCaseLink } from "@/lib/findings/use-evidence-contradiction-engineering-case-link";
 
 export type CoverageChecklistPanelProps = {
   readonly items: readonly ChecklistCoverageItem[];
   readonly className?: string;
+  readonly runId?: string;
 };
 
 /** TB-384: compact hygiene checklist separate from decision-grade findings. */
@@ -72,7 +74,9 @@ export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): Reac
                 ? item.recommendation
                 : FINDINGS_SNAPSHOT_CHECKLIST_RECOMMENDATION_NOT_STORED}
             </p>
-            {item.contradiction !== undefined ? <ContradictionReview review={item.contradiction} /> : null}
+            {item.contradiction !== undefined ? (
+              <ContradictionReview runId={props.runId} findingId={item.findingId} review={item.contradiction} />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -80,7 +84,17 @@ export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): Reac
   );
 }
 
-function ContradictionReview({ review }: { readonly review: EvidenceContradictionReview }) {
+function ContradictionReview({
+  runId,
+  findingId,
+  review,
+}: {
+  readonly runId?: string;
+  readonly findingId: string;
+  readonly review: EvidenceContradictionReview;
+}) {
+  const engineeringCaseLink = useEvidenceContradictionEngineeringCaseLink(runId, findingId);
+
   return (
     <div className="mt-2 space-y-2">
       <p className={OPERATOR_TYPOGRAPHY.body}>{CONTRADICTION_LIMIT}</p>
@@ -93,21 +107,35 @@ function ContradictionReview({ review }: { readonly review: EvidenceContradictio
         ))}
       </ul>
       <p className={OPERATOR_TYPOGRAPHY.body}>{review.nextStep}</p>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          void triggerBrowserBlobDownload(
-            new Blob([formatEvidenceContradictionReview(review)], { type: "text/plain;charset=utf-8" }),
-            "unresolved-evidence-conflict.txt",
-          ).catch((error) => {
-            console.error("Failed to download unresolved evidence report", error);
-          });
-        }}
-      >
-        Download unresolved evidence report
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            void triggerBrowserBlobDownload(
+              new Blob([formatEvidenceContradictionReview(review)], { type: "text/plain;charset=utf-8" }),
+              "unresolved-evidence-conflict.txt",
+            ).catch((error) => {
+              console.error("Failed to download unresolved evidence report", error);
+            });
+          }}
+        >
+          Download unresolved evidence report
+        </Button>
+        {engineeringCaseLink.href !== null ? (
+          <Button type="button" variant="outline" size="sm" asChild>
+            <a
+              href={engineeringCaseLink.href}
+              rel="noreferrer"
+              target="_blank"
+              data-testid="evidence-contradiction-engineering-case-link"
+            >
+              Open engineering case impacts
+            </a>
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

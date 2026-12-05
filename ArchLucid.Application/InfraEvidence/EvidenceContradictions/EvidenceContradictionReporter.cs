@@ -135,7 +135,11 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
     }
 
     /// <summary>Only building Authority snapshots may accept notes; sealed findings are never rewritten.</summary>
-    public static bool ApplyToUnsealedFindings(FindingsSnapshot snapshot, EvidenceContradictionReport report, EvidencePin evidence)
+    public static bool ApplyToUnsealedFindings(
+        FindingsSnapshot snapshot,
+        EvidenceContradictionReport report,
+        EvidencePin evidence,
+        string? recordedDigest = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(report);
@@ -147,6 +151,9 @@ public sealed class EvidenceContradictionReporter(ICoverageEngineeringRepository
             return false;
 
         Finding note = ToAdvisoryFinding(report);
+
+        if (recordedDigest is not null)
+            EvidenceContradictionRetainedPinProperty.Attach(note, evidence, recordedDigest);
 
         if (!snapshot.ChecklistCoverage.Exists(row => row.FindingId == note.FindingId))
             snapshot.ChecklistCoverage.Add(note);

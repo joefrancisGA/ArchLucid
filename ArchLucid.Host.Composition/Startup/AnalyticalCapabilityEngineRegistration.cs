@@ -55,6 +55,7 @@ internal static class AnalyticalCapabilityEngineRegistration
         services.AddScoped<EvidenceContradictionReporter>();
         services.AddScoped<EvidenceContradictionArtifact>();
         services.AddScoped<EvidenceContradictionWorkflow>();
+        services.AddScoped<IEvidenceContradictionEngineeringCaseLinkQuery, EvidenceContradictionEngineeringCaseLinkQuery>();
     }
 
     private sealed record Binding(ServiceDescriptor Descriptor, bool Collection, AnalyticalCapability.Registration Metadata);
