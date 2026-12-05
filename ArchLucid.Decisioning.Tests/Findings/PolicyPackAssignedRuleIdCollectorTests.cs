@@ -48,4 +48,39 @@ public sealed class PolicyPackAssignedRuleIdCollectorTests
 
         ruleIds.Should().BeEquivalentTo(["still-valid"]);
     }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("{\"rules\":{}}")]
+    public void Collect_keeps_assigned_keys_when_curated_metadata_has_no_rule_array(string json)
+    {
+        PolicyPackContentDocument pack = new()
+        {
+            ComplianceRuleKeys = ["assigned-key"],
+            Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["pack.curatedRules.v1"] = json,
+            },
+        };
+
+        PolicyPackAssignedRuleIdCollector.Collect(pack).Should().BeEquivalentTo(["assigned-key"]);
+    }
+
+    [Fact]
+    public void Collect_skips_non_object_rule_entries_and_keeps_valid_siblings()
+    {
+        PolicyPackContentDocument pack = new()
+        {
+            ComplianceRuleKeys = ["assigned-key"],
+            Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["pack.curatedRules.v1"] = """
+                    {"rules":[{"id":"first"},null,{"id":"  last  "}]}
+                    """,
+            },
+        };
+
+        PolicyPackAssignedRuleIdCollector.Collect(pack).Should().BeEquivalentTo(["assigned-key", "first", "last"]);
+    }
 }
