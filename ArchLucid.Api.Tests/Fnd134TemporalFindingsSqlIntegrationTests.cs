@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Api.Tests.Billing;
 using ArchLucid.Application.Exports;
+using ArchLucid.Application.Replay.Historical.Campaigns;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
@@ -86,24 +87,8 @@ public sealed class Fnd134TemporalFindingsSqlIntegrationTests
         // manifest pin would omit the control and disclose the original held finding.
         using (IServiceScope storage = host.Services.CreateScope())
         {
-            // Only transition to Committed after the real sealed manifest is present.
-            var runRepository = storage.ServiceProvider.GetRequiredService<IRunRepository>();
             var scope = new ScopeContext { TenantId = Project.TenantId, WorkspaceId = Project.WorkspaceId, ProjectId = Project.ProjectId };
-            var header = await runRepository.GetByIdAsync(scope, run, ct);
-            Assert.NotNull(header);
-            header.LegacyRunStatus = nameof(ArchitectureRunStatus.Committed);
-            header.CompletedUtc = pinnedAt;
-            await runRepository.UpdateAsync(header, ct);
-            // Use the same persisted stage outcomes the export uses to recognize a completed review.
-            var stages = storage.ServiceProvider.GetRequiredService<IRunStageOutcomesRepository>();
-            DateTime stageStart = pinnedAt.AddSeconds(-AuthorityPipelineStageNames.Sequence.Length);
-            foreach (string stage in AuthorityPipelineStageNames.Sequence)
-            {
-                await stages.RecordStageStartedAsync(run, stage, stageStart, ct);
-                stageStart = stageStart.AddSeconds(1);
-                await stages.RecordStageCompletedAsync(run, stage,
-                    AuthorityPipelineStageNames.SucceededOutcomeStatus, stageStart, ct);
-            }
+            await CompleteSeededAuthorityRunAsync(storage.ServiceProvider, scope, run, pinnedAt, ct);
 
             Guid alternateGraph = Guid.NewGuid();
             await storage.ServiceProvider.GetRequiredService<IGraphSnapshotRepository>().SaveAsync(
@@ -188,6 +173,101 @@ public sealed class Fnd134TemporalFindingsSqlIntegrationTests
         {
             using HttpResponseMessage denied = await wrongProject.GetAsync(path, ct);
             Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        }
+    }
+
+    [SkippableFact]
+    public async Task Independently_sealed_correction_does_not_replace_the_original_temporal_hold()
+    {
+        Skip.If(string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.ApiIntegrationSqlEnvironmentVariable))
+            && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TestDatabaseEnvironment.PersistenceSqlEnvironmentVariable))
+            && !OperatingSystem.IsWindows(), "Requires disposable SQL Server integration infrastructure.");
+
+        using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        CancellationToken ct = budget.Token;
+        await using var host = new TemporalFindingsFactory();
+        await host.InitializeAsync();
+        var sibling = Project with { ProjectId = Guid.NewGuid() };
+        await GreenfieldIntegrationTenantScope.EnsureScopeAsync(host.SqlConnectionString, Project, ct);
+        await GreenfieldIntegrationTenantScope.EnsureScopeAsync(host.SqlConnectionString, sibling, ct);
+        var scope = new ScopeContext { TenantId = Project.TenantId, WorkspaceId = Project.WorkspaceId, ProjectId = Project.ProjectId };
+        var key = ProjectScopeKey.From(scope);
+        var foreignKey = ProjectScopeKey.Create(sibling.TenantId, sibling.WorkspaceId, sibling.ProjectId);
+
+        var original = await ReadSealAsync(await SeedAsync(held: true));
+        var corrected = await ReadSealAsync(await SeedAsync(held: false));
+        Assert.NotEqual(original.ManifestId, corrected.ManifestId);
+        Assert.NotEqual(original.FindingsSnapshotId, corrected.FindingsSnapshotId);
+        using (var storage = host.Services.CreateScope())
+        {
+            await CompleteSeededAuthorityRunAsync(storage.ServiceProvider, scope, original.RunId, original.CreatedUtc, ct);
+            await CompleteSeededAuthorityRunAsync(storage.ServiceProvider, scope, corrected.RunId, corrected.CreatedUtc, ct);
+        }
+
+        // The owned fixture binds the actual seal digests into a synthetic approval.
+        // It does not create an approval or publish a successor in a deployed system.
+        var comparison = new HistoricalCampaignCoordinator.CorrectionComparison(
+            original.ManifestId, original.ManifestHash, corrected.ManifestId, corrected.ManifestHash,
+            "synthetic:sql-temporal-correction", [], ["authority"], TimeProvider.System.GetUtcNow(), Guid.NewGuid());
+        var link = new HistoricalCorrectionChainProjection.Link(key, original.ManifestHash, comparison);
+        var stale = link with { PredecessorContentSha256 = corrected.ManifestHash };
+        var foreign = link with { Scope = foreignKey };
+        var selected = HistoricalCorrectionChainProjection.Project(key, original.ManifestId, original.ManifestHash,
+            [foreign, link], coverageComplete: true);
+        Assert.Equal(corrected.ManifestId, selected.Latest);
+        var refused = HistoricalCorrectionChainProjection.Project(key, original.ManifestId, original.ManifestHash,
+            [link, stale], coverageComplete: true);
+        Assert.Equal(HistoricalCorrectionChainProjection.State.Ambiguous, refused.Status);
+        Assert.Null(refused.Latest);
+
+        using HttpClient reader = CreateReader(host, Project);
+        using HttpClient wrongProject = CreateReader(host, sibling);
+        string originalPath = $"/v1/architecture/review/{original.RunId:D}/findings/{HeldId}/inspect";
+        string correctedPath = $"/v1/architecture/review/{corrected.RunId:D}/findings/{HeldId}/inspect";
+        await AssertInspectAsync(reader, correctedPath, HeldId, null, ct);
+        await AssertInspectAsync(reader, originalPath, HeldId, "incompatible", ct);
+        using HttpResponseMessage denied = await wrongProject.GetAsync(correctedPath, ct);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        var reread = await ReadSealAsync(original.RunId);
+        Assert.Equal(original.ManifestHash, reread.ManifestHash);
+        Assert.Equal(original.FindingsSnapshotId, reread.FindingsSnapshotId);
+
+        Task<Guid> SeedAsync(bool held) => AdvisoryIntegrationSeed.SeedDefaultScopeAuthorityRunAsync(
+            host.Services, ct, pinTemporalSnapshotChain: true,
+            configureFindings: snapshot => snapshot.Findings = [NewFinding(HeldId, held)]);
+
+        async Task<ManifestDocument> ReadSealAsync(Guid runId)
+        {
+            using var storage = host.Services.CreateScope();
+            var provider = storage.ServiceProvider;
+            var run = await provider.GetRequiredService<IRunRepository>().GetByIdAsync(scope, runId, ct);
+            Assert.NotNull(run);
+            var seal = await provider.GetRequiredService<IGoldenManifestRepository>().GetByIdAsync(
+                scope, Assert.IsType<Guid>(run.GoldenManifestId), ct);
+            Assert.NotNull(seal);
+            Assert.Equal(runId, seal.RunId);
+            Assert.Equal(provider.GetRequiredService<IManifestHashService>().ComputeHash(seal), seal.ManifestHash);
+            return seal;
+        }
+    }
+
+    private static async Task CompleteSeededAuthorityRunAsync(
+        IServiceProvider provider, ScopeContext scope, Guid runId, DateTime completedAt, CancellationToken ct)
+    {
+        var runRepository = provider.GetRequiredService<IRunRepository>();
+        var header = await runRepository.GetByIdAsync(scope, runId, ct);
+        Assert.NotNull(header);
+        Assert.NotNull(header.GoldenManifestId);
+        header.LegacyRunStatus = nameof(ArchitectureRunStatus.Committed);
+        header.CompletedUtc = completedAt;
+        await runRepository.UpdateAsync(header, ct);
+        var stages = provider.GetRequiredService<IRunStageOutcomesRepository>();
+        DateTime stageStart = completedAt.AddSeconds(-AuthorityPipelineStageNames.Sequence.Length);
+        foreach (string stage in AuthorityPipelineStageNames.Sequence)
+        {
+            await stages.RecordStageStartedAsync(runId, stage, stageStart, ct);
+            stageStart = stageStart.AddSeconds(1);
+            await stages.RecordStageCompletedAsync(runId, stage, AuthorityPipelineStageNames.SucceededOutcomeStatus, stageStart, ct);
         }
     }
 
