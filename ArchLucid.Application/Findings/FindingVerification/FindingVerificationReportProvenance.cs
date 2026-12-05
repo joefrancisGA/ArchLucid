@@ -257,15 +257,7 @@ internal static class FindingVerificationReportProvenance
     }
 
     private static bool ProvenanceEquals(FindingVerificationProvenance left, FindingVerificationProvenance right) =>
-        left.SubjectKind == right.SubjectKind
-        && string.Equals(left.SubjectId, right.SubjectId, StringComparison.Ordinal)
-        && left.Method == right.Method
-        && left.Independence == right.Independence
-        && left.Outcome == right.Outcome
-        && string.Equals(left.VerifierVersion, right.VerifierVersion, StringComparison.Ordinal)
-        && left.SourceSnapshotId == right.SourceSnapshotId
-        && left.EvidenceSnapshotId == right.EvidenceSnapshotId
-        && left.EvidenceRowId == right.EvidenceRowId;
+        left == right;
 
     private static bool Bound(Dictionary<string, string> properties, string key, Guid expected) =>
         expected != Guid.Empty && properties.TryGetValue(key, out string? text) &&
