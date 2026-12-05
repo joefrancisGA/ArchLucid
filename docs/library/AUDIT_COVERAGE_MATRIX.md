@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:466 -->
+<!-- audit-core-const-count:476 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -445,7 +445,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 
 | Metric | Approximate value |
 |--------|-------------------|
-| **Core `AuditEventTypes` `public const string` rows** | 155 (see CI marker above; includes nested `Baseline` and nested `Run`) |
+| **Core `AuditEventTypes` `public const string` rows** | 476 (see CI marker above; includes nested `Baseline` and nested `Run`) |
 | **`await *auditService.LogAsync` production call sites** | ~47 (excluding tests; includes bridge) |
 | **`IBaselineMutationAuditService.RecordAsync` call sites** | Orchestrators + `GovernanceWorkflowService` (log-only) |
 | **Known-gap catalogued-only items** | **0** — none open (see **Known gaps**) |
@@ -901,6 +901,15 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `TenantCatalogMigrationCompleted` | `TenantCatalogMigrationCompleted` | `TenantCatalogMigrationOrchestrator` (`POST /v1/admin/tenants/{tenantId}/catalog-migration/complete`) |
 | `TenantCatalogMigrationCatalogAttachAcknowledged` | `TenantCatalogMigrationCatalogAttachAcknowledged` | `TenantCatalogMigrationOrchestrator` (`POST /v1/admin/tenants/{tenantId}/catalog-migration/acknowledge-catalog-attach`; TB-2069) |
 | `PilotScorecardValueMetricsSubmitted` | `PilotScorecardValueMetricsSubmitted` | `PilotsController` |
+| `AlertMaintenanceShadowCompleted` | `AlertMaintenanceShadowCompleted` | `GovernedMaintenanceShadowJournal` (shadow evaluation completed) |
+| `AlertMaintenanceShadowDecision` | `AlertMaintenanceShadowDecision` | `GovernedMaintenanceShadowJournal` (shadow handling decision) |
+| `AlertMaintenanceShadowScheduled` | `AlertMaintenanceShadowScheduled` | `GovernedMaintenanceShadowJournal` (shadow evaluation scheduled) |
+| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` |
+| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` |
+| `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage`, `SlackInteractivityController`, `TeamsInteractivityController` |
+| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` |
+| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicySettings` |
+| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (operational plan review) |
 
 When adding a Core constant, add a row here and bump `audit-core-const-count`.
 
@@ -955,6 +964,7 @@ When adding a `Run` constant, add a row here and bump `audit-core-const-count`.
 | `Baseline.Governance.ApprovalRequestSubmitted` | `Governance.ApprovalRequestSubmitted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestApproved` | `Governance.ApprovalRequestApproved` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestRejected` | `Governance.ApprovalRequestRejected` | `GovernanceWorkflowService` |
+| `Baseline.Governance.ApprovalRequestChangesRequested` | `Governance.ApprovalRequestChangesRequested` | `GovernanceWorkflowReviewStage` |
 | `Baseline.Governance.ManifestPromoted` | `Governance.ManifestPromoted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.EnvironmentActivated` | `Governance.EnvironmentActivated` | `GovernanceWorkflowService` |
 

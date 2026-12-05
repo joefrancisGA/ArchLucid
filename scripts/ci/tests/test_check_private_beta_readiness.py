@@ -24,20 +24,20 @@ class TestPrivateBetaReadiness(unittest.TestCase):
     def test_repository_contract_passes(self) -> None:
         self.assertEqual(sut.collect_issues(REPOSITORY_ROOT), [])
 
-    def test_workflow_requires_rc34_and_lockfile_preflight(self) -> None:
+    def test_workflow_rejects_automatic_trunk_pushes_and_requires_lockfile_preflight(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
             workflow_path = root / ".github/workflows/private-beta-access-on-push.yml"
             workflow_path.parent.mkdir(parents=True)
             workflow_path.write_text(
-                "branches: [main, master]\nnpm ci\n",
+                "on:\n  push:\n    branches: [main, master, RC35]\nnpm ci\n",
                 encoding="utf-8",
             )
 
             issues = sut._check_workflow(root)
 
             self.assertIn(
-                "private-beta workflow must include main, master, and RC35 push branches",
+                "private-beta workflow must limit automatic push witnesses to RC35",
                 issues,
             )
             self.assertIn(
@@ -48,6 +48,20 @@ class TestPrivateBetaReadiness(unittest.TestCase):
                 "private-beta workflow must raise the auth-routing invitation-validate rate limit for CI",
                 issues,
             )
+
+    def test_workflow_guard_reads_the_push_filter_not_unrelated_branch_mentions(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            workflow_path = root / ".github/workflows/private-beta-access-on-push.yml"
+            workflow_path.parent.mkdir(parents=True)
+            for branch, expected_issue in (("RC35", False), ("RC53", True)):
+                with self.subTest(branch=branch):
+                    workflow_path.write_text(
+                        f"# A reference to RC35.\non:\n  push:\n    branches: [{branch}]\n  workflow_dispatch:\n",
+                        encoding="utf-8",
+                    )
+                    message = "private-beta workflow must limit automatic push witnesses to RC35"
+                    self.assertEqual(message in sut._check_workflow(root), expected_issue)
 
     def test_workflow_requires_auth_routing_permit_in_both_api_start_blocks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
