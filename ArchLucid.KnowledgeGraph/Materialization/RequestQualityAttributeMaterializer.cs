@@ -95,7 +95,7 @@ public static partial class RequestQualityAttributeMaterializer
     }
 
     [GeneratedRegex(
-        @"(?<keyword>rto|rpo)\s*(?<amount>\d+(?:\.\d+)?)\s*(?<unit>hours?|hrs?|h|minutes?|mins?|m|days?|d)",
+        @"\b(?<keyword>rto|rpo)\s*(?<amount>\d+(?:\.\d+)?)\s*(?<unit>hours?|hrs?|h|minutes?|mins?|m|days?|d)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DurationRegex();
 }
