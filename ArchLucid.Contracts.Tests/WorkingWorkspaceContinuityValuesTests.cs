@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using ArchLucid.Contracts.User;
 
 using FluentAssertions;
@@ -52,6 +54,32 @@ public sealed class WorkingWorkspaceContinuityValuesTests
     public void TryParse_rejects_invalid_json()
     {
         WorkingWorkspaceContinuityValues.TryParse("{not-json").Should().BeNull();
+    }
+
+    [Fact]
+    public void Serialize_keeps_normalized_pin_and_recent_timestamps_across_host_cultures()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            WorkingWorkspaceContinuityDto continuity = BuildMaxNormalizedContinuity();
+            continuity.FavoriteReviews[0].PinnedAtUtc = "31/12/2026 13:15:00";
+            continuity.RecentViewEntries[0].VisitedAtUtc = "31/12/2026 13:15:00";
+            continuity.UpdatedAtUtc = "2026-12-31T14:20:00+01:00";
+            string json = WorkingWorkspaceContinuityValues.Serialize(continuity);
+
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            WorkingWorkspaceContinuityDto parsed = WorkingWorkspaceContinuityValues.NormalizeOrDefault(json);
+
+            parsed.FavoriteReviews.Should().Contain(x => x.PinnedAtUtc == "2026-12-31T13:15:00Z");
+            parsed.RecentViewEntries.Should().Contain(x => x.VisitedAtUtc == "2026-12-31T13:15:00Z");
+            parsed.UpdatedAtUtc.Should().Be("2026-12-31T13:20:00Z");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [Fact]

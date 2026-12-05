@@ -87,7 +87,7 @@ public static class WorkingWorkspaceContinuityValues
         {
             FavoriteReviews = favoriteReviews,
             RecentViewEntries = recentViewEntries,
-            UpdatedAtUtc = NormalizeOptionalTimestamp(continuity.UpdatedAtUtc),
+            UpdatedAtUtc = ContinuityUtcTimestamp.Normalize(continuity.UpdatedAtUtc),
         };
     }
 
@@ -99,7 +99,7 @@ public static class WorkingWorkspaceContinuityValues
         }
 
         string? runId = NormalizeOptionalId(entry.RunId);
-        string? pinnedAtUtc = NormalizeOptionalTimestamp(entry.PinnedAtUtc);
+        string? pinnedAtUtc = ContinuityUtcTimestamp.Normalize(entry.PinnedAtUtc);
 
         if (runId is null || pinnedAtUtc is null)
         {
@@ -126,7 +126,7 @@ public static class WorkingWorkspaceContinuityValues
 
         string? href = NormalizeOptionalLabel(entry.Href);
         string? label = NormalizeOptionalLabel(entry.Label);
-        string? visitedAtUtc = NormalizeOptionalTimestamp(entry.VisitedAtUtc);
+        string? visitedAtUtc = ContinuityUtcTimestamp.Normalize(entry.VisitedAtUtc);
 
         if (href is null || label is null || visitedAtUtc is null)
         {
@@ -180,27 +180,5 @@ public static class WorkingWorkspaceContinuityValues
         string trimmed = value.Trim();
 
         return trimmed.Length > 0 ? trimmed : null;
-    }
-
-    private static string? NormalizeOptionalTimestamp(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        string trimmed = value.Trim();
-
-        if (trimmed.Length == 0)
-        {
-            return null;
-        }
-
-        if (!DateTimeOffset.TryParse(trimmed, out _))
-        {
-            return null;
-        }
-
-        return trimmed;
     }
 }
