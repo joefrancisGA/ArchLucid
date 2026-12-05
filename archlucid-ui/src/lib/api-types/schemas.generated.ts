@@ -5013,6 +5013,7 @@ export interface components {
             status: components["schemas"]["FindingVerificationStatus"];
             traceText: string;
             verificationProvenance?: null | components["schemas"]["FindingVerificationProvenance"];
+            verificationProvenanceRecords?: null | components["schemas"]["FindingVerificationProvenance"][];
         };
         /** @enum {string} */
         FindingVerificationStatus: "Materialized" | "Mitigated" | "NotObserved" | "NotVerifiable";
