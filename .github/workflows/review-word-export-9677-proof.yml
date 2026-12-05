@@ -1,0 +1,76 @@
+name: PR 9677 Word export browser proof
+
+on:
+  push:
+    branches: [test/review-word-export-9677]
+    paths: [.github/workflows/review-word-export-9677-proof.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  word-export-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    env:
+      WORD_EXPORT_TEST_SHA: 5f13fd2cb4a2be26a2a6813d7d9efc149cf73d23
+      NEXT_PUBLIC_DEMO_MODE: "true"
+      NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "true"
+      NEXT_PUBLIC_CTO_DEMO_NAV_EXPANDED: "true"
+      NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: "1"
+      NEXT_PUBLIC_PUBLIC_SIGNUP_MODE: public-self-service
+      NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 5f13fd2cb4a2be26a2a6813d7d9efc149cf73d23
+          persist-credentials: false
+
+      - name: Confirm pinned PR source
+        run: |
+          test "$(git rev-parse HEAD)" = "$WORD_EXPORT_TEST_SHA"
+          printf 'word-export-tested-source=%s\n' "$WORD_EXPORT_TEST_SHA"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Install UI dependencies
+        run: npm ci
+
+      - name: Build mock UI
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run and verify the two Word export browser cases
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/word-export-9677.json"
+          npm run test:e2e:mock:functional -- review-word-export.mock.spec.ts --workers=1 --retries=0 --reporter=line,json
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_FILE, "utf8"));
+          const specs = suites => suites.flatMap(suite => [...(suite.specs ?? []), ...specs(suite.suites ?? [])]);
+          const cases = specs(report.suites);
+          assert.deepEqual(cases.map(spec => spec.title).sort(), [
+            "a sealed review lets the user download its Word report",
+            "an unsealed review explains why exports are not available",
+          ]);
+          for (const spec of cases) {
+            assert.equal(spec.tests.length, 1);
+            assert.equal(spec.tests[0].projectName, "chromium");
+            assert.deepEqual(spec.tests[0].results.map(result => result.status), ["passed"]);
+          }
+          console.log("word-export-browser: unsealed=passed sealed=passed");
+          NODE
