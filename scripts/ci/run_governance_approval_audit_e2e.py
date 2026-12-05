@@ -195,6 +195,20 @@ def remove_sql(container):
             raise
 
 
+def retain_approval_failure(tmp):
+    reports = list((tmp / "test-results").glob("*/governance-approval-failure.json"))
+    if len(reports) != 1 or not reports[0].is_file():
+        return
+    try:
+        output = UI / "test-results"
+        output.mkdir(exist_ok=True)
+        saved = Path(tempfile.mkdtemp(prefix="approval-audit-", dir=output)) / reports[0].name
+        shutil.copyfile(reports[0], saved)
+        print(f"Approval browser failure report: {saved}", file=sys.stderr)
+    except OSError:
+        print("Approval browser failure report could not be retained.", file=sys.stderr)
+
+
 def run(tmp, case="approval"):
     spec_file, tag, _, _ = CASES[case]
     stage = "preflight"
@@ -339,6 +353,7 @@ def run(tmp, case="approval"):
                      "LIVE_E2E_GOVERNANCE_APPROVAL_AUDIT": "1" if case == "approval" else "0",
                      "LIVE_E2E_GOVERNANCE_SEALED_EXPORT": "0",
                      "LIVE_E2E_APPROVAL_FIXTURE_RUN_ID": run_id,
+                     "LIVE_E2E_APPROVAL_API_LOG_FILE": str(tmp / "api.log"),
                      "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
         }
         if case == "worker":
@@ -379,6 +394,8 @@ def run(tmp, case="approval"):
         mark(stage, "passed")
     except (SetupError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
         mark(stage, "failed")
+        if case == "approval" and stage == "browser-case":
+            retain_approval_failure(tmp)
         # TimeoutExpired may stringify arguments; print only the stage in that case.
         print("stage deadline exceeded" if isinstance(exc, subprocess.TimeoutExpired) else str(exc),
               file=sys.stderr)
