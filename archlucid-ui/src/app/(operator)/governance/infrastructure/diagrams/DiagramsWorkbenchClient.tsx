@@ -25,6 +25,7 @@ import {
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { InfraDiagramsExportHonestyStrip } from "@/components/infra-evidence/InfraDiagramsExportHonestyStrip";
+import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport";
 import { PageShortcutsDisclosure } from "@/components/usability/PageShortcutsDisclosure";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import {
@@ -2439,7 +2440,14 @@ export function DiagramsWorkbenchClient() {
       ) : null}
 
       {snapshotResolvedForWorkbench && !loadingPreview && !loadingRender ? (
-        <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} expectedEvidenceArtifactId={selectedSnapshotId} />
+        <>
+          <InfraDiagramUnresolvedContradictionReport
+            runId={urlRunId}
+            snapshotId={selectedSnapshotId}
+            coverage={diagramResourceCoverage}
+          />
+          <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} expectedEvidenceArtifactId={selectedSnapshotId} />
+        </>
       ) : null}
 
       {pathFocusId.length > 0 && snapshotResolvedForWorkbench ? (

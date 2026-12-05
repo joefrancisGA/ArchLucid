@@ -45,6 +45,14 @@ The earlier recorded-guidance section describes the initial projection. The late
 
 The wrong-selected-artifact control in #9197 reproduced stale resource rows and their verdict before the change. The fix withholds both until the resource artifact matches, while the matching regression keeps the same unresolved conflict visible. All 16 focused component/parser cases in that change passed. The open topology and authorized-case mounts, and a real workbench walk across them, are separate. The row remains open; no factual adjudication or customer-facing verification is claimed.
 
+## Partial UI mount slice (engineering — not row closure)
+
+**Status:** Shared `EvidenceContradictionReviewMount`, scoped selection from authenticated run-detail checklist rows, Architecture review deferred findings dual pane, coverage checklist rows, and SecureNow diagram workbench companion — all advisory and without topology edges or engineering case links.
+
+**Focused UI regressions:** `select-scoped-evidence-contradiction-reviews.test.ts`, `ArchitectureFindingsDualPane.test.tsx`, `InfraDiagramUnresolvedContradictionReport.test.tsx`.
+
+**Still open before FND-115 closeout:** authorized engineering review case link on product surfaces, topology diagram annotation, live workbench/browser and export walks, and customer adjudication. Backend closeout above is unchanged.
+
 ## Disposable staging publisher proof
 
 The staging fixture publishes two separately attributed synthetic observations through the existing reconciliation and artifact workflow. It writes the exact assessment, artifact, scope, fingerprint and retained digest to a disposable store, then reopens the store and verifies both observations. Substituting another artifact withholds the review and case link. A denied engineering policy verdict leaves the unresolved observations visible without a case ID or link. A permitted verdict resolves only the exact linked engineering case.
