@@ -13,6 +13,8 @@ vi.mock("@/hooks/use-operate-capability", () => ({
   useOperateCapability: () => true,
 }));
 
+const navigatorState = vi.hoisted(() => ({ search: "runId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }));
+
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
 
@@ -27,8 +29,7 @@ vi.mock("next/navigation", async (importOriginal) => {
       refresh: vi.fn(),
       replace: vi.fn(),
     }),
-    useSearchParams: () =>
-      new URLSearchParams({ runId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }),
+    useSearchParams: () => new URLSearchParams(navigatorState.search),
   };
 });
 
@@ -120,6 +121,7 @@ describe("RiskExceptionsClient", () => {
 
   beforeEach(() => {
     demoUiEnvMock.buyerPolishedShell = false;
+    navigatorState.search = "runId=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     vi.clearAllMocks();
 
     vi.mocked(governanceApi.listRiskExceptions).mockResolvedValue([
@@ -227,6 +229,35 @@ describe("RiskExceptionsClient", () => {
 
   it("does not duplicate explain-this-view guidance for risk exceptions", () => {
     expect(routeViewExplanationForPathname("/governance/exceptions")).toBeNull();
+  });
+
+  it("leaves a cleared renewal expiry blank and requires an explicit date before saving", async () => {
+    render(<RiskExceptionsClient />);
+    const row = await screen.findByRole("row", { name: /finding-a/ });
+    fireEvent.click(within(row).getByRole("button", { name: "Renew" }));
+    const expiry = within(row).getByLabelText(/New expiry/);
+
+    fireEvent.change(expiry, { target: { value: "" } });
+
+    expect(expiry).toHaveValue("");
+    expect(within(row).getByRole("button", { name: "Save renewal" })).toBeDisabled();
+    expect(governanceApi.renewRiskException).not.toHaveBeenCalled();
+  });
+
+  it("keeps a new expiry and rationale when the router acknowledges the same renewal", async () => {
+    const { rerender } = render(<RiskExceptionsClient />);
+    const row = await screen.findByRole("row", { name: /finding-a/ });
+    fireEvent.click(within(row).getByRole("button", { name: "Renew" }));
+    const expiry = within(row).getByLabelText(/New expiry/);
+    const rationale = within(row).getByLabelText(/Rationale \(optional\)/);
+    fireEvent.change(expiry, { target: { value: "2099-02-03T05:50" } });
+    fireEvent.change(rationale, { target: { value: "Still preparing this renewal." } });
+
+    navigatorState.search += "&renewId=11111111-1111-1111-1111-111111111111";
+    rerender(<RiskExceptionsClient />);
+
+    expect(expiry).toHaveValue("2099-02-03T05:50");
+    expect(rationale).toHaveValue("Still preparing this renewal.");
   });
 
   it("revokes after confirmation", async () => {
