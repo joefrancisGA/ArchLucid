@@ -77,11 +77,14 @@ export async function beginFirstSessionReviewOpenDiagnostics(
   return async () => {
     // Read the server log before the browser probe so that its response cannot be counted as SSR traffic.
     const serverBundle = await readBundleLog(path, offset, runId).catch(() => ({ statuses: [], state: "unavailable" }));
-    const get = (endpoint: string) => page.request.get(endpoint, {
-      headers: { "X-ArchLucid-Product-Line": "architecture" },
-      maxRedirects: 0,
-      timeout: 4_000,
-    });
+    const get = (endpoint: string) => {
+      const url = new URL(endpoint, appOrigin).toString();
+      return page.request.get(url, {
+        headers: { "X-ArchLucid-Product-Line": "architecture" },
+        maxRedirects: 0,
+        timeout: 4_000,
+      });
+    };
 
     const [operation, browserBundle] = await Promise.all([
       get("/api/proxy/v1/operations/run:" + runId).then(async (response) => {
