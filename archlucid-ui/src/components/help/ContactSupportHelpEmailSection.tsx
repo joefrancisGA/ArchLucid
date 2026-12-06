@@ -22,7 +22,7 @@ import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 /** Email support block with checklist and templated mailto for `/help/contact-support`. */
 export function ContactSupportHelpEmailSection(): React.JSX.Element {
   const scope = useOperatorScopeRecord();
-  const workspaceLabel = scope?.workspaceLabel.trim() || scope?.workspaceId || null;
+  const workspaceLabel = scope?.workspaceLabel?.trim() || scope?.workspaceId || null;
   const mailtoHref = buildSupportRequestMailtoHref(workspaceLabel);
 
   return (
