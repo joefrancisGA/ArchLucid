@@ -90,7 +90,9 @@ def last_path_changes(repo: Path, head: str, tracked: set[str]) -> dict[str, dic
     """One Git history traversal for every eligible current path. Rename-aware
     first introduction is resolved separately only for files actually reviewed.
     """
-    raw = git(repo, 'log', '-z', '--name-only', '--no-renames',
+    # Combined merge diffs include merge-only changes without treating paths
+    # inherited unchanged from a parent as newly modified by the merge.
+    raw = git(repo, 'log', '-c', '-z', '--name-only', '--no-renames',
               '--format=@@ASPECTS:%H:%cI', head)
     latest = {}
     commit = None
@@ -119,7 +121,8 @@ def earliest_git_history(repo: Path, head: str, path: str) -> dict:
     Treat earliest reachable revision as first seen, not proven original creation.
     """
     path = normalize_path(path)
-    history = git(repo, 'log', '--follow', '--format=%H%x09%cI', head, '--', path)
+    # Pair --follow with -m so merge-only introductions remain visible.
+    history = git(repo, 'log', '-m', '--follow', '--format=%H%x09%cI', head, '--', path)
     rows = [row for row in history.decode('utf-8').splitlines() if row.strip()]
     parsed = []
     for row in rows:
