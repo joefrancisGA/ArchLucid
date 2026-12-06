@@ -23,9 +23,9 @@ export function FreeArchitectureDiagramView({ snapshotId, scopeKey, hasCaptureGa
   const [opened, setOpened] = useState(false);
 
   return (
-    <section className="space-y-2" aria-label="Full architecture diagram">
+    <section className="space-y-2" aria-label="Recorded architecture">
       <Button type="button" variant="outline" aria-expanded={opened} onClick={() => setOpened(!opened)}>
-        {opened ? "Hide full architecture diagram" : "View full architecture diagram"}
+        {opened ? "Hide recorded architecture" : "View recorded architecture"}
       </Button>
       {opened ? <OpenedDiagram snapshotId={snapshotId} scopeKey={scopeKey} hasCaptureGaps={hasCaptureGaps} /> : null}
     </section>
@@ -48,13 +48,13 @@ function OpenedDiagram({ snapshotId, scopeKey, hasCaptureGaps }: {
   return (
     <>
       <p className={OPERATOR_TYPOGRAPHY.helper}>
-        Full view of recorded inventory under the standard visibility rules. Live reachability is not assessed.
+        Shows resources and connections recorded in this snapshot under the standard visibility rules. Live reachability was not tested.
         {hasCaptureGaps ? " This snapshot has capture gaps; resources or connections may be missing." : null}
       </p>
       {diagram.isPending ? <p role="status">Loading architecture diagram…</p> : null}
       {diagram.isError ? (
         <div className="space-y-2">
-          <p role="alert">A full diagram is unavailable for this snapshot and scope.</p>
+          <p role="alert">The architecture diagram is unavailable for this snapshot and scope.</p>
           <Button type="button" variant="outline" disabled={diagram.isFetching} onClick={() => void diagram.refetch()}>
             Retry diagram
           </Button>
@@ -64,7 +64,7 @@ function OpenedDiagram({ snapshotId, scopeKey, hasCaptureGaps }: {
           mermaidSource={diagram.data}
           textAlternative="Architecture recorded in the selected Azure inventory snapshot. Missing resources and links require further evidence."
           viewportAriaLabel="Recorded inventory architecture"
-          fullscreenTitle="Full architecture diagram"
+          fullscreenTitle="Recorded architecture"
         />
       ) : null}
     </>

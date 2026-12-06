@@ -56,7 +56,12 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
   await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toBeVisible();
   await expect(page.getByText("192.0.2.1", { exact: true })).toBeVisible();
+  const summary = page.getByRole("region", { name: "Assessment summary" });
+  await expect(summary.getByRole("heading", { name: "1 public IP recorded" })).toBeInViewport();
+  await expect(summary.getByText("Configuration assessed from an incomplete inventory.")).toBeInViewport();
+  await expect(summary.getByText("Live reachability was not tested.", { exact: true })).toBeInViewport();
   await walkthrough?.capture("first-view");
+  await expect(page.getByText("This assessment does not show whether the rule applies to the traffic or takes precedence.")).toBeVisible();
   await page.getByText("Technical justification", { exact: true }).click();
   await expect(page.getByText(/whether that rule matches this IP's traffic or takes precedence/)).toBeVisible();
   await expect(page.getByText(/Observed reachability remains not assessed/)).toBeVisible();
@@ -68,15 +73,18 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
     await walkthrough.capture("evidence");
   }
   expect(diagramRequests).toHaveLength(0);
-  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await page.getByRole("button", { name: "View recorded architecture", exact: true }).click();
   await expect(page.getByTestId("architecture-diagram-svg-host").locator("svg")).toBeVisible();
+  const diagram = page.getByRole("region", { name: "Recorded architecture" });
+  await expect(diagram.getByText(/Shows resources and connections recorded in this snapshot/)).toBeVisible();
+  await expect(diagram.getByText(/Live reachability was not tested/)).toBeVisible();
   await expect(page.getByText(/This snapshot has capture gaps; resources or connections may be missing/)).toBeVisible();
   if (walkthrough) {
     await page.getByTestId("architecture-diagram-svg-host").scrollIntoViewIfNeeded();
     await walkthrough.capture("diagram");
   }
   const downloadEvent = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download full architecture diagram", exact: true }).click();
+  await page.getByRole("button", { name: "Download recorded architecture", exact: true }).click();
   const download = await downloadEvent;
   expect(download.suggestedFilename()).toBe(`architecture-${snapshotId}.mmd`);
   expect(await fs.readFile((await download.path())!, "utf8")).toBe(mermaid);
@@ -87,6 +95,19 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
     expect(url.search).toBe("");
   }
   await walkthrough?.finish();
+});
+
+test("distinguishes zero recorded IPs from a complete inventory or a reachability verdict", async ({ page }) => {
+  await page.route("**/api/proxy/v1/securenow/free/public-ip-assessment/**", (route) =>
+    route.fulfill({ json: { ...assessment, totalCount: 0, items: [] } }),
+  );
+  await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  const summary = page.getByRole("region", { name: "Assessment summary" });
+  await expect(summary.getByRole("heading", { name: "No public IPs recorded in this capture" })).toBeVisible();
+  await expect(summary.getByText("Configuration assessed from an incomplete inventory.")).toBeVisible();
+  await expect(summary.getByText("Live reachability was not tested.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/This does not establish that the environment has none/)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toHaveCount(0);
 });
 
 test("removes a rendered diagram when reopening receives a revoked-grant response", async ({ page }) => {
@@ -101,11 +122,11 @@ test("removes a rendered diagram when reopening receives a revoked-grant respons
     }
   });
   await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
-  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await page.getByRole("button", { name: "View recorded architecture", exact: true }).click();
   await expect(page.getByTestId("architecture-diagram-svg-host").locator("svg")).toBeVisible();
   granted = false;
-  await page.getByRole("button", { name: "Hide full architecture diagram", exact: true }).click();
-  await page.getByRole("button", { name: "View full architecture diagram", exact: true }).click();
+  await page.getByRole("button", { name: "Hide recorded architecture", exact: true }).click();
+  await page.getByRole("button", { name: "View recorded architecture", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "unavailable for this snapshot and scope" })).toBeVisible();
   await expect(page.getByTestId("architecture-diagram-svg-host")).toHaveCount(0);
   await expect(page.getByText("private upstream diagnostic must stay hidden")).toHaveCount(0);
@@ -129,6 +150,6 @@ test("keeps cited public IP evidence available with the diagram flag off @ip-onl
   await expect(table.getByText("192.0.2.1", { exact: true })).toBeVisible();
   await table.getByText("Evidence references (1)", { exact: true }).click();
   await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /(?:view|download) full architecture diagram/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /(?:view|download) recorded architecture/i })).toHaveCount(0);
   expect(diagramRequests).toEqual([]);
 });
