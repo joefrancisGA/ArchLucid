@@ -10,6 +10,7 @@ export function useBooleanSearchParamUrlSync(
   paramName: string,
   parseOpenFromSearch: (raw: string | null | undefined) => boolean,
   disclosureHrefFromSearch: (currentSearch: string, open: boolean, pathname: string) => string,
+  { preserveFragment = false }: { readonly preserveFragment?: boolean } = {},
 ): [boolean, (open: boolean) => void] {
   const pathname = usePathname() ?? "/";
   const readOpenFromUrl = (): boolean | null => {
@@ -41,9 +42,11 @@ export function useBooleanSearchParamUrlSync(
 
       openRef.current = next;
       setOpenState(next);
-      commitHrefIfChanged(disclosureHrefFromSearch(readWindowLocationSearch(), next, pathname), { notify: false });
+      const href = disclosureHrefFromSearch(readWindowLocationSearch(), next, pathname);
+      const fragment = preserveFragment && typeof window !== "undefined" ? window.location.hash : "";
+      commitHrefIfChanged(href + fragment, { notify: false });
     },
-    [disclosureHrefFromSearch, pathname],
+    [disclosureHrefFromSearch, pathname, preserveFragment],
   );
 
   useEffect(() => {
