@@ -1,0 +1,71 @@
+name: SecureNow CW-002 screenshot replay
+on:
+  push:
+    branches: ["codex/securenow-cw002-proof-9707"]
+    paths: [".github/workflows/securenow-cw002-proof-9707.yml"]
+permissions:
+  contents: read
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+  NODE_OPTIONS: --max-old-space-size=6144
+jobs:
+  capture:
+    name: SecureNow synthetic assessment screenshot replay
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 919beb26a0ed935e5f65ed671d973b21a14fdc73
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Build the pinned SecureNow standalone shell
+        env:
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1"
+          NEXT_PUBLIC_OPERATOR_EXPERIENCE: operator
+          NEXT_PUBLIC_DEMO_MODE: "false"
+          NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false"
+        run: |
+          test "$(git rev-parse HEAD)" = "919beb26a0ed935e5f65ed671d973b21a14fdc73"
+          npm ci
+          npm run build
+          test -s .next/standalone/server.js
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Replay the synthetic assessment and capture all three checkpoints
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+          SECURENOW_FREE_WALKTHROUGH_CAPTURE: "1"
+          PLAYWRIGHT_OUTPUT_DIR: test-results/cw002
+        run: |
+          npx playwright test -c playwright.securenow-free.mock.config.ts --reporter=list
+          manifest="$(find test-results/cw002 -path '*/cognitive-walkthrough/reviewer/manifest.json' -print -quit)"
+          test -n "$manifest"
+          packet="$(dirname "$(dirname "$manifest")")"
+          for step in 1 2 3; do
+            test -s "$packet/reviewer/step-$step.png"
+            test -s "$packet/reviewer/step-$step.txt"
+          done
+          test -s "$packet/test-witness/outcome.json"
+      - name: Upload the revised walkthrough packet
+        uses: actions/upload-artifact@v7
+        with:
+          name: securenow-cw002-revised-assessment
+          path: archlucid-ui/test-results/cw002/**/cognitive-walkthrough/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify the diagram-disabled public IP journey
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+          SECURENOW_FREE_BROWSER_IP_ONLY: "1"
+          PLAYWRIGHT_OUTPUT_DIR: test-results/cw002-ip-only
+        run: npx playwright test -c playwright.securenow-free.mock.config.ts --reporter=list
