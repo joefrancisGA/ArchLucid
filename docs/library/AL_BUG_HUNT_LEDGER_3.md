@@ -17435,13 +17435,19 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 2026-08-28 thorough hunt #191: proved billing paid-tier precedence over stale frictionless flag; cheap-disproved welcome/disclosure scope persistence and AI snapshot disposition crash; seeded frictionless session cleanup and LLM budget cache refresh candidates.
 
 ## Zone: ui-review-detail-workspace
-2026-12-01 thorough hunt (dry): pass-36 visit-default cheap-disproof; url-sync regressions for whatIfIds and evPresentation; pass-37 candidates below.
+2026-12-06 thorough hunt (hit): no rotation (automatic unscoped picker). Cheap-disproof closed pass-37 `(candidate)` monitors — **valid-no-repro** visit-default `muteFindingId` / `qdReasonId` (existing url-sync regressions `does not apply visit-default navigation when the URL only carries muteFindingId` and `qdReasonId`); **valid-no-repro** last-visit `whatIfIds` / `showMuted` / `evPresentation` (catch-all non-bare query keys plus regressions in `use-review-findings-last-visit.test.tsx`). Inverse: `writeReviewDetailTabToUrl` AO-33 nested-desk rewrite called `buildReviewDetailTabHref`, which constructs a fresh query and dropped extra deep-link keys when Working tab navigation upgraded `/architecture/reviews/{runId}` onto the nested desk. Preserve current search while changing pathname. Regressions `keeps mute and what-if query params when rewriting a flat peer URL onto the nested desk` and `keeps muteFindingId when nested-desk tab navigation rewrites a flat peer URL`. Scoped vitest **160/160** (tabs url-sync + last-visit + workspace-tabs + url-state + selection). Private beta: Invited operators who open a Working review on the legacy flat URL with mute, what-if, muted-filter, or evidence-graph presentation query keys keep those params after tab navigation upgrades the path to the nested desk.
 
-- [ ] (candidate) useReviewDetailWorkspaceTabs visit-default — quickDecisionMuteFindingId only — locus: silent URL OR chain; input: non-empty qdMuteFindingId; wrong outcome: visit-default overwrites; reachability: quick decision mute deep links.
-- [ ] (candidate) useReviewDetailWorkspaceTabs visit-default — quickDecisionReasoningFindingId only — locus: silent URL OR chain; input: non-empty qdReasoningFindingId; wrong outcome: visit-default overwrites; reachability: quick decision reasoning panel links.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — whatIfIds-only URL — locus: reviewFindingsLastVisitHasUrlParams; input: whatIfIds without toolbar keys; wrong outcome: last-visit filters merged; reachability: DR-13 shared what-if preselection.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — showMuted-only URL — locus: bare allowlist keys loop; input: showMuted=1 only; wrong outcome: last-visit filters merged; reachability: quick decision muted deep links.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — evPresentation-only URL — locus: reviewFindingsLastVisitHasUrlParams; input: evPresentation without toolbar keys; wrong outcome: last-visit filters merged; reachability: evidence graph presentation links.
+- [x] (valid-no-repro) useReviewDetailWorkspaceTabs visit-default — quickDecisionMuteFindingId only — **cheap-disproof 2026-12-06 thorough hunt:** existing regression `does not apply visit-default navigation when the URL only carries muteFindingId`.
+- [x] (valid-no-repro) useReviewDetailWorkspaceTabs visit-default — quickDecisionReasoningFindingId only — **cheap-disproof 2026-12-06 thorough hunt:** existing regression `does not apply visit-default navigation when the URL only carries qdReasonId`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — whatIfIds-only URL — **cheap-disproof 2026-12-06 thorough hunt:** non-bare key catch-all; regression `does not restore last-visit filters when the URL only carries whatIfIds`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — showMuted-only URL — **cheap-disproof 2026-12-06 thorough hunt:** non-bare key catch-all; regression `does not restore last-visit filters when the URL only carries showMuted=1`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — evPresentation-only URL — **cheap-disproof 2026-12-06 thorough hunt:** parser + catch-all; regression `does not restore last-visit filters when the URL only carries evPresentation`.
+- [x] (proven) `writeReviewDetailTabToUrl` AO-33 nested-desk rewrite dropped extra query keys — **hit 2026-12-06 thorough hunt:** constructor href vs in-place mutation; regressions above. Private beta: Invited operators who open a Working review on the legacy flat URL with mute, what-if, muted-filter, or evidence-graph presentation query keys keep those params after tab navigation upgrades the path to the nested desk.
+- [ ] (candidate) `writeReviewDetailFindingIdToUrl` — finding selection on a flat peer URL does not upgrade the path when parentArchitectureId is known — locus: finding-id-only writer; input: `/architecture/reviews/{runId}?reviewTab=findings` then card click; wrong outcome: path stays peer while tabs later rewrite; reachability: workbench `onFindingIdChange`.
+- [ ] (candidate) `useReviewDetailTabNavigation` fallback — tab write omits runId/architectureId so a context-null CTA on a flat Working URL never nested-rewrites — locus: `ReviewDetailWorkspace.tsx` fallback `writeReviewDetailTabToUrl`; input: overview CTA outside workspace context; wrong outcome: stays on peer path; reachability: header/overview links when tab context is null.
+- [ ] (candidate) `useReviewDetailWorkspaceSelection.onFocusColumnChange` — focus write omits runId/architectureId — locus: selection hook; input: workbench column click on a still-flat peer URL; wrong outcome: extra query keys kept but path not upgraded until a later tab write; reachability: workbench column chrome.
+
+2026-12-01 thorough hunt (dry): pass-36 visit-default cheap-disproof; url-sync regressions for whatIfIds and evPresentation; pass-37 candidates below.
 
 2026-11-24 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted visit-default `findingsToolbarSearch` monitor: a deep link with only non-empty findings toolbar `q=` was treated as URL-silent, so visit-default findings navigation rewrote the query. Silent-URL detection now treats trimmed `q` via `parseReviewFindingsToolbarSearchQuery`. Regression `does not apply visit-default navigation when the URL only carries findingsToolbarSearch`. URL-sync vitest **122/122**. Private beta: shared review links that only prefill findings search no longer get replaced by visit-default tab navigation on first load.
 
@@ -18472,11 +18478,11 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 - **aliases:** review detail workspace; run detail page
 - **paths:** archlucid-ui/src/app/(operator)/architecture/reviews/[reviewId]/; archlucid-ui/src/components/reviews/use-review-detail-workspace-; archlucid-ui/src/components/reviews/ReviewWorkspace; archlucid-ui/src/components/reviews/ReviewDetailWorkspace
 - **test-filter:** FullyQualifiedName~RunDetail|reviewId
-- **hunts:** 173
-- **bugs-found:** 149
+- **hunts:** 174
+- **bugs-found:** 150
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-24
-- **last-bug:** 2026-11-24
+- **last-hunt:** 2026-12-06
+- **last-bug:** 2026-12-06
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 2026-10-08 seed hunt (seed→hit): proved `useRunDetailFindingsToolbarState` kept search, owner, and severity filter in memory across a client-side review path change, then the 250ms search and owner writers published those fields onto the next review URL. Re-read the committed URL when `pathname` changes, before those writers run. Regression `does not publish the previous review toolbar onto the next review URL`; 6 focused toolbar and last-visit vitest tests passed.

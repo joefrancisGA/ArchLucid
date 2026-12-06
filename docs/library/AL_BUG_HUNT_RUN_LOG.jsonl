@@ -6447,3 +6447,4 @@
 {"at":"2026-12-06T01:15:15.3975942Z","zoneId":"ui-lib-api","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/api/"],"severity":"medium","defectClass":"fail-open-validation"}
 {"at":"2026-12-06T05:00:07.2868899Z","zoneId":"application-infra-evidence","outcome":"hit","productLine":"securenow","paths":["ArchLucid.Application/InfraEvidence/"],"severity":"medium","defectClass":"other"}
 {"at":"2026-12-06T07:59:43.4487622Z","zoneId":"persistence-infra-evidence","outcome":"hit","productLine":"securenow","paths":["ArchLucid.Persistence/InfraEvidence/"],"severity":"medium","defectClass":"other"}
+{"at":"2026-12-06T12:31:08.2926504Z","zoneId":"ui-review-detail-workspace","outcome":"hit","productLine":"archlucid-shared","paths":["@(archlucid-ui/src/lib/review-detail-workspace-tabs.ts,archlucid-ui/src/components/reviews/use-review-detail-workspace-tabs.ts)"],"severity":"medium","defectClass":"other"}
