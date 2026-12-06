@@ -25,6 +25,16 @@ export type UseRunSummaryStreamResult = {
 type RunSummaryStreamOptions = { enabled: boolean; initialSummary?: RunSummary | null; retryToken?: number };
 type RunSummaryStreamTransport = UseRunSummaryStreamResult & { liveSummary: RunSummary | null | undefined };
 
+async function probeSealedManifestBlock(runId: string, signal?: AbortSignal): Promise<string | null> {
+  try {
+    await getRunSummary(runId, { signal });
+    return null;
+  } catch (error: unknown) {
+    const cause = error instanceof Error ? error.cause ?? error : error;
+    return runSummaryBlockedReason(toApiLoadFailure(cause));
+  }
+}
+
 export const RunSummaryStreamContext = createContext<{
   runId: string;
   transport: RunSummaryStreamTransport;
@@ -258,7 +268,19 @@ export function useRunSummaryStreamTransport(
       // Server-sent "error" messages are followed by "complete". Only a native
       // transport error starts the fallback, and the browser owns reconnection.
       if (!(event instanceof MessageEvent)) {
-        startFallback();
+        void probeSealedManifestBlock(runId).then((reason) => {
+          if (!isActive()) {
+            return;
+          }
+
+          if (reason !== null) {
+            setStreamBlockedReason(reason);
+            complete();
+            return;
+          }
+
+          startFallback();
+        });
       }
     });
 
