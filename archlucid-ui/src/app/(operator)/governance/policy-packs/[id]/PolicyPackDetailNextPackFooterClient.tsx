@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { listPolicyPacks } from "@/lib/api";
@@ -21,18 +21,31 @@ export function PolicyPackDetailNextPackFooterClient(
 ): React.JSX.Element | null {
   const [packs, setPacks] = useState<readonly PolicyPack[]>([]);
 
-  const loadPacks = useCallback(async () => {
-    try {
-      const rows = await listPolicyPacks();
-      setPacks(rows);
-    } catch {
-      setPacks([]);
-    }
-  }, []);
-
   useEffect(() => {
+    let cancelled = false;
+
+    async function loadPacks(): Promise<void> {
+      try {
+        const rows = await listPolicyPacks();
+
+        if (cancelled) {
+          return;
+        }
+
+        setPacks(rows);
+      } catch {
+        if (!cancelled) {
+          setPacks([]);
+        }
+      }
+    }
+
     void loadPacks();
-  }, [loadPacks]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const hubPath = policyPacksHubPathFromPathname(usePathname());
   const nextPack = useMemo(
