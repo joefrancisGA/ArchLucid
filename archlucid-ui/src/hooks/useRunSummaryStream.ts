@@ -25,6 +25,12 @@ export type UseRunSummaryStreamResult = {
 type RunSummaryStreamOptions = { enabled: boolean; initialSummary?: RunSummary | null; retryToken?: number };
 type RunSummaryStreamTransport = UseRunSummaryStreamResult & { liveSummary: RunSummary | null | undefined };
 
+/** Map a fallback-read failure to sealed-summary blocked copy. Does not issue a second HTTP call. */
+function probeSealedManifestBlock(error: unknown): string | null {
+  const cause = error instanceof Error ? error.cause ?? error : error;
+  return runSummaryBlockedReason(toApiLoadFailure(cause));
+}
+
 export const RunSummaryStreamContext = createContext<{
   runId: string;
   transport: RunSummaryStreamTransport;
@@ -145,8 +151,7 @@ export function useRunSummaryStreamTransport(
           return;
         }
 
-        const cause = error instanceof Error ? error.cause ?? error : error;
-        const blockedReason = runSummaryBlockedReason(toApiLoadFailure(cause));
+        const blockedReason = probeSealedManifestBlock(error);
         if (blockedReason !== null) {
           setStreamBlockedReason(blockedReason);
           complete();

@@ -57,7 +57,7 @@ public sealed class ArchitectureReviewRobustnessWave116ArchitectureTests
         runSummaryStream.Should().Contain("tickFallback");
         runSummaryStream.Should().Contain("startFallback");
         runSummaryStream.Should().Contain("signal: read.signal");
-        runSummaryStream.Should().NotContain("probeSealedManifestBlock");
+        runSummaryStream.Should().Contain("probeSealedManifestBlock");
     }
 
     [Fact]
