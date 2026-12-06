@@ -14,6 +14,14 @@ describe("remediation-factory-metrics-presentation", () => {
     expect(formatRemediationFactoryFixedDecimal(-9.995, 2)).toBe("-10.00");
   });
 
+  it("rounds the stored input once without pre-rounding its significant digits", () => {
+    expect(formatRemediationFactoryFixedDecimal(1.004999999999, 2)).toBe("1.00");
+    expect(formatRemediationFactoryFixedDecimal(1.005, 2)).toBe("1.01");
+    expect(formatRemediationFactoryFixedDecimal(1234567890123, 2)).toBe("1234567890123.00");
+    expect(formatRemediationFactoryFixedDecimal(1e-7, 8)).toBe("0.00000010");
+    expect(formatRemediationFactoryFixedDecimal(1e21, 2)).toBe("1000000000000000000000.00");
+  });
+
   it("rounds a half-up risk-weighted value that toFixed drops", () => {
     const low = { riskWeightedOpen: 1.005 } as RemediationFactoryMetrics;
     const mid = { riskWeightedOpen: 1.015 } as RemediationFactoryMetrics;
