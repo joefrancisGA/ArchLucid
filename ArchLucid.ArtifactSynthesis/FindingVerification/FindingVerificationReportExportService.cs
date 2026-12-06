@@ -4,6 +4,18 @@ namespace ArchLucid.ArtifactSynthesis.FindingVerification;
 
 public sealed class FindingVerificationReportExportService : IFindingVerificationReportExportService
 {
+    private readonly IFindingVerificationReportDocxRenderer _docxRenderer;
+
+    public FindingVerificationReportExportService()
+        : this(new OpenXmlFindingVerificationReportDocxRenderer())
+    {
+    }
+
+    public FindingVerificationReportExportService(IFindingVerificationReportDocxRenderer docxRenderer)
+    {
+        _docxRenderer = docxRenderer ?? throw new ArgumentNullException(nameof(docxRenderer));
+    }
+
     public byte[] RenderMarkdown(FindingVerificationReportDocumentModel model)
     {
         string markdown = FindingVerificationReportMarkdownRenderer.Render(model);
@@ -11,5 +23,5 @@ public sealed class FindingVerificationReportExportService : IFindingVerificatio
     }
 
     public byte[] RenderDocx(FindingVerificationReportDocumentModel model) =>
-        FindingVerificationReportDocxRenderer.Render(model);
+        _docxRenderer.Render(model);
 }
