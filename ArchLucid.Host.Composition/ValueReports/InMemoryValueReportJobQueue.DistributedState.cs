@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 
 using ArchLucid.Application.Value;
 using ArchLucid.Contracts.ValueReports;
+using ArchLucid.Core.Scoping;
 
 using Microsoft.Extensions.Caching.Distributed;
 
@@ -69,9 +70,9 @@ public sealed partial class InMemoryValueReportJobQueue
         }
     }
 
-    private readonly record struct DistributedStateReadResult(JobEntry? Entry, bool CorruptPayload);
+    private readonly record struct DistributedStateReadResult(JobEntry? Entry, bool ScopedCorruptPayload);
 
-    private DistributedStateReadResult TryReadDistributedState(Guid jobId)
+    private DistributedStateReadResult TryReadDistributedState(Guid jobId, ProjectScopeKey scope)
     {
         try
         {
@@ -82,11 +83,11 @@ public sealed partial class InMemoryValueReportJobQueue
 
             DistributedJobState? state = JsonSerializer.Deserialize<DistributedJobState>(payload, SerializerOptions);
 
-            if (state is null ||
-                state.TenantId == Guid.Empty ||
-                state.WorkspaceId == Guid.Empty ||
-                state.ProjectId == Guid.Empty ||
-                state.FromUtcInclusive == default ||
+            // A payload with missing or foreign ownership must look the same as a cache miss.
+            if (state is null || !scope.Matches(state.TenantId, state.WorkspaceId, state.ProjectId))
+                return new DistributedStateReadResult(null, false);
+
+            if (state.FromUtcInclusive == default ||
                 state.ToUtcExclusive == default ||
                 state.FromUtcInclusive >= state.ToUtcExclusive)
                 return new DistributedStateReadResult(null, true);
@@ -144,14 +145,14 @@ public sealed partial class InMemoryValueReportJobQueue
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "Failed to deserialize value report job {JobId} from distributed cache.", jobId);
 
-            return new DistributedStateReadResult(null, true);
+            return new DistributedStateReadResult(null, false);
         }
         catch (Exception ex)
         {
             if (_logger.IsEnabled(LogLevel.Warning))
                 _logger.LogWarning(ex, "Failed to read value report job {JobId} from distributed cache.", jobId);
 
-            return new DistributedStateReadResult(null, true);
+            return new DistributedStateReadResult(null, false);
         }
     }
 

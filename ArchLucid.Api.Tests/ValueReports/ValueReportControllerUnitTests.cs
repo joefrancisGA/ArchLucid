@@ -153,7 +153,7 @@ public sealed class ValueReportControllerUnitTests
     {
         Mock<IValueReportJobQueue> jobQueue = new();
         jobQueue
-            .Setup(q => q.TryPoll(It.IsAny<Guid>(), Scope.TenantId))
+            .Setup(q => q.TryPoll(It.IsAny<Guid>(), ProjectScopeKey.From(Scope)))
             .Returns(new ValueReportJobPollResult(false, false, null, null, null));
 
         ValueReportController controller = CreateController(
@@ -175,7 +175,7 @@ public sealed class ValueReportControllerUnitTests
 
         Mock<IValueReportJobQueue> jobQueue = new();
         jobQueue
-            .Setup(q => q.TryPoll(jobId, Scope.TenantId))
+            .Setup(q => q.TryPoll(jobId, ProjectScopeKey.From(Scope)))
             .Returns(new ValueReportJobPollResult(true, true, docxBytes, "report.docx", null));
 
         ValueReportController controller = CreateController(
@@ -196,7 +196,7 @@ public sealed class ValueReportControllerUnitTests
 
         Mock<IValueReportJobQueue> jobQueue = new();
         jobQueue
-            .Setup(q => q.TryPoll(jobId, Scope.TenantId))
+            .Setup(q => q.TryPoll(jobId, ProjectScopeKey.From(Scope)))
             .Returns(new ValueReportJobPollResult(true, false, null, "pending.docx", null));
 
         ValueReportController controller = CreateController(
@@ -211,11 +211,28 @@ public sealed class ValueReportControllerUnitTests
         controller.Response.Headers.RetryAfter.ToString().Should().Be("2");
     }
 
+    [Fact]
+    public void GetJobDocx_without_project_returns_not_found_without_polling()
+    {
+        Mock<IValueReportJobQueue> jobQueue = new(MockBehavior.Strict);
+        ValueReportController controller = CreateController(
+            asyncJobThresholdDays: 120,
+            jobQueue: jobQueue.Object,
+            renderer: Mock.Of<IValueReportRenderer>(),
+            scope: new ScopeContext { TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId });
+
+        IActionResult action = controller.GetJobDocx(Guid.NewGuid());
+
+        Assert.Equal(StatusCodes.Status404NotFound, Assert.IsType<ObjectResult>(action).StatusCode);
+        jobQueue.VerifyNoOtherCalls();
+    }
+
     private static ValueReportController CreateController(
         int asyncJobThresholdDays,
         IValueReportJobQueue jobQueue,
         IValueReportRenderer renderer,
-        IAuditService? audit = null)
+        IAuditService? audit = null,
+        ScopeContext? scope = null)
     {
         Mock<IOptionsMonitor<ValueReportComputationOptions>> optionsMonitor = new();
         optionsMonitor
@@ -225,7 +242,7 @@ public sealed class ValueReportControllerUnitTests
         ValueReportBuilder builder = new(new StubValueReportMetricsReader(), optionsMonitor.Object);
 
         Mock<IScopeContextProvider> scopeProvider = new();
-        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(Scope);
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(scope ?? Scope);
 
         DefaultHttpContext httpContext = new();
         httpContext.Request.PathBase = new PathString("/api");
