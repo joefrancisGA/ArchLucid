@@ -1,7 +1,12 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Decisioning.Analysis;
+using ArchLucid.KnowledgeGraph;
 
 using static ArchLucid.Application.Governance.PostureAlertPreview.Outcome;
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
@@ -111,6 +116,93 @@ public sealed class Fnd129SecureNowPostureReplayTests
         Assert.Null(trend.ExposureCount);
         Assert.Equal(Unknown, decision.State);
         Assert.Equal("observation_history_unbounded_or_foreign", decision.Reason);
+    }
+
+    [Fact]
+    public async Task Disrupted_delivery_matches_ArchLucid_for_the_single_modeled_service()
+    {
+        using var input = typeof(Fnd129SecureNowPostureReplayTests).Assembly.GetManifestResourceStream("Fnd129.PostureWorlds")
+            ?? throw new InvalidOperationException("The pinned FND-129 fixture is missing.");
+        using var suite = await JsonDocument.ParseAsync(input);
+        var world = Assert.Single(suite.RootElement.GetProperty("worlds").EnumerateArray(),
+            item => item.GetProperty("id").GetString() == "loss-duplicate-late-and-negative-dependency");
+        var exposure = Assert.Single(world.GetProperty("exposures").EnumerateArray());
+        var path = Assert.Single(exposure.GetProperty("paths").EnumerateArray());
+        string[] prerequisites = path.EnumerateArray().Select(fact => Assert.IsType<string>(fact.GetString())).ToArray();
+        Assert.Equal(new[] { "edge", "route", "service" }, prerequisites);
+
+        // Hand-authored distinct-asset counts, independent of both product calls and the fixture's weighted score.
+        int[] expected = [0, 0, 1, 0, 0];
+        var frames = world.GetProperty("checkpoints");
+        Assert.Equal(expected.Length, frames.GetArrayLength());
+        HashSet<string> present = new(StringComparer.Ordinal);
+        int through = 0;
+        var replay = new Replay();
+        for (int day = 0; day < expected.Length; day++)
+        {
+            var frame = frames[day];
+            Assert.Equal(day, frame.GetProperty("day").GetInt32());
+            Assert.True(frame.GetProperty("coverage").GetBoolean());
+            Assert.Equal("v1", frame.GetProperty("scoreVersion").GetString());
+            var deliveries = frame.GetProperty("deliveries");
+            if (frame.GetProperty("reconcile").GetBoolean())
+            {
+                // Only an explicit full reconciliation may furnish inventory or skip a missing delivery.
+                present = frame.GetProperty("inventory").EnumerateArray()
+                    .Select(fact => Assert.IsType<string>(fact.GetString())).ToHashSet(StringComparer.Ordinal);
+                foreach (var delivery in deliveries.EnumerateArray())
+                    through = Math.Max(through, delivery.GetProperty("sequence").GetInt32());
+            }
+            else
+            {
+                foreach (var delivery in deliveries.EnumerateArray())
+                {
+                    int sequence = delivery.GetProperty("sequence").GetInt32();
+                    if (sequence <= through)
+                        continue;
+                    Assert.Equal(through + 1, sequence);
+                    string fact = Assert.IsType<string>(delivery.GetProperty("fact").GetString());
+                    if (delivery.GetProperty("present").GetBoolean())
+                        present.Add(fact);
+                    else
+                        present.Remove(fact);
+                    through = sequence;
+                }
+            }
+
+            Assert.Equal(expected[day], CountArchLucidModeledService(present));
+
+            // This first slice supplies synthetic intended-path support at the ledger boundary.
+            // It does not exercise either product's delivery ingestion or compare alert thresholds.
+            if (day > 0)
+                replay.Deliver(Capture(day, prerequisites.All(present.Contains) ? 1 : 0));
+            var (trend, _) = await replay.At(day);
+            Assert.Equal(SecureNowPostureTrend.Status.Known, trend.State);
+            Assert.Equal(expected[day], trend.ExposureCount);
+        }
+    }
+
+    private static int CountArchLucidModeledService(IReadOnlySet<string> present)
+    {
+        GraphEdge[] declaredEdges =
+        [
+            new() { FromNodeId = "edge", ToNodeId = "route", EdgeType = GraphEdgeTypes.ConnectsTo },
+            new() { FromNodeId = "route", ToNodeId = "service", EdgeType = GraphEdgeTypes.ConnectsTo },
+        ];
+        GraphSnapshot graph = new()
+        {
+            Nodes = present.Select(fact => new GraphNode
+            {
+                NodeId = fact, NodeType = GraphNodeTypes.TopologyResource,
+                Properties = fact == "service" ? new() { ["category"] = GraphTopologyCategories.Data } : new(),
+            }).ToList(),
+            Edges = declaredEdges.Where(edge => present.Contains(edge.FromNodeId) && present.Contains(edge.ToNodeId)).ToList(),
+        };
+        if (!SegmentationSemanticsPathAnalyzer.HasPathToSensitiveTarget(graph, "edge", out var target, out _))
+            return 0;
+
+        Assert.Equal("service", target?.NodeId);
+        return 1;
     }
 
     private static Guid Key(int value) => new(value, 0, 0, new byte[8]);
