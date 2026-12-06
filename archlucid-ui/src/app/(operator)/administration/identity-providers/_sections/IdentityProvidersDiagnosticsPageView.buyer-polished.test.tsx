@@ -39,10 +39,11 @@ import {
   IDENTITY_PROVIDERS_DIAGNOSTICS_PAGE_SUBTITLE,
 } from "@/lib/identity-providers-settings-copy";
 import {
+  DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_TEST_ID,
   DIAGNOSTICS_SETTINGS_PRIMARY_CONTENT_ID,
   DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL,
+  DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID,
 } from "./diagnostics-settings-page-copy";
-import { IDENTITY_PROVIDERS_SETTINGS_SKIP_TARGET_ID } from "./identity-providers-settings-page-copy";
 
 function buildModel(
   overrides: Partial<UseIdentityProvidersSettingsPageModel> = {},
@@ -112,7 +113,11 @@ describe("IdentityProvidersDiagnosticsPageView buyer-polished shell (SEI)", () =
 
     expect(screen.getByRole("link", { name: DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL })).toHaveAttribute(
       "href",
-      `#${IDENTITY_PROVIDERS_SETTINGS_SKIP_TARGET_ID}`,
+      `#${DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID}`,
+    );
+    expect(screen.getByTestId(DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_TEST_ID)).toHaveAttribute(
+      "id",
+      DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID,
     );
     expect(screen.getByTestId("identity-providers-settings-primary-content")).toHaveAttribute(
       "id",
