@@ -1,0 +1,56 @@
+# Verification-only branch. Do not merge this workflow.
+name: Question Queue full-page verification
+run-name: Question Queue browser verification on 477b774eae36
+
+on:
+  push:
+    branches: ['verify/qq-browser-477b774e']
+
+permissions:
+  contents: read
+
+jobs:
+  exact-question-queue-case:
+    name: Full Diagrams page / @cw-question-queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    env:
+      CI: 'true'
+      NODE_OPTIONS: --max-old-space-size=6144
+      NEXT_PUBLIC_OPERATOR_EXPERIENCE: operator
+      NEXT_PUBLIC_DEMO_MODE: 'false'
+      NEXT_PUBLIC_DEMO_STATIC_OPERATOR: 'false'
+      NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: '1'
+      NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 477b774eae367e3e60e76b1866a22dce11e9968a
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Verify checked-out master revision
+        run: test "$(git rev-parse HEAD)" = "477b774eae367e3e60e76b1866a22dce11e9968a"
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Run only the marked browser case
+        env:
+          MOCK_E2E_SKIP_NEXT_BUILD: '1'
+          MOCK_E2E_OPERATOR_PORT: '3002'
+        run: >-
+          npx playwright test -c playwright.operator-mock.config.ts
+          --project=chromium-infra-diagrams-layout --grep '@cw-question-queue' --retries=0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: question-queue-browser-results
+          path: archlucid-ui/test-results/
+          if-no-files-found: ignore
+          retention-days: 3
