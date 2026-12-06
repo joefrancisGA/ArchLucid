@@ -4,7 +4,6 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Audit;
-using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Serialization;
 
@@ -186,7 +185,7 @@ internal sealed class SecureNowRecoverySession(
             EnsureCoverage(stage, result);
 
             if (versioned && stage == "securenow.drift" && coverageArtifact is not null
-                && result is PrivilegePathEngineResult { ResourceCoverageDetail: { } detail } drift)
+                && result is ISecureNowRecoveryStageOutput { ResourceCoverageDetail: { } detail } drift)
             {
                 drift.ResourceAnalysisCoverageDigest = await coverageArtifact.TryWriteAsync(
                     ProjectSnapshotScopeKey.Create(Scope(job), job.SnapshotId), detail, lease.Token);
@@ -242,7 +241,7 @@ internal sealed class SecureNowRecoverySession(
 
     private void EnsureCoverage<T>(string stage, T output)
     {
-        if (versioned && output is PrivilegePathEngineResult { IdentityEvidenceIncomplete: true })
+        if (versioned && output is ISecureNowRecoveryStageOutput { IdentityEvidenceIncomplete: true })
             throw new AnalysisDependencyRejectionException(stage, "incomplete_engine_coverage");
     }
 
@@ -257,14 +256,14 @@ internal sealed class SecureNowRecoverySession(
         if (useGraph)
             _completedCheckpoints[stage] = (version, reference);
 
-        if (stage == "securenow.drift" && output is PrivilegePathEngineResult drift)
+        if (stage == "securenow.drift" && output is ISecureNowRecoveryStageOutput drift)
         {
-            bool sameBuild = drift.ResourceAnalysisCoverageModuleBuildId == FourRealityDriftResourceCoverage.ModuleBuildId;
+            bool sameBuild = drift.IsCurrentCoverageBuild;
             ResourceAnalysisCoverageIncomplete = !sameBuild || drift.ResourceAnalysisCoverageIncomplete is not false;
             ResourceAnalysisCoverageDigest = sameBuild ? drift.ResourceAnalysisCoverageDigest : null;
         }
 
-        if (output is PrivilegePathEngineResult { IdentityEvidenceIncomplete: true })
+        if (output is ISecureNowRecoveryStageOutput { IdentityEvidenceIncomplete: true })
             CompleteForCarryForward = false;
     }
 
