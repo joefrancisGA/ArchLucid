@@ -46,3 +46,9 @@ The existing [Worker rehearsal](../../.github/workflows/pr-securenow-restart-reh
 The focused disposable-SQL fixture now includes A → B → C with the same inventory at A and C. The actual Worker processes a relationship removal and its later restoration through ordinary durable admission with the optional shadow disabled. It must retain two ordered, scoped IE-06 transitions, bind B as C's predecessor, and take the full recomputation path for both changes. A journal read that omits A → B must reject the lineage rather than interpret the matching endpoints as unchanged.
 
 The hosted case compares the final path witnesses and linked findings with a separately admitted full-only control. It does not enable coalesced or selective execution. The new case requires a passing hosted receipt before this fixture is counted as verified.
+
+### Out-of-order materialization through normal admission
+
+The late-intermediate fixture reserves B's header but leaves it pending while C arrives and completes. C is a changed capture relative to the materialized predecessor A and must publish a fresh full result. B then materializes with an earlier observation time and a different relationship removal. The actual Worker must publish its own scoped full result from A without rewriting C's receipt, finding, or pinned predecessor. The persisted A → B and A → C diffs are not a contiguous A → B → C chain and the coalesced reader must reject that interpretation.
+
+This verifies a known pending intermediate and a nonempty direct diff. It does not claim the Worker can detect an entirely unknown event or an unobservable intermediate change between identical captures. The hosted result is required before counting this case as verified.
