@@ -26,6 +26,11 @@ export function isTableDivider(line: string): boolean {
 }
 
 
+/** Remove only the two boundary pipes. Empty interior cells still occupy a column. */
+function splitMarkdownTableRow(row: string): string[] {
+  return row.trim().slice(1, -1).split("|").map((cell) => cell.trim());
+}
+
 export type MarketingAccessibilityMarkdownTableContext = {
   readonly key: number;
   readonly tableLines: readonly string[];
@@ -52,11 +57,7 @@ export function renderMarketingAccessibilityMarkdownTable(
     return null;
   }
 
-  const headerCells = bodyRows[0]!
-    .split("|")
-    .map((c) => c.trim())
-    .filter((c) => c.length > 0);
-  const dataStart = isTableDivider(bodyRows[1] ?? "") ? 2 : 1;
+  const headerCells = splitMarkdownTableRow(bodyRows[0]!);
 
   const nearestTableHeading =
     ctx.currentSubsectionTitle.length > 0
@@ -144,11 +145,8 @@ export function renderMarketingAccessibilityMarkdownTable(
               </tr>
             </thead>
             <tbody>
-              {bodyRows.slice(dataStart).map((row, rIdx) => {
-                const cells = row
-                  .split("|")
-                  .map((c) => c.trim())
-                  .filter((c) => c.length > 0);
+              {bodyRows.slice(1).map((row, rIdx) => {
+                const cells = splitMarkdownTableRow(row);
 
                 return (
                   <tr
@@ -182,7 +180,7 @@ export function renderMarketingAccessibilityMarkdownTable(
                               : "border border-neutral-200 px-3 py-2 dark:border-neutral-800"
                         }
                       >
-                        {ctx.isCaiqSigResponse && cIdx === statusColumnIndex && statusColumnIndex >= 0 ? (
+                        {c.length === 0 ? null : ctx.isCaiqSigResponse && cIdx === statusColumnIndex && statusColumnIndex >= 0 ? (
                           <CaiqSigResponseHelpStatusCell
                             statusLabel={c}
                             renderInline={(text, keyPrefix) => renderInline(text, keyPrefix, ctx.renderOptions)}
