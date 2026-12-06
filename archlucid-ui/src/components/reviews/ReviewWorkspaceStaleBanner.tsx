@@ -23,14 +23,13 @@ type ReviewWorkspaceStaleBannerProps = {
 
 /** Surfaces remote review activity when cached summary diverges from live authority state. */
 export function ReviewWorkspaceStaleBanner(props: ReviewWorkspaceStaleBannerProps): React.JSX.Element | null {
-  const query = useRunSummaryQuery(props.runId, { authoritative: true });
+  return <ReviewWorkspaceStaleBannerForRun key={props.runId} runId={props.runId} />;
+}
+
+function ReviewWorkspaceStaleBannerForRun({ runId }: ReviewWorkspaceStaleBannerProps): React.JSX.Element | null {
+  const query = useRunSummaryQuery(runId, { authoritative: true });
   const baselineFingerprintRef = useRef<string | null>(null);
   const [showBanner, setShowBanner] = useState(false);
-
-  useEffect(() => {
-    baselineFingerprintRef.current = null;
-    setShowBanner(false);
-  }, [props.runId]);
 
   useEffect(() => {
     if (query.data === undefined) {
@@ -83,7 +82,7 @@ export function ReviewWorkspaceStaleBanner(props: ReviewWorkspaceStaleBannerProp
         variant="outline"
         onClick={() => {
           void query.refetch().then((result) => {
-            if (result.data !== undefined) {
+            if (!result.isError && result.data !== undefined) {
               baselineFingerprintRef.current = runSummaryActivityFingerprint(result.data);
               setShowBanner(false);
             }
