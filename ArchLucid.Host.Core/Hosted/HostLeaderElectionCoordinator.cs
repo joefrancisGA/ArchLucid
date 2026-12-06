@@ -131,7 +131,16 @@ public sealed class HostLeaderElectionCoordinator(
                 {
                 }
 
-                await _leaseRepository.TryReleaseAsync(leaseName, id, applicationStoppingToken);
+                // The worker's shutdown token can already be canceled. Give lease handoff its own budget.
+                using CancellationTokenSource releaseCts = new(TimeSpan.FromSeconds(5));
+                try
+                {
+                    await _leaseRepository.TryReleaseAsync(leaseName, id, releaseCts.Token);
+                }
+                catch (OperationCanceledException) when (releaseCts.IsCancellationRequested)
+                {
+                    _logger.LogWarning("Host leader lease release timed out. Normal lease expiry remains the fallback.");
+                }
             }
 
             if (applicationStoppingToken.IsCancellationRequested)
