@@ -30,12 +30,16 @@ internal static class PublicIpAssessmentProjection
         {
             Header = header,
             Resources = resources,
+            // The graph must see every public-access value, including contradictory and redacted aliases.
+            // Preserve the existing stricter prefilter for unrelated NSG controls.
             Properties = properties.SelectMany(group => group
-                    .Where(row => IsControlProperty(row.PropertyKey))
-                    .GroupBy(row => row.PropertyKey, StringComparer.OrdinalIgnoreCase))
-                .Where(group => !group.Any(row => row.IsRedacted)
-                    && group.Select(row => row.PropertyValue).Distinct(StringComparer.Ordinal).Count() == 1)
-                .Select(group => group.First()).ToArray(),
+                    .Where(row => IsNsgControlProperty(row.PropertyKey))
+                    .GroupBy(row => row.PropertyKey, StringComparer.OrdinalIgnoreCase)
+                    .Where(values => !values.Any(row => row.IsRedacted)
+                        && values.Select(row => row.PropertyValue).Distinct(StringComparer.Ordinal).Count() == 1)
+                    .Select(values => values.First())
+                    .Concat(group.Where(row => AzureInventoryPublicNetworkAccessResolver.IsPublicAccessProperty(row.PropertyKey))))
+                .ToArray(),
             Relationships = snapshot.Relationships.Where(row => row.DeclaredConnectionId is null
                 && row.ProvenanceKind == ProvenanceKind.ObservedFact
                 && (IsPublicIpAttachment(row.RelationshipType, row.InferenceSource)
@@ -86,7 +90,7 @@ internal static class PublicIpAssessmentProjection
             evidence.Add(Citation(publicIp, "inventoryPublicIpAttachment"));
             evidence.Add(Citation(target, "attachmentTargetInventory"));
 
-            if (HasDisabledPublicAccess(graph, target))
+            if (graph.PublicNetworkAccessDisabledArmIds.Contains(target.AzureResourceId))
                 evidence.Add(Citation(target, "publicNetworkAccessDisabled"));
 
             foreach (AzureInventoryResourceRecord nsg in FindAttachedNsgs(graph, target).DistinctBy(row => row.ResourceRowId))
@@ -134,12 +138,6 @@ internal static class PublicIpAssessmentProjection
 
         return address;
     }
-
-    private static bool HasDisabledPublicAccess(
-        InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord resource) =>
-        AzureInventoryPublicNetworkAccessResolver.ResolvePublicAccess(
-            graph.ReachabilityResourcesByArmId[resource.AzureResourceId].Properties)
-        == AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess.Disabled;
 
     private static IEnumerable<AzureInventoryResourceRecord> FindAttachedNsgs(
         InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord target)
@@ -193,12 +191,8 @@ internal static class PublicIpAssessmentProjection
     private static PublicIpAssessmentEvidence Citation(AzureInventoryResourceRecord row, string kind) =>
         new(row.ResourceRowId, kind, nameof(ProvenanceKind.ObservedFact));
 
-    private static bool IsControlProperty(string key) =>
-        key.Equals("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("properties.publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("properties.enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("networkSecurityGroup.id", StringComparison.OrdinalIgnoreCase)
+    private static bool IsNsgControlProperty(string key) =>
+        key.Equals("networkSecurityGroup.id", StringComparison.OrdinalIgnoreCase)
         || key.Equals("securityRules", StringComparison.OrdinalIgnoreCase)
         || key.StartsWith(InventoryDiagramNodeRelationshipPropertyKeys.NsgRulePrefix, StringComparison.OrdinalIgnoreCase);
 }

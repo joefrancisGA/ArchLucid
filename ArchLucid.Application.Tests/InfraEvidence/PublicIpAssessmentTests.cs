@@ -146,6 +146,36 @@ public sealed class PublicIpAssessmentTests
         Assert.DoesNotContain(item.Evidence, e => e.Kind is "ipAddress" or "publicNetworkAccessDisabled" or "inboundDenyRulePresent");
     }
 
+    [Theory]
+    [InlineData("Enabled", false, false)]
+    [InlineData("Disabled", true, false)]
+    [InlineData("Disabled", false, true)]
+    public void Uncertain_public_access_alias_cannot_be_dropped_to_cite_disablement(
+        string duplicate, bool redacted, bool expectedDisabled)
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/a", PublicIpType);
+        AzureInventoryResourceRecord nic = Resource("networkInterfaces/front", NicType);
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 2),
+            Resources = [pip, nic],
+            Properties =
+            [
+                Property(pip, "ipAddress", "203.0.113.12"),
+                Property(nic, "publicNetworkAccess", "Disabled"),
+                Property(nic, "PUBLICNETWORKACCESS", duplicate, redacted),
+                Property(nic, "properties.enablePublicNetworkAccess", "false"),
+            ],
+            Relationships = [Attachment(pip, nic)],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("attached", item.AttachmentStatus);
+        Assert.Equal(expectedDisabled ? "restrictiveControlPresent" : "insufficientEvidence", item.IntendedReachability);
+        Assert.Equal(expectedDisabled, item.Evidence.Any(e => e.Kind == "publicNetworkAccessDisabled"));
+    }
+
     [Fact]
     public async Task Only_the_minimal_snapshot_slice_is_read_and_premium_and_foreign_data_are_excluded()
     {
