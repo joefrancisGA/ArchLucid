@@ -9,14 +9,16 @@ import { normalizeProjectId, projectIdFromScopeHeaders } from "@/lib/operator/op
 import { isLiveAuthorityRunId, shouldSkipLiveAuthorityRunScopedApi } from "@/lib/operator-static-demo/run-scoped-live-api";
 import { resolveScopeHeadersForRequest } from "@/lib/api/http-proxy";
 
+const NO_ALTERNATIVES: readonly string[] = [];
+
 /** Loads advisory contradiction alternatives for the authorized review bound to a mounted graph surface. */
 export function useRunDetailGraphContradictionAlternatives(runId: string): readonly string[] {
-  const [alternatives, setAlternatives] = useState<readonly string[]>([]);
+  const [loaded, setLoaded] = useState<{ runId: string; alternatives: readonly string[] } | null>(null);
   const trimmedRunId = runId.trim();
 
   useEffect(() => {
     if (trimmedRunId.length === 0 || !isLiveAuthorityRunId(trimmedRunId) || shouldSkipLiveAuthorityRunScopedApi(trimmedRunId)) {
-      setAlternatives([]);
+      setLoaded(null);
 
       return;
     }
@@ -42,11 +44,11 @@ export function useRunDetailGraphContradictionAlternatives(runId: string): reado
         const next = deriveGraphContradictionAlternatives(view.checklistCoverage);
 
         if (!canceled) {
-          setAlternatives(next);
+          setLoaded({ runId: trimmedRunId, alternatives: next });
         }
       } catch {
         if (!canceled) {
-          setAlternatives([]);
+          setLoaded(null);
         }
       }
     }
@@ -58,5 +60,5 @@ export function useRunDetailGraphContradictionAlternatives(runId: string): reado
     };
   }, [trimmedRunId]);
 
-  return alternatives;
+  return loaded?.runId === trimmedRunId ? loaded.alternatives : NO_ALTERNATIVES;
 }
