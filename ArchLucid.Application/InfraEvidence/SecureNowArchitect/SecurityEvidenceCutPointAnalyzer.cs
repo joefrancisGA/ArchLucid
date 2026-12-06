@@ -76,12 +76,18 @@ public static class SecurityEvidenceCutPointAnalyzer
     // Matches dbo.SecurityEvidenceCutPoints.CutKey (nvarchar(768)).
     private const int MaxPersistedCutKeyLength = 768;
 
+    /// <summary>
+    /// Aggregates topology and hop evidence without inventory endpoint identity resolution.
+    /// Node CloudResourceId and ResourceType are intentionally null; edge attribution is preserved.
+    /// Use the identity-aware overload when node resource attribution is required.
+    /// </summary>
     public static IReadOnlyList<SecurityEvidenceCutPointCandidate> Analyze(
         IReadOnlyList<(SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops)> rankedPaths,
         IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId) =>
         Analyze(rankedPaths, resourceTypesByCloudResourceId, cloudResourceIdsByArmId: null);
 
-    internal static IReadOnlyList<SecurityEvidenceCutPointCandidate> Analyze(
+    /// <summary>Aggregates cut points using normalized, snapshot-scoped endpoint identities; missing or ambiguous identities remain unattributed.</summary>
+    public static IReadOnlyList<SecurityEvidenceCutPointCandidate> Analyze(
         IReadOnlyList<(SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops)> rankedPaths,
         IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId,
         IReadOnlyDictionary<string, Guid?>? cloudResourceIdsByArmId)
