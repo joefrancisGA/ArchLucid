@@ -21,6 +21,20 @@ function parseUnreadySummary(body: unknown): HealthReadyResponse | null {
   return { status: body.status, entries: body.entries.map(({ name, status }) => ({ name, status })) };
 }
 
+/** Decodes only the anonymous /health/ready summary on HTTP 503, not a gateway error. */
+export async function readUnreadyHealthSummary(response: Response): Promise<HealthReadyResponse | null> {
+  const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+  if (response.status !== 503 || mediaType !== "application/json") {
+    return null;
+  }
+
+  try {
+    return parseUnreadySummary(await response.json());
+  } catch {
+    return null;
+  }
+}
+
 /** Reads the anonymous readiness report without treating an HTTP 503 as a successful probe. */
 export async function fetchHealthReadyReport(): Promise<HealthReadyRead | null> {
   try {
@@ -33,12 +47,7 @@ export async function fetchHealthReadyReport(): Promise<HealthReadyRead | null> 
       return { httpOk: true, summary: (await res.json()) as HealthReadyResponse };
     }
 
-    const mediaType = res.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-    if (res.status !== 503 || mediaType !== "application/json") {
-      return null;
-    }
-
-    const summary = parseUnreadySummary(await res.json());
+    const summary = await readUnreadyHealthSummary(res);
 
     return summary === null ? null : { httpOk: false, summary };
   } catch {

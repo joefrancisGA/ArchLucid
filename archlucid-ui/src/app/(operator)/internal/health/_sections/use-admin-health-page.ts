@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { readUnreadyHealthSummary } from "@/lib/fetch-health-ready";
 import {
   findCircuitBreakersEntry,
   type HealthDetailedResponse,
@@ -31,12 +32,18 @@ type ProbeFailure = {
   readonly reason: string;
 };
 
+/** A successful probe result means diagnostic data is available, not that the service is ready. */
 type ProbeResult<T> = { readonly ok: true; readonly data: T } | ProbeFailure;
+
+type ProbeReader<T> = {
+  readonly decode?: (body: unknown) => T;
+  readonly readNonSuccess?: (response: Response) => Promise<T | null>;
+};
 
 async function fetchAdminHealthProbe<T>(
   path: string,
   init: RequestInit,
-  decode: (body: unknown) => T = (body) => body as T,
+  { decode = (body) => body as T, readNonSuccess }: ProbeReader<T> = {},
 ): Promise<ProbeResult<T>> {
   let response: Response;
   try {
@@ -46,7 +53,10 @@ async function fetchAdminHealthProbe<T>(
   }
 
   if (!response.ok) {
-    return { ok: false, status: response.status, reason: `HTTP ${response.status}` };
+    const data = await readNonSuccess?.(response);
+    return data == null
+      ? { ok: false, status: response.status, reason: `HTTP ${response.status}` }
+      : { ok: true, data };
   }
 
   try {
@@ -103,9 +113,11 @@ export function useAdminHealthPage(loaded: AdminHealthPageServerLoad): AdminHeal
       // These probes answer independent questions. A failed request or unreadable body
       // must not suppress the successful probes or be reported as a readiness failure.
       const [readyRes, versionRes, healthRes, ratesRes, lintRes, configurationHealthRes] = await Promise.all([
-        fetchAdminHealthProbe<HealthReadyResponse>(ADMIN_HEALTH_READY_PATH, jsonInit),
+        fetchAdminHealthProbe<HealthReadyResponse>(ADMIN_HEALTH_READY_PATH, jsonInit, {
+          readNonSuccess: readUnreadyHealthSummary,
+        }),
         fetchAdminHealthProbe<VersionInfoResponse>(ADMIN_HEALTH_VERSION_PATH, jsonInit),
-        fetchAdminHealthProbe(ADMIN_HEALTH_DIAGNOSTICS_PATH, jsonInit, decodeCircuitGates),
+        fetchAdminHealthProbe(ADMIN_HEALTH_DIAGNOSTICS_PATH, jsonInit, { decode: decodeCircuitGates }),
         fetchAdminHealthProbe<OperatorTaskSuccessRatesResponse>(ADMIN_HEALTH_OPERATOR_RATES_PATH, jsonInit),
         fetchAdminHealthProbe<AdminHealthConfigLintPayload>(ADMIN_HEALTH_CONFIG_LINT_PATH, jsonInit),
         fetchAdminHealthProbe<ConfigurationHealthPayload>(ADMIN_HEALTH_CONFIGURATION_HEALTH_PATH, jsonInit),

@@ -29,6 +29,39 @@ function installFetch() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("useAdminHealthPage probe failure isolation", () => {
+  it("keeps a gateway 503 unavailable and does not suppress successful probes", async () => {
+    const fetchProbe = installFetch();
+    fetchProbe.mockImplementation(async (path) => {
+      if (path === ADMIN_HEALTH_READY_PATH) {
+        return Response.json({ status: 503, title: "Gateway unavailable" }, { status: 503 });
+      }
+      return Response.json(healthyProbes[path]);
+    });
+    const { result } = renderHook(() => useAdminHealthPage({ demo: false }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.ready).toBeNull();
+    expect(result.current.readyError).toBe("Readiness check failed (HTTP 503).");
+    expect(result.current.configurationHealth?.checks?.[0]?.name).toBe("settings");
+  });
+
+  it("recognizes a 503 readiness report only on the readiness probe", async () => {
+    const fetchProbe = installFetch();
+    const report = { status: "Unhealthy", entries: [{ name: "database", status: "Unhealthy" }] };
+    fetchProbe.mockImplementation(async (path) => {
+      if (path === ADMIN_HEALTH_READY_PATH || path === ADMIN_HEALTH_DIAGNOSTICS_PATH) {
+        return Response.json(report, { status: 503 });
+      }
+      return Response.json(healthyProbes[path]);
+    });
+    const { result } = renderHook(() => useAdminHealthPage({ demo: false }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.ready).toEqual(report);
+    expect(result.current.readyError).toBeNull();
+    expect(result.current.circuitNote).toBe("Full health report unavailable (HTTP 503).");
+  });
+
   it("preserves readiness and later probes if diagnostics cannot be reached", async () => {
     const fetchProbe = installFetch();
     fetchProbe.mockImplementation(async (path) => {
