@@ -89,7 +89,9 @@ describe("GovernanceFindingsQueueSearchField URL sync", () => {
     const { rerender } = render(<GovernanceFindingsQueueSearchField />, { wrapper: SearchParamsRerenderHost });
     const input = screen.getByTestId("governance-findings-queue-search");
 
-    fireEvent.change(input, { target: { value: "private endpoint" } });
+    act(() => {
+      fireEvent.change(input, { target: { value: "private endpoint" } });
+    });
     act(() => searchParamsHarness.applyQuery("q=network&registerFilter=resolved"));
     rerender(<GovernanceFindingsQueueSearchField />);
 
