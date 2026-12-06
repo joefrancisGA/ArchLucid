@@ -165,38 +165,68 @@ public static class FourRealityDriftAnalyzer
 
     private static Guid? ResolveCloudResourceId(AzureInventorySnapshotDetailReadModel snapshot, string nodeId)
     {
-        if (string.IsNullOrWhiteSpace(nodeId))
+        const string ResourcePrefix = "resource:";
+        const string IdentityPrefix = "identity:";
+        ReadOnlySpan<char> candidate = nodeId.AsSpan().Trim();
+        bool hasResourcePrefix = candidate.StartsWith(ResourcePrefix, StringComparison.OrdinalIgnoreCase);
+        if (hasResourcePrefix)
+        {
+            candidate = candidate[ResourcePrefix.Length..];
+        }
+        else if (candidate.StartsWith(IdentityPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = candidate[IdentityPrefix.Length..];
+        }
+
+        if (candidate.EndsWith("/"))
+        {
+            candidate = candidate[..^1];
+        }
+
+        if (candidate.IsEmpty)
         {
             return null;
         }
 
-        AzureInventoryResourceRecord? directMatch = snapshot.Resources
-            .FirstOrDefault(resource =>
-                string.Equals(resource.AzureResourceId, nodeId, StringComparison.OrdinalIgnoreCase)
-                || nodeId.EndsWith(resource.AzureResourceId, StringComparison.OrdinalIgnoreCase));
-
-        if (directMatch?.CloudResourceId is Guid cloudResourceId && cloudResourceId != Guid.Empty)
+        bool exactArmId = candidate[0] == '/';
+        if (!exactArmId && (!hasResourcePrefix || candidate.Contains('/') || candidate.Contains(':')))
         {
-            return cloudResourceId;
+            return null;
         }
 
-        if (nodeId.StartsWith("resource:", StringComparison.OrdinalIgnoreCase))
+        ReadOnlySpan<char> matchedArmId = default;
+        Guid? matchedCloudId = null;
+        foreach (AzureInventoryResourceRecord resource in snapshot.Resources)
         {
-            string suffix = nodeId["resource:".Length..];
-
-            string resourceNameSuffix = "/" + suffix;
-            directMatch = snapshot.Resources.FirstOrDefault(resource =>
-                    string.Equals(resource.AzureResourceId, suffix, StringComparison.OrdinalIgnoreCase)
-                    || resource.AzureResourceId.EndsWith(resourceNameSuffix, StringComparison.OrdinalIgnoreCase))
-                ?? snapshot.Resources.FirstOrDefault(resource =>
-                    resource.AzureResourceId.Contains(suffix, StringComparison.OrdinalIgnoreCase));
-
-            if (directMatch?.CloudResourceId is Guid resourceId && resourceId != Guid.Empty)
+            ReadOnlySpan<char> armId = resource.AzureResourceId.AsSpan().Trim();
+            if (armId.EndsWith("/"))
             {
-                return resourceId;
+                armId = armId[..^1];
             }
+
+            if (armId.IsEmpty || armId[0] != '/')
+            {
+                continue;
+            }
+
+            ReadOnlySpan<char> identity = exactArmId ? armId : armId[(armId.LastIndexOf('/') + 1)..];
+            if (!candidate.Equals(identity, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            Guid? cloudId = resource.CloudResourceId == Guid.Empty ? null : resource.CloudResourceId;
+            if (!matchedArmId.IsEmpty
+                && (!matchedArmId.Equals(armId, StringComparison.OrdinalIgnoreCase) || matchedCloudId != cloudId))
+            {
+                // A short alias can name multiple ARM resources. Never let inventory order choose one.
+                return null;
+            }
+
+            matchedArmId = armId;
+            matchedCloudId = cloudId;
         }
 
-        return null;
+        return matchedCloudId;
     }
 }
