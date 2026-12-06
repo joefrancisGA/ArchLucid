@@ -64,6 +64,7 @@ public static class ProseAssumptionContradictionPass
                 if (!DeclarationInventorySecurityPropertyInventoryReader.TryReadInventoryValue(
                         cloudProvider,
                         inventoryProperties,
+                        inventoryRow,
                         candidate.LogicalPropertyName,
                         out string? inventoryValue)
                     || string.IsNullOrWhiteSpace(inventoryValue))
@@ -132,6 +133,7 @@ public static class ProseAssumptionContradictionPass
             if (!DeclarationInventorySecurityPropertyInventoryReader.TryReadInventoryValue(
                     cloudProvider,
                     inventoryProperties,
+                    inventoryRow,
                     candidate.LogicalPropertyName,
                     out string? inventoryValue)
                 || string.IsNullOrWhiteSpace(inventoryValue))
