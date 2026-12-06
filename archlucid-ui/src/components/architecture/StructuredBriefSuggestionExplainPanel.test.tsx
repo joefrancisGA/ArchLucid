@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { StructuredBriefSuggestionExplainPanel } from "@/components/architecture/StructuredBriefSuggestionExplainPanel";
-import { explainStructuredBriefSuggestion } from "@/lib/api/structured-brief-suggestion-explain-api";
+import { buildStructuredBriefSuggestionExplainCacheKey, explainStructuredBriefSuggestion } from "@/lib/api/structured-brief-suggestion-explain-api";
 import { ApiRequestError } from "@/lib/api-request-error";
 import { clearStructuredBriefSuggestionExplainCache } from "@/lib/architecture/structured-brief-suggestion-explain-cache";
 import { GUIDED_INTAKE_EXPLAIN_SUGGESTION_LOADING } from "@/lib/guided-intake-copy";
@@ -30,6 +30,7 @@ describe("StructuredBriefSuggestionExplainPanel", () => {
     window.history.replaceState({}, "", "/architecture/reviews/new");
     clearStructuredBriefSuggestionExplainCache();
     mockedExplain.mockReset();
+    vi.mocked(buildStructuredBriefSuggestionExplainCacheKey).mockReset().mockResolvedValue("cache-key-1");
   });
 
   it("shows loading state while explanation is fetched", async () => {
@@ -131,6 +132,50 @@ describe("StructuredBriefSuggestionExplainPanel", () => {
     rerender(<StructuredBriefSuggestionExplainPanel {...props} />);
     expect(await screen.findByText("Enabled rationale.")).toBeInTheDocument();
     expect(mockedExplain).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the rationale after a source edit and waits for an explicit refresh", async () => {
+    const nextSource = "Architecture overview revised: store all data in Canada.";
+    vi.mocked(buildStructuredBriefSuggestionExplainCacheKey).mockImplementation(async ({ sourceText }) => sourceText);
+    mockedExplain
+      .mockResolvedValueOnce({ explanation: "Explained from the original source." })
+      .mockResolvedValueOnce({ explanation: "Explained from the revised source." });
+    const suggestion = { suggestionKind: "Constraint" as const, suggestionText: "Data residency", explainKey };
+    const { rerender } = render(<StructuredBriefSuggestionExplainPanel {...suggestion} sourceText={sourceText} />);
+    fireEvent.click(screen.getByRole("button", { name: /Explain/i }));
+    expect(await screen.findByText("Explained from the original source.")).toBeVisible();
+
+    rerender(<StructuredBriefSuggestionExplainPanel {...suggestion} sourceText={nextSource} />);
+
+    expect(screen.queryByText("Explained from the original source.")).not.toBeInTheDocument();
+    expect(mockedExplain).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh explanation" }));
+    expect(await screen.findByText("Explained from the revised source.")).toBeVisible();
+    expect(mockedExplain).toHaveBeenLastCalledWith({
+      suggestionKind: "Constraint", suggestionText: "Data residency", sourceText: nextSource,
+    });
+  });
+
+  it("ignores a previous source's explanation that resolves after the revised source", async () => {
+    const oldResponse = Promise.withResolvers<{ explanation: string }>();
+    vi.mocked(buildStructuredBriefSuggestionExplainCacheKey).mockImplementation(async ({ sourceText }) => sourceText);
+    mockedExplain
+      .mockReturnValueOnce(oldResponse.promise)
+      .mockResolvedValueOnce({ explanation: "Current source rationale." });
+    const suggestion = { suggestionKind: "Constraint" as const, suggestionText: "Data residency", explainKey };
+    const { rerender } = render(<StructuredBriefSuggestionExplainPanel {...suggestion} sourceText={sourceText} />);
+    fireEvent.click(screen.getByRole("button", { name: /Explain/i }));
+    await waitFor(() => expect(mockedExplain).toHaveBeenCalledTimes(1));
+
+    rerender(<StructuredBriefSuggestionExplainPanel {...suggestion} sourceText="Revised architecture overview." />);
+    expect(mockedExplain).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh explanation" }));
+    expect(await screen.findByText("Current source rationale.")).toBeVisible();
+
+    await act(async () => { oldResponse.resolve({ explanation: "Outdated rationale." }); });
+    expect(screen.queryByText("Outdated rationale.")).not.toBeInTheDocument();
+    expect(screen.getByText("Current source rationale.")).toBeVisible();
   });
 
   it("shows inline error and allows retry without blocking the row", async () => {

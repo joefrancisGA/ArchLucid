@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,17 @@ type StructuredBriefSuggestionExplainPanelProps = {
   readonly testId?: string;
 };
 
+type ExplanationInput = Pick<StructuredBriefSuggestionExplainPanelProps, "suggestionKind" | "suggestionText" | "sourceText">;
+type ExplanationFailure = {
+  message: string;
+  problem: ApiProblemDetails | null;
+  correlationId: string | null;
+};
+type ExplanationResult =
+  | { input: ExplanationInput; status: "loading" }
+  | { input: ExplanationInput; status: "ready"; explanation: string }
+  | { input: ExplanationInput; status: "error"; error: ExplanationFailure };
+
 /**
  * Disclosure that fetches a plain-English rationale on first open.
  * Confirm and Deny stay on the parent row; this panel only reveals copy.
@@ -62,14 +73,19 @@ export function StructuredBriefSuggestionExplainPanel(
   const [open, setOpenState] = useState(() => readOpenFromUrl());
   const openRef = useRef(open);
   openRef.current = open;
-  const [loading, setLoading] = useState(false);
-  const explanationInFlightRef = useRef(false);
-  const [explanation, setExplanation] = useState<string | null>(null);
-  const [error, setError] = useState<{
-    message: string;
-    problem: ApiProblemDetails | null;
-    correlationId: string | null;
-  } | null>(null);
+  const input = useMemo<ExplanationInput>(() => ({
+    suggestionKind: props.suggestionKind,
+    suggestionText: props.suggestionText,
+    sourceText: props.sourceText,
+  }), [props.suggestionKind, props.suggestionText, props.sourceText]);
+  const explanationInFlightRef = useRef<ExplanationInput | null>(null);
+  const [result, setResult] = useState<ExplanationResult | null>(null);
+  // The bookmark identifies the row, not the evolving source used to explain it.
+  const selectedResult = result?.input === input ? result : null;
+  const needsRefresh = result !== null && selectedResult === null;
+  const loading = selectedResult?.status === "loading";
+  const explanation = selectedResult?.status === "ready" ? selectedResult.explanation : null;
+  const error = selectedResult?.status === "error" ? selectedResult.error : null;
 
   const syncOpenToUrl = useCallback(
     (nextOpen: boolean) => {
@@ -119,61 +135,54 @@ export function StructuredBriefSuggestionExplainPanel(
   }, [explainKey]);
 
   const loadExplanation = useCallback(async (): Promise<void> => {
-    if (props.disabled === true || explanationInFlightRef.current) {
+    if (props.disabled === true || explanationInFlightRef.current === input) {
       return;
     }
 
-    explanationInFlightRef.current = true;
-    setLoading(true);
-    setError(null);
+    explanationInFlightRef.current = input;
+    setResult({ input, status: "loading" });
+
+    function complete(next: ExplanationResult): void {
+      // An older request can populate its own cache entry, but never overwrite
+      // the state of a request started for newer source text.
+      setResult((current) => current?.input === input ? next : current);
+    }
 
     try {
-      const cacheKey = await buildStructuredBriefSuggestionExplainCacheKey({
-        suggestionKind: props.suggestionKind,
-        suggestionText: props.suggestionText,
-        sourceText: props.sourceText,
-      });
-
+      const cacheKey = await buildStructuredBriefSuggestionExplainCacheKey(input);
       const cached = getStructuredBriefSuggestionExplainCache(cacheKey);
 
       if (cached !== null) {
-        setExplanation(cached.explanation);
+        complete({ input, status: "ready", explanation: cached.explanation });
         return;
       }
 
-      const response = await explainStructuredBriefSuggestion({
-        sourceText: props.sourceText,
-        suggestionKind: props.suggestionKind,
-        suggestionText: props.suggestionText,
-      });
-
+      const response = await explainStructuredBriefSuggestion(input);
       setStructuredBriefSuggestionExplainCache(cacheKey, response);
-      setExplanation(response.explanation);
+      complete({ input, status: "ready", explanation: response.explanation });
     } catch (caught: unknown) {
-      if (isApiRequestError(caught)) {
-        setError({
-          message: caught.message,
-          problem: caught.problem,
-          correlationId: caught.correlationId,
-        });
-      } else {
-        setError({
-          message: caught instanceof Error ? caught.message : "Could not load explanation.",
-          problem: null,
-          correlationId: null,
-        });
-      }
+      const failure = isApiRequestError(caught)
+        ? { message: caught.message, problem: caught.problem, correlationId: caught.correlationId }
+        : {
+            message: caught instanceof Error ? caught.message : "Could not load explanation.",
+            problem: null,
+            correlationId: null,
+          };
+      complete({ input, status: "error", error: failure });
     } finally {
-      explanationInFlightRef.current = false;
-      setLoading(false);
+      if (explanationInFlightRef.current === input) {
+        explanationInFlightRef.current = null;
+      }
     }
-  }, [props.disabled, props.suggestionKind, props.suggestionText, props.sourceText]);
+  }, [input, props.disabled]);
 
   useEffect(() => {
-    if (open && explanation === null && error === null && !loading) {
+    // Opening a fresh row is an explicit request. Editing an already explained
+    // brief must not dispatch an AI request for each intermediate input.
+    if (open && result === null) {
       void loadExplanation();
     }
-  }, [open, explanation, error, loading, loadExplanation]);
+  }, [open, result, loadExplanation]);
 
   return (
     <Collapsible
@@ -203,6 +212,22 @@ export function StructuredBriefSuggestionExplainPanel(
         className="mt-2 rounded-md border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-700 dark:bg-neutral-900/60"
         data-testid={props.testId ? `${props.testId}-panel` : "structured-brief-suggestion-explain-panel"}
       >
+        {needsRefresh ? (
+          <div className="space-y-2">
+            <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} role="status">
+              The suggestion or its source changed.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={props.disabled === true}
+              onClick={() => void loadExplanation()}
+            >
+              Refresh explanation
+            </Button>
+          </div>
+        ) : null}
         {loading ? (
           <p
             className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-neutral-600 dark:text-neutral-400")}
