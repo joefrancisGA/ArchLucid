@@ -42,7 +42,7 @@ describe("ReviewLabelTokenInput", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(input).toHaveValue("確認");
 
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key });
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange).toHaveBeenCalledWith(["Production", "確認"]);
   });
