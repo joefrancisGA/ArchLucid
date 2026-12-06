@@ -1,5 +1,18 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const navigation = vi.hoisted(() => ({
+  search: "",
+  router: { replace: vi.fn() },
+}));
+vi.mock("next/navigation", async (importOriginal) => {
+  const { extendNextNavigationVitestMock } = await import("@/testing/next-navigation-vitest-mock");
+  return extendNextNavigationVitestMock(importOriginal, {
+    usePathname: () => "/governance/policy-packs",
+    useSearchParams: () => new URLSearchParams(navigation.search),
+    useRouter: () => navigation.router as ReturnType<typeof import("next/navigation")["useRouter"]>,
+  });
+});
 
 vi.mock("@/lib/api", () => ({
   dryRunPolicyPack: vi.fn(),
@@ -18,6 +31,12 @@ const mockDryRun = vi.mocked(dryRunPolicyPack);
 
 describe("GovernanceDryRunModal", () => {
   const policyPackId = "policy-pack-1";
+
+  beforeEach(() => {
+    navigation.search = "";
+    navigation.router.replace.mockReset();
+    mockDryRun.mockReset();
+  });
 
   it("default page size is 20 (owner Q38, 2026-04-23)", () => {
     expect(POLICY_PACK_DRY_RUN_DEFAULT_PAGE_SIZE).toBe(20);
@@ -97,6 +116,48 @@ describe("GovernanceDryRunModal", () => {
     const resultPageSize = screen.getByTestId("dry-run-result-page-size");
     expect(resultPageSize.textContent).toBe(String(POLICY_PACK_DRY_RUN_DEFAULT_PAGE_SIZE));
   });
+
+  it.each(["close and reopen", "select a different pack"] as const)(
+    "ignores a pending simulation result after %s",
+    async (action) => {
+      let finish!: (value: PolicyPackDryRunResponse) => void;
+      const pending = new Promise<PolicyPackDryRunResponse>((resolve) => { finish = resolve; });
+      mockDryRun.mockReturnValueOnce(pending);
+      if (action === "select a different pack") {
+        navigation.search = "dryRunOpen=1";
+      }
+      const { rerender } = render(<GovernanceDryRunModal policyPackId={policyPackId} />);
+      if (action === "close and reopen") {
+        fireEvent.click(screen.getByTestId("open-dry-run-modal"));
+      }
+      fireEvent.change(screen.getByTestId("dry-run-run-ids"), { target: { value: "review-001" } });
+      fireEvent.click(screen.getByTestId("dry-run-submit"));
+      expect(mockDryRun).toHaveBeenCalledWith(
+        policyPackId, expect.objectContaining({ evaluateAgainstRunIds: ["review-001"] }), expect.anything(),
+      );
+
+      if (action === "select a different pack") {
+        rerender(<GovernanceDryRunModal policyPackId="policy-pack-2" />);
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+        fireEvent.click(screen.getByTestId("open-dry-run-modal"));
+      }
+      await act(async () => {
+        finish({
+          policyPackId,
+          evaluatedUtc: "2026-04-24T00:00:00.000Z",
+          page: 1, pageSize: 20, totalRequestedRuns: 1, returnedRuns: 0,
+          proposedThresholdsRedactedJson: '{"note":"Previous simulation"}',
+          deltaCounts: { evaluated: 0, wouldBlock: 0, wouldAllow: 0, runMissing: 1 },
+          items: [],
+        });
+        await pending;
+      });
+
+      expect(screen.queryByTestId("dry-run-redacted-json")).not.toBeInTheDocument();
+      expect(screen.getByTestId("dry-run-submit")).toBeEnabled();
+    },
+  );
 
   it("shows a validation error when run-ids list is empty", async () => {
     render(<GovernanceDryRunModal policyPackId={policyPackId} />);

@@ -3,7 +3,7 @@ import { formatInventoryShowingLine } from "@/lib/inventory-showing-count";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
-import { useCallback, useEffect, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,10 @@ export interface GovernanceDryRunModalProps {
  * fixed at 20 (owner Q38) and the API will clamp anything larger than 100 server-side.
  */
 export function GovernanceDryRunModal({ policyPackId }: GovernanceDryRunModalProps) {
+  return <PolicyPackDryRunDialog key={policyPackId} policyPackId={policyPackId} />;
+}
+
+function PolicyPackDryRunDialog({ policyPackId }: GovernanceDryRunModalProps) {
   const router = useRouter();
   const pathname = usePathname() ?? GOVERNANCE_POLICY_PACKS_PATH;
   const searchParams = useSearchParams();
@@ -59,8 +63,10 @@ export function GovernanceDryRunModal({ policyPackId }: GovernanceDryRunModalPro
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [result, setResult] = useState<PolicyPackDryRunResponse | null>(null);
+  const activeRequestId = useRef(0);
 
   const reset = useCallback(() => {
+    activeRequestId.current += 1;
     setBusy(false);
     setErrorMessage(null);
     setResult(null);
@@ -76,34 +82,37 @@ export function GovernanceDryRunModal({ policyPackId }: GovernanceDryRunModalPro
     [pathname, router, searchParams],
   );
 
-  const setOpen = useCallback(
-    (value: SetStateAction<boolean>) => {
-      setOpenState((current) => {
-        const next = typeof value === "function" ? value(current) : value;
-        syncDryRunOpenToUrl(next);
-
-        return next;
-      });
-    },
-    [syncDryRunOpenToUrl],
-  );
-
   useEffect(() => {
-    setOpenState(parsePolicyPackDryRunConfirmOpenFromSearch(dryRunOpenParam));
-  }, [dryRunOpenParam]);
+    const next = parsePolicyPackDryRunConfirmOpenFromSearch(dryRunOpenParam);
+    setOpenState(next);
+    if (!next) {
+      reset();
+    }
+  }, [dryRunOpenParam, reset]);
 
   const onOpenChange = useCallback(
     (next: boolean) => {
-      setOpen(next);
+      setOpenState(next);
+      syncDryRunOpenToUrl(next);
 
       if (!next) {
         reset();
       }
     },
-    [reset, setOpen],
+    [reset, syncDryRunOpenToUrl],
   );
 
+  useEffect(() => () => {
+    activeRequestId.current += 1;
+  }, []);
+
   const onSubmit = useCallback(async () => {
+    if (busy) {
+      return;
+    }
+
+    const requestId = ++activeRequestId.current;
+    const isCurrentRequest = () => requestId === activeRequestId.current;
     setBusy(true);
     setErrorMessage(null);
     setResult(null);
@@ -146,16 +155,24 @@ export function GovernanceDryRunModal({ policyPackId }: GovernanceDryRunModalPro
         { proposedThresholds: parsedThresholds, evaluateAgainstRunIds: runIds },
         { pageSize, page: 1 },
       );
-      setResult(response);
+      if (isCurrentRequest()) {
+        setResult(response);
+      }
     } catch (e) {
+      if (!isCurrentRequest()) {
+        return;
+      }
+
       const failure = toApiLoadFailure(e);
       const blocked = policyPackDryRunMutationBlockedReason(failure);
 
       setErrorMessage(blocked ?? failure.message);
     } finally {
-      setBusy(false);
+      if (isCurrentRequest()) {
+        setBusy(false);
+      }
     }
-  }, [pageSize, policyPackId, runIdsRaw, thresholdsJson]);
+  }, [busy, pageSize, policyPackId, runIdsRaw, thresholdsJson]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
