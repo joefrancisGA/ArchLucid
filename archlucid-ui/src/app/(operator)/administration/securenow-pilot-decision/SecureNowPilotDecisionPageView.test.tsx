@@ -24,6 +24,33 @@ describe("SecureNow pilot decision preparation page", () => {
     persist.mockReset();
   });
 
+  it("blocks another audited save until the current submission settles", async () => {
+    const pending = Promise.withResolvers<
+      import("@/lib/product-line/securenow-pilot-disposition-sync").SecureNowPilotDispositionPersistOutcome
+    >();
+    searchParams = new URLSearchParams("pathId=test-path");
+    load.mockResolvedValue(null);
+    persist
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue({ status: "saved", tenantAuditRecorded: true, recordedUtc: null });
+    await act(async () => { render(<SecureNowPilotDecisionPageView />); });
+    fireEvent.change(screen.getByLabelText("Path disposition outcome"), { target: { value: "Proceed" } });
+    fireEvent.change(screen.getByLabelText("Path disposition rationale"), { target: { value: "Decision recorded." } });
+
+    const button = screen.getByRole("button", { name: "Save path disposition" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+
+    await act(async () => { pending.resolve({ status: "saved", tenantAuditRecorded: true, recordedUtc: "2026-12-06T12:00:00Z" }); });
+    expect(button).toBeEnabled();
+
+    await act(async () => { fireEvent.click(button); });
+    expect(persist).toHaveBeenCalledTimes(2);
+    expect(persist).toHaveBeenLastCalledWith("test-path", { outcome: "Proceed", rationale: "Decision recorded." });
+  });
+
   it("does not carry a different path's disposition or delayed save receipt into a new path", async () => {
     const pendingSave = Promise.withResolvers<{ status: string; recordedUtc: string }>();
     load.mockResolvedValue(null);

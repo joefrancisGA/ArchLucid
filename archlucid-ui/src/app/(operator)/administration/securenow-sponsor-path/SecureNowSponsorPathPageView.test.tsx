@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SecureNowSponsorPathPageView } from "@/app/(operator)/administration/securenow-sponsor-path/SecureNowSponsorPathPageView";
@@ -12,6 +12,7 @@ let searchParams = new URLSearchParams("pathId=path-tenant-1");
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/administration/securenow-sponsor-path",
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => searchParams,
 }));
 
@@ -37,6 +38,34 @@ describe("SecureNowSponsorPathPageView", () => {
       tenantAuditRecorded: true,
       recordedUtc: "2026-11-14T12:00:00.000Z",
     });
+  });
+
+  it("blocks another audited save until the current submission settles", async () => {
+    const pending = Promise.withResolvers<
+      import("@/lib/product-line/securenow-pilot-disposition-sync").SecureNowPilotDispositionPersistOutcome
+    >();
+    searchParams = new URLSearchParams("pathId=test-path");
+    load.mockResolvedValue(null);
+    persist
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue({ status: "saved", tenantAuditRecorded: true, recordedUtc: null });
+    await act(async () => { render(<SecureNowSponsorPathPageView />); });
+    fireEvent.change(screen.getByLabelText("Path disposition outcome"), { target: { value: "Proceed" } });
+    fireEvent.change(screen.getByLabelText("Path disposition rationale"), { target: { value: "Decision recorded." } });
+
+    const button = screen.getByRole("button", { name: "Save path disposition" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+
+    await act(async () => { pending.resolve({ status: "error", errorMessage: "First save failed." }); });
+    expect(button).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("First save failed.");
+
+    await act(async () => { fireEvent.click(button); });
+    expect(persist).toHaveBeenCalledTimes(2);
+    expect(persist).toHaveBeenLastCalledWith("test-path", { outcome: "Proceed", rationale: "Decision recorded." });
   });
 
   it("shows procurement trust strip on the sponsor path", () => {
