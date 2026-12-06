@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
@@ -25,27 +25,39 @@ export type FindingDidNotThinkOfThatButtonProps = {
 
 /** Working-mode operator signal for insight-density measurement (DX-13). */
 export function FindingDidNotThinkOfThatButton(props: FindingDidNotThinkOfThatButtonProps): ReactElement | null {
-  const { runId, findingId, disabled = false, compact = false } = props;
   const { isWorkingMode } = useWorkspaceMode();
+  if (!isWorkingMode) {
+    return null;
+  }
+
+  return <FindingInsightSignalControl key={JSON.stringify([props.runId, props.findingId])} {...props} />;
+}
+
+function FindingInsightSignalControl(props: FindingDidNotThinkOfThatButtonProps): ReactElement {
+  const { runId, findingId, disabled = false, compact = false } = props;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [recordedKinds, setRecordedKinds] = useState<readonly FindingInsightSignalKind[]>([]);
-
-  const refreshStatus = useCallback(async () => {
-    try {
-      const status = await getFindingInsightSignalStatus(runId, findingId.trim());
-      setRecordedKinds(status.kinds);
-    } catch {
-      setRecordedKinds([]);
-    }
-  }, [findingId, runId]);
+  const statusReadVersion = useRef(0);
 
   useEffect(() => {
-    if (!isWorkingMode)
-      return;
+    const version = ++statusReadVersion.current;
+    void getFindingInsightSignalStatus(runId, findingId.trim())
+      .then(({ kinds }) => {
+        if (statusReadVersion.current === version) {
+          setRecordedKinds(kinds);
+        }
+      })
+      .catch(() => {
+        if (statusReadVersion.current === version) {
+          setRecordedKinds([]);
+        }
+      });
 
-    void refreshStatus();
-  }, [isWorkingMode, refreshStatus]);
+    return () => {
+      statusReadVersion.current += 1;
+    };
+  }, [findingId, runId]);
 
   async function submitDidNotThinkOfThat() {
     setBusy(true);
@@ -53,6 +65,8 @@ export function FindingDidNotThinkOfThatButton(props: FindingDidNotThinkOfThatBu
 
     try {
       await postFindingInsightSignal(runId, findingId.trim(), "DidNotThinkOfThat");
+      // An earlier status snapshot cannot undo an acknowledged signal.
+      statusReadVersion.current += 1;
       setRecordedKinds((current) =>
         current.includes("DidNotThinkOfThat") ? current : [...current, "DidNotThinkOfThat"],
       );
@@ -63,9 +77,6 @@ export function FindingDidNotThinkOfThatButton(props: FindingDidNotThinkOfThatBu
       setBusy(false);
     }
   }
-
-  if (!isWorkingMode)
-    return null;
 
   const alreadySignaled = recordedKinds.includes("DidNotThinkOfThat");
 
