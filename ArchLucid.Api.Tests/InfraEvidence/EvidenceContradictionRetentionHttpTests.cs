@@ -118,7 +118,7 @@ public sealed class EvidenceContradictionRetentionHttpTests(JwtLocalSigningWebAp
                 services.AddSingleton<IAuthorityContradictionObservationSource>(source);
                 services.Replace(ServiceDescriptor.Singleton(CreateFixtureAuthority(evidence)));
                 services.Replace(ServiceDescriptor.Singleton(builders.Object));
-                services.Replace(ServiceDescriptor.Singleton<IFindingsOrchestrator>(findings.Object));
+                services.Replace(ServiceDescriptor.Singleton<ArchLucid.Decisioning.Interfaces.IFindingsOrchestrator>(findings.Object));
                 services.Replace(ServiceDescriptor.Singleton(runs.Object));
                 services.Replace(ServiceDescriptor.Singleton(query.Object));
                 services.Replace(ServiceDescriptor.Singleton(engineering.Object));
