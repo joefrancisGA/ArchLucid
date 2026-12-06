@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
+import { getKeyboardEventDialog, isUnclaimedEscape } from "@/lib/keyboard-event-scope";
 
 export type InspectorPanelProps = {
   title: string;
@@ -35,7 +36,7 @@ export function InspectorPanel({
     }
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
+      if (isUnclaimedEscape(e) && getKeyboardEventDialog(e.target) === null) {
         onClose();
       }
     }
