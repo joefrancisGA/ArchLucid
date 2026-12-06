@@ -199,6 +199,7 @@ export function renderMarketingAccessibilityMarkdownTable(
                           />
                         ) : ctx.isCaiqSigResponse && cIdx === evidenceColumnIndex && evidenceColumnIndex >= 0 ? (
                           <CaiqSigResponseHelpEvidenceCell
+                            evidenceRowKey={JSON.stringify([ctx.tableCaptionProp, ctx.helpTableOrdinal, rIdx])}
                             evidenceMarkdown={c}
                             statusLabel={statusColumnIndex >= 0 ? (cells[statusColumnIndex] ?? "") : undefined}
                             renderInline={(text, keyPrefix) => renderInline(text, keyPrefix, ctx.renderOptions)}
