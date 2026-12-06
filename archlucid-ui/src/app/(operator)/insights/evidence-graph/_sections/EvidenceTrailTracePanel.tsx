@@ -53,8 +53,11 @@ function useEvidenceTrailSummary(runId: string) {
     },
   });
 
+  const effectiveSummary =
+    staticSummary ?? (enabled && !trace.isError ? (trace.data ?? null) : null);
+
   return {
-    rows: resolveFindingTraceRowsFromSummary(staticSummary ?? (enabled && !trace.isError ? trace.data ?? null : null)),
+    rows: resolveFindingTraceRowsFromSummary(effectiveSummary),
     loading: enabled && trace.isPending,
     failure: enabled && trace.isError ? toApiLoadFailure(trace.error) : null,
   };
