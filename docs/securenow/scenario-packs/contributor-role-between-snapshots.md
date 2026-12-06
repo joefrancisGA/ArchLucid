@@ -16,7 +16,7 @@ In `Contributor_role_assignment_removal_removes_probable_privilege_paths_between
 
 ## Expected result
 
-The before snapshot produces one or more paths, all labeled **Probable**. The after snapshot produces zero. The fixture does not report any critical or high confidence paths removed.
+The before snapshot produces one or more paths, all labeled **Probable**. The after snapshot produces zero. The fixture does not report any **Critical** or **High confidence** paths removed.
 
 ## When to stop
 
