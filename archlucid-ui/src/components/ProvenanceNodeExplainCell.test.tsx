@@ -17,6 +17,31 @@ function explainNode() {
 describe("ProvenanceNodeExplainCell", () => {
   beforeEach(() => requestExplanation.mockReset());
 
+  it("coalesces another click for the same node while the explanation is pending", async () => {
+    const pending = Promise.withResolvers<ProvenanceNodeExplanationFetchResult>();
+    requestExplanation
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue({ message: "Retry result", aggregateProxyHref: null });
+    render(<ProvenanceNodeExplainCell runId="review-a" nodeId="node-a" />);
+
+    const button = screen.getByRole("button", { name: "Explain node" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(requestExplanation).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+    expect(screen.getByText("Requesting explanation…")).toBeVisible();
+
+    await act(async () => {
+      pending.resolve({ message: "First result", aggregateProxyHref: null });
+    });
+    expect(screen.getByText("First result")).toBeVisible();
+    expect(button).toBeEnabled();
+
+    fireEvent.click(button);
+    expect(await screen.findByText("Retry result")).toBeVisible();
+    expect(requestExplanation).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a late response for the previous node from replacing the new node's result", async () => {
     let finishOldRequest!: (result: ProvenanceNodeExplanationFetchResult) => void;
     requestExplanation.mockImplementationOnce(() => new Promise((resolve) => {
