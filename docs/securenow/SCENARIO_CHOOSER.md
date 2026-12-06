@@ -16,7 +16,7 @@ Pick one row and open its pack first. Use the listed fixture or source only. Do 
 
 Use this checklist for the five packs above, not for all in-product fixture walks. For each row, record the fixture or source you opened, the expected result, what you saw, and the first missing input or claim you could not support. End the row at the pack's stop condition.
 
-Label what you actually checked as **fixture observed**, **storyboard/source only**, or **blocked**. The Contributor row is a unit fixture. Review its assertions or record its test result, but do not substitute a live Compare captures screen. If an operator screen is unavailable, the storyboard can still be reviewed, but it is not an observed product result.
+Label what you actually checked as **fixture observed**, **storyboard only**, **source only**, or **blocked**. The Contributor row is a unit fixture. Review its assertions or record its test result, but do not substitute a live Compare captures screen. If an operator screen is unavailable, the storyboard can still be reviewed, but it is not an observed product result.
 
 Keep all five outcomes for the owner walkthrough. A recorded blocker is not a pass, and this checklist does not replace owner acceptance. Do not fill the executive proof packet from this exercise.
 
