@@ -386,8 +386,21 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           expect(currentUrl.searchParams.get("presentation")).toBe("graph");
 
           const endpoint = new URL(`/api/proxy/v1/evidence-graph/reviews/${graphRunId}`, appOrigin);
-          const isGraphRequest = (request: Request) =>
-            request.method() === "GET" && request.url() === endpoint.href;
+          const normalizeOriginAndPath = (url: URL) => {
+            const pathname = url.pathname.endsWith("/") && url.pathname !== "/" ? url.pathname.slice(0, -1) : url.pathname;
+            return `${url.origin}${pathname}`;
+          };
+          const expectedOriginAndPath = normalizeOriginAndPath(endpoint);
+          const isGraphRequest = (request: Request) => {
+            if (request.method() !== "GET") return false;
+            let actual: URL;
+            try {
+              actual = new URL(request.url());
+            } catch {
+              return false;
+            }
+            return normalizeOriginAndPath(actual) === expectedOriginAndPath;
+          };
           // Attach only the synthetic test receipt, not network bodies, credentials or query data.
           const receipt = {
             requests: 0, failedRequests: 0, httpStatus: null as number | null,
