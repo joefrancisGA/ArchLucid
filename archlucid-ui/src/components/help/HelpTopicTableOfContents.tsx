@@ -1,9 +1,8 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
 
 import type { HelpMarkdownHeading } from "@/lib/help/help-markdown-headings";
 import type { HelpTopicTocGroup } from "@/lib/caiq-sig-response-help-presentation";
@@ -79,30 +78,38 @@ function GroupedTableOfContentsList(props: {
   readonly groups: readonly HelpTopicTocGroup[];
   readonly activeId: string;
   readonly openGroupKey: string;
-  readonly onGroupKeyOpenChange: (groupKey: string | null) => void;
+  readonly collapsedDefaultGroups: ReadonlySet<string>;
+  readonly onGroupToggle: (groupKey: string, open: boolean) => void;
 }): React.JSX.Element {
   return (
     <ul className={HELP_PAGE_TOC.list}>
       {props.groups.map((group) => {
-        const groupOpen = props.openGroupKey === group.id || props.openGroupKey.length === 0;
+        const groupOpen = props.openGroupKey.length > 0
+          ? props.openGroupKey === group.id
+          : !props.collapsedDefaultGroups.has(group.id);
 
         return (
           <li key={group.id}>
             <details
               className={cn(HELP_PAGE_TOC.referenceGroup, HELP_PAGE_TOC.referenceGroupOpen)}
               open={groupOpen}
-              onToggle={(event) => props.onGroupKeyOpenChange(event.currentTarget.open ? group.id : null)}
             >
-            <summary className={HELP_PAGE_TOC.referenceGroupSummary}>
-              <span className="font-semibold text-al-text-primary">{group.label}</span>
-            </summary>
-            <ul className={HELP_PAGE_TOC.referenceGroupChildren}>
-              {group.headings.map((heading) => (
-                <li key={heading.id}>
-                  <TableOfContentsLink heading={heading} activeId={props.activeId} />
-                </li>
-              ))}
-            </ul>
+              <summary
+                className={HELP_PAGE_TOC.referenceGroupSummary}
+                onClick={(event) => {
+                  event.preventDefault();
+                  props.onGroupToggle(group.id, !groupOpen);
+                }}
+              >
+                <span className="font-semibold text-al-text-primary">{group.label}</span>
+              </summary>
+              <ul className={HELP_PAGE_TOC.referenceGroupChildren}>
+                {group.headings.map((heading) => (
+                  <li key={heading.id}>
+                    <TableOfContentsLink heading={heading} activeId={props.activeId} />
+                  </li>
+                ))}
+              </ul>
             </details>
           </li>
         );
@@ -132,13 +139,25 @@ export function HelpTopicTableOfContents(props: HelpTopicTableOfContentsProps): 
     },
     [pathname, router, searchParams],
   );
-  const setOpenGroupKey = useCallback(
-    (groupKey: string | null) => {
-      setOpenGroupKeyState(groupKey ?? "");
+  const [collapsedDefaultGroups, setCollapsedDefaultGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const clearingGroupFromClick = useRef(false);
+
+  const onGroupToggle = (groupKey: string, open: boolean): void => {
+    if (open) {
+      clearingGroupFromClick.current = false;
+      setOpenGroupKeyState(groupKey);
       syncOpenGroupKeyToUrl(groupKey);
-    },
-    [syncOpenGroupKeyToUrl],
-  );
+    } else if (openGroupKey.length > 0) {
+      // Keep the just-closed group (and the others) closed when the URL clears.
+      clearingGroupFromClick.current = parseHelpTopicTocGroupKeyFromSearch(helpTopicTocGroupKeyParam).length > 0;
+      setCollapsedDefaultGroups(new Set(props.groups?.map((group) => group.id)));
+      setOpenGroupKeyState("");
+      syncOpenGroupKeyToUrl(null);
+    } else {
+      setCollapsedDefaultGroups((previous) => new Set([...previous, groupKey]));
+    }
+  };
+
   const syncHelpTopicTocMobileOpenToUrl = useCallback(
     (open: boolean) => {
       router.replace(helpTopicTocMobileDisclosureHrefFromSearch(searchParams.toString(), open, pathname), {
@@ -157,7 +176,12 @@ export function HelpTopicTableOfContents(props: HelpTopicTableOfContentsProps): 
   const [activeId, setActiveId] = useState("");
 
   useEffect(() => {
-    setOpenGroupKeyState(parseHelpTopicTocGroupKeyFromSearch(helpTopicTocGroupKeyParam));
+    const key = parseHelpTopicTocGroupKeyFromSearch(helpTopicTocGroupKeyParam);
+    setOpenGroupKeyState(key);
+    if (key.length > 0 || !clearingGroupFromClick.current) {
+      setCollapsedDefaultGroups(new Set());
+    }
+    clearingGroupFromClick.current = false;
   }, [helpTopicTocGroupKeyParam]);
 
   useEffect(() => {
@@ -250,7 +274,8 @@ export function HelpTopicTableOfContents(props: HelpTopicTableOfContentsProps): 
         groups={props.groups}
         activeId={activeId}
         openGroupKey={openGroupKey}
-        onGroupKeyOpenChange={setOpenGroupKey}
+        collapsedDefaultGroups={collapsedDefaultGroups}
+        onGroupToggle={onGroupToggle}
       />
     ) : (
       <TableOfContentsList headings={props.headings} activeId={activeId} />
@@ -266,9 +291,16 @@ export function HelpTopicTableOfContents(props: HelpTopicTableOfContentsProps): 
         <details
           className="mb-4 rounded-md border border-neutral-200 bg-al-surface-raised p-3 xl:hidden dark:border-neutral-800"
           open={helpTopicTocMobileOpen}
-          onToggle={(event) => setHelpTopicTocMobileOpen(event.currentTarget.open)}
         >
-          <summary className={cn("cursor-pointer font-semibold", HELP_PAGE_TOC.heading)}>On this page</summary>
+          <summary
+            className={cn("cursor-pointer font-semibold", HELP_PAGE_TOC.heading)}
+            onClick={(event) => {
+              event.preventDefault();
+              setHelpTopicTocMobileOpen(!helpTopicTocMobileOpen);
+            }}
+          >
+            On this page
+          </summary>
           <nav aria-label="On this page" className="mt-3" data-testid="help-topic-toc-mobile">
             {tocBody}
           </nav>

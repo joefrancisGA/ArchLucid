@@ -48,6 +48,7 @@ export function HelpLazyDetails(props: HelpLazyDetailsProps): React.ReactElement
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const suppressToggleHandlerRef = useRef(false);
   const mountedRef = useRef(false);
+  const initializedFromHashRef = useRef(false);
   const [contentMounted, setContentMounted] = useState(false);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const detailsOpen = controlled ? controlledOpen === true : uncontrolledOpen;
@@ -79,7 +80,7 @@ export function HelpLazyDetails(props: HelpLazyDetailsProps): React.ReactElement
   }, [controlled, controlledOpen]);
 
   useEffect(() => {
-    if (!mountOnHash) {
+    if (!mountOnHash || initializedFromHashRef.current) {
       return;
     }
 
@@ -89,6 +90,7 @@ export function HelpLazyDetails(props: HelpLazyDetailsProps): React.ReactElement
       return;
     }
 
+    initializedFromHashRef.current = true;
     const details = detailsRef.current;
 
     if (details !== null) {
@@ -131,7 +133,9 @@ export function HelpLazyDetails(props: HelpLazyDetailsProps): React.ReactElement
         const nextOpen = event.currentTarget.open;
 
         if (controlled) {
-          onOpenChange?.(nextOpen);
+          if (nextOpen !== controlledOpen) {
+            onOpenChange?.(nextOpen);
+          }
 
           if (nextOpen) {
             mountBodyContent();
