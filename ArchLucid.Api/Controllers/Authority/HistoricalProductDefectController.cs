@@ -20,6 +20,8 @@ namespace ArchLucid.Api.Controllers.Authority;
 [EnableRateLimiting("fixed")]
 public sealed class HistoricalProductDefectController(HistoricalProductDefectRegistry registry) : ControllerBase
 {
+    // idempotency-posture: operator-documented-safe-retry
+    // The catalog serializes creation by DefectId and returns conflict for an existing draft.
     [HttpPost]
     [MutatingAuditExcluded("System-catalog defect row stores CreatedBy. There is no tenant scope for IAuditService.")]
     [ProducesResponseType(StatusCodes.Status201Created)]
@@ -46,6 +48,8 @@ public sealed class HistoricalProductDefectController(HistoricalProductDefectReg
         return CreatedAtAction(nameof(ReadAsync), new { defectId = request.DefectId }, null);
     }
 
+    // idempotency-posture: operator-documented-safe-retry
+    // The catalog serializes changes on the parent and rejects a duplicate product binding.
     [HttpPost("{defectId:guid}/images")]
     [MutatingAuditExcluded("Image binding is stored on the system-catalog defect. There is no tenant scope for IAuditService.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -61,6 +65,8 @@ public sealed class HistoricalProductDefectController(HistoricalProductDefectReg
         return Map(outcome);
     }
 
+    // idempotency-posture: operator-documented-safe-retry
+    // The catalog serializes confirmation and never rewrites an already confirmed defect.
     [HttpPost("{defectId:guid}/confirm")]
     [MutatingAuditExcluded("Confirmation stores ConfirmedBy and ConfirmedUtc on the system-catalog defect.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -42,7 +42,8 @@ public sealed class SqlHistoricalProductDefectStore(ISystemSqlConnectionFactory 
         CancellationToken cancellationToken)
     {
         const string sql = """
-            IF EXISTS (SELECT 1 FROM dbo.HistoricalProductDefects WHERE DefectId = @DefectId)
+            IF EXISTS (
+                SELECT 1 FROM dbo.HistoricalProductDefects WITH (UPDLOCK, HOLDLOCK) WHERE DefectId = @DefectId)
                 SELECT 2;
             ELSE
             BEGIN
@@ -56,6 +57,8 @@ public sealed class SqlHistoricalProductDefectStore(ISystemSqlConnectionFactory 
             END;
             """;
         await using var db = await connections.CreateOpenConnectionAsync(cancellationToken);
+        // Keep the key-range lock until the insert commits, even when the draft key is absent.
+        await using var tx = await db.BeginTransactionAsync(cancellationToken);
         int result = await db.QuerySingleAsync<int>(new CommandDefinition(sql, new
         {
             draft.DefectId,
@@ -68,7 +71,8 @@ public sealed class SqlHistoricalProductDefectStore(ISystemSqlConnectionFactory 
             draft.CorrectedSha256,
             draft.CreatedBy,
             draft.CreatedUtc,
-        }, cancellationToken: cancellationToken));
+        }, tx, cancellationToken: cancellationToken));
+        await tx.CommitAsync(cancellationToken);
         return result == 0 ? HistoricalProductDefectWriteOutcome.Created : HistoricalProductDefectWriteOutcome.Conflict;
     }
 
