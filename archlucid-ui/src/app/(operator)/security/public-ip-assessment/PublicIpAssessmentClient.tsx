@@ -62,10 +62,10 @@ function FreeArchitectureDiagramDownload({ snapshotId }: { readonly snapshotId: 
   return (
     <div className="space-y-2">
       <Button type="button" variant="outline" disabled={busy} onClick={() => void download()}>
-        {busy ? "Preparing diagram…" : "Download full architecture diagram"}
+        {busy ? "Preparing diagram…" : "Download recorded architecture"}
       </Button>
       {failed ? <p role="alert" className={OPERATOR_TYPOGRAPHY.helper}>
-        A full diagram is unavailable for this snapshot and scope.
+        The architecture diagram is unavailable for this snapshot and scope.
       </p> : null}
     </div>
   );
@@ -155,15 +155,15 @@ function ScopedAssessment({
             </Button>
           </div>
         ) : assessment.data !== undefined ? (
-          <>
-            {diagramEnabled ? (
+          <PublicIpAssessmentResults
+            assessment={assessment.data}
+            diagramControls={diagramEnabled ? (
               <>
                 <FreeArchitectureDiagramView key={`viewer:${assessment.data.snapshotId}`} snapshotId={assessment.data.snapshotId} scopeKey={scopeKey} hasCaptureGaps={assessment.data.hasCaptureGaps} />
                 <FreeArchitectureDiagramDownload key={`download:${assessment.data.snapshotId}`} snapshotId={assessment.data.snapshotId} />
               </>
-            ) : null}
-            <PublicIpAssessmentResults assessment={assessment.data} />
-          </>
+            ) : undefined}
+          />
         ) : null}
         {snapshotId !== null ? (
           <PublicIpAssessmentPagination

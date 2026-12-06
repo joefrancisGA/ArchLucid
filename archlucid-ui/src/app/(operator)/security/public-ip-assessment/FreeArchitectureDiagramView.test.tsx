@@ -21,20 +21,20 @@ it("fetches on demand and passes only the full Mermaid source to the existing vi
   fetchDiagram.mockResolvedValue("graph TD; Recorded-->Inventory");
   render(view());
   expect(fetchDiagram).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
   expect(await screen.findByLabelText("Diagram source")).toHaveTextContent("Recorded-->Inventory");
   expect(fetchDiagram).toHaveBeenCalledWith(snapshotId, expect.any(AbortSignal));
   expect(screen.getByText(/This snapshot has capture gaps/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Hide full architecture diagram" })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("button", { name: "Hide recorded architecture" })).toHaveAttribute("aria-expanded", "true");
 });
 
 it("cancels a pending read when the view is hidden", async () => {
   fetchDiagram.mockReturnValue(new Promise(() => {}));
   render(view());
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
   await waitFor(() => expect(fetchDiagram).toHaveBeenCalledTimes(1));
   const signal = fetchDiagram.mock.calls[0]![1] as AbortSignal;
-  fireEvent.click(screen.getByRole("button", { name: "Hide full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hide recorded architecture" }));
   expect(signal.aborted).toBe(true);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
@@ -43,7 +43,7 @@ it("hides upstream diagnostics and allows a failed read to be retried", async ()
   fetchDiagram.mockRejectedValueOnce(new Error("secret upstream detail"))
     .mockResolvedValueOnce("graph TD; Recovered-->Inventory");
   render(view());
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("unavailable for this snapshot and scope");
   expect(screen.queryByText("secret upstream detail")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Diagram source")).not.toBeInTheDocument();
@@ -54,10 +54,10 @@ it("hides upstream diagnostics and allows a failed read to be retried", async ()
 it("does not keep a hidden diagram when reopening finds the grant revoked", async () => {
   fetchDiagram.mockResolvedValueOnce("graph TD; Old-->Inventory").mockRejectedValueOnce(new Error("Denied"));
   render(view());
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
   await screen.findByLabelText("Diagram source");
-  fireEvent.click(screen.getByRole("button", { name: "Hide full architecture diagram" }));
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(screen.getByRole("button", { name: "Hide recorded architecture" }));
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
   await screen.findByRole("alert");
   expect(screen.queryByLabelText("Diagram source")).not.toBeInTheDocument();
 });
