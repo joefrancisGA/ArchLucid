@@ -7,35 +7,9 @@ namespace ArchLucid.Core.InfraEvidence;
 /// </summary>
 public static class AzureInventoryPublicNetworkAccessResolver
 {
-    public static bool IsPublicNetworkAccessEnabled(IReadOnlyDictionary<string, string>? properties)
-    {
-        if (properties is null || properties.Count == 0)
-        {
-            return false;
-        }
-
-        foreach (KeyValuePair<string, string> entry in properties)
-        {
-            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value))
-            {
-                continue;
-            }
-
-            if (entry.Key.Contains("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && entry.Value.Equals("true", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (entry.Key.Contains("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && IsPublicNetworkAccessValueEnabled(entry.Value))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>True only when the captured public-access properties unambiguously indicate enablement.</summary>
+    public static bool IsPublicNetworkAccessEnabled(IReadOnlyDictionary<string, string>? properties) =>
+        ResolvePublicAccess(properties) == ObservedPublicAccess.Enabled;
 
     public enum ObservedPublicAccess
     {
@@ -169,20 +143,5 @@ public static class AzureInventoryPublicNetworkAccessResolver
 
     public static bool IsPrivateEndpointOnlyExposure(IReadOnlyDictionary<string, string>? properties) =>
         ResolvePublicAccess(properties) == ObservedPublicAccess.Disabled
-        && !IsPublicNetworkAccessEnabled(properties)
         && ResolvePrivateEndpointApproval(properties) == PrivateEndpointApproval.Approved;
-
-    private static bool IsPublicNetworkAccessValueEnabled(string value)
-    {
-        string normalized = value.Trim();
-
-        if (normalized.Equals("Disabled", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return normalized.Equals("Enabled", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("true", StringComparison.OrdinalIgnoreCase);
-    }
 }
