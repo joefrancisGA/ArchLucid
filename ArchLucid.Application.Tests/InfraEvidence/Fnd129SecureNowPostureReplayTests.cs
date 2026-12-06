@@ -121,11 +121,7 @@ public sealed class Fnd129SecureNowPostureReplayTests
     [Fact]
     public async Task Disrupted_delivery_matches_ArchLucid_for_the_single_modeled_service()
     {
-        using var input = typeof(Fnd129SecureNowPostureReplayTests).Assembly.GetManifestResourceStream("Fnd129.PostureWorlds")
-            ?? throw new InvalidOperationException("The pinned FND-129 fixture is missing.");
-        using var suite = await JsonDocument.ParseAsync(input);
-        var world = Assert.Single(suite.RootElement.GetProperty("worlds").EnumerateArray(),
-            item => item.GetProperty("id").GetString() == "loss-duplicate-late-and-negative-dependency");
+        var world = await ReadDisruptedWorldAsync();
         var exposure = Assert.Single(world.GetProperty("exposures").EnumerateArray());
         var path = Assert.Single(exposure.GetProperty("paths").EnumerateArray());
         string[] prerequisites = path.EnumerateArray().Select(fact => Assert.IsType<string>(fact.GetString())).ToArray();
@@ -180,6 +176,15 @@ public sealed class Fnd129SecureNowPostureReplayTests
             Assert.Equal(SecureNowPostureTrend.Status.Known, trend.State);
             Assert.Equal(expected[day], trend.ExposureCount);
         }
+    }
+
+    internal static async Task<JsonElement> ReadDisruptedWorldAsync(CancellationToken ct = default)
+    {
+        using var input = typeof(Fnd129SecureNowPostureReplayTests).Assembly.GetManifestResourceStream("Fnd129.PostureWorlds")
+            ?? throw new InvalidOperationException("The pinned FND-129 fixture is missing.");
+        using var suite = await JsonDocument.ParseAsync(input, cancellationToken: ct);
+        return Assert.Single(suite.RootElement.GetProperty("worlds").EnumerateArray(),
+            item => item.GetProperty("id").GetString() == "loss-duplicate-late-and-negative-dependency").Clone();
     }
 
     private static int CountArchLucidModeledService(IReadOnlySet<string> present)

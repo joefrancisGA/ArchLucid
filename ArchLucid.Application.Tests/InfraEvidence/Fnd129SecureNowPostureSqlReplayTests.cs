@@ -39,7 +39,14 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
     private const string ConnectionVariable = "ARCHLUCID_FND129_REHEARSAL_SQL";
 
     [SkippableFact]
-    public async Task Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history()
+    public Task Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history() =>
+        WithDisposableCatalogAsync((db, ct) => ReplayAsync(db, disruptedFixture: false, ct));
+
+    [SkippableFact]
+    public Task Disrupted_fixture_preserves_scoped_receipts_and_matches_all_five_SQL_checkpoints() =>
+        WithDisposableCatalogAsync((db, ct) => ReplayAsync(db, disruptedFixture: true, ct));
+
+    private static async Task WithDisposableCatalogAsync(Func<SqlConnectionFactory, CancellationToken, Task> replay)
     {
         string? configured = Environment.GetEnvironmentVariable(ConnectionVariable);
         Skip.If(string.IsNullOrWhiteSpace(configured), "This proof requires its dedicated disposable SQL runner.");
@@ -73,7 +80,7 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
                 .WaitAsync(ct);
 
             var db = new SqlConnectionFactory(owned.ConnectionString);
-            await ReplayAsync(db, ct);
+            await replay(db, ct);
         }
         finally
         {
@@ -81,7 +88,7 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         }
     }
 
-    private static async Task ReplayAsync(SqlConnectionFactory db, CancellationToken ct)
+    private static async Task ReplayAsync(SqlConnectionFactory db, bool disruptedFixture, CancellationToken ct)
     {
         var subscription = Guid.NewGuid();
         var project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -111,6 +118,18 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             new(blobs.Object, NullLogger<SecureNowResourceCoverageArtifact>.Instance), ledger, active, clock,
             NullLogger<SecureNowPostureCapture>.Instance);
 
+        Guid designation = Guid.NewGuid();
+        var fixtureAssets = new Dictionary<string, Guid>(StringComparer.Ordinal)
+        {
+            ["edge"] = Guid.NewGuid(), ["route"] = Guid.NewGuid(),
+            ["service"] = assets[0], ["unrelated"] = Guid.NewGuid(),
+        };
+        if (disruptedFixture)
+        {
+            await ReplayDisruptedFixtureAsync();
+            return;
+        }
+
         // The independent checkpoint expectations are counts of distinct intended-exposure assets.
         // The supplied witnesses are synthetic. Recovery receipt generation and validation are production code.
         var baseline = await SeedAsync(0, 0);
@@ -119,19 +138,7 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         var recovery = await SeedAsync(90, 0);
         Guid delayedDelivery = await DiffAsync(baseline.Id, late.Id);
         Guid materialDelivery = await DiffAsync(late.Id, material.Id);
-        Guid designation = Guid.NewGuid();
-        await new SqlAzureInventoryBaselineRepository(db).InsertAsync(new AzureInventoryBaselineRecord
-        {
-            BaselineId = designation, TenantId = project.TenantId, WorkspaceId = project.WorkspaceId,
-            ProjectId = project.ProjectId, SnapshotId = baseline.Id, BaselineKind = AzureInventoryBaselineKind.Security,
-            SubscriptionId = subscription.ToString("D"), DesignatedBy = "synthetic-operator", DesignatedUtc = start,
-        }, ct);
-        Assert.Equal(WriteResult.Recorded, await capture.CaptureAsync(baseline.Id, ct));
-        var first = Assert.Single(await ledger.ListAsync(project, subscription, start, start.AddDays(1), 10, ct));
-        Assert.Equal(baseline.ReceiptDigest, first.EvidenceSha256);
-        Assert.Equal(WriteResult.Recorded, await ledger.AcceptAsync(project, designation, baseline.Id, subscription, first.ProjectionSha256, ct));
-        var accepted = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(project, subscription, designation, ct));
-        Assert.Equal(baseline.Id, accepted.Observation.CaptureId);
+        var accepted = await BindBaselineAsync(baseline);
         await AssertTrendAsync(0, baseline.Id, 0, accepted.AcceptedUtc);
 
         var delivery = await DeliverAsync(materialDelivery, WriteResult.Recorded);
@@ -156,6 +163,126 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         Assert.Contains(atMaterial.Exposures, asset => asset.AssetId == assets[0] && asset.PathIds.Length == 2);
         Assert.Single(history.Select(row => row.ProjectionSha256).Distinct(StringComparer.Ordinal));
 
+
+        async Task ReplayDisruptedFixtureAsync()
+        {
+            var world = await Fnd129SecureNowPostureReplayTests.ReadDisruptedWorldAsync(ct);
+            var exposure = Assert.Single(world.GetProperty("exposures").EnumerateArray());
+            var path = Assert.Single(exposure.GetProperty("paths").EnumerateArray());
+            string[] prerequisites = path.EnumerateArray().Select(fact => Assert.IsType<string>(fact.GetString())).ToArray();
+            Assert.Equal(new[] { "edge", "route", "service" }, prerequisites);
+
+            // Hand-authored distinct-asset counts. The fixture's weighted expectations are not read.
+            int[] expected = [0, 0, 1, 0, 0];
+            var frames = world.GetProperty("checkpoints");
+            Assert.Equal(expected.Length, frames.GetArrayLength());
+
+            // Seed trusted capture evidence, not event-derived state. Synthetic path witnesses
+            // are bound to production recovery receipts before the real capture/ledger path runs.
+            (Guid Id, string ReceiptDigest)[] observed = new (Guid, string)[expected.Length];
+            for (int day = 0; day < observed.Length; day++)
+            {
+                var frame = frames[day];
+                Assert.Equal(day, frame.GetProperty("day").GetInt32());
+                Assert.True(frame.GetProperty("coverage").GetBoolean());
+                Assert.Equal("v1", frame.GetProperty("scoreVersion").GetString());
+                var facts = ReadInventory(frame);
+                observed[day] = await SeedAsync(day, prerequisites.All(facts.Contains) ? 1 : 0, facts);
+            }
+
+            var delayedFacts = ReadInventory(frames[1]);
+            Assert.True(delayedFacts.Add("route"));
+            var delayed = await SeedAsync(1, prerequisites.All(delayedFacts.Contains) ? 1 : 0, delayedFacts, hour: 12);
+            clock.SetUtcNow(new DateTimeOffset(start.AddDays(4), TimeSpan.Zero));
+            var originalBaseline = await BindBaselineAsync(observed[0]);
+            Assert.True(frames[0].GetProperty("reconcile").GetBoolean());
+            Assert.Equal(0, frames[0].GetProperty("deliveries").GetArrayLength());
+            await AssertTrendAsync(0, observed[0].Id, expected[0], originalBaseline.AcceptedUtc);
+
+            var receipts = new Dictionary<int, (Guid Diff, string Fact, AzureInventoryChangeType Kind)>
+            {
+                [1] = (await DiffAsync(observed[0].Id, observed[1].Id, "edge", AzureInventoryChangeType.ResourceAdded),
+                    "edge", AzureInventoryChangeType.ResourceAdded),
+                [2] = (await DiffAsync(observed[1].Id, delayed.Id, "route", AzureInventoryChangeType.ResourceAdded),
+                    "route", AzureInventoryChangeType.ResourceAdded),
+                [3] = (await DiffAsync(delayed.Id, observed[2].Id, "service"), "service", AzureInventoryChangeType.ResourceModified),
+                [4] = (await DiffAsync(observed[2].Id, observed[3].Id, "route", AzureInventoryChangeType.ResourceRemoved),
+                    "route", AzureInventoryChangeType.ResourceRemoved),
+                [6] = (await DiffAsync(observed[3].Id, observed[4].Id, "edge"), "edge", AzureInventoryChangeType.ResourceModified),
+            };
+            var delivered = new Dictionary<int, InventoryChangeReceipt>();
+            int[][] expectedPackets = [[], [1, 1], [3], [4, 2], [4, 6]];
+            for (int day = 1; day < observed.Length; day++)
+            {
+                var frame = frames[day];
+                bool reconcile = frame.GetProperty("reconcile").GetBoolean();
+                var packets = frame.GetProperty("deliveries");
+                Assert.Equal(expectedPackets[day], packets.EnumerateArray().Select(packet => packet.GetProperty("sequence").GetInt32()));
+                foreach (var packet in packets.EnumerateArray())
+                {
+                    int sequence = packet.GetProperty("sequence").GetInt32();
+                    var receipt = receipts[sequence];
+                    Assert.Equal(receipt.Fact, packet.GetProperty("fact").GetString());
+                    Assert.Equal(receipt.Kind != AzureInventoryChangeType.ResourceRemoved, packet.GetProperty("present").GetBoolean());
+                    var page = await ReadDeliveryAsync(receipt.Diff);
+                    var row = Assert.Single(page.Changes);
+                    Assert.Equal(receipt.Kind, row.Kind);
+                    Assert.Equal(fixtureAssets[receipt.Fact], row.CloudResourceId);
+                    Assert.Equal(FixtureArmId(receipt.Fact), row.AzureResourceId);
+                    bool firstDelivery = delivered.TryAdd(sequence, row);
+                    if (!firstDelivery)
+                        Assert.Equal(delivered[sequence], row);
+
+                    // On reconciliation days a journal row alone cannot establish effective state.
+                    if (reconcile)
+                        continue;
+
+                    Assert.Equal(firstDelivery ? WriteResult.Recorded : WriteResult.Duplicate,
+                        await capture.CaptureAsync(page.Scope.SnapshotId, ct));
+                    if (sequence == 2)
+                        await AssertTrendAsync(day, observed[day].Id, expected[day]);
+                }
+
+                if (reconcile)
+                {
+                    await AssertTrendAsync(day, observed[day - 1].Id, expected[day - 1]);
+                    Assert.Equal(WriteResult.Recorded, await capture.CaptureAsync(observed[day].Id, ct));
+                }
+
+                await AssertTrendAsync(day, observed[day].Id, expected[day]);
+            }
+
+            Assert.Equal(new[] { 1, 2, 3, 4, 6 }, delivered.Keys.Order());
+            var history = await ledger.ListAsync(project, subscription, start, start.AddDays(4), 10, ct);
+            Assert.Equal(new[] { observed[4], observed[3], observed[2], delayed, observed[1], observed[0] }
+                .Select(item => item.ReceiptDigest), history.Select(row => row.EvidenceSha256));
+            Assert.All(history.Where(row => row.CaptureId == observed[2].Id || row.CaptureId == delayed.Id),
+                row => Assert.Equal(fixtureAssets["service"], Assert.Single(row.Exposures).AssetId));
+            var original = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(project, subscription, designation, ct));
+            Assert.Equal(originalBaseline.AcceptedUtc, original.AcceptedUtc);
+            Assert.Equal(observed[0].ReceiptDigest, original.Observation.EvidenceSha256);
+
+            static HashSet<string> ReadInventory(JsonElement frame) => frame.GetProperty("inventory").EnumerateArray()
+                .Select(fact => Assert.IsType<string>(fact.GetString())).ToHashSet(StringComparer.Ordinal);
+        }
+
+        async Task<Accepted> BindBaselineAsync((Guid Id, string ReceiptDigest) source)
+        {
+            await new SqlAzureInventoryBaselineRepository(db).InsertAsync(new AzureInventoryBaselineRecord
+            {
+                BaselineId = designation, TenantId = project.TenantId, WorkspaceId = project.WorkspaceId,
+                ProjectId = project.ProjectId, SnapshotId = source.Id, BaselineKind = AzureInventoryBaselineKind.Security,
+                SubscriptionId = subscription.ToString("D"), DesignatedBy = "synthetic-operator", DesignatedUtc = start,
+            }, ct);
+            Assert.Equal(WriteResult.Recorded, await capture.CaptureAsync(source.Id, ct));
+            var first = Assert.Single(await ledger.ListAsync(project, subscription, start, start.AddDays(1), 10, ct));
+            Assert.Equal(source.ReceiptDigest, first.EvidenceSha256);
+            Assert.Equal(WriteResult.Recorded, await ledger.AcceptAsync(project, designation, source.Id, subscription, first.ProjectionSha256, ct));
+            var binding = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(project, subscription, designation, ct));
+            Assert.Equal(source.Id, binding.Observation.CaptureId);
+            return binding;
+        }
+
         async Task AssertTrendAsync(int day, Guid captureId, int expected, DateTime? asOf = null)
         {
             var result = await trend.ReadAsync(subscription, designation, asOf ?? start.AddDays(day),
@@ -168,34 +295,53 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
 
         async Task<InventoryChangeJournalPage> DeliverAsync(Guid diff, WriteResult expected)
         {
+            var result = await ReadDeliveryAsync(diff);
+            Assert.Equal(expected, await capture.CaptureAsync(result.Scope.SnapshotId, ct));
+            return result;
+        }
+
+        async Task<InventoryChangeJournalPage> ReadDeliveryAsync(Guid diff)
+        {
             var result = Assert.IsType<InventoryChangeJournalPage>(await journal.ReadAsync(project, diff, 1, 10, ct));
             Assert.Equal(InventoryChangeOrder.Ordered, result.Order);
             Assert.True(result.BothCapturesComplete);
             Assert.False(result.EstablishesEffectiveState);
             Assert.Single(result.Changes);
-            Assert.Equal(expected, await capture.CaptureAsync(result.Scope.SnapshotId, ct));
             return result;
         }
 
-        async Task<Guid> DiffAsync(Guid before, Guid after)
+        async Task<Guid> DiffAsync(Guid before, Guid after, string? fact = null,
+            AzureInventoryChangeType kind = AzureInventoryChangeType.ResourceModified)
         {
             Guid id = Guid.NewGuid();
             var persisted = await diffs.InsertDiffAsync(scope, new()
             {
                 DiffId = id, SnapshotAId = before, SnapshotBId = after, SubscriptionId = subscription.ToString("D"),
-                Summary = new() { DiffId = id, SnapshotAId = before, SnapshotBId = after, TotalChanges = 1, ResourceModifiedCount = 1 },
+                Summary = new()
+                {
+                    DiffId = id, SnapshotAId = before, SnapshotBId = after, TotalChanges = 1,
+                    ResourceAddedCount = kind == AzureInventoryChangeType.ResourceAdded ? 1 : 0,
+                    ResourceRemovedCount = kind == AzureInventoryChangeType.ResourceRemoved ? 1 : 0,
+                    ResourceModifiedCount = kind == AzureInventoryChangeType.ResourceModified ? 1 : 0,
+                },
                 Changes = [new()
                 {
                     ChangeId = Guid.NewGuid(), DiffId = id, SnapshotAId = before, SnapshotBId = after,
-                    ChangeType = AzureInventoryChangeType.ResourceModified, ProvenanceKind = ProvenanceKind.ObservedFact,
+                    ChangeType = kind, ProvenanceKind = ProvenanceKind.ObservedFact,
+                    CloudResourceId = fact is null ? null : fixtureAssets[fact],
+                    AzureResourceId = fact is null ? null : FixtureArmId(fact),
                 }],
             }, ct);
             return persisted.DiffId;
         }
 
-        async Task<(Guid Id, string ReceiptDigest)> SeedAsync(int day, int exposed)
+        string FixtureArmId(string name) =>
+            $"/subscriptions/{subscription:D}/resourceGroups/synthetic/providers/Microsoft.Storage/storageAccounts/{name}";
+
+        async Task<(Guid Id, string ReceiptDigest)> SeedAsync(int day, int exposed,
+            IReadOnlySet<string>? fixtureFacts = null, int hour = 0)
         {
-            DateTime time = DateTime.SpecifyKind(start.AddDays(day), System.DateTimeKind.Utc);
+            DateTime time = start.AddDays(day).AddHours(hour);
             clock.SetUtcNow(new DateTimeOffset(time, System.TimeSpan.Zero));
             Guid package = Guid.NewGuid();
             Guid snapshot = Guid.NewGuid();
@@ -210,21 +356,25 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
                 PackageId = package, SubscriptionId = subscription.ToString("D"), CapturedUtc = time, CaptureVersion = "synthetic-v1",
                 CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CreatedUtc = time, UpdatedUtc = time,
             }, ct);
-            var inventory = assets.Select((asset, index) => new AzureInventoryResourceRecord
+            var inventory = fixtureFacts is null
+                ? assets.Select((asset, index) => Resource(asset, $"fixture{index}")).ToArray()
+                : fixtureFacts.Order(StringComparer.Ordinal).Select(fact => Resource(fixtureAssets[fact], fact)).ToArray();
+
+            AzureInventoryResourceRecord Resource(Guid asset, string name) => new()
             {
                 ResourceRowId = Guid.NewGuid(), SnapshotId = snapshot, TenantId = project.TenantId, CloudResourceId = asset,
-                AzureResourceId = $"/subscriptions/{subscription:D}/resourceGroups/synthetic/providers/Microsoft.Storage/storageAccounts/fixture{index}",
-                ResourceType = "Microsoft.Storage/storageAccounts",
-            }).ToArray();
+                AzureResourceId = FixtureArmId(name), ResourceType = "Microsoft.Storage/storageAccounts",
+            };
             await snapshots.MaterializeSnapshotAsync(scope, snapshot, new()
             {
                 CaptureStatus = AzureInventoryCaptureStatus.Succeeded, CompletenessScore = 1m,
-                ContentHashSha256 = Enumerable.Repeat((byte)day, 32).ToArray(),
+                ContentHashSha256 = Enumerable.Repeat((byte)(hour == 0 ? day : day * 24 + hour), 32).ToArray(),
                 CollectorVersion = "synthetic-collector-v1", CaptureMethod = AzureInventoryCaptureMethod.HostedReader,
                 ResourceCount = inventory.Length, Resources = inventory,
             }, ct);
             var key = ProjectSnapshotScopeKey.Create(project, snapshot);
-            var rows = inventory.Take(exposed).Select(resource => CreateReachabilityPath(resource.AzureResourceId)).ToList();
+            var terminals = fixtureFacts is null ? inventory : inventory.Where(resource => resource.CloudResourceId == assets[0]);
+            var rows = terminals.Take(exposed).Select(resource => CreateReachabilityPath(resource.AzureResourceId)).ToList();
             if (exposed == 2)
                 rows.Add(CreateReachabilityPath(inventory[0].AzureResourceId)); // Two supports for one asset.
             paths.Setup(p => p.ListWithHopsBySnapshotAsync(key, ct)).ReturnsAsync(rows);
