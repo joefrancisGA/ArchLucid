@@ -48,12 +48,11 @@ export function useAlertsInboxController(initialModel: AlertsInboxPageModel | nu
   const searchParams = useSearchParams();
   const scopedRunId = (searchParams.get("runId") ?? "").trim();
   const scopedRunFilterActive = scopedRunId.length > 0;
-  const urlSeverity = parseAlertsInboxSeverityFromSearch(searchParams.get("severity"));
+  const severity = parseAlertsInboxSeverityFromSearch(searchParams.get("severity"));
   const queryClient = useQueryClient();
   const scope = useOperatorScopeQueryKey();
   const canMutateAlertInbox = useNavSurface("alerts").mutationCapability;
   const buyerPolishedShell = initialModel?.buyerPolishedShell ?? isBuyerPolishedOperatorShellEnv();
-  const [severity, setSeverity] = useState<string>(urlSeverity);
   const [failure, setFailure] = useState<ApiLoadFailureState | null>(initialModel?.loadFailure ?? null);
   const [lastRefreshedUtc, setLastRefreshedUtc] = useState<string | null>(null);
 
@@ -88,11 +87,6 @@ export function useAlertsInboxController(initialModel: AlertsInboxPageModel | nu
       setLastRefreshedUtc(new Date().toISOString());
     }
   }, [pageQuery.loading, pageQuery.loadFailure, pageQuery.items, pageQuery.hasMore]);
-
-  useEffect(() => {
-    setSeverity(urlSeverity);
-    pagination.resetCursorStack();
-  }, [pagination.resetCursorStack, urlSeverity]);
 
   const refreshInbox = useCallback(
     async (options?: { readonly refreshSummary?: boolean }) => {
