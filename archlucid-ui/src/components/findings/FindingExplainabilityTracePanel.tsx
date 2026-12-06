@@ -56,6 +56,7 @@ export function FindingExplainabilityTracePanel(props: FindingExplainabilityTrac
   const [data, setData] = useState<FindingExplainability | null>(null);
   const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
   const [loading, setLoading] = useState(false);
+  const activeRequestId = useRef(0);
 
   const syncOpenToUrl = useCallback(
     (detailsOpen: boolean) => {
@@ -105,27 +106,39 @@ export function FindingExplainabilityTracePanel(props: FindingExplainabilityTrac
   const load = useCallback(async () => {
     const findingId = props.findingId.trim();
     const runId = props.runId.trim();
+    const requestId = ++activeRequestId.current;
+    const isCurrentRequest = () => activeRequestId.current === requestId;
 
+    setFailure(null);
+    setData(null);
     if (findingId.length === 0 || runId.length === 0) {
+      setLoading(false);
       return;
     }
 
     setLoading(true);
-    setFailure(null);
-    setData(null);
 
     try {
       const body = await getFindingExplainability(runId, findingId);
-      setData(body);
+      if (isCurrentRequest()) {
+        setData(body);
+      }
     } catch (err) {
-      setFailure(toApiLoadFailure(err));
+      if (isCurrentRequest()) {
+        setFailure(toApiLoadFailure(err));
+      }
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) {
+        setLoading(false);
+      }
     }
   }, [props.findingId, props.runId]);
 
   useEffect(() => {
     void load();
+    return () => {
+      activeRequestId.current += 1;
+    };
   }, [load]);
 
   const traceCompleteness =
