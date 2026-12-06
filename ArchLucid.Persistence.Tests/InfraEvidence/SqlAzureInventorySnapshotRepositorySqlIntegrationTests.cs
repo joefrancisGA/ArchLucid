@@ -25,6 +25,39 @@ public sealed class SqlAzureInventorySnapshotRepositorySqlIntegrationTests(SqlSe
   private static readonly Guid ProjectA = Guid.Parse("e3e3e3e3-e3e3-e3e3-e3e3-e3e3e3e3e3e3");
   private static readonly Guid ProjectB = Guid.Parse("e4e4e4e4-e4e4-e4e4-e4e4-e4e4e4e4e4e4");
 
+  [SkippableTheory]
+  [InlineData(12_003L)]
+  [InlineData(20_007L)]
+  public async Task InsertHeader_preserves_fractional_capture_timestamp(long fractionalTicks)
+  {
+    Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+    SqlConnectionFactory factory = new(fixture.ConnectionString);
+    SqlAzureInventorySnapshotRepository snapshots = new(factory);
+    ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectA };
+    Guid packageId = Guid.NewGuid();
+    Guid snapshotId = Guid.NewGuid();
+    DateTime captured = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc).AddTicks(fractionalTicks);
+
+    await new SqlAzureExtractorPackageRepository(factory).InsertAsync(new AzureExtractorPackageRecord
+    {
+      PackageId = packageId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+      CreatedUtc = captured, SchemaVersion = 1, OriginalFileName = "capture-precision.zip", ManifestJson = "{}",
+      PackageBytes = [0x50, 0x4B],
+    }, CancellationToken.None);
+    await snapshots.InsertHeaderAsync(new AzureInventorySnapshotRecord
+    {
+      SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+      PackageId = packageId, CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+      CapturedUtc = captured, CreatedUtc = captured, UpdatedUtc = captured,
+    }, CancellationToken.None);
+
+    // Compare with the input, not a timestamp read back from SQL and used as a new baseline.
+    var persisted = await snapshots.TryGetBySnapshotIdAsync(scope, snapshotId, CancellationToken.None);
+    persisted.Should().NotBeNull();
+    persisted!.CapturedUtc.Should().Be(captured);
+  }
+
   [SkippableFact]
   public async Task Duplicate_package_does_not_create_two_snapshots_and_foreign_project_is_isolated()
   {
