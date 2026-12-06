@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TechnologyBaselinePanel } from "@/components/reviews/technology-baseline/TechnologyBaselinePanel";
@@ -58,6 +58,29 @@ describe("TechnologyBaselinePanel", () => {
     expect(await screen.findByText("Azure SQL Database")).toBeInTheDocument();
     expect(screen.getByText("Assumed")).toBeInTheDocument();
     expect(screen.getByText("Agent proposal")).toBeInTheDocument();
+  });
+
+  it("ignores a previous review ledger that resolves after the current ledger", async () => {
+    const otherRunId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+    let resolvePrevious!: (value: TechnologyLedgerListResponse) => void;
+    mockGetTechnologyLedger
+      .mockReturnValueOnce(new Promise((resolve) => { resolvePrevious = resolve; }))
+      .mockResolvedValueOnce({
+        runId: otherRunId,
+        entries: [sampleEntry({ runId: otherRunId, technologyName: "Current review datastore" })],
+      });
+
+    const panel = (selectedRun: string) => (
+      <TechnologyBaselinePanel runId={selectedRun} manifestFinalized={false} buyerPolished={false}
+        usedStaticDemoRun={false} warningCountDisplay={0} />
+    );
+    const { rerender } = render(panel(runId));
+    rerender(panel(otherRunId));
+    expect(await screen.findByText("Current review datastore")).toBeInTheDocument();
+
+    await act(async () => resolvePrevious(listResponse([sampleEntry()])));
+    expect(screen.getByText("Current review datastore")).toBeInTheDocument();
+    expect(screen.queryByText("Azure SQL Database")).not.toBeInTheDocument();
   });
 
   it("shows pre-finalize banner when Assumed rows exist", async () => {
