@@ -18,6 +18,17 @@ describe("scenario selection by keyboard", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves composing arrow keys to the input method without moving or selecting", () => {
+    const onSelect = vi.fn();
+    render(<InventoryDemoScenarioPicker platform="azure" selectedScenarioId="customer-intake-modernization" onSelectScenario={onSelect} />);
+    const current = screen.getByRole("radio", { checked: true });
+    current.focus();
+
+    expect(fireEvent.keyDown(current, { key: "ArrowRight", isComposing: true })).toBe(true);
+    expect(current).toHaveFocus();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it("starts on the first Azure lab scenario when none is selected and wraps backwards", () => {
     const onSelect = vi.fn();
     render(<AzureLabDemoScenarioPicker selectedScenarioId={null} onSelectScenario={onSelect} />);
