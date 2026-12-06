@@ -97,7 +97,10 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         // SQL stamps adoption with its real clock. In the daily fixture, place that
         // adoption between the day-0 capture and the first day-1 trend read.
         DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
-        DateTime start = disruptedFixture ? utcNow.AddHours(-12) : utcNow.Date.AddDays(-1);
+        // The inventory write can round SQL datetime parameters, but the ledger
+        // read uses a datetime2 lower bound. Keep synthetic instants exact in both.
+        DateTime wholeSecondUtc = utcNow.AddTicks(-(utcNow.Ticks % TimeSpan.TicksPerSecond));
+        DateTime start = disruptedFixture ? wholeSecondUtc.AddHours(-12) : utcNow.Date.AddDays(-1);
         var clock = new FakeTimeProvider(new DateTimeOffset(start, TimeSpan.Zero));
         var assets = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var snapshots = new SqlAzureInventorySnapshotRepository(db);
