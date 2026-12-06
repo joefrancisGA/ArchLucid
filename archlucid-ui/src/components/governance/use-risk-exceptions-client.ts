@@ -63,7 +63,7 @@ export type UseRiskExceptionsClientResult = {
   readonly loadError: string | null;
   readonly busyId: string | null;
   readonly renewingId: string | null;
-  readonly setRenewingId: (id: string | null) => void;
+  readonly setRenewingId: React.Dispatch<React.SetStateAction<string | null>>;
   readonly renewExpiresAtUtc: string;
   readonly setRenewExpiresAtUtc: React.Dispatch<React.SetStateAction<string>>;
   readonly renewRationale: string;
