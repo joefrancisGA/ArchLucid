@@ -67,8 +67,12 @@ describe("EvidenceTrailTracePanel review context", () => {
 
   it("ignores a late reply from the old workspace when the review ID is unchanged", async () => {
     let finishOld!: (value: ReturnType<typeof summary>) => void;
+    let oldSignal: AbortSignal | undefined;
     load
-      .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve; }))
+      .mockImplementationOnce((_runId: string, { signal }: { signal: AbortSignal }) => {
+        oldSignal = signal;
+        return new Promise((resolve) => { finishOld = resolve; });
+      })
       .mockResolvedValueOnce(summary("new-finding"));
 
     const view = render(panel("current-review"));
@@ -76,8 +80,10 @@ describe("EvidenceTrailTracePanel review context", () => {
     view.rerender(panel("current-review"));
 
     expect(await screen.findByText("current-review/new-finding")).toBeInTheDocument();
+    expect(oldSignal?.aborted).toBe(true);
     expect(load).toHaveBeenLastCalledWith("current-review", {
       scopeHeaders: { "x-tenant-id": "tenant", "x-workspace-id": "workspace-b", "x-project-id": "project" },
+      signal: expect.any(AbortSignal),
     });
     await act(async () => { finishOld(summary("old-finding")); });
     expect(screen.queryByText(/old-finding/)).not.toBeInTheDocument();
