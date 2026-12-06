@@ -3,6 +3,8 @@ using ArchLucid.Contracts.ArchitectureIntelligence;
 
 namespace ArchLucid.Contracts.Tests.ArchitectureIntelligence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class InventoryFalsificationCompatibilityTests
 {
     private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web);

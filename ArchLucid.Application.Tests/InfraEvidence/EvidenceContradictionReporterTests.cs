@@ -361,6 +361,7 @@ public sealed partial class EvidenceContradictionReporterTests
                 Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(other, pin.Binding.Scope.SnapshotId) },
             }),
         ];
+
         foreach (var mismatch in mismatches)
             Assert.Null(await f.Reporter.ReadPinnedReviewAsync(pinned, mismatch, reviewerMayReadEngineeringCases: true, default));
 

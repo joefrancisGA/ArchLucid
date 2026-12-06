@@ -10,6 +10,8 @@ using ArchLucid.Contracts.Findings;
 
 namespace ArchLucid.Application.Tests.Findings;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class FindingVerificationProvenanceExportTests
 {
     [Fact]

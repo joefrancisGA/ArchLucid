@@ -4,6 +4,8 @@ using static ArchLucid.Application.InfraEvidence.RemediationInstances.Remediatio
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class RemediationTimingReadinessTests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 3, 21, 0, 0, TimeSpan.Zero);

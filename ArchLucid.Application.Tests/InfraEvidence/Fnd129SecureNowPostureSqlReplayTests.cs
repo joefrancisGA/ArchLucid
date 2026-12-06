@@ -225,6 +225,7 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             }, ct);
             var key = ProjectSnapshotScopeKey.Create(project, snapshot);
             var rows = inventory.Take(exposed).Select(resource => CreateReachabilityPath(resource.AzureResourceId)).ToList();
+
             if (exposed == 2)
                 rows.Add(CreateReachabilityPath(inventory[0].AzureResourceId)); // Two supports for one asset.
             paths.Setup(p => p.ListWithHopsBySnapshotAsync(key, ct)).ReturnsAsync(rows);

@@ -5,6 +5,8 @@ using static ArchLucid.Application.InfraEvidence.SecureNowPostureTrend;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecureNowPostureTrendTests
 {
     private static readonly DateTime Start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);

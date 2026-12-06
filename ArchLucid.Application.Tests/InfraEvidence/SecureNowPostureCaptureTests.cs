@@ -22,6 +22,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecureNowPostureCaptureTests
 {
     private static readonly ProjectSnapshotScopeKey Key =
@@ -47,6 +49,7 @@ public sealed class SecureNowPostureCaptureTests
     public void Neither_ambiguous_inventory_nor_unsubstantiated_or_foreign_path_becomes_zero_exposure()
     {
         ProjectScopeKey foreign = ProjectScopeKey.Create(Key.TenantId, Key.WorkspaceId, Guid.NewGuid());
+
         foreach (var result in new[]
         {
             SecureNowPostureCapture.ProjectPaths(Key, [Path(Key.Project)], [Resource(Asset), Resource(Asset.ToLowerInvariant())]),

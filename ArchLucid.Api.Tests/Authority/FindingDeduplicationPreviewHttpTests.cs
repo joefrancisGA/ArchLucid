@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 using ArchLucid.Api.Configuration;
-using ArchLucid.Api.Controllers.Authority;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Authorization;
@@ -43,6 +42,7 @@ public sealed class FindingDeduplicationPreviewHttpTests(JwtLocalSigningWebAppFa
         Mock<IRunRepository> runs = new(MockBehavior.Strict);
         Mock<IArchitectureShareAccessService> shares = new(MockBehavior.Strict);
         Mock<IAuthorityQueryService> authority = new(MockBehavior.Strict);
+
         if (grants > 0)
         {
             AddRun(leftRun, leftArchitecture, true);
@@ -55,6 +55,7 @@ public sealed class FindingDeduplicationPreviewHttpTests(JwtLocalSigningWebAppFa
             services.AddSingleton(runs.Object);
             services.AddSingleton(shares.Object);
             services.AddSingleton(authority.Object);
+
             if (scenario != "default")
             {
                 services.PostConfigure<FindingDeduplicationPreviewOptions>(options =>
@@ -75,7 +76,7 @@ public sealed class FindingDeduplicationPreviewHttpTests(JwtLocalSigningWebAppFa
         string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(factory.PrivatePemForTests,
             JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
             "Finding deduplication preview reader", [ArchLucidRoles.Reader], scope.TenantId, scope.WorkspaceId, scope.ProjectId);
-        AuthorityCompareController.FindingDeduplicationPreviewRequest payload = new(
+        FindingDeduplicationPreviewRequest payload = new(
             new EvidenceBoundFindingPairReviewService.Selection(leftRun, Guid.NewGuid(), "left", Guid.NewGuid()),
             new EvidenceBoundFindingPairReviewService.Selection(rightRun, Guid.NewGuid(), "right", Guid.NewGuid()));
         using HttpRequestMessage request = new(HttpMethod.Post, "/v1/authority/compare/finding-deduplication-preview");
