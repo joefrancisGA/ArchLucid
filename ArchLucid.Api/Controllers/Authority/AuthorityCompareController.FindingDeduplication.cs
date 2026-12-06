@@ -1,9 +1,10 @@
 using ArchLucid.Api.Configuration;
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Decisioning.Findings;
+using ArchLucid.Host.Core.ProblemDetails;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -12,11 +13,6 @@ namespace ArchLucid.Api.Controllers.Authority;
 
 public sealed partial class AuthorityCompareController
 {
-    public sealed record FindingDeduplicationPreviewRequest(
-        EvidenceBoundFindingPairReviewService.Selection? Left,
-        EvidenceBoundFindingPairReviewService.Selection? Right,
-        EvidenceBoundFindingDeduplication.Proposal? Proposal = null);
-
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("finding-deduplication-preview")]
     [ApiExplorerSettings(IgnoreApi = true)]
@@ -30,24 +26,26 @@ public sealed partial class AuthorityCompareController
         CancellationToken ct)
     {
         if (!options.Value.Enabled)
-            return NotFound();
+            return this.NotFoundProblem("Finding deduplication preview is not available.", ProblemTypes.ResourceNotFound);
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
+
         if (!options.Value.Allows(scope))
-            return NotFound();
+            return this.NotFoundProblem("Finding deduplication preview is not available.", ProblemTypes.ResourceNotFound);
 
         if (request?.Left is not { } left || request.Right is not { } right || !left.IsValid() || !right.IsValid())
-            return BadRequest("Two valid sealed finding selections are required.");
+            return this.BadRequestProblem("Two valid sealed finding selections are required.", ProblemTypes.ValidationFailed);
 
         try
         {
-            EvidenceBoundFindingDeduplication.Disposition? disposition =
-                await reviewService.ReviewAsync(scope, left, right, request.Proposal, ct);
-            return disposition is null ? NotFound() : Ok(new { disposition = disposition.Value.ToString() });
+            string? disposition = await reviewService.ReviewDispositionNameAsync(scope, left, right, ct);
+            return disposition is null
+                ? this.NotFoundProblem("Selected findings were not found.", ProblemTypes.ResourceNotFound)
+                : Ok(new { disposition });
         }
         catch (ConflictException)
         {
-            return Conflict("Selected evidence failed sealed-manifest verification.");
+            return this.ConflictProblem("Selected evidence failed sealed-manifest verification.", ProblemTypes.Conflict);
         }
     }
 }

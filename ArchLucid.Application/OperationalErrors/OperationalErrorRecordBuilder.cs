@@ -12,6 +12,9 @@ public static class OperationalErrorRecordBuilder
 {
     public static OperationalErrorRecord Build(OperationalErrorCaptureRequest request, OperationalErrorOptions options)
     {
+        if (options.MaxMessageLength < 1)
+            throw new ArgumentOutOfRangeException(nameof(options), "MaxMessageLength must be at least 1.");
+
         Exception? exception = request.Exception;
         bool hasSqlError = SqlExceptionErrorMetadata.TryRead(exception, out SqlExceptionErrorMetadata sqlError);
 

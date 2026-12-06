@@ -6,12 +6,19 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.Connections;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using static ArchLucid.Application.Alerts.GovernedMaintenanceShadowPolicy;
 
 namespace ArchLucid.Application.Alerts;
 
 /// <summary>Durable, append-only preview custody. Neither entries nor results are delivery commands.</summary>
-internal sealed class GovernedMaintenanceShadowJournal(IAuditRepository reader, IAuditService audit, IScopeContextProvider scopes)
+internal sealed class GovernedMaintenanceShadowJournal(
+    IAuditRepository reader,
+    IAuditService audit,
+    IScopeContextProvider scopes,
+    ILogger<GovernedMaintenanceShadowJournal>? logger = null)
 {
     internal enum WriteStatus { Recorded, AlreadyRecorded, Unavailable }
 
@@ -55,10 +62,12 @@ internal sealed class GovernedMaintenanceShadowJournal(IAuditRepository reader, 
         if (!ValidSubject(subject) || !Active(subject.Scope))
             return null;
         string key = Key(subject);
+
         if (await reader.HasCommittedEventAsync(subject.Scope, eventType, key, ct) != true || !Active(subject.Scope))
             return null;
         var rows = await reader.GetFilteredAsync(subject.Scope.TenantId, subject.Scope.WorkspaceId, subject.Scope.ProjectId,
             new AuditEventFilter { CorrelationId = key, EventType = eventType, IncludeDataJson = true, Take = 2 }, ct);
+
         if (!Active(subject.Scope) || rows.Count != 1 || rows[0] is not { } row || row.EventId != EventId(eventType, key) ||
             row.CorrelationId != key || row.EventType != eventType ||
             !subject.Scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId) || row.DataJson is not { Length: > 0 and <= 4096 })
@@ -96,23 +105,31 @@ internal sealed class GovernedMaintenanceShadowJournal(IAuditRepository reader, 
         if (!Active(subject.Scope))
             return WriteStatus.Unavailable;
         bool? existing = await reader.HasCommittedEventAsync(subject.Scope, eventType, correlation, ct);
+
         if (!Active(subject.Scope))
             return WriteStatus.Unavailable;
+
         if (existing is not false)
             return existing is true ? WriteStatus.AlreadyRecorded : WriteStatus.Unavailable;
         try
         {
-            await audit.LogAsync(new AuditEvent
-            {
-                EventId = EventId(eventType, correlation),
-                EventType = eventType,
-                CorrelationId = correlation,
-                OccurredUtc = now.UtcDateTime,
-                TenantId = subject.Scope.TenantId,
-                WorkspaceId = subject.Scope.WorkspaceId,
-                ProjectId = subject.Scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(data),
-            }, ct);
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                writeToken => audit.LogAsync(new AuditEvent
+                {
+                    EventId = EventId(eventType, correlation),
+                    EventType = eventType,
+                    CorrelationId = correlation,
+                    OccurredUtc = now.UtcDateTime,
+                    TenantId = subject.Scope.TenantId,
+                    WorkspaceId = subject.Scope.WorkspaceId,
+                    ProjectId = subject.Scope.ProjectId,
+                    DataJson = JsonSerializer.Serialize(data),
+                }, writeToken),
+                logger ?? NullLogger<GovernedMaintenanceShadowJournal>.Instance,
+                eventType,
+                ct,
+                maxAttempts: 1,
+                auditEventTypeForMetrics: eventType);
             return WriteStatus.Recorded;
         }
         catch (Exception error) when (SqlExceptionErrorMetadata.TryRead(error, out var sql) && sql.Number is 2601 or 2627)

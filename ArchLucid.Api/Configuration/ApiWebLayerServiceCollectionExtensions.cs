@@ -31,6 +31,7 @@ using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Host.Core.DataConsistency;
 using ArchLucid.Host.Core.Http;
 using ArchLucid.Host.Core.Services.Governance;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 
@@ -116,6 +117,7 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.Configure<FindingDeduplicationPreviewOptions>(
             configuration.GetSection(FindingDeduplicationPreviewOptions.SectionName));
         services.AddScoped<EvidenceBoundFindingPairReviewService>();
+        services.TryAddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();
         services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
         services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
