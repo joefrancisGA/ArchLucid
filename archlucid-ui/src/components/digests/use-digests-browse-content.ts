@@ -22,6 +22,7 @@ import type { ArchitectureDigest } from "@/types/advisory-scheduling";
 import type { DigestDeliveryAttempt } from "@/types/digest-subscriptions";
 import type { WeeklyDigestHealthDto } from "@/types/operate-rhythm";
 import {
+  DIGESTS_BROWSE_PREVIEW_PARAM,
   digestsBrowsePreviewHrefFromSearch,
   parseDigestsBrowsePreviewOpenFromSearch,
 } from "@/lib/digests/digests-browse-preview-url";
@@ -48,7 +49,7 @@ export type UseDigestsBrowseContentResult = {
   readonly deliveryAttempts: DigestDeliveryAttempt[];
   readonly detailFailure: ApiLoadFailureState | null;
   readonly previewOpen: boolean;
-  readonly setPreviewOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  readonly setPreviewOpen: (open: boolean) => void;
   readonly detailPanelRef: React.RefObject<HTMLElement | null>;
   readonly loading: boolean;
   readonly failure: ApiLoadFailureState | null;
@@ -67,7 +68,8 @@ export function useDigestsBrowseContent(
   const router = useRouter();
   const pathname = usePathname() ?? DIGESTS_HUB_PATH;
   const searchParams = useSearchParams();
-  const urlPreviewOpen = parseDigestsBrowsePreviewOpenFromSearch(searchParams.get("preview"));
+  const urlPreviewOpen = parseDigestsBrowsePreviewOpenFromSearch(searchParams.get(DIGESTS_BROWSE_PREVIEW_PARAM));
+  const urlDigestId = parseDigestsBrowseDigestIdFromSearch(searchParams.get(DIGESTS_BROWSE_DIGEST_PARAM));
   const digestsQuery = useArchitectureDigestsBrowseQuery(40);
   const scopedRunId = (options.scopedRunId ?? "").trim().toLowerCase();
   const recentDigests = digestsQuery.data ?? EMPTY_DIGESTS;
@@ -89,6 +91,7 @@ export function useDigestsBrowseContent(
   const [previewOpen, setPreviewOpenState] = useState(urlPreviewOpen);
   const detailPanelRef = useRef<HTMLElement | null>(null);
   const detailRequestVersion = useRef(0);
+  const detailRequest = useRef<{ digestId: string; promise: Promise<void> } | null>(null);
   const selectedInScope =
     scopedRunId.length === 0 || selected?.runId?.trim().toLowerCase() === scopedRunId ? selected : null;
   const loading = digestsQuery.isLoading;
@@ -96,56 +99,66 @@ export function useDigestsBrowseContent(
     detailFailure ??
     (digestsQuery.isError ? toApiLoadFailure(digestsQuery.error) : null);
 
-  const syncPreviewToUrl = useCallback(
+  const setPreviewOpen = useCallback(
     (open: boolean) => {
-      router.replace(digestsBrowsePreviewHrefFromSearch(searchParams.toString(), open, pathname), {
-        scroll: false,
-      });
+      setPreviewOpenState(open);
+      const params = new URLSearchParams(searchParams.toString());
+      const digestId = detailRequest.current?.digestId;
+
+      if (digestId !== undefined) {
+        params.set(DIGESTS_BROWSE_DIGEST_PARAM, digestId);
+      }
+
+      router.replace(digestsBrowsePreviewHrefFromSearch(params.toString(), open, pathname), { scroll: false });
     },
     [pathname, router, searchParams],
   );
 
-  const setPreviewOpen = useCallback(
-    (value: boolean | ((prev: boolean) => boolean)) => {
-      setPreviewOpenState((prev) => {
-        const resolved = typeof value === "function" ? value(prev) : value;
-        syncPreviewToUrl(resolved);
-
-        return resolved;
-      });
-    },
-    [syncPreviewToUrl],
-  );
-
   useEffect(() => {
-    setPreviewOpenState(parseDigestsBrowsePreviewOpenFromSearch(searchParams.get("preview")));
-  }, [searchParams]);
+    setPreviewOpenState(urlPreviewOpen);
+  }, [urlPreviewOpen, urlDigestId]);
 
-  const selectDigest = useCallback(async (digestId: string): Promise<void> => {
+  const loadDigest = useCallback((digestId: string): Promise<void> => {
+    if (detailRequest.current?.digestId === digestId) {
+      return detailRequest.current.promise;
+    }
+
     const requestVersion = ++detailRequestVersion.current;
     setDetailFailure(null);
     writeDigestBrowseLastViewedId(digestId);
-    router.replace(digestsBrowseDigestHrefFromSearch(searchParams.toString(), digestId, pathname), { scroll: false });
 
-    try {
-      const full = await getArchitectureDigest(digestId);
-      if (requestVersion !== detailRequestVersion.current) {
-        return;
-      }
+    const promise = (async () => {
+      try {
+        const full = await getArchitectureDigest(digestId);
+        if (requestVersion !== detailRequestVersion.current) {
+          return;
+        }
 
-      setSelected(full);
-      setDeliveryAttempts([]);
-      const attempts = await listDigestDeliveryAttempts(digestId);
-      if (requestVersion === detailRequestVersion.current) {
-        setDeliveryAttempts(attempts);
-        setPreviewOpen(true);
+        setSelected(full);
+        setDeliveryAttempts([]);
+        const attempts = await listDigestDeliveryAttempts(digestId);
+        if (requestVersion === detailRequestVersion.current) {
+          setDeliveryAttempts(attempts);
+        }
+      } catch (e) {
+        if (requestVersion === detailRequestVersion.current) {
+          detailRequest.current = null;
+          setDetailFailure(toApiLoadFailure(e));
+        }
       }
-    } catch (e) {
-      if (requestVersion === detailRequestVersion.current) {
-        setDetailFailure(toApiLoadFailure(e));
-      }
-    }
-  }, [pathname, router, searchParams, setPreviewOpen]);
+    })();
+
+    detailRequest.current = { digestId, promise };
+    return promise;
+  }, []);
+
+  const selectDigest = useCallback((digestId: string): Promise<void> => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete(DIGESTS_BROWSE_PREVIEW_PARAM);
+    setPreviewOpenState(true);
+    router.replace(digestsBrowseDigestHrefFromSearch(params.toString(), digestId, pathname), { scroll: false });
+    return loadDigest(digestId);
+  }, [loadDigest, pathname, router, searchParams]);
 
   useEffect(() => {
     if (!digestsQuery.isFetched) {
@@ -165,6 +178,7 @@ export function useDigestsBrowseContent(
 
   useEffect(() => {
     detailRequestVersion.current += 1;
+    detailRequest.current = null;
     setSelected(null);
     setDeliveryAttempts([]);
     setDetailFailure(null);
@@ -172,16 +186,14 @@ export function useDigestsBrowseContent(
 
   /**
    * Honors `/digests?tab=get-started#digest-{id}` from the hub Preview action and
-   * schedule links (TB-1501). Re-runs on hashchange so repeat clicks re-select.
+   * schedule links (TB-1501). A query restoration reads the digest without rewriting the URL.
    */
   useEffect(() => {
     if (digests.length === 0) {
       return;
     }
 
-    const digestIdFromQuery = parseDigestsBrowseDigestIdFromSearch(searchParams.get(DIGESTS_BROWSE_DIGEST_PARAM));
-
-    const matchFromQuery = digests.find((digest) => digest.digestId === digestIdFromQuery);
+    const matchFromQuery = digests.find((digest) => digest.digestId === urlDigestId);
 
     function selectFromHash(): void {
       const hashDigestId: string | null = digestIdFromLocationHash(window.location.hash);
@@ -204,7 +216,7 @@ export function useDigestsBrowseContent(
     }
 
     if (matchFromQuery !== undefined) {
-      void selectDigest(matchFromQuery.digestId).then(() => {
+      void loadDigest(matchFromQuery.digestId).then(() => {
         detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     } else {
@@ -213,7 +225,7 @@ export function useDigestsBrowseContent(
     window.addEventListener("hashchange", selectFromHash);
 
     return () => window.removeEventListener("hashchange", selectFromHash);
-  }, [digests, searchParams, selectDigest]);
+  }, [digests, loadDigest, refreshToken, selectDigest, urlDigestId]);
 
   const setupChecklist: readonly DigestSetupChecklistItem[] | null =
     healthSnap !== null ? buildDigestSetupChecklistItems(healthSnap, digests.length > 0) : null;
