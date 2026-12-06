@@ -73,68 +73,34 @@ export function CronExpressionBuilder({
     enabled: !hidePreview,
   });
 
-  useEffect(() => {
-    if (onPreviewValidityChange === undefined) {
-      return;
-    }
-
-    if (hidePreview) {
-      onPreviewValidityChange(true);
-
-      return;
-    }
-
-    if (trimmedValue.length === 0) {
-      onPreviewValidityChange(false);
-
-      return;
-    }
-
-    const previewLoadingNow = previewQuery.isPending;
-    const validationErrorNow =
-      previewQuery.data !== undefined && !previewQuery.data.isValid
-        ? previewQuery.data.validationError ??
-          "That schedule pattern is not supported. Use a valid five-field UTC expression."
-        : null;
-    const previewRunsCount =
-      previewQuery.data !== undefined && previewQuery.data.isValid
-        ? previewQuery.data.nextRunUtc.length
-        : 0;
-
-    onPreviewValidityChange(
-      !previewLoadingNow && validationErrorNow === null && previewRunsCount > 0,
-    );
-  }, [
-    hidePreview,
-    onPreviewValidityChange,
-    previewQuery.data,
-    previewQuery.isPending,
-    trimmedValue.length,
-  ]);
-
   const previewLoading = !hidePreview && trimmedValue.length > 0 && previewQuery.isPending;
-  const validationError = useMemo(() => {
+  const { validationError, previewRuns } = useMemo(() => {
     if (hidePreview || trimmedValue.length === 0 || previewQuery.data === undefined) {
-      return null;
+      return { validationError: null, previewRuns: [] as readonly Date[] };
     }
 
     if (!previewQuery.data.isValid) {
-      return (
-        previewQuery.data.validationError ??
-        "That schedule pattern is not supported. Use a valid five-field UTC expression."
-      );
+      return {
+        validationError: previewQuery.data.validationError ??
+          "That schedule pattern is not supported. Use a valid five-field UTC expression.",
+        previewRuns: [],
+      };
     }
 
-    return null;
+    const occurrences = previewQuery.data.nextRunUtc.map((instant) => new Date(instant));
+    if (occurrences.some((instant) => !Number.isFinite(instant.getTime()))) {
+      return {
+        validationError: "The schedule preview returned an unreadable run date.",
+        previewRuns: [],
+      };
+    }
+
+    return { validationError: null, previewRuns: occurrences };
   }, [hidePreview, previewQuery.data, trimmedValue.length]);
 
-  const previewRuns = useMemo(() => {
-    if (hidePreview || previewQuery.data === undefined || !previewQuery.data.isValid) {
-      return [] as readonly Date[];
-    }
-
-    return previewQuery.data.nextRunUtc.map((instant) => new Date(instant));
-  }, [hidePreview, previewQuery.data]);
+  useEffect(() => {
+    onPreviewValidityChange?.(hidePreview || (!previewLoading && validationError === null && previewRuns.length > 0));
+  }, [hidePreview, onPreviewValidityChange, previewLoading, validationError, previewRuns.length]);
 
   const previewList = useMemo(
     () =>
