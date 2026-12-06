@@ -18,6 +18,7 @@ public static class FourRealityDriftAnalyzer
 
         List<FourRealityDriftCandidate> candidates = [];
         HashSet<string> dedupeKeys = new(StringComparer.Ordinal);
+        FourRealityResourceAccessReader.InventoryEvidence? currentEvidence = null;
 
         foreach (SecurityEvidencePathRecord sourcePath in inputs.SourcePaths)
         {
@@ -46,22 +47,22 @@ public static class FourRealityDriftAnalyzer
                 IReadOnlyDictionary<string, string> currentProperties =
                     FourRealityResourceAccessReader.BuildPropertyBag(inputs.CurrentSnapshot, cloudResourceId);
 
-                IReadOnlyDictionary<string, string>? priorProperties =
-                    inputs.PriorPropertiesByCloudResourceId.TryGetValue(cloudResourceId, out IReadOnlyDictionary<string, string>? bag)
-                        ? bag
-                        : null;
-
-                FourRealityAccessPosture observed =
-                    FourRealityResourceAccessReader.ReadObservedPosture(currentProperties);
+                AzureInventorySnapshotDetailReadModel evidence = inputs.CurrentEvidenceSnapshot ?? inputs.CurrentSnapshot;
+                currentEvidence ??= new(evidence.Resources, evidence.Properties);
+                FourRealityAccessPosture observed = currentEvidence.Read(resource);
                 FourRealityAccessPosture terraform =
                     FourRealityResourceAccessReader.ReadTerraformIntendedPosture(currentProperties);
                 FourRealityAccessPosture diagram =
                     FourRealityResourceAccessReader.ReadDiagramPosture(inputs.DiagramReconciliation, cloudResourceId);
-                FourRealityAccessPosture historical =
-                    FourRealityResourceAccessReader.ReadHistoricalPosture(
-                        priorProperties,
-                        inputs.DiffChanges,
-                        cloudResourceId);
+                bool hasPriorCapture = inputs.PriorInventoryPosturesByCloudResourceId.TryGetValue(
+                    cloudResourceId, out FourRealityAccessPosture priorObserved);
+                if (!hasPriorCapture && inputs.PriorPropertiesByCloudResourceId.TryGetValue(cloudResourceId, out var priorBag))
+                    priorObserved = FourRealityResourceAccessReader.ReadObservedPosture(priorBag);
+
+                // A diff hint must not turn an inconclusive prior capture into a private baseline.
+                FourRealityAccessPosture historical = hasPriorCapture && priorObserved == FourRealityAccessPosture.Unknown
+                    ? FourRealityAccessPosture.Unknown
+                    : FourRealityResourceAccessReader.ReadHistoricalPosture(priorObserved, inputs.DiffChanges, cloudResourceId);
 
                 bool isDrift = FourRealityResourceAccessReader.IsDrift(observed, terraform, diagram, historical);
                 inputs.ResourceCoverage?.Record(resource, observed,

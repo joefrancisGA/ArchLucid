@@ -61,7 +61,7 @@ public sealed class FourRealityDriftEngine(
 
         Guid? inventoryDiffId = null;
         IReadOnlyList<AzureInventoryChangeRecord> diffChanges = [];
-        Dictionary<Guid, IReadOnlyDictionary<string, string>> priorPropertiesByCloudResourceId = new();
+        Dictionary<Guid, FourRealityAccessPosture> priorInventoryPostures = new();
 
         DiagramInfrastructureReconciliationResult? diagramReconciliation =
             await TryLoadDiagramReconciliationAsync(scope, snapshotId, cancellationToken);
@@ -126,17 +126,15 @@ public sealed class FourRealityDriftEngine(
                                 pathCloudResourceIdList,
                                 cancellationToken);
 
-                        foreach (AzureInventoryResourceRecord priorResource in priorResources ?? [])
+                        IReadOnlyList<AzureInventoryResourceRecord> capturedResources = priorResources ?? [];
+                        FourRealityResourceAccessReader.InventoryEvidence priorEvidence = new(capturedResources, priorProperties ?? []);
+                        foreach (var resourceGroup in capturedResources.Where(resource => resource.CloudResourceId.HasValue)
+                                     .GroupBy(resource => resource.CloudResourceId!.Value))
                         {
-                            if (priorResource.CloudResourceId is not Guid priorCloudResourceId)
-                            {
-                                continue;
-                            }
-
-                            priorPropertiesByCloudResourceId[priorCloudResourceId] =
-                                FourRealityResourceAccessReader.BuildPropertyBag(
-                                    priorProperties ?? [],
-                                    priorResource.ResourceRowId);
+                            string[] armIds = resourceGroup.Select(resource => ArmResourceIdNormalizer.Normalize(resource.AzureResourceId))
+                                .Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+                            priorInventoryPostures[resourceGroup.Key] = armIds.Length == 1
+                                ? priorEvidence.Read(resourceGroup.First()) : FourRealityAccessPosture.Unknown;
                         }
                     }
             }
@@ -149,7 +147,8 @@ public sealed class FourRealityDriftEngine(
             new FourRealityDriftAnalysisInputs
             {
                 CurrentSnapshot = currentSnapshot,
-                PriorPropertiesByCloudResourceId = priorPropertiesByCloudResourceId,
+                CurrentEvidenceSnapshot = analysisSnapshot!.EvidenceSnapshot,
+                PriorInventoryPosturesByCloudResourceId = priorInventoryPostures,
                 InventoryDiffId = inventoryDiffId,
                 DiffChanges = diffChanges,
                 DiagramReconciliation = diagramReconciliation,

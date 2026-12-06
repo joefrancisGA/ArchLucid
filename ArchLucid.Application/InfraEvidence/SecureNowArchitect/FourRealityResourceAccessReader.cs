@@ -8,6 +8,38 @@ namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 internal static class FourRealityResourceAccessReader
 {
+    internal sealed class InventoryEvidence(
+        IReadOnlyList<AzureInventoryResourceRecord> resources,
+        IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties)
+    {
+        private readonly ILookup<string, AzureInventoryResourceRecord> _resourcesByArmId =
+            resources.ToLookup(resource => ArmResourceIdNormalizer.Normalize(resource.AzureResourceId), StringComparer.OrdinalIgnoreCase);
+        private readonly ILookup<Guid, AzureInventoryResourcePropertyReadModel> _propertiesByRowId =
+            properties.Where(property => AzureInventoryPublicNetworkAccessResolver.IsPublicAccessProperty(property.PropertyKey))
+                .ToLookup(property => property.ResourceRowId);
+
+        public FourRealityAccessPosture Read(AzureInventoryResourceRecord resource)
+        {
+            string armId = ArmResourceIdNormalizer.Normalize(resource.AzureResourceId);
+            if (armId.Length == 0)
+                return FourRealityAccessPosture.Unknown;
+
+            FourRealityAccessPosture agreed = FourRealityAccessPosture.Unknown;
+            foreach (AzureInventoryResourceRecord captured in _resourcesByArmId[armId])
+            {
+                FourRealityAccessPosture current = ToPosture(AzureInventoryPublicNetworkAccessResolver
+                    .ResolvePublicAccessFromRows(_propertiesByRowId[captured.ResourceRowId]));
+                if (current == FourRealityAccessPosture.Unknown
+                    || (agreed != FourRealityAccessPosture.Unknown && agreed != current))
+                    return FourRealityAccessPosture.Unknown;
+
+                agreed = current;
+            }
+
+            return agreed;
+        }
+    }
+
     public static IReadOnlyDictionary<string, string> BuildPropertyBag(
         IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties,
         Guid resourceRowId)
@@ -57,13 +89,16 @@ internal static class FourRealityResourceAccessReader
 
         // Public access configuration and endpoint approval are independent observations.
         // A private endpoint record alone does not establish network isolation.
-        return AzureInventoryPublicNetworkAccessResolver.ResolvePublicAccess(properties) switch
+        return ToPosture(AzureInventoryPublicNetworkAccessResolver.ResolvePublicAccess(properties));
+    }
+
+    private static FourRealityAccessPosture ToPosture(AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess observed) =>
+        observed switch
         {
             AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess.Enabled => FourRealityAccessPosture.Public,
             AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess.Disabled => FourRealityAccessPosture.Private,
             _ => FourRealityAccessPosture.Unknown,
         };
-    }
 
     public static FourRealityAccessPosture ReadTerraformIntendedPosture(IReadOnlyDictionary<string, string> properties)
     {
@@ -82,7 +117,7 @@ internal static class FourRealityResourceAccessReader
     }
 
     public static FourRealityAccessPosture ReadHistoricalPosture(
-        IReadOnlyDictionary<string, string>? priorProperties,
+        FourRealityAccessPosture priorObserved,
         IReadOnlyList<AzureInventoryChangeRecord> changes,
         Guid cloudResourceId)
     {
@@ -96,13 +131,6 @@ internal static class FourRealityResourceAccessReader
         {
             return FourRealityAccessPosture.Private;
         }
-
-        if (priorProperties is null || priorProperties.Count == 0)
-        {
-            return FourRealityAccessPosture.Unknown;
-        }
-
-        FourRealityAccessPosture priorObserved = ReadObservedPosture(priorProperties);
 
         if (priorObserved == FourRealityAccessPosture.Private)
         {

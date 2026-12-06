@@ -169,6 +169,69 @@ public sealed class FourRealityDriftEngineTests
         finding.InventoryDiffId.Should().Be(DiffId);
     }
 
+    [Theory]
+    [InlineData(false, "false", "true", false, false, 0)]
+    [InlineData(false, "true", "false", false, false, 0)]
+    [InlineData(false, null, "true", true, false, 0)]
+    [InlineData(false, "Enabled", " true ", false, false, 1)]
+    [InlineData(true, "true", "false", false, false, 0)]
+    [InlineData(true, "false", "true", false, false, 0)]
+    [InlineData(true, null, "false", true, false, 0)]
+    [InlineData(true, "Disabled", " false ", false, false, 1)]
+    [InlineData(true, "false", "true", false, true, 0)]
+    public async Task RunAsync_inventory_requires_consistent_unredacted_evidence(
+        bool historical, string? first, string last, bool redacted, bool wideningDiff, int expectedPaths)
+    {
+        List<(string Key, string Value, bool IsRedacted)> rows = [];
+        if (first is not null)
+            rows.Add(("enablePublicNetworkAccess", first, false));
+        rows.Add(("ENABLEPUBLICNETWORKACCESS", last, redacted));
+
+        AzureInventorySnapshotDetailReadModel currentSnapshot = BuildSnapshot(
+            CurrentSnapshotId, enablePublicNetworkAccess: true,
+            terraformPublicNetworkAccess: historical ? null : "disabled", inventoryRows: historical ? null : rows);
+        AzureInventorySnapshotDetailReadModel? priorSnapshot = historical
+            ? BuildSnapshot(PriorSnapshotId, enablePublicNetworkAccess: false, terraformPublicNetworkAccess: null, inventoryRows: rows)
+            : null;
+        InMemorySecurityEvidencePathRepository paths = new();
+        SeedPrivilegePath(paths);
+        InMemoryOperationalSecurityFindingRepository findings = new();
+        ScopeContext scope = CreateScope();
+        IReadOnlyList<AzureInventoryChangeRecord> changes = wideningDiff
+            ? [new() { ChangeId = ChangeId, CloudResourceId = StorageCloudResourceId,
+                ChangeType = AzureInventoryChangeType.NetworkExposureChanged, Property = "enablePublicNetworkAccess",
+                OldValue = "false", NewValue = "true" }]
+            : [];
+        FourRealityDriftEngine sut = CreateEngine(scope, currentSnapshot, priorSnapshot, changes, paths, findings);
+
+        PrivilegePathEngineResult result = await sut.RunAsync(
+            scope, CurrentSnapshotId, SecureNowArchitectConstants.SystemActorId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.PathsDiscovered.Should().Be(expectedPaths);
+        findings.StoredFindings.Should().HaveCount(expectedPaths);
+    }
+
+    [Fact]
+    public async Task RunAsync_reads_disagreements_between_duplicate_arm_rows_before_topology_deduplication()
+    {
+        AzureInventorySnapshotDetailReadModel currentSnapshot = BuildSnapshot(
+            CurrentSnapshotId, enablePublicNetworkAccess: true, terraformPublicNetworkAccess: "disabled",
+            conflictingDuplicateResource: true);
+        InMemorySecurityEvidencePathRepository paths = new();
+        SeedPrivilegePath(paths);
+        InMemoryOperationalSecurityFindingRepository findings = new();
+        ScopeContext scope = CreateScope();
+        FourRealityDriftEngine sut = CreateEngine(scope, currentSnapshot, null, [], paths, findings);
+
+        PrivilegePathEngineResult result = await sut.RunAsync(
+            scope, CurrentSnapshotId, SecureNowArchitectConstants.SystemActorId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.PathsDiscovered.Should().Be(0);
+        findings.StoredFindings.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task RunAsync_uses_later_diagram_reconciliation_after_json_null()
     {
@@ -354,18 +417,18 @@ public sealed class FourRealityDriftEngineTests
     private static AzureInventorySnapshotDetailReadModel BuildSnapshot(
         Guid snapshotId,
         bool enablePublicNetworkAccess,
-        string? terraformPublicNetworkAccess)
+        string? terraformPublicNetworkAccess,
+        IReadOnlyList<(string Key, string Value, bool IsRedacted)>? inventoryRows = null,
+        bool conflictingDuplicateResource = false)
     {
         Guid storageRowId = Guid.NewGuid();
-        List<AzureInventoryResourcePropertyReadModel> properties =
-        [
-            new AzureInventoryResourcePropertyReadModel
+        inventoryRows ??= [("enablePublicNetworkAccess", enablePublicNetworkAccess ? "true" : "false", false)];
+        List<AzureInventoryResourcePropertyReadModel> properties = inventoryRows
+            .Select(row => new AzureInventoryResourcePropertyReadModel
             {
-                ResourceRowId = storageRowId,
-                PropertyKey = "enablePublicNetworkAccess",
-                PropertyValue = enablePublicNetworkAccess ? "true" : "false",
-            },
-        ];
+                ResourceRowId = storageRowId, PropertyKey = row.Key, PropertyValue = row.Value, IsRedacted = row.IsRedacted,
+            })
+            .ToList();
 
         if (!string.IsNullOrWhiteSpace(terraformPublicNetworkAccess))
         {
@@ -375,6 +438,20 @@ public sealed class FourRealityDriftEngineTests
                 PropertyKey = "tf.public_network_access",
                 PropertyValue = terraformPublicNetworkAccess,
             });
+        }
+
+        List<AzureInventoryResourceRecord> resources = [Resource(storageRowId, StorageArm)];
+        if (conflictingDuplicateResource)
+        {
+            Guid duplicateRowId = Guid.NewGuid();
+            resources.Add(Resource(duplicateRowId, StorageArm.ToUpperInvariant()));
+            properties.AddRange(properties.Select(row => new AzureInventoryResourcePropertyReadModel
+            {
+                ResourceRowId = duplicateRowId, PropertyKey = row.PropertyKey, PropertyValue = row.PropertyValue,
+                IsRedacted = row.IsRedacted,
+            }).ToArray());
+            properties.Add(new() { ResourceRowId = storageRowId, PropertyKey = "publicNetworkAccess", PropertyValue = "Enabled" });
+            properties.Add(new() { ResourceRowId = duplicateRowId, PropertyKey = "publicNetworkAccess", PropertyValue = "Disabled" });
         }
 
         return new AzureInventorySnapshotDetailReadModel
@@ -388,19 +465,18 @@ public sealed class FourRealityDriftEngineTests
                 SubscriptionId = SubscriptionId,
                 CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
             },
-            Resources =
-            [
-                new AzureInventoryResourceRecord
-                {
-                    ResourceRowId = storageRowId,
-                    SnapshotId = snapshotId,
-                    TenantId = TenantId,
-                    AzureResourceId = StorageArm,
-                    ResourceType = "Microsoft.Storage/storageAccounts",
-                    CloudResourceId = StorageCloudResourceId,
-                },
-            ],
+            Resources = resources,
             Properties = properties,
+        };
+
+        AzureInventoryResourceRecord Resource(Guid rowId, string armId) => new()
+        {
+            ResourceRowId = rowId,
+            SnapshotId = snapshotId,
+            TenantId = TenantId,
+            AzureResourceId = armId,
+            ResourceType = "Microsoft.Storage/storageAccounts",
+            CloudResourceId = StorageCloudResourceId,
         };
     }
 
