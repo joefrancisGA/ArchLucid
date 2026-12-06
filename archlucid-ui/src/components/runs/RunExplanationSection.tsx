@@ -727,12 +727,13 @@ export function RunExplanationSection({
           id="doc-explanation-provenance"
           className={cn("text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.body)}
           open={provenanceOpen}
-          onToggle={(event) => {
-            event.preventDefault();
-            setProvenanceOpen(!provenanceOpenRef.current);
-          }}
         >
-          <summary className={cn("cursor-pointer font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
+          <summary
+            onClick={(event) => {
+              event.preventDefault();
+              setProvenanceOpen(!provenanceOpenRef.current);
+            }}
+            className={cn("cursor-pointer font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
             {buyerPolishedShell ? "How this narrative was produced" : "Provenance metadata"}
           </summary>
           <dl className="m-0 mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">

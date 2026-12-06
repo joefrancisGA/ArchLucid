@@ -92,7 +92,7 @@ export function RunToolInvocationForensicsRawCell(props: RunToolInvocationForens
     (traceId: string | null) => {
       commitHrefIfChanged(
         runToolInvocationForensicsTraceDisclosureHrefFromSearch(readWindowLocationSearch(), traceId, pathname),
-        { notify: false },
+        { notify: true },
       );
     },
     [pathname],
@@ -169,12 +169,16 @@ export function RunToolInvocationForensicsRawCell(props: RunToolInvocationForens
     <details
       className={OPERATOR_TYPOGRAPHY.helper}
       open={rawOpen}
-      onToggle={(event) => {
-        event.preventDefault();
-        setOpenTraceId(!rawOpen && traceId.length > 0 ? traceId : null);
-      }}
     >
-      <summary className="cursor-pointer text-al-accent hover:underline">View raw</summary>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setOpenTraceId(!rawOpen && traceId.length > 0 ? traceId : null);
+        }}
+        className="cursor-pointer text-al-accent hover:underline"
+      >
+        View raw
+      </summary>
       <div className="mt-2 max-w-lg space-y-2 rounded border border-neutral-200/80 bg-al-surface-raised p-2 dark:border-neutral-700/80">
         <RawField label="User prompt (redacted)" value={props.snapshot.userPrompt} />
         <RawField label="Raw response (redacted)" value={props.snapshot.rawResponse} />

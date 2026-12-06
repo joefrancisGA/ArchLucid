@@ -129,12 +129,13 @@ function BuyerSponsorBriefExports({
     <details
       className="text-right"
       open={sponsorBriefExportsOpen}
-      onToggle={(event) => {
-        event.preventDefault();
-        setSponsorBriefExportsOpen(!sponsorBriefExportsOpenRef.current);
-      }}
     >
-      <summary className={cn("cursor-pointer list-none marker:content-none", OPERATOR_DISCLOSURE_TRIGGER_CLASS, OPERATOR_LINK.nav)}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setSponsorBriefExportsOpen(!sponsorBriefExportsOpenRef.current);
+        }}
+        className={cn("cursor-pointer list-none marker:content-none", OPERATOR_DISCLOSURE_TRIGGER_CLASS, OPERATOR_LINK.nav)}>
         Download sponsor brief
       </summary>
       <div className="mt-2">
