@@ -39,7 +39,11 @@ export function usePublicBookmarkDisclosure({
     const next = !open;
     setOpen(next);
     const href = disclosureHref(search.toString(), next, pathname);
-    router.replace(href + window.location.hash, { scroll: false });
+
+    // Compose safely to avoid double-hash URLs if `disclosureHref` ever includes a fragment.
+    const url = new URL(href, window.location.href);
+    url.hash = window.location.hash;
+    router.replace(url.pathname + url.search + url.hash, { scroll: false });
   }, [disclosureHref, open, pathname, router, search]);
 
   return { open, onSummaryClick };
