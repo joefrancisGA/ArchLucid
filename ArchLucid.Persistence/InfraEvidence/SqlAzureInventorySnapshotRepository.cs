@@ -44,9 +44,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
                            );
                            """;
 
-        return new CommandDefinition(
-            sql,
-            new
+        var parameters = new DynamicParameters(new
             {
                 record.SnapshotId,
                 record.TenantId,
@@ -55,7 +53,6 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
                 record.PackageId,
                 record.SubscriptionId,
                 record.SubscriptionName,
-                record.CapturedUtc,
                 CaptureStatus = (int)record.CaptureStatus,
                 record.CaptureVersion,
                 record.ResourceCount,
@@ -71,7 +68,12 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
                 record.ContentHashSha256,
                 record.CreatedUtc,
                 record.UpdatedUtc,
-            },
+            });
+        parameters.Add("CapturedUtc", record.CapturedUtc, System.Data.DbType.DateTime2);
+
+        return new CommandDefinition(
+            sql,
+            parameters,
             commandTimeout: DapperCommandTimeoutSeconds.Report,
             cancellationToken: cancellationToken);
     }
