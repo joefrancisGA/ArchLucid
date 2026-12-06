@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunSummary } from "@/types/authority";
+import { HAS_EXISTING_RUNS_CACHE_KEY } from "@/lib/operator/operator-run-presence";
 import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
 import { renderWithOperatorQuery } from "@/testing/render-with-operator-query";
 
@@ -203,6 +204,29 @@ describe("WelcomeBanner — buyer-polished zero-review tour callout", () => {
       screen.getByText(/Take a quick 6-step tour to see how a review goes from upload to architecture snapshot/i),
     ).toBeInTheDocument();
     expect(screen.getByTestId("opt-in-tour-launcher")).toBeInTheDocument();
+  });
+
+  it("does not mistake a failed review lookup for an empty workspace", async () => {
+    demoUiEnvMock.buyerPolishedShell = true;
+    localStorage.setItem(HAS_EXISTING_RUNS_CACHE_KEY, "1");
+    useAskProjectRunsQueryMock.mockReturnValue({
+      isPending: false,
+      data: { items: [], loadError: true },
+    });
+
+    const { rerender } = render(<WelcomeBanner />);
+
+    expect(screen.queryByRole("banner", { name: "New here tour callout" })).not.toBeInTheDocument();
+    expect(localStorage.getItem(HAS_EXISTING_RUNS_CACHE_KEY)).toBe("1");
+
+    useAskProjectRunsQueryMock.mockReturnValue({
+      isPending: false,
+      data: { ...emptyRunsPage, loadError: false },
+    });
+    rerender(<WelcomeBanner />);
+
+    expect(await screen.findByRole("banner", { name: "New here tour callout" })).toBeInTheDocument();
+    expect(localStorage.getItem(HAS_EXISTING_RUNS_CACHE_KEY)).toBe("0");
   });
 
   it("does not show New here callout in operator shell mode", async () => {
