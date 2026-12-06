@@ -25,18 +25,18 @@ export type ArchitectureDraftOfflineReplayResult = {
   readonly stoppedOnTransientFailure: boolean;
 };
 
-function parseFieldPayload(entry: ArchitectureDraftOfflineQueueEntry): Record<string, unknown> {
+function parseFieldPayload(entry: ArchitectureDraftOfflineQueueEntry): Record<string, unknown> | null {
   try {
     const parsed = JSON.parse(entry.payloadJson) as unknown;
 
-    if (parsed !== null && typeof parsed === "object") {
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
       return parsed as Record<string, unknown>;
     }
   } catch {
-    return {};
+    return null;
   }
 
-  return {};
+  return null;
 }
 
 /**
@@ -59,8 +59,20 @@ export async function replayArchitectureDraftOfflineQueue(): Promise<Architectur
       };
     }
 
+    const payload = parseFieldPayload(entry);
+    if (payload === null) {
+      return {
+        dequeuedDraftIds,
+        conflict: {
+          draftId: entry.draftId,
+          message: "An offline draft change could not be read. No server update was sent, and the local change was kept.",
+          keptEntry: true,
+        },
+        stoppedOnTransientFailure: false,
+      };
+    }
+
     try {
-      const payload = parseFieldPayload(entry);
       const body = withDraftPatchCas(payload, { expectedUpdatedUtc: entry.expectedUpdatedUtc });
       await patchDraftRequest(entry.draftId, body);
       if (dequeueArchitectureDraftOfflinePatch(entry)) {
