@@ -10,6 +10,6 @@ public static partial class CoordinatorArtifactsCompositionModule
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
         RegisterExplanation(services, configuration);
-        RegisterArtifacts(services);
+        RegisterArtifacts(services, configuration);
     }
 }
