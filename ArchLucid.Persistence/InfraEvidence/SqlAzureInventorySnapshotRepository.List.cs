@@ -198,7 +198,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             ScopeProjectId = scope.ProjectId,
             SucceededStatus = (int)AzureInventoryCaptureStatus.Succeeded,
             PartialStatus = (int)AzureInventoryCaptureStatus.Partial,
-            SubscriptionId = string.IsNullOrWhiteSpace(subscriptionId) ? null : subscriptionId.Trim(),
+            SubscriptionId = AzureInventoryOptionalSubscriptionFilter.Normalize(subscriptionId),
             Skip = skip,
             PageSize = safePageSize,
         };

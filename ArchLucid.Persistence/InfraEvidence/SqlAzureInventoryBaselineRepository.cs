@@ -64,7 +64,9 @@ public sealed class SqlAzureInventoryBaselineRepository(ISqlConnectionFactory co
                        AND ProjectId = @ProjectId
                      """;
 
-        if (!string.IsNullOrWhiteSpace(subscriptionId))
+        string? normalizedSubscriptionId = AzureInventoryOptionalSubscriptionFilter.Normalize(subscriptionId);
+
+        if (normalizedSubscriptionId is not null)
             sql += " AND SubscriptionId = @SubscriptionId";
 
         sql += " ORDER BY DesignatedUtc DESC;";
@@ -79,7 +81,7 @@ public sealed class SqlAzureInventoryBaselineRepository(ISqlConnectionFactory co
                     scope.TenantId,
                     scope.WorkspaceId,
                     scope.ProjectId,
-                    SubscriptionId = subscriptionId,
+                    SubscriptionId = normalizedSubscriptionId,
                 },
                 cancellationToken: cancellationToken));
 
@@ -105,7 +107,9 @@ public sealed class SqlAzureInventoryBaselineRepository(ISqlConnectionFactory co
                        AND BaselineKind = @BaselineKind
                      """;
 
-        if (!string.IsNullOrWhiteSpace(subscriptionId))
+        string? normalizedSubscriptionId = AzureInventoryOptionalSubscriptionFilter.Normalize(subscriptionId);
+
+        if (normalizedSubscriptionId is not null)
             sql += " AND SubscriptionId = @SubscriptionId";
 
         sql += " ORDER BY DesignatedUtc DESC;";
@@ -121,7 +125,7 @@ public sealed class SqlAzureInventoryBaselineRepository(ISqlConnectionFactory co
                     scope.WorkspaceId,
                     scope.ProjectId,
                     BaselineKind = (int)baselineKind,
-                    SubscriptionId = subscriptionId,
+                    SubscriptionId = normalizedSubscriptionId,
                 },
                 cancellationToken: cancellationToken));
 

@@ -99,6 +99,22 @@
 - **code-changed-since:** yes
 ## Zone: persistence-infra-evidence
 
+2026-12-06 seed hunt (hit): promoted `SqlAzureInventoryBaselineRepository.ListByScopeAsync` / `TryGetLatestByKindAsync` — padded `subscriptionId` query tokens (`"  {guid}  "`) were bound raw while `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` already trimmed, so GET inventory baselines for the same subscription returned zero rows; `TryGetPriorMaterializedSnapshotIdAsync` had the same untrimmed bind. Shared `AzureInventoryOptionalSubscriptionFilter.Normalize`; regression `SqlAzureInventoryBaselineSubscriptionFilterTests`. Cheap-disproof **valid-no-repro** `ListPagedAsync` `PathKind` optional int bind fail-closes to unmatched ordinal (not match-all), **valid-no-repro** snapshot list whitespace already `IsNullOrWhiteSpace` then trim, **valid-no-repro** `SqlRemediationWaveRepository.ListByScopeAsync` filters the project triple (empty tenant is not a paging sentinel leak), **invalid** `ListChangesByDiffIdAsync` empty `cloudResourceId` (unpaged method has no resource facet; paged treats `Guid.Empty` as unset), **valid-no-repro** `ListItemsInScopeAsync` joins `AuditAssessments` for workspace/project. Scoped `SqlAzureInventoryBaselineSubscriptionFilterTests` **6/6**; Persistence.Tests `FullyQualifiedName~InfraEvidence` **271 passed / 53 skipped** (SQL container); Persistence Release compile 0 warnings. Private beta: Invited operators who filter SecureNow inventory baselines (or look up a prior snapshot for diff) with a padded subscription query token now see the same subscription rows as the snapshot picker instead of an empty list.
+
+- [x] (proven) `SqlAzureInventoryBaselineRepository.ListByScopeAsync` / `TryGetLatestByKindAsync` — padded subscription query token misses stored baselines vs snapshot list — **promoted 2026-12-06 seed hunt:** shared `AzureInventoryOptionalSubscriptionFilter.Normalize` (also prior-snapshot lookup). locus: baseline SQL `SubscriptionId = @SubscriptionId` bind without trim; input: `GET .../inventory/baselines?subscriptionId=%20{guid}%20`; wrong outcome: empty baseline list while snapshot picker lists the subscription; reachability: `InfraEvidenceInventoryController.ListBaselines` `[FromQuery] string? subscriptionId`.
+
+- [x] (valid-no-repro) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — **cheap-disproof 2026-12-06 seed hunt:** optional `int?` bind; undeclared ordinal filters to zero rows (fail-closed), not all rows; API `PathKind?` typically 400 on invalid enum.
+- [x] (valid-no-repro) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — **cheap-disproof 2026-12-06 seed hunt:** already `IsNullOrWhiteSpace` then trim (now `AzureInventoryOptionalSubscriptionFilter.Normalize`).
+- [x] (valid-no-repro) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — **cheap-disproof 2026-12-06 seed hunt:** `ListByScopeAsync` requires workspace/project; empty tenant is not an optional match-all sentinel.
+- [x] (invalid) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — **cheap-disproof 2026-12-06 seed hunt:** unpaged list has no resource parameter; `ListChangesByDiffIdPagedAsync` already treats `Guid.Empty` as unset.
+- [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — **cheap-disproof 2026-12-06 seed hunt:** items join `AuditEvidenceSnapshots` + `AuditAssessments` workspace/project (`ProjectScopeSqlPushdownBoundaryTests`).
+
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — tenant-only WHERE vs `TryGetByDiffIdAsync` workspace/project — locus: change list SQL; input: DiffId from another project in the same tenant; wrong outcome: change leak if a caller skips TryGet; reachability: `AzureInventoryDiffService` / `FourRealityDriftEngine` (monitor; workbench TryGets first).
+- [ ] (candidate) `SqlSecurityEvidencePathRankRepository.ListRankedPagedAsync` — `Guid.Empty` snapshot bind vs path-list normalizer — locus: `(@SnapshotId IS NULL OR r.SnapshotId = @SnapshotId)`; input: empty guid at repository; wrong outcome: zero ranks; reachability: only query service, which now normalizes (monitor persistence dual-path).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListDiffsBySnapshotIdAsync` — empty snapshot id — locus: `SnapshotAId = @SnapshotId OR SnapshotBId = @SnapshotId`; input: `Guid.Empty`; wrong outcome: diffs whose pair includes empty snapshot ids; reachability: workbench already returns null for empty snapshot (monitor).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAndCloudResourceIdsAsync` — tenant-only change slice — locus: `WHERE TenantId AND DiffId`; input: foreign-project DiffId plus in-scope cloud resource ids; wrong outcome: cross-project change rows; reachability: `FourRealityDriftEngine` (monitor).
+- [ ] (candidate) `SqlRemediationWaveRepository.ListByTenantAsync` — tenant-wide wave list vs scoped list — locus: `WHERE TenantId` without workspace/project; input: trusted-job vs operator browser mix; wrong outcome: other-project waves in the same tenant; reachability: remediation wave browser if it calls the tenant overload (monitor).
+
 2026-11-21 thorough hunt #3 (dry, backfill): cheap-disproof on four hunt #2 `(candidate)` reseeds — **valid-no-repro** `SqlSecurityEvidencePathRepository.ListPagedAsync` empty `SnapshotId` already normalized with hunt #2 `NormalizeOptionalListFilterGuid` (parity regression `ListPagedAsync_empty_snapshot_id_matches_unset_filter`), **valid-no-repro** `SqlAzureInventorySnapshotRepository.ListResourcesBySnapshotIdPagedAsync` treats `cloudResourceId == Guid.Empty` as unset (`resourceId != Guid.Empty` gate), **valid-no-repro** duplicate operational finding natural key fails closed in SQL (`Duplicate_natural_key_throws_and_foreign_tenant_lookup_returns_null`; not silent duplicate), **valid-no-repro** `SqlAuditEvidenceSnapshotRepository.TryGetHeaderInScopeAsync` joins `AuditAssessments` for workspace/project pushdown (`ProjectScopeSqlPushdownBoundaryTests`). Scoped `FullyQualifiedName~NoOpAzureInventorySnapshotRepositoryTests` **2/2** (SQL integrations skippable without container). Ledger/run-log recorded on master via backfill (hunt PR #7453 closed without merge). Reseeded five `(candidate)` monitors below.
 
 - [x] (valid-no-repro) `SqlSecurityEvidencePathRepository.ListPagedAsync` — empty snapshot `Guid.Empty` — **cheap-disproof 2026-11-21 thorough hunt #3:** hunt #2 normalizer + regression.
@@ -106,11 +122,11 @@
 - [x] (valid-no-repro) `SqlOperationalSecurityFindingRepository` — natural key upsert race — **cheap-disproof 2026-11-21 thorough hunt #3:** duplicate insert throws; app transaction.
 - [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository` — scoped header without assessment join — **cheap-disproof 2026-11-21 thorough hunt #3:** assessment join + pushdown boundary suite.
 
-- [ ] (candidate) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — locus: int? binding; input: out-of-range kind; wrong outcome: SQL error vs all rows; reachability: path inspector filters.
-- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — locus: trim; input: spaces-only subscription; wrong outcome: zero snapshots; reachability: drift snapshot picker.
-- [ ] (candidate) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — locus: trusted job scope; input: empty tenant filter; wrong outcome: scope violation; reachability: remediation wave browser (monitor).
-- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — locus: optional resource filter; input: `Guid.Empty`; wrong outcome: over-filter changes; reachability: diff detail (monitor parity with snapshot list).
-- [ ] (candidate) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — locus: scope SQL; input: snapshot in other project; wrong outcome: item leak; reachability: hybrid evidence items.
+- [x] (valid-no-repro) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — **cheap-disproof 2026-12-06 seed hunt:** fail-closed unmatched ordinal.
+- [x] (valid-no-repro) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — **cheap-disproof 2026-12-06 seed hunt:** already trimmed.
+- [x] (valid-no-repro) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — **cheap-disproof 2026-12-06 seed hunt:** scoped list is project-triple.
+- [x] (invalid) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — **cheap-disproof 2026-12-06 seed hunt:** unpaged method has no resource facet.
+- [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — **cheap-disproof 2026-12-06 seed hunt:** assessment join present.
 2026-11-21 thorough hunt #2 (hit+dry): promoted `SqlSecurityEvidencePathRepository.ListPagedAsync` — `CloudResourceId` of `Guid.Empty` over-filtered vs unset (`IS NULL` branch) while API/model binding may pass empty guid; normalize `Guid.Empty` to null for `SnapshotId` and `CloudResourceId` filter params; regression `ListPagedAsync_empty_cloud_resource_id_matches_unset_filter`. Cheap-disproof **valid-no-repro** scoped SQL list methods on inventory snapshot repository still push down workspace/project in SQL (`ProjectScopeSqlPushdownBoundaryTests`), **valid-no-repro** operational finding ingest batching is transactional at application orchestration layer (no partial SQL batch in repo surface), **valid-no-repro** audit snapshot inventory links insert inside single SQL transaction with header PK (retry hits duplicate snapshot not orphan links), **valid-no-repro** diff consumer fan-out for zero-change diffs lives in `AzureInventoryDiffService` with existing regression tests (application zone). Scoped `FullyQualifiedName~ListPagedAsync_empty_cloud_resource_id` (Skippable if no SQL container). Reseeded four `(candidate)` monitors below.
 
 - [x] (fixed) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `Guid.Empty` cloud resource filter — **promoted 2026-11-21 thorough hunt #2:** `NormalizeOptionalListFilterGuid`.
@@ -134,13 +150,11 @@
 
 ### Hypotheses
 
-### Hypotheses
-
-- [ ] (candidate) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` enum edge — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlRemediationWaveRepository` — empty tenant sentinel — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAzureInventoryDiffRepository` — empty `cloudResourceId` on change list — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — cross-project snapshot item scope — monitor; thorough hunt #3 reseed.
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — tenant-only WHERE vs `TryGetByDiffIdAsync` workspace/project — locus: change list SQL; input: DiffId from another project in the same tenant; wrong outcome: change leak if a caller skips TryGet; reachability: `AzureInventoryDiffService` / `FourRealityDriftEngine` (monitor; workbench TryGets first).
+- [ ] (candidate) `SqlSecurityEvidencePathRankRepository.ListRankedPagedAsync` — `Guid.Empty` snapshot bind vs path-list normalizer — locus: `(@SnapshotId IS NULL OR r.SnapshotId = @SnapshotId)`; input: empty guid at repository; wrong outcome: zero ranks; reachability: only query service, which now normalizes (monitor persistence dual-path).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListDiffsBySnapshotIdAsync` — empty snapshot id — locus: `SnapshotAId = @SnapshotId OR SnapshotBId = @SnapshotId`; input: `Guid.Empty`; wrong outcome: diffs whose pair includes empty snapshot ids; reachability: workbench already returns null for empty snapshot (monitor).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAndCloudResourceIdsAsync` — tenant-only change slice — locus: `WHERE TenantId AND DiffId`; input: foreign-project DiffId plus in-scope cloud resource ids; wrong outcome: cross-project change rows; reachability: `FourRealityDriftEngine` (monitor).
+- [ ] (candidate) `SqlRemediationWaveRepository.ListByTenantAsync` — tenant-wide wave list vs scoped list — locus: `WHERE TenantId` without workspace/project; input: trusted-job vs operator browser mix; wrong outcome: other-project waves in the same tenant; reachability: remediation wave browser if it calls the tenant overload (monitor).
 
 - **id:** persistence-infra-evidence
 - **status:** open
@@ -148,11 +162,11 @@
 - **aliases:** persistence infra evidence repositories
 - **paths:** ArchLucid.Persistence/InfraEvidence/
 - **test-filter:** FullyQualifiedName~InfraEvidence
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 1
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-06
+- **last-bug:** 2026-12-06
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: weekly-digest-email
