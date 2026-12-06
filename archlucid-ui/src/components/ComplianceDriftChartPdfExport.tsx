@@ -69,7 +69,9 @@ export function ComplianceDriftChartPdfExport(props: Props) {
         logging: false,
       });
       await saveLandscapePdf(canvas, "compliance-drift-chart");
-    } catch {
+    } catch (err) {
+      // Keep the UI message generic, but don't discard the underlying error.
+      console.error("Failed to export compliance drift chart PDF", err);
       setExportFailed(true);
     } finally {
       setBusy(false);
