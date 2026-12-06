@@ -137,6 +137,15 @@ regexes = [
   "l0.actor.additional-kinds",
 ]
 
+# Regex-only: gitleaks git scans every ref, so this master-only FND-115 finding-property
+# name still fails RC tip CI. It is a persisted domain key, not an API secret. The default
+# generic-api-key alphabetic allowlist rejects it only because of the v1 suffix.
+[[allowlists]]
+description = "FND-115 retained-pin finding property key evidenceContradiction.retainedPin.v1 (domain identifier, not an API secret); generic-api-key false positive in git history"
+regexes = [
+  "evidenceContradiction.retainedPin.v1",
+]
+
 [[allowlists]]
 description = "Report Problem context Vitest: synthetic commitSha / build fingerprint fixtures, not API secrets (generic-api-key false positive in git history)"
 paths = [
