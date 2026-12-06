@@ -45,7 +45,7 @@ The focused Python workflow checks the fixture and oracle, exercises negative co
 
 ## Paired count-only receipts
 
-The [offline count producer](../../scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj) supports both products for the single disrupted-delivery world. Both modes validate and reconcile the same input-only checkpoint stream. ArchLucid measures modeled assets through its production diagram parser, graph compiler and segmentation analysis. SecureNow supplies synthetic intended-path witnesses to the read-only ledger boundary, uses production observation normalization and measures the exact checkpoint through the production trend reader. The comparison covers the two downstream product measurements, not two independent event-ingestion or reconciliation pipelines.
+The [offline count producer](../../scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj) supports both products for the disrupted-delivery and six-month gradual-deterioration worlds. Both modes validate and reconcile the same input-only checkpoint stream. ArchLucid measures modeled assets through its production diagram parser, graph compiler and segmentation analysis. SecureNow supplies synthetic intended-path witnesses to the read-only ledger boundary, uses production observation normalization and measures the exact checkpoint through the production trend reader. The comparison covers the two downstream product measurements, not two independent event-ingestion or reconciliation pipelines.
 
 Build in a clean checkout of the reviewed candidate commit. Supply its exact revision and the reviewed suite pin, then generate two separately bound input-only requests. Retain the exact emitted receipts and record each raw file SHA-256 separately before comparison.
 
@@ -68,7 +68,13 @@ python scripts/assurance/compare_fnd129_count_receipts.py --suite "$suite" \
   --securenow-receipt SecureNow-count-receipt.json "$SECURENOW_COUNT_RECEIPT_PIN"
 ```
 
-The comparator verifies both raw receipt pins, exact product and build revisions, the regenerated canonical requests and the complete day 0–4 sequence. It reports each count and disagreement. Exit code 0 means all five counts agree, 1 means disagreement, and 2 means invalid evidence, including a missing checkpoint. Run [the offline verifier](../../scripts/assurance/verify_archlucid_fnd129_count.py) with the same assembly, request, suite pin and product to check independently specified counts and negative controls. Agreement alone cannot detect a common error. These receipts do not establish weighted score, confirmed criticality, alert decisions, production SQL or live Azure behavior. Do not submit them to the weighted comparator or use them for promotion.
+The comparator verifies both raw receipt pins, exact product and build revisions, the regenerated canonical requests, the named world and every checkpoint for that world. It reports each count and disagreement. Exit code 0 means all five counts agree, 1 means disagreement, and 2 means invalid evidence, including a missing checkpoint. Run [the offline verifier](../../scripts/assurance/verify_archlucid_fnd129_count.py) with the same assembly, request, suite pin and product to check independently specified counts and negative controls. Agreement alone cannot detect a common error. These receipts do not establish weighted score, confirmed criticality, alert decisions, production SQL or live Azure behavior. Do not submit them to the weighted comparator or use them for promotion.
+
+### Six-month gradual deterioration
+
+Use the same paired requests, but pass `six-month-gradual-deterioration` after the product argument to both producer invocations. Add `--world six-month-gradual-deterioration` to the comparator and the offline verifier, and retain a separate pair of receipts. Omitting the world keeps the original disrupted-delivery behavior.
+
+The seven checkpoints are days 0, 30, 60, 90, 120, 150 and 180. The independent distinct-asset counts are `0, 1, 2, 3, 4, 5, 6`. At day 60 the newly present fact supports a new asset and a second path to the first asset, so the expected count increases by one, not two. ArchLucid routes both paths to one target in the compiled diagram. SecureNow passes both witnesses with the same asset ID to its observation normalizer and reads the distinct count through its trend reader. Negative controls remove each supporting fact in turn, check that an incomplete path cannot add an asset, and reject missing months or a receipt for the wrong world. The weighted score and alert timing are outside this result.
 
 ### Verified merge evidence
 
