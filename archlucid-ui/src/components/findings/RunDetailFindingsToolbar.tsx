@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { cn } from "@/lib/utils";
-import { useMemo, useCallback, useEffect, useRef, useState } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
@@ -57,6 +57,22 @@ export { useRunDetailFindingsToolbarState } from "./use-run-detail-findings-tool
 export type RunDetailFindingsToolbarLayout = "full" | "compact";
 
 const FILTER_AUTO_EXPAND_THRESHOLD = 5;
+
+function clearFilterOnEscape(
+  event: KeyboardEvent<HTMLInputElement>,
+  value: string,
+  onClear: (() => void) | undefined,
+): void {
+  if (
+    event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Escape" ||
+    value.trim().length === 0 || onClear === undefined
+  ) {
+    return;
+  }
+
+  event.preventDefault();
+  onClear();
+}
 
 export type RunDetailFindingsToolbarProps = {
   readonly findings: readonly QuickDecisionFinding[];
@@ -350,12 +366,7 @@ export function RunDetailFindingsToolbar(props: RunDetailFindingsToolbarProps): 
                   onChange={(event) => {
                     props.onOwnerFilterChange(event.target.value);
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && props.ownerFilter.trim().length > 0) {
-                      event.preventDefault();
-                      props.onClearOwnerFilter?.();
-                    }
-                  }}
+                  onKeyDown={(event) => clearFilterOnEscape(event, props.ownerFilter, props.onClearOwnerFilter)}
                   placeholder="Owner"
                   className="mt-1 h-9"
                 />
@@ -370,12 +381,7 @@ export function RunDetailFindingsToolbar(props: RunDetailFindingsToolbarProps): 
                   onChange={(event) => {
                     props.onDomainFilterChange(event.target.value);
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && props.domainFilter.trim().length > 0) {
-                      event.preventDefault();
-                      props.onClearDomainFilter?.();
-                    }
-                  }}
+                  onKeyDown={(event) => clearFilterOnEscape(event, props.domainFilter, props.onClearDomainFilter)}
                   placeholder="Policy or category"
                   className="mt-1 h-9"
                 />
@@ -475,12 +481,7 @@ export function RunDetailFindingsToolbar(props: RunDetailFindingsToolbarProps): 
                 onChange={(event) => {
                   props.onOwnerFilterChange(event.target.value);
                 }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && props.ownerFilter.trim().length > 0) {
-                    event.preventDefault();
-                    props.onClearOwnerFilter?.();
-                  }
-                }}
+                onKeyDown={(event) => clearFilterOnEscape(event, props.ownerFilter, props.onClearOwnerFilter)}
                 placeholder="Owner"
                 className="mt-1 h-9"
               />
@@ -495,12 +496,7 @@ export function RunDetailFindingsToolbar(props: RunDetailFindingsToolbarProps): 
                 onChange={(event) => {
                   props.onDomainFilterChange(event.target.value);
                 }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape" && props.domainFilter.trim().length > 0) {
-                    event.preventDefault();
-                    props.onClearDomainFilter?.();
-                  }
-                }}
+                onKeyDown={(event) => clearFilterOnEscape(event, props.domainFilter, props.onClearDomainFilter)}
                 placeholder="Policy or category"
                 className="mt-1 h-9"
               />
