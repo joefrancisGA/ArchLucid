@@ -27,7 +27,7 @@ public sealed class SecureNowPostureAlertHandoffTests
         var opened = Evaluate(assessment, Policy, null, material.EffectiveUtc);
         Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, opened.State);
         Assert.Equal("materiality-threshold-met", opened.Reason);
-        Assert.False(opened.SendsNotification);
+        Assert.True(opened.WouldSendNotification);
         var episode = OpenEpisode(material);
         Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
             Evaluate(assessment, Policy, episode, material.EffectiveUtc).State);

@@ -40,7 +40,7 @@ public sealed class Fnd129SecureNowPostureReplayTests
             Assert.Equal(assets, trend.ExposureCount);
             Assert.Equal(assets, trend.BaselineDelta);
             Assert.Equal(expected, decision.State);
-            Assert.False(decision.SendsNotification);
+            Assert.Equal(expected == WouldNotify, decision.WouldSendNotification);
             if (expected == WouldNotify)
                 replay.RememberOpen(observation);
         }
@@ -65,7 +65,7 @@ public sealed class Fnd129SecureNowPostureReplayTests
         Assert.Equal(recovered.CaptureId, trend.LatestCapture);
         Assert.Equal(0, trend.ExposureCount);
         Assert.Equal(SuppressDuplicate, decision.State);
-        Assert.False(decision.SendsNotification);
+        Assert.False(decision.WouldSendNotification);
     }
 
     [Fact]
