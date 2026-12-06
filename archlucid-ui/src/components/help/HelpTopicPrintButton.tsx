@@ -43,7 +43,9 @@ export function HelpTopicPrintButton(props: HelpTopicPrintButtonProps): React.Re
       }
 
       printHelpTopicPage();
-    } catch {
+    } catch (err) {
+      // Preserve user-friendly retry UI, but don't swallow the underlying error.
+      console.error("HelpTopicPrintButton: failed to prepare/print help topic page", { entry, err });
       setPrintFailed(true);
     } finally {
       printInFlight.current = false;
