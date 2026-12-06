@@ -41,6 +41,30 @@ public sealed class AzureInventoryNsgSecurityRuleParserTests
         rules[0].Access.Should().Be("Allow");
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("42")]
+    [InlineData("[]")]
+    public void Parse_skips_a_non_object_row_and_preserves_valid_rules(string nonObjectRow)
+    {
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            ["securityRules"] =
+                $$"""
+                [
+                  { "name": "first", "properties": { "priority": 100 } },
+                  {{nonObjectRow}},
+                  { "name": "second", "priority": 200 }
+                ]
+                """,
+        };
+
+        IReadOnlyList<AzureInventoryNsgSecurityRule> rules = AzureInventoryNsgSecurityRuleParser.Parse(properties);
+
+        rules.Select(rule => rule.RuleName).Should().Equal("first", "second");
+        rules.Select(rule => rule.Priority).Should().Equal("100", "200");
+    }
+
     [Fact]
     public void Parse_reads_destination_port_ranges_when_single_range_is_empty()
     {
