@@ -3,6 +3,7 @@ using ArchLucid.ArtifactSynthesis.FindingVerification.Models;
 using ArchLucid.Core.Findings;
 
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 using FluentAssertions;
@@ -12,8 +13,10 @@ namespace ArchLucid.ArtifactSynthesis.Tests.FindingVerification;
 [Trait("Category", "Unit")]
 public sealed class FindingVerificationReportDocxRendererTests
 {
-    [Fact]
-    public void Render_strips_control_chars_from_finding_table_cells()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Render_strips_control_chars_from_finding_table_cells(bool usePackage)
     {
         const string titleWithControlChar = "Public\u0001 storage";
 
@@ -27,7 +30,7 @@ public sealed class FindingVerificationReportDocxRendererTests
                 TraceText = "RV-003 matched",
             });
 
-        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
+        byte[] docx = Render(model, usePackage);
 
         using MemoryStream stream = new(docx);
         using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
@@ -37,8 +40,10 @@ public sealed class FindingVerificationReportDocxRendererTests
         xml.Should().NotContain("\u0001");
     }
 
-    [Fact]
-    public void Render_strips_control_chars_from_package_reference_hash_fields()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Render_strips_control_chars_from_package_reference_hash_fields(bool usePackage)
     {
         FindingVerificationReportDocumentModel model = CreateModel(
             new FindingVerificationReportFindingRow
@@ -52,7 +57,7 @@ public sealed class FindingVerificationReportDocxRendererTests
             sourceManifestHash: "sha256-sealed\u0001hash",
             reportHash: "sha256-report\u0002hash");
 
-        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
+        byte[] docx = Render(model, usePackage);
 
         using MemoryStream stream = new(docx);
         using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
@@ -64,8 +69,10 @@ public sealed class FindingVerificationReportDocxRendererTests
         xml.Should().NotContain("\u0002");
     }
 
-    [Fact]
-    public void Render_includes_severity_column_matching_markdown_export()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Render_includes_severity_column_matching_markdown_export(bool usePackage)
     {
         FindingVerificationReportDocumentModel model = CreateModel(
             new FindingVerificationReportFindingRow
@@ -77,7 +84,7 @@ public sealed class FindingVerificationReportDocxRendererTests
                 TraceText = "RV-003 matched",
             });
 
-        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
+        byte[] docx = Render(model, usePackage);
 
         using MemoryStream stream = new(docx);
         using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
@@ -91,8 +98,10 @@ public sealed class FindingVerificationReportDocxRendererTests
             "finding-a", "Public storage", "Critical", "Materialized", "RV-003 matched");
     }
 
-    [Fact]
-    public void Render_labels_blank_finding_cells_as_stored_empty_per_column()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Render_labels_blank_finding_cells_as_stored_empty_per_column(bool usePackage)
     {
         FindingVerificationReportDocumentModel model = CreateModel(
             new FindingVerificationReportFindingRow
@@ -104,7 +113,7 @@ public sealed class FindingVerificationReportDocxRendererTests
                 TraceText = "RV-003 matched",
             });
 
-        byte[] docx = FindingVerificationReportDocxRenderer.Render(model);
+        byte[] docx = Render(model, usePackage);
 
         using MemoryStream stream = new(docx);
         using WordprocessingDocument document = WordprocessingDocument.Open(stream, false);
@@ -115,10 +124,62 @@ public sealed class FindingVerificationReportDocxRendererTests
         xml.Should().NotContain("Value was not stored.");
     }
 
+    [Fact]
+    public void Package_renderer_matches_default_document_text_styles_and_table_rows()
+    {
+        FindingVerificationReportDocumentModel model = CreateModel(
+            new FindingVerificationReportFindingRow
+            {
+                FindingId = "finding-a",
+                Title = "Public & private <𐐷> storage",
+                Severity = null,
+                Status = "Not verifiable",
+                TraceText = "Untrusted\r\ntrace\u0001",
+                IndependentVerification = "Self-check (not independent)",
+            },
+            decisionGradeVerification: new()
+            {
+                EvidenceBasis = "No independent pass",
+                VerificationPassExists = false,
+                IndependentlyVerifiedCount = 0,
+                TotalDecisionGradeFindings = 1,
+                FindingLines = ["Finding could not be independently verified."],
+            });
+
+        using MemoryStream original = new(Render(model, usePackage: false));
+        using MemoryStream alternate = new(Render(model, usePackage: true));
+        using WordprocessingDocument expected = WordprocessingDocument.Open(original, false);
+        using WordprocessingDocument actual = WordprocessingDocument.Open(alternate, false);
+        Body expectedBody = expected.MainDocumentPart!.Document.Body!;
+        Body actualBody = actual.MainDocumentPart!.Document.Body!;
+
+        new OpenXmlValidator().Validate(actual).Should().BeEmpty();
+        actualBody.ChildElements.Select(x => x.LocalName).Should().Equal(expectedBody.ChildElements.Select(x => x.LocalName));
+        actualBody.Descendants<Paragraph>().Select(p => (p.ParagraphProperties?.ParagraphStyleId?.Val?.Value, p.InnerText))
+            .Should().Equal(expectedBody.Descendants<Paragraph>()
+                .Select(p => (p.ParagraphProperties?.ParagraphStyleId?.Val?.Value, p.InnerText)));
+        actualBody.Descendants<TableRow>().Select(r => r.Elements<TableCell>().Count())
+            .Should().Equal(expectedBody.Descendants<TableRow>().Select(r => r.Elements<TableCell>().Count()));
+        actualBody.InnerText.Should().Contain("Public & private <𐐷> storage")
+            .And.Contain("Self-check (not independent)")
+            .And.Contain("Untrusted trace")
+            .And.Contain("No independent pass")
+            .And.NotContain("Independently verified:");
+    }
+
+    private static byte[] Render(FindingVerificationReportDocumentModel model, bool usePackage)
+    {
+        FindingVerificationReportExportService service = usePackage
+            ? new(new PackageFindingVerificationReportDocxRenderer())
+            : new();
+        return service.RenderDocx(model);
+    }
+
     private static FindingVerificationReportDocumentModel CreateModel(
         FindingVerificationReportFindingRow finding,
         string sourceManifestHash = "sha256-sealed",
-        string reportHash = "sha256-report")
+        string reportHash = "sha256-report",
+        DecisionGradeVerificationExportSection? decisionGradeVerification = null)
     {
         return new FindingVerificationReportDocumentModel
         {
@@ -139,6 +200,7 @@ public sealed class FindingVerificationReportDocxRendererTests
                 ConfirmedRate = 1.0,
             },
             Findings = [finding],
+            DecisionGradeVerification = decisionGradeVerification,
         };
     }
 }
