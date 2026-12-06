@@ -101,6 +101,7 @@ public static class DefenderBandContextResolver
         }
 
         Dictionary<Guid, string> attackPathCitations = [];
+        HashSet<(Guid CloudResourceId, string Citation)> seenAttackPathCitations = [];
 
         foreach (AzureInventoryDefenderAttackPathReadModel attackPath in context.DefenderAttackPaths)
         {
@@ -120,13 +121,14 @@ public static class DefenderBandContextResolver
                     continue;
                 }
 
-                if (attackPathCitations.TryGetValue(cloudResourceId, out string? existing)
-                    && existing.Contains(citation, StringComparison.Ordinal))
+                if (!seenAttackPathCitations.Add((cloudResourceId, citation)))
                 {
                     continue;
                 }
 
-                attackPathCitations[cloudResourceId] = existing is null ? citation : existing + "; " + citation;
+                attackPathCitations[cloudResourceId] = attackPathCitations.TryGetValue(cloudResourceId, out string? existing)
+                    ? existing + "; " + citation
+                    : citation;
             }
         }
 
