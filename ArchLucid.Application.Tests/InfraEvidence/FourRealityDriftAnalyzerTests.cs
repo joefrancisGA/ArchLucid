@@ -84,6 +84,47 @@ public sealed class FourRealityDriftAnalyzerTests
         candidates.Should().ContainSingle().Which.CloudResourceId.Should().Be(StorageCloudResourceId);
     }
 
+    [Theory]
+    [InlineData("resource:sa", false, false)]
+    [InlineData("resource:sa1", false, true)]
+    [InlineData("resource:sa1", true, false)]
+    [InlineData(StorageArm, true, true)]
+    [InlineData("resource:" + StorageArm, true, true)]
+    [InlineData("identity:" + StorageArm, true, true)]
+    [InlineData("synthetic:" + StorageArm, false, false)]
+    [InlineData("resource:", false, false)]
+    public void CollectCloudResourceIds_uses_only_unambiguous_endpoint_identity(
+        string nodeId, bool addSameNameInAnotherGroup, bool expectStorage)
+    {
+        AzureInventoryResourceRecord? otherResource = addSameNameInAnotherGroup
+            ? new AzureInventoryResourceRecord
+            {
+                AzureResourceId = StorageArm.Replace("/rg/", "/other-group/", StringComparison.Ordinal),
+                CloudResourceId = Guid.NewGuid(),
+            }
+            : null;
+        AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshot(
+            CurrentSnapshotId,
+            enablePublicNetworkAccess: true,
+            terraformPublicNetworkAccess: "disabled",
+            firstResource: otherResource);
+        List<SecurityEvidencePathHopRecord> hops = BuildSourceHops(nodeId, cloudResourceId: null);
+
+        HashSet<Guid> actual = FourRealityDriftAnalyzer.CollectCloudResourceIdsForSourcePaths(
+            snapshot,
+            [BuildSourcePath(hops)],
+            new Dictionary<Guid, IReadOnlyList<SecurityEvidencePathHopRecord>> { [SourcePathId] = hops });
+
+        if (expectStorage)
+        {
+            actual.Should().ContainSingle().Which.Should().Be(StorageCloudResourceId);
+        }
+        else
+        {
+            actual.Should().BeEmpty();
+        }
+    }
+
     [Fact]
     public void Analyze_identical_realities_returns_none()
     {
