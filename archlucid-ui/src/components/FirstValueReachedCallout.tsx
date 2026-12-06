@@ -22,8 +22,6 @@ export function FirstValueReachedCallout(props: FirstValueReachedCalloutProps) {
   const concernFetchEnabled = useOperatorShellStatusConcernFetchEnabled();
   const { data: trialPayload } = useTenantTrialStatusQuery({ enabled: concernFetchEnabled });
   const [dismissed, setDismissed] = useState(true);
-  const [welcomeRunId, setWelcomeRunId] = useState<string | null>(null);
-  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -43,25 +41,6 @@ export function FirstValueReachedCallout(props: FirstValueReachedCalloutProps) {
     }
   }, []);
 
-  useEffect(() => {
-    if (dismissed || trialPayload === undefined) {
-      return;
-    }
-
-    const committed = trialPayload?.firstCommitUtc?.trim() ?? "";
-    const welcomeId = trialPayload?.trialWelcomeRunId?.trim() ?? "";
-
-    if (!committed || !welcomeId) {
-      setVisible(false);
-      setWelcomeRunId(null);
-
-      return;
-    }
-
-    setWelcomeRunId(welcomeId);
-    setVisible(true);
-  }, [dismissed, trialPayload]);
-
   const dismiss = useCallback(() => {
     if (typeof window !== "undefined") {
       try {
@@ -71,10 +50,13 @@ export function FirstValueReachedCallout(props: FirstValueReachedCalloutProps) {
       }
     }
 
-    setVisible(false);
+    setDismissed(true);
   }, []);
 
-  if (!visible || !welcomeRunId) {
+  const committed = trialPayload?.firstCommitUtc?.trim() ?? "";
+  const welcomeRunId = trialPayload?.trialWelcomeRunId?.trim() ?? "";
+
+  if (dismissed || !committed || !welcomeRunId) {
     return null;
   }
 
