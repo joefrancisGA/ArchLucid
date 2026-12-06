@@ -50,11 +50,12 @@ export function WelcomeBanner() {
   const runsQuery = useAskProjectRunsQuery(DEFAULT_PROJECT_ID, { enabled: runsQueryEnabled });
 
   const trialStatusResolved = skipShellProbes || !trialQuery.isPending;
-  const runsPresenceResolved = skipShellProbes || !runsQuery.isPending;
+  const hasUsableRunsResult = runsQuery.data !== undefined && !runsQuery.data.loadError;
+  const runsPresenceResolved = skipShellProbes || hasUsableRunsResult;
   const trial = trialQuery.data;
 
   const resolvedRunItems = useMemo(() => {
-    if (!runsQuery.data) {
+    if (!runsQuery.data || runsQuery.data.loadError) {
       return [];
     }
 
@@ -88,12 +89,12 @@ export function WelcomeBanner() {
   }, []);
 
   useEffect(() => {
-    if (!runsPresenceResolved) {
+    if (!hasUsableRunsResult) {
       return;
     }
 
     writeHasExistingRunsCache(hasExistingRuns);
-  }, [hasExistingRuns, runsPresenceResolved]);
+  }, [hasExistingRuns, hasUsableRunsResult]);
 
   if (!hydrated) {
     return null;
@@ -105,7 +106,7 @@ export function WelcomeBanner() {
 
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
-  if (buyerPolishedShell && !runsPresenceResolved) {
+  if (!runsPresenceResolved && (buyerPolishedShell || !runsQuery.isPending)) {
     return null;
   }
 
