@@ -85,6 +85,11 @@ public static class AzureInventoryNsgSecurityRuleParser
 
             foreach (JsonElement ruleElement in document.RootElement.EnumerateArray())
             {
+                if (ruleElement.ValueKind is not JsonValueKind.Object)
+                {
+                    continue;
+                }
+
                 string? ruleName = TryReadString(ruleElement, "name");
                 JsonElement propertiesElement = ruleElement;
 
