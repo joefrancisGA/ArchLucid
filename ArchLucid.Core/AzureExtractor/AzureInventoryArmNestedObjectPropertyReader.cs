@@ -24,6 +24,11 @@ public static class AzureInventoryArmNestedObjectPropertyReader
 
     public static string? TryReadString(JsonElement armObject, string propertyName)
     {
+        if (armObject.ValueKind is not JsonValueKind.Object)
+        {
+            return null;
+        }
+
         if (armObject.TryGetProperty("properties", out JsonElement nestedProperties)
             && nestedProperties.ValueKind is JsonValueKind.Object)
         {
