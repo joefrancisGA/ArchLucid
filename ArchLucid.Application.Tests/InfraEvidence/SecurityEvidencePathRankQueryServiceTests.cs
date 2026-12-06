@@ -182,6 +182,25 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
     }
 
     [Fact]
+    public async Task ListRankedPathsAsync_empty_snapshot_id_matches_unset_filter()
+    {
+        ScopeContext scope = CreateScope();
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+
+        SecurityEvidencePathRankedPageResponse omitted = await sut.ListRankedPathsAsync(
+            scope, snapshotId: null, page: 1, pageSize: 50, CancellationToken.None);
+        SecurityEvidencePathRankedPageResponse empty = await sut.ListRankedPathsAsync(
+            scope, snapshotId: Guid.Empty, page: 1, pageSize: 50, CancellationToken.None);
+
+        omitted.Items.Should().ContainSingle();
+        empty.Items.Should().BeEquivalentTo(omitted.Items);
+        empty.TotalCount.Should().Be(omitted.TotalCount);
+    }
+
+    [Fact]
     public async Task ListRankedPathsAsync_indexes_cut_point_citations_without_duplicate_associations()
     {
         ScopeContext scope = CreateScope();
