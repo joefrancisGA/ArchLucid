@@ -194,14 +194,21 @@ export async function getRunRationale(
 /** Aggregate sponsor explanation (themes, posture, counts) with nested full explanation payload. */
 export async function getRunExplanationSummary(
   runId: string,
-  options?: { readonly scopeHeaders?: Record<string, string> },
+  options?: Pick<ApiGetOptions, "scopeHeaders" | "signal">,
 ): Promise<RunExplanationSummary> {
+  const signal = options?.signal;
+  signal?.throwIfAborted();
+
   try {
-    return await apiGetSealedManifestAware<RunExplanationSummary>(
+    const summary = await apiGetSealedManifestAware<RunExplanationSummary>(
       `/v1/explain/runs/${encodeRequiredPathSegment(runId, "runId")}/aggregate`,
       options,
     );
+    signal?.throwIfAborted();
+    return summary;
   } catch (error: unknown) {
+    // The sealed-manifest helper formats request failures. Cancellation is not a failed read.
+    signal?.throwIfAborted();
     const failure = toApiLoadFailure(error);
     const blockedReason = runExplanationSummaryBlockedReason(failure);
 
