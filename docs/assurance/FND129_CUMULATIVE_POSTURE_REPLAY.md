@@ -70,6 +70,18 @@ python scripts/assurance/compare_fnd129_count_receipts.py --suite "$suite" \
 
 The comparator verifies both raw receipt pins, exact product and build revisions, the regenerated canonical requests and the complete day 0–4 sequence. It reports each count and disagreement. Exit code 0 means all five counts agree, 1 means disagreement, and 2 means invalid evidence, including a missing checkpoint. Run [the offline verifier](../../scripts/assurance/verify_archlucid_fnd129_count.py) with the same assembly, request, suite pin and product to check independently specified counts and negative controls. Agreement alone cannot detect a common error. These receipts do not establish weighted score, confirmed criticality, alert decisions, production SQL or live Azure behavior. Do not submit them to the weighted comparator or use them for promotion.
 
+### Verified merge evidence
+
+On 2026-12-06, a local source-linked Release run at [`d5c0cc88351b`](https://github.com/joefrancisGA/ArchLucid/commit/d5c0cc88351b4171f164076adcb526900fe992a1) ([PR #9759](https://github.com/joefrancisGA/ArchLucid/pull/9759)) produced `0, 0, 1, 0, 0` for both products on days 0–4. The comparator matched all five days. The suite SHA-256 is `d79dfb6b0eb5ea0296282a18377d93d34f4d0f39833731f0d5a13f0c2793a4a3`.
+
+| Retained artifact | SHA-256 of the exact file bytes |
+| --- | --- |
+| [ArchLucid count receipt](evidence/fnd129-count/d5c0cc88351b4171f164076adcb526900fe992a1/ArchLucid-receipt.json) | `fdc5d848414c4b23e780ed19452c776e96f4bd29d41ef3ff506018a4c6942d04` |
+| [SecureNow count receipt](evidence/fnd129-count/d5c0cc88351b4171f164076adcb526900fe992a1/SecureNow-receipt.json) | `c436bc705b5c961d024d25411a6cd167bc0130889bd83d57b558b5c02f87e36f` |
+| [Count comparison](evidence/fnd129-count/d5c0cc88351b4171f164076adcb526900fe992a1/comparison.json) | `9d9a007a69feb74e238fa94f52c166850ab91a27a3de802c303d5787f322b785` |
+
+The local run passed 12 offline producer checks for each product and 10 comparator tests. This records count agreement after shared fixture reconciliation. It does not establish hosted SQL results or authorize promotion.
+
 ## SecureNow application replay slice
 
 The scoped [handoff workflow](../../.github/workflows/fnd128-posture-alert-handoff.yml) also runs `Fnd129SecureNowPostureReplayTests` against the actual SecureNow trend reader, canonical observation normalization and read-only alert preview. The explicit expected checkpoints are authored separately from those components. The tests cover six monthly increases with overlapping path support, duplicate evaluation and late evidence after recovery, a gap followed by partial and model-incompatible evidence, and a full history page that cannot prove completeness. An in-memory, read-only ledger boundary supplies the synthetic observations. Source ledger writes and baseline adoption are not permitted by the fixture.
