@@ -110,6 +110,50 @@ test("distinguishes zero recorded IPs from a complete inventory or a reachabilit
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toHaveCount(0);
 });
 
+test("keeps assessment results hidden after a failed load and recovers the same snapshot on retry", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("**/api/proxy/v1/securenow/free/public-ip-assessment/**", async (route) => {
+    expect(route.request().method()).toBe("GET");
+    const url = new URL(route.request().url());
+    expect(url.pathname).toBe(`/api/proxy/v1/securenow/free/public-ip-assessment/${snapshotId}`);
+    requests.push(url.pathname + url.search);
+    if (requests.length !== 1) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 503,
+      contentType: "application/problem+json",
+      headers: { "Cache-Control": "no-store" },
+      json: { status: 503, title: "Service Unavailable", detail: "fixture upstream diagnostic" },
+    });
+  });
+
+  await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  const assessmentPage = page.getByTestId("securenow-free-public-ip-assessment");
+  const error = assessmentPage.getByRole("alert");
+  const retry = assessmentPage.getByRole("button", { name: "Retry assessment", exact: true });
+  const results = assessmentPage.getByRole("region", { name: "Assessment results" });
+  await expect(error).toHaveText("SecureNow couldn’t load the assessment. Try again.");
+  await expect(retry).toBeEnabled();
+  await expect(results).toHaveCount(0);
+  await expect(assessmentPage.getByText("No public IP addresses recorded", { exact: true })).toHaveCount(0);
+  await expect(assessmentPage.getByRole("button", { name: "View recorded architecture", exact: true })).toHaveCount(0);
+  await expect(assessmentPage.getByText("fixture upstream diagnostic")).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+
+  await retry.click();
+  await expect(error).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  await expect(assessmentPage.getByRole("textbox", { name: "Snapshot ID" })).toHaveValue(snapshotId);
+  await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeVisible();
+  const table = results.getByRole("table", { name: "Public IPs recorded in the inventory" });
+  await expect(table.getByText(assessment.items[0]!.ipAddress, { exact: true })).toBeVisible();
+  await table.getByText("Evidence references (1)", { exact: true }).click();
+  await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
+  expect(requests).toEqual([requests[0], requests[0]]);
+});
+
 test("removes a rendered diagram when reopening receives a revoked-grant response", async ({ page }) => {
   let granted = true;
   await page.route("**/api/proxy/v1/securenow/free/architecture-diagram/**", async (route) => {
