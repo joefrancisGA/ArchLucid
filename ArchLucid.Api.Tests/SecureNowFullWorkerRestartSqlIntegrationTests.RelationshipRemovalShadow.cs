@@ -175,6 +175,10 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             Assert.Equal(observed.Receipt.AlgorithmSetVersion, independentlyFull.Receipt.AlgorithmSetVersion);
             Assert.Equal(FindingShape(surviving), FindingShape(controlFinding));
             Assert.Equal(baseline.Reference, (await checkpoints.ReadAsync(Key(before, "job"), ct))?.ResultReference);
+            // The shadow may observe a divergent predecessor projection but must not repair or rewrite it.
+            var storedPredecessor = Assert.IsType<OperationalSecurityFindingRecord>(
+                await findings.TryGetByIdInScopeAsync(project, unaffected.FindingId, ct));
+            Assert.Equal(forceMismatch ? DivergentFindingTitle : RehearsalFindingTitle, storedPredecessor.Title);
         }
         finally
         {
