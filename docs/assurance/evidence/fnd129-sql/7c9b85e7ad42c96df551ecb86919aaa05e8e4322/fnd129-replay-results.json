@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd129-hosted-disposable-sql",
+  "repository": "joefrancisGA/ArchLucid",
+  "pullRequest": 9767,
+  "testedRevision": "7c9b85e7ad42c96df551ecb86919aaa05e8e4322",
+  "mergeCommit": "e66a2e2046bbfc28a847b2879db80969d86a465a",
+  "runId": 47681034683,
+  "jobId": 146181875110,
+  "artifactId": 16001677052,
+  "artifactSha256": "826fe88f5ced4c8adca7b617df28acee0435b5ca079475b5f8bf6861b7228815",
+  "trxFile": "fnd129-replay.trx",
+  "trxSha256": "c08a69be2d03d33b781c16b59d13c004d600e23d012f79975e5bf9d9dd5c75ba",
+  "executed": 2,
+  "passed": 2,
+  "failed": 0,
+  "skipped": 0,
+  "testClass": "ArchLucid.Application.Tests.InfraEvidence.Fnd129SecureNowPostureSqlReplayTests",
+  "cases": [
+    {
+      "name": "Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history",
+      "testId": "23a48682-ed36-0cd6-2912-2a97db73157c",
+      "executionId": "8340d006-d4ac-4df6-825d-4b8b1e9da77d",
+      "outcome": "Passed",
+      "duration": "00:00:07.6444139"
+    },
+    {
+      "name": "Disrupted_fixture_preserves_scoped_receipts_and_matches_all_five_SQL_checkpoints",
+      "testId": "c8635aff-45e5-b119-1d38-0a210a1102c8",
+      "executionId": "3472e183-98b6-4081-a8a6-176b04ea40eb",
+      "outcome": "Passed",
+      "duration": "00:00:08.9279260"
+    }
+  ]
+}
