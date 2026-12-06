@@ -76,6 +76,26 @@ describe("architecture-draft-offline-queue-replay (LW-039–047)", () => {
     expect(patchDraftRequest).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["{", "null", "[1]"])("keeps an unreadable field payload %s without sending a PATCH", async (payloadJson) => {
+    const entry = {
+      draftId: "draft-unreadable",
+      payloadJson,
+      queuedAtUtc: "2026-09-10T12:00:00.000Z",
+      expectedUpdatedUtc: "2026-09-10T11:00:00.000Z",
+      schemaVersion: ARCHITECTURE_DRAFT_OFFLINE_QUEUE_SCHEMA_VERSION,
+    };
+    enqueueArchitectureDraftOfflinePatch(entry);
+    patchDraftRequest.mockResolvedValue({ draftId: entry.draftId });
+
+    const result = await replayArchitectureDraftOfflineQueue();
+
+    expect(patchDraftRequest).not.toHaveBeenCalled();
+    expect(result.dequeuedDraftIds).toEqual([]);
+    expect(result.conflict).toMatchObject({ draftId: entry.draftId, keptEntry: true });
+    expect(result.conflict?.message).toMatch(/could not be read/i);
+    expect(listArchitectureDraftOfflineQueue()).toEqual([entry]);
+  });
+
   it("keeps the entry on 409 and does not claim success dequeue", async () => {
     enqueueArchitectureDraftOfflinePatch({
       draftId: "draft-409",
