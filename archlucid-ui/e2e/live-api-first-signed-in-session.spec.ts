@@ -367,11 +367,23 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           await page.goto(`/insights/evidence-graph?${query}`, { waitUntil: "domcontentloaded" });
           await page.getByRole("group", { name: "Graph scope" })
             .getByRole("link", { name: "Architecture graph", exact: true }).click();
-          await expect(page).toHaveURL((url) =>
+
+          await page.waitForURL((url) =>
             /^\/architecture\/architectures\/[^/]+\/graph$/.test(url.pathname)
             && url.searchParams.get("runId") === graphRunId
             && url.searchParams.get("graphMode") === "architecture"
             && url.searchParams.get("presentation") === "graph");
+
+          await expect(page).toHaveURL(/^\/architecture\/architectures\/[^/]+\/graph(?:\?.*)?$/);
+
+          const currentUrl = new URL(page.url());
+          expect(
+            /^\/architecture\/architectures\/[^/]+\/graph$/.test(currentUrl.pathname),
+            `unexpected graph pathname: ${currentUrl.pathname}`,
+          ).toBe(true);
+          expect(currentUrl.searchParams.get("runId")).toBe(graphRunId);
+          expect(currentUrl.searchParams.get("graphMode")).toBe("architecture");
+          expect(currentUrl.searchParams.get("presentation")).toBe("graph");
 
           const endpoint = new URL(`/api/proxy/v1/evidence-graph/reviews/${graphRunId}`, appOrigin);
           const isGraphRequest = (request: Request) =>
