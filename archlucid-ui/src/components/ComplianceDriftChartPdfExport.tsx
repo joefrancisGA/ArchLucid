@@ -4,11 +4,17 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { cn } from "@/lib/utils";
 import type { ComplianceDriftTrendPoint } from "@/types/governance-dashboard";
 
 import { ComplianceDriftChart } from "./ComplianceDriftChart";
 
-async function blobToLandscapePdf(canvas: HTMLCanvasElement, fileStem: string): Promise<void> {
+async function saveLandscapePdf(canvas: HTMLCanvasElement, fileStem: string): Promise<void> {
+  if (canvas.width === 0 || canvas.height === 0) {
+    throw new Error("The chart capture is empty.");
+  }
+
   const { jsPDF } = await import("jspdf");
   const marginMm = 10;
   const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -16,16 +22,18 @@ async function blobToLandscapePdf(canvas: HTMLCanvasElement, fileStem: string): 
   const pdfPageHeightMm = pdf.internal.pageSize.getHeight();
   const drawableWidthMm = pdfPageWidthMm - marginMm * 2;
   const drawableHeightMm = pdfPageHeightMm - marginMm * 2;
+  const scale = Math.min(drawableWidthMm / canvas.width, drawableHeightMm / canvas.height);
+  const widthMm = canvas.width * scale;
+  const heightMm = canvas.height * scale;
   const imgDataUri = canvas.toDataURL("image/png", 1);
-  /** jsPDF typings accept width/height; height optional when deriving aspect from image. */
 
   pdf.addImage(
     imgDataUri,
     "PNG",
     marginMm,
     marginMm,
-    drawableWidthMm,
-    Math.min(drawableHeightMm, (canvas.height / canvas.width) * drawableWidthMm),
+    widthMm,
+    heightMm,
   );
   pdf.save(`${fileStem}.pdf`);
 }
@@ -40,6 +48,7 @@ type Props = {
 export function ComplianceDriftChartPdfExport(props: Props) {
   const captureRef = React.useRef<HTMLDivElement>(null);
   const [busy, setBusy] = React.useState(false);
+  const [exportFailed, setExportFailed] = React.useState(false);
 
   const onExport = React.useCallback(async () => {
     const region = captureRef.current;
@@ -49,16 +58,21 @@ export function ComplianceDriftChartPdfExport(props: Props) {
     }
 
     setBusy(true);
+    setExportFailed(false);
 
     try {
-      const [{ default: html2canvas }] = await Promise.all([import("html2canvas")]);
+      const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(region, {
         scale: Math.min(window.devicePixelRatio > 1 ? 2 : 1.75, 2.5),
         backgroundColor: "#ffffff",
         useCORS: true,
         logging: false,
       });
-      await blobToLandscapePdf(canvas, "compliance-drift-chart");
+      await saveLandscapePdf(canvas, "compliance-drift-chart");
+    } catch (err) {
+      // Keep the UI message generic, but don't discard the underlying error.
+      console.error("Failed to export compliance drift chart PDF", err);
+      setExportFailed(true);
     } finally {
       setBusy(false);
     }
@@ -79,6 +93,11 @@ export function ComplianceDriftChartPdfExport(props: Props) {
           {busy ? "Preparing PDF…" : "Export drift chart as PDF"}
         </Button>
       </div>
+      {exportFailed ? (
+        <p role="alert" className={cn("m-0 text-al-danger", OPERATOR_TYPOGRAPHY.helper)}>
+          Could not export the drift chart. Try again.
+        </p>
+      ) : null}
       <SponsorExportSendHonestyStrip className="mt-0" testIdPrefix="compliance-drift-pdf-export" />
 
       <div
