@@ -8,6 +8,16 @@ export type SetupHealthPresentation = {
   readonly isHealthy: boolean;
 };
 
+/** Readiness is a status token: "Unhealthy" and "Broken" are not positive evidence. */
+export function isSetupHealthReady(
+  status: string | null | undefined,
+  { acceptOk = false }: { readonly acceptOk?: boolean } = {},
+): boolean {
+  const normalized = status?.trim().toLowerCase();
+
+  return normalized === "healthy" || (acceptOk && normalized === "ok");
+}
+
 /** Maps anonymous `GET /health/ready` summary to operator-facing setup health copy. */
 export function resolveSetupHealthPresentation(body: HealthReadyResponse | null): SetupHealthPresentation {
   if (body === null) {
@@ -20,8 +30,6 @@ export function resolveSetupHealthPresentation(body: HealthReadyResponse | null)
 
   const status = (body.status ?? "").toLowerCase();
 
-  // Check negative statuses before the "healthy" substring match below — "unhealthy" contains
-  // "healthy" as a substring, so it would otherwise be misread as a healthy status.
   if (status.includes("unhealthy")) {
     return {
       tone: "attention",
@@ -38,7 +46,7 @@ export function resolveSetupHealthPresentation(body: HealthReadyResponse | null)
     };
   }
 
-  if (status.includes("healthy") || status.includes("ok")) {
+  if (isSetupHealthReady(status, { acceptOk: true })) {
     return {
       tone: "ready",
       label: "Setup healthy",

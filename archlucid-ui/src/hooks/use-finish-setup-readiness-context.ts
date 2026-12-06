@@ -11,6 +11,7 @@ import {
 import { AUTHORITY_RANK } from "@/lib/nav-authority";
 import { resolveCorporateSignInConfigured } from "@/lib/resolve-corporate-sign-in-configured";
 import type { ResolveIdentityProvidersOverviewInput } from "@/lib/resolve-identity-providers-overview";
+import { isSetupHealthReady } from "@/lib/setup-health-present";
 
 export type FinishSetupReadinessSummary = {
   readonly phase: "loading" | "ready";
@@ -57,7 +58,7 @@ export function useFinishSetupReadinessContext(): FinishSetupReadinessSummary {
     enabled: identityProbeEnabled,
   });
 
-  const healthReady = health !== null && health !== undefined && health.status.toLowerCase().includes("healthy");
+  const healthReady = isSetupHealthReady(health?.status);
   const healthLoadFailed = !healthPending && health === null;
   const identityStillLoading = identityProbeEnabled && identityPending;
   const phase = isAuthorityLoading || healthPending || identityStillLoading ? "loading" : "ready";

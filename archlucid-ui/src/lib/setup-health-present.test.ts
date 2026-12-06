@@ -25,6 +25,15 @@ describe("resolveSetupHealthPresentation", () => {
     expect(result.label).toBe("Setup needs attention");
   });
 
+  it.each([
+    [" oK ", "ready", "Setup healthy", true],
+    ["Warning", "attention", "Setup needs attention", false],
+    ["Unknown", "attention", "Setup blocked", false],
+    ["Broken", "attention", "Setup blocked", false],
+  ])("preserves the setup presentation contract for %s", (status, tone, label, isHealthy) => {
+    expect(resolveSetupHealthPresentation({ status, entries: [] })).toEqual({ tone, label, isHealthy });
+  });
+
   it("marks unavailable readiness as unknown", () => {
     const result = resolveSetupHealthPresentation(null);
 
