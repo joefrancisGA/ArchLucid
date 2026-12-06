@@ -63,6 +63,7 @@ export function StructuredBriefSuggestionExplainPanel(
   const openRef = useRef(open);
   openRef.current = open;
   const [loading, setLoading] = useState(false);
+  const explanationInFlightRef = useRef(false);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [error, setError] = useState<{
     message: string;
@@ -118,25 +119,28 @@ export function StructuredBriefSuggestionExplainPanel(
   }, [explainKey]);
 
   const loadExplanation = useCallback(async (): Promise<void> => {
-    const cacheKey = await buildStructuredBriefSuggestionExplainCacheKey({
-      suggestionKind: props.suggestionKind,
-      suggestionText: props.suggestionText,
-      sourceText: props.sourceText,
-    });
-
-    const cached = getStructuredBriefSuggestionExplainCache(cacheKey);
-
-    if (cached !== null) {
-      setExplanation(cached.explanation);
-      setError(null);
-
+    if (props.disabled === true || explanationInFlightRef.current) {
       return;
     }
 
+    explanationInFlightRef.current = true;
     setLoading(true);
     setError(null);
 
     try {
+      const cacheKey = await buildStructuredBriefSuggestionExplainCacheKey({
+        suggestionKind: props.suggestionKind,
+        suggestionText: props.suggestionText,
+        sourceText: props.sourceText,
+      });
+
+      const cached = getStructuredBriefSuggestionExplainCache(cacheKey);
+
+      if (cached !== null) {
+        setExplanation(cached.explanation);
+        return;
+      }
+
       const response = await explainStructuredBriefSuggestion({
         sourceText: props.sourceText,
         suggestionKind: props.suggestionKind,
@@ -160,22 +164,21 @@ export function StructuredBriefSuggestionExplainPanel(
         });
       }
     } finally {
+      explanationInFlightRef.current = false;
       setLoading(false);
     }
-  }, [props.suggestionKind, props.suggestionText, props.sourceText]);
+  }, [props.disabled, props.suggestionKind, props.suggestionText, props.sourceText]);
 
-  const handleOpenChange = (nextOpen: boolean): void => {
-    setOpen(nextOpen);
-
-    if (nextOpen && explanation === null && !loading) {
+  useEffect(() => {
+    if (open && explanation === null && error === null && !loading) {
       void loadExplanation();
     }
-  };
+  }, [open, explanation, error, loading, loadExplanation]);
 
   return (
     <Collapsible
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={setOpen}
       data-testid={props.testId ?? "structured-brief-suggestion-explain"}
     >
       <CollapsibleTrigger asChild>
@@ -219,6 +222,7 @@ export function StructuredBriefSuggestionExplainPanel(
               type="button"
               variant="outline"
               size="sm"
+              disabled={props.disabled === true || loading}
               data-testid={props.testId ? `${props.testId}-retry` : "structured-brief-suggestion-explain-retry"}
               onClick={() => {
                 void loadExplanation();

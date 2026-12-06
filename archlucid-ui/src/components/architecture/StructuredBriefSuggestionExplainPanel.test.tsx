@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { StructuredBriefSuggestionExplainPanel } from "@/components/architecture/StructuredBriefSuggestionExplainPanel";
@@ -84,6 +84,53 @@ describe("StructuredBriefSuggestionExplainPanel", () => {
       suggestionKind: "Constraint",
       suggestionText: "EU data residency",
     });
+  });
+
+  it.each(["initial URL", "history navigation"])("loads an open explanation from %s exactly once", async (entry) => {
+    mockedExplain.mockResolvedValue({ explanation: "Rationale restored from the disclosure URL." });
+    const href = "/architecture/reviews/new?" + new URLSearchParams({
+      structuredBriefSuggestionExplainKey: explainKey,
+    });
+    if (entry === "initial URL") {
+      window.history.replaceState({}, "", href);
+    }
+
+    render(
+      <StructuredBriefSuggestionExplainPanel
+        suggestionKind="Constraint"
+        suggestionText="EU data residency"
+        sourceText={sourceText}
+        explainKey={explainKey}
+      />,
+      { reactStrictMode: true },
+    );
+
+    if (entry === "history navigation") {
+      expect(mockedExplain).not.toHaveBeenCalled();
+      act(() => {
+        window.history.replaceState({}, "", href);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+    }
+
+    expect(await screen.findByText("Rationale restored from the disclosure URL.")).toBeInTheDocument();
+    expect(mockedExplain).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits until the URL-open explanation is enabled before requesting it", async () => {
+    window.history.replaceState({}, "", "/architecture/reviews/new?" + new URLSearchParams({
+      structuredBriefSuggestionExplainKey: explainKey,
+    }));
+    mockedExplain.mockResolvedValue({ explanation: "Enabled rationale." });
+    const props = { suggestionKind: "Constraint" as const, suggestionText: "EU data residency", sourceText, explainKey };
+
+    const { rerender } = render(<StructuredBriefSuggestionExplainPanel {...props} disabled />);
+    expect(screen.getByRole("button", { name: /Explain/i })).toBeDisabled();
+    expect(mockedExplain).not.toHaveBeenCalled();
+
+    rerender(<StructuredBriefSuggestionExplainPanel {...props} />);
+    expect(await screen.findByText("Enabled rationale.")).toBeInTheDocument();
+    expect(mockedExplain).toHaveBeenCalledTimes(1);
   });
 
   it("shows inline error and allows retry without blocking the row", async () => {
