@@ -354,9 +354,22 @@ Scheduled job runs **public** `@release-smoke` + founder console/network + axe (
 5. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
 6. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
 7. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
+8. If the cut includes or advertises public Quick Scan, record the G-QA-05 decision below before release.
 ```
 
 Optional: confirm warn-only [`founder-ui-acceptance.yml`](../../.github/workflows/founder-ui-acceptance.yml) is green or reviewed if enabled (**M-103**).
+
+#### Quick Scan public release decision (G-QA-05)
+
+For the selected candidate, use the owner’s decision record at `.local/owner/quick_scan_public_release_gate.md` and check it against the candidate’s effective settings and public copy. The [TB-902 assessment](quick_scan_budget_safety_assessment.md) records a historical **YELLOW** sample-only outcome. It is not acceptance evidence for a later candidate.
+
+| Decision | What the cut may include | What to verify |
+|----------|-------------------------|----------------|
+| **GREEN** | Controlled anonymous AI only within the scope explicitly approved by the owner under **M-110**. | The candidate matches the recorded scope, spend controls, monitoring and kill-switch posture. Public copy does not promise broader access. |
+| **YELLOW** | Quick Scan sample only. | `AnonymousExecutionEnabled=false`, `SampleFallbackEnabled=true`, and the public result and copy clearly say it is a sample. Do not present it as live AI. |
+| **RED**, missing decision, or a mismatch | Hold the affected controlled-beta cut. | Record the blocker. Do not mark the check passed or enable anonymous execution while resolving it. |
+
+Record the candidate SHA, target URL, decision, owner, and a redacted reference to the observed settings and public copy in the per-cut notes. Do not copy the private decision artifact or credentials into the repo. This checklist does not authorize a flag change or replace **M-110**.
 
 ## Lighthouse caution (unchanged)
 
@@ -389,6 +402,7 @@ Do **not** invent gates like “every page ≥ 95 in every category.” Scores v
 | **G-QA-01** | Owner: pick default `ACCEPTANCE_BASE_URL` + auth method |
 | **G-QA-02** | Owner: run pre-beta checklist each controlled cut |
 | **G-QA-03** | Owner: exploratory session + promote defects into M-100 |
+| **G-QA-05** | Owner: [Quick Scan public release decision](#quick-scan-public-release-decision-g-qa-05) for each applicable cut |
 
 ## Related
 
