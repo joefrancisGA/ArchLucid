@@ -184,6 +184,7 @@ public sealed partial class BackgroundJobRepository
                                RetryCount = @RetryCount
                            WHERE JobId = @JobId
                              AND State = N'Running'
+                             AND RetryCount = @ExpectedRetryCount
                            """;
 
         using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
@@ -191,7 +192,7 @@ public sealed partial class BackgroundJobRepository
         await connection.ExecuteAsync(
             new CommandDefinition(
                 sql,
-                new { JobId = jobId, Error = error, RetryCount = retryCount },
+                new { JobId = jobId, Error = error, RetryCount = retryCount, ExpectedRetryCount = retryCount - 1 },
                 cancellationToken: cancellationToken));
     }
 
@@ -235,6 +236,7 @@ public sealed partial class BackgroundJobRepository
                                StartedUtc = NULL
                            WHERE JobId = @JobId
                              AND State = N'Running'
+                             AND RetryCount = @ExpectedRetryCount
                            """;
 
         using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
@@ -242,7 +244,7 @@ public sealed partial class BackgroundJobRepository
         int rowsAffected = await connection.ExecuteAsync(
             new CommandDefinition(
                 sql,
-                new { JobId = jobId, RetryCount = retryCount, Error = error },
+                new { JobId = jobId, RetryCount = retryCount, Error = error, ExpectedRetryCount = retryCount - 1 },
                 cancellationToken: cancellationToken));
 
         return rowsAffected > 0;
