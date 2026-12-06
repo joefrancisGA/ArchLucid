@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useOperateCapability } from "@/hooks/use-operate-capability";
 import {
@@ -77,7 +77,7 @@ export type UseRecurrenceSchedulesClientResult = {
     nextEnabled: boolean,
   ) => Promise<void>;
   readonly saveEdit: (scheduleId: string, isEnabled: boolean) => Promise<void>;
-  readonly setPendingDisable: React.Dispatch<React.SetStateAction<ArchitectureReviewRecurrenceSchedule | null>>;
+  readonly setPendingDisable: (schedule: ArchitectureReviewRecurrenceSchedule | null) => void;
   readonly setShowCreatePanel: React.Dispatch<React.SetStateAction<boolean>>;
   readonly setCreateSeed: React.Dispatch<React.SetStateAction<RecurrenceScheduleExample | null>>;
   readonly setEditorState: React.Dispatch<React.SetStateAction<RecurrenceScheduleRowEditorState | null>>;
@@ -133,16 +133,13 @@ export function useRecurrenceSchedulesClient(): UseRecurrenceSchedulesClientResu
   const [createSourceRunId, setCreateSourceRunId] = useState<string | undefined>(undefined);
   const [editingId, setEditingIdState] = useState<string | null>(urlEditingId.length > 0 ? urlEditingId : null);
   const [editorState, setEditorState] = useState<RecurrenceScheduleRowEditorState | null>(null);
+  const seededEditorId = useRef<string | null>(null);
   const [pendingDisable, setPendingDisableState] = useState<ArchitectureReviewRecurrenceSchedule | null>(null);
 
   const setPendingDisable = useCallback(
-    (value: SetStateAction<ArchitectureReviewRecurrenceSchedule | null>) => {
-      setPendingDisableState((current) => {
-        const next = typeof value === "function" ? value(current) : value;
-        syncPanelsToUrl({ disableScheduleId: next?.scheduleId ?? null });
-
-        return next;
-      });
+    (schedule: ArchitectureReviewRecurrenceSchedule | null) => {
+      setPendingDisableState(schedule);
+      syncPanelsToUrl({ disableScheduleId: schedule?.scheduleId ?? null });
     },
     [syncPanelsToUrl],
   );
@@ -160,48 +157,32 @@ export function useRecurrenceSchedulesClient(): UseRecurrenceSchedulesClientResu
   );
 
   const setEditingId = useCallback(
-    (value: string | null | ((prev: string | null) => string | null)) => {
-      setEditingIdState((prev) => {
-        const next = typeof value === "function" ? value(prev) : value;
-        syncPanelsToUrl({ editingId: next, showCreatePanel: next !== null ? false : undefined });
-
-        return next;
-      });
+    (id: string | null) => {
+      setEditingIdState(id);
+      if (id !== null) {
+        setShowCreatePanelState(false);
+      }
+      syncPanelsToUrl({ editingId: id, showCreatePanel: id !== null ? false : undefined });
     },
     [syncPanelsToUrl],
   );
 
   useEffect(() => {
-    setShowCreatePanelState(parseRecurrenceSchedulesCreatePanelFromSearch(searchParams.get("create")));
-    const editId = parseRecurrenceSchedulesEditIdFromSearch(searchParams.get("edit"));
-    setEditingIdState(editId.length > 0 ? editId : null);
-  }, [searchParams]);
+    setShowCreatePanelState(urlShowCreate);
+  }, [urlShowCreate]);
 
   useEffect(() => {
-    if (urlDisableId.length === 0) {
-      if (pendingDisable !== null) {
-        setPendingDisableState(null);
-      }
-
-      return;
+    setEditingIdState(urlEditingId || null);
+    if (urlEditingId.length === 0) {
+      seededEditorId.current = null;
+      setEditorState(null);
     }
+  }, [urlEditingId]);
 
-    if (schedules.length === 0) {
-      return;
-    }
-
-    const schedule = schedules.find((row) => row.scheduleId === urlDisableId);
-
-    if (schedule === undefined) {
-      return;
-    }
-
-    if (pendingDisable?.scheduleId === urlDisableId) {
-      return;
-    }
-
-    setPendingDisableState(schedule);
-  }, [pendingDisable?.scheduleId, schedules, urlDisableId]);
+  const urlDisableSchedule = schedules.find((row) => row.scheduleId === urlDisableId) ?? null;
+  useEffect(() => {
+    setPendingDisableState(urlDisableSchedule);
+  }, [urlDisableId, urlDisableSchedule]);
 
   function openCreateFromExample(example: RecurrenceScheduleExample): void {
     if (!canMutate) {
@@ -327,6 +308,7 @@ export function useRecurrenceSchedulesClient(): UseRecurrenceSchedulesClientResu
 
   function beginEdit(schedule: ArchitectureReviewRecurrenceSchedule): void {
     rememberSchedule(schedule.scheduleId);
+    seededEditorId.current = schedule.scheduleId;
     setEditingId(schedule.scheduleId);
     setEditorState({
       name: schedule.name,
@@ -336,27 +318,29 @@ export function useRecurrenceSchedulesClient(): UseRecurrenceSchedulesClientResu
   }
 
   function cancelEdit(): void {
+    seededEditorId.current = null;
     setEditingId(null);
     setEditorState(null);
   }
 
   useEffect(() => {
-    if (urlEditingId.length === 0 || schedules.length === 0) {
+    if (editingId === null || editingId !== urlEditingId || seededEditorId.current === editingId) {
       return;
     }
 
-    const match = schedules.find((schedule) => schedule.scheduleId === urlEditingId);
+    const match = schedules.find((schedule) => schedule.scheduleId === editingId);
 
     if (match === undefined) {
       return;
     }
 
+    seededEditorId.current = editingId;
     setEditorState({
       name: match.name,
       cronExpression: match.cronExpression,
       isEnabled: match.isEnabled,
     });
-  }, [schedules, urlEditingId]);
+  }, [editingId, schedules, urlEditingId]);
 
   async function saveEdit(scheduleId: string, isEnabled: boolean): Promise<void> {
     if (!canMutate || editorState === null) {
