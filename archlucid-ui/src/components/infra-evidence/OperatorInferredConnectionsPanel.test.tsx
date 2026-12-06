@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OperatorInferredConnectionsPanel } from "@/components/infra-evidence/OperatorInferredConnectionsPanel";
@@ -59,6 +59,41 @@ describe("OperatorInferredConnectionsPanel", () => {
     fireEvent.click(screen.getByLabelText("Select ARCHLUCID_API_BASE_URL"));
 
     expect(screen.getByTestId("operator-inferred-connections-confirm")).toBeEnabled();
+  });
+
+  it("does not carry a selected proposal into a different snapshot while its list loads", async () => {
+    const list = vi.mocked(operatorInferredConnectionApi.listOperatorInferredConnections);
+    let finishNew!: (rows: OperatorInferredConnectionRow[]) => void;
+    list.mockImplementation((id) => id === "snapshot-1"
+      ? Promise.resolve([uploadRow])
+      : new Promise((resolve) => { finishNew = resolve; }));
+    const { rerender } = render(<OperatorInferredConnectionsPanel snapshotId="snapshot-1" />);
+    fireEvent.click(await screen.findByLabelText("Select ARCHLUCID_API_BASE_URL"));
+    expect(screen.getByTestId("operator-inferred-connections-confirm")).toBeEnabled();
+
+    rerender(<OperatorInferredConnectionsPanel snapshotId="snapshot-2" />);
+    expect(screen.queryByLabelText("Select ARCHLUCID_API_BASE_URL")).not.toBeInTheDocument();
+    expect(list).toHaveBeenLastCalledWith("snapshot-2");
+
+    await act(async () => finishNew([{ ...uploadRow, snapshotId: "snapshot-2", settingName: "NEXT_BASE_URL" }]));
+    expect(screen.getByLabelText("Select NEXT_BASE_URL")).not.toBeChecked();
+    expect(screen.getByTestId("operator-inferred-connections-confirm")).toBeDisabled();
+    expect(operatorInferredConnectionApi.confirmOperatorInferredConnection).not.toHaveBeenCalled();
+  });
+
+  it("ignores a superseded snapshot's response if it finishes last", async () => {
+    const list = vi.mocked(operatorInferredConnectionApi.listOperatorInferredConnections);
+    let finishOld!: (rows: OperatorInferredConnectionRow[]) => void;
+    list.mockImplementation((id) => id === "snapshot-1"
+      ? new Promise((resolve) => { finishOld = resolve; })
+      : Promise.resolve([{ ...uploadRow, snapshotId: "snapshot-2", settingName: "NEXT_BASE_URL" }]));
+    const { rerender } = render(<OperatorInferredConnectionsPanel snapshotId="snapshot-1" />);
+    rerender(<OperatorInferredConnectionsPanel snapshotId="snapshot-2" />);
+    expect(await screen.findByLabelText("Select NEXT_BASE_URL")).toBeInTheDocument();
+
+    await act(async () => finishOld([uploadRow]));
+    expect(screen.queryByLabelText("Select ARCHLUCID_API_BASE_URL")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Select NEXT_BASE_URL")).toBeInTheDocument();
   });
 
   it("does not use ARM id as the host when toHost is missing", async () => {
