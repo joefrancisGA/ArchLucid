@@ -154,8 +154,7 @@ public sealed class InMemoryQuickScanGlobalBudgetReservationStore : IQuickScanGl
 
         lock (_sync)
         {
-            ExpireReservations(utcNow);
-
+            // Like the SQL snapshot, observe pending reservations without reconciling them.
             int pendingCount = _reservations.Values.Count(row => row.Status == QuickScanReservationRowStatus.Pending);
             int expiredPendingCount = _reservations.Values.Count(
                 row => row.Status == QuickScanReservationRowStatus.Pending && row.ExpiresUtc <= utcNow);
