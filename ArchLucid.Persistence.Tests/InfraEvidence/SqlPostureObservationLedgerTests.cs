@@ -122,9 +122,13 @@ public sealed class SqlPostureObservationLedgerTests(SqlServerPersistenceFixture
 
         Guid first = Assert.IsType<Guid>(await AdoptAsync(initial, "initial-reviewer", "Original decision"));
         Accepted prior = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(scope, subscription, first, default));
-        var repeated = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => AdoptAsync(later, $"reviewer-{i}")));
+        const string replacementNotes = "Replacement decision";
+        var repeated = await Task.WhenAll(Enumerable.Range(0, 4).Select(i => AdoptAsync(later, $"reviewer-{i}", replacementNotes)));
         Guid second = Assert.IsType<Guid>(Assert.Single(repeated.Distinct()));
         Assert.NotEqual(first, second);
+        var replacementBeforeReplay = Assert.Single(await designations.ListByScopeAsync(context, subscription.ToString("D")),
+            row => row.BaselineId == second);
+        Assert.Equal(second, await AdoptAsync(later, "retry-reviewer", "Do not overwrite replacement"));
         Assert.Equal(first, await AdoptAsync(initial, "another-reviewer", "Do not overwrite original"));
 
         var records = await designations.ListByScopeAsync(context, subscription.ToString("D"));
@@ -134,12 +138,17 @@ public sealed class SqlPostureObservationLedgerTests(SqlServerPersistenceFixture
         Assert.Equal("Original decision", original.Notes);
         Assert.Equal(AzureInventoryBaselineKind.Security, original.BaselineKind);
         Assert.Equal(prior.AcceptedUtc, original.DesignatedUtc);
+        var replacement = Assert.Single(records, row => row.BaselineId == second);
+        Assert.Equal(replacementBeforeReplay.DesignatedBy, replacement.DesignatedBy);
+        Assert.Equal(replacementNotes, replacement.Notes);
+        Assert.Equal(replacementBeforeReplay.DesignatedUtc, replacement.DesignatedUtc);
         Accepted retained = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(scope, subscription, first, default));
         Accepted accepted = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(scope, subscription, second, default));
         Assert.Equal(prior.AcceptedUtc, retained.AcceptedUtc);
         Assert.Equal(initial.EvidenceSha256, retained.Observation.EvidenceSha256);
         Assert.Equal(initial.CaptureId, retained.Observation.CaptureId);
         Assert.Equal(later.CaptureId, accepted.Observation.CaptureId);
+        Assert.Equal(replacementBeforeReplay.DesignatedUtc, accepted.AcceptedUtc);
         Assert.Single(accepted.Observation.Exposures);
         var latest = Assert.IsType<Accepted>(await ledger.ReadLatestAcceptanceAsync(scope, subscription, DateTime.UtcNow, default));
         Assert.Equal(second, latest.DesignationId);
