@@ -119,7 +119,10 @@ export function NotificationPreferenceCenterPageView() {
           className="space-y-2 rounded-md border border-neutral-200 px-3 py-3 dark:border-neutral-800"
           data-testid="notification-preference-center-load-error"
         >
-          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
+          <p
+            className={cn("m-0 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.body)}
+            role="alert"
+          >
             {NOTIFICATION_PREFERENCE_CENTER_LOAD_ERROR}
           </p>
           <Button
