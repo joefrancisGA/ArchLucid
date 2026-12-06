@@ -33,13 +33,14 @@ export function useOperatorSavedViews(options: UseOperatorSavedViewsOptions) {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
+  const viewIdParam = searchParams.get("viewId");
   const [views, setViews] = useState<OperatorSavedView[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
   const [selectedViewId, setSelectedViewIdState] = useState(
-    () => parseOperatorSavedViewIdFromSearch(searchParams.get("viewId")),
+    () => parseOperatorSavedViewIdFromSearch(viewIdParam),
   );
   // Vitest tears down jsdom before late list/create/delete settles — skip setState then.
   const mountedRef = useRef(true);
@@ -71,8 +72,8 @@ export function useOperatorSavedViews(options: UseOperatorSavedViewsOptions) {
   );
 
   useEffect(() => {
-    setSelectedViewIdState(parseOperatorSavedViewIdFromSearch(searchParams.get("viewId")));
-  }, [searchParams]);
+    setSelectedViewIdState(parseOperatorSavedViewIdFromSearch(viewIdParam));
+  }, [viewIdParam]);
 
   const refresh = useCallback(async () => {
     if (!enabled) {
