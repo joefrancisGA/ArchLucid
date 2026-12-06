@@ -14,11 +14,8 @@ export function InfraEvidenceSelectionAnnouncer(
   const [announcement, setAnnouncement] = useState<string>("");
 
   useEffect(() => {
-    if (message == null || message.trim().length === 0) {
-      return;
-    }
-
-    setAnnouncement(message.trim());
+    const nextAnnouncement = message?.trim() ?? "";
+    setAnnouncement((prev) => (prev === nextAnnouncement ? prev : nextAnnouncement));
   }, [message]);
 
   return (
