@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import {
@@ -147,6 +147,42 @@ describe("StoredEvidenceFileCells", () => {
     await waitFor(() => {
       expect(screen.getByTestId("close-preview")).toBeInTheDocument();
     });
+  });
+
+  it("does not let an earlier preview response replace the most recently selected file", async () => {
+    type BlobResult = Awaited<ReturnType<typeof fetchRunStoredEvidenceFileBlob>>;
+    let finishEarlier!: (result: BlobResult) => void;
+    const blob = new Blob(["png"], { type: "image/png" });
+    vi.mocked(fetchRunStoredEvidenceFileBlob)
+      .mockReturnValueOnce(new Promise((resolve) => { finishEarlier = resolve; }))
+      .mockResolvedValueOnce({ blob, fileName: "current.png", contentType: "image/png" });
+
+    const { rerender } = render(
+      <PreviewHarness runId="run-1" evidenceItemId="ev-1" fileName="earlier.png" contentType="image/png" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "earlier.png" }));
+    rerender(<PreviewHarness runId="run-1" evidenceItemId="ev-2" fileName="current.png" contentType="image/png" />);
+    fireEvent.click(screen.getByRole("button", { name: "current.png" }));
+    expect(await screen.findByRole("heading", { name: "current.png" })).toBeInTheDocument();
+
+    await act(async () => finishEarlier({ blob, fileName: "earlier.png", contentType: "image/png" }));
+    expect(screen.getByRole("heading", { name: "current.png" })).toBeInTheDocument();
+  });
+
+  it("discards pending preview completions when the review changes", async () => {
+    type BlobResult = Awaited<ReturnType<typeof fetchRunStoredEvidenceFileBlob>>;
+    let finishEarlier!: (result: BlobResult) => void;
+    vi.mocked(fetchRunStoredEvidenceFileBlob)
+      .mockReturnValueOnce(new Promise((resolve) => { finishEarlier = resolve; }));
+
+    const { rerender } = render(
+      <PreviewHarness runId="run-1" evidenceItemId="ev-1" fileName="earlier.png" contentType="image/png" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "earlier.png" }));
+    rerender(<PreviewHarness runId="run-2" evidenceItemId="ev-2" fileName="current.png" contentType="image/png" />);
+    const blob = new Blob(["png"], { type: "image/png" });
+    await act(async () => finishEarlier({ blob, fileName: "earlier.png", contentType: "image/png" }));
+    expect(screen.queryByTestId("run-stored-evidence-preview-dialog")).not.toBeInTheDocument();
   });
 
   it("restores focus to the open trigger after closing preview", async () => {
