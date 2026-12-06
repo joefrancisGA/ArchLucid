@@ -38,6 +38,7 @@ function useEvidenceTrailSummary(runId: string) {
             "x-workspace-id": scope.workspaceId,
             "x-project-id": scope.projectId,
           },
+          signal,
         });
         signal.throwIfAborted();
         return summary;
