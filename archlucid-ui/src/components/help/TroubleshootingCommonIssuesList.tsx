@@ -50,12 +50,20 @@ function TroubleshootingIssueCard(props: {
       )}
       data-testid={`troubleshooting-issue-${issue.id}`}
       open={props.open}
-      onToggle={(event) => {
-        const nextOpen = event.currentTarget.open;
-        props.onOpenChange(nextOpen ? issue.id : null);
-      }}
     >
       <summary
+        onClick={(event) => {
+          event.preventDefault();
+          props.onOpenChange(props.open ? null : issue.id);
+        }}
+        onKeyDown={(event) => {
+          // Since we prevent the native <summary> toggle behavior on click,
+          // explicitly support keyboard activation (Space/Enter) as well.
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            props.onOpenChange(props.open ? null : issue.id);
+          }
+        }}
         className={cn(
           "flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-md px-1 py-1 marker:content-none hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-accent-border-focus)] dark:hover:bg-neutral-900 [&::-webkit-details-marker]:hidden",
           OPERATOR_TYPOGRAPHY.cardTitle,
