@@ -94,10 +94,10 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
         var project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var scope = new ScopeContext { TenantId = project.TenantId, WorkspaceId = project.WorkspaceId, ProjectId = project.ProjectId };
         var active = Mock.Of<IScopeContextProvider>(s => s.GetCurrentScope() == scope);
-        // SQL records a real adoption time. Anchor the synthetic calendar around that clock,
-        // then vary only capture time using the fake clock. No backdating of the SQL binding.
-        DateTime start = TimeProvider.System.GetUtcNow().UtcDateTime.Date.AddDays(-1);
-        start = DateTime.SpecifyKind(start, DateTimeKind.Utc);
+        // SQL stamps adoption with its real clock. In the daily fixture, place that
+        // adoption between the day-0 capture and the first day-1 trend read.
+        DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
+        DateTime start = disruptedFixture ? utcNow.AddHours(-12) : utcNow.Date.AddDays(-1);
         var clock = new FakeTimeProvider(new DateTimeOffset(start, TimeSpan.Zero));
         var assets = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var snapshots = new SqlAzureInventorySnapshotRepository(db);
@@ -180,21 +180,20 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             // Seed trusted capture evidence, not event-derived state. Synthetic path witnesses
             // are bound to production recovery receipts before the real capture/ledger path runs.
             (Guid Id, string ReceiptDigest)[] observed = new (Guid, string)[expected.Length];
-            for (int day = 0; day < observed.Length; day++)
-            {
-                var frame = frames[day];
-                Assert.Equal(day, frame.GetProperty("day").GetInt32());
-                Assert.True(frame.GetProperty("coverage").GetBoolean());
-                Assert.Equal("v1", frame.GetProperty("scoreVersion").GetString());
-                var facts = ReadInventory(frame);
-                observed[day] = await SeedAsync(day, prerequisites.All(facts.Contains) ? 1 : 0, facts);
-            }
+            observed[0] = await SeedCheckpointAsync(0);
+            observed[1] = await SeedCheckpointAsync(1);
 
+            // Capture by effective time on the forward-only clock. Its receipt still
+            // arrives as sequence 2 on day 3, after the route removal (sequence 4).
             var delayedFacts = ReadInventory(frames[1]);
             Assert.True(delayedFacts.Add("route"));
             var delayed = await SeedAsync(1, prerequisites.All(delayedFacts.Contains) ? 1 : 0, delayedFacts, hour: 12);
-            clock.SetUtcNow(new DateTimeOffset(start.AddDays(4), TimeSpan.Zero));
+
+            for (int day = 2; day < observed.Length; day++)
+                observed[day] = await SeedCheckpointAsync(day);
+
             var originalBaseline = await BindBaselineAsync(observed[0]);
+            Assert.InRange(originalBaseline.AcceptedUtc, start, start.AddDays(1));
             Assert.True(frames[0].GetProperty("reconcile").GetBoolean());
             Assert.Equal(0, frames[0].GetProperty("deliveries").GetArrayLength());
             await AssertTrendAsync(0, observed[0].Id, expected[0], originalBaseline.AcceptedUtc);
@@ -261,6 +260,16 @@ public sealed class Fnd129SecureNowPostureSqlReplayTests
             var original = Assert.IsType<Accepted>(await ledger.ReadAcceptanceAsync(project, subscription, designation, ct));
             Assert.Equal(originalBaseline.AcceptedUtc, original.AcceptedUtc);
             Assert.Equal(observed[0].ReceiptDigest, original.Observation.EvidenceSha256);
+
+            Task<(Guid Id, string ReceiptDigest)> SeedCheckpointAsync(int day)
+            {
+                var frame = frames[day];
+                Assert.Equal(day, frame.GetProperty("day").GetInt32());
+                Assert.True(frame.GetProperty("coverage").GetBoolean());
+                Assert.Equal("v1", frame.GetProperty("scoreVersion").GetString());
+                var facts = ReadInventory(frame);
+                return SeedAsync(day, prerequisites.All(facts.Contains) ? 1 : 0, facts);
+            }
 
             static HashSet<string> ReadInventory(JsonElement frame) => frame.GetProperty("inventory").EnumerateArray()
                 .Select(fact => Assert.IsType<string>(fact.GetString())).ToHashSet(StringComparer.Ordinal);
