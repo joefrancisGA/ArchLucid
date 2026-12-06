@@ -176,6 +176,11 @@ public sealed partial class HostedAzureManagementPostReadClient
         try
         {
             using JsonDocument document = JsonDocument.Parse(payload);
+            if (document.RootElement.ValueKind is not JsonValueKind.Object)
+            {
+                return SkippedEffectiveControlRow(nicResourceId, kind);
+            }
+
             string? effectiveResourceId = resolveEffectiveResourceId(document.RootElement);
 
             if (string.IsNullOrWhiteSpace(effectiveResourceId))
@@ -225,7 +230,8 @@ public sealed partial class HostedAzureManagementPostReadClient
 
         foreach (JsonElement item in valueElement.EnumerateArray())
         {
-            if (!item.TryGetProperty("networkSecurityGroup", out JsonElement nsgElement)
+            if (item.ValueKind is not JsonValueKind.Object
+                || !item.TryGetProperty("networkSecurityGroup", out JsonElement nsgElement)
                 || nsgElement.ValueKind is not JsonValueKind.Object)
             {
                 continue;
