@@ -12,7 +12,15 @@ Show that SecureNow surfaces collection scope, freshness, and gaps on Home befor
 
 ## Point at
 
-The environment line, latest collection time, and any gap called out on Home. Use the beat’s “Say” line about fixture data and coverage limits.
+Use a fixture with a missing or stale capture. Point to the scope, the last collection time if one exists, and the explicit coverage gap.
+
+## Expected result
+
+The missing or stale capture remains visible as a coverage limitation. An empty findings list does not establish that coverage was complete.
+
+## When to stop
+
+If the fixture does not show a gap or you cannot establish its scope, record the missing input and use the storyboard. Do not use a fresh capture to demonstrate missing or stale coverage.
 
 ## Do not say
 
