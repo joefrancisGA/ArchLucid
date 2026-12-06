@@ -113,3 +113,16 @@ On 2026-12-06, the [focused Actions job](https://github.com/joefrancisGA/ArchLuc
 With synthetic inventory witnesses, the case exercised production receipt generation and validation, capture, ledger persistence and trend evaluation. It reconciled lost and late deliveries, deduplicated repeat delivery, and checked that recovery left earlier evidence and the accepted baseline readable.
 
 This historical result covers only that exact SQL case and revision. It does not produce release receipts, verify live Azure staging, or prove performance. The paired count-only rehearsal above is separate evidence at a narrower product boundary and must not be substituted for an exact hosted SQL artifact.
+
+### Verified two-case SQL replay
+
+On 2026-12-06, [run 47681034683, job 146181875110](https://github.com/joefrancisGA/ArchLucid/actions/runs/47681034683/job/146181875110) tested the exact [PR #9767](https://github.com/joefrancisGA/ArchLucid/pull/9767) head `7c9b85e7ad42c96df551ecb86919aaa05e8e4322`. The change landed in `e66a2e2046bbfc28a847b2879db80969d86a465a`. The hosted result applies to that PR revision, not to an unexecuted post-merge build.
+
+| Exact `Fnd129SecureNowPostureSqlReplayTests` case | Executions | Outcome |
+| --- | ---: | --- |
+| `Sealed_captures_reconcile_lost_and_late_journal_deliveries_without_rewriting_SQL_history` | 1 | Passed |
+| `Disrupted_fixture_preserves_scoped_receipts_and_matches_all_five_SQL_checkpoints` | 1 | Passed |
+
+The [retained per-case record](evidence/fnd129-sql/7c9b85e7ad42c96df551ecb86919aaa05e8e4322/fnd129-replay-results.json) maps each result to its test and execution IDs. The [source ZIP](https://github.com/joefrancisGA/ArchLucid/actions/runs/47681034683/artifacts/16001677052) was verified against SHA-256 `826fe88f5ced4c8adca7b617df28acee0435b5ca079475b5f8bf6861b7228815` and is retained by GitHub until 2026-12-13. The member `fnd129-replay.trx` has SHA-256 `c08a69be2d03d33b781c16b59d13c004d600e23d012f79975e5bf9d9dd5c75ba`. It records two executed, two passed, and no failures or skips.
+
+This is hosted disposable SQL evidence for receipt-backed history and all five disrupted checkpoints. It is separate from the offline modeled-asset comparisons and does not prove staging or authorize promotion.
