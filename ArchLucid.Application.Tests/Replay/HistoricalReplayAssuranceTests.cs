@@ -44,6 +44,7 @@ public sealed class HistoricalReplayAssuranceTests
         bool expectDrift = product == HistoricalReplayProduct.SecureNow && expected != HistoricalClaimVerdict.Supported;
         Assert.Equal(expectDrift ? RecordedReplayOutcome.DriftDetected : RecordedReplayOutcome.ReproducedWithinScope, report.Reproduction!.Outcome);
         Assert.Equal(expected, report.IndependentReview!.Verdict);
+
         if (expectDrift)
         {
             Assert.NotNull(report.Drift);
@@ -57,6 +58,7 @@ public sealed class HistoricalReplayAssuranceTests
         AssertReportAudit(f, report);
 
         var root = Environment.GetEnvironmentVariable("FND097_ASSURANCE_EVIDENCE_DIR");
+
         if (!string.IsNullOrWhiteSpace(root))
         {
             Directory.CreateDirectory(root);
@@ -188,8 +190,10 @@ public sealed class HistoricalReplayAssuranceTests
         Assert.Null(report.Reproduction);
         var expected = variation is "restore" or "missing-trace" ? HistoricalClaimVerdict.Supported : HistoricalClaimVerdict.Indeterminate;
         Assert.Equal(expected, report.IndependentReview!.Verdict);
+
         if (variation == "missing-trace")
             Assert.Equal(HistoricalReplayReadiness.Partial, report.Reconstruction!.Status);
+
         if (variation == "restore")
             Assert.Equal("independent-observations", Assert.Single(f.Archive.Calls).ArtifactId);
         Assert.Equal(before, Hashes(f));
@@ -230,6 +234,7 @@ public sealed class HistoricalReplayAssuranceTests
 
         var review = () => f.Assurance(reviewAuthority: authority.Object).AssessAsync(f.Trust, f.Descriptor,
             f.ReconstructionGrant, f.GovernedReader(f.ReconstructionGrant), 0, cancellationToken: cts.Token);
+
         if (variation == "cancel")
             await Assert.ThrowsAnyAsync<OperationCanceledException>(review);
         else if (variation == "audit")
@@ -282,6 +287,7 @@ public sealed class HistoricalReplayAssuranceTests
             HistoricalClaimVerdict.Refuted => "Disabled",
             _ => null,
         });
+
         if (product == HistoricalReplayProduct.ArchLucid && expected != HistoricalClaimVerdict.Indeterminate)
             f.AddObservations(expected == HistoricalClaimVerdict.Supported ? "enabled" : "disabled");
         return f;
