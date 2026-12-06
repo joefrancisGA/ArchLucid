@@ -86,6 +86,28 @@ describe("OperatorSavedViewsBar", () => {
     });
   });
 
+  it("keeps an optimistic view selection when an unrelated URL update arrives first", async () => {
+    navigationMocks.searchParams = new URLSearchParams("mode=initial");
+    const renderBar = () => <OperatorSavedViewsBar surface="audit" getCurrentPayload={() => ({})} onLoadView={async () => undefined} />;
+    const { rerender } = render(renderBar());
+    const select = await screen.findByRole("combobox", { name: /load saved audit view/i });
+    await screen.findByRole("option", { name: "Daily audit" });
+
+    fireEvent.change(select, { target: { value: "view-1" } });
+    expect(select).toHaveValue("view-1");
+    expect(navigationMocks.replace).toHaveBeenCalledWith("/governance/audit?mode=initial&viewId=view-1", { scroll: false });
+
+    navigationMocks.searchParams = new URLSearchParams("mode=changed");
+    rerender(renderBar());
+    expect(select).toHaveValue("view-1");
+
+    navigationMocks.searchParams = new URLSearchParams("mode=changed&viewId=view-1");
+    rerender(renderBar());
+    navigationMocks.searchParams = new URLSearchParams("mode=changed");
+    rerender(renderBar());
+    expect(select).toHaveValue("");
+  });
+
   it("requires confirmation before deleting a saved view", async () => {
     render(
       <OperatorSavedViewsBar
