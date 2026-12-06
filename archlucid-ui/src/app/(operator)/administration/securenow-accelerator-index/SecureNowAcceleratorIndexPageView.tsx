@@ -57,7 +57,7 @@ export function SecureNowAcceleratorIndexPageView(): React.JSX.Element {
         titleTestId="securenow-accelerator-index-heading"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowTimeToValueNextStepAuto
           testId="securenow-accelerator-index-time-to-value-next-step"
           middleLine={SECURENOW_ACCELERATOR_INDEX_FIXTURE_UNTIL_CAPTURE_LINE}
@@ -130,7 +130,7 @@ export function SecureNowAcceleratorIndexPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

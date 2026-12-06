@@ -144,7 +144,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
         titleTestId="securenow-sponsor-path-heading"
         subtitleTestId="securenow-sponsor-path-lead"
       />
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
+      <div className="mt-6 max-w-4xl space-y-6">
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-sponsor-path-marketability-buyer-path" />
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="securenow-sponsor-path-roi-non-summing">
           {SENDABLE_EXPORT_COVER_ROI_NON_SUMMING_LINE}
@@ -327,7 +327,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

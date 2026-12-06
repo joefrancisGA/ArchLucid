@@ -125,7 +125,7 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
         subtitleTestId="securenow-investigation-effort-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-investigation-effort-marketability-buyer-path" />
         {partialCapture ? (
           <div
@@ -278,7 +278,7 @@ export function SecureNowInvestigationEffortPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

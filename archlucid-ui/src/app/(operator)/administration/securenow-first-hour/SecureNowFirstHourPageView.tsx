@@ -39,7 +39,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
         subtitleTestId="securenow-first-hour-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-first-hour-partial-capture"
           cloudConnectionsTestId="securenow-first-hour-partial-capture-cloud-connections"
@@ -142,7 +142,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

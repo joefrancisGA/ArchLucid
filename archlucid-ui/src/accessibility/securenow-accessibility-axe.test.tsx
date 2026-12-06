@@ -3,6 +3,7 @@ import { axe, toHaveNoViolations } from "jest-axe";
 import { describe, expect, it } from "vitest";
 
 import { SecureNowAccessibilityPageView } from "@/app/(operator)/administration/securenow-accessibility/SecureNowAccessibilityPageView";
+import { SecureNowAcceleratorIndexPageView } from "@/app/(operator)/administration/securenow-accelerator-index/SecureNowAcceleratorIndexPageView";
 import { SecureNowComplianceNotesPageView } from "@/app/(operator)/administration/securenow-compliance-notes/SecureNowComplianceNotesPageView";
 import { SecureNowFirstHourPageView } from "@/app/(operator)/administration/securenow-first-hour/SecureNowFirstHourPageView";
 import { SecureNowInvestigationEffortPageView } from "@/app/(operator)/administration/securenow-investigation-effort/SecureNowInvestigationEffortPageView";
@@ -12,6 +13,8 @@ import { SecureNowPilotSpinePageView } from "@/app/(operator)/administration/sec
 import { SecureNowReadoutPackPageView } from "@/app/(operator)/administration/securenow-readout-pack/SecureNowReadoutPackPageView";
 import { SecureNowReviewerPacketPageView } from "@/app/(operator)/administration/securenow-reviewer-packet/SecureNowReviewerPacketPageView";
 import { SecureNowReturnReasonsPageView } from "@/app/(operator)/administration/securenow-return-reasons/SecureNowReturnReasonsPageView";
+import { SecureNowScenarioWalksPageView } from "@/app/(operator)/administration/securenow-scenario-walks/SecureNowScenarioWalksPageView";
+import { SecureNowSponsorPathPageView } from "@/app/(operator)/administration/securenow-sponsor-path/SecureNowSponsorPathPageView";
 import { SecureNowSelfServicePageView } from "@/app/(operator)/administration/securenow-self-service/SecureNowSelfServicePageView";
 import { SecureNowSkuCardView } from "@/app/(marketing)/securenow-sku/SecureNowSkuCardView";
 import { SecureNowSampleView } from "@/app/(marketing)/securenow-sample/SecureNowSampleView";
@@ -49,5 +52,42 @@ describe("SecureNow accessibility surfaces — axe", () => {
     const { container } = render(view);
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+
+describe("SecureNow administration in the operator shell", () => {
+  it.each([
+    ["accessibility", <SecureNowAccessibilityPageView key="accessibility" />],
+    ["accelerator index", <SecureNowAcceleratorIndexPageView key="accelerator-index" />],
+    ["compliance notes", <SecureNowComplianceNotesPageView key="compliance-notes" />],
+    ["first hour", <SecureNowFirstHourPageView key="first-hour" />],
+    ["investigation effort", <SecureNowInvestigationEffortPageView key="investigation-effort" />],
+    ["pilot decision", <SecureNowPilotDecisionPageView key="pilot-decision" />],
+    ["pilot spine", <SecureNowPilotSpinePageView key="pilot-spine" />],
+    ["quote packet", <SecureNowQuotePacketPageView key="quote-packet" />],
+    ["readout pack", <SecureNowReadoutPackPageView key="readout-pack" />],
+    ["reviewer packet", <SecureNowReviewerPacketPageView key="reviewer-packet" />],
+    ["return reasons", <SecureNowReturnReasonsPageView key="return-reasons" />],
+    ["scenario walks", <SecureNowScenarioWalksPageView key="scenario-walks" />],
+    ["self-service", <SecureNowSelfServicePageView key="self-service" />],
+    ["sponsor path", <SecureNowSponsorPathPageView key="sponsor-path" />],
+  ])("keeps one main landmark and one skip target on %s", (_label, view) => {
+    // AppShellClient owns the skip target in both full and minimal operator chrome.
+    const { container, getByRole, getAllByRole } = render(
+      <>
+        <a href="#main-content">Skip to main content</a>
+        <main id="main-content" tabIndex={-1}>
+          {view}
+        </main>
+      </>,
+    );
+
+    const skipLink = getByRole("link", { name: "Skip to main content" });
+    expect(skipLink).toHaveAttribute("href", "#main-content");
+    const targets = container.querySelectorAll("#main-content");
+    expect(targets).toHaveLength(1);
+    expect(targets[0]).toBe(getByRole("main"));
+    expect(targets[0]).toContainElement(getAllByRole("heading")[0]);
   });
 });

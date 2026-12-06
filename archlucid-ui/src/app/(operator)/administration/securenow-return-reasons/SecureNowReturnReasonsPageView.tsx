@@ -28,7 +28,7 @@ export function SecureNowReturnReasonsPageView(): React.JSX.Element {
         subtitleTestId="securenow-return-reasons-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-return-reasons-partial-capture"
           cloudConnectionsTestId="securenow-return-reasons-partial-capture-cloud-connections"
@@ -74,7 +74,7 @@ export function SecureNowReturnReasonsPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }
