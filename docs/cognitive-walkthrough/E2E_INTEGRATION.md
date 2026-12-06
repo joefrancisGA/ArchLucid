@@ -24,6 +24,19 @@ This opt-in mode doesn't change the existing scenario's assertions or run the AI
 
 Run from the source revision used by the UI. For a prebuilt or externally started local server, verify that its source revision matches the checkout before describing the evidence as pinned. The pilot starts at a direct link with a preloaded synthetic snapshot. It doesn't cover homepage discovery, sign-in, live grants, or real network reachability.
 
+## SecureNow Free shared preview entry
+
+The current [participant entry](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#customer-facing-preview) is a directly shared assessment link, not a homepage or sidebar affordance. The two entry cases open it without a query string in the synthetic Reader shell. One enters and loads a supplied snapshot using the visible form. The other has no snapshot ID and checks the visible prerequisite, disabled load action, and absence of an assessment request or result. An empty field is not evidence that the workspace contains no snapshots.
+
+From `archlucid-ui`, capture just these cases:
+
+```bash
+SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-free.mock.config.ts --grep @cw-entry
+```
+
+Each case writes its own packet under the configured Playwright output directory. The supplied-snapshot case captures entry and result. The missing-ID case captures the entry blocker. Each has a neutral screenshot and visible-text checkpoint with a separate test witness. Give the reviewer one checkpoint at a time and start with “What would you do next from this screen?” This does not establish homepage discovery, live sign-in, scope grants, snapshot creation, or whether a first-time user can obtain a snapshot without help.
+
 ## What to capture
 
 Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:
