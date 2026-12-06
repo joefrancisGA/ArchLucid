@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const demoUiEnvMock = vi.hoisted(() => ({
@@ -53,6 +53,28 @@ describe("OperatorEvidenceLimitsFooter", () => {
     const explain = screen.getByRole("link", { name: /architecture review summary \(explain aggregate\)/i });
 
     expect(explain).toHaveAttribute("href", "/architecture/reviews/abc-123#run-explanation");
+  });
+
+  it("keeps a restored evidence-scope bookmark until the reader actually closes it", () => {
+    const bookmark = "/architecture/reviews/abc-123?operatorEvidenceLimitsScopeOpen=1&mode=review#run-explanation";
+    window.history.replaceState(null, "", bookmark);
+    try {
+      render(<OperatorEvidenceLimitsFooter runId="abc-123" />);
+      const summary = screen.getByText("Review scope and limitations", { selector: "summary" });
+      const panel = summary.closest("details")!;
+      expect(panel).toHaveAttribute("open");
+
+      fireEvent(panel, new Event("toggle"));
+      expect(panel).toHaveAttribute("open");
+      expect(window.location.search).toBe("?operatorEvidenceLimitsScopeOpen=1&mode=review");
+
+      fireEvent.click(summary);
+      expect(panel).not.toHaveAttribute("open");
+      expect(window.location.search).toBe("?mode=review");
+      expect(window.location.hash).toBe("#run-explanation");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("adds finding inspect link when finding id is provided", () => {

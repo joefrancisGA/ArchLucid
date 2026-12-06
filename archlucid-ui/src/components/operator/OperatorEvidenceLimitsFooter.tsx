@@ -53,6 +53,7 @@ export function OperatorEvidenceLimitsFooter({
     "operatorEvidenceLimitsScopeOpen",
     parseOperatorEvidenceLimitsScopeOpenFromSearch,
     operatorEvidenceLimitsScopeDisclosureHrefFromSearch,
+    { preserveFragment: true },
   );
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
@@ -103,12 +104,16 @@ export function OperatorEvidenceLimitsFooter({
       <details
         className={cn("m-0 mt-2 rounded-md border border-neutral-200 bg-white/60 p-2 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-950/40 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
         open={scopeOpen}
-        onToggle={(event) => {
-          event.preventDefault();
-          setScopeOpen(!scopeOpen);
-        }}
       >
-        <summary className="cursor-pointer font-medium text-neutral-800 dark:text-neutral-200">Review scope and limitations</summary>
+        <summary
+          className="cursor-pointer font-medium text-neutral-800 dark:text-neutral-200"
+          onClick={(event) => {
+            event.preventDefault();
+            setScopeOpen(!scopeOpen);
+          }}
+        >
+          Review scope and limitations
+        </summary>
         <p className="m-0 mt-2 leading-relaxed">
           This strip reflects API-reported execution signals only; it does not assert production latency or external
           system health.
