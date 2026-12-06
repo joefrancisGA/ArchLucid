@@ -351,6 +351,7 @@ Scheduled job runs **public** `@release-smoke` + founder console/network + axe (
    - The sponsor summary and marketing body are visible. The DemoPreviewNotAvailable shell is absent.
    - The disclosure identifies an illustrative sample, not a live preview.
 4. Lighthouse (median) on representative public + authenticated routes.
+   - Verify First Load JS for the selected production build and triage reported slowness (G-QA-07).
 5. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
 6. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
 7. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
@@ -374,6 +375,20 @@ Record the candidate SHA, target URL, decision, owner, and a redacted reference 
 ## Lighthouse caution (unchanged)
 
 Do **not** invent gates like “every page ≥ 95 in every category.” Scores vary by machine, extensions, network, and browser state. Use scores as diagnostics; gate on material failures only. Lab CI already uses warn-only budgets — keep that posture for remote runs unless a specific metric is intentionally promoted.
+
+## Pre-cut UI performance triage (G-QA-07)
+
+1. **Match the evidence to the cut.** Record the [owner-selected beta SHA](../go-to-market/GTM_BACKLOG.md#gtm-preview-and-beta-decisions) and the production-build job or artifact for that exact commit. Use its `.next/diagnostics/route-bundle-stats.json`. If the candidate is not selected, the artifact is missing, or the check was skipped, record **Awaiting evidence**. A green PR typecheck, a warn-only workflow’s overall conclusion, or an older build is not a bundle-budget pass.
+2. **Read the actual checker result.** Reuse the passing candidate check, or run the existing validator from the selected SHA’s `archlucid-ui` directory against the downloaded artifact:
+
+   ```sh
+   npm run check:first-load-js -- --stats /path/to/route-bundle-stats.json
+   ```
+
+   This uses the committed baseline without rebuilding or updating it. Record the result, any affected route’s measured size and ceiling, and the artifact link. On failure, record the overage or missing route and route the finding to its owner. Do not record a pass or raise a threshold to clear the cut.
+3. **Triage reported slowness.** Use the affected route’s [field p75 and request traces](../runbooks/FIELD_WEB_VITALS_TRIAGE.md#3-interpretation--backlog-mapping). If time to first byte is healthy but loading is slow and the candidate shows an oversized bundle or large route chunks, investigate client JavaScript. If time to first byte is high, use proxy, SSR, API and SQL timings to find the wait before proposing another client bundle split. A green bundle check alone does not establish an API or SQL problem. If the signals are mixed or the samples are too sparse, record what evidence is missing.
+
+Use the same candidate artifact for [G-QA-10’s separate `/welcome` acceptance](../runbooks/BETA_EVIDENCE_DECISIONS_2026-12-03.md#tb-2028-production-build-reading). G-QA-07 does not establish which modules entered the `/welcome` dependency graph.
 
 ## Security / reliability / cost
 
