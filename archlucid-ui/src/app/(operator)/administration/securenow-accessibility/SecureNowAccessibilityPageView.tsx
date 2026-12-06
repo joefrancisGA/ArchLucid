@@ -31,7 +31,7 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
         subtitleTestId="securenow-accessibility-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-accessibility-partial-capture"
           cloudConnectionsTestId="securenow-accessibility-partial-capture-cloud-connections"
@@ -89,7 +89,7 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

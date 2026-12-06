@@ -32,7 +32,7 @@ export function SecureNowComplianceNotesPageView(): React.JSX.Element {
         subtitleTestId="securenow-compliance-notes-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-compliance-notes-partial-capture"
           cloudConnectionsTestId="securenow-compliance-notes-partial-capture-cloud-connections"
@@ -119,7 +119,7 @@ export function SecureNowComplianceNotesPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

@@ -151,7 +151,7 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
         subtitleTestId="securenow-pilot-decision-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         {partialCapture ? (
           <SecureNowPartialCaptureRecoveryParagraph
             testId="securenow-pilot-decision-partial-capture"
@@ -333,7 +333,7 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

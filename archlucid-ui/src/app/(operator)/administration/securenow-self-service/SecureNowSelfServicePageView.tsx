@@ -31,7 +31,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
         subtitleTestId="securenow-self-service-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-self-service-partial-capture"
           cloudConnectionsTestId="securenow-self-service-partial-capture-cloud-connections"
@@ -112,7 +112,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }
