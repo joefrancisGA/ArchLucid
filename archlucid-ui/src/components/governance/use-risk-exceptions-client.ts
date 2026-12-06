@@ -303,7 +303,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
       }
 
       if (!Number.isFinite(Date.parse(renewExpiresAtUtc))) {
-        setLoadError("Enter a valid renewal expiry in UTC.");
+        setLoadError("Enter a valid renewal expiry date and time.");
         return;
       }
 
