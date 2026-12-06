@@ -64,7 +64,8 @@ public static class WordDocumentBuilder
             return;
         }
 
-        string[] blocks = text.Split(["\r\n\r\n", "\n\n"], StringSplitOptions.None);
+        string normalized = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        string[] blocks = normalized.Split("\n\n", StringSplitOptions.None);
 
         foreach (string block in blocks)
         {
