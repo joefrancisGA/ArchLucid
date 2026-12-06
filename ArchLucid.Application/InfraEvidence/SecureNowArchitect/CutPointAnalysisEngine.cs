@@ -41,8 +41,9 @@ public sealed class CutPointAnalysisEngine(
             return await PersistCutPointsAsync(scope, snapshotId, [], cancellationToken);
         }
 
-        IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId =
-            await BuildResourceTypeLookupAsync(scope, snapshotId, cancellationToken);
+        (IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId,
+            IReadOnlyDictionary<string, Guid?> cloudResourceIdsByArmId) =
+            await BuildResourceLookupsAsync(scope, snapshotId, cancellationToken);
 
         IReadOnlyList<RemediationPatternApprovedVersionRecord> approvedPatterns =
             await remediationPatternRepository.ListApprovedVersionsForTenantAsync(scope.TenantId, cancellationToken);
@@ -57,7 +58,7 @@ public sealed class CutPointAnalysisEngine(
                 rankedPaths.Add((item.Path, item.Hops));
 
         IReadOnlyList<SecurityEvidenceCutPointCandidate> candidates =
-            SecurityEvidenceCutPointAnalyzer.Analyze(rankedPaths, resourceTypesByCloudResourceId);
+            SecurityEvidenceCutPointAnalyzer.Analyze(rankedPaths, resourceTypesByCloudResourceId, cloudResourceIdsByArmId);
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
         List<SecurityEvidenceCutPointRecord> records = [];
@@ -108,7 +109,8 @@ public sealed class CutPointAnalysisEngine(
         };
     }
 
-    private async Task<IReadOnlyDictionary<Guid, string?>> BuildResourceTypeLookupAsync(
+    private async Task<(IReadOnlyDictionary<Guid, string?> ResourceTypesByCloudResourceId,
+        IReadOnlyDictionary<string, Guid?> CloudResourceIdsByArmId)> BuildResourceLookupsAsync(
         ScopeContext scope,
         Guid snapshotId,
         CancellationToken cancellationToken)
@@ -116,24 +118,29 @@ public sealed class CutPointAnalysisEngine(
         IReadOnlyList<AzureInventoryResourceRecord>? resources =
             await snapshotRepository.ListResourcesBySnapshotIdAsync(scope, snapshotId, cancellationToken);
 
-        if (resources is null)
-        {
-            return new Dictionary<Guid, string?>();
-        }
+        Dictionary<Guid, string?> resourceTypesByCloudResourceId = new();
+        Dictionary<string, Guid?> cloudResourceIdsByArmId = new(StringComparer.Ordinal);
 
-        Dictionary<Guid, string?> lookup = new();
-
-        foreach (AzureInventoryResourceRecord resource in resources)
+        foreach (AzureInventoryResourceRecord resource in resources ?? [])
         {
             if (resource.CloudResourceId is not Guid cloudResourceId || cloudResourceId == Guid.Empty)
             {
                 continue;
             }
 
-            lookup[cloudResourceId] = resource.ResourceType;
+            resourceTypesByCloudResourceId[cloudResourceId] = resource.ResourceType;
+            string armId = ArmResourceIdNormalizer.Normalize(resource.AzureResourceId);
+
+            // An endpoint is evidence only when the captured ARM identity resolves unambiguously.
+            if (armId.Length > 0
+                && !cloudResourceIdsByArmId.TryAdd(armId, cloudResourceId)
+                && cloudResourceIdsByArmId[armId] != cloudResourceId)
+            {
+                cloudResourceIdsByArmId[armId] = null;
+            }
         }
 
-        return lookup;
+        return (resourceTypesByCloudResourceId, cloudResourceIdsByArmId);
     }
 
     private static CutPointAnalysisEngineResult Failed(string message) =>

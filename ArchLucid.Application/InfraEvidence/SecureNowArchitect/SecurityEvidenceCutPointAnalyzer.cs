@@ -78,7 +78,13 @@ public static class SecurityEvidenceCutPointAnalyzer
 
     public static IReadOnlyList<SecurityEvidenceCutPointCandidate> Analyze(
         IReadOnlyList<(SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops)> rankedPaths,
-        IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId)
+        IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId) =>
+        Analyze(rankedPaths, resourceTypesByCloudResourceId, cloudResourceIdsByArmId: null);
+
+    internal static IReadOnlyList<SecurityEvidenceCutPointCandidate> Analyze(
+        IReadOnlyList<(SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops)> rankedPaths,
+        IReadOnlyDictionary<Guid, string?> resourceTypesByCloudResourceId,
+        IReadOnlyDictionary<string, Guid?>? cloudResourceIdsByArmId)
     {
         ArgumentNullException.ThrowIfNull(rankedPaths);
         ArgumentNullException.ThrowIfNull(resourceTypesByCloudResourceId);
@@ -98,7 +104,7 @@ public static class SecurityEvidenceCutPointAnalyzer
                         candidates,
                         path.PathId,
                         hop.FromNodeId,
-                        hop.CloudResourceId,
+                        cloudResourceIdsByArmId?.GetValueOrDefault(ArmResourceIdNormalizer.Normalize(hop.FromNodeId)),
                         hop.EvidenceReference,
                         resourceTypesByCloudResourceId);
                 }
@@ -109,7 +115,7 @@ public static class SecurityEvidenceCutPointAnalyzer
                         candidates,
                         path.PathId,
                         hop.ToNodeId,
-                        hop.CloudResourceId,
+                        cloudResourceIdsByArmId?.GetValueOrDefault(ArmResourceIdNormalizer.Normalize(hop.ToNodeId)),
                         hop.EvidenceReference,
                         resourceTypesByCloudResourceId);
                 }

@@ -75,6 +75,91 @@ public sealed class CutPointAnalysisEngineTests
         cutPointRepository.VerifyAll();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunAsync_attributes_node_cuts_only_to_unambiguous_inventory_resources(bool ambiguousSource)
+    {
+        const string source = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/source";
+        const string target = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/target";
+        const string unknown = "principal:unmapped";
+        Guid sourceId = Guid.NewGuid();
+        Guid targetId = Guid.NewGuid();
+        Guid pathId = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        ProjectSnapshotScopeKey snapshotScope = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), SnapshotId);
+        Mock<ISecurityEvidencePathRankRepository> rankRepository = new();
+        rankRepository.Setup(r => r.ListBySnapshotAsync(snapshotScope, CancellationToken.None))
+            .ReturnsAsync(new[] { new SecurityEvidencePathRankRecord { PathId = pathId } });
+        Mock<ISecurityEvidencePathRepository> pathRepository = new();
+        pathRepository.Setup(r => r.ListWithHopsBySnapshotAsync(snapshotScope, CancellationToken.None))
+            .ReturnsAsync(new[]
+            {
+                new SecurityEvidencePathWithHops(new SecurityEvidencePathRecord { PathId = pathId },
+                [
+                    new SecurityEvidencePathHopRecord
+                    {
+                        FromNodeId = source, ToNodeId = target, EdgeType = "related",
+                        CloudResourceId = targetId, EvidenceReference = "evidence:first",
+                    },
+                    new SecurityEvidencePathHopRecord
+                    {
+                        FromNodeId = target, ToNodeId = unknown, EdgeType = "related",
+                        CloudResourceId = targetId, EvidenceReference = "evidence:second",
+                    },
+                ]),
+            });
+        List<AzureInventoryResourceRecord> resources =
+        [
+            new AzureInventoryResourceRecord
+            {
+                AzureResourceId = source.ToUpperInvariant(), CloudResourceId = sourceId,
+                ResourceType = "Microsoft.Compute/virtualMachines",
+            },
+            new AzureInventoryResourceRecord
+            {
+                AzureResourceId = target, CloudResourceId = targetId,
+                ResourceType = "Microsoft.Storage/storageAccounts",
+            },
+        ];
+        if (ambiguousSource)
+        {
+            resources.Add(new AzureInventoryResourceRecord
+            {
+                AzureResourceId = source, CloudResourceId = Guid.NewGuid(),
+                ResourceType = "Microsoft.Compute/virtualMachines",
+            });
+        }
+
+        Mock<IAzureInventorySnapshotRepository> snapshotRepository = new();
+        snapshotRepository.Setup(r => r.ListResourcesBySnapshotIdAsync(scope, SnapshotId, CancellationToken.None))
+            .ReturnsAsync(resources);
+        InMemoryCutPointRepository cutPointRepository = new();
+        CutPointAnalysisEngine sut = new(pathRepository.Object, rankRepository.Object, cutPointRepository,
+            snapshotRepository.Object, new InMemoryPatternRepository(), NullLogger<CutPointAnalysisEngine>.Instance);
+
+        CutPointAnalysisEngineResult result = await sut.RunAsync(
+            scope, SnapshotId, SecureNowArchitectConstants.SystemActorId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        SecurityEvidenceCutPointRecord sourceCut = Assert.Single(cutPointRepository.LastReplacedCutPoints,
+            cut => cut.CutKind == SecurityEvidenceCutPointKind.Node && cut.FromNodeId == source);
+        SecurityEvidenceCutPointRecord targetCut = Assert.Single(cutPointRepository.LastReplacedCutPoints,
+            cut => cut.CutKind == SecurityEvidenceCutPointKind.Node && cut.FromNodeId == target);
+        SecurityEvidenceCutPointRecord unknownCut = Assert.Single(cutPointRepository.LastReplacedCutPoints,
+            cut => cut.CutKind == SecurityEvidenceCutPointKind.Node && cut.FromNodeId == unknown);
+        SecurityEvidenceCutPointRecord edgeCut = Assert.Single(cutPointRepository.LastReplacedCutPoints,
+            cut => cut.CutKind == SecurityEvidenceCutPointKind.Edge && cut.FromNodeId == source);
+        Assert.Equal(ambiguousSource ? (Guid?)null : sourceId, sourceCut.CloudResourceId);
+        Assert.Equal(ambiguousSource ? null : "Microsoft.Compute/virtualMachines", sourceCut.ResourceType);
+        Assert.Equal(targetId, targetCut.CloudResourceId);
+        Assert.Equal("Microsoft.Storage/storageAccounts", targetCut.ResourceType);
+        Assert.Null(unknownCut.CloudResourceId);
+        Assert.Null(unknownCut.ResourceType);
+        Assert.Equal(targetId, edgeCut.CloudResourceId);
+        Assert.Equal("Microsoft.Storage/storageAccounts", edgeCut.ResourceType);
+    }
+
     private static ScopeContext CreateScope() =>
         new()
         {
