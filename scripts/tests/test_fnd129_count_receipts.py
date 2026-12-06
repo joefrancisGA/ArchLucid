@@ -101,5 +101,71 @@ class Fnd129CountReceipts(unittest.TestCase):
                 self.secure[key] = original
 
 
+class GradualCountReceipts(unittest.TestCase):
+    days = (0, 30, 60, 90, 120, 150, 180)
+    vector = (0, 1, 2, 3, 4, 5, 6)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.suite = wire.read(ROOT / "tests" / "assurance" / "fnd129" / "posture-worlds.json")
+
+    def setUp(self):
+        self.receipts = {}
+        for product in count.PRODUCTS:
+            request = replay.request(self.suite, SUITE_SHA, REVISION, product)
+            self.receipts[product] = {
+                "schemaVersion": 1, "scope": replay.SCOPE, "worldId": count.GRADUAL, "metric": count.METRIC,
+                "suiteSha256": SUITE_SHA, "releaseSha": REVISION, "product": product,
+                "requestSha256": wire.sha(wire.canonical(request) + b"\n"),
+                "checkpoints": [{"day": day, "distinctModeledAssetCount": value}
+                                for day, value in zip(self.days, self.vector, strict=True)],
+            }
+        self.secure = self.receipts["SecureNow"]
+
+    def compare(self, world=count.GRADUAL):
+        raw = {p: wire.canonical(r) for p, r in self.receipts.items()}
+        return count.compare(self.suite, SUITE_SHA, REVISION, {p: (data, wire.sha(data)) for p, data in raw.items()}, world)
+
+    def test_preserves_actual_monthly_days_and_counts_above_one(self):
+        result = self.compare()
+        self.assertEqual("pass", result["status"])
+        self.assertEqual(count.GRADUAL, result["worldId"])
+        self.assertEqual(self.days, tuple(row["day"] for row in result["checkpoints"]))
+        self.assertEqual(self.vector, tuple(row["secureNowCount"] for row in result["checkpoints"]))
+        self.assertFalse(result["promotionAuthorized"])
+
+    def test_extra_path_count_blocks_on_day_sixty(self):
+        self.secure["checkpoints"][2]["distinctModeledAssetCount"] += 1
+        result = self.compare()
+        self.assertEqual("blocked", result["status"])
+        self.assertEqual([60], [row["day"] for row in result["checkpoints"] if not row["agreed"]])
+
+    def test_cannot_use_gradual_receipts_for_disrupted_world(self):
+        with self.assertRaisesRegex(wire.EvaluationError, "pin mismatch"):
+            self.compare(count.WORLD)
+
+    def test_disrupted_receipt_mislabeled_as_gradual_is_incomplete(self):
+        self.secure["checkpoints"] = [
+            {"day": day, "distinctModeledAssetCount": value} for day, value in enumerate(VECTOR)
+        ]
+        with self.assertRaisesRegex(wire.EvaluationError, "all seven"):
+            self.compare()
+
+    def test_missing_month_does_not_pass(self):
+        self.secure["checkpoints"].pop(2)
+        with self.assertRaisesRegex(wire.EvaluationError, "all seven"):
+            self.compare()
+
+    def test_ordinal_day_is_not_a_monthly_checkpoint(self):
+        self.secure["checkpoints"][2]["day"] = 2
+        with self.assertRaisesRegex(wire.EvaluationError, "checkpoint day"):
+            self.compare()
+
+    def test_over_scope_count_is_invalid(self):
+        self.secure["checkpoints"][-1]["distinctModeledAssetCount"] = 7
+        with self.assertRaisesRegex(wire.EvaluationError, "modeled asset count"):
+            self.compare()
+
+
 if __name__ == "__main__":
     unittest.main()

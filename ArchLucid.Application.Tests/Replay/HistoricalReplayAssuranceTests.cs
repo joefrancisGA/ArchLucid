@@ -26,7 +26,7 @@ public sealed class HistoricalReplayAssuranceTests
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Supported)]
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Refuted)]
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Indeterminate)]
-    public async Task Independent_corpus_can_refute_a_finding_even_when_the_isolated_worker_matches_it(
+    public async Task Independent_corpus_verdict_remains_independent_of_isolated_worker_drift(
         HistoricalReplayProduct product, HistoricalClaimVerdict expected)
     {
         string? image = Environment.GetEnvironmentVariable("FND095_TEST_IMAGE");
@@ -41,9 +41,17 @@ public sealed class HistoricalReplayAssuranceTests
         var report = await Review(f, includeReplay: true, worker: worker, ct: deadline.Token);
 
         Assert.Equal(HistoricalReplayReadiness.Ready, report.Reconstruction!.Status);
-        Assert.Equal(RecordedReplayOutcome.ReproducedWithinScope, report.Reproduction!.Outcome);
+        bool expectDrift = product == HistoricalReplayProduct.SecureNow && expected != HistoricalClaimVerdict.Supported;
+        Assert.Equal(expectDrift ? RecordedReplayOutcome.DriftDetected : RecordedReplayOutcome.ReproducedWithinScope, report.Reproduction!.Outcome);
         Assert.Equal(expected, report.IndependentReview!.Verdict);
-        Assert.Null(report.Drift);
+        if (expectDrift)
+        {
+            Assert.NotNull(report.Drift);
+            Assert.Equal(SecureNowStage, report.Drift.FirstDifference);
+            Assert.True(report.Drift.FinalDiffers);
+        }
+        else
+            Assert.Null(report.Drift);
         Assert.Equal(original, Hashes(f));
         Assert.Equal(report.Reproduction.AuditId, ReadReplayAuditId(f));
         AssertReportAudit(f, report);

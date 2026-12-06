@@ -20,18 +20,31 @@ internal sealed class SecureNowCountProjection : IPostureObservationLedger, ISco
     private static readonly string Projection = Convert.ToHexString(SHA256.HashData("fnd129-count-v1"u8));
     private readonly List<Observation> observations = [];
 
-    internal async Task<int> CountAsync(IReadOnlySet<string> present, int day, JsonElement frame)
+    internal async Task<int> CountAsync(IReadOnlySet<string> present, int day, JsonElement frame, string[][][]? gradualPaths)
     {
         // Unrelated inventory is not path support. Two witnesses for one asset exercise
         // production observation normalization without comparing alert or weighted units.
         Exposure[] rows = present.Contains("edge") && present.Contains("route") && present.Contains("service")
             ? [new(Key(6), [Key(7)]), new(Key(6), [Key(8)])]
             : [];
+        int checkpointSpacing = 1;
+        if (gradualPaths is not null)
+        {
+            // Supply every active witness to the normalizer with the same asset key
+            // for both of the first asset's paths. Do not deduplicate upstream.
+            rows = gradualPaths.SelectMany((paths, asset) => paths
+                .Select((facts, path) => (facts, path))
+                .Where(entry => entry.facts.All(present.Contains))
+                .Select(entry => new Exposure(Key(1000 + asset), [Key(2000 + asset * 2 + entry.path)])))
+                .ToArray();
+            checkpointSpacing = 30;
+        }
+
         var captured = Freeze(new(Key(100 + day), Subscription, Epoch.AddDays(day), Projection,
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(frame.GetRawText()))), true, rows));
         observations.Add(captured);
         var trend = await new SecureNowPostureTrend(this, this).ReadAsync(
-            Subscription, Designation, captured.EffectiveUtc, TimeSpan.FromDays(5), TimeSpan.FromDays(1), default);
+            Subscription, Designation, captured.EffectiveUtc, TimeSpan.FromDays(5 * checkpointSpacing), TimeSpan.FromDays(checkpointSpacing), default);
         if (trend.State != SecureNowPostureTrend.Status.Known || trend.LatestCapture != captured.CaptureId
             || trend.BaselineDesignation != Designation || trend.ExposureCount is not int count)
             throw new InvalidDataException("SecureNow did not observe comparable evidence at the exact checkpoint.");

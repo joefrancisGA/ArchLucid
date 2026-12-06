@@ -130,6 +130,51 @@ public sealed class RunExecuteOwnershipLeaseServiceDrainTests
     }
 
     [Fact]
+    public async Task RenewAsync_when_bulk_drain_clears_pin_during_repository_call_rolls_back_sql_lease()
+    {
+        Guid runId = Guid.NewGuid();
+        TaskCompletionSource<bool> renewCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int acquireOrRenewCalls = 0;
+        Mock<IRunExecuteOwnershipLeaseRepository> leases = new();
+        leases
+            .Setup(l => l.TryAcquireOrRenewAsync(runId, "instance-a", 900, It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                acquireOrRenewCalls++;
+
+                if (acquireOrRenewCalls == 1)
+                    return Task.FromResult(true);
+
+                return renewCompleted.Task;
+            });
+        leases
+            .Setup(l => l.ReleaseAllHeldByInstanceAsync("instance-a", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        leases
+            .Setup(l => l.TryReleaseAsync(runId, "instance-a", It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        WorkerHostDrainGate drainGate = new();
+        RunExecuteOwnershipLeaseService sut = CreateSut(leases, drainGate);
+
+        await sut.AcquireAsync(runId, CancellationToken.None);
+
+        Task renewTask = sut.RenewAsync(runId, CancellationToken.None);
+
+        drainGate.BeginDrain();
+        await sut.ReleaseAllHeldByThisInstanceAsync(CancellationToken.None);
+        sut.IsLocallyHoldingExecuteOwnership(runId).Should().BeFalse();
+
+        renewCompleted.SetResult(true);
+        await renewTask;
+
+        leases.Verify(
+            l => l.TryReleaseAsync(runId, "instance-a", CancellationToken.None),
+            Times.Once,
+            "heartbeat renew that completes after bulk drain cleared the local pin must not leave an orphan SQL holder row");
+    }
+
+    [Fact]
     public async Task ReleaseAsync_when_ownership_disabled_still_invokes_repository_on_sql_storage()
     {
         Guid runId = Guid.NewGuid();
