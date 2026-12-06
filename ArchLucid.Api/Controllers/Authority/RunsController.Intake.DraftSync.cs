@@ -24,11 +24,14 @@ public sealed partial class RunsController
         [FromServices] IArchitectureRequestIntakeFacade intakeFacade,
         CancellationToken cancellationToken)
     {
-        IActionResult? validation = ValidateDraftFreeText(input?.FreeTextDescription, "FreeTextDescription");
+        if (input is null)
+            return this.BadRequestProblem("Request body is required.", ProblemTypes.RequestBodyRequired);
+
+        IActionResult? validation = ValidateDraftFreeText(input.FreeTextDescription, "FreeTextDescription");
         if (validation is not null)
             return validation;
 
-        return Ok(await intakeFacade.DraftAsync(input!, cancellationToken));
+        return Ok(await intakeFacade.DraftAsync(input, cancellationToken));
     }
 
     [HttpPost("request/draft/overview-rewrite")]
@@ -41,11 +44,14 @@ public sealed partial class RunsController
         [FromServices] IArchitectureRequestIntakeFacade intakeFacade,
         CancellationToken cancellationToken)
     {
-        IActionResult? validation = ValidateDraftFreeText(input?.CurrentOverview, "CurrentOverview");
+        if (input is null)
+            return this.BadRequestProblem("Request body is required.", ProblemTypes.RequestBodyRequired);
+
+        IActionResult? validation = ValidateDraftFreeText(input.CurrentOverview, "CurrentOverview");
         if (validation is not null)
             return validation;
 
-        return Ok(await intakeFacade.RewriteOverviewAsync(input!, cancellationToken));
+        return Ok(await intakeFacade.RewriteOverviewAsync(input, cancellationToken));
     }
 
     [HttpPost("request/draft/clarification-answers/rephrase")]
