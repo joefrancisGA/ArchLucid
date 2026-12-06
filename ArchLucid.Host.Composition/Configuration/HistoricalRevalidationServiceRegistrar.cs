@@ -19,6 +19,8 @@ internal static class HistoricalRevalidationServiceRegistrar
     {
         services.AddScoped<IHistoricalProductDefectStore, SqlHistoricalProductDefectStore>();
         RegisterSelectiveCampaignStack(services);
+        // Campaign execution depends on SQL historical impact and campaign storage.
+        services.AddScoped<HistoricalCampaignCoordinator>();
         services.AddScoped<IAssessmentCorrectionSupersessionStore, SqlAssessmentCorrectionSupersessionStore>();
         RegisterCorrectionReadServices(services);
     }
@@ -46,7 +48,6 @@ internal static class HistoricalRevalidationServiceRegistrar
         services.TryAddScoped<IRecordedReplayAuthority>(provider => provider.GetRequiredService<DenyRecordedReplayAuthority>());
         services.AddScoped<IsolatedRecordedReplayWorker>();
         services.AddScoped(CreateRecordedHistoricalReplay);
-        services.AddScoped<HistoricalCampaignCoordinator>();
     }
 
     private static RecordedHistoricalReplay CreateRecordedHistoricalReplay(IServiceProvider provider)

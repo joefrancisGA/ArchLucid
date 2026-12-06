@@ -1,3 +1,6 @@
+using ArchLucid.Application.Analysis.HistoricalRevalidation;
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.Replay.Historical.Campaigns;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Composition.Configuration;
@@ -31,14 +34,18 @@ public sealed class StorageProviderDiGraphValidationTests
         services.AddHttpContextAccessor();
         _ = services.AddArchLucidApplicationServices(configuration, ArchLucidHostingRole.Api);
 
-        ServiceProviderOptions options = new() { ValidateOnBuild = true, ValidateScopes = true };
-        Action act = () =>
+        using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions
         {
-            ServiceProvider provider = services.BuildServiceProvider(options);
-            provider.Dispose();
-        };
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+        using IServiceScope scope = provider.CreateScope();
 
-        act.Should().NotThrow();
+        scope.ServiceProvider.GetService<HistoricalCampaignCoordinator>().Should().BeNull();
+        scope.ServiceProvider.GetService<SecureNowRelationshipRemovalShadow>().Should().BeNull();
+        scope.ServiceProvider.GetRequiredService<HistoricalProductDefectRegistry>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<IAzureInventorySnapshotPostMaterializeCoordinator>()
+            .Should().BeOfType<AzureInventorySnapshotPostMaterializeCoordinator>();
     }
 
     /// <summary>
@@ -106,6 +113,12 @@ public sealed class StorageProviderDiGraphValidationTests
         };
 
         act.Should().NotThrow();
+
+        // Check registration without constructing replay, whose catalog factory reads the SQL store.
+        services.Should().ContainSingle(d => d.ServiceType == typeof(HistoricalCampaignCoordinator))
+            .Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
+        services.Should().ContainSingle(d => d.ServiceType == typeof(SecureNowRelationshipRemovalShadow))
+            .Which.Lifetime.Should().Be(ServiceLifetime.Scoped);
     }
 
     [Fact]
