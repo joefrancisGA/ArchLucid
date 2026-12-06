@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PreFinalizeChecklistPanel } from "./PreFinalizeChecklistPanel";
@@ -103,6 +103,36 @@ describe("PreFinalizeChecklistPanel", () => {
     render(<PreFinalizeChecklistPanel runId="run-1" manifestFinalized={false} />);
 
     expect(await screen.findByText("Review before finalize")).toBeInTheDocument();
+    expect(screen.queryByText("Ready to finalize")).not.toBeInTheDocument();
+  });
+
+  it("does not show a previous review's delayed readiness on the selected review", async () => {
+    const previous = { runId: "run-1", readyToFinalize: true, advisoryCount: 0, blockingCount: 0, items: [] };
+    const current = { ...previous, runId: "run-2", readyToFinalize: false, blockingCount: 1 };
+    let finishPrevious!: (response: typeof previous) => void;
+    vi.mocked(getPreFinalizeChecklist)
+      .mockReturnValueOnce(new Promise((resolve) => { finishPrevious = resolve; }))
+      .mockResolvedValueOnce(current);
+
+    const { rerender } = render(<PreFinalizeChecklistPanel runId="run-1" manifestFinalized={false} />);
+    rerender(<PreFinalizeChecklistPanel runId="run-2" manifestFinalized={false} />);
+    expect(await screen.findByText("Review before finalize")).toBeInTheDocument();
+
+    await act(async () => finishPrevious(previous));
+    expect(screen.getByText("Review before finalize")).toBeInTheDocument();
+    expect(screen.queryByText("Ready to finalize")).not.toBeInTheDocument();
+  });
+
+  it("clears loaded readiness while another review is loading", async () => {
+    vi.mocked(getPreFinalizeChecklist)
+      .mockResolvedValueOnce({ runId: "run-1", readyToFinalize: true, advisoryCount: 0, blockingCount: 0, items: [] })
+      .mockReturnValueOnce(new Promise(() => {}));
+
+    const { rerender } = render(<PreFinalizeChecklistPanel runId="run-1" manifestFinalized={false} />);
+    expect(await screen.findByText("Ready to finalize")).toBeInTheDocument();
+
+    rerender(<PreFinalizeChecklistPanel runId="run-2" manifestFinalized={false} />);
+    expect(screen.getByText("Loading pre-finalize checklist…")).toBeInTheDocument();
     expect(screen.queryByText("Ready to finalize")).not.toBeInTheDocument();
   });
 
