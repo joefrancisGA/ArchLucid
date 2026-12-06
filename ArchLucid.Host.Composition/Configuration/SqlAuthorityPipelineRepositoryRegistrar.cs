@@ -64,6 +64,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         HistoricalRevalidationServiceRegistrar.RegisterSql(services);
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
+        services.AddScoped<SecureNowRelationshipRemovalShadow>();
         services.AddScoped<IPostureObservationLedger, SqlPostureObservationLedger>();
         services.AddScoped<IPostureBaselineAdoption, SqlPostureObservationLedger>();
         services.AddScoped<IPostureBaselineHistory, SqlPostureObservationLedger>();
