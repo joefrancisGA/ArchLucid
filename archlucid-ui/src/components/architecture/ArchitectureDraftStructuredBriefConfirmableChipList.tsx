@@ -126,6 +126,10 @@ export function ArchitectureDraftStructuredBriefConfirmableChipList(
             setDraft(event.target.value);
           }}
           onKeyDown={(event) => {
+            if (event.defaultPrevented || event.nativeEvent.isComposing) {
+              return;
+            }
+
             if (event.key === "Enter") {
               event.preventDefault();
               addDraft();
