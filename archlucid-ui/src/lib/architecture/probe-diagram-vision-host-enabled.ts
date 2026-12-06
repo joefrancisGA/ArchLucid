@@ -1,7 +1,7 @@
 /**
  * Probes whether diagram vision ingest is enabled on this deployment.
  * The vision-ingest route returns 404 when `ArchLucid:DiagramVision:Enabled` is false (FeatureGate).
- * A validation 400 means the route exists — we never send a valid ingest body from the probe.
+ * Only the validation 400 confirms availability. The probe never sends a valid ingest body.
  */
 export async function probeDiagramVisionHostEnabled(runId: string): Promise<boolean> {
   const trimmedRunId = runId.trim();
@@ -19,5 +19,5 @@ export async function probeDiagramVisionHostEnabled(runId: string): Promise<bool
     },
   );
 
-  return response.status !== 404;
+  return response.status === 400;
 }
