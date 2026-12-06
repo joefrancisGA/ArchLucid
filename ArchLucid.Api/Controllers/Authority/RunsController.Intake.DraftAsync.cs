@@ -31,13 +31,16 @@ public sealed partial class RunsController
         [FromServices] IAdvisoryDraftOperationAcceptor advisoryDraftOperationAcceptor,
         CancellationToken cancellationToken)
     {
-        IActionResult? validation = ValidateDraftFreeText(input?.FreeTextDescription, "FreeTextDescription");
+        if (input is null)
+            return this.BadRequestProblem("Request body is required.", ProblemTypes.RequestBodyRequired);
+
+        IActionResult? validation = ValidateDraftFreeText(input.FreeTextDescription, "FreeTextDescription");
 
         if (validation is not null)
             return validation;
 
         string operationId = await advisoryDraftOperationAcceptor.AcceptAsync(
-            input!,
+            input,
             scopeContextProvider.GetCurrentScope(),
             cancellationToken);
 

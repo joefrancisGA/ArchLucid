@@ -15,8 +15,10 @@ public sealed partial class RunsController
 
     private IActionResult? ValidateDraftFreeText(string? text, string fieldName)
     {
+        // Callers must reject a missing body before invoking this helper. A null
+        // field value (including JSON null on a non-nullable string) is a field error.
         if (text is null)
-            return this.BadRequestProblem("Request body is required.", ProblemTypes.RequestBodyRequired);
+            return this.BadRequestProblem($"{fieldName} is required.", ProblemTypes.ValidationFailed);
         if (string.IsNullOrWhiteSpace(text))
             return this.BadRequestProblem($"{fieldName} is required.", ProblemTypes.ValidationFailed);
         if (text.Trim().Length < MinimumIntakeTextLength)
