@@ -1,0 +1,107 @@
+name: SecureNow CW-005 hosted entry proof
+on:
+  push:
+    branches: ["codex/securenow-cw005-proof-9729"]
+    paths: [".github/workflows/securenow-cw005-proof-9729.yml"]
+permissions:
+  contents: read
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+  NODE_OPTIONS: --max-old-space-size=6144
+jobs:
+  capture:
+    name: SecureNow Free preview entry Chromium proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 8ea0160fb298a4f5b992d0d830b8051dc3c30580
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - name: Build the pinned SecureNow standalone shell
+        env:
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1"
+          NEXT_PUBLIC_OPERATOR_EXPERIENCE: operator
+          NEXT_PUBLIC_DEMO_MODE: "false"
+          NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false"
+        run: |
+          test "$(git rev-parse HEAD)" = "8ea0160fb298a4f5b992d0d830b8051dc3c30580"
+          npm ci
+          npm run build
+          test -s .next/standalone/server.js
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Replay both SecureNow Free entry states
+        env:
+          GIT_SHA: "8ea0160fb298a4f5b992d0d830b8051dc3c30580"
+          MOCK_E2E_SKIP_NEXT_BUILD: "1"
+          SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE: "1"
+          PLAYWRIGHT_OUTPUT_DIR: test-results/cw005-entry
+        run: |
+          npx playwright test -c playwright.securenow-free.mock.config.ts --grep @cw-entry --reporter=list
+      - name: Verify revision, reviewer checkpoints and separate witnesses
+        env:
+          GIT_SHA: "8ea0160fb298a4f5b992d0d830b8051dc3c30580"
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+          import path from "node:path";
+          const dir = "test-results/cw005-entry";
+          const cases = fs.readdirSync(dir, { withFileTypes: true }).filter(x => x.isDirectory());
+          assert.equal(cases.length, 2);
+          const counts = [];
+          for (const test of cases) {
+            const packet = path.join(dir, test.name, "cognitive-walkthrough");
+            const reviewer = path.join(packet, "reviewer");
+            const witnesses = path.join(packet, "test-witness");
+            const manifest = JSON.parse(fs.readFileSync(path.join(reviewer, "manifest.json"), "utf8"));
+            const witness = JSON.parse(fs.readFileSync(path.join(witnesses, "outcome.json"), "utf8"));
+            assert.equal(manifest.revision, process.env.GIT_SHA);
+            assert.equal(witness.revision, process.env.GIT_SHA);
+            assert.equal(manifest.testMode, "synthetic-mock");
+            assert.equal(Object.hasOwn(manifest, "stepsAsserted"), false);
+            const steps = manifest.checkpoints.length;
+            counts.push(steps);
+            assert.equal(witness.checkpoints.length, steps);
+            assert.deepEqual(fs.readdirSync(witnesses), ["outcome.json"]);
+            assert.equal(fs.readdirSync(reviewer).length, 1 + 2 * steps);
+            for (const [i, checkpoint] of manifest.checkpoints.entries()) {
+              const id = "step-" + (i + 1);
+              assert.equal(checkpoint.id, id);
+              assert.equal(witness.checkpoints[i].id, id);
+              assert.equal(checkpoint.screenshot, id + ".png");
+              assert.equal(checkpoint.viewportText, id + ".txt");
+              const png = fs.readFileSync(path.join(reviewer, checkpoint.screenshot));
+              assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+              const visible = fs.readFileSync(path.join(reviewer, checkpoint.viewportText), "utf8");
+              assert.ok(i === 0 ? visible.includes("Use an existing Azure inventory snapshot ID") : visible.includes("Live reachability was not tested."));
+            }
+          }
+          assert.deepEqual(counts.sort(), [1, 2]);
+          console.log("cw-entry: source=verified cases=2 png-text-pairs=3 separate-witnesses=2");
+          JS
+      - name: Upload reviewer checkpoints
+        uses: actions/upload-artifact@v7
+        with:
+          name: securenow-cw005-entry-reviewer
+          path: archlucid-ui/test-results/cw005-entry/**/cognitive-walkthrough/reviewer/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload separate test witnesses
+        uses: actions/upload-artifact@v7
+        with:
+          name: securenow-cw005-entry-test-witness
+          path: archlucid-ui/test-results/cw005-entry/**/cognitive-walkthrough/test-witness/
+          if-no-files-found: error
+          retention-days: 7
