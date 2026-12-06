@@ -63,6 +63,40 @@ describe("sample-reviews-on-overview-preference", () => {
     expect(readSampleReviewsOnOverviewEnabledFromStorage()).toBe(false);
   });
 
+  it("keeps a newer hide choice when an older account read returns", async () => {
+    let resolveRead!: (value: { sampleReviewsOnOverviewEnabled: boolean; sampleReviewsOnOverviewIsExplicit: boolean }) => void;
+    apiGetMock.mockImplementationOnce(() => new Promise((resolve) => { resolveRead = resolve; }));
+    apiPutJsonMock.mockResolvedValue(undefined);
+
+    const hydration = syncSampleReviewsOnOverviewEnabledFromServer();
+    await vi.waitFor(() => expect(apiGetMock).toHaveBeenCalledOnce());
+    await expect(persistSampleReviewsOnOverviewEnabled(false)).resolves.toBe(true);
+    resolveRead({ sampleReviewsOnOverviewEnabled: true, sampleReviewsOnOverviewIsExplicit: true });
+
+    await expect(hydration).resolves.toBeNull();
+    expect(readSampleReviewsOnOverviewEnabledFromStorage()).toBe(false);
+  });
+
+  it("does not restore a migrated value after the user changes it", async () => {
+    persistSampleReviewsOnOverviewEnabledLocally(false);
+    apiGetMock.mockResolvedValue({
+      sampleReviewsOnOverviewEnabled: true,
+      sampleReviewsOnOverviewIsExplicit: false,
+    });
+    let finishMigration!: () => void;
+    apiPutJsonMock
+      .mockImplementationOnce(() => new Promise<void>((resolve) => { finishMigration = resolve; }))
+      .mockResolvedValueOnce(undefined);
+
+    const hydration = syncSampleReviewsOnOverviewEnabledFromServer();
+    await vi.waitFor(() => expect(apiPutJsonMock).toHaveBeenCalledWith(false));
+    await expect(persistSampleReviewsOnOverviewEnabled(true)).resolves.toBe(true);
+    finishMigration();
+
+    await expect(hydration).resolves.toBeNull();
+    expect(readSampleReviewsOnOverviewEnabledFromStorage()).toBe(true);
+  });
+
   it("reports server sync failure from persist without throwing", async () => {
     apiPutJsonMock.mockRejectedValue(new Error("offline"));
 
