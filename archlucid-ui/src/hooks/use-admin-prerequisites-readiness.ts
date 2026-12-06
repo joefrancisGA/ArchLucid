@@ -19,6 +19,7 @@ import {
   type ResolveAdminPrerequisitesReadinessInput,
 } from "@/lib/resolve-admin-prerequisites-readiness";
 import { AUTHORITY_RANK } from "@/lib/nav-authority";
+import { isSetupHealthReady } from "@/lib/setup-health-present";
 
 export type AdminPrerequisitesReadinessState = {
   readonly phase: "loading" | "ready";
@@ -114,8 +115,7 @@ export function useAdminPrerequisitesReadiness(enabled: boolean): AdminPrerequis
 
     const identityInput = toIdentityInput(identityBundle);
     const finishSetupContext: FinishSetupWizardContext = {
-      healthReady:
-        health !== null && health !== undefined && health.status.toLowerCase().includes("healthy"),
+      healthReady: isSetupHealthReady(health?.status),
       healthLoadFailed: health === null,
       principalAdmin: authorityRank >= AUTHORITY_RANK.AdminAuthority,
       identityConfigured: resolveCorporateSignInConfigured(

@@ -1,7 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InProductEvidenceChecklist } from "@/components/usability/InProductEvidenceChecklist";
+import { fetchHealthReadySummary } from "@/lib/fetch-health-ready";
 import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
 import { renderWithOperatorQuery } from "@/testing/render-with-operator-query";
 
@@ -37,8 +38,31 @@ describe("InProductEvidenceChecklist", () => {
   beforeEach(() => {
     sessionStorage.clear();
     resetOperatorQueryClientForTests();
+    vi.mocked(fetchHealthReadySummary).mockReset().mockResolvedValue(null);
     fetchCorePilotTeamChecklist.mockReset();
     fetchCorePilotTeamChecklist.mockResolvedValue([]);
+  });
+
+  it.each([
+    ["Healthy", "Ready"],
+    [" oK ", "Ready"],
+    ["Unhealthy", "Needs attention"],
+    ["Degraded", "Needs attention"],
+    ["Unknown", "Needs attention"],
+    ["Broken", "Needs attention"],
+    [null, "Pending"],
+  ])("renders the service connectivity row correctly for %s", async (status, expectedLabel) => {
+    vi.mocked(fetchHealthReadySummary).mockResolvedValue(status === null ? null : { status, entries: [] });
+
+    renderWithOperatorQuery(<InProductEvidenceChecklist />);
+
+    const row = (await screen.findByText("Service connectivity")).closest("li")!;
+    expect(within(row).getByText(expectedLabel)).toBeInTheDocument();
+    if (expectedLabel === "Ready") {
+      expect(within(row).queryByRole("link", { name: "Troubleshoot" })).not.toBeInTheDocument();
+    } else {
+      expect(within(row).getByRole("link", { name: "Troubleshoot" })).toBeInTheDocument();
+    }
   });
 
   it("renders without throwing when the checklist body is a non-array (malformed API/mock response)", async () => {

@@ -1,5 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/fetch-health-ready", () => ({
   fetchHealthReadySummary: vi.fn(),
@@ -82,6 +82,30 @@ describe("useAdminPrerequisitesReadiness", () => {
     mockFetchBilling.mockResolvedValue({ isPaymentPastDue: false } as never);
     mockFetchIdentityBundle.mockResolvedValue(UNCONFIGURED_IDENTITY_BUNDLE);
     mockFetchCloudSummary.mockResolvedValue({ anyConfigured: true });
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["Healthy", null],
+    ["Unhealthy", "blocked"],
+    ["Degraded", "blocked"],
+    ["Unknown", "blocked"],
+    ["OK", "blocked"],
+    [null, "unknown"],
+  ])("reports self-hosted platform health as expected for %s", async (status, expected) => {
+    vi.stubEnv("NEXT_PUBLIC_ARCHLUCID_SELF_HOSTED", "true");
+    mockFetchHealth.mockResolvedValue(status === null ? null : { status, entries: [] });
+
+    renderWithOperatorQuery(<ReadinessProbe enabled />);
+    await waitForReady();
+
+    const rows = screen.getByTestId("rows");
+    if (expected === null) {
+      expect(rows).not.toHaveTextContent("platform-health");
+    } else {
+      expect(rows).toHaveTextContent(`platform-health:${expected}`);
+    }
   });
 
   it("probes nothing while disabled", () => {
