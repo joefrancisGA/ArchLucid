@@ -1,10 +1,14 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render as renderWithProviders, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useState, type ReactElement, type ReactNode } from "react";
+
+import { WorkspaceModeContext } from "@/components/WorkspaceModeProvider";
 import { ApiRequestError } from "@/lib/api-request-error";
 import type { DraftRequestResponse } from "@/types/draft-intake";
 
 const routerPush = vi.fn();
+const router = { push: routerPush, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() };
 const getDraftRequest = vi.fn();
 const reopenDraftRequest = vi.fn();
 
@@ -13,7 +17,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 
   return {
     ...actual,
-    useRouter: () => ({ push: routerPush, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => router,
     usePathname: () => "/architecture/drafts",
   };
 });
@@ -24,6 +28,27 @@ vi.mock("@/lib/api/draft-intake-api", () => ({
 }));
 
 import { ArchitectureDraftResumeControl } from "./ArchitectureDraftResumeControl";
+
+function render(ui: ReactElement) {
+  function WithWorkspaceMode({ children }: { children: ReactNode }) {
+    const [workingMode, setWorkingMode] = useState(false);
+    return (
+      <WorkspaceModeContext.Provider
+        value={{
+          mode: workingMode ? "working" : "guided",
+          mounted: true,
+          accountSyncState: "idle",
+          isWorkingMode: workingMode,
+          setAndPersist: vi.fn(),
+        }}
+      >
+        <button type="button" onClick={() => setWorkingMode(true)}>Switch to Working</button>
+        {children}
+      </WorkspaceModeContext.Provider>
+    );
+  }
+  return renderWithProviders(ui, { wrapper: WithWorkspaceMode });
+}
 
 function draft(status: DraftRequestResponse["status"]): DraftRequestResponse {
   return {
@@ -43,6 +68,7 @@ function draft(status: DraftRequestResponse["status"]): DraftRequestResponse {
 
 describe("ArchitectureDraftResumeControl", () => {
   beforeEach(() => {
+    window.history.replaceState({}, "", "/architecture/drafts");
     routerPush.mockReset();
     getDraftRequest.mockReset();
     reopenDraftRequest.mockReset();
@@ -66,6 +92,39 @@ describe("ArchitectureDraftResumeControl", () => {
     });
 
     expect(screen.queryByTestId("architecture-draft-intake-mode-dialog")).not.toBeInTheDocument();
+  });
+
+  it("does not reopen the draft dialog after navigation away while its URL lookup is pending", async () => {
+    let resolveDraft!: (value: DraftRequestResponse) => void;
+    const pending = new Promise<DraftRequestResponse>((resolve) => { resolveDraft = resolve; });
+    getDraftRequest.mockReturnValue(pending);
+    window.history.replaceState({}, "", "/architecture/drafts?intakeModeConfirm=1&intakeModeDraftId=arch-001");
+
+    render(<ArchitectureDraftResumeControl draftId="arch-001" label="Continue editing" source="reviews-hub" />);
+    expect(getDraftRequest).toHaveBeenCalledWith("arch-001");
+
+    act(() => {
+      window.history.replaceState({}, "", "/architecture/drafts");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await act(async () => {
+      resolveDraft(draft("Admitted"));
+      await pending;
+    });
+
+    expect(screen.queryByTestId("architecture-draft-intake-mode-dialog")).not.toBeInTheDocument();
+  });
+
+  it("routes a submitted draft using the current workspace mode after toggling modes", async () => {
+    getDraftRequest.mockResolvedValue({ ...draft("Submitted"), spawnedRunId: "review-001" });
+    render(<ArchitectureDraftResumeControl draftId="arch-001" label="Continue editing" source="reviews-hub" />);
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Working" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue editing" }));
+
+    await waitFor(() => {
+      expect(routerPush).toHaveBeenCalledWith("/architecture/architectures/arch-001/reviews/review-001");
+    });
   });
 
   it("opens the intake dialog when the architecture is already admitted", async () => {
