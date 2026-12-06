@@ -35,6 +35,7 @@ public interface IBackgroundJobRepository
         string contentType,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Fails only the running attempt whose retry count immediately precedes <paramref name="retryCount"/>.</summary>
     Task MarkFailedTerminalAsync(
         string jobId,
         string error,
@@ -51,7 +52,8 @@ public interface IBackgroundJobRepository
         int retryCount,
         CancellationToken cancellationToken = default);
 
-    /// <returns><see langword="true" /> when a <c>Running</c> row was moved to <c>Pending</c>; otherwise <see langword="false" />.</returns>
+    /// <summary>Requeues only the running attempt whose retry count immediately precedes <paramref name="retryCount"/>.</summary>
+    /// <returns><see langword="true" /> when the matching attempt moved to <c>Pending</c>; otherwise <see langword="false" />.</returns>
     Task<bool> MarkPendingRetryAsync(
         string jobId,
         int retryCount,
