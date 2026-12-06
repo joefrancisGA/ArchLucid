@@ -28,8 +28,8 @@ function useEvidenceTrailSummary(runId: string) {
     queryKey: operatorQueryKeys.evidenceTrailTrace(scope, runId),
     enabled,
     staleTime: 0,
-    gcTime: 0,
-    placeholderData: undefined,
+    // Avoid disabling caching entirely; keep data briefly to reduce refetching on quick remounts/focus.
+    gcTime: 30_000,
     queryFn: async ({ signal }) => {
       try {
         const summary = await getRunExplanationSummary(runId, {
