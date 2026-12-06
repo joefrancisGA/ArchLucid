@@ -53,6 +53,7 @@ export function useRunsDashboardLoadPhase({
   const [runsListAuthorityUnusable, setRunsListAuthorityUnusable] = useState(initialModel?.loadFailure !== null);
   const [restoreBusyRequestId, setRestoreBusyRequestId] = useState<string | null>(null);
   const itemsRef = useRef(items);
+  const latestLoadRef = useRef(0);
 
   itemsRef.current = items;
 
@@ -67,6 +68,9 @@ export function useRunsDashboardLoadPhase({
   const homeRefresh = useOptionalOperatorHomeRefresh();
 
   const load = useCallback(async (options?: { readonly mode?: RunsDashboardClientLoadMode }) => {
+    const loadId = ++latestLoadRef.current;
+    const loadScope = getOperatorScopeQueryKeySnapshot();
+    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
     const mode = options?.mode ?? "initial";
     const paintedItemCount = itemsRef.current.length;
 
@@ -87,7 +91,7 @@ export function useRunsDashboardLoadPhase({
         page: 1,
         pageSize,
         cursor: "",
-        scopeHeaders: getEffectiveBrowserProxyScopeHeaders(),
+        scopeHeaders,
       });
       const coerced = coerceRunSummaryPaged(raw, { page: 1 });
 
@@ -101,6 +105,12 @@ export function useRunsDashboardLoadPhase({
     } catch (error: unknown) {
       nextFailure = toApiLoadFailure(error);
       authorityUnusable = true;
+    }
+
+    // Initial, lifecycle and Home refreshes can overlap. Only the newest read
+    // for the still-active scope can replace the rendered inventory.
+    if (loadId !== latestLoadRef.current || loadScope !== getOperatorScopeQueryKeySnapshot()) {
+      return;
     }
 
     const demoPaged =
@@ -134,12 +144,12 @@ export function useRunsDashboardLoadPhase({
       typeof window !== "undefined" &&
       shouldInjectDemoSeededOverviewSample({
         itemCount: nextItems.length,
-        scopeHeaders: getEffectiveBrowserProxyScopeHeaders(),
+        scopeHeaders,
         workspaceLabel: readOperatorScopeFromStorage()?.workspaceLabel ?? null,
         staticDemoFallbackEnabled: isStaticDemoPayloadFallbackEnabled(),
       })
     ) {
-      nextItems = [buildDemoSeededOverviewRunSummary(projectId, getEffectiveBrowserProxyScopeHeaders())];
+      nextItems = [buildDemoSeededOverviewRunSummary(projectId, scopeHeaders)];
       nextTotalCount = nextItems.length;
       nextFailure = null;
       malformedMessage = null;
