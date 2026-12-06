@@ -114,12 +114,13 @@ export function RunDetailFirstScreenProofStatus(props: RunDetailFirstScreenProof
       <details
         className="mt-3"
         open={proofDetailsOpen}
-        onToggle={(event) => {
-          event.preventDefault();
-          setProofDetailsOpen(!proofDetailsOpenRef.current);
-        }}
       >
-        <summary className={cn("cursor-pointer font-medium text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
+        <summary
+          onClick={(event) => {
+            event.preventDefault();
+            setProofDetailsOpen(!proofDetailsOpenRef.current);
+          }}
+          className={cn("cursor-pointer font-medium text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>
           View proof details
         </summary>
         <div className="mt-3 min-w-0 space-y-3">

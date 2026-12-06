@@ -78,6 +78,24 @@ describe("SponsorRehearsalPreviewPanel URL sync", () => {
     });
   });
 
+  it("keeps a bookmarked preview open when its native toggle arrives and preserves the anchor on close", () => {
+    const openQuery = `reviewTab=overview&${SPONSOR_REHEARSAL_PREVIEW_OPEN_PARAM}=1`;
+    searchParamsHarness.state.query = openQuery;
+    window.history.replaceState({}, "", `${pathnameMock.value}?${openQuery}#sponsor-handoff`);
+    render(<SponsorRehearsalPreviewPanel input={{}} />);
+
+    const panel = screen.getByTestId("sponsor-rehearsal-preview");
+    expect(panel).toHaveAttribute("open");
+    fireEvent(panel, new Event("toggle"));
+    expect(panel).toHaveAttribute("open");
+    expect(window.location.search).toBe(`?${openQuery}`);
+
+    fireEvent.click(screen.getByText("Preview as sponsor"));
+    expect(panel).not.toHaveAttribute("open");
+    expect(window.location.search).toBe("?reviewTab=overview");
+    expect(window.location.hash).toBe("#sponsor-handoff");
+  });
+
   it("follows sponsorRehearsalPreviewOpen query changes without a popstate event", async () => {
     const { rerender } = render(
       <SearchParamsRerenderHost>

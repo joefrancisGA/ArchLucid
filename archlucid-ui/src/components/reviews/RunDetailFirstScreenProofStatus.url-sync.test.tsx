@@ -112,5 +112,12 @@ describe("RunDetailFirstScreenProofStatus URL sync", () => {
     await waitFor(() => {
       expect(details()).toHaveAttribute("open");
     });
+
+    // The browser also dispatches toggle when a deep link opens the disclosure.
+    // It must not be interpreted as a second user click.
+    const openDetails = details();
+    if (openDetails === null) throw new Error("Expected disclosure");
+    fireEvent(openDetails, new Event("toggle"));
+    expect(openDetails).toHaveAttribute("open");
   });
 });
