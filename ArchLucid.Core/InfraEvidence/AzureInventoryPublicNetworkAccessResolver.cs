@@ -26,7 +26,21 @@ public static class AzureInventoryPublicNetworkAccessResolver
         NotApproved,
     }
 
-    public static ObservedPublicAccess ResolvePublicAccess(IReadOnlyDictionary<string, string>? properties)
+    public static bool IsPublicAccessProperty(string? key) =>
+        string.Equals(key, "publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "properties.publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "properties.enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase);
+
+    public static ObservedPublicAccess ResolvePublicAccess(IReadOnlyDictionary<string, string>? properties) =>
+        ResolvePublicAccessValues(properties);
+
+    /// <summary>Resolves original inventory rows without discarding duplicates or treating redaction as absence.</summary>
+    public static ObservedPublicAccess ResolvePublicAccessFromRows(IEnumerable<AzureInventoryResourcePropertyReadModel> rows) =>
+        ResolvePublicAccessValues(rows.Select(row => new KeyValuePair<string, string>(
+            row.PropertyKey, row.IsRedacted ? string.Empty : row.PropertyValue ?? string.Empty)));
+
+    private static ObservedPublicAccess ResolvePublicAccessValues(IEnumerable<KeyValuePair<string, string>>? properties)
     {
         if (properties is null)
             return ObservedPublicAccess.Unknown;
@@ -34,10 +48,7 @@ public static class AzureInventoryPublicNetworkAccessResolver
         ObservedPublicAccess observed = ObservedPublicAccess.Unknown;
         foreach (KeyValuePair<string, string> entry in properties)
         {
-            if (!entry.Key.Equals("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("properties.publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("properties.enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase))
+            if (!IsPublicAccessProperty(entry.Key))
                 continue;
 
             string? value = entry.Value?.Trim();

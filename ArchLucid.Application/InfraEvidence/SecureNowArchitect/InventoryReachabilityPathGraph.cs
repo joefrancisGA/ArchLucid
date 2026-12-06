@@ -2,6 +2,8 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 
+using Access = ArchLucid.Core.InfraEvidence.AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess;
+
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 internal static class InventoryReachabilityPathGraph
@@ -27,9 +29,18 @@ internal static class InventoryReachabilityPathGraph
         IReadOnlyDictionary<Guid, IReadOnlyList<AzureInventoryTagReadModel>> tagsByResourceRowId = indexes.TagsByResourceRowId;
         IReadOnlyDictionary<Guid, IReadOnlyList<AzureInventoryResourcePropertyReadModel>> propertiesByResourceRowId = indexes.PropertiesByResourceRowId;
 
+        // The topology projection can collapse resource rows and discard their disagreements.
+        // Resolve public access using the same scoped capture before that information is lost.
+        ILookup<string, Guid> observedRowIdsByArmId = indexes.EvidenceSnapshot.Resources.ToLookup(
+            row => ArmResourceIdNormalizer.Normalize(row.AzureResourceId), row => row.ResourceRowId, StringComparer.OrdinalIgnoreCase);
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> publicAccessRowsByResourceId = indexes.EvidenceSnapshot.Properties
+            .Where(row => AzureInventoryPublicNetworkAccessResolver.IsPublicAccessProperty(row.PropertyKey))
+            .ToLookup(row => row.ResourceRowId);
+
         HashSet<string> subnetsWithNsgAllowRule = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> publicIpArmIds = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> publicNetworkAccessArmIds = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> publicNetworkAccessDisabledArmIds = new(StringComparer.OrdinalIgnoreCase);
         HashSet<string> privateEndpointOnlyArmIds = new(StringComparer.OrdinalIgnoreCase);
         List<AzureInventoryVnetCustomDnsResourceProperties> virtualNetworkProperties = [];
 
@@ -71,19 +82,21 @@ internal static class InventoryReachabilityPathGraph
                 });
             }
 
-            if (propertyBag.Count == 0)
-            {
-                continue;
-            }
-
-            if (AzureInventoryPublicNetworkAccessResolver.IsPublicNetworkAccessEnabled(propertyBag))
+            string normalizedArmId = ArmResourceIdNormalizer.Normalize(resource.AzureResourceId);
+            Access publicAccess = normalizedArmId.Length == 0
+                ? Access.Unknown : ResolvePublicAccess(observedRowIdsByArmId[normalizedArmId], publicAccessRowsByResourceId);
+            if (publicAccess == Access.Enabled)
             {
                 publicNetworkAccessArmIds.Add(resource.AzureResourceId);
             }
-
-            if (AzureInventoryPublicNetworkAccessResolver.IsPrivateEndpointOnlyExposure(propertyBag))
+            else if (publicAccess == Access.Disabled)
             {
-                privateEndpointOnlyArmIds.Add(resource.AzureResourceId);
+                publicNetworkAccessDisabledArmIds.Add(resource.AzureResourceId);
+                if (AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(propertyBag)
+                    == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
+                {
+                    privateEndpointOnlyArmIds.Add(resource.AzureResourceId);
+                }
             }
         }
 
@@ -164,6 +177,7 @@ internal static class InventoryReachabilityPathGraph
             SubnetsWithNsgAllowRule = subnetsWithNsgAllowRule,
             PublicIpArmIds = publicIpArmIds,
             PublicNetworkAccessArmIds = publicNetworkAccessArmIds,
+            PublicNetworkAccessDisabledArmIds = publicNetworkAccessDisabledArmIds,
             PrivateEndpointOnlyArmIds = privateEndpointOnlyArmIds,
             PrivateIntegratedComputeArmIds = dnsJoinIndex.ComputeToVnetArmIds.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase),
             DnsJoinIndex = dnsJoinIndex,
@@ -212,6 +226,23 @@ internal static class InventoryReachabilityPathGraph
 
     public static bool IsSubnetNode(string nodeId) =>
         nodeId.Contains("/subnets/", StringComparison.OrdinalIgnoreCase);
+
+    private static Access ResolvePublicAccess(
+        IEnumerable<Guid> observedResourceRowIds,
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> publicAccessRowsByResourceId)
+    {
+        Access agreed = Access.Unknown;
+        foreach (Guid rowId in observedResourceRowIds)
+        {
+            Access current = AzureInventoryPublicNetworkAccessResolver.ResolvePublicAccessFromRows(publicAccessRowsByResourceId[rowId]);
+            if (current == Access.Unknown || (agreed != Access.Unknown && agreed != current))
+                return Access.Unknown;
+
+            agreed = current;
+        }
+
+        return agreed;
+    }
 
     private static Dictionary<string, string> BuildPropertyBag(
         Guid resourceRowId,
@@ -284,6 +315,12 @@ internal sealed class InventoryReachabilityPathGraphSnapshot
     } = new HashSet<string>();
 
     public IReadOnlySet<string> PublicNetworkAccessArmIds
+    {
+        get;
+        init;
+    } = new HashSet<string>();
+
+    public IReadOnlySet<string> PublicNetworkAccessDisabledArmIds
     {
         get;
         init;
