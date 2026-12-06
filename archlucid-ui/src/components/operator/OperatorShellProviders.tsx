@@ -2,6 +2,7 @@
 
 import { memo, type ReactNode } from "react";
 
+import { OperatorShellAuditQueryProvider } from "@/components/operator/OperatorShellAuditQueryProvider";
 import { OperatorNavAuthorityProvider } from "@/components/operator/OperatorNavAuthorityProvider";
 import { TenantBrandCssVarsProvider } from "@/components/operator/TenantBrandCssVarsProvider";
 import { WorkspaceActiveRunProvider } from "@/components/WorkspaceActiveRunContext";
@@ -19,7 +20,9 @@ export const OperatorShellProviders = memo(function OperatorShellProviders(props
       <TenantBrandCssVarsProvider>
         <SessionAiReadinessProvider>
           <ProductLineProvider>
-            <WorkspaceActiveRunProvider>{children}</WorkspaceActiveRunProvider>
+            <WorkspaceActiveRunProvider>
+              <OperatorShellAuditQueryProvider>{children}</OperatorShellAuditQueryProvider>
+            </WorkspaceActiveRunProvider>
           </ProductLineProvider>
         </SessionAiReadinessProvider>
       </TenantBrandCssVarsProvider>
