@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -33,10 +33,18 @@ import { recordTeamExpansionNudgeClicked, recordTeamExpansionNudgeShown } from "
 import { TeamExpansionNudge } from "@/components/TeamExpansionNudge";
 import { invalidateTenantTrialStatusCache } from "@/lib/tenant-trial-status-client";
 import { invalidateTenantUsageStatusCache } from "@/lib/tenant-usage-status-client";
-import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
+import { getOperatorQueryClient, resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
+import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
+import { useTenantTrialStatusQuery } from "@/hooks/use-tenant-trial-status-query";
 
 const mockShown = vi.mocked(recordTeamExpansionNudgeShown);
 const mockClicked = vi.mocked(recordTeamExpansionNudgeClicked);
+const eligibleTeamUsage = { isTrial: false, commercialTier: "Team", seatsUsed: 8, seatsLimit: 10 };
+
+function TrialStatusObserver() {
+  const { data } = useTenantTrialStatusQuery();
+  return <output data-testid="trial-status-observer">{data?.status}</output>;
+}
 
 function mockOperatorShellFetch(args: {
   readonly trialStatus?: Record<string, unknown>;
@@ -182,6 +190,41 @@ describe("TeamExpansionNudge", () => {
     });
 
     expect(screen.queryByTestId("team-expansion-nudge")).not.toBeInTheDocument();
+  });
+
+  it("updates the visible seat count without recording a second impression when usage refreshes", async () => {
+    mockOperatorShellFetch({ usageStatus: eligibleTeamUsage });
+    renderWithOperatorQuery(<TeamExpansionNudge placement="billing" />);
+
+    expect(await screen.findByText(/8 of 10 seats in use/)).toBeVisible();
+    mockOperatorShellFetch({ usageStatus: { ...eligibleTeamUsage, seatsUsed: 9 } });
+    await act(async () => {
+      await invalidateTenantUsageStatusCache();
+    });
+
+    const nudge = screen.getByTestId("team-expansion-nudge");
+    expect(await within(nudge).findByText(/9 of 10 seats in use/)).toBeVisible();
+    expect(mockShown).toHaveBeenCalledExactlyOnceWith("seats");
+  });
+
+  it("hides the paid nudge when trial status changes even with an eligible paid payload still cached", async () => {
+    mockOperatorShellFetch({ usageStatus: eligibleTeamUsage });
+    renderWithOperatorQuery(
+      <>
+        <TeamExpansionNudge placement="billing" />
+        <TrialStatusObserver />
+      </>,
+    );
+    expect(await screen.findByTestId("team-expansion-nudge")).toBeVisible();
+    mockOperatorShellFetch({ trialStatus: { status: "Active" } });
+    await act(async () => {
+      await invalidateTenantTrialStatusCache();
+    });
+
+    await waitFor(() => expect(screen.getByTestId("trial-status-observer")).toHaveTextContent("Active"));
+    expect(getOperatorQueryClient().getQueryData(operatorQueryKeys.tenantUsageStatus)).toEqual(eligibleTeamUsage);
+    expect(screen.queryByTestId("team-expansion-nudge")).not.toBeInTheDocument();
+    expect(mockShown).toHaveBeenCalledExactlyOnceWith("seats");
   });
 
   it("dismiss snoozes for 24 hours and records click telemetry", async () => {
