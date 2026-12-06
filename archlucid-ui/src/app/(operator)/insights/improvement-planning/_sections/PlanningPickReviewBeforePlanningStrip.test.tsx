@@ -8,13 +8,31 @@ vi.mock("@/components/WorkspaceActiveRunContext", () => ({
 }));
 
 vi.mock("@/components/AskRunIdPicker", () => ({
-  AskRunIdPicker: (props: { value: string; onChange: (value: string) => void }) => (
-    <select value={props.value} onChange={(event) => props.onChange(event.target.value)}>
-      <option value="">Choose a review</option>
-      <option value="run-plan-1">Claims review</option>
-      <option value="run-plan-2">Second review</option>
-    </select>
-  ),
+  AskRunIdPicker: (props: {
+    value: string;
+    onChange: (value: string) => void;
+    label?: string;
+    fieldId?: string;
+  }) => {
+    const id = props.fieldId ?? "ask-run-id-picker";
+    const ariaLabel = props.label ?? "Choose a review";
+
+    return (
+      <>
+        {props.label ? <label htmlFor={id}>{props.label}</label> : null}
+        <select
+          id={id}
+          aria-label={ariaLabel}
+          value={props.value}
+          onChange={(event) => props.onChange(event.target.value)}
+        >
+          <option value="">Choose a review</option>
+          <option value="run-plan-1">Claims review</option>
+          <option value="run-plan-2">Second review</option>
+        </select>
+      </>
+    );
+  },
 }));
 
 describe("PlanningPickReviewBeforePlanningStrip", () => {
