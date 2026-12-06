@@ -72,6 +72,7 @@ function curatedRuleToPreview(
 export function lookupPolicyRulePreviewInEffectivePacks(
   ruleId: string,
   effectivePacks: readonly ResolvedPolicyPack[],
+  source?: { readonly packId?: string | null; readonly packVersion?: string | null },
 ): PolicyRulePreview | null {
   const normalizedRuleId = nonEmptyString(ruleId)?.toLowerCase() ?? "";
 
@@ -79,7 +80,15 @@ export function lookupPolicyRulePreviewInEffectivePacks(
     return null;
   }
 
+  const packId = nonEmptyString(source?.packId);
+  const packVersion = nonEmptyString(source?.packVersion);
+
   for (const pack of effectivePacks) {
+    if ((packId !== null && nonEmptyString(pack.policyPackId) !== packId) ||
+        (packVersion !== null && nonEmptyString(pack.version) !== packVersion)) {
+      continue;
+    }
+
     const document = parseContentDocument(pack.contentJson ?? "");
 
     if (document === null) {
