@@ -138,6 +138,36 @@ public sealed class SecurityEvidenceCutPointAnalyzerTests
         results.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Analyze_without_endpoint_lookup_preserves_edge_identity_but_never_attributes_nodes()
+    {
+        Guid resourceId = Guid.NewGuid();
+        const string from = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/source";
+        const string to = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/target";
+        var paths = new List<(SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops)>
+        {
+            (new SecurityEvidencePathRecord { PathId = Path1 }, new SecurityEvidencePathHopRecord[]
+            {
+                new() { PathId = Path1, FromNodeId = from, ToNodeId = to,
+                    EdgeType = GraphEdgeTypes.UsesIdentity, CloudResourceId = resourceId,
+                    EvidenceReference = "test:edge" },
+            }),
+        };
+        var types = new Dictionary<Guid, string?> { [resourceId] = "Microsoft.Compute/virtualMachines" };
+        var topology = SecurityEvidenceCutPointAnalyzer.Analyze(paths, types);
+        var enriched = SecurityEvidenceCutPointAnalyzer.Analyze(paths, types,
+            new Dictionary<string, Guid?> { [ArmResourceIdNormalizer.Normalize(from)] = resourceId,
+                [ArmResourceIdNormalizer.Normalize(to)] = null });
+        topology.Select(c => c.CutKey).Should().Equal(enriched.Select(c => c.CutKey));
+        var nodes = topology.Where(c => c.CutKind == SecurityEvidenceCutPointKind.Node).ToArray();
+        nodes.Should().HaveCount(2);
+        nodes.Should().OnlyContain(c => c.CloudResourceId == null && c.ResourceType == null);
+        topology.Single(c => c.CutKind == SecurityEvidenceCutPointKind.Edge).CloudResourceId.Should().Be(resourceId);
+        enriched.Single(c => c.CutKey == $"node:{from}").CloudResourceId.Should().Be(resourceId);
+        enriched.Single(c => c.CutKey == $"node:{to}").CloudResourceId.Should().BeNull();
+        enriched.Single(c => c.CutKey == $"node:{to}").ResourceType.Should().BeNull();
+    }
+
     private static (SecurityEvidencePathRecord Path, IReadOnlyList<SecurityEvidencePathHopRecord> Hops) BuildPath(
         Guid pathId,
         IReadOnlyList<SecurityEvidencePathHopRecord> hops)
