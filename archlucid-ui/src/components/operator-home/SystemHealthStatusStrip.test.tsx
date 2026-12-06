@@ -58,6 +58,21 @@ describe("SystemHealthStatusStrip", () => {
     expect(screen.getByText(/platform services:/i)).toBeInTheDocument();
   });
 
+  it.each([
+    { status: "Unhealthy", archival: "Healthy", visibleText: "Unhealthy" },
+    { status: "Healthy", archival: "Unhealthy", visibleText: /^Unhealthy\b/i },
+  ])("does not hide readiness when either source is unhealthy: %j", async ({ status, archival, visibleText }) => {
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({
+      status,
+      entries: [{ name: "data_archival", status: archival }],
+    }), { status: 200 }));
+
+    renderWithOperatorQuery(<SystemHealthStatusStrip />);
+
+    expect(await screen.findByText(visibleText)).toBeInTheDocument();
+    expect(screen.getByTestId("command-center-health-card")).toBeInTheDocument();
+  });
+
   it("hides the strip when readiness is fully healthy", async () => {
     renderWithOperatorQuery(<SystemHealthStatusStrip />);
 
