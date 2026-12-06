@@ -43,7 +43,7 @@ export function ReviewLabelTokenInput({
   const [draft, setDraft] = useState("");
 
   function onDraftKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || event.isComposing) {
       return;
     }
 
