@@ -12,8 +12,10 @@ namespace ArchLucid.Application.Tests.Findings;
 
 public sealed class FindingVerificationProvenanceExportTests
 {
-    [Fact]
-    public void Markdown_and_Word_preserve_method_and_scope_without_claiming_deterministic_proof()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Markdown_and_Word_preserve_method_and_scope_without_claiming_deterministic_proof(bool packageRenderer)
     {
         var self = Receipt(VerificationMethodKind.SelfCheck, VerificationIndependenceKind.SameGenerator);
         var claim = new PinnedFindingClaim("model-finding", self.TenantId, self.WorkspaceId, self.ProjectId,
@@ -32,7 +34,9 @@ public sealed class FindingVerificationProvenanceExportTests
             Independence = VerificationIndependenceKind.Unknown,
             VerifierVersion = "review-v3",
         };
-        var service = new FindingVerificationReportExportService();
+        FindingVerificationReportExportService service = packageRenderer
+            ? new(new PackageFindingVerificationReportDocxRenderer())
+            : new();
         var document = new FindingVerificationReportDocumentModel
         {
             ReportId = Guid.NewGuid(),
