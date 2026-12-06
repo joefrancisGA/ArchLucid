@@ -6,6 +6,7 @@ using ArchLucid.Application.Integrations;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.User;
 using ArchLucid.Core.Integration;
+using ArchLucid.Core.Text;
 using ArchLucid.Host.Core.Services.Delivery;
 
 namespace ArchLucid.Host.Composition.Services;
@@ -137,9 +138,9 @@ public sealed class OutboundWebhookDryRunService(HttpClient httpClient) : IOutbo
 
         bool truncated = builder.Length > PreviewMaxChars;
 
-        string preview = truncated
-            ? builder.ToString(0, PreviewMaxChars)
-            : builder.ToString();
+        string preview = builder.ToString();
+        if (truncated)
+            preview = UnicodeTextBoundary.ScalarPrefix(preview, PreviewMaxChars);
 
         return (preview, truncated);
     }
