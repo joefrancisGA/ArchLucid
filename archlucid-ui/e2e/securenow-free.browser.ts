@@ -110,6 +110,52 @@ test("distinguishes zero recorded IPs from a complete inventory or a reachabilit
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toHaveCount(0);
 });
 
+test("loads the selected snapshot only after a valid ID is submitted on first use", async ({ page }) => {
+  const endpoint = "/api/proxy/v1/securenow/free/public-ip-assessment";
+  const requests: { method: string; pathname: string; page: string | null; pageSize: string | null }[] = [];
+  page.on("request", (request) => {
+    const { pathname, searchParams } = new URL(request.url());
+    if (pathname === endpoint || pathname.startsWith(`${endpoint}/`)) {
+      requests.push({
+        method: request.method(), pathname,
+        page: searchParams.get("page"), pageSize: searchParams.get("pageSize"),
+      });
+    }
+  });
+
+  await page.goto("/security/public-ip-assessment");
+  const assessmentPage = page.getByTestId("securenow-free-public-ip-assessment");
+  const input = assessmentPage.getByRole("textbox", { name: "Snapshot ID" });
+  const load = assessmentPage.getByRole("button", { name: "Load assessment", exact: true });
+  const results = assessmentPage.getByRole("region", { name: "Assessment results" });
+  await expect(input).toHaveValue("");
+  await expect(load).toBeDisabled();
+  await input.press("Enter");
+  expect(requests).toEqual([]);
+
+  await input.fill("not-a-snapshot-id");
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await expect(assessmentPage.getByText("Enter a valid snapshot ID in UUID format.", { exact: true })).toBeVisible();
+  await expect(load).toBeDisabled();
+  await input.press("Enter");
+  await expect(results).toHaveCount(0);
+  expect(requests).toEqual([]);
+
+  await input.fill(snapshotId);
+  await expect(input).toHaveAttribute("aria-invalid", "false");
+  await expect(load).toBeEnabled();
+  await expect(results).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await load.click();
+
+  await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeVisible();
+  const table = results.getByRole("table", { name: "Public IPs recorded in the inventory" });
+  await expect(table.getByText(assessment.items[0]!.ipAddress, { exact: true })).toBeVisible();
+  await table.getByText("Evidence references (1)", { exact: true }).click();
+  await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
+  expect(requests).toEqual([{ method: "GET", pathname: `${endpoint}/${snapshotId}`, page: "1", pageSize: "50" }]);
+});
+
 test("keeps assessment results hidden after a failed load and recovers the same snapshot on retry", async ({ page }) => {
   const requests: string[] = [];
   await page.route("**/api/proxy/v1/securenow/free/public-ip-assessment/**", async (route) => {
