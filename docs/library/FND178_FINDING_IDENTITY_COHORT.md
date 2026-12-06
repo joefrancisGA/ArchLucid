@@ -1,4 +1,4 @@
-> **Scope:** Offline cohort manifest for FND-178 V2 finding-identity evaluation (follow-up to closed FND-062).
+> **Scope:** Contributor reference for the offline cohort manifest for FND-178 V2 finding-identity evaluation (follow-up to closed FND-062).
 
 # FND-178 representative cohort manifest
 
