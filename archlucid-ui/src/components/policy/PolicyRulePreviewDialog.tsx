@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -58,71 +57,19 @@ function previewFromSource(source: PolicyRulePreviewSource): PolicyRulePreview {
 
 /** Side-panel style dialog showing the policy rule text behind a finding. */
 export function PolicyRulePreviewDialog(props: PolicyRulePreviewDialogProps): ReactElement {
-  const {
-    open,
-    onOpenChange,
-    ruleId,
-    ruleLabel,
-    packId,
-    packName,
-    packVersion,
-    initialPreview,
-  } = props;
-  const [preview, setPreview] = useState<PolicyRulePreview>(() => previewFromSource(props));
+  const { open, onOpenChange, ruleId, packId, packVersion, initialPreview } = props;
   const shouldFetchEffective = open && initialPreview?.hasCuratedRuleText !== true;
   const effectivePacksQuery = useEffectivePolicyPacksQuery({ enabled: shouldFetchEffective });
   const loading = shouldFetchEffective && effectivePacksQuery.isPending;
-  const loadError = effectivePacksQuery.isError
+  const loadError = shouldFetchEffective && effectivePacksQuery.isError
     ? effectivePacksQuery.error instanceof Error
       ? effectivePacksQuery.error.message
       : "Could not load policy pack content."
     : null;
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const fallbackPreview = previewFromSource({
-      ruleId,
-      ruleLabel,
-      packId,
-      packName,
-      packVersion,
-      initialPreview,
-    });
-
-    if (initialPreview?.hasCuratedRuleText === true) {
-      setPreview(fallbackPreview);
-      return;
-    }
-
-    if (effectivePacksQuery.data !== undefined) {
-      setPreview(
-        lookupPolicyRulePreviewInEffectivePacks(ruleId, effectivePacksQuery.data.packs) ??
-          buildPolicyRulePreviewFallback({
-            ruleId,
-            ruleLabel,
-            packId,
-            packName,
-            packVersion,
-          }),
-      );
-
-      return;
-    }
-
-    setPreview(fallbackPreview);
-  }, [
-    effectivePacksQuery.data,
-    initialPreview,
-    open,
-    packId,
-    packName,
-    packVersion,
-    ruleId,
-    ruleLabel,
-  ]);
+  const fallback = previewFromSource(props);
+  const preview = shouldFetchEffective && effectivePacksQuery.data !== undefined
+    ? lookupPolicyRulePreviewInEffectivePacks(ruleId, effectivePacksQuery.data.packs, { packId, packVersion }) ?? fallback
+    : fallback;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
