@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -62,6 +62,8 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
   const storageKey = pathId.length > 0 ? secureNowPilotDispositionStorageKey(pathId) : null;
   const [outcome, setOutcome] = useState("");
   const [rationale, setRationale] = useState("");
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedDisposition, setSavedDisposition] = useState<{ outcome: string; rationale: string } | null>(null);
   const [tenantAuditSaved, setTenantAuditSaved] = useState(false);
@@ -110,7 +112,11 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
     };
   }, [pathId]);
 
-  const saveDisposition = () => {
+  const saveDisposition = async (): Promise<void> => {
+    if (saveInFlight.current) {
+      return;
+    }
+
     if (storageKey === null || outcome.length === 0) {
       setSaveError("Select Proceed, Extend, or Stop for a path.");
       return;
@@ -123,9 +129,13 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
 
     const record = { outcome, rationale: rationale.trim() };
 
-    void persistSecureNowPilotDispositionForPath(pathId, record).then((outcome) => {
-      if (outcome.status === "error") {
-        setSaveError(outcome.errorMessage);
+    saveInFlight.current = true;
+    setSaving(true);
+
+    try {
+      const receipt = await persistSecureNowPilotDispositionForPath(pathId, record);
+      if (receipt.status === "error") {
+        setSaveError(receipt.errorMessage);
         setTenantAuditSaved(false);
         setTenantAuditRecordedUtc(null);
         return;
@@ -134,8 +144,11 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
       setSavedDisposition(record);
       setSaveError(null);
       setTenantAuditSaved(true);
-      setTenantAuditRecordedUtc(outcome.recordedUtc);
-    });
+      setTenantAuditRecordedUtc(receipt.recordedUtc);
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -228,7 +241,13 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
               aria-label="Path disposition rationale"
             />
           </label>
-          <button type="button" className="rounded border border-border px-3 py-2" onClick={saveDisposition}>
+          <button
+            type="button"
+            className="rounded border border-border px-3 py-2 disabled:opacity-50"
+            disabled={saving}
+            aria-busy={saving}
+            onClick={() => void saveDisposition()}
+          >
             Save path disposition
           </button>
           {saveError !== null ? (
