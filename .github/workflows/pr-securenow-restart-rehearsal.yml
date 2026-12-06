@@ -121,6 +121,7 @@ jobs:
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_compares_journaled_removal_with_full_recomputation
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_publishes_full_receipt_despite_relationship_removal_shadow_mismatch
           --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_keeps_two_ordered_diffs_when_inventory_returns_to_baseline
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_keeps_full_receipt_when_intermediate_capture_arrives_late
       - uses: actions/upload-artifact@v7
         if: always()
         with:

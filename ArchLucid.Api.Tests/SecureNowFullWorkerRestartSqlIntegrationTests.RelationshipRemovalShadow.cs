@@ -46,7 +46,12 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
     public Task Actual_worker_keeps_two_ordered_diffs_when_inventory_returns_to_baseline() =>
         VerifyHostedRelationshipRemovalAsync(forceMismatch: false, verifyRestorationChain: true);
 
-    private async Task VerifyHostedRelationshipRemovalAsync(bool forceMismatch, bool verifyRestorationChain = false)
+    [SkippableFact]
+    public Task Actual_worker_keeps_full_receipt_when_intermediate_capture_arrives_late() =>
+        VerifyHostedRelationshipRemovalAsync(forceMismatch: false, verifyLateIntermediate: true);
+
+    private async Task VerifyHostedRelationshipRemovalAsync(bool forceMismatch, bool verifyRestorationChain = false,
+        bool verifyLateIntermediate = false)
     {
         string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
         Skip.If(string.IsNullOrWhiteSpace(workerSetting), "Only the opt-in disposable SQL rehearsal supplies the Worker.");
@@ -85,6 +90,8 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         var journal = new InventoryChangeJournal(inventory, diffs, scopeProvider);
         string pin = WorkerSecureNowRecoveryPin(workerDll, dependencyAware: true);
         Guid before = Guid.NewGuid(), candidate = Guid.NewGuid(), control = Guid.NewGuid();
+        Guid lateIntermediate = verifyLateIntermediate ? Guid.NewGuid() : Guid.Empty;
+        bool shadowEnabled = !verifyRestorationChain && !verifyLateIntermediate;
         DateTime firstObservation = DateTime.UtcNow.AddMinutes(-2);
         var allResources = new (string ArmId, string Type, Guid CloudResource)[]
         {
@@ -104,7 +111,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         {
             if (line.Contains("SecureNow relationship removal shadow.", StringComparison.Ordinal))
                 shadowEvents.Enqueue(line);
-        }, dependencyAware: true, relationshipRemovalShadowSnapshot: verifyRestorationChain ? null : candidate);
+        }, dependencyAware: true, relationshipRemovalShadowSnapshot: shadowEnabled ? candidate : null);
         try
         {
             FocusedBoundaryTestEvidence.Stage(output, "fnd125-baseline-full");
@@ -139,9 +146,13 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
                 Assert.Equal(DivergentFindingTitle, (await findings.TryGetByIdInScopeAsync(project, unaffected.FindingId, ct))?.Title);
             }
 
-            FocusedBoundaryTestEvidence.Stage(output, verifyRestorationChain ? "fnd125-normal-removal-admission"
+            if (verifyLateIntermediate)
+                await StageCaptureAsync(lateIntermediate, firstObservation.AddSeconds(1));
+            FocusedBoundaryTestEvidence.Stage(output, verifyLateIntermediate ? "fnd125-newer-before-intermediate"
+                : verifyRestorationChain ? "fnd125-normal-removal-admission"
                 : forceMismatch ? "fnd125-shadow-mismatch" : "fnd125-shadow-parity");
-            await AdmitCaptureAsync(candidate, firstObservation.AddSeconds(1), keepRemovedEdge: false, forceFull: false);
+            await AdmitCaptureAsync(candidate, firstObservation.AddSeconds(verifyLateIntermediate ? 2 : 1),
+                keepRemovedEdge: false, forceFull: false);
             var observed = await ReadFullPublicationAsync(candidate, before);
             var surviving = await ReadFindingAsync(observed.Rows, candidate, RetainedEntry, RetainedBridge, RetainedAsset);
             Assert.Equal(RehearsalFindingTitle, surviving.Title);
@@ -161,7 +172,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             Assert.True(page.BothCapturesComplete);
             Assert.Equal(removed.ChangeId, Assert.Single(page.Changes).ChangeId);
 
-            if (!verifyRestorationChain)
+            if (shadowEnabled)
             {
                 await WaitForAsync(worker, () => Task.FromResult(!shadowEvents.IsEmpty),
                     "the actual Worker did not emit a relationship removal shadow decision", ct);
@@ -237,8 +248,50 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
                 Assert.Empty(omittedIntermediate.Transitions);
             }
 
+            if (verifyLateIntermediate)
+            {
+                var pending = Assert.IsType<AzureInventorySnapshotRecord>(
+                    await inventory.TryGetBySnapshotIdAsync(scope, lateIntermediate, ct));
+                Assert.Equal(AzureInventoryCaptureStatus.Pending, pending.CaptureStatus);
+                Assert.Null(await jobs.TryGetAsync(project, lateIntermediate, ct));
+
+                FocusedBoundaryTestEvidence.Stage(output, "fnd125-late-intermediate-admission");
+                // B is older than the already published C, but it removes the other path.
+                // It is admitted through normal materialization, not a manual job insertion.
+                await AdmitCaptureAsync(lateIntermediate, firstObservation.AddSeconds(1), keepRemovedEdge: true,
+                    forceFull: false, headerAlreadyStaged: true, keepRetainedEdge: false);
+                var middle = await ReadFullPublicationAsync(lateIntermediate, before);
+                Assert.Single(middle.Rows, row => row.Path.PathKind == PathKind.IntendedReachability);
+                var middleFinding = await ReadFindingAsync(middle.Rows, lateIntermediate, RemovedEntry, RemovedBridge, RemovedAsset);
+                Assert.Equal(FindingShape(original), FindingShape(middleFinding));
+
+                var middleDiff = Assert.IsType<AzureInventoryDiffSummaryRecord>(
+                    await diffs.TryGetBySnapshotPairAsync(scope, before, lateIntermediate, ct));
+                var middleRemoval = Assert.Single(await diffs.ListChangesByDiffIdAsync(scope, middleDiff.DiffId, ct));
+                Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, middleRemoval.ChangeType);
+                Assert.Equal(GraphEdgeTypes.ConnectsTo, middleRemoval.Property);
+                Assert.Equal(RetainedBridge, middleRemoval.AzureResourceId, StringComparer.OrdinalIgnoreCase);
+                Assert.Equal(RetainedAsset, middleRemoval.OldValue, StringComparer.OrdinalIgnoreCase);
+                Assert.Null(middleRemoval.NewValue);
+
+                var windowReader = new SecureNowReassessmentJournalWindow(journal, TimeProvider.System);
+                var invalidSequence = await windowReader.ReadAsync(ProjectSnapshotScopeKey.Create(project, candidate),
+                    before, Guid.ParseExact(Subscription, "D"), [middleDiff.DiffId, summary.DiffId],
+                    TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(1), ct);
+                Assert.Equal("journal_lineage_missing", invalidSequence.Rejection);
+                Assert.Empty(invalidSequence.Transitions);
+                Assert.Null(await diffs.TryGetBySnapshotPairAsync(scope, lateIntermediate, candidate, ct));
+
+                // The late arrival must not silently rebind C or replace its receipt.
+                var candidateAfterLateArrival = await ReadFullPublicationAsync(candidate, before);
+                Assert.Equal(observed.Reference, candidateAfterLateArrival.Reference);
+                var candidateFinding = await ReadFindingAsync(candidateAfterLateArrival.Rows, candidate,
+                    RetainedEntry, RetainedBridge, RetainedAsset);
+                Assert.Equal(FindingShape(surviving), FindingShape(candidateFinding));
+            }
+
             FocusedBoundaryTestEvidence.Stage(output, "fnd125-independent-full-control");
-            await AdmitCaptureAsync(control, firstObservation.AddSeconds(verifyRestorationChain ? 3 : 2),
+            await AdmitCaptureAsync(control, firstObservation.AddSeconds(verifyRestorationChain || verifyLateIntermediate ? 3 : 2),
                 keepRemovedEdge: verifyRestorationChain, forceFull: true);
             var independentlyFull = await ReadFullPublicationAsync(control, controlPrior);
             var controlFinding = await ReadFindingAsync(independentlyFull.Rows, control, RetainedEntry, RetainedBridge, RetainedAsset);
@@ -266,14 +319,14 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         {
             await StopAsync(worker);
         }
-        if (verifyRestorationChain)
-            Assert.Empty(shadowEvents);
-        else
+        if (shadowEnabled)
             Assert.Single(shadowEvents);
+        else
+            Assert.Empty(shadowEvents);
 
         AnalysisRecoveryStageKey Key(Guid snapshot, string stage) => new(project, "securenow", snapshot, stage);
 
-        async Task AdmitCaptureAsync(Guid snapshot, DateTime captured, bool keepRemovedEdge, bool forceFull)
+        async Task StageCaptureAsync(Guid snapshot, DateTime captured)
         {
             Guid package = Guid.NewGuid();
             await packages.InsertAsync(new AzureExtractorPackageRecord
@@ -288,6 +341,13 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
                 ProjectId = scope.ProjectId, SubscriptionId = Subscription, CapturedUtc = captured, CreatedUtc = captured,
                 UpdatedUtc = captured, CaptureVersion = "fnd125-fixture-v1", CaptureStatus = AzureInventoryCaptureStatus.Pending,
             }, ct);
+        }
+
+        async Task AdmitCaptureAsync(Guid snapshot, DateTime captured, bool keepRemovedEdge, bool forceFull,
+            bool headerAlreadyStaged = false, bool keepRetainedEdge = true)
+        {
+            if (!headerAlreadyStaged)
+                await StageCaptureAsync(snapshot, captured);
             var resources = allResources.Select(row => new AzureInventoryResourceRecord
             {
                 ResourceRowId = Guid.NewGuid(), SnapshotId = snapshot, TenantId = scope.TenantId, CloudResourceId = row.CloudResource,
@@ -297,8 +357,9 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             [
                 Edge(RemovedEntry, RemovedBridge, GraphEdgeTypes.Exposes),
                 Edge(RetainedEntry, RetainedBridge, GraphEdgeTypes.Exposes),
-                Edge(RetainedBridge, RetainedAsset, GraphEdgeTypes.ConnectsTo),
             ];
+            if (keepRetainedEdge)
+                edges.Add(Edge(RetainedBridge, RetainedAsset, GraphEdgeTypes.ConnectsTo));
             if (keepRemovedEdge)
                 edges.Add(Edge(RemovedBridge, RemovedAsset, GraphEdgeTypes.ConnectsTo));
             await inventory.MaterializeSnapshotAsync(scope, snapshot, new AzureInventorySnapshotMaterializeWriteRequest
