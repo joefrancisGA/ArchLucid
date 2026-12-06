@@ -211,6 +211,29 @@ describe("PolicyPackImpactPreviewPanel", () => {
     expect(screen.queryByTestId("policy-impact-preview-pack-gate-delta")).not.toBeInTheDocument();
   });
 
+  it("ignores a pending preview after the compared packs change on the same review", async () => {
+    const result = { gateResult: { blocked: false, warnOnly: false }, failedChecks: [] };
+    let complete!: (value: typeof result) => void;
+    const pending = new Promise<typeof result>((resolve) => { complete = resolve; });
+    vi.mocked(simulatePolicyPackAgainstRun).mockReset().mockReturnValue(pending);
+    const alpha = samplePacks[0].policyPackId;
+    const beta = samplePacks[1].policyPackId;
+    const props = { effectiveContent: {}, selectedPackId: alpha, packVersions: [], packs: samplePacks, scopedReviewId: "run-abc" };
+    const { rerender } = render(
+      <PolicyPackImpactPreviewPanel {...props} initialPackAId={alpha} initialPackBId={beta} />,
+    );
+    fireEvent.click(screen.getByTestId("policy-impact-preview-run"));
+    expect(simulatePolicyPackAgainstRun).toHaveBeenCalledTimes(4);
+
+    rerender(<PolicyPackImpactPreviewPanel {...props} initialPackAId={beta} initialPackBId={alpha} />);
+    expect(screen.getByTestId("policy-impact-preview-pack-a")).toHaveValue(beta);
+    await act(async () => { complete(result); });
+
+    expect(screen.queryByTestId("policy-impact-preview-pack-gate-delta")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("policy-impact-preview-gate-delta")).not.toBeInTheDocument();
+    expect(screen.getByTestId("policy-impact-preview-run")).toBeEnabled();
+  });
+
   it("ignores an earlier preview that completes after a different review is selected", async () => {
     const result = { gateResult: { blocked: false, warnOnly: false }, failedChecks: [] };
     let resolvePreview!: (value: typeof result) => void;
