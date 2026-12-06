@@ -103,13 +103,17 @@ public static class AzureInventoryDiffComparer
         Guid snapshotBId,
         string azureResourceId)
     {
-        Dictionary<string, string?> tagsA = snapshotA.Tags
-            .Where(t => t.ResourceRowId == resourceA.ResourceRowId)
-            .ToDictionary(t => t.TagKey, t => t.TagValue, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> tagsA = IndexComparableValues(
+            snapshotA.Tags
+                .Where(t => t.ResourceRowId == resourceA.ResourceRowId)
+                .Select(t => (t.TagKey, t.TagValue)),
+            "tag");
 
-        Dictionary<string, string?> tagsB = snapshotB.Tags
-            .Where(t => t.ResourceRowId == resourceB.ResourceRowId)
-            .ToDictionary(t => t.TagKey, t => t.TagValue, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> tagsB = IndexComparableValues(
+            snapshotB.Tags
+                .Where(t => t.ResourceRowId == resourceB.ResourceRowId)
+                .Select(t => (t.TagKey, t.TagValue)),
+            "tag");
 
         HashSet<string> keys = new(tagsA.Keys, StringComparer.OrdinalIgnoreCase);
         keys.UnionWith(tagsB.Keys);
@@ -144,13 +148,17 @@ public static class AzureInventoryDiffComparer
         Guid snapshotBId,
         string azureResourceId)
     {
-        Dictionary<string, string?> propsA = snapshotA.Properties
-            .Where(p => p.ResourceRowId == resourceA.ResourceRowId)
-            .ToDictionary(p => p.PropertyKey, p => p.PropertyValue, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> propsA = IndexComparableValues(
+            snapshotA.Properties
+                .Where(p => p.ResourceRowId == resourceA.ResourceRowId)
+                .Select(p => (p.PropertyKey, p.PropertyValue)),
+            "property");
 
-        Dictionary<string, string?> propsB = snapshotB.Properties
-            .Where(p => p.ResourceRowId == resourceB.ResourceRowId)
-            .ToDictionary(p => p.PropertyKey, p => p.PropertyValue, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string?> propsB = IndexComparableValues(
+            snapshotB.Properties
+                .Where(p => p.ResourceRowId == resourceB.ResourceRowId)
+                .Select(p => (p.PropertyKey, p.PropertyValue)),
+            "property");
 
         HashSet<string> keys = new(propsA.Keys, StringComparer.OrdinalIgnoreCase);
         keys.UnionWith(propsB.Keys);
@@ -179,6 +187,33 @@ public static class AzureInventoryDiffComparer
                 oldValue,
                 newValue));
         }
+    }
+
+    private static Dictionary<string, string?> IndexComparableValues(
+        IEnumerable<(string Key, string? Value)> observations,
+        string evidenceKind)
+    {
+        Dictionary<string, string?> result = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (IGrouping<string, (string Key, string? Value)> group in
+                 observations.GroupBy(observation => observation.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            (string canonicalKey, string? value) = group.First();
+
+            foreach ((string key, string? duplicateValue) in group.Skip(1))
+            {
+                // Conflicting observations cannot establish a value or a trustworthy empty diff.
+                if (!string.Equals(value, duplicateValue, StringComparison.Ordinal))
+                    throw new ArgumentException($"Snapshot contains conflicting {evidenceKind} observations for one key.");
+
+                if (StringComparer.Ordinal.Compare(key, canonicalKey) < 0)
+                    canonicalKey = key;
+            }
+
+            result.Add(canonicalKey, value);
+        }
+
+        return result;
     }
 
     private static void CompareRelationships(
