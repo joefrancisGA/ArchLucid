@@ -309,7 +309,7 @@ describe("secureNowQuestionReviewerClosedDispositionReasonLine", () => {
 describe("secureNowQuestionReviewerReasonTextLine", () => {
   it("returns trimmed reason text for display", () => {
     expect(secureNowQuestionReviewerReasonTextLine("  SecureNow found no peer.  ")).toBe(
-      "SecureNow found no peer.",
+      "Queue note: SecureNow found no peer.",
     );
   });
 
@@ -334,7 +334,7 @@ describe("secureNowQuestionReviewerSourceLine", () => {
 
 describe("stored answer and disposition labels", () => {
   it("distinguishes repeated answer text from a distinct stored text", () => {
-    expect(secureNowQuestionReviewerClosedAnswerTextLine("NamePeer", "NamePeer")).toBe("Stored answer text repeats the stored answer code.");
+    expect(secureNowQuestionReviewerClosedAnswerTextLine("NamePeer", "NamePeer")).toBe("Answer text repeats the stored answer code. A separate answer sentence was not stored.");
     expect(secureNowQuestionReviewerClosedAnswerTextLine("Name the peer", "NamePeer")).toBe("Stored answer text: Name the peer");
   });
 

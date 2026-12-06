@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { expect, test, type APIResponse, type Page } from "@playwright/test";
+import { expect, test, type APIResponse, type Page, type Request } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
 
 import { PARTIAL_INVENTORY_EVIDENCE_NOTICE } from "@/lib/analysis-coverage";
@@ -365,17 +365,93 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           console.info("first-session-proof: graph-api=passed");
         });
 
+        await timed("review finalized and manifest published", async () => {
+          await firstSessionHttp("review-readiness", () => waitForReadyForCommit(request, runId, 90_000));
+          // The wizard may have already sealed the review. The first session must not repeat that mutation.
+          const { run } = await firstSessionHttp("review-readiness", () => getRunDetailsWithTransientRetries(request, runId));
+          if (!isArchitectureRunStatusCommitted(run?.status)) {
+            const finalized = await finalizeArchReview(page, runId);
+            expect(finalized.ok(), `review-finalize: HTTP ${finalized.status()}`).toBe(true);
+          }
+          // The run status alone is not the published seal that the review page reads.
+          await firstSessionHttp("review-readiness", () => waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000));
+        });
+
         await timed("published graph renders the submitted topology", async () => {
-          const query = new URLSearchParams({
-            runId: toRunGuidPathSegment(runId), graphMode: "architecture", presentation: "graph",
-          });
+          const graphRunId = toRunGuidPathSegment(runId);
+          const query = new URLSearchParams({ runId: graphRunId, graphMode: "architecture", presentation: "graph" });
           await page.goto(`/insights/evidence-graph?${query}`, { waitUntil: "domcontentloaded" });
-          // Non-provenance modes are not loaded by the graph page's automatic effect.
-          await page.getByRole("button", { name: "Load graph", exact: true }).click();
-          const graph = page.getByTestId("graph-canvas-ready");
-          await expect(graph.locator(".react-flow__node").filter({ hasText: topologyLabel }).first())
-            .toBeVisible({ timeout: 60_000 });
-          console.info("first-session-proof: graph-browser=passed");
+          await page.getByRole("group", { name: "Graph scope" })
+            .getByRole("link", { name: "Architecture graph", exact: true }).click();
+
+          await page.waitForURL((url) =>
+            /^\/architecture\/architectures\/[^/]+\/graph$/.test(url.pathname)
+            && url.searchParams.get("runId") === graphRunId
+            && url.searchParams.get("graphMode") === "architecture"
+            && url.searchParams.get("presentation") === "graph");
+
+          await expect(page).toHaveURL(/^\/architecture\/architectures\/[^/]+\/graph(?:\?.*)?$/);
+
+          const currentUrl = new URL(page.url());
+          expect(
+            /^\/architecture\/architectures\/[^/]+\/graph$/.test(currentUrl.pathname),
+            `unexpected graph pathname: ${currentUrl.pathname}`,
+          ).toBe(true);
+          expect(currentUrl.searchParams.get("runId")).toBe(graphRunId);
+          expect(currentUrl.searchParams.get("graphMode")).toBe("architecture");
+          expect(currentUrl.searchParams.get("presentation")).toBe("graph");
+
+          const endpoint = new URL(`/api/proxy/v1/evidence-graph/reviews/${graphRunId}`, appOrigin);
+          const normalizeOriginAndPath = (url: URL) => {
+            const pathname = url.pathname.endsWith("/") && url.pathname !== "/" ? url.pathname.slice(0, -1) : url.pathname;
+            return `${url.origin}${pathname}`;
+          };
+          const expectedOriginAndPath = normalizeOriginAndPath(endpoint);
+          const isGraphRequest = (request: Request) => {
+            if (request.method() !== "GET") return false;
+            let actual: URL;
+            try {
+              actual = new URL(request.url());
+            } catch {
+              return false;
+            }
+            return normalizeOriginAndPath(actual) === expectedOriginAndPath;
+          };
+          // Attach only the synthetic test receipt, not network bodies, credentials or query data.
+          const receipt = {
+            requests: 0, failedRequests: 0, httpStatus: null as number | null,
+            nodeCount: null as number | null, hasSubmittedTopology: false,
+          };
+          const onRequest = (request: Request) => { if (isGraphRequest(request)) receipt.requests++; };
+          const onRequestFailed = (request: Request) => { if (isGraphRequest(request)) receipt.failedRequests++; };
+          page.on("request", onRequest);
+          page.on("requestfailed", onRequestFailed);
+          try {
+            // Architecture mode needs an explicit load even on the scoped graph route.
+            const load = page.getByRole("button", { name: "Load graph", exact: true });
+            await expect(load).toBeEnabled();
+            const [response] = await Promise.all([
+              page.waitForResponse((response) => isGraphRequest(response.request()), { timeout: 30_000 }),
+              load.click(),
+            ]);
+            receipt.httpStatus = response.status();
+            expect(response.ok(), `browser graph request returned HTTP ${response.status()}`).toBe(true);
+            const payload = await response.json().catch(() => null) as { nodes?: { label?: string }[] } | null;
+            if (Array.isArray(payload?.nodes)) {
+              receipt.nodeCount = payload.nodes.length;
+              receipt.hasSubmittedTopology = payload.nodes.some((node) => node?.label === topologyLabel);
+            }
+            expect(receipt.hasSubmittedTopology, "browser graph response contains the submitted network node").toBe(true);
+
+            const graph = page.getByTestId("graph-canvas-ready");
+            await expect(graph.locator(".react-flow__node").filter({ hasText: topologyLabel }).first())
+              .toBeVisible({ timeout: 60_000 });
+            console.info("first-session-proof: graph-browser=passed");
+          } finally {
+            page.off("request", onRequest);
+            page.off("requestfailed", onRequestFailed);
+            await test.info().attach("first-session-browser-graph", { body: JSON.stringify(receipt), contentType: "application/json" });
+          }
         });
       }
 
@@ -398,15 +474,6 @@ test.describe("first signed-in session on disposable SQL", { tag: ["@first-signe
           expect(hasFirstSessionProblem(await exportResponse.text(), "unsealed-export"), "unsealed-export").toBe(true);
           console.info("first-session-proof: conflict-export-denied=passed");
         } else {
-          await firstSessionHttp("review-readiness", () => waitForReadyForCommit(request, runId, 90_000));
-          // The wizard may have already sealed the review. The first session must not repeat that mutation.
-          const { run } = await firstSessionHttp("review-readiness", () => getRunDetailsWithTransientRetries(request, runId));
-          if (!isArchitectureRunStatusCommitted(run?.status)) {
-            const finalized = await finalizeArchReview(page, runId);
-            expect(finalized.ok(), `review-finalize: HTTP ${finalized.status()}`).toBe(true);
-          }
-          // The run status alone is not the published seal that the review page reads.
-          await firstSessionHttp("review-readiness", () => waitForAuthorityBuyerSummaryGoldenManifest(request, runId, 90_000));
           const exportsResponse = await firstSessionHttp("review-export-eligibility", () => page.request.get(
             `/api/proxy/v1/architecture/review/${encodeURIComponent(runId)}/exports`,
             { headers: { "X-ArchLucid-Product-Line": "architecture" }, timeout: 20_000 },
