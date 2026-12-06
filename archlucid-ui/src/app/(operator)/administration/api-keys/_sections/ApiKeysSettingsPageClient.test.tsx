@@ -103,6 +103,9 @@ describe("ApiKeysSettingsPageClient", () => {
     expect(screen.queryByText("DevelopmentBypassAll")).not.toBeInTheDocument();
     expect(screen.queryByText("Key Vault")).not.toBeInTheDocument();
 
+    // Header CTA must match row gating: read-only rotate stays disabled until configured.
+    expect(screen.getByRole("button", { name: "Rotate read-only key" })).toBeDisabled();
+
     fireEvent.click(screen.getByRole("button", { name: "Rotate admin key" }));
 
     const dialog = await screen.findByRole("alertdialog");
