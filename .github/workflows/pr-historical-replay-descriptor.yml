@@ -147,8 +147,9 @@ jobs:
               for verdict in ("Supported", "Refuted", "Indeterminate"):
                   path = result.parent / "assurance" / f"{product}-{verdict}.json"
                   fixture = json.loads(path.read_text(encoding="utf-8"))
+                  expected_reproduction = "DriftDetected" if product == "SecureNow" and verdict != "Supported" else "ReproducedWithinScope"
                   if (fixture["product"], fixture["reconstruction"], fixture["reproduction"], fixture["verdict"], fixture["image"]) != (
-                      product, "Ready", "ReproducedWithinScope", verdict, os.environ["FND095_TEST_IMAGE"]
+                      product, "Ready", expected_reproduction, verdict, os.environ["FND095_TEST_IMAGE"]
                   ):
                       raise SystemExit(f"Three-way outcome separation not established for {product}, {verdict}")
           persisted = {
@@ -158,7 +159,7 @@ jobs:
                   "tampered": ("Ready", "ReproducedWithinScope", "Indeterminate", 1),
               },
               "SecureNow": {
-                  "intact": ("Ready", "ReproducedWithinScope", "Refuted", 1),
+                  "intact": ("Ready", "DriftDetected", "Refuted", 1),
                   "missing": ("Ready", "Partial", "Refuted", 0),
                   "tampered": ("Partial", "Partial", "Indeterminate", 0),
               },

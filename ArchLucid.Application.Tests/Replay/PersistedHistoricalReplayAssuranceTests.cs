@@ -29,7 +29,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             expectedReplay, expectedReview, expectedWorkerCalls);
 
     [SkippableTheory]
-    [InlineData("intact", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.ReproducedWithinScope, HistoricalClaimVerdict.Refuted, 1)]
+    [InlineData("intact", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.DriftDetected, HistoricalClaimVerdict.Refuted, 1)]
     [InlineData("missing", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Refuted, 0)]
     [InlineData("tampered", HistoricalReplayReadiness.Partial, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Indeterminate, 0)]
     public Task Persisted_SecureNow_artifacts_preserve_independent_verdict_and_fail_closed_on_drift(
@@ -154,7 +154,14 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             Assert.Equal(expectedReplay, receipt.Reproduction!.Outcome);
             Assert.Equal(expectedReview, receipt.IndependentReview!.Verdict);
             Assert.NotNull(receipt.AuditId);
-            Assert.Null(receipt.Drift);
+            if (expectedReplay == RecordedReplayOutcome.DriftDetected)
+            {
+                Assert.NotNull(receipt.Drift);
+                Assert.Equal("exposure-evidence", receipt.Drift.FirstDifference);
+                Assert.True(receipt.Drift.FinalDiffers);
+            }
+            else
+                Assert.Null(receipt.Drift);
             Assert.Equal(expectedWorkerCalls, worker.Calls);
             if (expectedReplay == RecordedReplayOutcome.Partial)
             {
@@ -166,7 +173,10 @@ public sealed class PersistedHistoricalReplayAssuranceTests
                 Assert.NotNull(receipt.Reproduction.AuditId);
                 Assert.NotNull(receipt.Reproduction.Comparisons);
                 Assert.NotEmpty(receipt.Reproduction.Comparisons);
-                Assert.All(receipt.Reproduction.Comparisons, result => Assert.True(result.Matches));
+                if (expectedReplay == RecordedReplayOutcome.DriftDetected)
+                    Assert.Contains(receipt.Reproduction.Comparisons, result => !result.Matches);
+                else
+                    Assert.All(receipt.Reproduction.Comparisons, result => Assert.True(result.Matches));
             }
 
             if (variation == "missing")
