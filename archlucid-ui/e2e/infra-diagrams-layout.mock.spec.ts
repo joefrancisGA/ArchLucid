@@ -485,3 +485,163 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     await page.waitForSelector('[data-testid="architecture-diagram-svg-host"] svg', { timeout: 120_000 });
   });
 });
+
+test("keeps legacy question provenance and saved answers distinct after reload", {
+  tag: "@cw-question-queue",
+}, async ({ page }) => {
+  const subscriptionId = "sub-1";
+  const connectionId = "44444444-4444-4444-8444-444444444444";
+  const resourceId = "/subscriptions/sub-1/resourceGroups/fixture/providers/Microsoft.DataFactory/factories/fixture";
+  const questionRoot = `/api/proxy/v1/infra-evidence/snapshots/${snapshotId}`;
+  const questionListPath = `${questionRoot}/questions`;
+  const answerPath = `${questionListPath}/answer`;
+  const confirmPath = `${questionRoot}/operator-inferred-connections/confirm`;
+  const inferredQuestion = {
+    snapshotId,
+    subscriptionId,
+    resourceId,
+    questionKey: "unresolved-host@v1",
+    scopeKind: "Resource",
+    questionText: "Does the fixture factory connect to the inferred host?",
+    answerCodes: ["Yes", "No", "NotSure"],
+    evidenceFingerprint: "fixture-inferred-evidence",
+    status: "Open",
+  };
+  const packQuestion = {
+    snapshotId,
+    subscriptionId,
+    resourceId: null,
+    questionKey: "subscription-ownership@v1",
+    scopeKind: "Subscription",
+    questionText: "Who owns this fixture subscription workload?",
+    answerCodes: ["  Register  ", "Keep"],
+    evidenceFingerprint: "fixture-pack-evidence",
+    status: "Open",
+  };
+  const savedAnswer = {
+    dispositionId: "55555555-5555-4555-8555-555555555555",
+    status: "Answered",
+    answerCode: "Register",
+    reason: "Answered in the SecureNow subscription question queue.",
+    expirationUtc: "2099-01-01T00:00:00Z",
+    isExpired: false,
+  };
+  let connectionConfirmed = false;
+  let packAnswered = false;
+  const writes: string[] = [];
+
+  await mockDiagramRoutes(page, elevenVnetPeerGridRenderResponse());
+  await page.route(`**${questionRoot}/**`, async (route) => {
+    const request = route.request();
+    const requestPath = new URL(request.url()).pathname;
+    if (request.method() === "POST") {
+      writes.push(requestPath);
+      if (requestPath === confirmPath) {
+        connectionConfirmed = true;
+        await route.fulfill({ status: 204 });
+        return;
+      }
+      if (requestPath === answerPath) {
+        packAnswered = true;
+        await route.fulfill({ json: {
+          ...packQuestion,
+          ...savedAnswer,
+          resourceId: "",
+          source: "PolicyPack",
+          updatedUtc: "2026-10-01T00:00:00Z",
+          updatedByActorKey: "fixture-operator",
+          auditEntries: [],
+        } });
+        return;
+      }
+      await route.fulfill({ status: 400, json: { detail: "Unexpected fixture write." } });
+      return;
+    }
+    if (request.method() === "GET" && requestPath === questionListPath) {
+      // The compiler lists inferred questions only while their connection is Proposed.
+      await route.fulfill({ json: [
+        ...(connectionConfirmed ? [] : [inferredQuestion]),
+        packAnswered ? { ...packQuestion, ...savedAnswer } : packQuestion,
+      ] });
+      return;
+    }
+    if (request.method() === "GET" && requestPath === `${questionRoot}/operator-inferred-connections`) {
+      await route.fulfill({ json: [{
+        connectionId,
+        snapshotId,
+        fromArmId: resourceId,
+        ruleName: "Unresolved host",
+        status: connectionConfirmed ? "Confirmed" : "Proposed",
+        source: "questionnaire",
+      }] });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.goto(
+    `/governance/infrastructure/diagrams?subscriptionId=${subscriptionId}&snapshotId=${snapshotId}&mermaidMode=executive`,
+    { waitUntil: "domcontentloaded" },
+  );
+  const review = page.getByTestId("infra-diagrams-question-review");
+  const bar = page.getByTestId("infra-diagrams-question-bar");
+  const questionText = bar.getByTestId("infra-diagrams-question-text");
+  const details = bar.getByTestId("infra-diagrams-question-details").locator("summary");
+  const missingSource = bar.getByText("Source: Question source was not stored.", { exact: true });
+  const inferredMatch = bar.getByText("Matched an inferred connection.", { exact: true });
+  const save = bar.getByRole("button", { name: "Save answer", exact: true });
+  const isQuestionList = (url: string) => new URL(url).pathname === questionListPath;
+
+  await review.click();
+  await expect(questionText).toHaveText(inferredQuestion.questionText);
+  await details.click();
+  await expect(missingSource).toBeVisible();
+  await expect(inferredMatch).toBeVisible();
+
+  await bar.getByRole("button", { name: "Yes", exact: true }).click();
+  const [confirmation] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === confirmPath
+      && response.request().method() === "POST"),
+    save.click(),
+  ]);
+  expect(confirmation.status()).toBe(204);
+  expect(confirmation.request().postDataJSON()).toEqual({ connectionId });
+  await expect(questionText).toHaveText(packQuestion.questionText);
+  await expect(inferredMatch).toHaveCount(0);
+
+  await bar.getByRole("button", { name: "Register (Register)", exact: true }).click();
+  const [answer] = await Promise.all([
+    page.waitForResponse((response) => new URL(response.url()).pathname === answerPath
+      && response.request().method() === "POST"),
+    save.click(),
+  ]);
+  expect(answer.ok()).toBe(true);
+  expect(answer.request().postDataJSON()).toEqual({
+    subscriptionId,
+    resourceId: "",
+    questionKey: packQuestion.questionKey,
+    source: "PolicyPack",
+    scopeKind: "Subscription",
+    answerCode: "Register",
+    reason: savedAnswer.reason,
+    evidenceFingerprint: packQuestion.evidenceFingerprint,
+  });
+  expect(answer.request().postDataJSON()).not.toHaveProperty("answerText");
+  const answerReadback = bar.getByTestId("infra-diagrams-question-answer");
+  await expect(answerReadback).toContainText("Answer text was not stored.");
+
+  const [reloadedQuestions] = await Promise.all([
+    page.waitForResponse((response) => isQuestionList(response.url()) && response.request().method() === "GET"),
+    page.reload({ waitUntil: "domcontentloaded" }),
+  ]);
+  expect(await reloadedQuestions.json()).toEqual([{ ...packQuestion, ...savedAnswer }]);
+  await review.click();
+  await expect(questionText).toHaveText(packQuestion.questionText);
+  await expect(answerReadback).toContainText("Stored answer: Register");
+  await expect(answerReadback).toContainText("Answer text was not stored.");
+  await details.click();
+  await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
+  await expect(missingSource).toBeVisible();
+  await expect(inferredMatch).toHaveCount(0);
+  expect(writes).toEqual([confirmPath, answerPath]);
+});
