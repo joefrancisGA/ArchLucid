@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { queryVisibleReviewRoomEnterControl } from "@/lib/command-palette-work-action-dom";
+import { getKeyboardEventDialog } from "@/lib/keyboard-event-scope";
 
 /** Alt+M activates the visible Room control on review-detail or architecture draft desk (DR-16). */
 export function ReviewRoomElicitationShortcutHost(): null {
@@ -15,7 +16,11 @@ export function ReviewRoomElicitationShortcutHost(): null {
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!event.altKey || event.shiftKey || event.ctrlKey || event.metaKey) {
+      if (
+        event.defaultPrevented || event.isComposing || event.repeat
+        || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey
+        || getKeyboardEventDialog(event.target) !== null
+      ) {
         return;
       }
 
