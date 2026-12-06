@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:476 -->
+<!-- audit-core-const-count:477 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -412,6 +412,16 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 ### Mutating / lifecycle — verified
 
 **No core gaps.** `ManifestSuperseded` durable emission shipped **2026-05-15**: after manifest finalization wires the committing run to the new golden manifest, `IGoldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync` transitions **Active** rows in scope that are **not referenced** by any non-archived run (`dbo.Runs.GoldenManifestId`), and `ManifestFinalizationService` emits one **`IAuditService`** row per superseded manifest id (**repository mutation only** — audit semantics stay in the application service per matrix policy).
+
+### System-wide historical product defects (FND-108)
+
+The global product-defect catalog is operator-only and is not tenant-scoped. The following routes have existing `[MutatingAuditExcluded]` annotations and do not write tenant `IAuditService` events.
+
+| Operation | Controller route | Durable system-catalog evidence |
+|-----------|------------------|---------------------------------|
+| Create defect draft | `POST /v1/internal/historical-product-defects` | The defect row stores the creator and creation time. |
+| Bind corrected replay image | `POST /v1/internal/historical-product-defects/{defectId}/images` | The image binding is stored. The registry requires an operator identity, but the binding does not record who added it. |
+| Confirm defect | `POST /v1/internal/historical-product-defects/{defectId}/confirm` | The defect row stores the confirmer and confirmation time. |
 
 ### Read-path / reserved observability (not an append-only weakness)
 

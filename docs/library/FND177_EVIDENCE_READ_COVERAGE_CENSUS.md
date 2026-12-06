@@ -1,4 +1,4 @@
-> **Scope:** Remaining protected-read surfaces for FND-177 (follow-up to [FND177_EVIDENCE_READ_COVERAGE.md](FND177_EVIDENCE_READ_COVERAGE.md)).
+> **Scope:** Contributor reference for remaining protected-read surfaces for FND-177 (follow-up to [FND177_EVIDENCE_READ_COVERAGE.md](FND177_EVIDENCE_READ_COVERAGE.md)).
 
 # FND-177 evidence-read census (remaining)
 

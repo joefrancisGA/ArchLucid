@@ -16,7 +16,7 @@
 | ID | Delivered engineering slice | Canonical reference |
 | --- | --- | --- |
 | **FND-075** | Scoped stage checkpoints, lease/fence, bounded recovery attempts; separate Authority and SecureNow flags (`EnableDurableAuthorityRecovery`, `EnableDurableSecureNowRecovery`). | [FND075](../library/FND075_DURABLE_ANALYSIS_RECOVERY.md) |
-| **FND-076** | Versioned v2 input/output matching and supersession history (migration 440); `EnableDependencyAwareAnalysisReuse`; SecureNow carry-forward only on proved empty diff + receipt. | [FND076](../library/FND076_DEPENDENCY_AWARE_ANALYSIS_RECOVERY.md) |
+| **FND-076** | Versioned v2 input/output matching and supersession history (migration 440); `EnableDependencyAwareAnalysisReuse`; SecureNow carry-forward only on proved empty diff + receipt. | [FND076](../library/FND076_DEPENDENCY_AWARE_ANALYSIS_REUSE.md) |
 | **FND-084** | **Observation only:** offline `TopologyAntiPattern` comparator, read-only shadow adapter, optional runtime observer for one configured run ID; does **not** stop propagation or approve reuse. | [FND084 design](../architecture/FND084_AUTHORITY_GRAPH_FINDINGS_EQUIVALENCE.md), [offline witness](../architecture/FND084_AUTHORITY_OFFLINE_WITNESS.md) |
 | **FND-086** | Schema-3 SecureNow reuse coordinator guards, product reachability shadow suite, Python reviewed-synthetic equivalence harness; real-Worker SQL equivalence case in restart workflow. | [FND086](FND086_INCREMENTAL_EQUIVALENCE.md) |
 
