@@ -40,3 +40,9 @@ The diagnostic reports `equivalent`, `mismatch`, or `inconclusive` using the `Se
 ### Hosted Worker rehearsal (not yet verified)
 
 The existing [Worker rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) selects two exact FND-125 cases on the pinned PR revision. Each seeds a same-build baseline and a one-relationship removal through the scoped SQL inventory repositories, lets the actual Worker process the atomically admitted capture and build the IE-06 journal, then compares its full receipt and surviving linked finding to a separately admitted full-only control. The second case deliberately changes one predecessor finding title only in the owned disposable catalog. It must see a shadow mismatch while the target result, full plan, and prior published path receipt remain intact. Both cases require an observed shadow event and a successful job receipt. A skipped, queued, or interrupted rehearsal is not verification.
+
+### Consecutive changed deliveries through normal admission
+
+The focused disposable-SQL fixture now includes A → B → C with the same inventory at A and C. The actual Worker processes a relationship removal and its later restoration through ordinary durable admission with the optional shadow disabled. It must retain two ordered, scoped IE-06 transitions, bind B as C's predecessor, and take the full recomputation path for both changes. A journal read that omits A → B must reject the lineage rather than interpret the matching endpoints as unchanged.
+
+The hosted case compares the final path witnesses and linked findings with a separately admitted full-only control. It does not enable coalesced or selective execution. The new case requires a passing hosted receipt before this fixture is counted as verified.
