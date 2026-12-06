@@ -60,6 +60,8 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(AuthorityTopologyRuntimeShadow), // Observes checkpoints from the durable recovery path.
         typeof(AnalysisDependencyConfiguration),
         typeof(SecureNowDependencyInputs),
+        typeof(SecureNowRelationshipRemovalShadow),
+        typeof(HistoricalCampaignCoordinator),
         typeof(ISecureNowAnalysisRecoveryJobs),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
@@ -68,8 +70,11 @@ public sealed class StorageProviderRegistrationParityTests
     private static readonly Type[] SqlPostureEvidenceServiceTypes =
     [
         typeof(IPostureObservationLedger),
+        typeof(IPostureBaselineAdoption),
+        typeof(IPostureBaselineHistory),
         typeof(SecureNowPostureCapture),
         typeof(SecureNowPostureTrend),
+        typeof(SecureNowPostureOverview),
     ];
 
     private static readonly HashSet<Type> SqlOnlyServiceTypes =
@@ -115,7 +120,6 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(HistoricalImpactCapture),
         typeof(HistoricalImpactQuery),
         typeof(IHistoricalCampaignAuthority),
-        typeof(HistoricalCampaignCoordinator),
         typeof(RecordedHistoricalReplay),
         typeof(DenyRecordedReplayAuthority),
         typeof(IRecordedReplayAuthority),
