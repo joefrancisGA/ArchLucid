@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { printHelpTopicPage } from "@/lib/help/help-topic-print";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -14,6 +16,9 @@ type HelpTopicPrintButtonProps = {
 
 export function HelpTopicPrintButton(props: HelpTopicPrintButtonProps): React.ReactElement | null {
   const { entry, allowWithoutServerPdf = false, onBeforePrint } = props;
+  const printInFlight = useRef(false);
+  const [preparing, setPreparing] = useState(false);
+  const [printFailed, setPrintFailed] = useState(false);
 
   if (entry.pdfStatus === null) {
     if (!allowWithoutServerPdf) {
@@ -23,23 +28,44 @@ export function HelpTopicPrintButton(props: HelpTopicPrintButtonProps): React.Re
     return null;
   }
 
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      data-testid="help-topic-print-pdf"
-      onClick={() => {
-        void (async () => {
-          if (onBeforePrint !== undefined) {
-            await onBeforePrint();
-          }
+  async function handlePrint(): Promise<void> {
+    if (printInFlight.current) {
+      return;
+    }
 
-          printHelpTopicPage();
-        })();
-      }}
-    >
-      Print / Save as PDF
-    </Button>
+    printInFlight.current = true;
+    setPreparing(true);
+    setPrintFailed(false);
+
+    try {
+      if (onBeforePrint !== undefined) {
+        await onBeforePrint();
+      }
+
+      printHelpTopicPage();
+    } catch (err) {
+      // Preserve user-friendly retry UI, but don't swallow the underlying error.
+      console.error("HelpTopicPrintButton: failed to prepare/print help topic page", { entry, err });
+      setPrintFailed(true);
+    } finally {
+      printInFlight.current = false;
+      setPreparing(false);
+    }
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={preparing}
+        data-testid="help-topic-print-pdf"
+        onClick={() => void handlePrint()}
+      >
+        {preparing ? "Preparing print…" : "Print / Save as PDF"}
+      </Button>
+      {printFailed ? <p role="alert">Could not prepare this page to print. Try again.</p> : null}
+    </>
   );
 }
