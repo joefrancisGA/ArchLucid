@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,6 +96,7 @@ import * as operatorStaticDemo from "@/lib/operator/operator-static-demo";
 import { OperatorHomeWorkspaceActivityProvider } from "@/components/operator-home/operator-home-workspace-activity-context";
 
 import type { OperatorHomeRunsDashboardModel } from "@/app/(operator)/_sections/operator-home-runs-dashboard-model";
+import { notifyOperatorHomeLifecycleRefresh } from "@/lib/operator/operator-home-lifecycle-notify";
 import { getOperatorScopeQueryKeySnapshot } from "@/lib/operator/operator-scope-query-key";
 
 import { RunsDashboardPanel } from "./RunsDashboardPanel";
@@ -216,6 +217,36 @@ describe("RunsDashboardPanel", () => {
     expect(await screen.findByTestId("recent-runs-home-panel")).toBeInTheDocument();
     const link = await screen.findByRole("link", { name: "Sample" });
     expect(link).toHaveAttribute("href", "/architecture/reviews/11111111-1111-1111-1111-111111111111");
+  });
+
+  it("keeps a fresh lifecycle refresh when the earlier Home request finishes last", async () => {
+    const page = (id: string, description: string) => ({
+      items: [{
+        runId: id,
+        projectId: "default",
+        description,
+        createdUtc: "2026-01-15T12:00:00.000Z",
+        hasFindingsSnapshot: false,
+        hasGoldenManifest: false,
+      }],
+      totalCount: 1,
+      page: 1,
+      pageSize: 5,
+      hasMore: false,
+    });
+    let resolveOld!: (value: ReturnType<typeof page>) => void;
+    listRuns.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValue(page("22222222-2222-2222-2222-222222222222", "Fresh after refresh"));
+    stubFetchForDashboard();
+    renderRunsDashboardPanel();
+    await waitFor(() => expect(listRuns).toHaveBeenCalledTimes(1));
+
+    act(() => notifyOperatorHomeLifecycleRefresh());
+    expect(await screen.findByRole("link", { name: "Fresh after refresh" })).toBeInTheDocument();
+
+    await act(async () => resolveOld(page("11111111-1111-1111-1111-111111111111", "Old initial result")));
+    expect(screen.queryByRole("link", { name: "Old initial result" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fresh after refresh" })).toBeInTheDocument();
   });
 
   it("surfaces findings insight signals on populated run rows", async () => {
