@@ -112,6 +112,47 @@ public sealed class FileWithRangeResultTests
         body.ToArray().Should().Equal(payload);
     }
 
+    [Theory]
+    [InlineData("bytes=4-")]
+    [InlineData("bytes=5-9")]
+    [InlineData("bytes=-0")]
+    public async Task ExecuteResultAsync_unsatisfiable_range_returns_length_without_downloading_file(string rangeHeader)
+    {
+        byte[] payload = [0x10, 0x20, 0x30, 0x40];
+        using MemoryStream body = new();
+        DefaultHttpContext http = new() { Response = { Body = body } };
+        http.Request.Headers.Range = rangeHeader;
+        ActionContext action = new(http, new RouteData(), new ActionDescriptor());
+        FileWithRangeResult sut = new(http.Request, payload, "application/octet-stream", "download.bin");
+
+        await sut.ExecuteResultAsync(action);
+
+        Assert.Equal(StatusCodes.Status416RangeNotSatisfiable, http.Response.StatusCode);
+        Assert.Equal("bytes */4", http.Response.Headers.ContentRange.ToString());
+        Assert.Equal(0L, http.Response.ContentLength);
+        Assert.Equal(0L, body.Length);
+    }
+
+    [Theory]
+    [InlineData("bytes=5-2")]
+    [InlineData("bytes=nonsense")]
+    [InlineData("bytes=0-0,4-5")]
+    public async Task ExecuteResultAsync_ignores_invalid_or_unsupported_ranges(string rangeHeader)
+    {
+        byte[] payload = [0x10, 0x20, 0x30, 0x40];
+        using MemoryStream body = new();
+        DefaultHttpContext http = new() { Response = { Body = body } };
+        http.Request.Headers.Range = rangeHeader;
+        ActionContext action = new(http, new RouteData(), new ActionDescriptor());
+        FileWithRangeResult sut = new(http.Request, payload, "application/octet-stream", "download.bin");
+
+        await sut.ExecuteResultAsync(action);
+
+        Assert.Equal(StatusCodes.Status200OK, http.Response.StatusCode);
+        Assert.False(http.Response.Headers.ContainsKey("Content-Range"));
+        Assert.Equal(payload, body.ToArray());
+    }
+
     [SkippableFact]
     public async Task ExecuteResultAsync_partial_content_when_range_valid()
     {
