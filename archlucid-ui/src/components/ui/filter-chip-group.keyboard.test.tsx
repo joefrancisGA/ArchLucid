@@ -25,6 +25,19 @@ describe("filter group keyboard navigation", () => {
     expect(first).toHaveFocus();
   });
 
+  it("does not move focus during input-method composition", () => {
+    render(
+      <FilterChipGroup aria-label="Evidence categories">
+        <a href="/all">All</a>
+        <a href="/open">Open</a>
+      </FilterChipGroup>,
+    );
+    const first = screen.getByRole("link", { name: "All" });
+    first.focus();
+    expect(fireEvent.keyDown(first, { key: "ArrowRight", isComposing: true })).toBe(true);
+    expect(first).toHaveFocus();
+  });
+
   it("does not consume modified keys or arrow keys in an unrelated control", () => {
     render(
       <FilterChipGroup aria-label="Evidence categories">

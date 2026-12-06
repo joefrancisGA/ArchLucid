@@ -180,7 +180,7 @@ export function AccountSettingsMenu(): React.JSX.Element {
     }
 
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !event.defaultPrevented) {
+      if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) {
         if (panelRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
         closeMenu();
       }
@@ -231,6 +231,7 @@ export function AccountSettingsMenu(): React.JSX.Element {
         aria-label={ACCOUNT_SETTINGS_MENU_ARIA_LABEL}
         style={panelStyle ?? undefined}
         onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
           if (event.key === "Tab" && !event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey) {
             // Let the browser advance from the trigger, not from the body-end portal.
             triggerRef.current?.focus();
@@ -322,7 +323,7 @@ export function AccountSettingsMenu(): React.JSX.Element {
         aria-controls={panelMounted ? panelId : undefined}
         aria-haspopup="menu"
         onKeyDown={(event) => {
-          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
           event.preventDefault();
           const edge = event.key === "ArrowDown" ? "first" : "last";

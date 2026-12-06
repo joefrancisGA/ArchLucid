@@ -12,7 +12,7 @@ export function focusMenuEdge(menu: HTMLElement | null, edge: "first" | "last"):
 }
 
 export function handleMenuItemKeyDown(event: KeyboardEvent<HTMLElement>): void {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const items = menuItems(event.currentTarget);
   const index = items.findIndex((item) => item === event.target);
   if (index === -1) return;
