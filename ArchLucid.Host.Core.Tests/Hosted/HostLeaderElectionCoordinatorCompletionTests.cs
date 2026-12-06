@@ -68,4 +68,47 @@ public sealed class HostLeaderElectionCoordinatorCompletionTests
             l => l.TryReleaseAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task RunLeaderWorkAsync_releases_lease_after_shutdown_cancels_the_worker()
+    {
+        Mock<IHostLeaderLeaseRepository> lease = new();
+        lease.Setup(l => l.TryAcquireOrRenewAsync(
+                "test-lease", "leader-a", It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        lease.Setup(l => l.TryReleaseAsync("test-lease", "leader-a", It.IsAny<CancellationToken>()))
+            .Returns((string _, string _, CancellationToken releaseToken) =>
+            {
+                releaseToken.ThrowIfCancellationRequested();
+                releaseToken.CanBeCanceled.Should().BeTrue();
+                return Task.CompletedTask;
+            });
+
+        Mock<IOptionsMonitor<HostLeaderElectionOptions>> options = new();
+        options.Setup(o => o.CurrentValue).Returns(new HostLeaderElectionOptions
+        {
+            Enabled = true,
+            LeaseDurationSeconds = 60,
+            RenewIntervalSeconds = RenewIntervalSeconds,
+        });
+
+        HostLeaderElectionCoordinator sut = new(
+            options.Object, lease.Object, HostInstanceIdentifier.ForTests("leader-a"),
+            NullLogger<HostLeaderElectionCoordinator>.Instance);
+        using CancellationTokenSource app = new();
+
+        await sut.RunLeaderWorkAsync(
+            "test-lease",
+            async leaderToken =>
+            {
+                await app.CancelAsync();
+                leaderToken.ThrowIfCancellationRequested();
+            },
+            app.Token);
+
+        lease.Verify(l => l.TryReleaseAsync("test-lease", "leader-a", It.IsAny<CancellationToken>()), Times.Once);
+        lease.Verify(l => l.TryAcquireOrRenewAsync(
+                "test-lease", "leader-a", It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }
