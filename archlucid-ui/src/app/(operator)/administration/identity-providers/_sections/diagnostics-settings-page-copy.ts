@@ -6,6 +6,12 @@ import {
 
 export const DIAGNOSTICS_SETTINGS_PRIMARY_CONTENT_ID = "diagnostics-settings-primary-content" as const;
 
+export const DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_ID = "diagnostics-settings-first-viewport" as const;
+
+export const DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_TEST_ID = DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_ID;
+
+export const DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID = DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_ID;
+
 export const DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL = "Skip to identity diagnostics workspace" as const;
 
 export const DIAGNOSTICS_SETTINGS_BREADCRUMB_ADMINISTRATION_LABEL = "Administration" as const;
