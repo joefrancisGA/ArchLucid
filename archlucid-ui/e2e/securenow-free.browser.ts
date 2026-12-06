@@ -6,7 +6,10 @@ import { expect, test } from "@playwright/test";
 import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 
 import { registerScreenshotSuiteProxyRoutes } from "./helpers/register-operator-api-routes";
-import { createSecureNowFreeWalkthrough } from "./helpers/securenow-free-walkthrough";
+import {
+  createSecureNowFreeEntryWalkthrough,
+  createSecureNowFreeWalkthrough,
+} from "./helpers/securenow-free-walkthrough";
 
 const snapshotId = "0ac0aa42-69dc-4d01-851d-7f26b1eac7f2";
 const mermaid = 'flowchart LR\n  web["Recorded web service"] --> store["Recorded storage"]';
@@ -110,7 +113,8 @@ test("distinguishes zero recorded IPs from a complete inventory or a reachabilit
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toHaveCount(0);
 });
 
-test("loads the selected snapshot only after a valid ID is submitted on first use", async ({ page }) => {
+test("loads the selected snapshot only after a valid ID is submitted on first use", { tag: "@cw-entry" }, async ({ page }, testInfo) => {
+  const walkthrough = await createSecureNowFreeEntryWalkthrough(page, testInfo, "with-snapshot");
   const endpoint = "/api/proxy/v1/securenow/free/public-ip-assessment";
   const requests: { method: string; pathname: string; page: string | null; pageSize: string | null }[] = [];
   page.on("request", (request) => {
@@ -130,6 +134,7 @@ test("loads the selected snapshot only after a valid ID is submitted on first us
   const results = assessmentPage.getByRole("region", { name: "Assessment results" });
   await expect(input).toHaveValue("");
   await expect(load).toBeDisabled();
+  await walkthrough?.capture("entry");
   await input.press("Enter");
   expect(requests).toEqual([]);
 
@@ -151,9 +156,39 @@ test("loads the selected snapshot only after a valid ID is submitted on first us
   await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeVisible();
   const table = results.getByRole("table", { name: "Public IPs recorded in the inventory" });
   await expect(table.getByText(assessment.items[0]!.ipAddress, { exact: true })).toBeVisible();
+  if (walkthrough) {
+    await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeInViewport();
+    await expect(results.getByText("Live reachability was not tested.", { exact: true })).toBeInViewport();
+    await walkthrough.capture("result");
+  }
   await table.getByText("Evidence references (1)", { exact: true }).click();
   await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
   expect(requests).toEqual([{ method: "GET", pathname: `${endpoint}/${snapshotId}`, page: "1", pageSize: "50" }]);
+  await walkthrough?.finish();
+});
+
+test("explains the prerequisite when no snapshot ID is available on first use", { tag: "@cw-entry" }, async ({ page }, testInfo) => {
+  const walkthrough = await createSecureNowFreeEntryWalkthrough(page, testInfo, "without-snapshot");
+  const assessmentRequests: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    const endpoint = "/api/proxy/v1/securenow/free/public-ip-assessment";
+    if (pathname === endpoint || pathname.startsWith(`${endpoint}/`)) assessmentRequests.push(pathname);
+  });
+  await page.goto("/security/public-ip-assessment");
+  await expect(page.getByRole("heading", { name: "Public IP assessment", exact: true })).toBeInViewport();
+  const assessmentPage = page.getByTestId("securenow-free-public-ip-assessment");
+  const input = assessmentPage.getByRole("textbox", { name: "Snapshot ID", exact: true });
+  const load = assessmentPage.getByRole("button", { name: "Load assessment", exact: true });
+  const hint = "Use an existing Azure inventory snapshot ID from this workspace and project.";
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAccessibleDescription(hint);
+  await expect(assessmentPage.getByText(hint, { exact: true })).toBeInViewport();
+  await expect(load).toBeDisabled();
+  await expect(assessmentPage.getByRole("region", { name: "Assessment results" })).toHaveCount(0);
+  await walkthrough?.capture("entry");
+  expect(assessmentRequests).toEqual([]);
+  await walkthrough?.finish();
 });
 
 test("keeps assessment results hidden after a failed load and recovers the same snapshot on retry", async ({ page }) => {

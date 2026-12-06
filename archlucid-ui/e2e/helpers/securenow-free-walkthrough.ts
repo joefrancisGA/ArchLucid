@@ -4,8 +4,51 @@ import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 
 /** CW-001 is opt-in evidence from the synthetic Free mock test, not a second journey. */
-export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestInfo) {
-  if (process.env.SECURENOW_FREE_WALKTHROUGH_CAPTURE !== "1") return undefined;
+export function createSecureNowFreeWalkthrough(page: Page, testInfo: TestInfo) {
+  return createWalkthrough<"first-view" | "evidence" | "diagram">(page, testInfo, {
+    enabled: process.env.SECURENOW_FREE_WALKTHROUGH_CAPTURE === "1",
+    journey: "CW-001",
+    goal: "Find a public IP, explain what SecureNow can and cannot conclude about it, and find the supporting evidence. Identify what else can be taken away for the same snapshot.",
+    entry: "A direct assessment link with a synthetic snapshot already selected.",
+    stepsAsserted: [
+      "Open the direct assessment with a preloaded synthetic snapshot and display its public IP.",
+      "Open Technical justification and Evidence references and verify the documented reachability limitation and cited inventory row.",
+      "View the full architecture diagram, verify the capture-gaps notice, and download matching Mermaid source for the same snapshot.",
+    ],
+  });
+}
+
+export function createSecureNowFreeEntryWalkthrough(
+  page: Page, testInfo: TestInfo, scenario: "with-snapshot" | "without-snapshot",
+) {
+  return createWalkthrough<"entry" | "result">(page, testInfo, {
+    enabled: process.env.SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE === "1",
+    entryWithoutQuery: true,
+    journey: "SecureNow Free preview entry",
+    goal: "Try to begin a public IP assessment from the shared preview link.",
+    entry: "A direct assessment link without a snapshot preselected.",
+    stepsAsserted: scenario === "with-snapshot"
+      ? [
+          "Open the shared assessment entry and verify the snapshot form starts empty.",
+          "Enter the supplied synthetic snapshot ID and load it using the visible assessment button.",
+          "Verify the known public IP and the untested live reachability status.",
+        ]
+      : [
+          "Open the shared assessment entry without a snapshot ID.",
+          "Verify that the existing-snapshot prerequisite is visible, the load action stays disabled, and no assessment request or result occurs.",
+        ],
+  });
+}
+
+async function createWalkthrough<Step extends string>(page: Page, testInfo: TestInfo, options: {
+  enabled: boolean;
+  entryWithoutQuery?: boolean;
+  journey: string;
+  goal: string;
+  entry: string;
+  stepsAsserted: string[];
+}) {
+  if (!options.enabled) return undefined;
 
   let revision = process.env.GIT_SHA?.trim();
   if (!revision) {
@@ -25,17 +68,18 @@ export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestI
     viewportText: string;
     scrollY: number;
   }> = [];
-  const stepNames: string[] = [];
+  const stepNames: Step[] = [];
   const startedAt = new Date().toISOString();
 
   await fs.mkdir(reviewer, { recursive: true });
 
   return {
-    async capture(name: "first-view" | "evidence" | "diagram") {
+    async capture(name: Step) {
       const location = new URL(page.url());
       if (location.protocol !== "http:" || location.hostname !== "127.0.0.1" ||
-          location.pathname !== "/security/public-ip-assessment") {
-        throw new Error("CW-001 only captures the loopback synthetic assessment page");
+          location.pathname !== "/security/public-ip-assessment" ||
+          (options.entryWithoutQuery && location.search !== "")) {
+        throw new Error("SecureNow walkthrough only captures its loopback synthetic assessment entry");
       }
       const id = "step-" + (checkpoints.length + 1);
       const screenshot = id + ".png";
@@ -88,21 +132,17 @@ export async function createSecureNowFreeWalkthrough(page: Page, testInfo: TestI
         revision,
         test: testInfo.title,
         checkpoints: checkpoints.map(({ id }, index) => ({ id, name: stepNames[index] })),
-        stepsAsserted: [
-          "Open the direct assessment with a preloaded synthetic snapshot and display its public IP.",
-          "Open Technical justification and Evidence references and verify the documented reachability limitation and cited inventory row.",
-          "View the full architecture diagram, verify the capture-gaps notice, and download matching Mermaid source for the same snapshot.",
-        ],
+        stepsAsserted: options.stepsAsserted,
       });
       await writeJson(path.join(reviewer, "manifest.json"), {
         schemaVersion: 1,
-        journey: "CW-001",
+        journey: options.journey,
         revision,
         startedAt,
         testMode: "synthetic-mock",
         participant: "A first-time SecureNow Free evaluator familiar with Azure inventory, using the fixture Reader role.",
-        goal: "Find a public IP, explain what SecureNow can and cannot conclude about it, and find the supporting evidence. Identify what else can be taken away for the same snapshot.",
-        entry: "A direct assessment link with a synthetic snapshot already selected.",
+        goal: options.goal,
+        entry: options.entry,
         excluded: ["Homepage discovery", "Sign-in or live preview grants", "Observed network reachability", "Human usability observation"],
         viewport: page.viewportSize(),
         checkpoints,
