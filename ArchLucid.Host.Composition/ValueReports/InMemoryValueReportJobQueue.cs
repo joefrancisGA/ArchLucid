@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 
 using ArchLucid.Application.Value;
 using ArchLucid.Contracts.ValueReports;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Host.Composition.ValueReports;
 
@@ -64,15 +65,20 @@ public sealed partial class InMemoryValueReportJobQueue(
         }
     }
 
-    public ValueReportJobPollResult TryPoll(Guid jobId, Guid scopedTenantId)
+    public ValueReportJobPollResult TryPoll(Guid jobId, ProjectScopeKey scope)
     {
+        ArgumentNullException.ThrowIfNull(scope);
         _jobs.TryGetValue(jobId, out JobEntry? entry);
-        DistributedStateReadResult distributedRead = TryReadDistributedState(jobId);
+
+        if (entry is not null && !scope.Matches(entry.Request.TenantId, entry.Request.WorkspaceId, entry.Request.ProjectId))
+            return new ValueReportJobPollResult(false, false, null, null, null);
+
+        DistributedStateReadResult distributedRead = TryReadDistributedState(jobId, scope);
         JobEntry? distributed = distributedRead.Entry;
 
         if (entry is null)
         {
-            if (distributedRead.CorruptPayload)
+            if (distributedRead.ScopedCorruptPayload)
                 return new ValueReportJobPollResult(true, false, null, null, UnknownFailedJobErrorMessage);
 
             entry = distributed;
@@ -84,9 +90,6 @@ public sealed partial class InMemoryValueReportJobQueue(
         {
             entry = PreferDistributedPollState(entry, distributed);
         }
-
-        if (entry.Request.TenantId != scopedTenantId)
-            return new ValueReportJobPollResult(false, false, null, null, null);
 
         return entry.Phase switch
         {

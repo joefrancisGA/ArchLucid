@@ -5,6 +5,7 @@ using ArchLucid.ArtifactSynthesis.Docx;
 using ArchLucid.Contracts.ValueReports;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Composition.ValueReports;
 using ArchLucid.Persistence.Value;
 
@@ -46,7 +47,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
                 $$"""{"tenantId":"{{tenantId}}","workspaceId":"{{workspaceId}}","projectId":"{{projectId}}","phase":"Pending"}"""),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -54,7 +55,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
     }
 
     [Fact]
-    public void TryPoll_reports_failure_when_distributed_state_json_missing_project_id()
+    public void TryPoll_returns_not_found_when_distributed_state_json_missing_project_id()
     {
         ServiceCollection services = BuildValueReportJobServices();
         DictionaryPollStateCache pollStateCache = new();
@@ -77,15 +78,13 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
                 $$"""{"tenantId":"{{tenantId}}","workspaceId":"{{workspaceId}}","fromUtcInclusive":"{{from:O}}","toUtcExclusive":"{{to:O}}","phase":"Pending"}"""),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
-        poll.Found.Should().BeTrue();
-        poll.Completed.Should().BeFalse();
-        poll.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+        AssertNotFound(poll);
     }
 
     [Fact]
-    public void TryPoll_reports_failure_when_distributed_state_json_missing_workspace_id()
+    public void TryPoll_returns_not_found_when_distributed_state_json_missing_workspace_id()
     {
         ServiceCollection services = BuildValueReportJobServices();
         DictionaryPollStateCache pollStateCache = new();
@@ -105,15 +104,13 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
                 $$"""{"tenantId":"{{tenantId}}","phase":"Pending"}"""),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
-        poll.Found.Should().BeTrue();
-        poll.Completed.Should().BeFalse();
-        poll.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+        AssertNotFound(poll);
     }
 
     [Fact]
-    public void TryPoll_reports_failure_when_distributed_state_json_missing_tenant_id()
+    public void TryPoll_returns_not_found_when_distributed_state_json_missing_tenant_id()
     {
         ServiceCollection services = BuildValueReportJobServices();
         DictionaryPollStateCache pollStateCache = new();
@@ -132,11 +129,9 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("""{"phase":"Pending"}"""),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
-        poll.Found.Should().BeTrue();
-        poll.Completed.Should().BeFalse();
-        poll.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+        AssertNotFound(poll);
     }
 
     [Fact]
@@ -154,13 +149,13 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
         Guid tenantId = Guid.NewGuid();
         Guid jobId = Guid.NewGuid();
 
-        Action act = () => pollInstance.TryPoll(jobId, tenantId);
+        Action act = () => pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
         act.Should().Throw<OperationCanceledException>();
     }
 
     [Fact]
-    public void TryPoll_reports_failure_when_distributed_state_cache_read_throws()
+    public void TryPoll_returns_not_found_when_distributed_state_cache_read_throws()
     {
         ServiceCollection services = BuildValueReportJobServices();
         ThrowOnGetPollStateCache pollStateCache = new();
@@ -174,11 +169,9 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
         Guid tenantId = Guid.NewGuid();
         Guid jobId = Guid.NewGuid();
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
-        poll.Found.Should().BeTrue();
-        poll.Completed.Should().BeFalse();
-        poll.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+        AssertNotFound(poll);
     }
 
     [Fact]
@@ -206,7 +199,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
                 $$"""{"tenantId":"{{tenantId}}","workspaceId":"{{workspaceId}}","projectId":"{{projectId}}","fromUtcInclusive":"{{from:O}}","toUtcExclusive":"{{to:O}}","phase":"Pending"}"""),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -214,7 +207,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
     }
 
     [Fact]
-    public void TryPoll_reports_failure_when_distributed_state_payload_is_invalid_json()
+    public void TryPoll_returns_not_found_when_distributed_state_payload_is_invalid_json()
     {
         ServiceCollection services = BuildValueReportJobServices();
         DictionaryPollStateCache pollStateCache = new();
@@ -233,11 +226,9 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("{not-valid-json"),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, Guid.NewGuid(), Guid.NewGuid()));
 
-        poll.Found.Should().BeTrue();
-        poll.Completed.Should().BeFalse();
-        poll.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+        AssertNotFound(poll);
     }
 
     [Fact]
@@ -267,7 +258,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("{not-valid-json"),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = queue.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = queue.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -303,7 +294,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("{not-valid-json"),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = queue.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = queue.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -344,7 +335,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("{not-valid-json"),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = queue.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = queue.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -381,7 +372,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -420,7 +411,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = queue.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = queue.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -456,7 +447,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -491,11 +482,90 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, scopedTenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(scopedTenantId, Guid.NewGuid(), Guid.NewGuid()));
 
         poll.Found.Should().BeFalse();
         poll.Completed.Should().BeFalse();
         poll.DocxBytes.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false, "Pending")]
+    [InlineData(false, "Completed")]
+    [InlineData(false, "Failed")]
+    [InlineData(true, "Completed")]
+    public void TryPoll_with_warm_peer_cache_exposes_only_exact_scope(bool otherWorkspace, string phase)
+    {
+        using ServiceProvider provider = BuildValueReportJobServices().BuildServiceProvider();
+        DictionaryPollStateCache cache = new();
+        var poller = new InMemoryValueReportJobQueue(provider.GetRequiredService<IServiceScopeFactory>(),
+            cache, NullLogger<InMemoryValueReportJobQueue>.Instance);
+        Guid tenantId = Guid.NewGuid();
+        Guid workspaceId = Guid.NewGuid();
+        Guid projectId = Guid.NewGuid();
+        Guid jobId = Guid.NewGuid();
+        DateTimeOffset from = DateTimeOffset.UtcNow.AddDays(-7);
+        DateTimeOffset to = from.AddDays(1);
+        string? bytesBase64 = phase == "Completed" ? "UEsDBBQ=" : null;
+        string? jobError = phase == "Failed" ? "fixture job failed" : null;
+        cache.Set($"archlucid:value-report-job:{jobId:N}", System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            tenantId, workspaceId, projectId, fromUtcInclusive = from, toUtcExclusive = to,
+            phase, bytesBase64, fileName = "owner.docx", errorMessage = jobError,
+        }), new DistributedCacheEntryOptions());
+
+        ProjectScopeKey owner = ProjectScopeKey.Create(tenantId, workspaceId, projectId);
+        ProjectScopeKey sibling = otherWorkspace
+            ? ProjectScopeKey.Create(tenantId, Guid.NewGuid(), projectId)
+            : ProjectScopeKey.Create(tenantId, workspaceId, Guid.NewGuid());
+        ValueReportJobPollResult warm = poller.TryPoll(jobId, owner);
+        warm.Found.Should().BeTrue();
+        warm.FileName.Should().Be("owner.docx");
+        warm.Completed.Should().Be(phase == "Completed");
+        if (bytesBase64 is not null)
+            warm.DocxBytes.Should().Equal(Convert.FromBase64String(bytesBase64));
+        warm.ErrorMessage.Should().Be(jobError);
+
+        AssertNotFound(poller.TryPoll(jobId, sibling));
+        var again = poller.TryPoll(jobId, owner);
+        again.Should().BeEquivalentTo(warm);
+    }
+
+    [Fact]
+    public void TryPoll_does_not_replace_local_owner_with_foreign_cached_state_for_same_job()
+    {
+        using ServiceProvider provider = BuildValueReportJobServices().BuildServiceProvider();
+        DictionaryPollStateCache cache = new();
+        var poller = new InMemoryValueReportJobQueue(provider.GetRequiredService<IServiceScopeFactory>(),
+            cache, NullLogger<InMemoryValueReportJobQueue>.Instance);
+        Guid tenantId = Guid.NewGuid(), workspaceId = Guid.NewGuid();
+        Guid ownerProjectId = Guid.NewGuid(), foreignProjectId = Guid.NewGuid(), jobId = Guid.NewGuid();
+        DateTimeOffset from = DateTimeOffset.UtcNow.AddDays(-7);
+        DateTimeOffset to = from.AddDays(1);
+        ReplaceLocalJobEntry(poller, jobId, new ValueReportJobRequest(tenantId, workspaceId, ownerProjectId, from, to),
+            "Pending", null, "owner.docx", null);
+        cache.Set($"archlucid:value-report-job:{jobId:N}", System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            tenantId, workspaceId, projectId = foreignProjectId, fromUtcInclusive = from, toUtcExclusive = to,
+            phase = "Completed", bytesBase64 = "UEsDBBQ=", fileName = "foreign.docx",
+        }), new DistributedCacheEntryOptions());
+
+        var owner = poller.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, ownerProjectId));
+        owner.Found.Should().BeTrue();
+        owner.Completed.Should().BeFalse();
+        owner.DocxBytes.Should().BeNull();
+        owner.FileName.Should().Be("owner.docx");
+
+        AssertNotFound(poller.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, foreignProjectId)));
+    }
+
+    private static void AssertNotFound(ValueReportJobPollResult poll)
+    {
+        poll.Found.Should().BeFalse();
+        poll.Completed.Should().BeFalse();
+        poll.DocxBytes.Should().BeNull();
+        poll.FileName.Should().BeNull();
+        poll.ErrorMessage.Should().BeNull();
     }
 
     [Fact]
@@ -527,7 +597,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -557,7 +627,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
             if (poll.Completed && poll.DocxBytes is not null)
                 break;
@@ -567,7 +637,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         ReplaceLocalJobBytes(instance, jobId, null);
 
-        ValueReportJobPollResult recovered = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult recovered = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         recovered.Found.Should().BeTrue();
         recovered.Completed.Should().BeTrue();
@@ -614,7 +684,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeTrue();
@@ -661,7 +731,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeTrue();
@@ -703,7 +773,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes("{not-valid-json"),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeTrue();
@@ -749,7 +819,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -796,7 +866,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeTrue();
@@ -842,7 +912,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -890,7 +960,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -938,7 +1008,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -984,7 +1054,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -1030,7 +1100,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -1077,7 +1147,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeTrue();
@@ -1122,7 +1192,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = instance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = instance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -1161,7 +1231,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
             System.Text.Encoding.UTF8.GetBytes(payload),
             new DistributedCacheEntryOptions());
 
-        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(tenantId, workspaceId, projectId));
 
         poll.Found.Should().BeTrue();
         poll.Completed.Should().BeFalse();
@@ -1196,7 +1266,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         for (int attempt = 0; attempt < 20; attempt++)
         {
-            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Found && poll.ErrorMessage is not null)
             {
@@ -1243,7 +1313,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult workerPoll = workerInstance.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult workerPoll = workerInstance.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (workerPoll.Found && workerPoll.ErrorMessage is not null)
             {
@@ -1256,7 +1326,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         workerTerminal.Should().NotBeNull();
 
-        ValueReportJobPollResult peerPoll = pollInstance.TryPoll(jobId, tenantId);
+        ValueReportJobPollResult peerPoll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
         peerPoll.Found.Should().BeFalse("stale pending poll state must be cleared when terminal state cannot be persisted");
         pollStateCache.TerminalWriteAttempts.Should().BeGreaterThan(0);
     }
@@ -1289,7 +1359,7 @@ public sealed class InMemoryValueReportJobQueueDistributedPollStateTests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Found && poll.ErrorMessage is not null)
             {
