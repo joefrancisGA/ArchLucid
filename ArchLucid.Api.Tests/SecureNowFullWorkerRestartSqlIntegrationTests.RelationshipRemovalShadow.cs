@@ -42,7 +42,11 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
     public Task Actual_worker_publishes_full_receipt_despite_relationship_removal_shadow_mismatch() =>
         VerifyHostedRelationshipRemovalAsync(forceMismatch: true);
 
-    private async Task VerifyHostedRelationshipRemovalAsync(bool forceMismatch)
+    [SkippableFact]
+    public Task Actual_worker_keeps_two_ordered_diffs_when_inventory_returns_to_baseline() =>
+        VerifyHostedRelationshipRemovalAsync(forceMismatch: false, verifyRestorationChain: true);
+
+    private async Task VerifyHostedRelationshipRemovalAsync(bool forceMismatch, bool verifyRestorationChain = false)
     {
         string? workerSetting = Environment.GetEnvironmentVariable(WorkerPathVariable);
         Skip.If(string.IsNullOrWhiteSpace(workerSetting), "Only the opt-in disposable SQL rehearsal supplies the Worker.");
@@ -100,7 +104,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         {
             if (line.Contains("SecureNow relationship removal shadow.", StringComparison.Ordinal))
                 shadowEvents.Enqueue(line);
-        }, dependencyAware: true, relationshipRemovalShadowSnapshot: candidate);
+        }, dependencyAware: true, relationshipRemovalShadowSnapshot: verifyRestorationChain ? null : candidate);
         try
         {
             FocusedBoundaryTestEvidence.Stage(output, "fnd125-baseline-full");
@@ -135,7 +139,8 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
                 Assert.Equal(DivergentFindingTitle, (await findings.TryGetByIdInScopeAsync(project, unaffected.FindingId, ct))?.Title);
             }
 
-            FocusedBoundaryTestEvidence.Stage(output, forceMismatch ? "fnd125-shadow-mismatch" : "fnd125-shadow-parity");
+            FocusedBoundaryTestEvidence.Stage(output, verifyRestorationChain ? "fnd125-normal-removal-admission"
+                : forceMismatch ? "fnd125-shadow-mismatch" : "fnd125-shadow-parity");
             await AdmitCaptureAsync(candidate, firstObservation.AddSeconds(1), keepRemovedEdge: false, forceFull: false);
             var observed = await ReadFullPublicationAsync(candidate, before);
             var surviving = await ReadFindingAsync(observed.Rows, candidate, RetainedEntry, RetainedBridge, RetainedAsset);
@@ -156,24 +161,101 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             Assert.True(page.BothCapturesComplete);
             Assert.Equal(removed.ChangeId, Assert.Single(page.Changes).ChangeId);
 
-            await WaitForAsync(worker, () => Task.FromResult(!shadowEvents.IsEmpty),
-                "the actual Worker did not emit a relationship removal shadow decision", ct);
-            string log = Assert.Single(shadowEvents);
-            Assert.Contains($"SnapshotId={candidate:D} DiffId={summary.DiffId:D}", log, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(forceMismatch
-                ? "Outcome=mismatch Reason=finding_projection_mismatch"
-                : "Outcome=equivalent Reason=intended_reachability_and_linked_findings", log, StringComparison.Ordinal);
+            if (!verifyRestorationChain)
+            {
+                await WaitForAsync(worker, () => Task.FromResult(!shadowEvents.IsEmpty),
+                    "the actual Worker did not emit a relationship removal shadow decision", ct);
+                string log = Assert.Single(shadowEvents);
+                Assert.Contains($"SnapshotId={candidate:D} DiffId={summary.DiffId:D}", log, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains(forceMismatch
+                    ? "Outcome=mismatch Reason=finding_projection_mismatch"
+                    : "Outcome=equivalent Reason=intended_reachability_and_linked_findings", log, StringComparison.Ordinal);
+            }
+
+            Guid controlPrior = candidate;
+            var final = observed;
+            var finalRetained = surviving;
+            OperationalSecurityFindingRecord? finalRestored = null;
+            if (verifyRestorationChain)
+            {
+                FocusedBoundaryTestEvidence.Stage(output, "fnd125-normal-restoration-admission");
+                Guid restored = Guid.NewGuid();
+                await AdmitCaptureAsync(restored, firstObservation.AddSeconds(2), keepRemovedEdge: true, forceFull: false);
+                final = await ReadFullPublicationAsync(restored, candidate);
+                controlPrior = restored;
+
+                // A and C have the same inventory, but B recorded a genuine removal.
+                // C must publish new evidence rather than reuse A or bypass B as its predecessor.
+                Assert.Equal(2, final.Rows.Count(row => row.Path.PathKind == PathKind.IntendedReachability));
+                finalRetained = await ReadFindingAsync(final.Rows, restored, RetainedEntry, RetainedBridge, RetainedAsset);
+                finalRestored = await ReadFindingAsync(final.Rows, restored, RemovedEntry, RemovedBridge, RemovedAsset);
+                Assert.Equal(FindingShape(original), FindingShape(finalRestored));
+                Assert.Equal(FindingShape(surviving), FindingShape(finalRetained));
+                var initialCapture = Assert.IsType<AzureInventorySnapshotRecord>(
+                    await inventory.TryGetBySnapshotIdAsync(scope, before, ct));
+                var restoredCapture = Assert.IsType<AzureInventorySnapshotRecord>(
+                    await inventory.TryGetBySnapshotIdAsync(scope, restored, ct));
+                Assert.Equal(initialCapture.ContentHashSha256, restoredCapture.ContentHashSha256);
+
+                var restoration = Assert.IsType<AzureInventoryDiffSummaryRecord>(
+                    await diffs.TryGetBySnapshotPairAsync(scope, candidate, restored, ct));
+                var added = Assert.Single(await diffs.ListChangesByDiffIdAsync(scope, restoration.DiffId, ct));
+                Assert.Equal(AzureInventoryChangeType.RelationshipAdded, added.ChangeType);
+                Assert.Equal(GraphEdgeTypes.ConnectsTo, added.Property);
+                Assert.Equal(RemovedBridge, added.AzureResourceId, StringComparer.OrdinalIgnoreCase);
+                Assert.Null(added.OldValue);
+                Assert.Equal(RemovedAsset, added.NewValue, StringComparer.OrdinalIgnoreCase);
+                Assert.NotEqual(removed.ChangeId, added.ChangeId);
+
+                var windowReader = new SecureNowReassessmentJournalWindow(journal, TimeProvider.System);
+                var restoredScope = ProjectSnapshotScopeKey.Create(project, restored);
+                Guid subscription = Guid.ParseExact(Subscription, "D");
+                var maxAge = TimeSpan.FromMinutes(10);
+                var maxSpan = TimeSpan.FromMinutes(1);
+                var window = await windowReader.ReadAsync(restoredScope, before, subscription,
+                    [summary.DiffId, restoration.DiffId], maxAge, maxSpan, ct);
+                Assert.Null(window.Rejection);
+                Assert.True(window.WholeScopeRequired);
+                Assert.Collection(window.Transitions,
+                    first =>
+                    {
+                        Assert.Equal((before, candidate, summary.DiffId), (first.Source, first.Target, first.Diff));
+                        var change = Assert.Single(first.Changes);
+                        Assert.Equal(removed.ChangeId, change.ChangeId);
+                        Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, change.Kind);
+                    },
+                    second =>
+                    {
+                        Assert.Equal((candidate, restored, restoration.DiffId), (second.Source, second.Target, second.Diff));
+                        var change = Assert.Single(second.Changes);
+                        Assert.Equal(added.ChangeId, change.ChangeId);
+                        Assert.Equal(AzureInventoryChangeType.RelationshipAdded, change.Kind);
+                    });
+                var omittedIntermediate = await windowReader.ReadAsync(restoredScope, before, subscription,
+                    [restoration.DiffId], maxAge, maxSpan, ct);
+                Assert.Equal("journal_lineage_missing", omittedIntermediate.Rejection);
+                Assert.Empty(omittedIntermediate.Transitions);
+            }
 
             FocusedBoundaryTestEvidence.Stage(output, "fnd125-independent-full-control");
-            await AdmitCaptureAsync(control, firstObservation.AddSeconds(2), keepRemovedEdge: false, forceFull: true);
-            var independentlyFull = await ReadFullPublicationAsync(control, candidate);
+            await AdmitCaptureAsync(control, firstObservation.AddSeconds(verifyRestorationChain ? 3 : 2),
+                keepRemovedEdge: verifyRestorationChain, forceFull: true);
+            var independentlyFull = await ReadFullPublicationAsync(control, controlPrior);
             var controlFinding = await ReadFindingAsync(independentlyFull.Rows, control, RetainedEntry, RetainedBridge, RetainedAsset);
-            Assert.Single(independentlyFull.Rows, row => row.Path.PathKind == PathKind.IntendedReachability);
-            Assert.Equal(observed.Receipt.Evidence, independentlyFull.Receipt.Evidence);
+            Assert.Equal(verifyRestorationChain ? 2 : 1,
+                independentlyFull.Rows.Count(row => row.Path.PathKind == PathKind.IntendedReachability));
+            Assert.Equal(final.Receipt.Evidence, independentlyFull.Receipt.Evidence);
             Assert.Equal(baseline.Receipt.Configuration, observed.Receipt.Configuration);
-            Assert.Equal(observed.Receipt.Configuration, independentlyFull.Receipt.Configuration);
-            Assert.Equal(observed.Receipt.AlgorithmSetVersion, independentlyFull.Receipt.AlgorithmSetVersion);
-            Assert.Equal(FindingShape(surviving), FindingShape(controlFinding));
+            Assert.Equal(final.Receipt.Configuration, independentlyFull.Receipt.Configuration);
+            Assert.Equal(final.Receipt.AlgorithmSetVersion, independentlyFull.Receipt.AlgorithmSetVersion);
+            Assert.Equal(FindingShape(finalRetained), FindingShape(controlFinding));
+            if (finalRestored is not null)
+            {
+                var restoredControl = await ReadFindingAsync(independentlyFull.Rows, control, RemovedEntry, RemovedBridge, RemovedAsset);
+                Assert.Equal(FindingShape(finalRestored), FindingShape(restoredControl));
+                Assert.Equal(final.Reference, (await checkpoints.ReadAsync(Key(controlPrior, "job"), ct))?.ResultReference);
+                Assert.Equal(observed.Reference, (await checkpoints.ReadAsync(Key(candidate, "job"), ct))?.ResultReference);
+            }
             Assert.Equal(baseline.Reference, (await checkpoints.ReadAsync(Key(before, "job"), ct))?.ResultReference);
             // The shadow may observe a divergent predecessor projection but must not repair or rewrite it.
             var storedPredecessor = Assert.IsType<OperationalSecurityFindingRecord>(
@@ -184,7 +266,10 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         {
             await StopAsync(worker);
         }
-        Assert.Single(shadowEvents);
+        if (verifyRestorationChain)
+            Assert.Empty(shadowEvents);
+        else
+            Assert.Single(shadowEvents);
 
         AnalysisRecoveryStageKey Key(Guid snapshot, string stage) => new(project, "securenow", snapshot, stage);
 
