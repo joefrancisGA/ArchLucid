@@ -1,9 +1,12 @@
+using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Composition.Configuration;
 using ArchLucid.Host.Composition.Startup;
 using ArchLucid.Host.Core.Hosting;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
 using FluentAssertions;
 
@@ -61,6 +64,13 @@ public sealed class StorageProviderDiGraphValidationTests
 
         using IServiceScope scope = provider.CreateScope();
 
+        scope.ServiceProvider.GetRequiredService<IAnalysisRecoveryRepository>()
+            .Should().BeOfType<InMemoryAnalysisRecoveryRepository>();
+        scope.ServiceProvider.GetRequiredService<ISecureNowAnalysisRecoveryJobs>()
+            .Should().BeOfType<InMemorySecureNowAnalysisRecoveryJobs>();
+        scope.ServiceProvider.GetRequiredService<SecureNowDependencyInputs>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<AuthorityTopologyRuntimeShadow>().Should().NotBeNull();
+        scope.ServiceProvider.GetRequiredService<SecureNowPostureCapture>().Should().NotBeNull();
         scope.ServiceProvider.GetRequiredService<IFindingsSnapshotEvaluationConfidenceEnricher>().Should().NotBeNull();
         scope.ServiceProvider
             .GetRequiredService<ArchLucid.Decisioning.Advisory.Services.IImprovementAdvisorService>()

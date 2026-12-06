@@ -46,17 +46,22 @@ namespace ArchLucid.Host.Composition.Tests;
 [Trait("Category", "Unit")]
 public sealed class StorageProviderRegistrationParityTests
 {
-    // The durable recovery path needs SQL transactions, unlike the in-memory inline executor.
+    // Durable SQL-only recovery. InMemory still registers the checkpoint/job ports used by
+    // AuthorityTopologyRuntimeShadow and SecureNowPostureCapture so ValidateOnBuild can construct them.
     private static readonly Type[] SqlDurabilityServiceTypes =
     [
         typeof(IProviderQualityStateStore),
         typeof(AuthorityPipelineStagesExecutor), // SQL also exposes its executor under the interface.
-        typeof(IAnalysisRecoveryRepository),
         typeof(AuthorityRecoveryPipeline),
+        typeof(SecureNowAnalysisDurableRecovery),
+    ];
+
+    private static readonly Type[] SharedRecoveryServiceTypes =
+    [
+        typeof(IAnalysisRecoveryRepository),
         typeof(AnalysisDependencyConfiguration),
         typeof(SecureNowDependencyInputs),
         typeof(ISecureNowAnalysisRecoveryJobs),
-        typeof(SecureNowAnalysisDurableRecovery),
     ];
 
     private static readonly HashSet<Type> SqlOnlyServiceTypes =
@@ -124,6 +129,8 @@ public sealed class StorageProviderRegistrationParityTests
         inMemoryTypes.Should().Contain(typeof(IAuthorityPipelineStagesExecutor));
         sqlTypes.Should().Contain(SqlDurabilityServiceTypes);
         inMemoryTypes.Should().NotIntersectWith(SqlDurabilityServiceTypes);
+        sqlTypes.Should().Contain(SharedRecoveryServiceTypes);
+        inMemoryTypes.Should().Contain(SharedRecoveryServiceTypes);
 
         IEnumerable<Type> onlyInMemory = inMemoryTypes.Except(sqlTypes);
         IEnumerable<Type> onlyInSql = sqlTypes.Except(inMemoryTypes);

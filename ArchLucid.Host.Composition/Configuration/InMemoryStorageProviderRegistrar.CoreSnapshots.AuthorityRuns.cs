@@ -18,6 +18,7 @@ using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Orchestration;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Orchestration.RunStageOutcomes;
 using ArchLucid.Persistence.Queries;
 
@@ -40,8 +41,12 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddSingleton<IAsyncAuthorityPipelineModeResolver, DisabledAsyncAuthorityPipelineModeResolver>();
         services.AddSingleton<IRunStageOutcomesRepository, InMemoryRunStageOutcomesRepository>();
         services.AddScoped<IAuthorityPipelineStagesExecutor, AuthorityPipelineStagesExecutor>();
+        services.AddScoped<IAnalysisRecoveryRepository, InMemoryAnalysisRecoveryRepository>();
         services.AddScoped<AuthorityTopologyRuntimeShadow>();
         services.AddScoped<IPostureObservationLedger, InMemoryPostureObservationLedger>();
+        services.AddScoped<AnalysisDependencyConfiguration>();
+        services.AddScoped<SecureNowDependencyInputs>();
+        services.AddScoped<ISecureNowAnalysisRecoveryJobs, InMemorySecureNowAnalysisRecoveryJobs>();
         services.AddScoped<SecureNowPostureCapture>();
         services.AddScoped<SecureNowPostureTrend>();
         services.AddScoped<IAuthorityCommittedPipelineFinalizer, AuthorityCommittedPipelineFinalizer>();
