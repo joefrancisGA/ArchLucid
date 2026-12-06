@@ -31,9 +31,8 @@ export function AssuranceStatusVocabularyDisclosure(): ReactNode {
 
   const syncVocabularyOpenToUrl = useCallback(
     (open: boolean) => {
-      router.replace(assuranceStatusVocabularyDisclosureHrefFromSearch(searchParams.toString(), open, pathname), {
-        scroll: false,
-      });
+      const href = assuranceStatusVocabularyDisclosureHrefFromSearch(searchParams.toString(), open, pathname);
+      router.replace(href + window.location.hash, { scroll: false });
     },
     [pathname, router, searchParams],
   );
@@ -55,11 +54,16 @@ export function AssuranceStatusVocabularyDisclosure(): ReactNode {
       className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularyDisclosure}
       data-testid="assurance-status-vocabulary-disclosure"
       open={vocabularyOpen}
-      onToggle={(event) => {
-        setVocabularyOpen(event.currentTarget.open);
-      }}
     >
-      <summary className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularySummary}>Related trust surfaces</summary>
+      <summary
+        className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularySummary}
+        onClick={(event) => {
+          event.preventDefault();
+          setVocabularyOpen(!vocabularyOpen);
+        }}
+      >
+        Related trust surfaces
+      </summary>
       <div className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularyBody}>
         <p className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularyIntro}>{model.whyThree}</p>
         <ul className={TRUST_CENTER_PUBLIC_LAYOUT.vocabularyPeerList}>

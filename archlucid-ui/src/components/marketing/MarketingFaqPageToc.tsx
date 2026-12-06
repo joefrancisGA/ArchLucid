@@ -95,8 +95,8 @@ export function MarketingFaqPageToc(props: MarketingFaqPageTocProps): React.JSX.
 
                   event.preventDefault();
                   window.history.pushState(null, "", `#${category.id}`);
+                  // The page's hash listener resolves and scrolls the target.
                   window.dispatchEvent(new HashChangeEvent("hashchange"));
-                  document.getElementById(category.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
               >
                 {category.title}
