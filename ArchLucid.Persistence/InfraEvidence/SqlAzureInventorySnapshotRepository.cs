@@ -44,34 +44,34 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
                            );
                            """;
 
+        var parameters = new DynamicParameters();
+        parameters.Add("SnapshotId", record.SnapshotId);
+        parameters.Add("TenantId", record.TenantId);
+        parameters.Add("WorkspaceId", record.WorkspaceId);
+        parameters.Add("ProjectId", record.ProjectId);
+        parameters.Add("PackageId", record.PackageId);
+        parameters.Add("SubscriptionId", record.SubscriptionId);
+        parameters.Add("SubscriptionName", record.SubscriptionName);
+        parameters.Add("CaptureStatus", (int)record.CaptureStatus);
+        parameters.Add("CaptureVersion", record.CaptureVersion);
+        parameters.Add("ResourceCount", record.ResourceCount);
+        parameters.Add("RelationshipCount", record.RelationshipCount);
+        parameters.Add("CaptureMethod", (int)record.CaptureMethod);
+        parameters.Add("CollectorVersion", record.CollectorVersion);
+        parameters.Add("RequestedBy", record.RequestedBy);
+        parameters.Add("DurationMs", record.DurationMs);
+        parameters.Add("CompletenessScore", record.CompletenessScore);
+        parameters.Add("WarningCount", record.WarningCount);
+        parameters.Add("CompletenessWarningsJson", record.CompletenessWarningsJson);
+        parameters.Add("ErrorCount", record.ErrorCount);
+        parameters.Add("ContentHashSha256", record.ContentHashSha256);
+        parameters.Add("CreatedUtc", record.CreatedUtc);
+        parameters.Add("UpdatedUtc", record.UpdatedUtc);
+        parameters.Add("CapturedUtc", record.CapturedUtc, System.Data.DbType.DateTime2);
+
         return new CommandDefinition(
             sql,
-            new
-            {
-                record.SnapshotId,
-                record.TenantId,
-                record.WorkspaceId,
-                record.ProjectId,
-                record.PackageId,
-                record.SubscriptionId,
-                record.SubscriptionName,
-                record.CapturedUtc,
-                CaptureStatus = (int)record.CaptureStatus,
-                record.CaptureVersion,
-                record.ResourceCount,
-                record.RelationshipCount,
-                CaptureMethod = (int)record.CaptureMethod,
-                record.CollectorVersion,
-                record.RequestedBy,
-                record.DurationMs,
-                record.CompletenessScore,
-                record.WarningCount,
-                record.CompletenessWarningsJson,
-                record.ErrorCount,
-                record.ContentHashSha256,
-                record.CreatedUtc,
-                record.UpdatedUtc,
-            },
+            parameters,
             commandTimeout: DapperCommandTimeoutSeconds.Report,
             cancellationToken: cancellationToken);
     }
