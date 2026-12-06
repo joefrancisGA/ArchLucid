@@ -3,6 +3,7 @@ import { captureTraceContextFromResponse } from "@/lib/correlation";
 
 import { apiGetSealedManifestAware } from "./api-get-sealed-manifest-aware";
 import { throwApiRequestError } from "./http-verbs-get";
+import { parseOkJsonResponseOrThrow } from "./http-verbs-parse-ok-json";
 import { ensureOidcBearerReady } from "./http-auth";
 import { applyCorrelationHeaders, resolveRequest, serverFetchInit } from "./http-proxy";
 import { apiPatchJson, apiPutJson } from "./http";
@@ -63,7 +64,7 @@ export async function revokeArchitectureShare(
     throw new Error("Architecture share response was not returned.");
   }
 
-  const parsed: unknown = JSON.parse(text);
+  const parsed: unknown = parseOkJsonResponseOrThrow<unknown>(response, text, correlationId);
 
   if (!isRecord(parsed)) {
     throw new Error("Architecture share response was not recognized.");

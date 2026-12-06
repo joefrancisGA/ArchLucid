@@ -6444,3 +6444,4 @@
 {"at":"2026-12-05T09:00:30.6328075Z","zoneId":"ui-lib-product-line","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/product-line/"]}
 {"at":"2026-12-05T12:28:15.9485861Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-shared","paths":["@(archlucid-ui/src/lib/governance/)"],"severity":"medium","defectClass":"other"}
 {"at":"2026-12-05T18:27:28.7907011Z","zoneId":"application-infra-evidence","outcome":"hit","productLine":"securenow","paths":["@(ArchLucid.Application/InfraEvidence/SecureNowPostureOverview.cs)"],"severity":"medium","defectClass":"other"}
+{"at":"2026-12-06T01:15:15.3975942Z","zoneId":"ui-lib-api","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/api/"],"severity":"medium","defectClass":"fail-open-validation"}

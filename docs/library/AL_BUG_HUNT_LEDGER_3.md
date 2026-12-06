@@ -772,6 +772,22 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-api
+2026-12-06 thorough hunt (hit): automatic unscoped picker ui-lib-api (`shouldRotate: false`). Cheap-disproof of five pass-41 `(candidate)` monitors — **proven** `getLatestLearningProfile` still `JSON.parse`d a 200 `text/html` login after `response.ok` (bypassed yesterday's `parseOkJsonResponseOrThrow` helper; failing repro `does not throw SyntaxError when a 200 login page is returned`); **proven** class-closure on remaining direct-fetch JSON sites (`rebuildLearningProfile` / `replayRun`, `revokeArchitectureShare` DELETE — candidate named `listArchitectureShares` does not exist; GET already uses `apiGetSealedManifestAware`, `fetchBackgroundJobResultJson` catch lost correlation, `completeItsmAtlassianOAuthConsent`, `getDemoExplain`). Callers now use `applyCorrelationHeaders` + `parseOkJsonResponseOrThrow`. **invalid** `listArchitectureShares` as named — function is `revokeArchitectureShare`. Inverse: `rebuildLearningProfile` catch still wraps `ApiRequestError` as generic `Error` (reseed). SSE `ask-sse-recovery` JSON.parse stays try/catch on frames. Regressions `learning-evolution-api.test.ts` + `direct-fetch-ok-json-parse.test.ts`. Scoped vitest JSON-parse + siblings **23/23**; full `src/lib/api` **348/349** (1 pre-existing `download-audit-export-csv` charset mock miss, also fails on origin/master). Private beta: Invited operators who hit a 200 HTML login on latest-learning-profile GET, learning-profile rebuild, architecture-share revoke, background-job result JSON, Atlassian OAuth complete, or demo-explain GET see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+
+- [x] (proven) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — hit 2026-12-06 thorough hunt: `learning-evolution-api.test.ts`. Private beta: Invited operators who hit a 200 HTML login on latest-learning-profile GET, learning-profile rebuild, architecture-share revoke, background-job result JSON, Atlassian OAuth complete, or demo-explain GET see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+- [x] (proven) `rebuildLearningProfile` / `parseLearningProfile` / `replayRun` — POST 200 HTML — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow`; mutation catch still wraps as `Error` (reseed).
+- [x] (proven) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow` keeps request correlation.
+- [x] (invalid) `listArchitectureShares` DELETE 200 HTML — **cheap-disproof 2026-12-06 thorough hunt:** function does not exist; GET uses sealed helper. DELETE locus is `revokeArchitectureShare` (class-closed).
+- [x] (proven) `revokeArchitectureShare` — DELETE 200 HTML `JSON.parse` — **class-closure 2026-12-06 thorough hunt:** `direct-fetch-ok-json-parse.test.ts`.
+- [x] (proven) `completeItsmAtlassianOAuthConsent` — 200 HTML — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow`.
+- [x] (proven) `getDemoExplain` — 200 HTML — **class-closure 2026-12-06 thorough hunt:** same helper; not in pass-41 list.
+
+- [ ] (candidate) `getEvidenceContradictionEngineeringCaseLink` — 403/500 returns null — locus: catch-all in `evidence-contradiction-engineering-case-link-api.ts`; input: 403; wrong outcome: null looks like no case link; reachability: GET `/v1/runs/{runId}/findings/{findingId}/evidence-contradiction/engineering-case-link` (FND-115).
+- [ ] (candidate) `evidenceContradictionEngineeringImpactsProxyHref` — absolute URL href — locus: `startsWith("/v1/")` else return trimmed; input: `https://evil.example/x`; wrong outcome: operator link leaves origin; reachability: API `engineeringImpactsPath` (FND-115).
+- [ ] (candidate) `rebuildLearningProfile` catch wraps `ApiRequestError` — locus: catch after parseOkJson; input: 200 HTML; wrong outcome: thrown `Error` loses `correlationId`/`httpStatus`; reachability: POST `/v1/recommendation-learning/rebuild`.
+- [ ] (candidate) `getLatestLearningProfile` 204 empty vs 404 null — locus: parseOk after ok; input: 204 No Content; wrong outcome: `ApiRequestError` instead of null; reachability: if latest-profile API uses 204 for missing.
+- [ ] (candidate) `askArchLucidStream` double correlation apply — locus: `withCorrelationHeaders` then `applyCorrelationHeaders` in `ask-sse-recovery.ts`; input: POST `/v1/ask/stream`; wrong outcome: first generated id discarded (monitor).
+
 2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-api (`shouldRotate: false`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` PDF 200 `application/json` (`assertBinaryDownloadContentType` rejects JSON before prefix; HTML PDF regressions in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `downloadComparisonDriftReport` HTML login before docx (office MIME prefixes; no zip format; pass-38 JSON family); **invalid** `downloadFindingInspectPackage` — locus missing in `archlucid-ui/src/lib/api` (inspect is JSON `getFindingInspect`, not a package download); **valid-no-repro** `fetchBrowserDownload` always returns `applyCorrelationHeaders` correlationId on non-ok (`fetchScopedProxyFileGet` uses it); **valid-no-repro** `openScopedProxyFileGetInNewTab` omitted-prefix HTML shares `fetchScopedProxyFileGet`. Inverse dual-path: **proven** `tryParseJsonResponseText` / `apiGet` / `apiPostJson` / `apiPatchJson` / `apiPutJson` threw `SyntaxError` on 200 HTML login bodies instead of `ApiRequestError` with correlation (`parseJsonRecord` already catches). Helper now returns null on invalid JSON; mutate verbs use `parseOkJsonResponseOrThrow`; PUT empty 200 still succeeds. Regressions `http-verbs-json-parse.test.ts`. Scoped vitest JSON-parse + related HTTP **25/25**; full `src/lib/api` **338/339** (1 pre-existing `download-audit-export-csv` charset mock miss, also fails on origin/master). Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
 
 - [x] (proven) `tryParseJsonResponseText` / JSON HTTP verbs — 200 HTML login throws SyntaxError — hit 2026-12-05 thorough hunt: `http-verbs-json-parse.test.ts`. Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
@@ -781,11 +797,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (valid-no-repro) `fetchBrowserDownload` correlation on failure — **cheap-disproof 2026-12-05 thorough hunt:** request correlationId always returned.
 - [x] (valid-no-repro) `openScopedProxyFileGetInNewTab` omitted-prefix HTML — **cheap-disproof 2026-12-05 thorough hunt:** shared `fetchScopedProxyFileGet`.
 
-- [ ] (candidate) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — locus: `learning-evolution-api.ts` after `response.ok`; input: 200 `text/html`; wrong outcome: SyntaxError without correlation; reachability: GET `/v1/recommendation-learning/latest` via browser proxy (monitor pass-41).
-- [ ] (candidate) `rebuildLearningProfile` / `parseLearningProfile` — POST 200 HTML — locus: `recommendation-replay-api.ts`; input: 200 login page; wrong outcome: SyntaxError; reachability: POST `/v1/recommendation-learning/rebuild` (monitor pass-41).
-- [ ] (candidate) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — locus: catch in `background-jobs-api.ts`; input: 200 HTML; wrong outcome: generic "not valid JSON" without correlation id; reachability: GET `/v1/jobs/{id}/file` (monitor pass-41).
-- [ ] (candidate) `listArchitectureShares` DELETE 200 HTML — locus: `architecture-share-api.ts` `JSON.parse` after empty-body check; input: 200 `text/html`; wrong outcome: SyntaxError; reachability: share-list DELETE (monitor pass-41).
-- [ ] (candidate) `completeItsmAtlassianOAuthConsent` — 200 HTML — locus: `itsm-outbound-connections-oauth.ts`; input: 200 login page; wrong outcome: SyntaxError; reachability: Atlassian OAuth complete POST (monitor pass-41).
+- [x] (candidate) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — closed 2026-12-06 as proven (see hunt note).
+- [x] (candidate) `rebuildLearningProfile` / `parseLearningProfile` — POST 200 HTML — closed 2026-12-06 as proven class-closure (see hunt note).
+- [x] (candidate) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — closed 2026-12-06 as proven class-closure (see hunt note).
+- [x] (candidate) `listArchitectureShares` DELETE 200 HTML — closed 2026-12-06 as invalid (see hunt note); DELETE locus is `revokeArchitectureShare`.
+- [x] (candidate) `completeItsmAtlassianOAuthConsent` — 200 HTML — closed 2026-12-06 as proven class-closure (see hunt note).
 
 2026-12-02 thorough hunt (dry #60 pass-39): no rotation (`shouldRotate: false`; `ui-lib-api` low-yield streak **2→3/3** — one more dry before park). Cheap-disproof closed five pass-39 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` markdown mode `assertBinaryDownloadContentType` requires `text/markdown` so `application/pdf` 200 is rejected (same prefix guard as `pilots-collateral-download-api.test.ts` PDF-vs-markdown family; HTML covered in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `fetchScopedProxyFileGet` surfaces `!response.ok` before `response.blob()` (`downloads-blob-trigger-scoped-proxy.ts` ~53–59); **valid-no-repro** markdown export rejects `application/octet-stream` when `text/markdown` prefix declared (`manifest-markdown-export-api.test.ts`; pass-38 octet-stream class); **valid-no-repro** `openScopedProxyFileGetInNewTab` shares `fetchScopedProxyFileGet` guards (`downloads-blob-trigger-scoped-proxy.test.ts` download HTML/octet-stream cases); **valid-no-repro** architecture create POST maps 409 via `architectureRequestCreateMutationBlockedReason` in `postCreateArchitectureRun` before return (`architecture-runs-create-helpers.ts`). Reseeded five pass-40 `(candidate)` monitors below. Scoped vitest on named files **blocked** (`vitest-setup-rtl-mock.tsx` → `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
 
@@ -935,11 +951,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** UI API client; fetch boundaries
 - **paths:** archlucid-ui/src/lib/api/
 - **test-filter:** lib/api
-- **hunts:** 13
-- **bugs-found:** 13
+- **hunts:** 14
+- **bugs-found:** 14
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-05
-- **last-bug:** 2026-12-05
+- **last-hunt:** 2026-12-06
+- **last-bug:** 2026-12-06
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

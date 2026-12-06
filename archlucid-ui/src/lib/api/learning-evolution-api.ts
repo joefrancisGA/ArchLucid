@@ -13,7 +13,8 @@ import type {
   EvolutionResultsResponse,
   EvolutionSimulateResponse,
 } from "@/types/evolution";
-import { apiPostJson, ensureOidcBearerReady, resolveRequest, throwApiRequestError, withCorrelationHeaders, type ApiGetOptions } from "./http";
+import { apiPostJson, applyCorrelationHeaders, ensureOidcBearerReady, resolveRequest, throwApiRequestError } from "./http";
+import { parseOkJsonResponseOrThrow } from "./http-verbs-parse-ok-json";
 import { apiGetSealedManifestAware } from "./api-get-sealed-manifest-aware";
 import { formatExportSealedManifestAwareApiError } from "@/lib/api/export-sealed-manifest-conflict";
 import { advisoryRunReadBlockedReason } from "@/lib/advisory/advisory-run-read-blocked-reason";
@@ -54,7 +55,7 @@ export async function getImprovementPlan(runId: string, compareToRunId?: string)
 export async function getLatestLearningProfile(): Promise<LearningProfile | null> {
   await ensureOidcBearerReady();
   const { url, headers } = await resolveRequest("/v1/recommendation-learning/latest");
-  const h = withCorrelationHeaders(headers);
+  const { headers: h, correlationId } = applyCorrelationHeaders(headers);
   const response = await fetch(url, { cache: "no-store", headers: h });
   const text = await response.text();
 
@@ -63,10 +64,10 @@ export async function getLatestLearningProfile(): Promise<LearningProfile | null
   }
 
   if (!response.ok) {
-    throwApiRequestError(response, text);
+    throwApiRequestError(response, text, correlationId);
   }
 
-  const parsed: unknown = JSON.parse(text);
+  const parsed: unknown = parseOkJsonResponseOrThrow<unknown>(response, text, correlationId);
 
   if (!isRecord(parsed) || typeof parsed.generatedUtc !== "string") {
     throw new Error("Learning profile response was not recognized.");
