@@ -225,12 +225,16 @@ internal static class ConsultingDocxOpenXmlPrimitives
             imagePart.FeedData(stream);
 
         string relationshipId = mainPart.GetIdOfPart(imagePart);
+        uint drawingId = checked(body.Descendants<DocProperties>()
+            .Select(static properties => properties.Id?.Value ?? 0U)
+            .DefaultIfEmpty(0U)
+            .Max() + 1U);
 
         Drawing drawing = new(
             new Inline(
                 new Extent { Cx = widthEmus, Cy = heightEmus },
                 new EffectExtent { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
-                new DocProperties { Id = 1U, Name = imageName },
+                new DocProperties { Id = drawingId, Name = imageName },
                 new WpNonVisualGraphicFrameDrawingProperties(
                     new DrGraphicFrameLocks { NoChangeAspect = true }),
                 new Graphic(
