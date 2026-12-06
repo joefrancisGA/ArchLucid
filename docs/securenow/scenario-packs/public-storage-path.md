@@ -8,12 +8,21 @@ Walk a buyer through the invented storage-account public-network-access fixture 
 
 ## Open
 
-- [Fixture storyboard](../FIXTURE_STORYBOARD.md)
-- [Buyer proof demo](../BUYER_PROOF_DEMO.md)
+- [Storyboard beat 1 — Scope and freshness](../FIXTURE_STORYBOARD.md#beat-1--scope-and-freshness)
+- [Storyboard beat 2 — Find and inspect](../FIXTURE_STORYBOARD.md#beat-2--find-and-inspect)
+- [Invented storage example](../BUYER_PROOF_DEMO.md#illustrative-example-invented-never-present-as-customer-outcome)
 
 ## Point at
 
-Beats 2 and the invented fixture section: one ranked path, cited hops, provenance labels, and the storage exposure property described in the storyboard. Keep scope and freshness (beat 1) in view when you open Home.
+Start with scope and freshness, then show one ranked path. Point to the cited inventory behind the path and the storage exposure property in the invented example.
+
+## Expected result
+
+A possible access path with cited hops and provenance labels. The fixture shows why the path was ranked, not whether it was used.
+
+## When to stop
+
+If the path, cited inventory, or collection context is missing, record what is missing. Fall back to the storyboard and label the result **storyboard only**.
 
 ## Do not say
 
