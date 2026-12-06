@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: 919beb26a0ed935e5f65ed671d973b21a14fdc73
+          ref: ce8373c1ad9d67ce076fc41e56216490824d0d88
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -35,7 +35,7 @@ jobs:
           NEXT_PUBLIC_DEMO_MODE: "false"
           NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false"
         run: |
-          test "$(git rev-parse HEAD)" = "919beb26a0ed935e5f65ed671d973b21a14fdc73"
+          test "$(git rev-parse HEAD)" = "ce8373c1ad9d67ce076fc41e56216490824d0d88"
           npm ci
           npm run build
           test -s .next/standalone/server.js
