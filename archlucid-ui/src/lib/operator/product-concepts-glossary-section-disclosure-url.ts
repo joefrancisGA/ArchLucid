@@ -27,5 +27,19 @@ export function productConceptsGlossarySectionDisclosureHrefFromSearch(
     });
   }
 
-  return operatorBooleanDisclosureHrefFromSearch(currentSearch, open, pathname, PRODUCT_CONCEPTS_GLOSSARY_SECTION_OPEN_PARAM);
+  // If the default is open, the canonical "open" URL should omit the param,
+  // so we return to the default/no-flag state rather than writing an explicit "1/true".
+  if (open && defaultOpen) {
+    return buildOperatorHrefFromSearch(currentSearch, pathname, {
+      selectionSwitch: { kind: "disclosure-only" },
+      mutate: (params) => params.delete(PRODUCT_CONCEPTS_GLOSSARY_SECTION_OPEN_PARAM),
+    });
+  }
+
+  return operatorBooleanDisclosureHrefFromSearch(
+    currentSearch,
+    open,
+    pathname,
+    PRODUCT_CONCEPTS_GLOSSARY_SECTION_OPEN_PARAM,
+  );
 }
