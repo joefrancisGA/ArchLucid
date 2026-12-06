@@ -1,14 +1,18 @@
-import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import Link from "next/link";
+
+import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { SECURENOW_HOME_GUIDES_DISCLOSURE_TITLE } from "@/lib/product-line/securenow-home-workspace-status-copy";
+import {
+  SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF,
+  SECURENOW_RETURN_HOME_CANONICAL_GUIDE_LABEL,
+} from "@/lib/product-line/securenow-return-home-empty-copy";
 import { cn } from "@/lib/utils";
 
 import { SecureNowAcceleratorHomeSection } from "@/components/product-line/SecureNowAcceleratorHomeSection";
 import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowFirstHourHomeSection } from "@/components/product-line/SecureNowFirstHourHomeSection";
-import { SecureNowFirstUsefulAnswerHomeSection } from "@/components/product-line/SecureNowFirstUsefulAnswerHomeSection";
 import { SecureNowPilotSpineHomeSection } from "@/components/product-line/SecureNowPilotSpineHomeSection";
 import { SecureNowReadoutPackHomeSection } from "@/components/product-line/SecureNowReadoutPackHomeSection";
-import { SecureNowReturnHomeSection } from "@/components/product-line/SecureNowReturnHomeSection";
 import { SecureNowReviewerHomeSection } from "@/components/product-line/SecureNowReviewerHomeSection";
 import { SecureNowScenarioHomeSection } from "@/components/product-line/SecureNowScenarioHomeSection";
 import { SecureNowSelfServiceHomeSection } from "@/components/product-line/SecureNowSelfServiceHomeSection";
@@ -33,12 +37,15 @@ export function SecureNowHomeGuidesDisclosure(): React.JSX.Element {
         <SecureNowPilotSpineHomeSection />
         <SecureNowReadoutPackHomeSection />
         <SecureNowFirstHourHomeSection />
-        <SecureNowFirstUsefulAnswerHomeSection />
         <SecureNowSelfServiceHomeSection />
-        <SecureNowReturnHomeSection />
         <SecureNowScenarioHomeSection />
         <SecureNowReviewerHomeSection />
         <SecureNowSponsorHomeSection />
+        <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="securenow-home-return-guide">
+          <Link className={OPERATOR_LINK.inline} href={SECURENOW_RETURN_HOME_CANONICAL_GUIDE_HREF}>
+            {SECURENOW_RETURN_HOME_CANONICAL_GUIDE_LABEL}
+          </Link>
+        </p>
       </div>
     </details>
   );

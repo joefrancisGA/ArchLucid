@@ -68,6 +68,15 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
   const secureNowHome = props.secureNowHome === true;
   const pageTitle = secureNowHome ? SECURITY_PRODUCT_HOME_TITLE : GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_TITLE;
   const pageNavHref = secureNowHome ? "/" : GOVERNANCE_INFRASTRUCTURE_PATH;
+  const secureNowStatusStrips = (
+    <>
+      <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
+      {!secureNowHome ? (
+        <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
+      ) : null}
+      <SecureNowAgentReadinessSubstrateAuto testId="infrastructure-overview-agent-readiness-substrate" />
+    </>
+  );
 
   return (
     <OperatorPageContainer
@@ -101,20 +110,8 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         className={cn("min-w-0 space-y-4 scroll-mt-24")}
         data-testid="governance-infrastructure-overview-primary-content"
       >
-        {/* Substrate strips stay on the infrastructure hub. Home leads with workspace status instead. */}
-        {showSecureNowGroupedHomeSections && !secureNowHome ? (
-          <>
-            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
-            <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
-          </>
-        ) : null}
-        {showSecureNowGroupedHomeSections && !secureNowHome ? (
-          <>
-            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
-            <SecureNowAgentReadinessSubstrateAuto testId="infrastructure-overview-agent-readiness-substrate" />
-          </>
-        ) : null}
-        {buyerPolishedShell ? (
+        {showSecureNowGroupedHomeSections && !secureNowHome ? secureNowStatusStrips : null}
+        {buyerPolishedShell && !secureNowHome ? (
           <section
             aria-labelledby="governance-infrastructure-start-here-heading"
             className="rounded-md border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950"
@@ -157,6 +154,11 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         {showSecureNowGroupedHomeSections ? (
           <div className="mt-6 space-y-4" data-testid="securenow-grouped-home-sections">
             {secureNowHome ? <SecureNowHomeWorkspaceStatus /> : null}
+            {secureNowHome ? (
+              <div className="space-y-4 empty:hidden" data-testid="securenow-home-ai-status">
+                {secureNowStatusStrips}
+              </div>
+            ) : null}
             <SecureNowFindingsHomeSection />
             <SecureNowInfrastructureHomeSection />
             {!secureNowHome ? <SecureNowPosturePreview /> : null}

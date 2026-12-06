@@ -22,8 +22,8 @@ describe("score lift round161 light-desk mounted contract", () => {
     );
     expect(pilotDecision).toContain('testId="securenow-pilot-decision-cutting-edge-substrate"');
 
-    const reviewerHome = readUiSource("components/product-line/SecureNowReviewerHomeSection.tsx");
-    expect(reviewerHome).toContain('testId="securenow-reviewer-home-cutting-edge-substrate"');
+    const overview = readUiSource("app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient.tsx");
+    expect(overview).toContain('testId="infrastructure-overview-cutting-edge-substrate"');
 
     const diagramReconcile = readUiSource(
       "app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx",

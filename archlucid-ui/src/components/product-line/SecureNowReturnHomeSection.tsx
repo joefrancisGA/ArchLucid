@@ -48,12 +48,20 @@ import { cn } from "@/lib/utils";
 
 const SNAPSHOT_PAGE_SIZE = 20;
 
+type SecureNowReturnHomeSectionProps = {
+  /** Workspace status owns verification counts and the primary action when embedded. */
+  readonly workspaceStatus?: { readonly primaryHref: string | null };
+};
+
 /** SecureNow Home — unfinished work that can require a later return. */
-export function SecureNowReturnHomeSection(): React.JSX.Element {
+export function SecureNowReturnHomeSection({ workspaceStatus }: SecureNowReturnHomeSectionProps = {}): React.JSX.Element | null {
+  const standalone = workspaceStatus === undefined;
+  const heading = standalone ? SECURENOW_RETURN_HOME_SECTION_HEADING : "Resume work";
   const scope = useOperatorScopeQueryKey();
   const [browserMemoryReady, setBrowserMemoryReady] = useState(false);
   const collectionSetupQuery = useSecureNowCollectionSetupInput({
     snapshotCaptureSucceeded: null,
+    enabled: standalone,
   });
   const snapshotsQuery = useQuery({
     queryKey: operatorQueryKeys.infraEvidenceSnapshotsList(1, SNAPSHOT_PAGE_SIZE),
@@ -63,11 +71,13 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
   const instancesQuery = useQuery({
     queryKey: ["securenow", "home", "remediation-instances", scope.workspaceId, scope.projectId],
     queryFn: () => fetchRemediationInstances(),
+    enabled: standalone,
     retry: false,
   });
   const rankedPathsQuery = useQuery({
     queryKey: ["securenow", "home", "ranked-paths-return", scope.workspaceId, scope.projectId],
     queryFn: () => fetchRankedSecurityEvidencePaths(1, 1),
+    enabled: standalone,
     retry: false,
   });
   const eligibleSnapshots = (snapshotsQuery.data?.items ?? []).filter((row) =>
@@ -121,13 +131,13 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
   const reportsPending =
     deltaTargets.length >= 2 && (latestReportQuery.isPending || previousReportQuery.isPending);
   const openQuestionsPending = latestSnapshotForQuestions.length > 0 && openQuestionsQuery.isPending;
-  const pending = snapshotsQuery.isPending || instancesQuery.isPending || reportsPending || openQuestionsPending;
+  const pending = snapshotsQuery.isPending || (standalone && instancesQuery.isPending) || reportsPending || openQuestionsPending;
 
   if (pending) {
     return (
       <section aria-labelledby="securenow-return-home-heading" data-testid="securenow-return-home-section">
         <h2 id="securenow-return-home-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>
-          {SECURENOW_RETURN_HOME_SECTION_HEADING}
+          {heading}
         </h2>
         <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)} data-testid="securenow-return-home-status">
           Checking unfinished work…
@@ -137,10 +147,13 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
   }
 
   if (snapshotsQuery.isError) {
+    if (!standalone) {
+      return null;
+    }
     return (
       <section aria-labelledby="securenow-return-home-heading" data-testid="securenow-return-home-section">
         <h2 id="securenow-return-home-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>
-          {SECURENOW_RETURN_HOME_SECTION_HEADING}
+          {heading}
         </h2>
         <div className="mt-2">
           <SecureNowWorkspaceApiUnreachableNotice
@@ -158,34 +171,39 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
   const delta = canCompareReports ? computeSecureNowCapturePathDelta(previousPathIds, latestPathIds) : null;
   const stickinessScope = { tenantId: scope.tenantId, workspaceId: scope.workspaceId };
   const pinnedPathId = browserMemoryReady ? readSecureNowPinnedPathId(stickinessScope) : null;
+  const pinnedPathStatus = pinnedPathId !== null && canCompareReports
+    ? resolveSecureNowPinnedPathStatus(pinnedPathId, latestPathIds, previousPathIds)
+    : null;
+  const lastOpenedSnapshotId = browserMemoryReady ? readSecureNowLastOpenedSnapshotId(stickinessScope) : null;
   const builtRows = buildSecureNowReturnHomeRows({
-    awaitingVerificationCount: instancesQuery.isError
+    awaitingVerificationCount: !standalone || instancesQuery.isError
       ? 0
       : countRemediationInstancesAwaitingVerification(instancesQuery.data ?? []),
     addedCount: delta?.added.length ?? 0,
     goneCount: delta?.gone.length ?? 0,
     openDiagramQuestionCount: openQuestionsQuery.isSuccess ? openQuestionsQuery.data : 0,
     latestSnapshotId: eligibleSnapshots[0]?.snapshotId ?? null,
-    lastOpenedSnapshotId: browserMemoryReady ? readSecureNowLastOpenedSnapshotId(stickinessScope) : null,
+    // Browser memory is workspace-scoped, not project-scoped. Require current scope evidence here.
+    lastOpenedSnapshotId: standalone || eligibleSnapshots.some((row) => row.snapshotId === lastOpenedSnapshotId)
+      ? lastOpenedSnapshotId
+      : null,
     pinnedPathId,
-    pinnedPathStatus:
-      pinnedPathId === null || !canCompareReports
-        ? null
-        : resolveSecureNowPinnedPathStatus(pinnedPathId, latestPathIds, previousPathIds),
-    extendDispositionCount: browserMemoryReady ? countSecureNowExtendDispositionsInBrowserCache() : 0,
+    pinnedPathStatus: !standalone && pinnedPathStatus === "not-in-latest" ? null : pinnedPathStatus,
+    extendDispositionCount: standalone && browserMemoryReady ? countSecureNowExtendDispositionsInBrowserCache() : 0,
   });
   const collectionInput = collectionSetupQuery.collectionInput;
   const collectionComplete =
     collectionInput !== null && isSecureNowCollectionSetupComplete(collectionInput);
   const firstRankedPathId = rankedPathsQuery.data?.items[0]?.pathId ?? "";
-  const homeAlignedPrimaryHref = resolveSecureNowHomePrimaryReturnHref({
-    collectionComplete,
-    selectedPathId: "",
-    firstRankedPathId,
-  });
+  const homeAlignedPrimaryHref = workspaceStatus === undefined
+    ? resolveSecureNowHomePrimaryReturnHref({ collectionComplete, selectedPathId: "", firstRankedPathId })
+    : workspaceStatus.primaryHref;
   const rows = markSecureNowReturnHomeRecommendedFirst(builtRows, homeAlignedPrimaryHref);
 
   if (rows.length === 0) {
+    if (!standalone) {
+      return null;
+    }
     return (
       <section aria-labelledby="securenow-return-home-heading" data-testid="securenow-return-home-section">
         <h2 id="securenow-return-home-heading" className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>
@@ -225,7 +243,7 @@ export function SecureNowReturnHomeSection(): React.JSX.Element {
   }
   return (
     <SecureNowHomeDestinationSection
-      heading={SECURENOW_RETURN_HOME_SECTION_HEADING}
+      heading={heading}
       lead={SECURENOW_RETURN_HOME_SECTION_LEAD}
       rows={rows}
       sectionTestId="securenow-return-home-section"
