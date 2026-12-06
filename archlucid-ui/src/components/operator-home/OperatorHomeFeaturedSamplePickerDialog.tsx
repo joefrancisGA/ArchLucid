@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,8 @@ export function OperatorHomeFeaturedSamplePickerDialog(
   props: OperatorHomeFeaturedSamplePickerDialogProps,
 ): React.JSX.Element {
   const queryClient = useQueryClient();
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
   const candidatesQuery = useQuery({
     queryKey: operatorQueryKeys.featuredCompletedSampleCandidates,
     queryFn: fetchFeaturedCompletedSampleCandidatesClient,
@@ -53,6 +56,24 @@ export function OperatorHomeFeaturedSamplePickerDialog(
       props.onOpenChange(false);
     },
   });
+
+  async function saveCandidate(runId: string): Promise<void> {
+    if (saveInFlight.current) {
+      return;
+    }
+
+    saveInFlight.current = true;
+    setSaving(true);
+
+    try {
+      await saveMutation.mutateAsync(runId);
+    } catch {
+      // The inline mutation state below handles failure and allows a retry.
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
+  }
 
   const candidates = candidatesQuery.data ?? [];
 
@@ -82,6 +103,12 @@ export function OperatorHomeFeaturedSamplePickerDialog(
           </p>
         ) : null}
 
+        {saveMutation.isError ? (
+          <p role="alert" className={cn("m-0", OPERATOR_TYPE_SCALE.helper, "text-rose-700 dark:text-rose-300")}>
+            Could not save the featured review. Choose a review to try again.
+          </p>
+        ) : null}
+
         {candidates.length > 0 ? (
           <ul className="m-0 max-h-72 list-none space-y-2 overflow-y-auto p-0">
             {candidates.map((candidate: FeaturedCompletedSampleCandidate) => (
@@ -90,10 +117,11 @@ export function OperatorHomeFeaturedSamplePickerDialog(
                   type="button"
                   className={cn(
                     "w-full rounded-md border border-neutral-200 p-3 text-left transition hover:border-neutral-400 dark:border-neutral-800",
-                    saveMutation.isPending && "pointer-events-none opacity-60",
+                    saving && "opacity-60",
                   )}
                   data-testid={`operator-home-featured-sample-option-${candidate.runId}`}
-                  onClick={() => saveMutation.mutate(candidate.runId)}
+                  disabled={saving}
+                  onClick={() => void saveCandidate(candidate.runId)}
                 >
                   <p className={cn("m-0", OPERATOR_TYPE_SCALE.sectionTitle)}>{candidate.reviewTitle}</p>
                   <p className={cn("m-0 mt-1", OPERATOR_TYPE_SCALE.micro, "text-al-text-secondary")}>
