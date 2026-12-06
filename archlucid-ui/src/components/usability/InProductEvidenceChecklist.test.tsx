@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InProductEvidenceChecklist } from "@/components/usability/InProductEvidenceChecklist";
-import { fetchHealthReadySummary } from "@/lib/fetch-health-ready";
+import { fetchHealthReadyReport } from "@/lib/fetch-health-ready";
 import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
 import { renderWithOperatorQuery } from "@/testing/render-with-operator-query";
 
@@ -17,7 +17,7 @@ vi.mock("@/lib/query/operator-query-persist-client", () => ({
 }));
 
 vi.mock("@/lib/fetch-health-ready", () => ({
-  fetchHealthReadySummary: vi.fn(async () => null),
+  fetchHealthReadyReport: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/fetch-admin-config-lint", () => ({
@@ -38,7 +38,7 @@ describe("InProductEvidenceChecklist", () => {
   beforeEach(() => {
     sessionStorage.clear();
     resetOperatorQueryClientForTests();
-    vi.mocked(fetchHealthReadySummary).mockReset().mockResolvedValue(null);
+    vi.mocked(fetchHealthReadyReport).mockReset().mockResolvedValue(null);
     fetchCorePilotTeamChecklist.mockReset();
     fetchCorePilotTeamChecklist.mockResolvedValue([]);
   });
@@ -52,7 +52,9 @@ describe("InProductEvidenceChecklist", () => {
     ["Broken", "Needs attention"],
     [null, "Pending"],
   ])("renders the service connectivity row correctly for %s", async (status, expectedLabel) => {
-    vi.mocked(fetchHealthReadySummary).mockResolvedValue(status === null ? null : { status, entries: [] });
+    vi.mocked(fetchHealthReadyReport).mockResolvedValue(
+      status === null ? null : { httpOk: true, summary: { status, entries: [] } },
+    );
 
     renderWithOperatorQuery(<InProductEvidenceChecklist />);
 

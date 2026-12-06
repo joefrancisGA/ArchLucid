@@ -1,5 +1,5 @@
-import type { HealthReadyResponse } from "@/lib/health-dashboard-types";
-import { fetchHealthReadySummary } from "@/lib/fetch-health-ready";
+import { selectSuccessfulHealthReadySummary, type HealthReadyResponse } from "@/lib/health-dashboard-ready";
+import { fetchHealthReadyReport } from "@/lib/fetch-health-ready";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import { getOperatorQueryClient } from "@/lib/query/operator-query-client";
 import { OPERATOR_QUERY_STALE_MS } from "@/lib/query/operator-query-stale-time";
@@ -14,11 +14,13 @@ export async function fetchHealthReadySummaryCached(
     await queryClient.invalidateQueries({ queryKey: operatorQueryKeys.healthReadySummary });
   }
 
-  return queryClient.fetchQuery({
+  const read = await queryClient.fetchQuery({
     queryKey: operatorQueryKeys.healthReadySummary,
-    queryFn: fetchHealthReadySummary,
+    queryFn: fetchHealthReadyReport,
     staleTime: OPERATOR_QUERY_STALE_MS,
   });
+
+  return selectSuccessfulHealthReadySummary(read);
 }
 
 /** Clears cached health readiness (for example in Vitest). */

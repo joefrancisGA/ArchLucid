@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -67,17 +67,17 @@ describe("ServiceBusHealthBanner", () => {
     expect(screen.queryByTestId("service-bus-health-degraded-banner")).not.toBeInTheDocument();
   });
 
-  it("shows a warning banner when azure_service_bus is Unhealthy", async () => {
+  it.each([200, 503])("shows a warning banner when azure_service_bus is Unhealthy (HTTP %i)", async (statusCode) => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes("/api/proxy/health/ready")) {
-        return new Response(
-          JSON.stringify({
+        return Response.json(
+          {
             status: "Unhealthy",
             entries: [{ name: "azure_service_bus", status: "Unhealthy" }],
-          }),
-          { status: 200 },
+          },
+          { status: statusCode },
         );
       }
 

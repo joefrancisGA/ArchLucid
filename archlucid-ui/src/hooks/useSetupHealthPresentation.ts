@@ -17,7 +17,7 @@ export type UseSetupHealthPresentationResult =
 
 /** Loads `/health/ready` once and resolves operator setup-health presentation. */
 export function useSetupHealthPresentation(): UseSetupHealthPresentationResult {
-  const { data, isPending } = useHealthReadySummaryQuery();
+  const { data, isPending } = useHealthReadySummaryQuery({ includeUnreadyReport: true });
 
   return useMemo(() => {
     if (isPending) {

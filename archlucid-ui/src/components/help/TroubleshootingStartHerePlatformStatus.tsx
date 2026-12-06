@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 /** Inline platform readiness for troubleshooting Start here (anonymous `/health/ready`). */
 export function TroubleshootingStartHerePlatformStatus(): React.JSX.Element {
-  const { data, dataUpdatedAt, isPending } = useHealthReadySummaryQuery();
+  const { data, dataUpdatedAt, isPending } = useHealthReadySummaryQuery({ includeUnreadyReport: true });
 
   const status = isPending
     ? { kind: "neutral" as const, label: "Checking platform status" }

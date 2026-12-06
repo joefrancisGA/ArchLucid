@@ -27,7 +27,8 @@ export const operatorQueryKeys = {
   operatorAiQualitySnapshot: ["operator", "assistant", "ai-quality-snapshot"] as const,
   firstPilotProofStatusSnapshot: ["operator", "first-pilot", "proof-status-snapshot"] as const,
   operatorTaskSuccessRates: ["operator", "diagnostics", "task-success-rates"] as const,
-  healthReadySummary: ["operator", "health", "ready-summary"] as const,
+  // Do not hydrate the old summary-only entries into the classified response cache.
+  healthReadySummary: ["operator", "health", "ready-summary", "classified-v1"] as const,
   devTestingQuickJumpSnapshot: (runIdsKey: string) =>
     ["operator", "dev-testing", "quick-jump", runIdsKey] as const,
   tenantCatalogMigrationStatus: ["operator", "tenant", "catalog-migration-status"] as const,

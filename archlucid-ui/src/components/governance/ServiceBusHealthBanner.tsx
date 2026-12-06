@@ -97,6 +97,7 @@ export function ServiceBusHealthBanner() {
 
   const { data, isError, isRefetchError, refetch } = useHealthReadySummaryQuery({
     enabled: queryEnabled,
+    includeUnreadyReport: true,
     throwOnUnavailable: true,
     documentHidden,
     shouldPoll: shouldPollServiceBusHealthDegradedBanner,

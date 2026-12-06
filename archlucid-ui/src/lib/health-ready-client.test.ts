@@ -7,13 +7,13 @@ import {
 import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
 
 vi.mock("@/lib/fetch-health-ready", () => ({
-  fetchHealthReadySummary: vi.fn(async () => ({
-    status: "Healthy",
-    entries: [],
+  fetchHealthReadyReport: vi.fn(async () => ({
+    httpOk: true,
+    summary: { status: "Healthy", entries: [] },
   })),
 }));
 
-import { fetchHealthReadySummary } from "@/lib/fetch-health-ready";
+import { fetchHealthReadyReport } from "@/lib/fetch-health-ready";
 
 describe("fetchHealthReadySummaryCached", () => {
   beforeEach(async () => {
@@ -33,13 +33,24 @@ describe("fetchHealthReadySummaryCached", () => {
 
     expect(first).toEqual({ status: "Healthy", entries: [] });
     expect(second).toEqual(first);
-    expect(fetchHealthReadySummary).toHaveBeenCalledTimes(1);
+    expect(fetchHealthReadyReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not treat a diagnostic HTTP 503 report as a cached successful read", async () => {
+    vi.mocked(fetchHealthReadyReport).mockResolvedValueOnce({
+      httpOk: false,
+      summary: { status: "Unhealthy", entries: [] },
+    });
+
+    await expect(fetchHealthReadySummaryCached()).resolves.toBeNull();
+    await expect(fetchHealthReadySummaryCached()).resolves.toBeNull();
+    expect(fetchHealthReadyReport).toHaveBeenCalledTimes(1);
   });
 
   it("refetches when force is true", async () => {
     await fetchHealthReadySummaryCached();
     await fetchHealthReadySummaryCached({ force: true });
 
-    expect(fetchHealthReadySummary).toHaveBeenCalledTimes(2);
+    expect(fetchHealthReadyReport).toHaveBeenCalledTimes(2);
   });
 });
