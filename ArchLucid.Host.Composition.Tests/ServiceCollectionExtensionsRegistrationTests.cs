@@ -1,3 +1,4 @@
+using ArchLucid.Core.Scoping;
 using ArchLucid.Application.Budgeting;
 using ArchLucid.Application.Evidence;
 using ArchLucid.Application.Integrations;
@@ -588,7 +589,7 @@ public sealed class ServiceCollectionExtensionsRegistrationTests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = pollReplica.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = pollReplica.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Found)
             {
