@@ -32,11 +32,15 @@ export function CommandPaletteDocumentationSearch({
               href={href}
               className="flex w-full items-center"
               onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onNavigate(href);
+                // The anchor owns pointer activation, including browser shortcuts.
+                // Do not let the enclosing command item also select this destination.
+                e.stopPropagation();
+                if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+                  return;
                 }
+
+                e.preventDefault();
+                onNavigate(href);
               }}
             >
               <span className="font-medium">{row.title}</span>
