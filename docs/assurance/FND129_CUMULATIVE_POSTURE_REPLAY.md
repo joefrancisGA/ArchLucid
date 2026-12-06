@@ -43,6 +43,23 @@ The optional `run --adapter PRODUCT FILE SHA256` path can launch a reviewed offl
 
 The focused Python workflow checks the fixture and oracle, exercises negative controls, and runs a separate test-only incremental producer against the input-only request. It is not a run of either product. A release caller still needs receipts from both pipelines, scoped evidence and reproducible instrumentation before using this advisory result in a release gate.
 
+## ArchLucid count-only receipt
+
+The offline [ArchLucid count receipt](../../scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj) starts with the disrupted-delivery world only. It replays the input-only request through the same production diagram parser, graph compiler and segmentation analysis as the ArchLucid replay test. It records `distinctModeledAssetCount` at each checkpoint, the exact build revision, the canonical suite SHA-256 and the SHA-256 of the request bytes. It rejects missing coverage or an unsupported model instead of reporting zero.
+
+Use a clean checkout at the reviewed commit and the reviewed suite pin. Generate the input with the existing request command above, then build and run the dedicated project:
+
+```sh
+project=scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj
+dotnet build "$project" -c Release -p:EngineRevision="$CANDIDATE_SHA"
+dotnet scripts/assurance/fnd129-count-receipt/bin/Release/net10.0/ArchLucidCountReceipt.dll \
+  "$REVIEWED_SUITE_PIN" < archlucid-request.json > archlucid-count-receipt.json
+```
+
+Use [the offline verifier](../../scripts/assurance/verify_archlucid_fnd129_count.py) with `--assembly`, `--request` and `--suite-sha256` to compare against the independent five-checkpoint counts, test rejected inputs, and optionally retain a verified receipt with `--receipt`.
+
+Only the producer's standard output is a receipt. This modeled count is **not** the weighted FND-129 score, confirmed criticality, or an alert decision. Do not submit it to the weighted `compare` command or use it for promotion. A comparable SecureNow receipt and a count-only comparison on the same inputs are still needed.
+
 ## SecureNow application replay slice
 
 The scoped [handoff workflow](../../.github/workflows/fnd128-posture-alert-handoff.yml) also runs `Fnd129SecureNowPostureReplayTests` against the actual SecureNow trend reader, canonical observation normalization and read-only alert preview. The explicit expected checkpoints are authored separately from those components. The tests cover six monthly increases with overlapping path support, duplicate evaluation and late evidence after recovery, a gap followed by partial and model-incompatible evidence, and a full history page that cannot prove completeness. An in-memory, read-only ledger boundary supplies the synthetic observations. Source ledger writes and baseline adoption are not permitted by the fixture.

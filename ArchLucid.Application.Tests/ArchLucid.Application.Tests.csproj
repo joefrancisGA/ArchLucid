@@ -96,6 +96,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../scripts/assurance/fnd129-count-receipt/DisruptedDiagramProjection.cs" Link="InfraEvidence/DisruptedDiagramProjection.cs" />
     <EmbeddedResource Include="../tests/assurance/fnd129/posture-worlds.json" LogicalName="Fnd129.PostureWorlds" />
     <EmbeddedResource Include="InfraEvidence\GraphEquivalence\master-3c0c4fd9.json" />
     <EmbeddedResource Include="InfraEvidence\GraphEquivalence\private-link-4396.json" />
