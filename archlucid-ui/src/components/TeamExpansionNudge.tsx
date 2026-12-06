@@ -22,7 +22,6 @@ import {
   buildTeamExpansionNudgeCopy,
   buildTeamExpansionNudgePricingHref,
   resolveTeamExpansionNudgeTrigger,
-  type TeamExpansionNudgeStatusPayload,
   type TeamExpansionNudgeTrigger,
 } from "@/lib/team-expansion-nudge-trigger";
 import { shouldFetchTenantUsageStatusForTeamExpansionNudge } from "@/lib/team-expansion-nudge-usage-fetch";
@@ -42,46 +41,33 @@ export function TeamExpansionNudge({ placement }: TeamExpansionNudgeProps) {
   const usageQueryEnabled =
     concernFetchEnabled && shouldFetchTenantUsageStatusForTeamExpansionNudge(trialPayload, trialFetched);
   const { data: payload, isFetched } = useTenantUsageStatusQuery({ enabled: usageQueryEnabled });
-  const [activeTrigger, setActiveTrigger] = useState<TeamExpansionNudgeTrigger | null>(null);
-  const [visible, setVisible] = useState(false);
-  const [dismissedLocally, setDismissedLocally] = useState(false);
-  const evaluatedPayloadRef = useRef<TeamExpansionNudgeStatusPayload | null | undefined>(undefined);
+  const activeTrigger = placement === "billing" && usageQueryEnabled && isFetched && !isBuyerPolishedOperatorShellEnv()
+    ? resolveTeamExpansionNudgeTrigger(payload ?? null)
+    : null;
+  const [visibleTrigger, setVisibleTrigger] = useState<TeamExpansionNudgeTrigger | null>(null);
+  const shownByThisMount = useRef<TeamExpansionNudgeTrigger | null>(null);
 
   useEffect(() => {
-    if (!isFetched) {
+    if (activeTrigger === null) {
+      setVisibleTrigger(null);
       return;
     }
-
-    if (evaluatedPayloadRef.current === payload) {
-      return;
-    }
-
-    evaluatedPayloadRef.current = payload;
-
-    const trigger = resolveTeamExpansionNudgeTrigger(payload ?? null);
-
-    setActiveTrigger(trigger);
 
     if (
-      trigger === null ||
-      isTeamExpansionNudgeDismissed(trigger) ||
-      wasTeamExpansionNudgeShownThisSession(trigger)
+      shownByThisMount.current === activeTrigger ||
+      isTeamExpansionNudgeDismissed(activeTrigger) ||
+      wasTeamExpansionNudgeShownThisSession(activeTrigger)
     ) {
-      setVisible(false);
-
       return;
     }
 
-    setVisible(true);
-    markTeamExpansionNudgeShownThisSession(trigger);
-    recordTeamExpansionNudgeShown(trigger);
-  }, [isFetched, payload]);
+    shownByThisMount.current = activeTrigger;
+    setVisibleTrigger(activeTrigger);
+    markTeamExpansionNudgeShownThisSession(activeTrigger);
+    recordTeamExpansionNudgeShown(activeTrigger);
+  }, [activeTrigger]);
 
-  if (placement !== "billing" || !visible || dismissedLocally || activeTrigger === null || payload == null) {
-    return null;
-  }
-
-  if (isBuyerPolishedOperatorShellEnv()) {
+  if (activeTrigger === null || activeTrigger !== visibleTrigger || payload == null) {
     return null;
   }
 
@@ -119,7 +105,7 @@ export function TeamExpansionNudge({ placement }: TeamExpansionNudgeProps) {
         className="shrink-0"
         onDismiss={() => {
           dismissTeamExpansionNudge24h(activeTrigger);
-          setDismissedLocally(true);
+          setVisibleTrigger(null);
         }}
       />
     </div>
