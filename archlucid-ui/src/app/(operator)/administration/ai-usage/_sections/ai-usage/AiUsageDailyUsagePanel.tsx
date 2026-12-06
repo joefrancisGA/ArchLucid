@@ -187,8 +187,12 @@ export function AiUsageDailyUsagePanel(props: Props) {
           state={props.state}
           title="daily usage"
           testId="ai-usage-daily-usage-state"
-          emptyTitle="No AI usage in the last 30 days"
-          emptyDescription="No AI usage has been recorded for this billing period. Daily totals will appear after reviews, evidence checks, or Q&A workflows run."
+          emptyTitle={range === "7d" ? "No AI usage in the last 7 days" : "No AI usage in the last 30 days"}
+          emptyDescription={
+            range === "7d"
+              ? "No AI usage has been recorded in the last 7 days. Daily totals will appear after reviews, evidence checks, or Q&A workflows run."
+              : "No AI usage has been recorded for this billing period. Daily totals will appear after reviews, evidence checks, or Q&A workflows run."
+          }
           errorMessage="Could not load daily usage reporting."
         >
           {chart}
