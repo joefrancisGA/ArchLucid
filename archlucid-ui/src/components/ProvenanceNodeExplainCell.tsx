@@ -13,7 +13,12 @@ type Props = {
 };
 
 /** Legacy per-node URL returns 501 Problem+JSON; UI surfaces detail and link to run-level aggregate explanation. */
-export function ProvenanceNodeExplainCell({ runId, nodeId }: Props) {
+export function ProvenanceNodeExplainCell(props: Props) {
+  // The selected-node aside stays mounted while users switch reviews or nodes.
+  return <SelectedNodeExplanation key={`${props.runId}:${props.nodeId}`} {...props} />;
+}
+
+function SelectedNodeExplanation({ runId, nodeId }: Props) {
   const [statusLine, setStatusLine] = useState<string>("");
   const [aggregateProxyHref, setAggregateProxyHref] = useState<string | null>(null);
 
