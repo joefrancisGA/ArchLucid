@@ -76,6 +76,18 @@ Use the same paired requests, but pass `six-month-gradual-deterioration` after t
 
 The seven checkpoints are days 0, 30, 60, 90, 120, 150 and 180. The independent distinct-asset counts are `0, 1, 2, 3, 4, 5, 6`. At day 60 the newly present fact supports a new asset and a second path to the first asset, so the expected count increases by one, not two. ArchLucid routes both paths to one target in the compiled diagram. SecureNow passes both witnesses with the same asset ID to its observation normalizer and reads the distinct count through its trend reader. Negative controls remove each supporting fact in turn, check that an incomplete path cannot add an asset, and reject missing months or a receipt for the wrong world. The weighted score and alert timing are outside this result.
 
+#### Verified six-month merge evidence
+
+On 2026-12-06, the local focused Release harness at [`477b774eae36`](https://github.com/joefrancisGA/ArchLucid/commit/477b774eae367e3e60e76b1866a22dce11e9968a) ([PR #9774](https://github.com/joefrancisGA/ArchLucid/pull/9774)) produced `0, 1, 2, 3, 4, 5, 6` for both products at days 0, 30, 60, 90, 120, 150 and 180. Both measured two distinct assets at day 60, when the second path to the first asset also became available. The suite SHA-256 is `d79dfb6b0eb5ea0296282a18377d93d34f4d0f39833731f0d5a13f0c2793a4a3`.
+
+| Retained artifact | SHA-256 of the exact file bytes |
+| --- | --- |
+| [ArchLucid six-month count receipt](evidence/fnd129-count/477b774eae367e3e60e76b1866a22dce11e9968a/ArchLucid-receipt.json) | `268e4075cdb3bc9dea19011fa87108b3d5de87552d865f73d08585d46889c40e` |
+| [SecureNow six-month count receipt](evidence/fnd129-count/477b774eae367e3e60e76b1866a22dce11e9968a/SecureNow-receipt.json) | `cf72686e28e8f185c16cea1708bc6d055b8750bf16de031cae19625930071680` |
+| [Six-month count comparison](evidence/fnd129-count/477b774eae367e3e60e76b1866a22dce11e9968a/comparison.json) | `13c90b3663143dc4c84957308cd4349562482e3187cd3d022bbe767ba66743d1` |
+
+Each product passed five positive checks and nine rejection checks for this fixture. The comparison was reproduced from the retained receipt bytes. This is offline modeled-asset count agreement, not hosted SQL evidence, weighted posture, alert timing, or promotion authorization.
+
 ### Verified merge evidence
 
 On 2026-12-06, a local source-linked Release run at [`d5c0cc88351b`](https://github.com/joefrancisGA/ArchLucid/commit/d5c0cc88351b4171f164076adcb526900fe992a1) ([PR #9759](https://github.com/joefrancisGA/ArchLucid/pull/9759)) produced `0, 0, 1, 0, 0` for both products on days 0–4. The comparator matched all five days. The suite SHA-256 is `d79dfb6b0eb5ea0296282a18377d93d34f4d0f39833731f0d5a13f0c2793a4a3`.
