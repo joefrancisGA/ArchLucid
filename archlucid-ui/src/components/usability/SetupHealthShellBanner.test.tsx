@@ -26,7 +26,7 @@ describe("SetupHealthShellBanner", () => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes("/api/proxy/health/ready")) {
-        return new Response(JSON.stringify({ status: "Degraded", entries: [] }), { status: 200 });
+        return Response.json({ status: "Degraded", entries: [] }, { status: 503 });
       }
 
       return new Response("not found", { status: 404 });

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { isBuyerPolishedOperatorShellEnv, isNextPublicDemoMode } from "@/lib/demo-ui-env";
-import { fetchHealthReadySummary } from "@/lib/fetch-health-ready";
+import { fetchHealthReadyReport } from "@/lib/fetch-health-ready";
 import { isDataArchivalHealthDegraded } from "@/lib/health-dashboard-types";
 import { DATA_ARCHIVAL_HEALTH_LABELS } from "@/lib/operator/operator-health-labels";
 import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator/operator-static-demo";
@@ -26,13 +26,13 @@ export function DataArchivalDegradedBanner() {
     let canceled = false;
 
     async function load() {
-      const ready = await fetchHealthReadySummary();
+      const report = await fetchHealthReadyReport();
 
       if (canceled) {
         return;
       }
 
-      setShowDegraded(ready !== null && isDataArchivalHealthDegraded(ready.entries));
+      setShowDegraded(report !== null && isDataArchivalHealthDegraded(report.summary.entries));
     }
 
     void load();

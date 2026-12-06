@@ -84,17 +84,17 @@ describe("DataArchivalDegradedBanner", () => {
     expect(screen.queryByTestId("governance-dashboard-data-archival-degraded")).not.toBeInTheDocument();
   });
 
-  it("shows a warning banner when data_archival is Degraded", async () => {
+  it.each([200, 503])("shows a warning banner when data_archival is Degraded (HTTP %i)", async (statusCode) => {
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes("/api/proxy/health/ready")) {
-        return new Response(
-          JSON.stringify({
+        return Response.json(
+          {
             status: "Degraded",
             entries: [{ name: "data_archival", status: "Degraded" }],
-          }),
-          { status: 200 },
+          },
+          { status: statusCode },
         );
       }
 

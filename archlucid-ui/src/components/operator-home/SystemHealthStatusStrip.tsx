@@ -48,7 +48,10 @@ export function SystemHealthStatusStrip({ className }: SystemHealthStatusStripPr
   const queryEnabled =
     !isNextPublicDemoMode() && !isStaticDemoPayloadFallbackEnabled() && isOperatorExperienceFullShellEnv();
 
-  const { data: ready, isPending } = useHealthReadySummaryQuery({ enabled: queryEnabled });
+  const { data: ready, isPending } = useHealthReadySummaryQuery({
+    enabled: queryEnabled,
+    includeUnreadyReport: true,
+  });
 
   const phase = useMemo(() => {
     if (!queryEnabled) {

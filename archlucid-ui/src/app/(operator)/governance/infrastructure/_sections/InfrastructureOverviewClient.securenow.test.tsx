@@ -85,7 +85,8 @@ function renderSecureNowOverview(secureNowHome = true, withExecutionMode = false
   });
   if (withExecutionMode) {
     queryClient.setQueryData(operatorQueryKeys.healthReadySummary, {
-      status: "Healthy", agentExecutionMode: "Real", entries: [],
+      httpOk: true,
+      summary: { status: "Healthy", agentExecutionMode: "Real", entries: [] },
     });
   }
 

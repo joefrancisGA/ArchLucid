@@ -21,6 +21,20 @@ export type HealthReadyResponse = {
   }>;
 };
 
+/** Classifies the transport result separately from the report displayed to operators. */
+export type HealthReadyRead = {
+  readonly httpOk: boolean;
+  readonly summary: HealthReadyResponse;
+};
+
+export function selectSuccessfulHealthReadySummary(read: HealthReadyRead | null): HealthReadyResponse | null {
+  return read?.httpOk === true ? read.summary : null;
+}
+
+export function selectDiagnosticHealthReadySummary(read: HealthReadyRead | null): HealthReadyResponse | null {
+  return read?.summary ?? null;
+}
+
 /** Resolves a single named entry from the readiness summary (`GET /health/ready`). */
 export function findHealthReadyEntryByName(
   entries: HealthReadyResponse["entries"],

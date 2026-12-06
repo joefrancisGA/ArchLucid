@@ -14,7 +14,7 @@ vi.mock("@/components/operator/OperatorAiQualityProofCard", () => ({
 }));
 
 vi.mock("@/lib/fetch-health-ready", () => ({
-  fetchHealthReadySummary: vi.fn(async () => ({ status: "Healthy" })),
+  fetchHealthReadyReport: vi.fn(async () => ({ httpOk: true, summary: { status: "Healthy", entries: [] } })),
 }));
 
 vi.mock("@/lib/query/operator-query-persist-client", () => ({
