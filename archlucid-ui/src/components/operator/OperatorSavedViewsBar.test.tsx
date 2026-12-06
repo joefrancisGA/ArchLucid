@@ -95,7 +95,14 @@ describe("OperatorSavedViewsBar", () => {
 
     fireEvent.change(select, { target: { value: "view-1" } });
     expect(select).toHaveValue("view-1");
-    expect(navigationMocks.replace).toHaveBeenCalledWith("/governance/audit?mode=initial&viewId=view-1", { scroll: false });
+
+    expect(navigationMocks.replace).toHaveBeenCalled();
+    const [calledUrl, calledOptions] = navigationMocks.replace.mock.calls[0];
+    const parsedUrl = new URL(String(calledUrl), "http://localhost");
+    expect(parsedUrl.pathname).toBe("/governance/audit");
+    expect(parsedUrl.searchParams.get("mode")).toBe("initial");
+    expect(parsedUrl.searchParams.get("viewId")).toBe("view-1");
+    expect(calledOptions).toEqual({ scroll: false });
 
     navigationMocks.searchParams = new URLSearchParams("mode=changed");
     rerender(renderBar());
