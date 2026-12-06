@@ -84,6 +84,47 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal(1, result.NewlyExposedCount);
     }
 
+    [Theory]
+    [InlineData("before")]
+    [InlineData("baseline")]
+    [InlineData("ledger")]
+    public async Task Cancellation_prevents_later_reads_and_a_late_view(string canceledDuring)
+    {
+        using CancellationTokenSource caller = new();
+        var context = new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        var scope = ProjectScopeKey.From(context);
+        var provider = new Mock<IScopeContextProvider>(MockBehavior.Strict);
+        provider.Setup(item => item.GetCurrentScope()).Returns(context);
+        var baselines = new Mock<IPostureBaselineHistory>(MockBehavior.Strict);
+        baselines.Setup(item => item.ReadLatestAcceptanceAsync(scope, Subscription, UtcNow, caller.Token))
+            .Returns(() =>
+            {
+                if (canceledDuring == "baseline")
+                    caller.Cancel();
+                return Task.FromResult<Accepted?>(null);
+            });
+        var ledger = new Mock<IPostureObservationLedger>(MockBehavior.Strict);
+        ledger.Setup(item => item.ListAsync(scope, Subscription, UtcNow.AddDays(-90), UtcNow, 9, caller.Token))
+            .Returns(() =>
+            {
+                if (canceledDuring == "ledger")
+                    caller.Cancel();
+                return Task.FromResult<IReadOnlyList<Observation>>([]);
+            });
+        if (canceledDuring == "before")
+            caller.Cancel();
+        SecureNowPostureOverview overview = new(ledger.Object, baselines.Object, provider.Object, new FakeTimeProvider(UtcNow));
+
+        OperationCanceledException canceled = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => overview.ReadAsync(Subscription, caller.Token));
+
+        Assert.Equal(caller.Token, canceled.CancellationToken);
+        baselines.Verify(item => item.ReadLatestAcceptanceAsync(scope, Subscription, UtcNow, caller.Token),
+            canceledDuring == "before" ? Times.Never() : Times.Once());
+        ledger.Verify(item => item.ListAsync(scope, Subscription, UtcNow.AddDays(-90), UtcNow, 9, caller.Token),
+            canceledDuring == "ledger" ? Times.Once() : Times.Never());
+    }
+
     [Fact]
     public async Task Incomplete_newest_rows_do_not_hide_complete_observations_in_the_fetched_sample()
     {

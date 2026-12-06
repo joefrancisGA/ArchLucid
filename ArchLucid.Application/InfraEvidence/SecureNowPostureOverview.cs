@@ -25,10 +25,13 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         if (subscriptionId == Guid.Empty)
             throw new ArgumentException("An exact subscription is required.", nameof(subscriptionId));
 
+        ct.ThrowIfCancellationRequested();
         var scope = ProjectScopeKey.From(scopes.GetCurrentScope());
         DateTime now = time.GetUtcNow().UtcDateTime;
         var accepted = await baselines.ReadLatestAcceptanceAsync(scope, subscriptionId, now, ct);
+        ct.ThrowIfCancellationRequested();
         var recent = await ledger.ListAsync(scope, subscriptionId, now - Lookback, now, MaxDisplayedObservations + 1, ct);
+        ct.ThrowIfCancellationRequested();
         if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
             return new("unknown", "observation_history_unbounded_or_foreign", null, null, null, null, false, []);
