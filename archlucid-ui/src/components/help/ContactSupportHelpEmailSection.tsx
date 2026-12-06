@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +10,7 @@ import {
   CONTACT_SUPPORT_PRIMARY_ACTIONS,
 } from "@/lib/contact-support-help-guide-content";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
-import { readOperatorScopeFromStorage } from "@/lib/operator/operator-scope-storage";
+import { useOperatorScopeRecord } from "@/hooks/use-operator-scope-record";
 import {
   ARCHLUCID_SUPPORT_EMAIL,
   buildSupportRequestMailtoHref,
@@ -22,20 +21,8 @@ import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 /** Email support block with checklist and templated mailto for `/help/contact-support`. */
 export function ContactSupportHelpEmailSection(): React.JSX.Element {
-  const workspaceLabel = useMemo(() => {
-    const scope = readOperatorScopeFromStorage();
-
-    if (scope === null) {
-      return null;
-    }
-
-    if (scope.workspaceLabel.trim().length > 0) {
-      return scope.workspaceLabel.trim();
-    }
-
-    return scope.workspaceId;
-  }, []);
-
+  const scope = useOperatorScopeRecord();
+  const workspaceLabel = scope?.workspaceLabel.trim() || scope?.workspaceId || null;
   const mailtoHref = buildSupportRequestMailtoHref(workspaceLabel);
 
   return (
