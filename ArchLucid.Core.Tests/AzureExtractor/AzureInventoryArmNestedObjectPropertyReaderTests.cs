@@ -10,6 +10,29 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 [Trait("Suite", "Core")]
 public sealed class AzureInventoryArmNestedObjectPropertyReaderTests
 {
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("42")]
+    [InlineData("true")]
+    [InlineData("\"destination\"")]
+    public void TryReadString_returns_null_for_non_object_input(string json)
+    {
+        using JsonDocument document = JsonDocument.Parse(json);
+
+        AzureInventoryArmNestedObjectPropertyReader.TryReadString(document.RootElement, "resourceId")
+            .Should()
+            .BeNull();
+    }
+
+    [Fact]
+    public void TryReadString_returns_null_for_undefined_input()
+    {
+        AzureInventoryArmNestedObjectPropertyReader.TryReadString(default, "resourceId")
+            .Should()
+            .BeNull();
+    }
+
     [Fact]
     public void TryReadString_reads_flat_scalar_on_object()
     {
