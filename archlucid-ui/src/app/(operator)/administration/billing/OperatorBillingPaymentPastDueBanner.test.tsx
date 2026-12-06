@@ -40,6 +40,19 @@ describe("OperatorBillingPaymentPastDueBanner (TB-2144)", () => {
     renderWithOperatorQuery(<OperatorBillingPaymentPastDueBanner canMutate />);
 
     expect(screen.getByTestId("operator-billing-payment-past-due-banner")).toBeInTheDocument();
+    expect(screen.getByText(/Update your payment method in Stripe/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update payment method" })).toBeInTheDocument();
+  });
+
+  it("does not instruct Stripe self-service when billing mutations are read-only", () => {
+    useBillingSubscriptionStatusQuery.mockReturnValue({
+      data: { hasSubscription: true, isPaymentPastDue: true },
+    });
+
+    renderWithOperatorQuery(<OperatorBillingPaymentPastDueBanner canMutate={false} />);
+
+    expect(screen.getByText(/workspace billing administrator/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Update your payment method in Stripe/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Update payment method" })).not.toBeInTheDocument();
   });
 });
