@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../ArchLucid.Application/ArchLucid.Application.csproj" />
+    <ProjectReference Include="../../../ArchLucid.Core/ArchLucid.Core.csproj" />
+    <ProjectReference Include="../../../ArchLucid.ContextIngestion/ArchLucid.ContextIngestion.csproj" />
+    <ProjectReference Include="../../../ArchLucid.Decisioning/ArchLucid.Decisioning.csproj" />
+    <ProjectReference Include="../../../ArchLucid.KnowledgeGraph/ArchLucid.KnowledgeGraph.csproj" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EngineRevision</_Parameter1>
+      <_Parameter2>$(EngineRevision)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

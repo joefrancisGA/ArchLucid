@@ -2,13 +2,9 @@ using System.Text.Json;
 
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.InfraEvidence;
-using ArchLucid.ContextIngestion.Diagram;
-using ArchLucid.Contracts.Architecture;
+using ArchLucid.Assurance.Fnd129;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Decisioning.Analysis;
-using ArchLucid.KnowledgeGraph;
-using ArchLucid.KnowledgeGraph.Diagram;
 
 using static ArchLucid.Application.Governance.PostureAlertPreview.Outcome;
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
@@ -168,7 +164,7 @@ public sealed class Fnd129SecureNowPostureReplayTests
                 }
             }
 
-            Assert.Equal(expected[day], CountArchLucidModeledService(present, day));
+            Assert.Equal(expected[day], DisruptedDiagramProjection.Count(present, day));
 
             // This first slice supplies synthetic intended-path support at the ledger boundary.
             // It does not exercise either product's delivery ingestion or compare alert thresholds.
@@ -187,62 +183,6 @@ public sealed class Fnd129SecureNowPostureReplayTests
         using var suite = await JsonDocument.ParseAsync(input, cancellationToken: ct);
         return Assert.Single(suite.RootElement.GetProperty("worlds").EnumerateArray(),
             item => item.GetProperty("id").GetString() == "loss-duplicate-late-and-negative-dependency").Clone();
-    }
-
-    private static int CountArchLucidModeledService(IReadOnlySet<string> present, int day)
-    {
-        // Serialize only modeled facts delivered or reconciled by this checkpoint.
-        // Graph nodes and connectors must come from production diagram intake.
-        List<string> source = ["flowchart LR"];
-        foreach (string fact in present.Order(StringComparer.Ordinal))
-        {
-            string label = fact switch
-            {
-                "edge" => "Ingress control",
-                "route" => "Modeled route",
-                "service" => "SQL Database",
-                "unrelated" => "Unrelated worker",
-                _ => throw new InvalidOperationException("Unknown disrupted-delivery fact."),
-            };
-            source.Add($"{fact}[\"{label}\"]");
-        }
-
-        if (present.Contains("edge") && present.Contains("route"))
-            source.Add("edge --> route");
-        if (present.Contains("route") && present.Contains("service"))
-            source.Add("route --> service");
-
-        var parser = new StructuredDiagramParseRouter([new MermaidDiagramSourceParser()]);
-        var parsed = parser.Parse(new()
-        {
-            Name = $"disrupted-{day}.mmd", Format = DiagramSourceFormats.Mermaid, Content = string.Join('\n', source),
-        });
-        Assert.Empty(parsed.Warnings);
-        string evidenceId = $"fnd129-disrupted-{day}";
-        parsed.Model.SourceEvidenceItemId = evidenceId;
-        parsed.Model.ExtractionMethod = DiagramExtractionMethods.StructuredParse;
-        var compiled = new ArchitectureDiagramToGraphCompiler().Compile(parsed.Model, new()
-        {
-            RunId = Key(3000 + day), ContextSnapshotId = Key(4000 + day), GraphSnapshotId = Key(5000 + day),
-            CreatedUtc = Epoch.AddDays(day),
-            LabelOnlyInferenceConfidence = Assert.IsType<double>(parsed.LabelOnlyInferenceConfidence),
-        });
-        Assert.Empty(compiled.Warnings);
-        Assert.Equal(present.Count, compiled.Snapshot.Nodes.Count);
-        Assert.All(compiled.Snapshot.Edges, edge =>
-        {
-            Assert.Equal(GraphEdgeInferenceSources.StructuredParse, edge.InferenceSource);
-            Assert.Equal(evidenceId, edge.Properties[StructuredDiagramGraphPropertyKeys.SourceEvidenceItemId]);
-            Assert.Equal(StructuredDiagramGraphProvenanceKinds.DeterministicInference,
-                edge.Properties[StructuredDiagramGraphPropertyKeys.ProvenanceKind]);
-        });
-
-        if (!SegmentationSemanticsPathAnalyzer.HasPathToSensitiveTarget(compiled.Snapshot, "diagram-node:edge",
-                out var target, out _))
-            return 0;
-
-        Assert.Equal("diagram-node:service", target?.NodeId);
-        return 1;
     }
 
     private static Guid Key(int value) => new(value, 0, 0, new byte[8]);

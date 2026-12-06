@@ -43,6 +43,33 @@ The optional `run --adapter PRODUCT FILE SHA256` path can launch a reviewed offl
 
 The focused Python workflow checks the fixture and oracle, exercises negative controls, and runs a separate test-only incremental producer against the input-only request. It is not a run of either product. A release caller still needs receipts from both pipelines, scoped evidence and reproducible instrumentation before using this advisory result in a release gate.
 
+## Paired count-only receipts
+
+The [offline count producer](../../scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj) supports both products for the single disrupted-delivery world. Both modes validate and reconcile the same input-only checkpoint stream. ArchLucid measures modeled assets through its production diagram parser, graph compiler and segmentation analysis. SecureNow supplies synthetic intended-path witnesses to the read-only ledger boundary, uses production observation normalization and measures the exact checkpoint through the production trend reader. The comparison covers the two downstream product measurements, not two independent event-ingestion or reconciliation pipelines.
+
+Build in a clean checkout of the reviewed candidate commit. Supply its exact revision and the reviewed suite pin, then generate two separately bound input-only requests. Retain the exact emitted receipts and record each raw file SHA-256 separately before comparison.
+
+```sh
+harness=scripts/assurance/evaluate_cumulative_posture_replay.py
+suite=tests/assurance/fnd129/posture-worlds.json
+project=scripts/assurance/fnd129-count-receipt/ArchLucidCountReceipt.csproj
+assembly=scripts/assurance/fnd129-count-receipt/bin/Release/net10.0/ArchLucidCountReceipt.dll
+dotnet build "$project" -c Release -p:EngineRevision="$CANDIDATE_SHA"
+for product in ArchLucid SecureNow; do
+  python "$harness" --suite "$suite" --suite-sha256 "$REVIEWED_SUITE_PIN" \
+    --release-sha "$CANDIDATE_SHA" request --product "$product" > "$product-request.json"
+  dotnet "$assembly" "$REVIEWED_SUITE_PIN" "$product" \
+    < "$product-request.json" > "$product-count-receipt.json"
+done
+
+python scripts/assurance/compare_fnd129_count_receipts.py --suite "$suite" \
+  --suite-sha256 "$REVIEWED_SUITE_PIN" --release-sha "$CANDIDATE_SHA" \
+  --archlucid-receipt ArchLucid-count-receipt.json "$ARCHLUCID_COUNT_RECEIPT_PIN" \
+  --securenow-receipt SecureNow-count-receipt.json "$SECURENOW_COUNT_RECEIPT_PIN"
+```
+
+The comparator verifies both raw receipt pins, exact product and build revisions, the regenerated canonical requests and the complete day 0–4 sequence. It reports each count and disagreement. Exit code 0 means all five counts agree, 1 means disagreement, and 2 means invalid evidence, including a missing checkpoint. Run [the offline verifier](../../scripts/assurance/verify_archlucid_fnd129_count.py) with the same assembly, request, suite pin and product to check independently specified counts and negative controls. Agreement alone cannot detect a common error. These receipts do not establish weighted score, confirmed criticality, alert decisions, production SQL or live Azure behavior. Do not submit them to the weighted comparator or use them for promotion.
+
 ## SecureNow application replay slice
 
 The scoped [handoff workflow](../../.github/workflows/fnd128-posture-alert-handoff.yml) also runs `Fnd129SecureNowPostureReplayTests` against the actual SecureNow trend reader, canonical observation normalization and read-only alert preview. The explicit expected checkpoints are authored separately from those components. The tests cover six monthly increases with overlapping path support, duplicate evaluation and late evidence after recovery, a gap followed by partial and model-incompatible evidence, and a full history page that cannot prove completeness. An in-memory, read-only ledger boundary supplies the synthetic observations. Source ledger writes and baseline adoption are not permitted by the fixture.
@@ -55,4 +82,4 @@ On 2026-12-06, the [focused Actions job](https://github.com/joefrancisGA/ArchLuc
 
 With synthetic inventory witnesses, the case exercised production receipt generation and validation, capture, ledger persistence and trend evaluation. It reconciled lost and late deliveries, deduplicated repeat delivery, and checked that recovery left earlier evidence and the accepted baseline readable.
 
-This passes the scoped SecureNow SQL rehearsal. It does not produce release receipts, verify live Azure staging, or prove performance. The cross-product comparison still needs an independent ArchLucid producer with comparable semantics, pinned receipts from both products, and a reviewed invocation of the existing comparator.
+This historical result covers only that exact SQL case and revision. It does not produce release receipts, verify live Azure staging, or prove performance. The paired count-only rehearsal above is separate evidence at a narrower product boundary and must not be substituted for an exact hosted SQL artifact.
