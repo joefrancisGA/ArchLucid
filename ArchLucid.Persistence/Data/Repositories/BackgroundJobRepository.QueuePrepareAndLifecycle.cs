@@ -127,8 +127,9 @@ public sealed partial class BackgroundJobRepository
         }
     }
 
-    public async Task MarkSucceededAsync(
+    public async Task<bool> MarkSucceededAsync(
         string jobId,
+        int expectedRetryCount,
         string resultBlobName,
         string fileName,
         string contentType,
@@ -148,15 +149,25 @@ public sealed partial class BackgroundJobRepository
                                ResultBlobName = @ResultBlobName
                            WHERE JobId = @JobId
                              AND State = N'Running'
+                             AND RetryCount = @ExpectedRetryCount
                            """;
 
         using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        await connection.ExecuteAsync(
+        int rowsAffected = await connection.ExecuteAsync(
             new CommandDefinition(
                 sql,
-                new { JobId = jobId, ResultBlobName = resultBlobName, FileName = fileName, ContentType = contentType },
+                new
+                {
+                    JobId = jobId,
+                    ExpectedRetryCount = expectedRetryCount,
+                    ResultBlobName = resultBlobName,
+                    FileName = fileName,
+                    ContentType = contentType
+                },
                 cancellationToken: cancellationToken));
+
+        return rowsAffected > 0;
     }
 
     public async Task MarkFailedTerminalAsync(

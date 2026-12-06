@@ -25,8 +25,11 @@ public interface IBackgroundJobRepository
         string jobId,
         CancellationToken cancellationToken = default);
 
-    Task MarkSucceededAsync(
+    /// <summary>Publishes the result only while this job attempt still owns the running row.</summary>
+    /// <returns>True if the result was published. False if the job or attempt no longer owns the row.</returns>
+    Task<bool> MarkSucceededAsync(
         string jobId,
+        int expectedRetryCount,
         string resultBlobName,
         string fileName,
         string contentType,
