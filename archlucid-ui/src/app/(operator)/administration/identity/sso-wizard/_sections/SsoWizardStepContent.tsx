@@ -249,7 +249,12 @@ export function SsoWizardStepContent({
             data-testid="sso-sample-claims"
           />
         </div>
-        <Button type="button" variant="outline" disabled={busy} onClick={onRunTestLogin}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || !state.sampleClaimValues.trim()}
+          onClick={onRunTestLogin}
+        >
           {SSO_WIZARD_VERIFY_CLAIM_MAPPING_BUTTON}
         </Button>
         {state.testLoginSummary ? (

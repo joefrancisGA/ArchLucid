@@ -49,4 +49,8 @@ describe("sso-wizard-state", () => {
     expect(ssoWizardHasUnsavedChanges(createDefaultSsoWizardState(), 0)).toBe(false);
     expect(ssoWizardHasUnsavedChanges(selected, 0)).toBe(true);
   });
+
+  it("does not treat navigation-only step index as unsaved", () => {
+    expect(ssoWizardHasUnsavedChanges(createDefaultSsoWizardState(), 1)).toBe(false);
+  });
 });
