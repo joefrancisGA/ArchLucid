@@ -67,7 +67,7 @@ The effort estimates exclude unsized **G-ASSURANCE-03**, **G-ASSURANCE-04**, **G
 | G-QA-02 | Controlled-beta acceptance checklist per cut | P1 | **1–1.5 h** / cut |
 | G-QA-03 | 15–30 min unscripted buyer-like session | P1 | **20–30 m** / session |
 | G-QA-04 | Add `/showcase/claims-intake-modernization` to controlled-beta acceptance checklist | P1 | **Done** (checklist added) |
-| G-QA-05 | Quick Scan public-safety gate on controlled-beta checklist (**TB-902**) | P0 | Checklist ready; owner verifies each applicable cut |
+| G-QA-05 | Quick Scan public-safety gate on controlled-beta acceptance checklist (**TB-902**) — checklist ready; owner verifies each applicable cut | P0 | **In progress** |
 | G-QA-06 | Monthly App Insights Web Vitals review (LCP/INP/CLS on review routes) | P1 | **20–30 m** / month |
 | G-QA-07 | Pre-cut UI performance triage — First Load JS CI green + bundle vs API | P1 | **15–30 m** / cut |
 | G-QA-08 | SecureNow Free buyer walkthrough from sign-in to both deliverables | P1 | **20–30 m** |
