@@ -8,6 +8,8 @@
     <Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../ArchLucid.Application/ArchLucid.Application.csproj" />
+    <ProjectReference Include="../../../ArchLucid.Core/ArchLucid.Core.csproj" />
     <ProjectReference Include="../../../ArchLucid.ContextIngestion/ArchLucid.ContextIngestion.csproj" />
     <ProjectReference Include="../../../ArchLucid.Decisioning/ArchLucid.Decisioning.csproj" />
     <ProjectReference Include="../../../ArchLucid.KnowledgeGraph/ArchLucid.KnowledgeGraph.csproj" />

@@ -12,7 +12,9 @@ string[] facts = ["edge", "route", "service", "unrelated"];
 
 try
 {
-    Require(args.Length == 1 && IsHexPin(args[0], 64), "Expected the reviewed suite SHA-256.");
+    Require(args.Length is 1 or 2 && IsHexPin(args[0], 64), "Expected the reviewed suite SHA-256 and optional product.");
+    string product = args.Length == 2 ? args[1] : "ArchLucid";
+    Require(product is "ArchLucid" or "SecureNow", "Unsupported count receipt product.");
     string revision = Assembly.GetExecutingAssembly().GetCustomAttributes<AssemblyMetadataAttribute>()
         .Single(entry => entry.Key == "EngineRevision").Value ?? "";
     Require(IsHexPin(revision, 40), "Build with EngineRevision set to the exact source commit.");
@@ -27,7 +29,7 @@ try
     Shape(request, "schemaVersion", "scope", "suiteSha256", "releaseSha", "product", "worlds", "limits");
     Require(request.GetProperty("schemaVersion").GetInt32() == 1 &&
         request.GetProperty("scope").GetString() == Scope &&
-        request.GetProperty("product").GetString() == "ArchLucid" &&
+        request.GetProperty("product").GetString() == product &&
         request.GetProperty("releaseSha").GetString() == revision &&
         request.GetProperty("suiteSha256").GetString() == args[0], "Request does not match the product, scope, revision or suite pin.");
 
@@ -46,6 +48,7 @@ try
     HashSet<string> present = new(StringComparer.Ordinal);
     Dictionary<int, (string Fact, bool Present)> seen = new();
     List<Checkpoint> measured = [];
+    var secureNow = product == "SecureNow" ? new SecureNowCountProjection() : null;
     int through = 0;
     for (int day = 0; day < frames.GetArrayLength(); day++)
     {
@@ -86,14 +89,17 @@ try
             through = sequence;
         }
 
-        measured.Add(new(day, DisruptedDiagramProjection.Count(present, day)));
+        int count = secureNow is null
+            ? DisruptedDiagramProjection.Count(present, day)
+            : await secureNow.CountAsync(present, day, frame);
+        measured.Add(new(day, count));
     }
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         schemaVersion = 1,
         scope = Scope,
-        product = "ArchLucid",
+        product,
         worldId = WorldId,
         metric = "distinct-modeled-asset-count",
         releaseSha = revision,

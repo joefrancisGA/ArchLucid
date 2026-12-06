@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline black-box checks for the FND-129 ArchLucid count-only producer."""
+"""Offline black-box checks for the FND-129 count-only producer."""
 
 import argparse
 import copy
@@ -23,7 +23,7 @@ def verify(args):
 
     def invoke(payload, pin=args.suite_sha256):
         return subprocess.run(
-            [args.dotnet, str(args.assembly), pin], input=payload,
+            [args.dotnet, str(args.assembly), pin, args.product], input=payload,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15, check=False,
         )
 
@@ -34,7 +34,7 @@ def verify(args):
             "schemaVersion", "scope", "product", "worldId", "metric",
             "releaseSha", "suiteSha256", "requestSha256", "checkpoints",
         }, "Unexpected count receipt shape")
-        require(receipt["schemaVersion"] == 1 and receipt["product"] == "ArchLucid"
+        require(receipt["schemaVersion"] == 1 and receipt["product"] == args.product
                 and receipt["scope"] == request["scope"] and receipt["worldId"] == WORLD
                 and receipt["metric"] == "distinct-modeled-asset-count", "Unexpected count semantics")
         require(receipt["releaseSha"] == request["releaseSha"] and receipt["suiteSha256"] == args.suite_sha256
@@ -64,7 +64,9 @@ def verify(args):
 
     wrong_pin = ("0" if args.suite_sha256.startswith("1") else "1") * 64
     wrong_commit = ("0" if request["releaseSha"].startswith("1") else "1") * 40
+    other_product = "SecureNow" if args.product == "ArchLucid" else "ArchLucid"
     probes = [
+        ("product mismatch", changed(lambda doc: doc.update(product=other_product)), args.suite_sha256),
         ("suite pin mismatch", raw, wrong_pin),
         ("build revision mismatch", changed(lambda doc: doc.update(releaseSha=wrong_commit)), args.suite_sha256),
         ("injected expectations", changed(lambda doc: frames(doc)[2].update(expected={"score": 12})), args.suite_sha256),
@@ -78,7 +80,7 @@ def verify(args):
     for name, payload, pin in probes:
         result = invoke(payload, pin)
         require(result.returncode == 2 and not result.stdout, f"Invalid input was not rejected without a receipt: {name}")
-    print("Passed 4 positive checks and 7 rejection checks.")
+    print("Passed 4 positive checks and 8 rejection checks.")
     if args.receipt:
         with args.receipt.open("xb") as output:
             output.write(first.stdout)
@@ -89,6 +91,7 @@ if __name__ == "__main__":
     parser.add_argument("--assembly", required=True, type=Path)
     parser.add_argument("--request", required=True, type=Path)
     parser.add_argument("--suite-sha256", required=True)
+    parser.add_argument("--product", choices=sorted(wire.PRODUCTS), default="ArchLucid")
     parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--receipt", type=Path, help="Retain the verified receipt in a new file")
     verify(parser.parse_args())
