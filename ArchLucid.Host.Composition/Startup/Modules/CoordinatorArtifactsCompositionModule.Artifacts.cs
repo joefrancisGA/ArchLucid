@@ -13,6 +13,7 @@ using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Costing;
 using ArchLucid.Core.Http;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,7 +22,7 @@ namespace ArchLucid.Host.Composition.Startup.Modules;
 
 partial class CoordinatorArtifactsCompositionModule
 {
-    private static void RegisterArtifacts(IServiceCollection services)
+    private static void RegisterArtifacts(IServiceCollection services, IConfiguration configuration)
     {
         RegisterInfrastructureCostSizing(services);
 
@@ -57,7 +58,27 @@ partial class CoordinatorArtifactsCompositionModule
         services.AddScoped<IArtifactSynthesisService, ArtifactSynthesisService>();
         services.AddScoped<IDocxExportService, DocxExportService>();
         services.AddSingleton<IValueReportRenderer, DocxValueReportRenderer>();
+        RegisterFindingVerificationDocxRenderer(services, configuration);
         services.AddSingleton<IFindingVerificationReportExportService, FindingVerificationReportExportService>();
+    }
+
+    private static void RegisterFindingVerificationDocxRenderer(IServiceCollection services, IConfiguration configuration)
+    {
+        const string key = FindingVerificationOptions.SectionName + ":DocxRenderer";
+        string? renderer = configuration[key]?.Trim();
+
+        if (string.IsNullOrEmpty(renderer) || string.Equals(renderer, "OpenXml", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IFindingVerificationReportDocxRenderer, OpenXmlFindingVerificationReportDocxRenderer>();
+        }
+        else if (string.Equals(renderer, "Package", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IFindingVerificationReportDocxRenderer, PackageFindingVerificationReportDocxRenderer>();
+        }
+        else
+        {
+            throw new InvalidOperationException($"{key} must be OpenXml or Package.");
+        }
     }
 
     /// <summary>Registers outbound Retail probing plus artifact augmentation injected into cost summaries.</summary>
