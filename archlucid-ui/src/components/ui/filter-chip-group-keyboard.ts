@@ -20,7 +20,7 @@ export function handleFilterChipGroupKeyDown(
   event: React.KeyboardEvent<HTMLElement>,
   container: HTMLElement,
 ): void {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
       !isTabsKeyboardMove(event.key)) {
     return;
   }
