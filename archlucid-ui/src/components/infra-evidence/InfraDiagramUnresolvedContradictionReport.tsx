@@ -26,23 +26,24 @@ export type InfraDiagramUnresolvedContradictionReportProps = {
 export function InfraDiagramUnresolvedContradictionReport(
   props: InfraDiagramUnresolvedContradictionReportProps,
 ): ReactElement | null {
+  const runId = props.runId.trim();
+  const snapshotId = props.snapshotId.trim();
+  const coverage = props.coverage;
+
+  if (runId.length === 0 || snapshotId.length === 0 || coverage == null
+    || !hasUnresolvedConflictRow(coverage)
+    || !matchesSelectedCoverageArtifact(coverage, snapshotId)) {
+    return null;
+  }
+
+  return <ScopedContradictionReport key={JSON.stringify([runId, snapshotId])} runId={runId} />;
+}
+
+function ScopedContradictionReport({ runId }: { readonly runId: string }): ReactElement | null {
   const [reviews, setReviews] = useState<readonly EvidenceContradictionReview[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    const runId = props.runId.trim();
-    const snapshotId = props.snapshotId.trim();
-    const coverage = props.coverage;
-
-    if (runId.length === 0 || snapshotId.length === 0 || coverage === null || coverage === undefined
-      || !hasUnresolvedConflictRow(coverage)
-      || !matchesSelectedCoverageArtifact(coverage, snapshotId)) {
-      setReviews([]);
-
-      return (): void => {
-        cancelled = true;
-      };
-    }
 
     void getRunDetail(runId)
       .then((envelope) => {
@@ -64,7 +65,7 @@ export function InfraDiagramUnresolvedContradictionReport(
     return (): void => {
       cancelled = true;
     };
-  }, [props.coverage, props.runId, props.snapshotId]);
+  }, [runId]);
 
   if (reviews.length === 0) {
     return null;
