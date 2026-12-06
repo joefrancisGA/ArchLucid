@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { SecureNowHomeWorkspaceStatusCard } from "@/components/product-line/SecureNowHomeWorkspaceStatusCard";
+import { SecureNowReturnHomeSection } from "@/components/product-line/SecureNowReturnHomeSection";
 import { Button } from "@/components/ui/button";
 import { useSecureNowHomeWorkspaceStatus } from "@/hooks/use-securenow-home-workspace-status";
 import { CTA_WIDTH, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -60,6 +61,9 @@ export function SecureNowHomeWorkspaceStatus(): React.JSX.Element {
           <SecureNowHomeWorkspaceStatusCard key={card.id} card={card} />
         ))}
       </div>
+      {status.phase !== "loading" && status.phase !== "unavailable" ? (
+        <SecureNowReturnHomeSection workspaceStatus={{ primaryHref: status.primaryAction?.href ?? null }} />
+      ) : null}
     </section>
   );
 }

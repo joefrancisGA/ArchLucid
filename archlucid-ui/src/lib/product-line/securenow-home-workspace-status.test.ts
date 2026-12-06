@@ -212,6 +212,17 @@ describe("resolveSecureNowHomeWorkspaceStatus", () => {
     expect(status.cards[2]?.body).not.toMatch(/None waiting/);
   });
 
+  it("keeps known verification work visible while waiting for a later capture", () => {
+    const status = resolveSecureNowHomeWorkspaceStatus(input({
+      laterCaptureState: "none",
+      awaitingVerification: known(2),
+      verificationFailed: known(0),
+    }));
+
+    expect(status.cards[2]?.body).toContain(SECURENOW_HOME_VERIFICATION_WAITING_ON_COLLECTION);
+    expect(status.cards[2]?.body).toContain("2 waiting for a check.");
+  });
+
   it("uses architecture only when live evidence has no finding and no verification work", () => {
     const status = resolveSecureNowHomeWorkspaceStatus(input());
 

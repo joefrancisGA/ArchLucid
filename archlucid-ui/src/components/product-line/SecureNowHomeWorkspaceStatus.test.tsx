@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const flags = vi.hoisted(() => ({
@@ -32,7 +32,9 @@ const api = vi.hoisted(() => ({
   fetchInfraEvidenceSnapshots: vi.fn(),
   fetchInfraEvidenceDiffsForSnapshot: vi.fn(),
   fetchRemediationFactorySummary: vi.fn(),
+  fetchRemediationInstances: vi.fn(),
   fetchRankedSecurityEvidencePaths: vi.fn(),
+  fetchSecurityEvidencePathAttackPathReport: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -94,10 +96,16 @@ vi.mock("@/lib/infra-evidence/infra-evidence-drift-api", () => ({
 
 vi.mock("@/lib/infra-evidence/infra-evidence-remediation-api", () => ({
   fetchRemediationFactorySummary: api.fetchRemediationFactorySummary,
+  fetchRemediationInstances: api.fetchRemediationInstances,
 }));
 
 vi.mock("@/lib/security-evidence-path-api", () => ({
   fetchRankedSecurityEvidencePaths: api.fetchRankedSecurityEvidencePaths,
+  fetchSecurityEvidencePathAttackPathReport: api.fetchSecurityEvidencePathAttackPathReport,
+}));
+
+vi.mock("@/lib/infra-evidence/securenow-question-queue-api", () => ({
+  listSecureNowQuestions: vi.fn(async () => []),
 }));
 
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
@@ -263,6 +271,39 @@ describe("SecureNowHomeWorkspaceStatus", () => {
       "href",
       "/security/assigned-to-me",
     );
+  });
+
+  it("keeps verification and recent changes together without requesting a second verification count", async () => {
+    api.fetchInfraEvidenceSnapshots.mockResolvedValue({
+      items: [succeededSnapshot(), { ...succeededSnapshot(), snapshotId: "previous" }],
+      totalCount: 2,
+      page: 1,
+      pageSize: 20,
+      hasMore: false,
+    });
+    api.fetchInfraEvidenceDiffsForSnapshot.mockResolvedValue([{ diffId: "diff-1", totalChanges: 1 }]);
+    api.fetchRemediationFactorySummary.mockResolvedValue({
+      ...factorySummary(1),
+      openInstancesByStatus: { ChangeImplemented: 2, VerificationFailed: 1 },
+    });
+    api.fetchSecurityEvidencePathAttackPathReport.mockImplementation(async (snapshotId: string) => ({
+      snapshotId,
+      vulnerableAttackPaths: [],
+      unevaluatedGroups: [{ pathIds: [snapshotId === "previous" ? "old" : "new"] }],
+    }));
+    renderStatus();
+
+    const status = within(screen.getByTestId("securenow-home-workspace-status"));
+    const verification = within(status.getByTestId("securenow-home-workspace-status-verification"));
+    expect(await verification.findByText("2 waiting for a check. 1 check failed.")).toBeInTheDocument();
+    expect(verification.getByRole("link", { name: "Checks failed" })).toHaveAttribute(
+      "href", "/security/remediation-instances?status=VerificationFailed",
+    );
+    const resume = within(await status.findByRole("region", { name: "Resume work" }));
+    expect(await resume.findByRole("link", { name: "Recent changes" })).toHaveAttribute("href", "/infrastructure/snapshots-drift");
+    expect(resume.getByText(/1 path id added and 1 gone/)).toBeInTheDocument();
+    expect(resume.queryByRole("link", { name: "Awaiting verification" })).not.toBeInTheDocument();
+    expect(api.fetchRemediationInstances).not.toHaveBeenCalled();
   });
 
   it("says a failed assigned count was not assessed", async () => {

@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { writeSecureNowPinnedPathId } from "@/lib/product-line/securenow-stickiness";
+import { writeSecureNowLastOpenedSnapshotId, writeSecureNowPinnedPathId } from "@/lib/product-line/securenow-stickiness";
+import { writeSecureNowPilotDisposition } from "@/lib/product-line/securenow-pilot-disposition-storage";
 import { fetchInfraEvidenceSnapshots } from "@/lib/infra-evidence/infra-evidence-drift-api";
 import { fetchRemediationInstances } from "@/lib/infra-evidence/infra-evidence-remediation-api";
 import { fetchSecurityEvidencePathAttackPathReport } from "@/lib/security-evidence-path-api";
@@ -33,6 +34,27 @@ vi.mock("@/lib/security-evidence-path-api", () => ({
 
 describe("SecureNowReturnHomeSection", () => {
   afterEach(() => window.localStorage.clear());
+
+  it("does not promote unconfirmed browser-wide work into scoped workspace status", async () => {
+    writeSecureNowLastOpenedSnapshotId(scope, "outside-current-project");
+    writeSecureNowPinnedPathId(scope, "outside-current-project");
+    writeSecureNowPilotDisposition("outside-current-project", { outcome: "Extend", rationale: "Later check." });
+    vi.mocked(fetchSecurityEvidencePathAttackPathReport).mockImplementation(async (snapshotId) => ({
+      snapshotId, vulnerableAttackPaths: [], unevaluatedGroups: [],
+    }));
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SecureNowReturnHomeSection workspaceStatus={{ primaryHref: null }} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("link", { name: "Latest capture on this workspace" })).toHaveAttribute(
+      "href", "/infrastructure/snapshots-drift?snapshotId=latest",
+    );
+    expect(screen.queryByText(/outside-current-project/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sponsor follow-up" })).not.toBeInTheDocument();
+  });
 
   it("distinguishes an unavailable remediation read from confirmed empty unfinished work", async () => {
     vi.mocked(fetchInfraEvidenceSnapshots).mockResolvedValueOnce({

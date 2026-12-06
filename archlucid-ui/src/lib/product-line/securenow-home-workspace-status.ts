@@ -415,15 +415,17 @@ function verificationBody(input: SecureNowHomeWorkspaceStatusInput, phase: Secur
     return notAssessedSentence(input.verificationFailed.reason);
   }
 
+  const awaiting = input.awaitingVerification.value;
+  const failed = input.verificationFailed.value;
+  const knownWork = `${awaiting} waiting for a check. ${failed} check${failed === 1 ? "" : "s"} failed.`;
+
   if (input.laterCaptureState === "none") {
-    return SECURENOW_HOME_VERIFICATION_WAITING_ON_COLLECTION;
+    return awaiting === 0 && failed === 0
+      ? SECURENOW_HOME_VERIFICATION_WAITING_ON_COLLECTION
+      : `${SECURENOW_HOME_VERIFICATION_WAITING_ON_COLLECTION} ${knownWork}`;
   }
 
-  if (input.awaitingVerification.value === 0 && input.verificationFailed.value === 0) {
-    return SECURENOW_HOME_NONE_WAITING_FOR_CHECK;
-  }
-
-  return `${input.awaitingVerification.value} waiting for a check. ${input.verificationFailed.value} checks failed.`;
+  return awaiting === 0 && failed === 0 ? SECURENOW_HOME_NONE_WAITING_FOR_CHECK : knownWork;
 }
 
 function collectionBody(input: SecureNowHomeWorkspaceStatusInput, phase: SecureNowHomeWorkspacePhase): string {

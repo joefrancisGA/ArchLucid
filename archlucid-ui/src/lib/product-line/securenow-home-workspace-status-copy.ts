@@ -42,7 +42,7 @@ export const SECURENOW_HOME_VERIFICATION_WAITING_ON_COLLECTION =
 
 export const SECURENOW_HOME_NONE_WAITING_FOR_CHECK = "None waiting for a check." as const;
 
-export const SECURENOW_HOME_GUIDES_DISCLOSURE_TITLE = "Guides and packs" as const;
+export const SECURENOW_HOME_GUIDES_DISCLOSURE_TITLE = "Pilot & evidence" as const;
 
 export const SECURENOW_HOME_PRIMARY_CONNECT_SOURCE = "Connect a source" as const;
 
