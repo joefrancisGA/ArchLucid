@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { MARKETING_FAQ_ITEMS, MARKETING_FAQ_MOST_ASKED_ITEM_IDS } from "@/lib/marketing-faq";
 import {
@@ -12,6 +12,22 @@ import {
 import { MarketingFaqPageClient } from "./MarketingFaqPageClient";
 
 describe("MarketingFaqPageClient", () => {
+  it("scrolls to a category only once when the table of contents changes the hash", () => {
+    window.history.replaceState(null, "", "/faq");
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(() => undefined);
+    try {
+      render(<MarketingFaqPageClient />);
+      const toc = screen.getByTestId("marketing-faq-toc");
+      fireEvent.click(within(toc).getByRole("link", { name: "Product basics" }));
+      const target = document.getElementById(window.location.hash.slice(1));
+      expect(target).toHaveTextContent("Product basics");
+      expect(scroll.mock.contexts).toEqual([target]);
+    } finally {
+      scroll.mockRestore();
+      window.history.replaceState(null, "", "/faq");
+    }
+  });
+
   it("renders buyer intro, category index, hero links, most asked, and diligence CTAs", () => {
     render(<MarketingFaqPageClient />);
 
