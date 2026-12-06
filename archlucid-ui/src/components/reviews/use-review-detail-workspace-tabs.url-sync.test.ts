@@ -256,6 +256,30 @@ describe("useReviewDetailWorkspaceTabs URL sync", () => {
     expect(result.current.workbenchFocusColumn).toBeNull();
     expect(window.location.search).not.toContain("workbenchFocus");
   });
+  it("keeps muteFindingId when nested-desk tab navigation rewrites a flat peer URL", () => {
+    searchParamsHarness.applyQuery("muteFindingId=finding-1");
+    window.history.replaceState({}, "", "/architecture/reviews/run-abc?muteFindingId=finding-1");
+
+    const { result } = renderHook(
+      () =>
+        useReviewDetailWorkspaceTabs({
+          ...baseProps,
+          parentArchitectureId: "architecture-identity-001",
+        }),
+      { wrapper: SearchParamsRerenderHost },
+    );
+
+    act(() => {
+      result.current.navigateTab("findings");
+    });
+
+    expect(window.location.pathname).toBe(
+      "/architecture/architectures/architecture-identity-001/reviews/run-abc",
+    );
+    expect(window.location.search).toContain("reviewTab=findings");
+    expect(window.location.search).toContain("muteFindingId=finding-1");
+  });
+
   it("clears findingId from the URL when navigating to overview from findings", () => {
     searchParamsHarness.applyQuery("reviewTab=findings&findingId=finding-queue-1");
     window.history.replaceState(
