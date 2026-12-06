@@ -36,12 +36,16 @@ export function RiskExceptionsRenewPanel({
   onSubmitRenew,
   onCancelRenew,
 }: RiskExceptionsRenewPanelProps): React.ReactElement {
+  const canSave = canMutate && busyId !== record.riskExceptionId && Number.isFinite(Date.parse(renewExpiresAtUtc));
+
   return (
     <form
       className="flex min-w-[16rem] flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        onSubmitRenew(record);
+        if (canSave) {
+          onSubmitRenew(record);
+        }
       }}
     >
       <label className={cn("flex flex-col gap-1", OPERATOR_TYPOGRAPHY.helper)}>
@@ -49,12 +53,16 @@ export function RiskExceptionsRenewPanel({
         <span>The renewal date is the requested end of exception coverage.</span>
         <input
           type="datetime-local"
+          required
           className="rounded border border-neutral-300 bg-white px-2 py-1 dark:border-neutral-700 dark:bg-neutral-900"
           value={toDatetimeLocalInputValue(renewExpiresAtUtc)}
           onChange={(event) => {
-            const next = new Date(`${event.target.value}Z`);
+            const value = event.target.value;
+            const next = new Date(`${value}Z`);
 
-            if (!Number.isNaN(next.getTime())) {
+            if (value.length === 0 || Number.isNaN(next.getTime())) {
+              onRenewExpiresAtUtcChange("");
+            } else {
               onRenewExpiresAtUtcChange(next.toISOString());
             }
           }}
@@ -78,7 +86,7 @@ export function RiskExceptionsRenewPanel({
         <Button
           type="submit"
           size="sm"
-          disabled={busyId === record.riskExceptionId || !canMutate}
+          disabled={!canSave}
           aria-describedby={mutationDisabledReason === null ? undefined : mutationDisabledHintId}
         >
           Save renewal
