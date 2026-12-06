@@ -100,18 +100,19 @@ export function ProductConceptsGlossary({
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
   const glossarySectionOpenParam = searchParams.get(PRODUCT_CONCEPTS_GLOSSARY_SECTION_OPEN_PARAM);
-  const [sectionOpen, setSectionOpenState] = useState(
-    () => parseProductConceptsGlossarySectionOpenFromSearch(glossarySectionOpenParam) || defaultOpen === true,
-  );
+  const openFromUrl = glossarySectionOpenParam === null
+    ? defaultOpen
+    : parseProductConceptsGlossarySectionOpenFromSearch(glossarySectionOpenParam);
+  const [sectionOpen, setSectionOpenState] = useState(openFromUrl);
 
   const syncSectionOpenToUrl = useCallback(
     (open: boolean) => {
       router.replace(
-        productConceptsGlossarySectionDisclosureHrefFromSearch(searchParams.toString(), open, pathname),
+        productConceptsGlossarySectionDisclosureHrefFromSearch(searchParams.toString(), open, pathname, defaultOpen),
         { scroll: false },
       );
     },
-    [pathname, router, searchParams],
+    [pathname, router, searchParams, defaultOpen],
   );
 
   const setSectionOpen = useCallback(
@@ -123,22 +124,8 @@ export function ProductConceptsGlossary({
   );
 
   useEffect(() => {
-    if (parseProductConceptsGlossarySectionOpenFromSearch(glossarySectionOpenParam)) {
-      setSectionOpenState(true);
-
-      return;
-    }
-
-    if (glossarySectionOpenParam !== null) {
-      setSectionOpenState(false);
-
-      return;
-    }
-
-    if (defaultOpen === true) {
-      setSectionOpenState(true);
-    }
-  }, [defaultOpen, glossarySectionOpenParam]);
+    setSectionOpenState(openFromUrl);
+  }, [openFromUrl]);
 
   return (
     <div className={className}>
