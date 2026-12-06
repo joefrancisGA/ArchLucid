@@ -85,7 +85,7 @@ public static class WordDocumentBuilder
             return;
         }
 
-        foreach (string rawLine in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        foreach (string rawLine in text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Split('\n'))
         {
             string sanitizedLine = LlmArtifactFreeTextSanitizer.Sanitize(rawLine);
             Run run = new(
