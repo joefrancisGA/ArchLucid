@@ -60,6 +60,24 @@ describe("OperatorHomeNavigateLoadingButton", () => {
     expect(operatorHomeNavigateLoadingButtonSource).toContain("prefetch={false}");
   });
 
+  it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }])(
+    "preserves native link navigation for %j",
+    (modifiers) => {
+      const onNavigate = vi.fn();
+      render(<OperatorHomeNavigateLoadingButton
+        href="/integrations/cloud-connections"
+        idleLabel="Connect cloud evidence"
+        loadingLabel="Opening…"
+        onNavigate={onNavigate}
+      />);
+
+      expect(fireEvent.click(screen.getByRole("link", { name: "Connect cloud evidence" }), modifiers)).toBe(true);
+      expect(onNavigate).not.toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+      expect(assign).not.toHaveBeenCalled();
+    },
+  );
+
   it("hard-navigates when soft navigation stalls on the home CTA", async () => {
     render(
       <OperatorHomeNavigateLoadingButton
