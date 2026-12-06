@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const replace = vi.hoisted(() => vi.fn());
 const searchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   const state = { query: "" };
@@ -29,7 +30,7 @@ const searchParamsHarness = vi.hoisted(() => {
 });
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace, back: vi.fn() }),
   usePathname: () => "/governance/findings",
   useSearchParams: () => new URLSearchParams(searchParamsHarness.state.query),
 }));
@@ -50,6 +51,7 @@ function SearchParamsRerenderHost({ children }: { readonly children: React.React
 describe("GovernanceFindingsQueueSearchField URL sync", () => {
   beforeEach(() => {
     searchParamsHarness.reset();
+    replace.mockClear();
     window.localStorage.clear();
     vi.useFakeTimers();
   });
@@ -80,5 +82,23 @@ describe("GovernanceFindingsQueueSearchField URL sync", () => {
     rerender(<GovernanceFindingsQueueSearchField />);
 
     expect(screen.getByTestId("governance-findings-queue-search")).toHaveValue("");
+  });
+
+  it("keeps a typed search when an unrelated filter URL changes during debounce", () => {
+    searchParamsHarness.state.query = "q=network&registerFilter=open";
+    const { rerender } = render(<GovernanceFindingsQueueSearchField />, { wrapper: SearchParamsRerenderHost });
+    const input = screen.getByTestId("governance-findings-queue-search");
+
+    fireEvent.change(input, { target: { value: "private endpoint" } });
+    act(() => searchParamsHarness.applyQuery("q=network&registerFilter=resolved"));
+    rerender(<GovernanceFindingsQueueSearchField />);
+
+    expect(input).toHaveValue("private endpoint");
+    act(() => vi.advanceTimersByTime(250));
+
+    const href = replace.mock.lastCall?.[0];
+    const query = new URL(href, "https://example.test").searchParams;
+    expect(query.get("q")).toBe("private endpoint");
+    expect(query.get("registerFilter")).toBe("resolved");
   });
 });
