@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdvisorySchedulesContent } from "@/components/advisory/AdvisorySchedulesContent";
@@ -561,6 +561,40 @@ describe("AdvisorySchedulesContent", () => {
 
     const header = screen.getByTestId("advisory-schedules-list-header");
     expect(header.textContent).toMatch(/payments-core/);
+  });
+
+  it("ignores a prior project response that finishes after the new project's list", async () => {
+    const schedule = {
+      scheduleId: "project-schedule",
+      cronExpression: "0 8 * * 1",
+      isEnabled: true,
+      createdUtc: "2026-07-01T00:00:00.000Z",
+      nextRunUtc: "2026-07-27T08:00:00.000Z",
+      lastRunUtc: null,
+    };
+    let resolvePriorProject!: (rows: Array<typeof schedule & { name: string }>) => void;
+    apiMocks.listAdvisorySchedules
+      .mockImplementationOnce(() => new Promise((resolve) => { resolvePriorProject = resolve; }))
+      .mockResolvedValueOnce([{ ...schedule, name: "Payments schedule" }]);
+    render(<AdvisorySchedulesContent />);
+    await waitFor(() => expect(apiMocks.listAdvisorySchedules).toHaveBeenCalledTimes(1));
+
+    act(() => writeOperatorScopeToStorage({
+      tenantId: "11111111-1111-1111-1111-111111111111",
+      workspaceId: "22222222-2222-2222-2222-222222222222",
+      projectId: "44444444-4444-4444-4444-444444444444",
+      workspaceLabel: "Demo workspace",
+      projectLabel: "payments-core",
+    }));
+    const list = await screen.findByRole("table", { name: "Advisory scan schedules" });
+    expect(within(list).getByText("Payments schedule")).toBeInTheDocument();
+
+    await act(async () => {
+      resolvePriorProject([{ ...schedule, name: "Claims intake schedule" }]);
+    });
+
+    expect(within(list).getByText("Payments schedule")).toBeInTheDocument();
+    expect(screen.queryByText("Claims intake schedule")).not.toBeInTheDocument();
   });
 
   it("reveals create form from populated list via header action", async () => {
