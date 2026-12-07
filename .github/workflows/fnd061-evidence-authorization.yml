@@ -60,6 +60,7 @@ jobs:
         run: >-
           dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj -c Release --no-build --no-restore
           --filter 'FullyQualifiedName~RetrievalIndexingOutboxAuthorizationTests|FullyQualifiedName~RetrievalIndexingOutboxProcessorCorrelationTests|FullyQualifiedName~RetrievalIndexingOutboxProcessorReplayIdempotencyTests|FullyQualifiedName~CosmosGraphSnapshotOutboxAuthorizationTests|FullyQualifiedName~CosmosGraphSnapshotOutboxProcessorTests|FullyQualifiedName~PostCommitProjectionOutboxAuthorizationTests|FullyQualifiedName~PostCommitProjectionOutboxProcessorTests|FullyQualifiedName~RunExportBlobPushRequesterAuthorizationTests|FullyQualifiedName~ConfluencePublishingHttpClientTests'
+      # FND-177 cohort: RunFindingsQueryServiceExportTests (scoped findings CSV export guards).
       - name: Verify authorization in ArchLucid.Application.Tests
         if: steps.scope.outputs.run_tests == 'true'
         run: >-
