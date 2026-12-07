@@ -205,8 +205,15 @@ function scriptKindForScan(options: RuntimeImportScanOptions): ts.ScriptKind {
 export type RuntimeImportScanOptions = {
   /** Overrides extension inference. */
   readonly scriptKind?: ts.ScriptKind;
-  /** Used to pick script kind when omitted (`.tsx`→TSX, `.jsx`→JSX, `.js`→JS, else TS). */
+  /** Used to pick script kind when omitted (`.tsx`→TSX, `.jsx`→JSX, `.js`/`.cjs`/`.mjs`→JS, else TS). */
   readonly fileName?: string;
+};
+
+export type RuntimeImportHit = {
+  readonly kind: "import" | "export" | "import-equals";
+  readonly fileName: string;
+  readonly line: number;
+  readonly character: number;
 };
 
 function createSourceFileForImportScan(
@@ -254,41 +261,57 @@ export function assertSourceParsesForImportScan(
   return sourceFile;
 }
 
-export function sourceHasRuntimeImportFromModule(
+function hitFromNode(
+  sourceFile: ts.SourceFile,
+  node: ts.Node,
+  kind: RuntimeImportHit["kind"],
+): RuntimeImportHit {
+  const { line, character } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+
+  return {
+    kind,
+    fileName: sourceFile.fileName,
+    line: line + 1,
+    character: character + 1,
+  };
+}
+
+/** First runtime ESM import/re-export or `import = require` of `modulePath`, if any. */
+export function findRuntimeImportFromModule(
   sourceText: string,
   modulePath: string,
   options: RuntimeImportScanOptions = {},
-): boolean {
+): RuntimeImportHit | null {
   const sourceFile = assertSourceParsesForImportScan(sourceText, options);
-  let found = false;
+  let hit: RuntimeImportHit | null = null;
 
   const visit = (node: ts.Node): void => {
-    if (found) {
+    if (hit !== null) {
       return;
     }
 
     if (ts.isImportDeclaration(node) && moduleSpecifierText(node) === modulePath) {
-      found = importDeclarationPullsRuntime(node);
-
-      if (found) {
-        return;
+      if (importDeclarationPullsRuntime(node)) {
+        hit = hitFromNode(sourceFile, node, "import");
       }
+
+      return;
     }
 
     if (ts.isExportDeclaration(node) && moduleSpecifierText(node) === modulePath) {
-      found = exportDeclarationPullsRuntime(node);
-
-      if (found) {
-        return;
+      if (exportDeclarationPullsRuntime(node)) {
+        hit = hitFromNode(sourceFile, node, "export");
       }
+
+      return;
     }
 
     if (ts.isImportEqualsDeclaration(node) && externalModuleReferenceText(node) === modulePath) {
-      found = node.isTypeOnly !== true;
-
-      if (found) {
-        return;
+      if (node.isTypeOnly !== true) {
+        hit = hitFromNode(sourceFile, node, "import-equals");
       }
+
+      return;
     }
 
     ts.forEachChild(node, visit);
@@ -296,7 +319,15 @@ export function sourceHasRuntimeImportFromModule(
 
   visit(sourceFile);
 
-  return found;
+  return hit;
+}
+
+export function sourceHasRuntimeImportFromModule(
+  sourceText: string,
+  modulePath: string,
+  options: RuntimeImportScanOptions = {},
+): boolean {
+  return findRuntimeImportFromModule(sourceText, modulePath, options) !== null;
 }
 
 /**
@@ -309,10 +340,14 @@ export function assertNoValueImportFromModule(
   modulePath: string,
   options: RuntimeImportScanOptions = {},
 ): void {
+  const hit = findRuntimeImportFromModule(source, modulePath, options);
+
   expect(
-    sourceHasRuntimeImportFromModule(source, modulePath, options),
-    `runtime import of ${modulePath} should be absent`,
-  ).toBe(false);
+    hit,
+    hit === null
+      ? `runtime import of ${modulePath} should be absent`
+      : `runtime ${hit.kind} of ${modulePath} at ${hit.fileName}:${hit.line}:${hit.character}`,
+  ).toBeNull();
 }
 
 /**

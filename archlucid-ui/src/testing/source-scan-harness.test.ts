@@ -4,6 +4,7 @@ import {
   assertNoValueImportFromModule,
   expectSourceContains,
   expectSourceNotContains,
+  findRuntimeImportFromModule,
   readPackageSource,
   readRegisteredSource,
   readSiblingSource,
@@ -32,6 +33,24 @@ describe("source-scan harness", () => {
     expect(() =>
       assertNoValueImportFromModule(`import "${modulePath}";`, modulePath),
     ).toThrow();
+  });
+
+  it("reports the first runtime hit kind and 1-based line/column", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+    const source = `const keep = true;\nimport { Client } from "${modulePath}";\n`;
+    const hit = findRuntimeImportFromModule(source, modulePath, {
+      fileName: "fixture.ts",
+    });
+
+    expect(hit).toEqual({
+      kind: "import",
+      fileName: "fixture.ts",
+      line: 2,
+      character: 1,
+    });
+    expect(() =>
+      assertNoValueImportFromModule(source, modulePath, { fileName: "fixture.ts" }),
+    ).toThrow(/runtime import of .+ at fixture\.ts:2:1/);
   });
 
   it("allows import type of a deferred module", () => {
