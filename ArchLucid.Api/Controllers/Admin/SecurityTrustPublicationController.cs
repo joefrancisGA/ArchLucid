@@ -107,10 +107,11 @@ public sealed class SecurityTrustPublicationController(
             payload);
         publication.ExplicitActor = true;
 
+        // Stable operation label — AssessmentCode stays in audit DataJson only (cardinality).
         await DurableAuditLogRetry.LogOrThrowAsync(
             ct => _auditService.LogAsync(publication, ct),
             _logger,
-            $"SecurityAssessmentPublished:{body.AssessmentCode.Trim()}",
+            "SecurityAssessmentPublished",
             cancellationToken,
             auditEventTypeForMetrics: AuditEventTypes.SecurityAssessmentPublished);
 
