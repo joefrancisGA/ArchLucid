@@ -591,6 +591,32 @@ public sealed class GovernanceWorkflowAuditSupportTests
         request.ProjectId.Should().Be(Scope.ProjectId);
     }
 
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_promotion_record()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernancePromotionRecord record = new();
+
+        support.StampGovernanceScope(record);
+
+        record.TenantId.Should().Be(Scope.TenantId);
+        record.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        record.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_environment_activation()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernanceEnvironmentActivation activation = new();
+
+        support.StampGovernanceScope(activation);
+
+        activation.TenantId.Should().Be(Scope.TenantId);
+        activation.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        activation.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
     private static GovernanceWorkflowAuditSupport CreateSupport(IAuditService? auditService = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();
