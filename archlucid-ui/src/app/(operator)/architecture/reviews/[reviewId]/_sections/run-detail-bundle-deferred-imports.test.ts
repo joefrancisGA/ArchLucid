@@ -1,15 +1,20 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
 import { readDeferredChunkImportLoaderSource } from "@/lib/operator/deferred-chunk-import-loader-source.test-helper";
 import {
+  assertNoValueImportOfBinding,
   readRegisteredSource,
   readRunDetailPageViewFamilySource,
   readRunDetailTabbedWorkspaceFamilySource,
 } from "@/testing/source-scan-harness";
+import {
+  SOURCE_SCAN_TARGETS,
+  type SourceScanTargetId,
+} from "@/testing/source-scan-targets";
 
 const sectionsDir = dirname(fileURLToPath(import.meta.url));
 
@@ -36,6 +41,10 @@ const pageViewFamilySource = readRunDetailPageViewFamilySource();
 const pageViewCommittedSource = readRegisteredSource("run-detail-page-view-committed");
 const tabbedWorkspaceFamilySource = readRunDetailTabbedWorkspaceFamilySource();
 const pageViewCreateHomeSource = readRegisteredSource("run-detail-page-view-create-home");
+const pipelineToolsSource = readFileSync(
+  join(sectionsDir, "RunDetailOperatorPipelineToolsCollapsible.tsx"),
+  "utf8",
+);
 const deferredCompositionSource = [
   pageViewFamilySource,
   pageViewCommittedSource,
@@ -46,6 +55,15 @@ const deferredCompositionSource = [
 ].join("\n");
 
 const deferredChunksSource = readDeferredChunkFamilySource();
+
+const residualShellBannedImports = [
+  '@/components/reviews/RunDetailFirstScreenProofStatusClient"',
+  '@/components/ArchitectureIntelligenceReviewToolStrip"',
+  '@/components/SignedRecordsReviewDetailVocabularyRail"',
+  './RunDetailWorkingArchitectureIdentityChrome"',
+  './RunDetailBuyerChrome"',
+  './RunDetailNextReviewFooterClient"',
+] as const;
 
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 
@@ -106,6 +124,10 @@ const bannedStaticImports = [
   '@/components/runs/RunDetailLastFailureCard"',
   '@/components/reviews/ReviewWorkspaceShell"',
   '@/components/reviews/RunDetailOverviewPanelClient"',
+  '@/components/reviews/ReviewInPipelineBanner"',
+  '@/components/reviews/RunDetailInFlightDeskChrome"',
+  '@/components/reviews/RunDetailInFlightPipelineChrome"',
+  '@/components/reviews/ReviewDefensibilityStrip"',
   '@/components/runs/RunDetailSectionNav"',
   './RunDetailOperatorTechnicalForensicsPanel"',
   './RunDetailArtifactsExportsSection"',
@@ -150,11 +172,51 @@ const bannedStaticImports = [
   '@/components/golden-walkthrough/GoldenSponsorPackageWalkthroughDestination"',
 ] as const;
 
+const presenterBridgeModule = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+const tabbedWorkspacePresenterBridgeTargets = [
+  "run-detail-tabbed-workspace",
+  "run-detail-tabbed-workspace-shell",
+  "run-detail-tabbed-workspace-resolve",
+  "run-detail-tabbed-workspace-overview-shell",
+] as const satisfies readonly SourceScanTargetId[];
+
+/** Value imports of the bridge are banned; `import type` of props remains allowed (PP-01 / Copilot). */
+function assertNoValueImportOfPresenterBridge(source: string, fileName: string): void {
+  assertNoValueImportOfBinding(source, "RunDetailPresenterElicitationBridge", presenterBridgeModule, {
+    fileName,
+  });
+}
+
+function assertNoValueImportOfPresenterBridgeOnTarget(targetId: SourceScanTargetId): void {
+  assertNoValueImportOfPresenterBridge(
+    readRegisteredSource(targetId),
+    basename(SOURCE_SCAN_TARGETS[targetId]),
+  );
+}
+
 describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-2117 / TB-2142)", () => {
   it("keeps heavy review-detail modules off the page view static import graph", () => {
     for (const bannedImport of bannedStaticImports) {
       expect(pageViewSource).not.toContain(bannedImport);
     }
+
+    assertNoValueImportOfPresenterBridge(
+      pageViewSource,
+      basename(SOURCE_SCAN_TARGETS["run-detail-page-view"]),
+    );
+
+    for (const targetId of tabbedWorkspacePresenterBridgeTargets) {
+      assertNoValueImportOfPresenterBridgeOnTarget(targetId);
+    }
+
+    for (const bannedImport of residualShellBannedImports) {
+      expect(pageViewFamilySource).not.toContain(bannedImport);
+      expect(tabbedWorkspaceFamilySource).not.toContain(bannedImport);
+    }
+
+    expect(pipelineToolsSource).not.toContain('./RunDetailAiRefinePanel"');
+    expect(pipelineToolsSource).toContain("RunDetailAiRefinePanelDeferred");
 
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceHeaderDeferred");
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceSummaryStripDeferred");
@@ -192,7 +254,30 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredChunksSource).toContain('"run-detail-golden-sponsor-walkthrough"');
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceShell");
     expect(deferredCompositionSource).not.toContain("./RunDetailWorkspaceChrome");
-    expect(deferredCompositionSource).toContain("RunDetailPresenterElicitationBridge");
+    expect(deferredCompositionSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
+    expect(deferredChunksSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-presenter-elicitation-bridge"');
+    expect(deferredChunksSource).toContain("RunDetailInFlightPipelineChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-in-flight-pipeline-chrome"');
+    expect(deferredChunksSource).toContain("ReviewDefensibilityStripDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-defensibility-strip"');
+    expect(deferredChunksSource).toContain("RunDetailFirstScreenProofStatusClientDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-first-screen-proof-status"');
+    expect(deferredChunksSource).toContain("RunDetailWorkingArchitectureIdentityChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-working-architecture-identity-chrome"');
+    expect(deferredChunksSource).toContain("RunDetailBuyerChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-buyer-chrome"');
+    expect(deferredChunksSource).toContain("RunDetailNextReviewFooterClientDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-next-review-footer"');
+    expect(deferredChunksSource).toContain("ArchitectureIntelligenceReviewToolStripDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-architecture-intelligence-tool-strip"');
+    expect(deferredChunksSource).toContain("SignedRecordsReviewDetailVocabularyRailDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-signed-records-vocabulary-rail"');
+    expect(deferredChunksSource).toContain("RunDetailAiRefinePanelDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-ai-refine-panel"');
+    expect(tabbedWorkspaceFamilySource).toContain("RunDetailInFlightPipelineChromeDeferred");
+    expect(tabbedWorkspaceFamilySource).toContain("ReviewDefensibilityStripDeferred");
+    expect(tabbedWorkspaceFamilySource).toContain("RunDetailFirstScreenProofStatusClientDeferred");
     expect(deferredChunksSource).toContain("ReviewDetailWorkspaceDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOverviewPanelClientDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOperatorTechnicalForensicsPanelDeferred");

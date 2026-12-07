@@ -143,7 +143,7 @@ public sealed class HttpScopeContextProviderTests
     }
 
     [Fact]
-    public void GetCurrentScope_ignores_later_parseable_tenant_id_when_first_claim_is_non_guid()
+    public void GetCurrentScope_uses_first_parseable_tenant_id_when_earlier_claim_is_non_guid()
     {
         Guid tenantFromLaterClaim = Guid.Parse("a1c2e3f4-a5b6-7890-abcd-ef1234567890");
 
@@ -157,8 +157,10 @@ public sealed class HttpScopeContextProviderTests
         HttpScopeContextProvider sut = new(accessor);
 
         ScopeContext scope = sut.GetCurrentScope();
+        ScopeResolution resolution = sut.ResolveCurrentScope();
 
-        scope.TenantId.Should().Be(ScopeIds.DefaultTenant);
+        scope.TenantId.Should().Be(tenantFromLaterClaim);
+        resolution.Tenant.Source.Should().Be(ScopeSource.Claim);
     }
 
     [Fact]

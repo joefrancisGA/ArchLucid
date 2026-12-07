@@ -5,7 +5,9 @@ import { OPERATOR_BODY_INLINE_LINK_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/desi
 import Link from "next/link";
 import { useMemo, type ReactElement } from "react";
 
+import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { OperatorHomeGuidanceLink } from "@/components/operator-home/OperatorHomeGuidanceLink";
+import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useCorePilotCommitContextQuery } from "@/hooks/use-core-pilot-commit-context-query";
@@ -21,10 +23,10 @@ import { REPEAT_REVIEW_LOOP_HELP_INBOUND_LABEL } from "@/lib/repeat-review-loop-
  */
 export function RepeatReviewActivationPrompt(): ReactElement | null {
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
-  const { data, isPending } = useCorePilotCommitContextQuery();
+  const { data, isPending, isError, error, refetch } = useCorePilotCommitContextQuery();
 
   const prompt = useMemo((): RepeatReviewActivationPrompt | null => {
-    if (isPending || data === undefined) {
+    if (isPending || isError || data === undefined) {
       return null;
     }
 
@@ -34,7 +36,45 @@ export function RepeatReviewActivationPrompt(): ReactElement | null {
       firstCommittedRunId: data.firstCommittedRunId,
       secondCommittedRunId: data.secondCommittedRunId,
     });
-  }, [data, isPending]);
+  }, [data, isError, isPending]);
+
+  if (isPending) {
+    return (
+      <section
+        aria-labelledby="repeat-review-activation-heading"
+        aria-busy="true"
+        data-testid="repeat-review-activation-loading"
+      >
+        <Card className="border-neutral-200 bg-al-surface-raised dark:border-neutral-800">
+          <CardHeader className="pb-2">
+            <h2
+              id="repeat-review-activation-heading"
+              className={cn("m-0 font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}
+            >
+              Repeat review
+            </h2>
+          </CardHeader>
+          <CardContent>
+            <p className={cn("m-0 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)} role="status">
+              Loading repeat-review options…
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section aria-label="Repeat review" data-testid="repeat-review-activation-error">
+        <OperatorApiProblem
+          failure={toApiLoadFailure(error)}
+          variant="warning"
+          onRetry={() => void refetch()}
+        />
+      </section>
+    );
+  }
 
   if (prompt === null) {
     return null;

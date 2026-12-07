@@ -92,6 +92,28 @@ describe("HomeFirstRunWorkflowGate", () => {
     expect(await screen.findByTestId("first-run-panel-mock")).toBeInTheDocument();
   });
 
+  it("shows an honest loading state while the commit probe is pending", async () => {
+    const { fetchCorePilotCommitContext } = await import("@/lib/core-pilot-commit-context");
+
+    vi.mocked(fetchCorePilotCommitContext).mockImplementation(() => new Promise(() => {}));
+
+    renderWithOperatorQuery(<HomeFirstRunWorkflowGate />);
+
+    expect(screen.getByTestId("home-first-run-commit-probe-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("first-run-panel-mock")).not.toBeInTheDocument();
+  });
+
+  it("surfaces commit probe failure instead of the first-run panel", async () => {
+    const { fetchCorePilotCommitContext } = await import("@/lib/core-pilot-commit-context");
+
+    vi.mocked(fetchCorePilotCommitContext).mockRejectedValue(new Error("runs list unavailable"));
+
+    renderWithOperatorQuery(<HomeFirstRunWorkflowGate />);
+
+    expect(await screen.findByTestId("home-first-run-commit-probe-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("first-run-panel-mock")).not.toBeInTheDocument();
+  });
+
   it("renders sample shortcuts immediately on curated rail without waiting for commit probe", async () => {
     const { isOperatorExperienceFullShellEnv } = await import("@/lib/demo-ui-env");
     const { fetchCorePilotCommitContext } = await import("@/lib/core-pilot-commit-context");

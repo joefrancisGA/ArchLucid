@@ -9,6 +9,7 @@ import { ArchitectureDraftWorkspaceSaveActions } from "@/components/architecture
 import { ArchitectureScopeUnderstandingCheckPanel } from "@/components/architecture/ArchitectureScopeUnderstandingCheckPanel";
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
 import { PreExecuteCostEstimateNotice } from "@/components/usability/PreExecuteCostEstimateNotice";
+import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { Button } from "@/components/ui/button";
 import { ReviewStartLoadingButton } from "@/components/review-intake/ReviewStartLoadingButton";
 import { ReviewStartNavigationStallNotice } from "@/components/review-intake/ReviewStartNavigationStallNotice";
@@ -100,6 +101,8 @@ export function ArchitectureDraftWorkspaceStartReviewFooter(
     nextDraft,
   } = props;
 
+  const { isWorkingMode } = useWorkspaceMode();
+
   const startReviewHref = startReviewFromDraftContextHref({
     parentArchitectureId,
     legacyDraftId: effectiveDraftId,
@@ -171,7 +174,7 @@ export function ArchitectureDraftWorkspaceStartReviewFooter(
                 href={resolveWorkingInhabitedFindingsLandingHref({
                   runId: linkedReviewId,
                   architectureId: parentArchitectureId,
-                  workingMode: true,
+                  workingMode: isWorkingMode,
                 })}
               >
                 Continue findings work

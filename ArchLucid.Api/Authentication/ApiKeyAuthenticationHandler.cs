@@ -15,9 +15,9 @@ namespace ArchLucid.Api.Authentication;
 
 /// <summary>
 ///     API key authentication. When <c>Authentication:ApiKey:Enabled</c> is false, authentication fails closed
-///     unless <c>Authentication:ApiKey:DevelopmentBypassAll</c> is true in a non-Production environment
-///     (explicit opt-in for local development only; blocked in Production by API startup and
-///     <see cref="ArchLucid.Host.Core.Startup.Validation.ArchLucidConfigurationRules" />).
+///     unless <c>Authentication:ApiKey:DevelopmentBypassAll</c> is true on an ASP.NET Development host
+///     (explicit local opt-in; blocked outside Development by this handler and by
+///     <c>AuthSafetyGuard</c> / production-profile lint at startup).
 /// </summary>
 /// <remarks>
 ///     Key material is read from <see cref="IOptionsMonitor{ApiKeyAuthenticationOptions}" /> so configuration reload
@@ -59,12 +59,14 @@ public class ApiKeyAuthenticationHandler(
                 return Task.FromResult(
                     AuthenticateResult.Fail(
                         "API key authentication is disabled. Set Authentication:ApiKey:Enabled to true and configure keys, " +
-                        "or set Authentication:ApiKey:DevelopmentBypassAll=true only in non-Production for intentional open access."));
+                        "or set Authentication:ApiKey:DevelopmentBypassAll=true only in Development for intentional open access."));
 
-            if (environment.IsProduction())
+            // Defense in depth: even if startup AuthSafetyGuard is skipped, refuse synthetic admin
+            // outside ASP.NET Development (Staging/Test/Production-like hosts).
+            if (!environment.IsDevelopment())
                 return Task.FromResult(
                     AuthenticateResult.Fail(
-                        "Authentication:ApiKey:DevelopmentBypassAll is not allowed in Production."));
+                        "Authentication:ApiKey:DevelopmentBypassAll is only allowed when ASP.NET environment is Development."));
 
             Claim[] bypassClaims = BuildSyntheticAdminClaims();
 

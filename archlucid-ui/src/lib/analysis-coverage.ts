@@ -155,3 +155,53 @@ export function analysisCoverageDetails(coverage: AnalysisCoverage | null | unde
 
   return details;
 }
+
+export type SecurityEvidencePathAttackPathReportSnapshot = {
+  readonly snapshotId?: string;
+  readonly analysisCoverage?: AnalysisCoverage | null;
+};
+
+/** Rejects cross-snapshot or mismatched evidence pins before mounting scoped coverage UI. */
+export function isVerifiedSecurityEvidencePathReportForSnapshot(
+  snapshotId: string,
+  data: SecurityEvidencePathAttackPathReportSnapshot | null | undefined,
+): boolean {
+  const expectedId = snapshotId.trim().toLowerCase();
+
+  if (expectedId.length === 0) {
+    return false;
+  }
+
+  const reportSnapshotId = data?.snapshotId?.trim().toLowerCase() ?? "";
+
+  if (reportSnapshotId !== expectedId) {
+    return false;
+  }
+
+  const coverage = data?.analysisCoverage;
+
+  if (coverage == null) {
+    return false;
+  }
+
+  const resourceCoverage = coverage.resourceCoverage;
+  const artifactId = resourceCoverage?.evidenceArtifactId;
+
+  if (resourceCoverage != null && (typeof artifactId !== "string"
+    || artifactId.trim().toLowerCase() !== expectedId)) {
+    return false;
+  }
+
+  return true;
+}
+
+export function readVerifiedSnapshotResourceCoverageFromAttackPathReport(
+  snapshotId: string,
+  data: SecurityEvidencePathAttackPathReportSnapshot | null | undefined,
+): ResourceAnalysisCoverageDetail | null {
+  if (!isVerifiedSecurityEvidencePathReportForSnapshot(snapshotId, data)) {
+    return null;
+  }
+
+  return data?.analysisCoverage?.resourceCoverage ?? null;
+}

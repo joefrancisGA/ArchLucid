@@ -10,7 +10,12 @@ vi.mock("@/hooks/use-operator-scope-query-key", () => ({
 }));
 
 import { RunDetailFirstReviewSpineBand } from "./RunDetailFirstReviewSpineBand";
-import type { FirstReviewSpineBandSummary } from "@/lib/reviews/first-review-spine-band";
+import {
+  FIRST_REVIEW_SPINE_FINDINGS_SNAPSHOT_NOT_STORED,
+  FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED,
+  type FirstReviewSpineBandSummary,
+} from "@/lib/reviews/first-review-spine-band";
+import { REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINDINGS_SNAPSHOT_NOT_STORED } from "@/lib/reviews/review-cognitive-load-copy";
 
 function baseSummary(overrides: Partial<FirstReviewSpineBandSummary>): FirstReviewSpineBandSummary {
   return {
@@ -170,6 +175,32 @@ describe("RunDetailFirstReviewSpineBand", () => {
     );
     expect(document.querySelectorAll("#run-detail-first-review-spine-findings")).toHaveLength(1);
     expect(document.querySelectorAll("#run-detail-first-review-spine-review-package")).toHaveLength(1);
+  });
+
+  it("names refresh-before-clear next action when findings snapshot was not stored", () => {
+    render(
+      <RunDetailFirstReviewSpineBand
+        runId="run-abc"
+        summary={baseSummary({
+          gateOutcomeDetail: FIRST_REVIEW_SPINE_FINDINGS_SNAPSHOT_NOT_STORED,
+          classificationCountsStored: false,
+          dispositionCountsStored: false,
+          openGateLabel: FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED,
+          evidenceReferenceCountNotStored: true,
+        })}
+        openGateNavigationInput={{
+          findings: [],
+          hasFindingsSnapshot: false,
+          reviewHasGoldenManifest: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("review-cognitive-load-next-action")).toHaveTextContent(
+      REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINDINGS_SNAPSHOT_NOT_STORED,
+    );
+    expect(screen.getByTestId("review-open-gate")).toHaveTextContent(FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED);
+    expect(screen.queryByTestId("review-cognitive-load-primary")).not.toBeInTheDocument();
   });
 
   it("withholds open gate links when review navigation input is missing", () => {

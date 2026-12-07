@@ -1,6 +1,7 @@
 using ArchLucid.Application.Architecture;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using FluentAssertions;
 
@@ -53,6 +54,47 @@ public sealed class ArchitectureInventoryBindingAuditSupportTests
     }
 
     [Fact]
+    public async Task LogSnapshotBoundInUnitOfWorkAsync_uses_enlisted_required_path()
+    {
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
+
+        audit
+            .Setup(service => service.LogAsync(
+                It.IsAny<AuditEvent>(),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        ArchitectureInventoryBindingAuditSupport sut = new(
+            audit.Object,
+            NullLogger<ArchitectureInventoryBindingAuditSupport>.Instance);
+
+        Guid architectureId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid snapshotId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        await sut.LogSnapshotBoundInUnitOfWorkAsync(
+            Scope,
+            "reviewer@example.com",
+            architectureId,
+            snapshotId,
+            unitOfWork.Object,
+            CancellationToken.None);
+
+        audit.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(eventRecord =>
+                    eventRecord.EventType == AuditEventTypes.ArchitectureInventorySnapshotBound),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        audit.Verify(
+            service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task LogSnapshotDetachedAsync_propagates_durable_audit_write_failure()
     {
         Mock<IAuditService> audit = new();
@@ -68,6 +110,34 @@ public sealed class ArchitectureInventoryBindingAuditSupportTests
             Scope,
             "reviewer@example.com",
             Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+    }
+
+    [Fact]
+    public async Task LogSnapshotDetachedInUnitOfWorkAsync_propagates_durable_audit_write_failure()
+    {
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
+
+        audit
+            .Setup(service => service.LogAsync(
+                It.IsAny<AuditEvent>(),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit store unavailable"));
+
+        ArchitectureInventoryBindingAuditSupport sut = new(
+            audit.Object,
+            NullLogger<ArchitectureInventoryBindingAuditSupport>.Instance);
+
+        Func<Task> act = () => sut.LogSnapshotDetachedInUnitOfWorkAsync(
+            Scope,
+            "reviewer@example.com",
+            Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            unitOfWork.Object,
             CancellationToken.None);
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();

@@ -17,7 +17,9 @@ public sealed class ReplayRunCommitStageRequiredAuditWiringTests
         string path = Path.Combine(repoRoot, "ArchLucid.Application", "Replay", "ReplayRunCommitStage.cs");
         string text = File.ReadAllText(path);
 
+        text.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(");
         text.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
+        text.Should().Contain("SupportsExternalTransaction");
         text.Should().NotContain("AuthorityCommittedChainDurableAudit.TryLogAsync(");
         text.Should().Contain("\"replay-commit\"");
     }
