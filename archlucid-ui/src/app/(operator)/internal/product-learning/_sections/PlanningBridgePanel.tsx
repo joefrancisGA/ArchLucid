@@ -4,7 +4,11 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import type { components } from "@/lib/api-types.generated";
+import { throwApiRequestError } from "@/lib/api/http-verbs-get";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
+import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 
@@ -28,11 +32,11 @@ export function PlanningBridgePanel(props: Props) {
   const [maxPlans, setMaxPlans] = useState(10);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<MaterializeResult | null>(null);
-  const [errorText, setErrorText] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiLoadFailureState | null>(null);
 
   const materialize = useCallback(async () => {
     setBusy(true);
-    setErrorText(null);
+    setFailure(null);
     setResult(null);
 
     try {
@@ -47,17 +51,14 @@ export function PlanningBridgePanel(props: Props) {
 
       if (!res.ok) {
         const body = await res.text();
-
-        setErrorText(body.length > 0 ? body : `HTTP ${String(res.status)}`);
-
-        return;
+        throwApiRequestError(res, body);
       }
 
       const json = (await res.json()) as MaterializeResult;
 
       setResult(json);
     } catch (e) {
-      setErrorText(e instanceof Error ? e.message : "Request failed");
+      setFailure(toApiLoadFailure(e));
     } finally {
       setBusy(false);
     }
@@ -114,15 +115,9 @@ export function PlanningBridgePanel(props: Props) {
         </Link>
       </div>
 
-      {errorText !== null ? (
-        <div
-          className={cn(
-            "mt-3 rounded-md border border-rose-600/40 bg-al-surface-raised p-3 text-al-text-primary dark:border-rose-700/50",
-            OPERATOR_TYPOGRAPHY.body,
-          )}
-          role="alert"
-        >
-          {errorText}
+      {failure !== null ? (
+        <div className="mt-3">
+          <OperatorApiProblem failure={failure} />
         </div>
       ) : null}
 

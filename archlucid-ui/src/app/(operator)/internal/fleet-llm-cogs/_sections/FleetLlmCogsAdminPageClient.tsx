@@ -94,11 +94,22 @@ export function FleetLlmCogsAdminPageClient() {
         />
       ) : null}
 
-      <Card>
+      <Card aria-busy={loading}>
         <CardHeader className="pb-2">
-          <CardTitle className={OPERATOR_TYPOGRAPHY.cardTitle}>UTC month {data?.utcMonth ?? " — "}</CardTitle>
+          <CardTitle className={OPERATOR_TYPOGRAPHY.cardTitle}>
+            UTC month {loading && data === null ? "Loading…" : (data?.utcMonth ?? " — ")}
+          </CardTitle>
         </CardHeader>
         <CardContent className={cn("space-y-4 overflow-x-auto", OPERATOR_TYPOGRAPHY.body)}>
+          {loading ? (
+            <p
+              className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+              role="status"
+              data-testid="fleet-llm-cogs-metrics-loading"
+            >
+              Loading fleet COGS…
+            </p>
+          ) : (
           <div className={cn("grid gap-3 sm:grid-cols-4", OPERATOR_TYPOGRAPHY.body)}>
             <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
               <p className={cn("m-0", OPERATOR_NAV_GROUP_LABEL)}>Monitoring</p>
@@ -121,6 +132,7 @@ export function FleetLlmCogsAdminPageClient() {
               <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.cardTitle)}>{data?.hardStopTenantCount ?? 0}</p>
             </div>
           </div>
+          )}
           <EnterpriseTable ariaLabel="Fleet LLM cost of goods sold by tenant">
             <EnterpriseTableHead>
               <EnterpriseTableHeadRow>
@@ -133,14 +145,14 @@ export function FleetLlmCogsAdminPageClient() {
               </EnterpriseTableHeadRow>
             </EnterpriseTableHead>
             <EnterpriseTableBody>
-              {loading && (data?.rows ?? []).length === 0 ? (
+              {loading ? (
                 <EnterpriseTableSkeletonRows
                   columns={6}
                   label="Loading fleet COGS…"
                   testId="fleet-llm-cogs-skeleton"
                 />
               ) : null}
-              {(data?.rows ?? []).map((row) => (
+              {!loading ? (data?.rows ?? []).map((row) => (
                 <EnterpriseTableRow key={row.tenantId}>
                   <EnterpriseTableCell>{row.tenantName}</EnterpriseTableCell>
                   <EnterpriseTableCell className="tabular-nums">
@@ -161,7 +173,7 @@ export function FleetLlmCogsAdminPageClient() {
                     </span>
                   </EnterpriseTableCell>
                 </EnterpriseTableRow>
-              ))}
+              )) : null}
             </EnterpriseTableBody>
           </EnterpriseTable>
         </CardContent>
