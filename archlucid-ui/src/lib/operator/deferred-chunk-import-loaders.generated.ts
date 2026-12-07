@@ -1127,6 +1127,18 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.AlertsHubBuyerChrome,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-inbox-vocabulary-rails":
+      return deferredChunkLoader(() =>
+        import("@/components/alerts/AlertsInboxVocabularyRails").then(
+          (module) => module.AlertsInboxVocabularyRails,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-inbox-next-review-footer":
+      return deferredChunkLoader(() =>
+        import("@/components/alerts/AlertsInboxNextReviewFooterClient").then(
+          (module) => module.AlertsInboxNextReviewFooterClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "app-shell-workspace-footer":
       return deferredChunkLoader(() =>
         import("@/components/shell/AppShellWorkspaceFooter").then(
@@ -1293,6 +1305,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/shell/AppShellMainAffordances").then(
           (module) => module.AppShellMainAffordances,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-main-affordances-teaching":
+      return deferredChunkLoader(() =>
+        import("@/components/shell/AppShellMainAffordancesTeaching").then(
+          (module) => module.AppShellMainAffordancesTeaching,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "app-shell-onboarding-tour":
