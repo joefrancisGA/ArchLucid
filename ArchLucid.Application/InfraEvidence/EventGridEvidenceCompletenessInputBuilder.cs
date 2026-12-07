@@ -65,21 +65,17 @@ public static class EventGridEvidenceCompletenessInputBuilder
             return null;
 
         AzureInventoryEventGridSubscriptionRow? incomplete = scopedSubscriptions.FirstOrDefault(static row =>
-            !row.CollectionStatus.Equals(
-                AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
-                StringComparison.OrdinalIgnoreCase));
+            !EventGridSubscriptionCollectionStatus.IsSucceeded(row.CollectionStatus));
 
         if (incomplete is not null)
             return incomplete.CollectionStatus;
 
-        return AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded;
+        return EventGridSubscriptionCollectionStatus.Succeeded;
     }
 
     private static bool RowDestinationAuthenticationUnverified(AzureInventoryEventGridSubscriptionRow row)
     {
-        if (!row.CollectionStatus.Equals(
-                AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
-                StringComparison.OrdinalIgnoreCase))
+        if (!EventGridSubscriptionCollectionStatus.IsSucceeded(row.CollectionStatus))
             return false;
 
         string authentication = AzureInventoryEventGridDeliveryAuthentication.Normalize(row.DeliveryAuthentication);
