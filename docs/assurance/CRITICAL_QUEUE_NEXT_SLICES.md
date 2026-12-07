@@ -297,6 +297,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B22-9** | CI + manual catalog | PR path filters + `fnd-assurance-manual-slice-catalog.yml` | New dispatch options + workflow paths |
 | **B22-10** | Index + runner banner | Slice index + `run_optional_agent_slices.sh` | Batch 22 documented; banner **10–22** |
 
+## Batch 23 lane (agent-owned) — `cursor/fnd-assurance-batch23-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B23-1** | Joint mini schema guard | `test_fnd109_111_materiality_notice_joint.py` | Rejects unsupported `schemaVersion` |
+| **B23-2** | Materiality RecordedRequired + no-change | `materiality-assessment-oracle-cases.json` | `notice-required` when obligation recorded |
+| **B23-3** | Chain verified material + cleared adjudication | `correction-chain-oracle-cases.json` | `notice-required` without pending adjudication |
+| **B23-4** | Deep-link popup `findingId` | `@fnd115-engineering-case-deep-link` | Popup URL includes `findingId` |
+| **B23-5** | FND-118 Python oracle smoke | `test_fnd118_scoped_absence_oracle.py` | Case ids + fixture kinds match C# harness |
+| **B23-6** | Remediation-factory attack-path mock | `@fnd115-remediation-factory-attack-path` | Contradiction row on governance factory |
+| **B23-7** | Hub impacts `findingId` E2E | `@fnd115-architecture-hub` | Engineering impacts href includes `findingId` |
+| **B23-8** | FND-110 Governance tab export | `@fnd110-governance-correction-export` | Export affordance on `reviewTab=policies` |
+| **B23-9** | Distinct inconclusive vs material | `notice-preview-distinct-parity-cases.json` | Mixed materiality → `review-required` |
+| **B23-10** | Index + runner banner | Slice index + CI path filters | Batch 23 documented; banner **10–23** |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

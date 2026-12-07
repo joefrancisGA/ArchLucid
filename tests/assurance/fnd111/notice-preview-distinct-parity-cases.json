@@ -94,6 +94,28 @@
       "expect": "review-required"
     },
     {
+      "id": "inconclusive-vs-material-conflict",
+      "tenantId": "11111111-1111-1111-1111-111111111107",
+      "workspaceId": "22222222-2222-2222-2222-222222222207",
+      "projectId": "33333333-3333-3333-3333-333333333307",
+      "correctionId": "corr-mixed-materiality",
+      "corrections": [
+        {
+          "materiality": "Inconclusive",
+          "obligation": "RecordedNone",
+          "scopeVerified": true,
+          "humanAdjudicationPending": false
+        },
+        {
+          "materiality": "VerifiedMaterial",
+          "obligation": "RecordedNone",
+          "scopeVerified": true,
+          "humanAdjudicationPending": false
+        }
+      ],
+      "expect": "review-required"
+    },
+    {
       "id": "unresolved-obligation-review-required",
       "tenantId": "11111111-1111-1111-1111-111111111104",
       "workspaceId": "22222222-2222-2222-2222-222222222204",

@@ -147,3 +147,44 @@ test("FND-110 Overview tab auto-loads assessment correction panel when sealed pi
   await expect(page.getByText(/Original sealed assessment remains authoritative/i)).toBeVisible();
   await expect(page.getByTestId("run-detail-assessment-correction-export-affordance")).toBeVisible();
 });
+
+test("FND-110 Governance tab shows assessment correction export affordance @fnd110-governance-correction-export", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+
+  const statusPath = `/api/proxy/v1/operator/assessment-corrections/${FND110_ASSESSMENT_CORRECTION_RUN_ID}`;
+
+  await registerOperatorJourneyApiRoutes(page, {
+    runDetail: {
+      runId: FND110_ASSESSMENT_CORRECTION_RUN_ID,
+      body: fixtureFnd110AssessmentCorrectionRunDetail(),
+    },
+    manifestSummary: {
+      manifestId: FIXTURE_MANIFEST_ID,
+      body: fixtureFnd110AssessmentCorrectionManifestSummary(),
+    },
+    artifactList: {
+      manifestId: FIXTURE_MANIFEST_ID,
+      body: [],
+    },
+  });
+
+  await page.route((url) => url.pathname.startsWith(statusPath), async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({ json: fixtureFnd110AssessmentCorrectionStatusView() });
+  });
+
+  await page.goto(
+    `/architecture/reviews/${FND110_ASSESSMENT_CORRECTION_RUN_ID}?reviewTab=policies`,
+  );
+
+  await expect(page.getByTestId("run-detail-assessment-correction-export-affordance")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId("run-detail-assessment-correction-export-link")).toBeVisible();
+});

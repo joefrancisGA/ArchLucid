@@ -9,6 +9,7 @@ on:
       - 'archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-drift-workbench-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-diagram-reconcile-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-remediation-factory-attack-path.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-engineering-case-deep-link.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-engineering-impacts-shell.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-architecture-create-home-engineering-impacts.mock.spec.ts'
@@ -67,6 +68,8 @@ jobs:
             grep: "@fnd115-architecture-create-home"
           - label: "@fnd115-contradiction-review (mock)"
             grep: "@fnd115-contradiction-review"
+          - label: "@fnd115-remediation-factory-attack-path (mock)"
+            grep: "@fnd115-remediation-factory-attack-path"
     defaults:
       run:
         working-directory: archlucid-ui

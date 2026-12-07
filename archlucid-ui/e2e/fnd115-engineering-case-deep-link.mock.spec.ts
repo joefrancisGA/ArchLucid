@@ -96,6 +96,7 @@ test("Engineering case impacts opens authorized proxy with run/finding pin @fnd1
   const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
   await expect(popup.getByTestId("engineering-coverage-impacts-shell")).toBeVisible({ timeout: 60_000 });
   await expect(popup).toHaveURL(new RegExp(`snapshotId=${snapshotId}`));
+  await expect(popup).toHaveURL(new RegExp(`findingId=${FND115_FINDING_ID}`));
   await popup.getByTestId("engineering-impacts-return-diagram-reconcile").click();
   await expect(popup).toHaveURL(new RegExp(`diagram-reconcile.*runId=${FND115_RUN_ID}`));
 });
