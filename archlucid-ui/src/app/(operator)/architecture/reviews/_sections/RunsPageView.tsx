@@ -30,6 +30,7 @@ import { ReviewsHubPageHeader } from "./ReviewsHubPageHeader";
 import { ReviewsHubBuyerChrome } from "./ReviewsHubBuyerChrome";
 import {
   OperatorWelcomeOnboardingDeferred,
+  ReviewsHubDisclosuresClientDeferred,
   ReviewsHubReviewInventoryDeferred,
   RunsListAggregateErrorBoundaryDeferred,
 } from "./reviews-hub-deferred-chunks";
@@ -37,7 +38,6 @@ import { ReviewsHubResumeDrafts } from "./ReviewsHubResumeDrafts";
 import { ReviewsHubContinueReviewStrip } from "./ReviewsHubContinueReviewStrip";
 import { resolveReviewsHubContinueReviewCandidate } from "@/lib/reviews-hub-continue-review";
 import { resolveReviewsHubAttentionSuppressKinds } from "@/lib/reviews-hub-attention-suppress";
-import { ReviewsHubDisclosuresClient } from "./ReviewsHubDisclosuresClient";
 import { OperatorHomeWorkingOpenGateStrip } from "@/components/operator-home/OperatorHomeWorkingOpenGateStrip";
 import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 import { ReviewsHubOpenGateCollectionBlockerHost } from "./ReviewsHubOpenGateCollectionBlockerHost";
@@ -183,7 +183,7 @@ export function RunsPageView(props: Props) {
         </div>
 
         {hubLoadOk && hasReviews ? (
-          <ReviewsHubDisclosuresClient
+          <ReviewsHubDisclosuresClientDeferred
             attentionSuppressKinds={attentionSuppressKinds}
             firstCommittedRunId={m.firstCommittedRunId}
           />

@@ -22,6 +22,7 @@ const bannedStaticImports = [
   '@/components/alerts/AlertRoutingContent"',
   '@/components/alerts/CompositeAlertRulesContent"',
   '@/components/alerts/AlertSimulationTuningSection"',
+  '@/components/AlertRulesAlertsInboxVocabularyRail"',
 ] as const;
 
 describe("alert-rules hub deferred imports (TB-2024)", () => {
@@ -35,6 +36,7 @@ describe("alert-rules hub deferred imports (TB-2024)", () => {
     expect(hubSource).toContain("AlertRoutingContentDeferred");
     expect(hubSource).toContain("CompositeAlertRulesContentDeferred");
     expect(hubSource).toContain("AlertSimulationTuningSectionDeferred");
+    expect(hubSource).toContain("AlertRulesAlertsInboxVocabularyRailDeferred");
   });
 
   it("dynamic-imports each hub tab panel via manifest loaders", () => {
@@ -44,10 +46,12 @@ describe("alert-rules hub deferred imports (TB-2024)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertRoutingContent")');
     expect(manifestLoaderSource).toContain('import("@/components/alerts/CompositeAlertRulesContent")');
     expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertSimulationTuningSection")');
+    expect(manifestLoaderSource).toContain('import("@/components/AlertRulesAlertsInboxVocabularyRail")');
     expect(deferredSource).toContain("alert-rules-hub-conditions");
     expect(deferredSource).toContain("alert-rules-hub-routing");
     expect(deferredSource).toContain("alert-rules-hub-composite-rules");
     expect(deferredSource).toContain("alert-rules-hub-simulation-tuning");
+    expect(deferredSource).toContain("alert-rules-hub-vocabulary-rail");
   });
 
   it("loads conditions rules and routing subscriptions via shared hub queries", () => {

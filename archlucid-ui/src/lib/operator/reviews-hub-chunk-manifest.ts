@@ -51,4 +51,11 @@ export const REVIEWS_HUB_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] =
     modulePath: "@/components/runs/RunsListAggregateErrorBoundary",
     exportName: "RunsListAggregateErrorBoundary",
   },
+  {
+    id: "reviews-hub-disclosures",
+    label: "Loading reviews hub disclosures",
+    variant: "section",
+    modulePath: "@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient",
+    exportName: "ReviewsHubDisclosuresClient",
+  },
 ] as const;
