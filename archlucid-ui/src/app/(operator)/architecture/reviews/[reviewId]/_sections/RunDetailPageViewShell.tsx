@@ -10,7 +10,6 @@ import {
   REVIEW_DETAIL_SKIP_TARGET_ID,
 } from "@/lib/review-detail-page-copy";
 
-import { ArchitectureIntelligenceReviewToolStrip } from "@/components/ArchitectureIntelligenceReviewToolStrip";
 import { GovernanceModePresentationGate } from "@/components/governance/GovernanceModePresentationGate";
 import { OperatorRelatedSurfacesDisclosure } from "@/components/operator/OperatorRelatedSurfacesDisclosure";
 import { resolveRunDetailDeferredSurfaceFindingCount } from "@/lib/runs/run-detail-findings-tab-badge-count";
@@ -19,21 +18,12 @@ import {
   resolveRunDetailOutcomeCardsMaterialFindingTitleDisplay,
 } from "./run-detail-outcome-cards-finding-count";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
-import { SignedRecordsReviewDetailVocabularyRail } from "@/components/SignedRecordsReviewDetailVocabularyRail";
 import { detectStalledReview } from "@/lib/usability/stalled-review-detection";
 
 import { RunDetailDeferredScopeNoticeClient } from "@/components/reviews/RunDetailDeferredScopeNoticeClient";
-import { WorkingArchitectureNestedKeyboardHint } from "@/components/architecture/WorkingArchitectureNestedKeyboardHint";
-import { WorkingArchitectureNestedToolContextStrip } from "@/components/architecture/WorkingArchitectureNestedToolContextStrip";
-import { WorkingArchitectureNestedWayfinding } from "@/components/architecture/WorkingArchitectureNestedWayfinding";
-import { WorkingNestedArchitectureIdentityChromeMount } from "@/components/architecture/WorkingNestedArchitectureIdentityChromeMount";
-import { PageHeaderClaimDiscipline } from "@/components/operator/page-header-claim-discipline";
-import { WorkingUnlinkedReviewHonestyBanner } from "@/components/reviews/WorkingUnlinkedReviewHonestyBanner";
 import {
-  workingArchitectureNestedClaimDiscipline,
-  workingArchitectureNestedClaimDisciplineTestId,
-} from "@/lib/architecture/working-architecture-nested-tool-copy";
-import {
+  ArchitectureIntelligenceReviewToolStripDeferred,
+  RunDetailBuyerChromeDeferred,
   RunDetailBuyerModeFallbackBannerDeferred,
   RunDetailBuyerPilotConversionSectionDeferred,
   RunDetailCommitBlockingFindingsBannerDeferred,
@@ -41,18 +31,19 @@ import {
   RunDetailDemoMarketingChromeDeferred,
   RunDetailGovernanceAlertsDeferred,
   RunDetailGovernanceCtaDeferred,
+  RunDetailNextReviewFooterClientDeferred,
   RunDetailOutcomeCardsDeferred,
   RunDetailSampleReviewPackageSummaryDeferred,
   RunDetailSectionNavDeferred,
   RunDetailStalledReviewGuidanceCalloutDeferred,
+  RunDetailWorkingArchitectureIdentityChromeDeferred,
   RunDetailWorkspaceHeaderDeferred,
   RunDetailWorkspaceStickyActionsResolvedDeferred,
   HelpPageSituationRegistrarDeferred,
   ReviewGenerationCreatedNoticeDeferred,
+  SignedRecordsReviewDetailVocabularyRailDeferred,
 } from "./run-detail-page-view-deferred-chunks";
 import { RunDetailFirstWeekRouteGuidanceMount } from "./RunDetailFirstWeekRouteGuidanceMount";
-import { RunDetailBuyerChrome } from "./RunDetailBuyerChrome";
-import { RunDetailNextReviewFooterClient } from "./RunDetailNextReviewFooterClient";
 import { RunDetailPageViewCommitted } from "./RunDetailPageViewCommitted";
 import { RunDetailPageViewCreateHome } from "./RunDetailPageViewCreateHome";
 import { RunDetailTabbedWorkspace } from "./RunDetailTabbedWorkspace";
@@ -291,24 +282,9 @@ export function RunDetailPageViewShell(props: RunDetailPageViewShellProps): Reac
   const parentArchitectureId = m.resolvedDetail.run.architectureId?.trim() ?? "";
 
   const runDetailIdentityChrome = (
-    <>
-      <WorkingNestedArchitectureIdentityChromeMount
-        parentArchitectureId={m.resolvedDetail.run.architectureId ?? null}
-      />
-      {parentArchitectureId.length > 0 ? (
-        <>
-          <WorkingArchitectureNestedWayfinding architectureId={parentArchitectureId} toolLabel="Review" />
-          <WorkingArchitectureNestedToolContextStrip toolLabel="Review" />
-          <PageHeaderClaimDiscipline
-            text={workingArchitectureNestedClaimDiscipline("Review")}
-            testId={workingArchitectureNestedClaimDisciplineTestId("Review")}
-          />
-          <WorkingArchitectureNestedKeyboardHint toolLabel="Review" />
-        </>
-      ) : null}
-
-      <WorkingUnlinkedReviewHonestyBanner architectureId={m.resolvedDetail.run.architectureId ?? null} />
-    </>
+    <RunDetailWorkingArchitectureIdentityChromeDeferred
+      parentArchitectureId={m.resolvedDetail.run.architectureId ?? null}
+    />
   );
 
   const stickyActionsEl =
@@ -370,7 +346,7 @@ export function RunDetailPageViewShell(props: RunDetailPageViewShellProps): Reac
             OPERATOR_LAYOUT.sectionStack,
           )}
         >
-          <RunDetailBuyerChrome
+          <RunDetailBuyerChromeDeferred
             runId={m.resolvedDetail.run.runId}
             architectureId={m.resolvedDetail.run.architectureId ?? null}
           />
@@ -478,11 +454,11 @@ export function RunDetailPageViewShell(props: RunDetailPageViewShellProps): Reac
 
         {!reviewPipelineIncomplete && !buyerPolishedShell ? (
           <OperatorRelatedSurfacesDisclosure testId="review-detail-related-surfaces-disclosure">
-            <ArchitectureIntelligenceReviewToolStrip
+            <ArchitectureIntelligenceReviewToolStripDeferred
               runId={m.resolvedDetail.run.runId}
               currentSurfaceId="review-workspace"
             />
-            <SignedRecordsReviewDetailVocabularyRail currentSurfaceId="review-detail" />
+            <SignedRecordsReviewDetailVocabularyRailDeferred currentSurfaceId="review-detail" />
           </OperatorRelatedSurfacesDisclosure>
         ) : null}
 
@@ -514,7 +490,7 @@ export function RunDetailPageViewShell(props: RunDetailPageViewShellProps): Reac
         <RunDetailBuyerPilotConversionSectionDeferred buyerPolishedArtifactTable={m.buyerPolishedArtifactTable} />
 
         {!reviewPipelineIncomplete ? (
-          <RunDetailNextReviewFooterClient runId={m.routeRunId} />
+          <RunDetailNextReviewFooterClientDeferred runId={m.routeRunId} />
         ) : null}
       </div>
     </div>

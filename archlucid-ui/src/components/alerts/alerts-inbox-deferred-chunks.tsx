@@ -22,3 +22,9 @@ export const AlertsGovernanceContextPanelDeferred: ComponentType<AlertsGovernanc
   createDeferredComponentFromManifest("alerts-inbox-governance-context-panel", {
     loadingTestId: "alerts-inbox-deferred-chunk-loading",
   });
+
+/** Buyer orientation strip — off alerts hub First Load JS when polished shell is on. */
+export const AlertsHubBuyerChromeDeferred = createDeferredComponentFromManifest(
+  "alerts-hub-buyer-chrome",
+  { suppressLoading: true },
+);

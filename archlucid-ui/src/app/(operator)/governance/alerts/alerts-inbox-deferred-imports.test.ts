@@ -27,6 +27,8 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
 
     expect(chromeSource).toContain("alerts-inbox-deferred-chunks");
     expect(chromeSource).toContain("AlertsGovernanceContextPanelDeferred");
+    expect(chromeSource).toContain("AlertsHubBuyerChromeDeferred");
+    expect(chromeSource).not.toContain('from "./AlertsHubBuyerChrome"');
   });
 
   it("keeps interactive inbox client off AlertsInboxContent static import graph (PP-02)", () => {
@@ -58,8 +60,12 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertsInboxInteractiveClient")');
     expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertsGovernanceContextPanel")');
     expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertsInboxDialogs")');
+    expect(manifestLoaderSource).toContain(
+      'import("@/app/(operator)/governance/alerts/AlertsHubBuyerChrome")',
+    );
     expect(deferredSource).toContain("alerts-inbox-interactive-client");
     expect(deferredSource).toContain("alerts-inbox-governance-context-panel");
     expect(deferredSource).toContain("alerts-inbox-dialogs");
+    expect(deferredSource).toContain("alerts-hub-buyer-chrome");
   });
 });
