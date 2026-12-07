@@ -230,16 +230,21 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         {
             reason = "journal_changed_lineage_unverified";
         }
-        else if (changedJournalBinding.WholeScopeRequired)
+        else if (changedJournalBinding.WholeScopeRequired || !CanReuseChangedNeighborhood(diff!, changedJournalBinding))
         {
-            reason = "journal_whole_scope_required";
+            // A local receipt is not enough when the diff summary does not name the same delivery.
+            reason = changedJournalBinding.WholeScopeRequired
+                ? "journal_whole_scope_required"
+                : "changed_inventory_selective_unproven";
         }
         else
         {
-            reason = "changed_inventory_selective_unproven";
+            reason = null;
         }
 
-        string plan = reason is null ? "carry_forward" : "full_recompute";
+        string plan = reason is not null
+            ? "full_recompute"
+            : changedJournalBinding is not null ? "neighborhood_recompute" : "carry_forward";
         string binding = AnalysisDependencyFingerprint.Digest(new { Plan = plan, Prior = prior, DiffId = diff?.DiffId, MaxAgeHours = maxAgeHours });
         object? journalPlan = journalBinding ?? (object?)changedJournalBinding;
 
@@ -250,8 +255,11 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         if (admitted != plan)
             throw new AnalysisDependencyRejectionException("securenow.reuse_plan", "stale_snapshot_plan");
 
+        string reportedReason = reason ?? (plan == "neighborhood_recompute"
+            ? "changed_inventory_neighborhood"
+            : "verified_source");
         logger?.LogInformation("SecureNow dependency decision. SnapshotId={SnapshotId} Plan={Plan} Reason={Reason}",
-            target.SnapshotId, plan, reason ?? "verified_source");
+            target.SnapshotId, plan, reportedReason);
 
         SecureNowDependencyReceipt? predecessor = null;
         if (plan == "carry_forward")
@@ -275,6 +283,11 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
                 throw new AnalysisDependencyRejectionException("securenow.carry_forward", "journal_changed_during_execution");
 
             predecessor = verified.Receipt;
+        }
+        else if (plan == "neighborhood_recompute")
+        {
+            await RunNeighborhoodOrFullAsync(scope, target, changedJournalBinding!, diff!, journalWindow!, targetKey,
+                maximumAge, budget, ct);
         }
         else
         {
@@ -304,14 +317,84 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         recovery.Receipt = receipt with
         {
             SettingsSha256 = version.PathsSettingsSha256,
-            AlgorithmSetVersion = plan == "full_recompute" && !recovery.ReusedPathStage
+            AlgorithmSetVersion = (plan is "full_recompute" or "neighborhood_recompute") && !recovery.ReusedPathStage
                 ? PathAlgorithmSetVersion() : predecessor?.AlgorithmSetVersion,
-            PriorSnapshotId = predecessor?.SnapshotId,
+            PriorSnapshotId = plan == "neighborhood_recompute" ? prior : predecessor?.SnapshotId,
             PriorPathReceiptSha256 = predecessor is { } inherited ? AnalysisDependencyFingerprint.Digest(inherited) : null,
             ResourceAnalysisCoverageIncomplete = recovery.ResourceAnalysisCoverageIncomplete ?? true,
             ResourceAnalysisCoverageModuleBuildId = FourRealityDriftResourceCoverage.ModuleBuildId,
             ResourceAnalysisCoverageDigest = recovery.ResourceAnalysisCoverageDigest,
         };
+    }
+
+    /// <summary>
+    /// A bounded journal delivery can reuse the neighborhood runner. Anything wider stays a full recompute.
+    /// </summary>
+    private static bool CanReuseChangedNeighborhood(
+        AzureInventoryDiffComputeResult diff,
+        SecureNowReassessmentJournalWindow.ChangedDeliveryBinding journal)
+    {
+        if (diff.Summary is null || diff.Changes.Count == 0 || diff.Changes.Count != journal.Changes.Count)
+            return false;
+
+        if (diff.Summary.DiffId != journal.Diff || diff.Summary.SnapshotAId != journal.Source
+            || diff.Summary.SnapshotBId != journal.Target)
+            return false;
+
+        return true;
+    }
+
+    private async Task RunNeighborhoodOrFullAsync(
+        ScopeContext scope,
+        AzureInventorySnapshotRecord target,
+        SecureNowReassessmentJournalWindow.ChangedDeliveryBinding pinned,
+        AzureInventoryDiffComputeResult diff,
+        SecureNowReassessmentJournalWindow journalWindow,
+        ProjectSnapshotScopeKey targetKey,
+        TimeSpan maximumAge,
+        AnalysisExecutionBudget budget,
+        CancellationToken ct)
+    {
+        SecureNowArchitectNeighborhoodRecomputeResult neighborhood =
+            await neighborhoodRunner.RecomputeNeighborhoodAsync(scope, diff.Summary!, diff.Changes, ct);
+
+        if (!neighborhood.Succeeded)
+        {
+            logger?.LogInformation(
+                "SecureNow neighborhood recompute was not accepted. SnapshotId={SnapshotId} Error={Error}",
+                target.SnapshotId,
+                neighborhood.ErrorMessage);
+            await RunFullSecureNowPipelineAsync(scope, target.SnapshotId, budget);
+
+            return;
+        }
+
+        SecureNowReassessmentJournalWindow.ChangedDeliveryBinding? again = await journalWindow.ConfirmChangedDeliveryAsync(
+            targetKey, pinned.Source, pinned.Subscription, pinned.Diff, maximumAge, ct);
+
+        if (again is null || again.Diff != pinned.Diff || again.Source != pinned.Source
+            || again.ObservedUtc != pinned.ObservedUtc || again.WholeScopeRequired
+            || again.Changes.Count != pinned.Changes.Count)
+            throw new AnalysisDependencyRejectionException("securenow.neighborhood", "journal_changed_during_execution");
+
+        await RunStagesOutsideNeighborhoodAsync(scope, target.SnapshotId, budget);
+    }
+
+    /// <summary>
+    /// Path engines already ran inside the neighborhood. These stages still read the whole snapshot.
+    /// </summary>
+    private async Task RunStagesOutsideNeighborhoodAsync(ScopeContext scope, Guid snapshotId, AnalysisExecutionBudget budget)
+    {
+        const string actor = SecureNowArchitectConstants.SystemActorId;
+        await RequireEngineAsync(budget, "securenow.capability_flow",
+            token => capabilityToFlowEngine.RunAsync(scope, snapshotId, actor, token));
+        await RequireEngineAsync(budget, "securenow.shared_control",
+            token => sharedControlBlastRadiusEngine.RunAsync(scope, snapshotId, actor, token));
+        await RequireEngineAsync(budget, "securenow.drift",
+            token => fourRealityDriftEngine.RunAsync(scope, snapshotId, actor, token));
+        await RunRankingAndCutPointAnalysisAsync(scope, snapshotId, budget);
+        await budget.ExecuteAsync("securenow.routing",
+            token => pathRoutingSyncService.SyncSnapshotAsync(scope, snapshotId, token), budget.Token);
     }
 
     private string PathAlgorithmSetVersion()
