@@ -913,7 +913,7 @@ describe("SecureNowQuestionQueue", () => {
     await waitFor(() =>
       expect(
         screen.getByText(
-          "No diagram question yet. Name the review question, then attach it to one path.",
+          "No questions match this filter. Clear the filter, or open a diagram subscription that has a capture. An empty list is not a clean environment.",
         ),
       ).toBeInTheDocument(),
     );
