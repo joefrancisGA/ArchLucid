@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+const searchParamsMock = vi.hoisted(() => vi.fn(() => new URLSearchParams()));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-1",
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParamsMock(),
 }));
 
 import type { ManifestSummary } from "@/types/authority";
@@ -45,10 +47,12 @@ vi.mock("@/hooks/use-run-export-history-query", () => ({
 }));
 
 beforeEach(() => {
+  searchParamsMock.mockReturnValue(new URLSearchParams());
   historyQueryMock.mockReset();
   historyQueryMock.mockReturnValue({
     careerBlockedReason: null, failure: null, blockedReason: null, isFetching: false,
   });
+  goldenManifestProps.lastExportBlockedReason = null;
 });
 
 vi.mock("@/lib/api/downloads-blob-trigger-run-export", () => ({
@@ -75,8 +79,33 @@ vi.mock("@/components/ExportTrackedAnchor", () => ({
   ),
 }));
 
+const goldenManifestProps = vi.hoisted(() => ({
+  lastExportBlockedReason: null as string | null,
+}));
+
 vi.mock("@/components/GoldenManifestExportMenu", () => ({
-  GoldenManifestExportMenu: () => <div data-testid="golden-manifest-export-menu" />,
+  GoldenManifestExportMenu: (props: { exportBlockedReason?: string | null }) => {
+    goldenManifestProps.lastExportBlockedReason = props.exportBlockedReason ?? null;
+    return <div data-testid="golden-manifest-export-menu" />;
+  },
+}));
+
+vi.mock("@/components/ConsultingDocxExportButton", () => ({
+  ConsultingDocxExportButton: (props: { deliverablesExportBlockedReason?: string | null }) => (
+    <div
+      data-testid="consulting-docx-export-stub"
+      data-deliverables-blocked={props.deliverablesExportBlockedReason ?? ""}
+    />
+  ),
+}));
+
+vi.mock("@/components/ReviewBoardWhitelabelConsultingExportButton", () => ({
+  ReviewBoardWhitelabelConsultingExportButton: (props: { deliverablesExportBlockedReason?: string | null }) => (
+    <div
+      data-testid="whitelabel-consulting-export-stub"
+      data-deliverables-blocked={props.deliverablesExportBlockedReason ?? ""}
+    />
+  ),
 }));
 
 vi.mock("@/components/runs/RunScopedAuditExportButton", () => ({
@@ -548,8 +577,19 @@ describe("RunDetailArtifactsExportsSection", () => {
     const blockedReason = /unresolved evidence conflict must be adjudicated before deliverables export/i;
     expect(screen.getByTestId("run-detail-docx-export-blocked-reason")).toHaveTextContent(blockedReason);
     expect(screen.getByTestId("run-detail-review-export-blocked-reason")).toHaveTextContent(blockedReason);
+    expect(screen.getByTestId("run-detail-bundle-export-blocked-reason")).toHaveTextContent(blockedReason);
+    expect(goldenManifestProps.lastExportBlockedReason).toMatch(blockedReason);
+    expect(screen.getByTestId("consulting-docx-export-stub")).toHaveAttribute(
+      "data-deliverables-blocked",
+      expect.stringMatching(/unresolved evidence conflict/i),
+    );
+    expect(screen.getByTestId("whitelabel-consulting-export-stub")).toHaveAttribute(
+      "data-deliverables-blocked",
+      expect.stringMatching(/unresolved evidence conflict/i),
+    );
 
     expect(screen.getByRole("button", { name: "Download review export (ZIP)" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Download architecture review report (DOCX)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download bundle (ZIP)" })).toBeDisabled();
   });
 });

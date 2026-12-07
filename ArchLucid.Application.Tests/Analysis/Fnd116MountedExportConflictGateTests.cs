@@ -41,4 +41,41 @@ public sealed class Fnd116MountedExportConflictGateTests
         Assert.Contains(AuthorityAnalysisCoverage.EvidenceConflictReasonCode, coverage.ReasonCodes);
         Assert.False(coverage.CanAssertAbsence);
     }
+
+    [Fact]
+    public void Commit_blocking_engine_failure_conflict_blocks_commit_and_keeps_evidence_conflict_reason()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings =
+            [
+                new Finding
+                {
+                    FindingId = "arch-merge-conflict",
+                    FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType,
+                    Category = "Security",
+                    Severity = FindingSeverity.Critical,
+                    HumanReviewStatus = FindingHumanReviewStatus.Approved,
+                },
+            ],
+            EngineFailures =
+            [
+                new FindingEngineFailure
+                {
+                    EngineType = "finding-merge-conflict",
+                    Category = "Cost",
+                    ExceptionType = "FindingMergeConflict",
+                    ErrorMessage = "Competing cost evidence.",
+                },
+            ],
+        };
+
+        AnalysisCoverageSummary coverage = AuthorityAnalysisCoverage.Evaluate(snapshot);
+
+        Assert.True(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+        Assert.Contains(AuthorityAnalysisCoverage.EvidenceConflictReasonCode, coverage.ReasonCodes);
+        Assert.False(coverage.CanAssertAbsence);
+    }
 }

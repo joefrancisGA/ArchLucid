@@ -822,8 +822,16 @@ export function RunDetailArtifactsExportsSection(
                   )}
                   <ExportFormatWhenToUseHint format="zip" />
                 </div>
-                <ConsultingDocxExportButton runId={runId} manifestVersion={sealedManifestVersion} />
-                <ReviewBoardWhitelabelConsultingExportButton runId={runId} manifestVersion={sealedManifestVersion} />
+                <ConsultingDocxExportButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
+                <ReviewBoardWhitelabelConsultingExportButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
                 <ExportTerraformAdvisoryButton runId={runId} manifestVersion={sealedManifestVersion} />
               </div>
             )}

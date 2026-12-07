@@ -77,11 +77,11 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 | Area | Evidence |
 | --- | --- |
 | **FND-116** | JSON oracle (incl. `commit-output-integrity-conflict-gate`); mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
-| **FND-115** | Contradiction mounts; hub + diagrams mocks; shared `fnd115-architecture-infra-mock-routes`; `@fnd115-architecture-hub` / `@fnd115-diagrams-workbench` |
+| **FND-115** | Contradiction mounts; hub + diagrams + drift mocks; parity vitest; `@fnd115-architecture-hub` / `@fnd115-diagrams-workbench` / `@fnd115-drift-workbench` (CI matrix) |
 | **FND-110** | `Fnd110AssessmentCorrectionPinHttpIntegrationTests` + run-detail / Activity export; [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` |
 | **FND-109** | [FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md](FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md) (5c hookpoints doc) |
 | **UI** | `GoldenManifestExportMenu.behavior.test.tsx` pins deliverables `exportBlockedReason` wiring |
-| **FND-111** | **4d** adjudication gate; **4c** guard tests (no live delivery tokens in HistoricalRevalidation) |
+| **FND-111** | **4d** adjudication gate; **4c** guard tests; [FND111_NOTICE_PREVIEW_ADJUDICATION_PARITY.md](FND111_NOTICE_PREVIEW_ADJUDICATION_PARITY.md) |
 | **FND-086 / G-OPS-18** | Pilot evidence attachment bullets in [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
 | **CI** | `pr-securenow-mock-path-inspect.yml`, `pr-fnd110-mock-activity-export.yml`, `pr-fnd115-architecture-hub-contradiction.yml` |
 

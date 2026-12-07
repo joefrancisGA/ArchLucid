@@ -39,7 +39,6 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
     };
 
-    private static readonly Guid OriginalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000010");
     private static readonly string DescriptorSha256 = new('b', 64);
 
     private readonly Fnd110AssessmentCorrectionWebAppFactory _factory = new();
@@ -61,22 +60,111 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
                 CancellationToken.None);
         }
 
+    }
+
+    [Fact]
+    public async Task GetStatus_returns_authoritative_corrected_when_run_id_pin_matches_seeded_supersession()
+    {
+        Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000010");
+        await SeedApprovedSuccessorAsync(
+            originalAssessmentId,
+            supersessionId: Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001"),
+            correctedAssessmentId: Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            approvalId: Guid.Parse("dddddddd-eeee-ffff-0000-111111111111"),
+            recordedAt: new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+
+        using HttpClient client = _factory.CreateClient();
+        string path =
+            $"/v1/operator/assessment-corrections/{originalAssessmentId:D}?originalDescriptorSha256={DescriptorSha256}&coverageComplete=true";
+
+        using HttpResponseMessage response = await SendGetAsync(client, MintReaderToken(), path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        AssessmentCorrectionStatusProjection.View? view =
+            await response.Content.ReadFromJsonAsync<AssessmentCorrectionStatusProjection.View>(ApiJson);
+
+        view.Should().NotBeNull();
+        view!.OriginalAssessmentId.Should().Be(originalAssessmentId);
+        view.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.AuthoritativeCorrected);
+        view.AuthoritativeAssessmentId.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task GetStatus_returns_unverified_when_descriptor_digest_is_invalid()
+    {
+        Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000011");
+        using HttpClient client = _factory.CreateClient();
+        string token = MintReaderToken();
+
+        string path =
+            $"/v1/operator/assessment-corrections/{originalAssessmentId:D}?originalDescriptorSha256=not-a-digest&coverageComplete=true";
+
+        using HttpResponseMessage response = await SendGetAsync(client, token, path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        AssessmentCorrectionStatusProjection.View? view =
+            await response.Content.ReadFromJsonAsync<AssessmentCorrectionStatusProjection.View>(ApiJson);
+
+        view!.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.Unverified);
+        view.AuthoritativeAssessmentId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetStatus_returns_ambiguous_when_two_approved_successors_exist()
+    {
+        Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000012");
+        await SeedApprovedSuccessorAsync(
+            originalAssessmentId,
+            supersessionId: Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001"),
+            correctedAssessmentId: Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            approvalId: Guid.Parse("dddddddd-eeee-ffff-0000-111111111111"),
+            recordedAt: new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+        await SeedApprovedSuccessorAsync(
+            originalAssessmentId,
+            supersessionId: Guid.Parse("cccccccc-dddd-eeee-ffff-000000000002"),
+            correctedAssessmentId: Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            approvalId: Guid.Parse("eeeeeeee-ffff-0000-1111-222222222222"),
+            recordedAt: new DateTimeOffset(2026, 12, 7, 13, 0, 0, TimeSpan.Zero));
+
+        using HttpClient client = _factory.CreateClient();
+        string path =
+            $"/v1/operator/assessment-corrections/{originalAssessmentId:D}?originalDescriptorSha256={DescriptorSha256}&coverageComplete=true";
+
+        using HttpResponseMessage response = await SendGetAsync(client, MintReaderToken(), path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        AssessmentCorrectionStatusProjection.View? view =
+            await response.Content.ReadFromJsonAsync<AssessmentCorrectionStatusProjection.View>(ApiJson);
+
+        view!.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.Ambiguous);
+        view.AuthoritativeAssessmentId.Should().BeNull();
+    }
+
+    private async Task SeedApprovedSuccessorAsync(
+        Guid originalAssessmentId,
+        Guid supersessionId,
+        Guid correctedAssessmentId,
+        Guid approvalId,
+        DateTimeOffset recordedAt)
+    {
         ProjectScopeKey projectScope = ProjectScopeKey.Create(
             ScopeIds.DefaultTenant,
             ScopeIds.DefaultWorkspace,
             ScopeIds.DefaultProject);
-        Guid corrected = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         AssessmentCorrectionSupersession row = new()
         {
-            SupersessionId = Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001"),
-            OriginalAssessmentId = OriginalAssessmentId,
-            CorrectedAssessmentId = corrected,
+            SupersessionId = supersessionId,
+            OriginalAssessmentId = originalAssessmentId,
+            CorrectedAssessmentId = correctedAssessmentId,
             OriginalDescriptorSha256 = DescriptorSha256,
             CorrectedOutputSha256 = new string('c', 64),
             ActorPrincipalId = "operator",
             InvestigationState = AssessmentCorrectionInvestigationState.ApprovedSuccessor,
-            RecordedAtUtc = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero),
-            SupersessionApprovalId = Guid.Parse("dddddddd-eeee-ffff-0000-111111111111"),
+            RecordedAtUtc = recordedAt,
+            SupersessionApprovalId = approvalId,
         };
 
         Mock<IArchLucidUnitOfWork> work = new(MockBehavior.Loose);
@@ -84,11 +172,8 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
         await _factory.SeedStore.AppendAsync(projectScope, row, work.Object, CancellationToken.None);
     }
 
-    [Fact]
-    public async Task GetStatus_returns_authoritative_corrected_when_run_id_pin_matches_seeded_supersession()
-    {
-        using HttpClient client = _factory.CreateClient();
-        string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(
+    private string MintReaderToken() =>
+        JwtLocalSigningIntegrationTestTokens.MintBearerJwt(
             _factory.PrivatePemForTests,
             JwtLocalSigningWebAppFactory.JwtLocalTestIssuer,
             JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
@@ -98,26 +183,15 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
             ScopeIds.DefaultWorkspace,
             ScopeIds.DefaultProject);
 
-        string path =
-            $"/v1/operator/assessment-corrections/{OriginalAssessmentId:D}?originalDescriptorSha256={DescriptorSha256}&coverageComplete=true";
-
+    private static async Task<HttpResponseMessage> SendGetAsync(HttpClient client, string token, string path)
+    {
         using HttpRequestMessage request = new(HttpMethod.Get, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("x-tenant-id", ScopeIds.DefaultTenant.ToString("D"));
         request.Headers.Add("x-workspace-id", ScopeIds.DefaultWorkspace.ToString("D"));
         request.Headers.Add("x-project-id", ScopeIds.DefaultProject.ToString("D"));
 
-        using HttpResponseMessage response = await client.SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        AssessmentCorrectionStatusProjection.View? view =
-            await response.Content.ReadFromJsonAsync<AssessmentCorrectionStatusProjection.View>(ApiJson);
-
-        view.Should().NotBeNull();
-        view!.OriginalAssessmentId.Should().Be(OriginalAssessmentId);
-        view.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.AuthoritativeCorrected);
-        view.AuthoritativeAssessmentId.Should().NotBeNull();
+        return await client.SendAsync(request);
     }
 
     public Task DisposeAsync()

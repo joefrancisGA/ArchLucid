@@ -75,6 +75,19 @@ When closing **FND-086 1d–1e** or filing **G-OPS-18**, attach:
 3. `tests/assurance/fnd116/SQL_PAIRING.md` row citations for any SQL integration runs executed on disposable staging.
 4. Explicit statement that `EnableDependencyAwareAnalysisReuse` was enabled only in the isolated pilot scope.
 
+### Copy-paste evidence block (owner)
+
+```text
+G-OPS-18 / FND-086 1d pilot evidence
+- Pilot scope (subscription / feature flag): <describe isolated scope>
+- EnableDependencyAwareAnalysisReuse: true only in that scope (yes/no + where)
+- Worker rehearsal workflow run: <pr-securenow-restart-rehearsal URL>
+- Commit SHA: <full git sha>
+- FND-116 harness: dotnet test ... Fnd116CrossProductConflictGateHarnessTests|Fnd116MountedExportConflictGateTests (attach TRX or log excerpt)
+- SQL pairing (if run): tests/assurance/fnd116/SQL_PAIRING.md rows + pr-focused-api-sql run URL
+- Rollout authorized: false (shadow/fixture only until owner signs separate decision)
+```
+
 ## Real Worker and disposable SQL rehearsal
 
 The [focused restart workflow](../../.github/workflows/pr-securenow-restart-rehearsal.yml) also selects the named FND-086 equivalence case. It builds the actual Worker and API test from one pinned PR revision, uses the existing synthetic extractor upload and fresh loopback SQL catalog, and admits each job separately. Graph enforcement stays off. The fixture has one synthetic storage resource and uses the recorded public-network setting to define the independently expected one-hop intended path. That path is an architecture observation, not proof of working network access.

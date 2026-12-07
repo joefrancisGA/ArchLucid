@@ -23,6 +23,17 @@ dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
 
 `Fnd110AssessmentCorrectionPinHttpIntegrationTests` seeds an in-memory supersession store and asserts `GET /v1/operator/assessment-corrections/{runId}` returns **AuthoritativeCorrected** when the descriptor pin matches. Pair with `SqlAssessmentCorrectionSupersessionStoreTests` on disposable SQL for persistence evidence.
 
+## 2b. Ops curl template (no secrets in repo)
+
+```bash
+python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py \
+  --run-id '<architecture-run-guid>' \
+  --descriptor-sha256 '<64-hex>' \
+  --api-base 'https://<disposable-staging-host>'
+```
+
+Prints placeholder `curl` and header names only — mint JWT and connection string locally.
+
 ## 3. Live staging pin proof (human ops)
 
 After Gate 1 or a sealed pilot review run:
