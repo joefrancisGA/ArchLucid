@@ -52,6 +52,38 @@ public sealed class RunExportAuditServiceTests
     }
 
     [Fact]
+    public async Task RecordAsync_WhenManifestIdProvided_SetsManifestIdOnArchitectureDocxExportGeneratedAudit()
+    {
+        Guid manifestId = Guid.Parse("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+        Mock<IRunExportRecordRepository> repo = new();
+        Mock<IAuditService> audit = new();
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
+        const string runId = "deadbeefdeadbeefdeadbeefdeadbeef";
+
+        await sut.RecordAsync(
+            runId,
+            "architecture-package-docx",
+            "docx",
+            "file.docx",
+            templateProfile: null,
+            templateProfileDisplayName: null,
+            wasAutoSelected: false,
+            resolutionReason: null,
+            manifestVersion: "v1",
+            emitArchitectureDocxExportGeneratedAudit: true,
+            manifestId: manifestId,
+            cancellationToken: CancellationToken.None);
+
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e =>
+                    e.EventType == AuditEventTypes.ArchitectureDocxExportGenerated &&
+                    e.ManifestId == manifestId),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task CompareQuality_RecordAsync_canonicalizes_dashed_run_id_on_returned_record()
     {
         Guid runGuid = Guid.Parse("11111111-2222-3333-4444-555555555555");

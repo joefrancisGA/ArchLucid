@@ -118,6 +118,26 @@ internal static class DocxExportControllerTestSupport
             .ReturnsAsync(runDetail);
     }
 
+    internal static void SetupAuthorityForDocxExportCompareRun(
+        Mock<IAuthorityQueryService> authority,
+        Guid compareRunId,
+        ManifestDocument compareManifest)
+    {
+        RunDetailDto compareDetail = new()
+        {
+            Run = new RunRecord { RunId = compareRunId },
+            GoldenManifest = compareManifest,
+        };
+
+        authority
+            .Setup(a => a.GetRunDetailAsync(It.IsAny<ScopeContext>(), compareRunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(compareDetail);
+        authority
+            .Setup(a => a.GetRunDetailForManifestCompareAsync(
+                It.IsAny<ScopeContext>(), compareRunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(compareDetail);
+    }
+
     internal static IAgentExecutionTraceRepository CreateAgentExecutionTraceRepository()
     {
         Mock<IAgentExecutionTraceRepository> traces = new();

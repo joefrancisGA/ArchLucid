@@ -1,3 +1,9 @@
+using System.Data;
+
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpOperatorInferredConnectionRepository : IOperatorInferredConnectionRepository
@@ -36,6 +42,21 @@ public sealed class NoOpOperatorInferredConnectionRepository : IOperatorInferred
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.CompletedTask;
+    }
+
+    public Task UpdateStatusInScopeAsync(
+        ProjectScopeKey scope,
+        OperatorInferredConnectionMutation mutation,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        cancellationToken.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.CompletedTask;
     }

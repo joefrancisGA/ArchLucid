@@ -37,7 +37,7 @@ public sealed class RunExportAuditService(
     public async Task<RunExportRecord> RecordAsync(string runId, string exportType, string format, string fileName, string? templateProfile,
         string? templateProfileDisplayName, bool wasAutoSelected, string? resolutionReason, string? manifestVersion,
         PersistedAnalysisExportRequest? analysisRequest = null, string? notes = null, bool emitArchitectureDocxExportGeneratedAudit = true,
-        CancellationToken cancellationToken = default)
+        Guid? manifestId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(runId);
         ArgumentNullException.ThrowIfNull(exportType);
@@ -102,7 +102,7 @@ public sealed class RunExportAuditService(
             return record;
         }
 
-        AuditEvent exportGeneratedAudit = BuildArchitectureDocxExportGeneratedAudit(runId, record, analysisRequest);
+        AuditEvent exportGeneratedAudit = BuildArchitectureDocxExportGeneratedAudit(runId, manifestId, record, analysisRequest);
         string operationLabel = $"ArchitectureDocxExportGenerated:{runId}";
 
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
@@ -211,6 +211,7 @@ public sealed class RunExportAuditService(
 
     private static AuditEvent BuildArchitectureDocxExportGeneratedAudit(
         string runId,
+        Guid? manifestId,
         RunExportRecord record,
         PersistedAnalysisExportRequest? analysisRequest)
     {
@@ -222,6 +223,7 @@ public sealed class RunExportAuditService(
             OccurredUtc = occurredUtc,
             EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
             RunId = auditRunId,
+            ManifestId = manifestId,
             DataJson = JsonSerializer.Serialize(
                 new
                 {

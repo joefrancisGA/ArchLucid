@@ -1232,11 +1232,22 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Subject;
         packBeforeConfirm.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
 
+        Mock<IArchLucidUnitOfWork> inferredUnitOfWork = new();
+        inferredUnitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        inferredUnitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        inferredUnitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        inferredUnitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        Mock<IArchLucidUnitOfWorkFactory> inferredUnitOfWorkFactory = new();
+        inferredUnitOfWorkFactory
+            .Setup(f => f.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inferredUnitOfWork.Object);
+
         OperatorInferredConnectionService inferredService = new(
             inferredConnections,
             snapshots,
             Mock.Of<IInferenceQuestionnaireItemGenerator>(),
             audit.Object,
+            inferredUnitOfWorkFactory.Object,
             NullLogger<OperatorInferredConnectionService>.Instance);
 
         OperatorInferredConnectionMutationResult confirmed = await inferredService.ConfirmAsync(
