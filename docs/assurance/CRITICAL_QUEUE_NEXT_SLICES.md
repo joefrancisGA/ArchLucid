@@ -252,6 +252,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B19-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–19 |
 | **B19-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 19 documented |
 
+## Batch 20 lane (agent-owned) — `cursor/fnd-assurance-batch20-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B20-1** | Deep-link impacts popup pin | `@fnd115-engineering-case-deep-link` | Popup URL includes `snapshotId` |
+| **B20-2** | Contradiction mock `runId` option | `registerFnd115ContradictionMockRoutes` | Create-home vs workbench run bodies |
+| **B20-3** | Distinct unverified scope guard | `test_notice_preview_distinct_parity.py` | `ValueError` negative control |
+| **B20-4** | Chain inconclusive + RecordedRequired | `correction-chain-oracle-cases.json` | Adjudication blocks notice |
+| **B20-5** | Sealed list open test id unit test | `SignedRecordsListTable.test.tsx` | `signed-record-open-{runId}` |
+| **B20-6** | Diagrams workbench snapshot pin | `DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx` | `runId` + `snapshotId` on contradiction report |
+| **B20-7** | FND-110 workflow path | `pr-fnd110-mock-activity-export.yml` | `SignedRecordsListTable.tsx` triggers job |
+| **B20-8** | FND-115 script diagram-reconcile note | `run_fnd115_workbench_contradiction_e2e.sh` | href pin documented in header |
+| **B20-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–20 |
+| **B20-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 20 documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

@@ -60,6 +60,22 @@ class NoticePreviewDistinctParityTests(unittest.TestCase):
             self.assertIn(key, distinct, msg=case_id)
             self.assertEqual(case_row["expect"], distinct[key], msg=case_id)
 
+    def test_preview_distinct_rejects_unverified_scope(self) -> None:
+        scope = ("11111111-1111-1111-1111-111111111199", "22222222-2222-2222-2222-222222222199", "33333333-3333-3333-3333-333333333399")
+        corrections = [
+            ReviewedCorrection(
+                scope=scope,
+                correction_id="corr-unverified",
+                materiality=Materiality.VERIFIED_MATERIAL,
+                obligation=NoticeObligation.RECORDED_NONE,
+                scope_verified=False,
+                human_adjudication_pending=False,
+            ),
+        ]
+
+        with self.assertRaises(ValueError):
+            preview_distinct_notices(corrections)
+
 
 if __name__ == "__main__":
     unittest.main()

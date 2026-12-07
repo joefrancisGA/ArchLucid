@@ -62,7 +62,11 @@ vi.mock("@/lib/security-evidence-path-api", () => ({
 }));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
-  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => {
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+    readonly coverage: { evidenceArtifactId?: string } | null;
+  }) => {
     reportProps(props);
     return <div data-testid="diagrams-workbench-fnd115-contradiction-stub" />;
   },
@@ -137,7 +141,11 @@ describe("DiagramsWorkbenchClient FND-115 snapshot pin", () => {
     });
 
     expect(reportProps).toHaveBeenCalled();
-    const props = reportProps.mock.calls.at(-1)?.[0] as { runId: string; snapshotId: string };
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      runId: string;
+      snapshotId: string;
+      coverage: { evidenceArtifactId?: string } | null;
+    };
     expect(props.runId).toBe(runId);
     expect(props.snapshotId).toBe(snapshotId);
   });
