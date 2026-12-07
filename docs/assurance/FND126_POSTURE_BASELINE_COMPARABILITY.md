@@ -31,7 +31,9 @@ The offline cases run alongside the [independent FND-129 replay](FND129_CUMULATI
 
 The adoption case ran the production repository on disposable SQL Server. Retrying the replacement returned the same designation and preserved its original actor, notes and timestamp. The prior designation remained readable and scoped history contained exactly two designations.
 
-**Live staging verification remains pending.** Once a reviewed build can be deployed and staging is ready, use an authorized test project with a prior accepted baseline. Adopt the same eligible replacement observation twice through the authenticated operator flow. Verify the same baseline ID in both responses, exactly one replacement, and the prior designation still visible in history. The disposable SQL result does not prove deployment or UI-to-API behavior.
+**Ledger format 2 (engineering).** New `PostureObservations` appends bind `Format: 2`, structured `Comparison` axes (`ScoreModelId`, `ComparisonPolicyId`, `ExposureIdentityId`, `CriticalityMethodId`, `CoverageSemanticsId`), receipt `Binding` pins, and per-exposure `ScenarioId` (`securenow.intended-reachability`). Severity and asset criticality persist only when evidenced; otherwise comparability treats missing severity as unknown for paired deltas, not a default high. Format 1 rows remain readable; comparability uses legacy SHA placeholders for them.
+
+**Live staging verification remains pending (owner / GTM).** Once a reviewed build can be deployed and staging is ready, use an authorized test project with a prior accepted baseline. Adopt the same eligible replacement observation twice through the authenticated operator flow. Verify the same baseline ID in both responses, exactly one replacement, and the prior designation still visible in history. The disposable SQL result does not prove deployment or UI-to-API behavior.
 
 ## Explicit SecureNow baseline adoption
 
