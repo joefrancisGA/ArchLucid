@@ -35,7 +35,13 @@ function completeRunSummary(): RunSummary {
 describe("ArchitectureDraftRoomHeaderButton (DR-16)", () => {
   beforeEach(() => {
     pushMock.mockReset();
-    useRunSummaryQueryMock.mockReturnValue({ data: completeRunSummary() });
+    useRunSummaryQueryMock.mockReturnValue({
+      data: completeRunSummary(),
+      isLoading: false,
+      isError: false,
+      failure: null,
+      refetch: vi.fn(),
+    });
   });
 
   it("navigates to linked review room elicitation when Room is clicked", () => {
@@ -61,6 +67,21 @@ describe("ArchitectureDraftRoomHeaderButton (DR-16)", () => {
     );
   });
 
+  it("shows loading affordance while run summary is pending", () => {
+    useRunSummaryQueryMock.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      failure: null,
+      refetch: vi.fn(),
+    });
+
+    render(<ArchitectureDraftRoomHeaderButton linkedReviewId="run-42" />);
+
+    expect(screen.getByTestId("architecture-draft-room-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("review-room-enter")).not.toBeInTheDocument();
+  });
+
   it("hides when linked review pipeline is incomplete", () => {
     useRunSummaryQueryMock.mockReturnValue({
       data: {
@@ -69,6 +90,10 @@ describe("ArchitectureDraftRoomHeaderButton (DR-16)", () => {
         legacyRunStatus: "Running",
         completedUtc: null,
       },
+      isLoading: false,
+      isError: false,
+      failure: null,
+      refetch: vi.fn(),
     });
 
     render(<ArchitectureDraftRoomHeaderButton linkedReviewId="run-42" />);

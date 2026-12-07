@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.Runs;
 using ArchLucid.ArtifactSynthesis.Classifiers;
 using ArchLucid.Contracts.Common;
@@ -30,7 +31,7 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
 {
     public const string RegisteredEngineType = "azure-inventory-security-baseline";
     public static AnalyticalCapability.EngineRelease CapabilityRelease =>
-        new(new(AnalyticalCapability.Product.ArchLucid, RegisteredEngineType), 1);
+        new(new(AnalyticalCapability.Product.ArchLucid, RegisteredEngineType), 2);
 
     public static AnalyticalCapability.Declaration DescribeAnalyticalCapability() =>
         AzureInventoryBaselineAnalyticalCapability.Describe();
@@ -98,8 +99,17 @@ public sealed class AzureInventorySecurityBaselineFindingEngine(
         ComplianceRulePack rulePack = await _rulePackProvider.GetRulePackAsync(ct).ConfigureAwait(false);
         HashSet<string> activeRuleIds = DeclarationSignalPolicyKeyMap.CollectActiveRuleIds(rulePack);
 
+        EventGridEvidenceCompletenessPackageContext eventGridPackage =
+            EventGridEvidenceCompletenessPackageContextLoader.Load(download.PackageBytes);
+
         var coverage = resourceCapabilities is not null
-            ? AzureInventoryBaselineResourceCoverage.TryCreate(resourceCapabilities, scope, download.PackageId, resourcesJson, activeRuleIds)
+            ? AzureInventoryBaselineResourceCoverage.TryCreate(
+                resourceCapabilities,
+                scope,
+                download.PackageId,
+                resourcesJson,
+                activeRuleIds,
+                eventGridPackage)
             : null;
         Action<System.Text.Json.JsonElement, InventorySecurityBaselineFinding?>? observe = coverage is null ? null : coverage.Record;
         IReadOnlyList<InventorySecurityBaselineFinding> gaps =

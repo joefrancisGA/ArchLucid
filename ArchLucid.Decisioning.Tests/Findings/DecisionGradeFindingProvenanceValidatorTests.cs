@@ -434,4 +434,50 @@ public sealed class DecisionGradeFindingProvenanceValidatorTests
 
         DecisionGradeFindingProvenanceValidator.GetViolations(snapshot).Should().BeEmpty();
     }
+
+    [Fact]
+    public void GetViolations_rejects_policy_coverage_with_empty_payload_and_rules_only()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            Findings =
+            [
+                new Finding
+                {
+                    FindingId = "policy-empty-payload",
+                    FindingType = "PolicyCoverageFinding",
+                    EngineType = "policy-coverage",
+                    Category = "Policy",
+                    Payload = new PolicyCoverageFindingPayload(),
+                    Trace = new ExplainabilityTrace { RulesApplied = ["policy-coverage-applicability"] },
+                },
+            ],
+        };
+
+        DecisionGradeFindingProvenanceValidator.GetViolations(snapshot)
+            .Should().ContainSingle(v => v.Contains("policy-empty-payload") && v.Contains("typed-engine"));
+    }
+
+    [Fact]
+    public void GetViolations_rejects_topology_coverage_with_empty_payload_and_rules_only()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            Findings =
+            [
+                new Finding
+                {
+                    FindingId = "topology-empty-payload",
+                    FindingType = "TopologyCoverageFinding",
+                    EngineType = "topology-coverage",
+                    Category = "Topology",
+                    Payload = new TopologyCoverageFindingPayload(),
+                    Trace = new ExplainabilityTrace { RulesApplied = ["topology-coverage-presence"] },
+                },
+            ],
+        };
+
+        DecisionGradeFindingProvenanceValidator.GetViolations(snapshot)
+            .Should().ContainSingle(v => v.Contains("topology-empty-payload") && v.Contains("typed-engine"));
+    }
 }

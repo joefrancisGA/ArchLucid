@@ -135,15 +135,104 @@ public sealed class ManifestFinalizationServiceTests
         cache.Setup(c => c.RemoveAsync(HotPathCacheKeys.Manifest(scope, supersededId), It.IsAny<CancellationToken>()))
             .Callback(() => evictionOrder.Add(committed))
             .Returns(evictionFails ? Task.FromException(new InvalidOperationException("Cache unavailable")) : Task.CompletedTask);
+        Mock<IAuditService> audit = new();
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), unit.Object, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
         ManifestFinalizationService sut = CreateSut(
             scopeProvider: scopeProvider.Object, runRepository: runs.Object,
             goldenManifestRepository: new CachingGoldenManifestRepository(manifests.Object, cache.Object),
-            unitOfWorkFactory: unitFactory.Object, sqlRepository: sql.Object);
+            unitOfWorkFactory: unitFactory.Object, sqlRepository: sql.Object, auditService: audit.Object);
 
         ManifestFinalizationResult result = await sut.FinalizeAsync(CreateMinimalRequest(runId, findingsId, traceId));
 
         result.ManifestId.Should().Be(persisted.ManifestId);
+        result.CommitCompletedEchoCoCommitted.Should().BeTrue();
         evictionOrder.Should().Equal(true);
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.Run.CommitCompleted),
+                unit.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task FinalizeAsync_sql_path_logs_CommitCompleted_inside_transaction_before_commit()
+    {
+        Guid runId = Guid.NewGuid();
+        Guid findingsId = Guid.NewGuid();
+        Guid traceId = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(p => p.GetCurrentScope()).Returns(scope);
+        Mock<IRunRepository> runs = new();
+        runs.Setup(r => r.GetByIdAsync(scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord
+            {
+                RunId = runId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ScopeProjectId = scope.ProjectId,
+                LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
+                FindingsSnapshotId = findingsId,
+            });
+
+        bool committed = false;
+        int commitCompletedBeforeCommit = 0;
+        IDbConnection connection = Mock.Of<IDbConnection>();
+        IDbTransaction transaction = Mock.Of<IDbTransaction>();
+        Mock<IArchLucidUnitOfWork> unit = new();
+        unit.SetupGet(x => x.SupportsExternalTransaction).Returns(true);
+        unit.SetupGet(x => x.Connection).Returns(connection);
+        unit.SetupGet(x => x.Transaction).Returns(transaction);
+        unit.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => committed = true)
+            .Returns(Task.CompletedTask);
+        Mock<IArchLucidUnitOfWorkFactory> unitFactory = new();
+        unitFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unit.Object);
+        Mock<IManifestFinalizationSqlRepository> sql = new();
+        sql.Setup(x => x.LockRunForFinalizationAsync(scope, runId, connection, transaction, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManifestFinalizationLockedRunRow
+            {
+                LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
+                FindingsSnapshotId = findingsId,
+                RowVersionStamp = [1],
+            });
+        sql.Setup(x => x.ExecuteFinalizeProcedureAsync(It.IsAny<ManifestFinalizationProcedureRequest>(), connection, transaction,
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        ManifestDocument persisted = CreateMinimalManifest(runId, findingsId, traceId);
+        Mock<IGoldenManifestRepository> manifests = new();
+        manifests.Setup(m => m.SaveAsync(It.IsAny<GoldenManifest>(), scope, It.IsAny<SaveContractsManifestOptions>(),
+                It.IsAny<IManifestHashService>(), It.IsAny<CancellationToken>(), connection, transaction,
+                It.IsAny<ManifestDocument>()))
+            .ReturnsAsync(persisted);
+        manifests.Setup(m => m.SupersedeUnreferencedActiveGoldenManifestsAsync(
+                scope, persisted.ManifestId, connection, transaction, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Guid>());
+        Mock<IAuditService> audit = new();
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), unit.Object, It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, IArchLucidUnitOfWork, CancellationToken>((evt, _, _) =>
+            {
+                if (!committed && evt.EventType == AuditEventTypes.Run.CommitCompleted)
+                    commitCompletedBeforeCommit++;
+            })
+            .Returns(Task.CompletedTask);
+
+        ManifestFinalizationService sut = CreateSut(
+            scopeProvider: scopeProvider.Object,
+            runRepository: runs.Object,
+            goldenManifestRepository: manifests.Object,
+            unitOfWorkFactory: unitFactory.Object,
+            sqlRepository: sql.Object,
+            auditService: audit.Object);
+
+        ManifestFinalizationResult result = await sut.FinalizeAsync(CreateMinimalRequest(runId, findingsId, traceId));
+
+        result.CommitCompletedEchoCoCommitted.Should().BeTrue();
+        commitCompletedBeforeCommit.Should().Be(1);
+        committed.Should().BeTrue();
     }
 
     [SkippableFact]
@@ -370,6 +459,7 @@ public sealed class ManifestFinalizationServiceTests
 
         result.WasIdempotentReturn.Should().BeFalse();
         result.ManifestId.Should().Be(persisted.ManifestId);
+        result.CommitCompletedEchoCoCommitted.Should().BeTrue();
         runs.Verify(
             r => r.UpdateAsync(It.Is<RunRecord>(h => h.LegacyRunStatus == nameof(ArchitectureRunStatus.Committed)),
                 It.IsAny<CancellationToken>(),
@@ -379,6 +469,11 @@ public sealed class ManifestFinalizationServiceTests
         audit.Verify(
             a => a.LogAsync(
                 It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ManifestFinalized),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.Run.CommitCompleted),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         outbox.Verify(

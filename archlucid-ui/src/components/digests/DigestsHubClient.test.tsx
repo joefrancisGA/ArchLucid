@@ -242,6 +242,16 @@ describe("DigestsHubClient", () => {
     expect(push).toHaveBeenCalledWith("/architecture/digests?tab=get-started");
   });
 
+  it("preserves unrelated query params when switching hub tabs", async () => {
+    searchParams = new URLSearchParams("tab=subscriptions&create=1&runId=run-digest-scope");
+
+    render(<DigestsHubClient />);
+
+    fireEvent.click(await screen.findByTestId("digests-hub-tab-schedule"));
+
+    expect(push).toHaveBeenCalledWith("/architecture/digests?tab=schedule&create=1&runId=run-digest-scope");
+  });
+
   it("selects the schedule tab from the query parameter and simplifies the header", async () => {
     searchParams = new URLSearchParams("tab=schedule");
     vi.mocked(fetchWeeklyDigestHealth).mockResolvedValue({

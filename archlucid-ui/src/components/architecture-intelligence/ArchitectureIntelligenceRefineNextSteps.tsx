@@ -72,11 +72,23 @@ export function ArchitectureIntelligenceRefineNextSteps(
             </Link>
           </Button>
         ) : (
-          <Button type="button" variant="primary" size="sm" className={CTA_WIDTH.content} asChild>
-            <a href={`#${START_REVIEW_ANCHOR_ID}`} data-testid={`${prefix}-start-review`}>
-              {ARCHITECTURE_INTELLIGENCE_REFINE_START_REVIEW_LABEL}
-            </a>
-          </Button>
+          <a
+            href={`#${START_REVIEW_ANCHOR_ID}`}
+            className={cn(OPERATOR_LINK.nav, OPERATOR_TYPOGRAPHY.body, "inline-flex min-h-8 items-center font-medium")}
+            data-testid={`${prefix}-start-review`}
+            onClick={(event) => {
+              const target = document.getElementById(START_REVIEW_ANCHOR_ID);
+
+              if (target === null) {
+                return;
+              }
+
+              event.preventDefault();
+              target.scrollIntoView({ behavior: "smooth", block: "center" });
+            }}
+          >
+            {ARCHITECTURE_INTELLIGENCE_REFINE_START_REVIEW_LABEL}
+          </a>
         )}
 
         {fullLabHref !== null ? (

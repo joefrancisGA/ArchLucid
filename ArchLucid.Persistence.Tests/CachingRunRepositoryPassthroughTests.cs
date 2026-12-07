@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -81,7 +83,7 @@ public sealed class CachingRunRepositoryPassthroughTests
         TaskCompletionSource<bool> committed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Mock<IRunRepository> inner = new(MockBehavior.Strict);
         inner.Setup(r => r.TrySetOperatorGovernanceDispositionAsync(
-                scope, runId, "Approved", null, "actor", occurredUtc, caller.Token))
+                scope, runId, "Approved", null, "actor", occurredUtc, caller.Token, null, null))
             .Returns(committed.Task);
 
         Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
@@ -135,7 +137,9 @@ public sealed class CachingRunRepositoryPassthroughTests
                 null,
                 "actor",
                 It.IsAny<DateTime>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
             .ReturnsAsync(false);
 
         Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
@@ -153,4 +157,72 @@ public sealed class CachingRunRepositoryPassthroughTests
         updated.Should().BeFalse();
         cache.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task TrySetOperatorGovernanceDispositionAsync_when_enlisted_skips_cache_invalidation()
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        Guid runId = Guid.NewGuid();
+        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        transaction.SetupGet(t => t.Connection).Returns(connection.Object);
+
+        Mock<IRunRepository> inner = new(MockBehavior.Strict);
+        inner.Setup(r => r.TrySetOperatorGovernanceDispositionAsync(
+                scope,
+                runId,
+                "Approved",
+                null,
+                "actor",
+                occurredUtc,
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                transaction.Object))
+            .ReturnsAsync(true);
+
+        Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
+        CachingRunRepository sut = new(inner.Object, cache.Object);
+
+        bool updated = await sut.TrySetOperatorGovernanceDispositionAsync(
+            scope,
+            runId,
+            "Approved",
+            null,
+            "actor",
+            occurredUtc,
+            CancellationToken.None,
+            connection.Object,
+            transaction.Object);
+
+        updated.Should().BeTrue();
+        cache.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task SaveAsync_rejects_connection_without_transaction_before_inner()
+    {
+        RunRecord run = new()
+        {
+            RunId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ScopeProjectId = Guid.NewGuid(),
+            ProjectId = "default",
+        };
+
+        Mock<IRunRepository> inner = new(MockBehavior.Strict);
+        CachingRunRepository sut = new(inner.Object, Mock.Of<IHotPathReadCache>());
+
+        Func<Task> act = () => sut.SaveAsync(run, CancellationToken.None, Mock.Of<IDbConnection>(), null);
+
+        await act.Should().ThrowAsync<ArgumentException>().Where(ex => ex.ParamName == "transaction");
+        inner.VerifyNoOtherCalls();
+    }
+
 }

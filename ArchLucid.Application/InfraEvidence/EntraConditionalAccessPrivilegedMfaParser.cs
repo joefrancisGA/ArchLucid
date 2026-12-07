@@ -12,28 +12,39 @@ public static class EntraConditionalAccessPrivilegedMfaParser
         if (string.IsNullOrWhiteSpace(policiesJson))
             return false;
 
-        using JsonDocument document = JsonDocument.Parse(policiesJson);
-
-        if (document.RootElement.ValueKind != JsonValueKind.Array)
-            return false;
-
-        foreach (JsonElement policy in document.RootElement.EnumerateArray())
+        JsonDocument document;
+        try
         {
-            if (!policy.TryGetProperty("state", out JsonElement state)
-                || !string.Equals(state.GetString(), "enabled", StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            if (!TargetsPrivilegedRoles(policy))
-                continue;
-
-            if (!RequiresPhishingResistantGrant(policy))
-                continue;
-
-            required = true;
-            return true;
+            document = JsonDocument.Parse(policiesJson);
+        }
+        catch (JsonException)
+        {
+            return false;
         }
 
-        return true;
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+                return false;
+
+            foreach (JsonElement policy in document.RootElement.EnumerateArray())
+            {
+                if (!policy.TryGetProperty("state", out JsonElement state)
+                    || !string.Equals(state.GetString(), "enabled", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!TargetsPrivilegedRoles(policy))
+                    continue;
+
+                if (!RequiresPhishingResistantGrant(policy))
+                    continue;
+
+                required = true;
+                return true;
+            }
+
+            return true;
+        }
     }
 
     private static bool TargetsPrivilegedRoles(JsonElement policy)

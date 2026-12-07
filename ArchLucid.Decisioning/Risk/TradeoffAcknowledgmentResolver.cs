@@ -48,11 +48,8 @@ internal static class TradeoffAcknowledgmentResolver
             || string.Equals(key, sacrificedPillarQuestionKey, StringComparison.OrdinalIgnoreCase))
             return true;
 
-        if (string.Equals(key, $"answer.{gainedPillarQuestionKey}", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(key, gainedPillarQuestionKey, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return key.StartsWith("answer.", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(key, $"answer.{gainedPillarQuestionKey}", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(key, gainedPillarQuestionKey, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool AcceptsSacrifice(string answerValue, WafTradeoffCatalogEntry catalogEntry)

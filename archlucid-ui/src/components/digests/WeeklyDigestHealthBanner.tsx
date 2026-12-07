@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { OperatorLoadingNotice } from "@/components/operator/OperatorShellMessage";
 import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/ui/refresh-button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { ADVISORY_SCANS_SCHEDULES_HREF } from "@/lib/advisory-scans-route";
 import { INTEGRATIONS_READINESS_PATH } from "@/lib/integrations-nav-paths";
@@ -50,6 +51,27 @@ type HealthMetricProps = {
   readonly label: string;
   readonly value: string;
 };
+
+type DigestHealthUnavailableProps = {
+  readonly loading: boolean;
+  readonly onRetry: () => void;
+  readonly testId: string;
+};
+
+function DigestHealthUnavailable(props: DigestHealthUnavailableProps): ReactElement {
+  return (
+    <div
+      className={cn(
+        "mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-950",
+        OPERATOR_TYPOGRAPHY.body,
+      )}
+      data-testid={props.testId}
+    >
+      <p className="m-0 text-neutral-600 dark:text-neutral-400">Digest health is temporarily unavailable.</p>
+      <RefreshButton busy={props.loading} onClick={() => void props.onRetry()} />
+    </div>
+  );
+}
 
 function HealthMetric(props: HealthMetricProps): ReactElement {
   return (
@@ -116,15 +138,11 @@ export function WeeklyDigestHealthBanner(props: WeeklyDigestHealthBannerProps): 
   if (loadOnly) {
     if (!loading && snap === null) {
       return (
-        <div
-          className={cn(
-            "mb-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-950",
-            OPERATOR_TYPOGRAPHY.body,
-          )}
-          data-testid="weekly-digest-health-load-failed"
-        >
-          <p className="m-0 text-neutral-600 dark:text-neutral-400">Digest health is temporarily unavailable.</p>
-        </div>
+        <DigestHealthUnavailable
+          loading={loading}
+          onRetry={load}
+          testId="weekly-digest-health-load-failed"
+        />
       );
     }
 
@@ -141,15 +159,7 @@ export function WeeklyDigestHealthBanner(props: WeeklyDigestHealthBannerProps): 
 
   if (snap === null) {
     return (
-      <div
-        className={cn(
-          "mb-4 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-950",
-          OPERATOR_TYPOGRAPHY.body,
-        )}
-        data-testid="weekly-digest-health-banner"
-      >
-        <p className="m-0 text-neutral-600 dark:text-neutral-400">Digest health is temporarily unavailable.</p>
-      </div>
+      <DigestHealthUnavailable loading={loading} onRetry={load} testId="weekly-digest-health-banner" />
     );
   }
 

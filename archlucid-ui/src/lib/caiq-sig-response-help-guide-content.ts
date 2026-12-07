@@ -10,6 +10,9 @@ export const CAIQ_SIG_RESPONSE_HELP_PAGE_TITLE = "CAIQ / SIG questionnaire respo
 export const CAIQ_SIG_RESPONSE_HELP_PAGE_SUBTITLE =
   "Pre-filled CAIQ Lite themes and SIG Core families for procurement reviewers — transpose into your buyer workbook, not a completed STAR/SIG submission.";
 
+export const CAIQ_SIG_RESPONSE_HELP_ACTION_PANEL_LEAD =
+  "Start in Trust Center for downloadable questionnaire files; open compliance journey when you need the full diligence map.";
+
 /** Help Center catalog card — discovery IA for TB-1635. */
 export const CAIQ_SIG_RESPONSE_HELP_CENTER_SUMMARY =
   "Pre-fill drafts for CAIQ Lite and SIG Core — browse in-product or download the questionnaire files from Trust Center.";
@@ -55,12 +58,12 @@ export const CAIQ_SIG_RESPONSE_HELP_PRIMARY_ACTIONS = {
     testId: "help-caiq-sig-response-primary-action",
   },
   openComplianceJourney: {
-    label: "Compliance journey",
+    label: "Browse compliance journey",
     href: COMPLIANCE_JOURNEY_CANONICAL_PATH,
     testId: "help-caiq-sig-response-compliance-journey-action",
   },
   requestDiligencePack: {
-    label: "Request diligence pack",
+    label: "Procurement FAQ",
     href: inAppHelpHref("procurement"),
     testId: "help-caiq-sig-response-request-pack-action",
   },

@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { useArchitectureDraftQuery } from "@/hooks/use-architecture-draft-query";
 import {
   ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_EMPTY,
+  ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_ERROR,
   ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_NOT_STORED,
   ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_LABEL,
+  ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_RETRY_LABEL,
   ARCHITECTURE_OPEN_QUESTIONS_HELPER,
 } from "@/lib/architecture/architecture-open-questions-copy";
 import { resolveArchitectureIdentityCurrentDraftState } from "@/lib/architecture/architecture-identity-current-draft";
@@ -43,7 +46,7 @@ export function ArchitectureIdentityDeskOpenQuestions(
   const openQuestionsBody = draftQuery.isLoading
     ? "Open questions are still loading."
     : draftQuery.isError
-      ? "Open questions could not be loaded."
+      ? ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_ERROR
       : openQuestionsTrimmed === null
         ? ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_NOT_STORED
         : openQuestionsTrimmed.length > 0
@@ -71,9 +74,27 @@ export function ArchitectureIdentityDeskOpenQuestions(
       <p className={cn("mt-2", OPERATOR_TYPOGRAPHY.helper, "text-neutral-600 dark:text-neutral-400")}>
         {ARCHITECTURE_OPEN_QUESTIONS_HELPER}
       </p>
-      <p className={cn("mt-3 whitespace-pre-wrap", OPERATOR_TYPOGRAPHY.body)} data-testid="architecture-identity-open-questions-body">
+      <p
+        className={cn("mt-3 whitespace-pre-wrap", OPERATOR_TYPOGRAPHY.body)}
+        data-testid="architecture-identity-open-questions-body"
+        role={draftQuery.isError ? "alert" : undefined}
+      >
         {openQuestionsBody}
       </p>
+      {draftQuery.isError ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          data-testid="architecture-identity-open-questions-retry"
+          onClick={() => {
+            void draftQuery.refetch();
+          }}
+        >
+          {ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_RETRY_LABEL}
+        </Button>
+      ) : null}
     </section>
   );
 }

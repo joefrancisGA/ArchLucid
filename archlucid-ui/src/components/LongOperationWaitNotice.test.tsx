@@ -54,7 +54,10 @@ describe("LongOperationWaitNotice", () => {
       "data-escalation-level",
       "timeoutHint",
     );
-    expect(screen.getByRole("link", { name: "Reviews" })).toBeInTheDocument();
+    const reviewsLink = screen.getByRole("link", { name: "Reviews" });
+    expect(reviewsLink).toBeInTheDocument();
+    expect(reviewsLink).toHaveAttribute("href", "/architecture/reviews");
+    expect(reviewsLink.getAttribute("href")).not.toContain("projectId=default");
   });
 
   it("keeps the timeout status without recovery links when the caller opts out", async () => {

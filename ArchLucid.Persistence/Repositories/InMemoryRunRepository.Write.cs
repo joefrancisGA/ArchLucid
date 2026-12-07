@@ -6,6 +6,7 @@ using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -20,6 +21,8 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
         _ = connection;
         _ = transaction;
 
@@ -59,6 +62,8 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
         _ = connection;
         _ = transaction;
 
@@ -276,10 +281,12 @@ public sealed partial class InMemoryRunRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
-        _ = connection;
-        _ = transaction;
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(scope);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
+        _ = connection;
+        _ = transaction;
 
         if (!_store.TryGetValue(runId, out RunRecord? run))
             throw new RunConcurrencyConflictException(runId);
@@ -314,10 +321,16 @@ public sealed partial class InMemoryRunRepository
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ct.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
+        _ = connection;
+        _ = transaction;
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);
 
         while (true)
