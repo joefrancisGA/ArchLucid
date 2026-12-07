@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { FIXTURE_MANIFEST_ID } from "./fixtures/ids";
@@ -40,6 +42,8 @@ test("FND-110 Activity tab loads assessment correction panel from export deep li
     await route.fulfill({ json: fixtureFnd110AssessmentCorrectionStatusView() });
   });
 
+  const downloadPromise = page.waitForEvent("download");
+
   await page.goto(
     `/architecture/reviews/${FND110_ASSESSMENT_CORRECTION_RUN_ID}?reviewTab=activity&assessmentCorrectionExport=1#run-detail-assessment-correction-status`,
   );
@@ -49,4 +53,10 @@ test("FND-110 Activity tab loads assessment correction panel from export deep li
   await expect(page.getByRole("heading", { name: "Assessment correction status" })).toBeVisible();
   await expect(page.getByTestId("run-detail-assessment-correction-export-affordance")).toBeVisible();
   await expect(page.getByText(/Original sealed assessment remains authoritative/i)).toBeVisible();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("assessment-correction-status.txt");
+  const exportBody = await readFile(await download.path(), "utf8");
+  expect(exportBody).toContain("Original sealed assessment remains authoritative");
+  expect(exportBody.toLowerCase()).toContain("originalsealed");
 });

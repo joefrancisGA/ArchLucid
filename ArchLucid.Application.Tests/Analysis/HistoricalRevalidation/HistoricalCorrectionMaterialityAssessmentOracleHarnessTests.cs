@@ -54,6 +54,9 @@ public sealed class HistoricalCorrectionMaterialityAssessmentOracleHarnessTests
         }
     }
 
+    internal static List<HistoricalFindingComparisonReport.Observation> BuildObservationsFromJson(JsonElement rows) =>
+        BuildObservations(rows);
+
     private static List<HistoricalFindingComparisonReport.Observation> BuildObservations(JsonElement rows)
     {
         List<HistoricalFindingComparisonReport.Observation> observations = [];

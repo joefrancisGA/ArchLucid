@@ -63,6 +63,31 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
     }
 
     [Fact]
+    public async Task GetStatus_json_shape_matches_manifest_detail_consumer_contract()
+    {
+        Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000015");
+        using HttpClient client = _factory.CreateClient();
+        string path =
+            $"/v1/operator/assessment-corrections/{originalAssessmentId:D}?originalDescriptorSha256={DescriptorSha256}&coverageComplete=true";
+
+        using HttpResponseMessage response = await SendGetAsync(client, MintReaderToken(), path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        string json = await response.Content.ReadAsStringAsync();
+        using JsonDocument document = JsonDocument.Parse(json);
+        JsonElement root = document.RootElement;
+
+        root.GetProperty("originalAssessmentId").GetGuid().Should().Be(originalAssessmentId);
+        root.TryGetProperty("authoritativeAssessmentId", out _).Should().BeTrue();
+        root.GetProperty("history").ValueKind.Should().Be(JsonValueKind.Array);
+
+        AssessmentCorrectionStatusProjection.View? wireView =
+            JsonSerializer.Deserialize<AssessmentCorrectionStatusProjection.View>(json, ApiJson);
+
+        wireView!.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.OriginalSealed);
+    }
+
+    [Fact]
     public async Task GetStatus_returns_original_sealed_when_store_has_no_supersession_for_pin()
     {
         Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000014");

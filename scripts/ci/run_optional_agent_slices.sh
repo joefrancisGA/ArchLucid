@@ -26,10 +26,12 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
   --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
 
 echo "== FND-109 materiality assessment oracle =="
+python3 scripts/tests/test_evaluate_materiality_assessment.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests'
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests'
 
 echo "== Assurance helper smoke (Python) =="
 python3 scripts/tests/test_print_fnd116_harness_evidence.py
+python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 
 echo "Optional agent slices finished. See docs/assurance/FND_ASSURANCE_AGENT_SLICES.md and docs/library/RELEASE_SMOKE.md."

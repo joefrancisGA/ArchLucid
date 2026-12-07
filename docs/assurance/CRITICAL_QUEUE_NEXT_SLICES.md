@@ -100,6 +100,23 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 - **FND-111 4c** delivery infra; **FND-109 5c–5d**; **FND-118** live collection.
 - **G-OPS-20** — disposable storage-version preflight (human Azure); **not** an engineering batch.
 
+## Batch 10 lane (agent-owned) — `cursor/fnd-assurance-batch10-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B10-1** | FND-109 Python materiality parity | `evaluate_materiality_assessment.py` + `test_evaluate_materiality_assessment.py` | JSON oracle passes in Python + C# |
+| **B10-2** | Correction chain oracle | `correction-chain-oracle-cases.json` + `HistoricalCorrectionChainOracleHarnessTests` | Assess + `PreviewDistinct` buckets pinned |
+| **B10-3** | Optional slices PR smoke | `pr-optional-agent-slices-smoke.yml` + `run_optional_agent_slices_pr_smoke.sh` | Path-filtered PR job green |
+| **B10-4** | FND-115 engineering-case deep link | `@fnd115-engineering-case-deep-link` Playwright | Proxy impacts URL + run/finding pin |
+| **B10-5** | FND-110 Activity export artifacts | `@fnd110-activity-export` download assertions | Filename + blob `originalSealed` pin |
+| **B10-6** | FND-116 SQL pairing guard | `test_fnd116_sql_pairing_doc.py` | Pairing doc ↔ harness files |
+| **B10-7** | Manifest detail HTTP wire shape | `Fnd110AssessmentCorrectionPinHttpIntegrationTests` JSON contract test | camelCase consumer fields |
+| **B10-8** | FND-118 SecureNow offline replay oracle | `scoped-absence-oracle-cases.json` expansion | Harness kinds for offline replay |
+| **B10-9** | Activity tab FND-116 block coherence | `run-detail-activity-tab-fnd116-export-block-coherence.test.tsx` | Same block line as deliverables |
+| **B10-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) rows for B10-1–B10-9 | This table + index updated |
+
+Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B10 Python guards).
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
