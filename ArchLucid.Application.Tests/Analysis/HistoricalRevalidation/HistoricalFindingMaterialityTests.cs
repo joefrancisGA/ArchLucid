@@ -142,6 +142,31 @@ public sealed class HistoricalFindingMaterialityTests
     }
 
     [Fact]
+    public void Campaign_assessment_combines_rollup_adjudication_and_notice_triage()
+    {
+        static HistoricalFindingComparisonReport.Observation Make(string id, Action<Finding>? change = null)
+        {
+            Finding finding = NewFinding();
+            finding.FindingId = id;
+            change?.Invoke(finding);
+            return new(finding, "decision-1");
+        }
+
+        HistoricalCorrectionMaterialityAssessment.Result assessment = HistoricalCorrectionMaterialityAssessment.Assess(
+            Scope,
+            [Make("stable"), Make("severe")],
+            [Make("stable"), Make("severe", finding => finding.Severity = FindingSeverity.Critical)],
+            true,
+            Core.Analysis.HistoricalRevalidation.HistoricalCorrectionNoticeObligation.RecordedNone,
+            true);
+
+        Assert.Equal(Core.Analysis.HistoricalRevalidation.HistoricalCorrectionMateriality.VerifiedMaterial, assessment.Materiality);
+        Assert.True(assessment.HumanAdjudicationPending);
+        Assert.Equal(DefaultHistoricalFindingMaterialityCriteria.Version, assessment.CriteriaVersion);
+        Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired, assessment.NoticePreviewRecommendation);
+    }
+
+    [Fact]
     public void Notice_preview_requires_review_when_human_adjudication_is_pending()
     {
         Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired,

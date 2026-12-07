@@ -13,9 +13,20 @@ namespace ArchLucid.Application.Replay.Historical.Campaigns;
 /// Admits campaigns from a confirmed global product defect. Replay resolution stays closed until retention grants exist (FND-096).
 /// Archive retention returns null by design until governed archive write entitlement ships.
 /// </summary>
-public sealed class HistoricalProductDefectCampaignAuthority(IHistoricalProductDefectStore defects, IActorContext actors)
+public sealed class HistoricalProductDefectCampaignAuthority(
+    IHistoricalProductDefectStore defects,
+    IActorContext actors,
+    IAssessmentCorrectionSupersessionStore supersessions)
     : IHistoricalCampaignAuthority
 {
+    public ValueTask<IHistoricalCampaignAuthority.SupersessionApproval?> ReadApprovedSuccessorAsync(
+        ProjectScopeKey project,
+        Guid campaignId,
+        Guid originalAssessmentId,
+        Guid verifiedCorrectionReference,
+        CancellationToken cancellationToken) =>
+        HistoricalCampaignSupersessionApprovalReader.ReadApprovedSuccessorAsync(
+            project, campaignId, originalAssessmentId, verifiedCorrectionReference, supersessions, cancellationToken);
     public async ValueTask<IHistoricalCampaignAuthority.AdmissionEvidence?> AuthorizeAsync(
         ProjectScopeKey project,
         Guid defectId,
