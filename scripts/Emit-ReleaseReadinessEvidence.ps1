@@ -33,6 +33,30 @@ $ErrorActionPreference = "Stop"
 [string] $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+function Get-PythonExecutable {
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    $python3 = Get-Command python3 -ErrorAction SilentlyContinue
+    if ($null -ne $python3) {
+        [string] $python3Source = [string]$python3.Source
+        if (-not [string]::IsNullOrWhiteSpace($python3Source)) {
+            return $python3Source
+        }
+    }
+
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($null -ne $python) {
+        [string] $pythonSource = [string]$python.Source
+        if (-not [string]::IsNullOrWhiteSpace($pythonSource)) {
+            return $pythonSource
+        }
+    }
+
+    throw "Neither python3 nor python was found on PATH (required for release readiness evidence)."
+}
+
 [bool] $strictRcEffective = $StrictRc.IsPresent `
     -or $env:ARCHLUCID_STRICT_RC -eq '1' `
     -or $env:ARCHLUCID_RC_RELEASE_CONTEXT -eq '1'
@@ -71,8 +95,18 @@ function Invoke-PythonReport {
         $reportArgs += "--honor-require-telemetry-export-config"
     }
 
-    & python @reportArgs
-    return $LASTEXITCODE
+    # Host stdout via Write-Host so this function's success stream is only the exit code
+    # (callers assign the result to [int]).
+    [string] $pythonExe = Get-PythonExecutable
+    & $pythonExe @reportArgs 2>&1 | ForEach-Object {
+        Write-Host $_
+    }
+
+    if ($null -eq $LASTEXITCODE) {
+        return 0
+    }
+
+    return [int]$LASTEXITCODE
 }
 
 function Map-ExitToVerdict {
@@ -487,7 +521,7 @@ else {
 
 [string] $materialFindingJson = Join-Path $OutDir "material-finding-faithfulness-summary.json"
 [string] $materialFindingMd = Join-Path $OutDir "material-finding-faithfulness-summary.md"
-& python (Join-Path $root "scripts/ci/build_material_finding_faithfulness_summary.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_material_finding_faithfulness_summary.py") `
     --json-out $materialFindingJson `
     --markdown-out $materialFindingMd
 [int] $materialFindingExit = $LASTEXITCODE
@@ -496,7 +530,7 @@ Add-CheckRow $checks "Material finding faithfulness (offline corpus)" $materialF
 
 [string] $aiQualityJsonPath = Join-Path $OutDir "ai-quality-release-summary.json"
 [string] $aiQualityMarkdownPath = Join-Path $OutDir "ai-quality-release-summary.md"
-& python (Join-Path $root "scripts/ci/build_ai_quality_release_summary.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_ai_quality_release_summary.py") `
     --bundle-dir $OutDir `
     --json-out $aiQualityJsonPath `
     --markdown-out $aiQualityMarkdownPath
@@ -518,7 +552,7 @@ if (Test-StrictRcEffective) {
     $simDivArgs += "--enforce-buyer-facing"
 }
 
-& python @simDivArgs
+& (Get-PythonExecutable) @simDivArgs
 [int] $simDivExit = $LASTEXITCODE
 [string] $simDivVerdict = if ($simDivExit -eq 0) { "PASS" } else { "FAIL" }
 Add-CheckRow $checks "Simulator/live divergence (RC boundary)" $simDivVerdict "bundle-derived classification; exit $simDivExit" "simulator-live-divergence.json"
@@ -540,14 +574,14 @@ if (Test-StrictRcEffective) {
     $archInvArgs += "--strict-rc"
 }
 
-& python @archInvArgs
+& (Get-PythonExecutable) @archInvArgs
 [int] $archInvExit = $LASTEXITCODE
 [string] $archInvVerdict = if ($archInvExit -eq 0) { "PASS" } elseif ($archInvExit -eq 1) { "FAIL" } else { "WARN" }
 Add-CheckRow $checks "Architecture invariant RC summary" $archInvVerdict "P0/P1 attention items; exit $archInvExit" "architecture-invariant-rc-summary.json"
 
 [string] $dataConsistencyJson = Join-Path $OutDir "data-consistency-readiness.json"
 [string] $dataConsistencyMd = Join-Path $OutDir "data-consistency-readiness.md"
-& python (Join-Path $root "scripts/ci/report_data_consistency_mode_readiness.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/report_data_consistency_mode_readiness.py") `
     --json-out $dataConsistencyJson `
     --markdown-out $dataConsistencyMd
 Add-CheckRow $checks "Data consistency readiness" (Map-ExitToVerdict $LASTEXITCODE).verdict "production appsettings posture" "data-consistency-readiness.json"
@@ -570,7 +604,7 @@ if (Test-StrictRcEffective) {
     $realModeFreshArgs += "--strict"
 }
 
-& python @realModeFreshArgs
+& (Get-PythonExecutable) @realModeFreshArgs
 Add-CheckRow $checks "Real-mode evidence freshness" (Map-ExitToVerdict $LASTEXITCODE).verdict "claim boundary freshness lane" "real-mode-evidence-freshness.json"
 
 [int] $deploymentEvidenceExit = 999
@@ -694,7 +728,7 @@ if ($bundleValidateExit -ne 0) {
 [string] $confidenceJsonPath = Join-Path $OutDir "release-confidence-rollup.json"
 [string] $confidenceMarkdownPath = Join-Path $OutDir "release-confidence-rollup.md"
 [string] $azureExtractorStatusPath = Join-Path $OutDir "azure-extractor-terraform-emit-status.json"
-& python (Join-Path $root "scripts/ci/check_azure_extractor_terraform_emit_acceptance.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/check_azure_extractor_terraform_emit_acceptance.py") `
     --json-out $azureExtractorStatusPath
 [int] $azureExtractorExit = $LASTEXITCODE
 [string] $azureExtractorVerdict = if ($azureExtractorExit -eq 0) { "PASS" } else { "FAIL" }
@@ -718,7 +752,7 @@ if ($env:ARCHLUCID_RELEASE_SIMULATOR_ONLY -eq '1') {
     $claimGateArgs += '--allow-simulator-only'
 }
 
-& python @claimGateArgs
+& (Get-PythonExecutable) @claimGateArgs
 [int] $claimGateExit = $LASTEXITCODE
 [string] $claimGateVerdict = if ($claimGateExit -eq 0) { "PASS" } elseif ($claimGateExit -eq 1) { "FAIL" } else { "WARN" }
 Add-CheckRow $checks "Real-mode claim gate (RC boundary)" $claimGateVerdict "exit $claimGateExit" "real-mode-claim-gate.json"
@@ -734,14 +768,14 @@ if (Test-StrictRcEffective) {
     $confidenceArgs += "--strict-rc"
 }
 
-& python @confidenceArgs
+& (Get-PythonExecutable) @confidenceArgs
 [int] $confidenceExit = $LASTEXITCODE
 [string] $confidenceVerdict = if ($confidenceExit -eq 0) { "PASS" } else { "FAIL" }
 Add-CheckRow $checks "Release confidence rollup" $confidenceVerdict "strict-rc exit $confidenceExit" "release-confidence-rollup.json"
 
 [string] $rcTestManifestJson = Join-Path $OutDir "rc-test-evidence-manifest.json"
 [string] $rcTestManifestMd = Join-Path $OutDir "rc-test-evidence-manifest.md"
-& python (Join-Path $root "scripts/ci/build_rc_test_evidence_manifest.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_rc_test_evidence_manifest.py") `
     --bundle-dir $OutDir `
     --json-out $rcTestManifestJson `
     --markdown-out $rcTestManifestMd
@@ -759,7 +793,7 @@ if (Test-StrictRcEffective) {
     $azureParityArgs += "--strict-rc"
 }
 
-& python @azureParityArgs
+& (Get-PythonExecutable) @azureParityArgs
 Add-CheckRow $checks "Azure IaC parity proof" (Map-ExitToVerdict $LASTEXITCODE).verdict "Terraform/config parity scan for hosted path" "azure-iac-parity-proof.json"
 
 [string] $managedIdentityJson = Join-Path $OutDir "managed-identity-verification.json"
@@ -775,7 +809,7 @@ if (Test-StrictRcEffective) {
     $managedIdentityArgs += "--strict-rc"
 }
 
-& python @managedIdentityArgs
+& (Get-PythonExecutable) @managedIdentityArgs
 Add-CheckRow $checks "Managed identity verification" (Map-ExitToVerdict $LASTEXITCODE).verdict "hosted profile MI posture" "managed-identity-verification.json"
 
 [string] $rcVerdictJson = Join-Path $OutDir "rc-go-no-go-verdict.json"
@@ -793,7 +827,7 @@ if (Test-StrictRcEffective) {
 
 [string] $pilotPerfJson = Join-Path $OutDir "pilot-critical-performance-evidence.json"
 [string] $pilotPerfMd = Join-Path $OutDir "pilot-critical-performance-evidence.md"
-& python (Join-Path $root "scripts/ci/build_pilot_critical_performance_evidence.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_pilot_critical_performance_evidence.py") `
     --bundle-dir $OutDir `
     --environment-label $Environment `
     --json-out $pilotPerfJson `
@@ -821,7 +855,7 @@ if (Test-StrictRcEffective) {
     $pilotReadinessLiveArgs += "--strict-rc"
 }
 
-& python @pilotReadinessLiveArgs
+& (Get-PythonExecutable) @pilotReadinessLiveArgs
 [int] $pilotReadinessLiveExit = $LASTEXITCODE
 [string] $pilotReadinessLiveDetail = if ([string]::IsNullOrWhiteSpace($RepresentativeRunId)) {
     "SKIPPED — pass -RepresentativeRunId or ARCHLUCID_REPRESENTATIVE_RUN_ID after first-review smoke"
@@ -867,19 +901,19 @@ if (Test-StrictRcEffective) {
     $rcSignoffArgs += "--strict-rc"
 }
 
-& python @rcSignoffArgs
+& (Get-PythonExecutable) @rcSignoffArgs
 [int] $rcSignoffExit = $LASTEXITCODE
 [string] $rcSignoffLabel = if ($rcSignoffExit -eq 0) { "PASS" } else { "FAIL" }
 Add-CheckRow $checks "RC evidence signoff bundle (TB-317)" $rcSignoffLabel "per-gate PASS/WARN/HOLD/SKIPPED composition; exit $rcSignoffExit" "rc-evidence-signoff-bundle.json"
 
-& python @rcVerdictArgs
+& (Get-PythonExecutable) @rcVerdictArgs
 [int] $rcVerdictExit = $LASTEXITCODE
 [string] $rcVerdictLabel = if ($rcVerdictExit -eq 0) { "PASS" } else { "FAIL" }
 Add-CheckRow $checks "RC go/no-go verdict" $rcVerdictLabel "synthesized signoff artifact; exit $rcVerdictExit" "rc-go-no-go-verdict.json"
 
 [string] $rcNarrativeJson = Join-Path $OutDir "rc-decision-narrative.json"
 [string] $rcNarrativeMd = Join-Path $OutDir "rc-decision-narrative.md"
-& python (Join-Path $root "scripts/ci/build_rc_decision_narrative.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_rc_decision_narrative.py") `
     --bundle-dir $OutDir `
     --json-out $rcNarrativeJson `
     --markdown-out $rcNarrativeMd
@@ -887,7 +921,7 @@ Add-CheckRow $checks "RC decision narrative" (Map-ExitToVerdict $LASTEXITCODE).v
 
 [string] $execBriefJson = Join-Path $OutDir "sponsor-one-screen-brief.json"
 [string] $execBriefMd = Join-Path $OutDir "sponsor-one-screen-brief.md"
-& python (Join-Path $root "scripts/ci/build_executive_one_screen_brief.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_executive_one_screen_brief.py") `
     --bundle-dir $OutDir `
     --json-out $execBriefJson `
     --markdown-out $execBriefMd
@@ -908,7 +942,7 @@ if (Test-StrictRcEffective) {
     $deployHandoffArgs += "--strict-rc"
 }
 
-& python @deployHandoffArgs
+& (Get-PythonExecutable) @deployHandoffArgs
 Add-CheckRow $checks "Deploy handoff artifact" (Map-ExitToVerdict $LASTEXITCODE).verdict "commit/profile/Azure metadata for operations" "deploy-handoff.json"
 
 [string] $rcGoldenPathJson = Join-Path $OutDir "rc-golden-path-validation.json"
@@ -924,14 +958,14 @@ if (Test-StrictRcEffective) {
     $rcGoldenPathArgs += "--enforce"
 }
 
-& python @rcGoldenPathArgs
+& (Get-PythonExecutable) @rcGoldenPathArgs
 [int] $rcGoldenPathExit = $LASTEXITCODE
 [string] $rcGoldenPathVerdict = if ($rcGoldenPathExit -eq 1) { "FAIL" } else { "PASS" }
 Add-CheckRow $checks "RC golden-path evidence validation" $rcGoldenPathVerdict "mandatory pilot-facing RC artifacts; exit $rcGoldenPathExit" "rc-golden-path-validation.json"
 
 [string] $rcEvidenceIndexJson = Join-Path $OutDir "rc-evidence-index.json"
 [string] $rcEvidenceIndexMd = Join-Path $OutDir "rc-evidence-index.md"
-& python (Join-Path $root "scripts/ci/build_rc_evidence_index.py") `
+& (Get-PythonExecutable) (Join-Path $root "scripts/ci/build_rc_evidence_index.py") `
     --bundle-dir $OutDir `
     --json-out $rcEvidenceIndexJson `
     --markdown-out $rcEvidenceIndexMd
@@ -955,7 +989,7 @@ $warnCount = [int]$indexState.warnCount
 Write-Host "Wrote release readiness bundle to $OutDir (rollup=$rollup)"
 
 if (Test-StrictRcEffective) {
-    & python (Join-Path $root "scripts/ci/release_evidence_bundle.py") validate `
+    & (Get-PythonExecutable) (Join-Path $root "scripts/ci/release_evidence_bundle.py") validate `
         --dir $OutDir `
         --profile "release-readiness" `
         --strict-buyer-rc `
@@ -966,7 +1000,7 @@ if (Test-StrictRcEffective) {
         exit $LASTEXITCODE
     }
 
-    & python (Join-Path $root "scripts/ci/assert_rc_strict_signoff.py") `
+    & (Get-PythonExecutable) (Join-Path $root "scripts/ci/assert_rc_strict_signoff.py") `
         --bundle-dir $OutDir `
         --require-pass `
         --require-live-parity-artifact `

@@ -18,6 +18,7 @@ import {
   ARCHITECTURE_DRAFT_WORK_LEASE_HELD_BY_OTHER_TITLE,
   ARCHITECTURE_DRAFT_WORK_LEASE_LOST_BODY,
   ARCHITECTURE_DRAFT_WORK_LEASE_LOST_TITLE,
+  ARCHITECTURE_DRAFT_WORK_LEASE_RECLAIM_ACTION,
   ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CANCEL_ACTION,
   ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION,
   ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_BODY,
@@ -53,6 +54,10 @@ export function ArchitectureDraftWorkLeaseBanner(
   const body = props.leaseLost
     ? ARCHITECTURE_DRAFT_WORK_LEASE_LOST_BODY
     : ARCHITECTURE_DRAFT_WORK_LEASE_HELD_BY_OTHER_BODY;
+
+  const stealActionLabel = props.leaseLost
+    ? ARCHITECTURE_DRAFT_WORK_LEASE_RECLAIM_ACTION
+    : ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION;
 
   const holderTrimmed = props.holderActorOid?.trim() ?? "";
   const holderLabel =
@@ -93,7 +98,7 @@ export function ArchitectureDraftWorkLeaseBanner(
               setStealDialogOpen(true);
             }}
           >
-            {ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION}
+            {stealActionLabel}
           </Button>
         </div>
       </div>
@@ -113,7 +118,7 @@ export function ArchitectureDraftWorkLeaseBanner(
                 setStealDialogOpen(false);
               }}
             >
-              {ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION}
+              {stealActionLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

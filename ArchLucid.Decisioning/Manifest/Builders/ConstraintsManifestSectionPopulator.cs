@@ -16,7 +16,11 @@ public sealed class ConstraintsManifestSectionPopulator
         foreach (string findingId in trace.AcceptedFindingIds)
         {
             if (!findingsById.TryGet(findingId, out Finding? finding) || finding is null)
+            {
+                ManifestSectionPopulatorSupport.WarnMissingAcceptedFinding(manifest, findingId, "Constraints");
+
                 continue;
+            }
 
             if (finding.Severity is FindingSeverity.Critical or FindingSeverity.Error)
 

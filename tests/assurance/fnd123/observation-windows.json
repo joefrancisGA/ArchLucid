@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd123-synthetic-operations",
+  "description": "Pinned observation calibration scenarios for mix-shift drift null and comparable holds.",
+  "scenarios": {
+    "mix-shift-drift-null": {
+      "notes": "Baseline window records only unknown outcomes (zero compared); current has comparable samples. Drift must be null, not zero.",
+      "windows": {
+        "baseline": { "startUtc": "2026-01-02T00:00:00Z", "endUtc": "2026-01-03T00:00:00Z" },
+        "current": { "startUtc": "2026-01-03T00:00:00Z", "endUtc": "2026-01-04T00:00:00Z" }
+      },
+      "records": [
+        {
+          "caseId": "unobserved-secondary",
+          "service": "orders",
+          "changeId": "baseline-unknown",
+          "evidenceSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "observedUtc": "2026-01-02T06:00:00Z",
+          "state": "available"
+        },
+        {
+          "caseId": "independent-secondary",
+          "service": "orders",
+          "changeId": "current-match",
+          "evidenceSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "observedUtc": "2026-01-03T05:00:00Z",
+          "state": "available"
+        },
+        {
+          "caseId": "independent-secondary",
+          "service": "primary",
+          "changeId": "current-mismatch",
+          "evidenceSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "observedUtc": "2026-01-03T06:00:00Z",
+          "state": "unavailable"
+        }
+      ],
+      "expect": {
+        "calibrationState": "compared",
+        "baselineCompared": 0,
+        "baselineMismatchBps": null,
+        "currentCompared": 2,
+        "driftBps": null,
+        "status": "pass"
+      }
+    },
+    "mix-shift-hold-without-drift": {
+      "notes": "Comparable mix in both windows still blocks on observed safe-vs-unavailable hold; drift stays null when baseline has no compared rate.",
+      "windows": {
+        "baseline": { "startUtc": "2026-01-02T00:00:00Z", "endUtc": "2026-01-03T00:00:00Z" },
+        "current": { "startUtc": "2026-01-03T00:00:00Z", "endUtc": "2026-01-04T00:00:00Z" }
+      },
+      "records": [
+        {
+          "caseId": "independent-secondary",
+          "service": "orders",
+          "changeId": "baseline-unknown-only",
+          "evidenceSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "observedUtc": "2026-01-02T05:00:00Z",
+          "state": "unknown"
+        },
+        {
+          "caseId": "independent-secondary",
+          "service": "orders",
+          "changeId": "current-false-safe",
+          "evidenceSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "observedUtc": "2026-01-03T05:00:00Z",
+          "state": "unavailable"
+        }
+      ],
+      "expect": {
+        "driftBps": null,
+        "status": "blocked",
+        "observedSafetyHoldCount": 1
+      }
+    }
+  }
+}

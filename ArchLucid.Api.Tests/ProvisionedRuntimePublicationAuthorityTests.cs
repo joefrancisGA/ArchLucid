@@ -1,8 +1,13 @@
 using System.Security.Claims;
+
 using ArchLucid.Api.Security;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+
 using FluentAssertions;
+
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Moq;
 
 namespace ArchLucid.Api.Tests;
@@ -157,12 +162,44 @@ public sealed class ProvisionedRuntimePublicationAuthorityTests
         audit.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task Unexpected_fault_journals_publish_deny_and_fails_closed()
+    {
+        Mock<ITrustedWorkerIdentity> identities = new();
+        identities.Setup(x => x.ResolveAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("identity boom"));
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        audit.Setup(x => x.WriteAsync(It.Is<CentralAuthorizationAuditRecord>(r =>
+                r.Action == ProvisionedRuntimePublicationAuthority.PublishAction &&
+                !r.Allowed &&
+                r.Reason == "publication_authority_fault" &&
+                r.TenantId == TenantId &&
+                r.ResourceId == RunId),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        ProvisionedRuntimePublicationAuthority sut = CreateSut(
+            ProvisionedConfig(), identities.Object, decisions.Object, audit.Object);
+
+        bool allowed = await sut.CanPublishAsync(Request, CancellationToken.None);
+
+        allowed.Should().BeFalse();
+        decisions.VerifyNoOtherCalls();
+        audit.VerifyAll();
+    }
+
     private static ProvisionedRuntimePublicationAuthority CreateSut(
         IConfiguration config,
         ITrustedWorkerIdentity identities,
         ICentralAuthorizationDecisions decisions,
         ICentralAuthorizationAudit audit) =>
-        new(config, identities, decisions, audit, TimeProvider.System);
+        new(
+            config,
+            identities,
+            decisions,
+            audit,
+            TimeProvider.System,
+            NullLogger<ProvisionedRuntimePublicationAuthority>.Instance);
 
     private static Mock<ITrustedWorkerIdentity> AuthenticatedWorker()
     {

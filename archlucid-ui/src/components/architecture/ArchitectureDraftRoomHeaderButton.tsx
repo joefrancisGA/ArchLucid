@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
+import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { useRunSummaryQuery } from "@/hooks/use-run-summary-query";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -60,7 +62,48 @@ export function ArchitectureDraftRoomHeaderButton(
       })
     : null;
 
-  if (!isWorkingMode || linkedReviewId.length === 0 || !reviewCompleted) {
+  if (!isWorkingMode || linkedReviewId.length === 0) {
+    return null;
+  }
+
+  if (runSummaryQuery.isLoading) {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading linked review for Room"
+        data-testid="architecture-draft-room-loading"
+        className="inline-flex"
+      >
+        <Skeleton className="h-8 w-16" />
+      </div>
+    );
+  }
+
+  if (runSummaryQuery.isError) {
+    return (
+      <div data-testid="architecture-draft-room-summary-error" className="max-w-md">
+        {runSummaryQuery.failure !== null ? <OperatorApiProblem failure={runSummaryQuery.failure} /> : (
+          <p className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)} role="alert">
+            Linked review summary could not be loaded.
+          </p>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2"
+          onClick={() => {
+            void runSummaryQuery.refetch();
+          }}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (!reviewCompleted) {
     return null;
   }
 

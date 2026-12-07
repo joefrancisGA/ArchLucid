@@ -80,7 +80,7 @@ public sealed partial class RemediationInstanceServiceTests
     {
         var f = MakeOperationalReview();
         await f.PrepareAllAsync();
-        var emergency = new EmergencyOperationalReview("incident-042", OperationalPlanPreflightTests.Digest('D'));
+        var emergency = new EmergencyOperationalReview("incident-042", OperationalPlanTestFixture.Digest('D'));
         Assert.False((await f.Service.ApproveEmergencyOperationalStepAsync(f.Scope, f.InstanceIds[0], "reviewer", emergency)).Succeeded);
         Assert.Empty(f.Instances.Evidence);
         Assert.Contains(f.AuditEvents, row => row.DataJson.Contains("incident-042", StringComparison.Ordinal)
@@ -175,7 +175,7 @@ public sealed partial class RemediationInstanceServiceTests
     {
         var f = new OperationalReviewFixture();
         ScopeContext scope = f.Scope;
-        var baseline = OperationalPlanPreflightTests.Build();
+        var baseline = OperationalPlanTestFixture.Build();
         var project = scope.ToProjectScopeKey();
         var snapshot = ProjectSnapshotScopeKey.Create(project, SnapshotA);
         var source = baseline.Plan.DependencySource with { SnapshotId = SnapshotA };
@@ -249,7 +249,7 @@ public sealed partial class RemediationInstanceServiceTests
 
     private sealed class ReviewClock : TimeProvider
     {
-        internal DateTimeOffset Now { get; set; } = OperationalPlanPreflightTests.Now;
+        internal DateTimeOffset Now { get; set; } = OperationalPlanTestFixture.Now;
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
@@ -263,7 +263,7 @@ public sealed partial class RemediationInstanceServiceTests
         internal void ChangeOperatingEvidence() => Dossier = Dossier with
         {
             Receipts = Dossier.Receipts.Select(x => x.Kind == EvidenceKind.OperatingConditions
-                ? x with { EvidenceSha256 = OperationalPlanPreflightTests.Digest('F') } : x).ToArray(),
+                ? x with { EvidenceSha256 = OperationalPlanTestFixture.Digest('F') } : x).ToArray(),
         };
 
         public Task<AuthorizedOperationalPlan?> ResolveAsync(ProjectScopeKey scope, Guid planId, string actorKey,

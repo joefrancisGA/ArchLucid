@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-122 negative controls: dossier recovery receipts cannot alone establish TimingAndRollbackReady.",
+  "controls": [
+    {
+      "id": "preflight-pass-without-signed-rehearsal",
+      "expect": {
+        "preflightState": "ReadyForHumanReview",
+        "dossierRecoveryEstablished": true,
+        "timingAndRollbackReady": false,
+        "honestyHolds": true
+      }
+    },
+    {
+      "id": "signed-rehearsal-supplies-execution-readiness",
+      "expect": {
+        "dossierRecoveryEstablished": true,
+        "timingAndRollbackReady": true,
+        "honestyHolds": false
+      }
+    }
+  ]
+}
