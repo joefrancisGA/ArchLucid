@@ -35,6 +35,7 @@ function formatDaysRemainingLine(daysRemaining: number | null): string | null {
 export function TrialLimitModalHost() {
   const [open, setOpen] = useState(false);
   const [payload, setPayload] = useState<TrialLimitModalPayload | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
 
   useEffect(() => {
     return subscribeTrialLimitModal((next) => {
@@ -44,6 +45,12 @@ export function TrialLimitModalHost() {
   }, []);
 
   const onConvert = useCallback(async () => {
+    if (checkoutBusy) {
+      return;
+    }
+
+    setCheckoutBusy(true);
+
     try {
       const res = await fetch(
         "/api/proxy/v1/tenant/billing/checkout",
@@ -68,8 +75,10 @@ export function TrialLimitModalHost() {
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Request failed.";
       showError("Billing", message);
+    } finally {
+      setCheckoutBusy(false);
     }
-  }, []);
+  }, [checkoutBusy]);
 
   const daysLine = payload !== null ? formatDaysRemainingLine(payload.daysRemaining) : null;
 
@@ -88,8 +97,8 @@ export function TrialLimitModalHost() {
           <Button asChild type="button" variant="outline">
             <Link href="/pricing#pricing-quote-request">Request quote</Link>
           </Button>
-          <Button type="button" onClick={() => void onConvert()}>
-            Upgrade / convert
+          <Button type="button" disabled={checkoutBusy} aria-busy={checkoutBusy} onClick={() => void onConvert()}>
+            {checkoutBusy ? "Opening checkout…" : "Upgrade / convert"}
           </Button>
         </DialogFooter>
       </DialogContent>

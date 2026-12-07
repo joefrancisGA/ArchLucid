@@ -35,7 +35,6 @@ import {
   parseGovernanceFindingsBulkDispositionConfirmFromSearch,
   type GovernanceFindingsBulkDisposition,
 } from "@/lib/governance/governance-findings-bulk-disposition-confirm-url";
-import { recordBulkFindingDisposition } from "@/lib/api/governance-stickiness-api";
 import { isLivelihoodMutation401RedirectError } from "@/lib/auth/livelihood-mutation-401-resume";
 import { recordBulkFindingDispositionWith401Resume } from "@/lib/auth/livelihood-mutation-401-resume-wrappers";
 import { findingBulkDispositionBlockedReason } from "@/lib/governance/finding-bulk-disposition-blocked-reason";
@@ -213,28 +212,39 @@ export function GovernanceFindingsBulkActions(props: GovernanceFindingsBulkActio
             result.currentDispositionRowVersionBase64ByFindingId
             ?? await collectExpectedCurrentDispositionRowVersionByFindingId(findingIds);
 
-          const undoResult = await recordBulkFindingDisposition(
-            {
-              findingIds,
-              disposition: "Deferred",
-              rationale: undoRationale,
-              revisitDueUtc: computeFindingDispositionRevisitDueUtc(),
-              ...(Object.keys(undoExpectedCurrentDispositionRowVersionBase64ByFindingId).length === 0
-                ? {}
-                : {
-                    expectedCurrentDispositionRowVersionBase64ByFindingId:
-                      undoExpectedCurrentDispositionRowVersionBase64ByFindingId,
-                  }),
-            },
-            { idempotencyKey: createGovernanceMutationIdempotencyKey() },
-          );
+          try {
+            const undoResult = await recordBulkFindingDispositionWith401Resume(
+              {
+                findingIds,
+                disposition: "Deferred",
+                rationale: undoRationale,
+                revisitDueUtc: computeFindingDispositionRevisitDueUtc(),
+                ...(Object.keys(undoExpectedCurrentDispositionRowVersionBase64ByFindingId).length === 0
+                  ? {}
+                  : {
+                      expectedCurrentDispositionRowVersionBase64ByFindingId:
+                        undoExpectedCurrentDispositionRowVersionBase64ByFindingId,
+                    }),
+              },
+              {
+                returnPath: livelihoodReturnPath,
+                idempotencyKey: createGovernanceMutationIdempotencyKey(),
+              },
+            );
 
-          if (undoResult.processedCount !== findingIds.length) {
-            throw new Error(GOVERNANCE_BULK_DISPOSITION_FAILURE_MESSAGE);
+            if (undoResult.processedCount !== findingIds.length) {
+              throw new Error(GOVERNANCE_BULK_DISPOSITION_FAILURE_MESSAGE);
+            }
+
+            props.onApplied();
+            router.refresh();
+          } catch (undoErr) {
+            if (isLivelihoodMutation401RedirectError(undoErr)) {
+              return;
+            }
+
+            throw undoErr;
           }
-
-          props.onApplied();
-          router.refresh();
         },
         correctionFindingIds: findingIds,
       });

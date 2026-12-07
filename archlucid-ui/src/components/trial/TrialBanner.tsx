@@ -79,6 +79,7 @@ export function TrialBanner() {
   const concernFetchEnabled = useOperatorShellStatusConcernFetchEnabled();
   const { data: payload, isFetched } = useTenantTrialStatusQuery({ enabled: concernFetchEnabled });
   const [dismissed, setDismissed] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
 
   const showHomeStrip = useMemo(() => {
     if (payload === null || payload === undefined) {
@@ -103,6 +104,12 @@ export function TrialBanner() {
   }, [dismissed, payload]);
 
   const onConvert = async () => {
+    if (checkoutBusy) {
+      return;
+    }
+
+    setCheckoutBusy(true);
+
     try {
       const res = await fetch(
         "/api/proxy/v1/tenant/billing/checkout",
@@ -127,6 +134,8 @@ export function TrialBanner() {
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Request failed.";
       showError("Billing", message);
+    } finally {
+      setCheckoutBusy(false);
     }
   };
 
@@ -163,8 +172,17 @@ export function TrialBanner() {
           <Button asChild type="button" variant="primary" size="sm">
             <Link href="/pricing#pricing-quote-request">Request quote</Link>
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={onConvert}>
-            Convert to paid
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={checkoutBusy}
+            aria-busy={checkoutBusy}
+            onClick={() => {
+              void onConvert();
+            }}
+          >
+            {checkoutBusy ? "Opening checkout…" : "Convert to paid"}
           </Button>
           <Button asChild type="button" size="sm" variant="outline">
             <Link href="/architecture/first-review-guide?source=registration">Trial checklist</Link>

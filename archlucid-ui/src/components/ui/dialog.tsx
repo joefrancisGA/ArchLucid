@@ -33,12 +33,14 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   /** Accessible name for the top-right dismiss control. Defaults to "Close dialog". */
   closeAriaLabel?: string;
+  /** When false, omits the default top-right dismiss control (e.g. non-dismissible modals). */
+  showCloseButton?: boolean;
 };
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, closeAriaLabel = "Close dialog", ...props }, ref) => (
+>(({ className, children, closeAriaLabel = "Close dialog", showCloseButton = true, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -50,13 +52,15 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close
-        type="button"
-        aria-label={closeAriaLabel}
-        className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-white transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-neutral-100 data-[state=open]:text-neutral-600 dark:ring-offset-neutral-950 dark:focus:ring-neutral-500 dark:data-[state=open]:bg-neutral-800 dark:data-[state=open]:text-neutral-300"
-      >
-        <X className="h-4 w-4" aria-hidden />
-      </DialogPrimitive.Close>
+      {showCloseButton ? (
+        <DialogPrimitive.Close
+          type="button"
+          aria-label={closeAriaLabel}
+          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-white transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-neutral-100 data-[state=open]:text-neutral-600 dark:ring-offset-neutral-950 dark:focus:ring-neutral-500 dark:data-[state=open]:bg-neutral-800 dark:data-[state=open]:text-neutral-300"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </DialogPrimitive.Close>
+      ) : null}
     </DialogPrimitive.Content>
   </DialogPortal>
 ))

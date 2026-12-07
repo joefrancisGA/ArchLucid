@@ -5,7 +5,10 @@ import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 
 import { SidebarRecentActivityCard } from "@/components/SidebarRecentActivityCard";
 import { SidebarNavCluster } from "@/components/sidebar-nav/SidebarNavCluster";
-import { RoleNavDensityExpandControl } from "@/components/sidebar-nav/RoleNavDensityExpandControl";
+import {
+  RoleNavDensityExpandControl,
+  SIDEBAR_ROLE_NAV_DENSITY_GROUPS_ID,
+} from "@/components/sidebar-nav/RoleNavDensityExpandControl";
 import { useGovernanceMode } from "@/hooks/use-governance-mode";
 import { useArchitectWorkspaceChrome } from "@/hooks/useArchitectWorkspaceChrome";
 import { useOperatorShellNavRows } from "@/hooks/useOperatorShellNavRows";
@@ -108,6 +111,7 @@ export function SidebarNav() {
     <div className="flex min-h-0 flex-col gap-0 pb-2">
       <SidebarRecentActivityCard />
 
+      <div id={SIDEBAR_ROLE_NAV_DENSITY_GROUPS_ID}>
       {allRows.map((row) => {
         const collapsible = isSidebarCollapsibleNavGroupId(row.group.id);
         const isExpanded = mounted
@@ -137,6 +141,7 @@ export function SidebarNav() {
           </Fragment>
         );
       })}
+      </div>
 
       <RoleNavDensityExpandControl
         hiddenGroupCount={roleNavDensityHiddenGroupCount}
