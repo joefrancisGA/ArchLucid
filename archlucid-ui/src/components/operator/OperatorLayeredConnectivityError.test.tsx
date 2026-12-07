@@ -53,6 +53,15 @@ describe("OperatorLayeredConnectivityError", () => {
     correlationId: "req-connectivity-abc",
   } as const;
 
+  it("wraps the primary connectivity failure in an assertive alert region", () => {
+    render(<OperatorLayeredConnectivityError {...upstreamFailure} />);
+
+    const alert = screen.getByRole("alert");
+
+    expect(alert).toHaveAttribute("aria-live", "assertive");
+    expect(within(alert).getByTestId("operator-connectivity-primary")).toBeInTheDocument();
+  });
+
   it("hides raw request ID, fetch failed, and env vars in the primary card", () => {
     render(<OperatorLayeredConnectivityError {...upstreamFailure} />);
 

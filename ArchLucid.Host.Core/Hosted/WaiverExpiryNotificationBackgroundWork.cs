@@ -37,7 +37,7 @@ public static class WaiverExpiryNotificationBackgroundWork
             if (cancellationToken.IsCancellationRequested)
                 break;
 
-            if (tenant.SuspendedUtc is not null)
+            if (tenant.SuspendedUtc is not null || tenant.OffboardedUtc is not null)
                 continue;
 
             try

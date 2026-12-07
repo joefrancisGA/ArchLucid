@@ -50,6 +50,9 @@ vi.mock("./operator-home-page-view-deferred-chunks", () => ({
   ),
   OperatorHomeGateDeferred: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   OperatorHomeStickinessCockpitDeferred: () => <div data-testid="operator-home-stickiness-cockpit" />,
+  WorkspaceModeGuidedWorkingOfferHostDeferred: () => null,
+  OperatorHomeInFlightSectionDeferred: () => null,
+  UnfinishedWorkRailDeferred: () => null,
 }));
 
 vi.mock("@/lib/demo-ui-env", async (importOriginal) => {
@@ -79,10 +82,6 @@ vi.mock("@/components/operator-home/OperatorHomeDeferredPanels", () => ({
   OperatorHomeDeltaPanel: () => <div data-testid="home-block-delta-panel" />,
   OperatorHomeRunsPanel: () => <div data-testid="home-block-runs-dashboard" />,
   OperatorHomeWorkspaceStatusPanel: () => <div data-testid="home-block-workspace-status" />,
-}));
-
-vi.mock("@/components/operator-home/UnfinishedWorkRail", () => ({
-  UnfinishedWorkRail: () => null,
 }));
 
 vi.mock("@/components/operator-home/OperatorHomeRecommendedNextCard", () => ({

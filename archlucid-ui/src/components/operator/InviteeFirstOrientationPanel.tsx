@@ -24,13 +24,13 @@ export function InviteeFirstOrientationPanel(props: InviteeFirstOrientationPanel
       )}
       data-testid="invitee-first-orientation-panel"
     >
-      <p
+      <h2
         id="invitee-first-orientation-job"
-        className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+        className={cn("m-0 max-w-3xl font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}
         data-testid="invitee-first-orientation-job"
       >
         {props.copy.jobSentence}
-      </p>
+      </h2>
       <InviteeFirstScreenSpecimen />
       <Button asChild variant="primary" size="sm">
         <Link href={props.copy.findingsCtaHref} data-testid="invitee-first-orientation-primary">

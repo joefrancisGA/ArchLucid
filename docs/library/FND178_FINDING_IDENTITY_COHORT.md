@@ -2,6 +2,8 @@
 
 # FND-178 representative cohort manifest
 
+**Engineering status (2026-12-07):** Manifest, synthetic report, summarizer, and CI are **closed** for delivered scope. Authorized cohort population and live V2 rollout are **G-ASSURANCE-19** only.
+
 Use `scripts/assurance/regression-evidence/fnd178-finding-identity-cohort.json` to pin an authorized cohort before enabling live V2 matching.
 
 ## Manifest fields

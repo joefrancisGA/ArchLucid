@@ -103,6 +103,7 @@ public sealed class BackgroundJobWorkUnitExecutorScopeBindingTests
             docx.Object,
             Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
             Mock.Of<IAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
             Mock.Of<ITenantDeletionService>(),
             Mock.Of<IItsmOutboundIssueCreationService>(),
             Mock.Of<IFindingVerificationService>(),

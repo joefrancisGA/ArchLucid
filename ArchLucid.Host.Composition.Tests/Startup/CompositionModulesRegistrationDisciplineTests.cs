@@ -31,6 +31,8 @@ using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Decisioning.Advisory.Scheduling;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Decisioning.Merge;
+using ArchLucid.Application.Jobs;
+using ArchLucid.Host.Composition.Jobs;
 using ArchLucid.Host.Core.Jobs;
 using ArchLucid.Retrieval.Embedding;
 using ArchLucid.Host.Composition.Startup;
@@ -448,6 +450,20 @@ public sealed class CompositionModulesRegistrationDisciplineTests
 
         services.Should().Contain(static d => d.ServiceType == typeof(DataConsistencyReconciliationHealthState));
         services.Should().Contain(static d => d.ServiceType == typeof(IBackgroundJobQueue));
+    }
+
+    [Fact]
+    public void DataHealthJobsCompositionModule_worker_in_memory_registers_queue_backed_cancellation_writer()
+    {
+        IConfiguration configuration = CreateModuleTestConfiguration(ArchLucidHostingRole.Worker);
+        ServiceCollection services = [];
+
+        DataHealthJobsCompositionModule.Register(services, configuration, ArchLucidHostingRole.Worker);
+
+        ServiceDescriptor writer = services.Single(d => d.ServiceType == typeof(IBackgroundJobCancellationWriter));
+        writer.ImplementationType.Should().Be(typeof(BackgroundJobCancellationWriter));
+        services.Should().Contain(d =>
+            d.ServiceType == typeof(IBackgroundJobQueue) && d.ImplementationType == typeof(InMemoryBackgroundJobQueue));
     }
 
     [Fact]

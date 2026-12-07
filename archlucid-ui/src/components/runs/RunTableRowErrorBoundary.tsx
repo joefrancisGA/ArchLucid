@@ -6,6 +6,7 @@ import { Component, type ErrorInfo, type ReactElement } from "react";
 
 type RunTableRowErrorBoundaryProps = {
   runId: string;
+  tableColumnCount?: number;
   children: ReactElement;
 };
 
@@ -33,7 +34,10 @@ export class RunTableRowErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <tr data-testid={`runs-row-error-${this.props.runId}`}>
-          <td className={cn("px-3 py-2 align-top text-neutral-700 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)} colSpan={3}>
+          <td
+            className={cn("px-3 py-2 align-top text-neutral-700 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}
+            colSpan={this.props.tableColumnCount ?? 3}
+          >
             <span className="font-semibold">This review row could not be displayed.</span>{" "}
             <span className={cn("font-mono text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>({this.props.runId})</span>
           </td>

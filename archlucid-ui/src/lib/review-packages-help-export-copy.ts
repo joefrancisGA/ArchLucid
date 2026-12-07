@@ -8,6 +8,10 @@ export const REVIEW_PACKAGES_HELP_EXPORT_NEXT_STEPS_TITLE = "Export from a final
 export const REVIEW_PACKAGES_HELP_EMPTY_WORKSPACE_EXPORT_COPY =
   "If your workspace has no packages yet, open the curated sample to see finalized exports, or start an architecture review to build your first package.";
 
+export const REVIEW_PACKAGES_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover" as const;
+
+export const REVIEW_PACKAGES_HELP_CLAIM_HEADING_ID = "help-review-packages-claim-discipline-heading" as const;
+
 export const REVIEW_PACKAGES_HELP_EXPORT_BUYER_CLAIM =
   "Finalized review record links and sponsor exports appear on the Evidence tab after you finalize the architecture review.";
 

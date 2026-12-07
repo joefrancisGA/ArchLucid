@@ -159,9 +159,14 @@ export function OperatorHomeWorkspaceMetricsStrip(
   }
 
   return (
-    <section aria-label={OPERATOR_HOME_WORKSPACE_METRICS_SECTION_TITLE} data-testid="operator-home-workspace-metrics-strip">
+    <section
+      aria-labelledby="operator-home-workspace-summary-heading"
+      data-testid="operator-home-workspace-metrics-strip"
+    >
       <div className="mb-3">
-        <h2 className={OPERATOR_HOME_SECTION_HEADING}>{OPERATOR_HOME_WORKSPACE_METRICS_SECTION_TITLE}</h2>
+        <h2 id="operator-home-workspace-summary-heading" className={OPERATOR_HOME_SECTION_HEADING}>
+          {OPERATOR_HOME_WORKSPACE_METRICS_SECTION_TITLE}
+        </h2>
       </div>
       <p className="sr-only">{compactLine}</p>
       <div className="space-y-4" data-testid="operator-home-workspace-metrics-stack">

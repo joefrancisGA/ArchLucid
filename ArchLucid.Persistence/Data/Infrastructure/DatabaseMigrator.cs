@@ -56,6 +56,13 @@ public static class DatabaseMigrator
         }
     }
 
+    /// <inheritdoc cref="Run(string)" />
+    public static Task Run(string connectionString, CancellationToken cancellationToken) =>
+        RunWithCancellationAsync(
+            connectionString,
+            static connection => Run(connection),
+            cancellationToken);
+
     /// <summary>Applies only <c>Migrations/System/*.sql</c> scripts (control-plane catalog).</summary>
     public static void RunSystem(string connectionString)
     {
@@ -77,6 +84,31 @@ public static class DatabaseMigrator
             RunWithScriptFilter(secured, SqlMigrationPlanes.IsTenantPlaneScript);
             TryEnableReadCommittedSnapshotIfNeeded(secured);
         }
+    }
+
+    /// <inheritdoc cref="RunTenant(string)" />
+    public static Task RunTenant(string connectionString, CancellationToken cancellationToken) =>
+        RunWithCancellationAsync(
+            connectionString,
+            static connection => RunTenant(connection),
+            cancellationToken);
+
+    private static Task RunWithCancellationAsync(
+        string connectionString,
+        Action<string> migrateSynchronously,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connectionString);
+        ArgumentNullException.ThrowIfNull(migrateSynchronously);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.Run(
+            () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                migrateSynchronously(connectionString);
+            },
+            cancellationToken);
     }
 
     public static bool IsTenantUpgradeRequired(string connectionString)

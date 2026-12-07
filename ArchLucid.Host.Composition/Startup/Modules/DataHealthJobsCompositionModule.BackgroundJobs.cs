@@ -55,7 +55,7 @@ partial class DataHealthJobsCompositionModule
                 services.AddSingleton<IBackgroundJobQueue, InMemoryBackgroundJobQueue>();
                 services.AddHostedService(static sp =>
                     (InMemoryBackgroundJobQueue)sp.GetRequiredService<IBackgroundJobQueue>());
-                services.AddScoped<IBackgroundJobCancellationWriter, NoOpBackgroundJobCancellationWriter>();
+                services.AddScoped<IBackgroundJobCancellationWriter, BackgroundJobCancellationWriter>();
 
                 return;
             }

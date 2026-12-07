@@ -26,6 +26,12 @@ export function RecurrenceScheduleActivationSummary(props: RecurrenceScheduleAct
   const { cronExpression, isActive } = props;
   const trimmedCron = cronExpression.trim();
   const previewQuery = useRecurrenceSchedulePreviewQuery(trimmedCron);
+  const previewLoadFailureMessage =
+    previewQuery.isError
+      ? previewQuery.error instanceof Error
+        ? previewQuery.error.message
+        : "Could not preview the next expected run."
+      : null;
   const nextRunUtc = previewQuery.isError ? null : (previewQuery.data ?? null);
   const displayTimeZoneId = useMemo(() => resolveRecurrenceDisplayTimeZoneId(), []);
   const cadenceSummary = useMemo(
@@ -65,11 +71,21 @@ export function RecurrenceScheduleActivationSummary(props: RecurrenceScheduleAct
         <div>
           <dt className={cn("text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>Next expected run</dt>
           <dd className="m-0" data-testid="recurrence-activation-next-run">
-            <RecurrenceLocalTimeDisplay
-              summary={nextRunSummary}
-              primaryTestId="recurrence-activation-next-run-local"
-              secondaryTestId="recurrence-activation-next-run-utc"
-            />
+            {previewLoadFailureMessage !== null ? (
+              <p
+                role="alert"
+                className={cn("m-0 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="recurrence-activation-preview-error"
+              >
+                {previewLoadFailureMessage}
+              </p>
+            ) : (
+              <RecurrenceLocalTimeDisplay
+                summary={nextRunSummary}
+                primaryTestId="recurrence-activation-next-run-local"
+                secondaryTestId="recurrence-activation-next-run-utc"
+              />
+            )}
           </dd>
         </div>
         <div>

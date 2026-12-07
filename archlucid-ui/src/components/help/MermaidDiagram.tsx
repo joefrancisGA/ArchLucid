@@ -8,9 +8,9 @@ import { useCallback } from "react";
 
 import { HelpMarkdownCodeBlock } from "@/components/help/HelpMarkdownCodeBlock";
 import {
-  HELP_MERMAID_DIAGRAM_SOURCE_OPEN_PARAM,
+  HELP_MERMAID_DIAGRAM_SOURCE_KEY_PARAM,
   helpMermaidDiagramSourceDisclosureHrefFromSearch,
-  parseHelpMermaidDiagramSourceOpenFromSearch,
+  parseHelpMermaidDiagramSourceKeyMatchesSearch,
 } from "@/lib/help/help-mermaid-diagram-source-disclosure-url";
 import {
   fitMermaidSvgElementToHost,
@@ -95,18 +95,21 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.JSX.Element {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
-  const helpMermaidDiagramSourceParam = searchParams.get(HELP_MERMAID_DIAGRAM_SOURCE_OPEN_PARAM);
+  const reactId = useId();
+  const renderId = useMemo(() => sanitizeMermaidRenderId(`help-mermaid-${reactId}`), [reactId]);
+  const diagramSourceKey = renderId;
+  const helpMermaidDiagramSourceParam = searchParams.get(HELP_MERMAID_DIAGRAM_SOURCE_KEY_PARAM);
   const [helpMermaidDiagramSourceOpen, setHelpMermaidDiagramSourceOpenState] = useState(() =>
-    parseHelpMermaidDiagramSourceOpenFromSearch(helpMermaidDiagramSourceParam),
+    parseHelpMermaidDiagramSourceKeyMatchesSearch(helpMermaidDiagramSourceParam, diagramSourceKey),
   );
   const syncHelpMermaidDiagramSourceOpenToUrl = useCallback(
     (open: boolean) => {
       router.replace(
-        helpMermaidDiagramSourceDisclosureHrefFromSearch(searchParams.toString(), open, pathname),
+        helpMermaidDiagramSourceDisclosureHrefFromSearch(searchParams.toString(), open, pathname, diagramSourceKey),
         { scroll: false },
       );
     },
-    [pathname, router, searchParams],
+    [diagramSourceKey, pathname, router, searchParams],
   );
   const setHelpMermaidDiagramSourceOpen = useCallback(
     (open: boolean) => {
@@ -116,8 +119,6 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.JSX.Element {
     [syncHelpMermaidDiagramSourceOpenToUrl],
   );
   const { source, accessibleName, description, themeVariables } = props;
-  const reactId = useId();
-  const renderId = useMemo(() => sanitizeMermaidRenderId(`help-mermaid-${reactId}`), [reactId]);
   const frameRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const hasBeenVisible = useHasBeenVisible(frameRef);
@@ -126,8 +127,10 @@ export function MermaidDiagram(props: MermaidDiagramProps): React.JSX.Element {
   const [renderError, setRenderError] = useState<string | null>(null);
 
   useEffect(() => {
-    setHelpMermaidDiagramSourceOpenState(parseHelpMermaidDiagramSourceOpenFromSearch(helpMermaidDiagramSourceParam));
-  }, [helpMermaidDiagramSourceParam]);
+    setHelpMermaidDiagramSourceOpenState(
+      parseHelpMermaidDiagramSourceKeyMatchesSearch(helpMermaidDiagramSourceParam, diagramSourceKey),
+    );
+  }, [diagramSourceKey, helpMermaidDiagramSourceParam]);
 
   useEffect(() => {
     if (!hasBeenVisible) {

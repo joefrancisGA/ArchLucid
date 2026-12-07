@@ -139,15 +139,50 @@ vi.mock("@/components/runs/RunsListProofHeadline", () => ({
 
 vi.mock("./reviews-hub-deferred-chunks", async () => {
   const { ReviewsHubReviewInventory } = await import("./ReviewsHubReviewInventory");
+  const { REVIEWS_HUB_MEDIAN_DELTA_TITLE, REVIEWS_HUB_REVIEW_CYCLE_DELTA_TITLE } = await import(
+    "./reviews-hub-copy",
+  );
+
+  function ReviewsHubDisclosuresClientDeferredStub(props: {
+    readonly attentionSuppressKinds: readonly string[];
+    readonly firstCommittedRunId: string | null;
+  }) {
+    const suppress = new Set(props.attentionSuppressKinds);
+
+    return (
+      <div data-testid="reviews-hub-guidance">
+        <div data-testid="reviews-hub-more-ways" />
+        <div data-testid="reviews-hub-analytics">
+          <div data-testid="reviews-hub-median-delta">{REVIEWS_HUB_MEDIAN_DELTA_TITLE}</div>
+          {props.firstCommittedRunId !== null ? (
+            <div data-testid="reviews-hub-review-cycle-delta">{REVIEWS_HUB_REVIEW_CYCLE_DELTA_TITLE}</div>
+          ) : null}
+        </div>
+        {!suppress.has("unfinished-work") ? (
+          <div data-testid="operator-attention-kind-chip-unfinished-work" />
+        ) : null}
+        {!suppress.has("awaiting-approval") ? (
+          <div data-testid="operator-attention-kind-chip-awaiting-approval" />
+        ) : null}
+        <div data-testid="operator-attention-kind-chip-assigned-to-me" />
+      </div>
+    );
+  }
 
   return {
     OperatorWelcomeOnboardingDeferred: () => null,
     ReviewsHubBeforeAfterDeltaPanelDeferred: () => null,
     ReviewsHubExploreSamplesDeferred: () => null,
     ReviewsHubPackageIncludesDeferred: () => null,
+    ReviewsHubDisclosuresClientDeferred: ReviewsHubDisclosuresClientDeferredStub,
+    ReviewsHubResumeDraftsDeferred: () => null,
+    ArchLucidSealedReviewBuyerPathAutoDeferred: () => null,
     ReviewsHubReviewInventoryDeferred: ReviewsHubReviewInventory,
     RunsIndexBeforeAfterPanelDeferred: () => null,
     RunsListAggregateErrorBoundaryDeferred: () => <div data-testid="runs-list-advanced" />,
+    RunsListProofHeadlineDeferred: () => null,
+    ReviewsHubContinueReviewStripDeferred: () => null,
+    OperatorHomeWorkingOpenGateStripDeferred: () => null,
   };
 });
 

@@ -15,7 +15,7 @@ const SURFACE_COMPONENT_FILES: Record<string, string> = {
   "findings-triage-first-finding-strip":
     "src/components/usability/FindingsTriageFirstFindingStrip.tsx",
   "help-panel-core-pilot-pin": "src/components/use-help-panel.tsx",
-  "where-to-go-next-strips": "src/components/shell/AppShellMainAffordances.tsx",
+  "where-to-go-next-strips": "src/components/shell/AppShellMainAffordancesTeaching.tsx",
   "sample-reviews-on-overview": "src/components/SampleReviewsOnOverviewPreferenceProvider.tsx",
   "keyboard-shortcuts-coach": "src/components/KeyboardShortcutsDiscoverabilityCoach.tsx",
   "global-search-shortcut-coach": "src/components/usability/GlobalSearchShortcutCoach.tsx",
@@ -39,6 +39,7 @@ describe("GUIDED_TEACHING_CHROME_SURFACE_IDS (LI-15)", () => {
       const source = readFileSync(join(uiRoot, relativePath), "utf8");
       const gated =
         source.includes("useTeachingChromeVisible")
+        || source.includes("teachingChromeVisible")
         || (surfaceId === "sample-reviews-on-overview" && source.includes("isWorkingWorkspaceMode"));
 
       expect(gated, `${surfaceId} should gate teaching chrome in ${relativePath}`).toBe(true);

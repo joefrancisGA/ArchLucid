@@ -4,6 +4,7 @@ import {
   isAssessmentCorrectionDescriptorSha256,
   isAssessmentCorrectionGuid,
 } from "./assessment-correction-status-api";
+import { normalizeAssessmentCorrectionDescriptorSha256 } from "./normalize-assessment-correction-descriptor";
 
 export const RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID =
   "run-detail-assessment-correction-status" as const;
@@ -25,10 +26,9 @@ export function resolveRunDetailAssessmentCorrectionPin(input: {
       : input.routeRunId.trim();
 
   const descriptorSha256 =
-    (typeof input.descriptorSha256 === "string" ? input.descriptorSha256.trim().toLowerCase() : "")
-    || (typeof input.manifestHashForUi === "string" ? input.manifestHashForUi.trim().toLowerCase() : "")
-    || (typeof input.manifestHashFallback === "string" ? input.manifestHashFallback.trim().toLowerCase() : "")
-    || null;
+    normalizeAssessmentCorrectionDescriptorSha256(input.descriptorSha256)
+    || normalizeAssessmentCorrectionDescriptorSha256(input.manifestHashForUi)
+    || normalizeAssessmentCorrectionDescriptorSha256(input.manifestHashFallback);
 
   return { assessmentId, descriptorSha256 };
 }

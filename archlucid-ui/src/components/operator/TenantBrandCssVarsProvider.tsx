@@ -20,10 +20,16 @@ export const TenantBrandCssVarsProvider = memo(function TenantBrandCssVarsProvid
     if (!presentation || presentation.isProductBrand || !presentation.usesTenantVisualBrand) {
       clearTenantBrandCssVars();
 
-      return;
+      return () => {
+        clearTenantBrandCssVars();
+      };
     }
 
     applyTenantBrandCssVars(presentation.colors);
+
+    return () => {
+      clearTenantBrandCssVars();
+    };
   }, [presentation]);
 
   return <>{props.children}</>;

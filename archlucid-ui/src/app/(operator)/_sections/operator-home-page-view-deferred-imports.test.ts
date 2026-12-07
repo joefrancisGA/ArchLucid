@@ -36,6 +36,9 @@ const bannedStaticImports = [
   '@/components/cto-demo/CtoDemoSponsorLandingRedirect"',
   '@/components/operator-home/BuyerPolishedHomeHeroSection"',
   '@/components/operator-home/OperatorHomeGate"',
+  '@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost"',
+  '@/components/operator-home/OperatorHomeInFlightSection"',
+  '@/components/operator-home/UnfinishedWorkRail"',
 ] as const;
 
 describe("operator home deferred imports (TB-2145)", () => {
@@ -51,6 +54,9 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(homePageViewSource).toContain("BuyerPolishedHomeHeroSectionDeferred");
     expect(homePageViewSource).not.toContain("DevTestingQuickSwitchPanelDeferred");
     expect(homePageViewSource).toContain("OperatorHomeGateDeferred");
+    expect(homePageViewSource).toContain("WorkspaceModeGuidedWorkingOfferHostDeferred");
+    expect(homePageViewSource).toContain("OperatorHomeInFlightSectionDeferred");
+    expect(homePageViewSource).toContain("UnfinishedWorkRailDeferred");
   });
 
   it("defers the CTO demo redirect without pulling the shared dashboard wrapper module", () => {
@@ -81,6 +87,14 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/dev-testing/DevTestingQuickSwitchPanel")');
     expect(manifestLoaderSource).toContain('import("@/components/operator-home/OperatorHomeGate")');
     expect(manifestLoaderSource).toContain('import("@/components/cto-demo/CtoDemoSponsorLandingRedirect")');
+    expect(manifestLoaderSource).toContain(
+      'import("@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost")',
+    );
+    expect(manifestLoaderSource).toContain('import("@/components/operator-home/OperatorHomeInFlightSection")');
+    expect(manifestLoaderSource).toContain('import("@/components/operator-home/UnfinishedWorkRail")');
+    expect(deferredSource).toContain("operator-home-guided-working-offer");
+    expect(deferredSource).toContain("operator-home-in-flight-section");
+    expect(deferredSource).toContain("operator-home-unfinished-work-rail");
     expect(deferredSource).not.toContain("operator-home-cto-demo-sponsor-landing");
   });
 

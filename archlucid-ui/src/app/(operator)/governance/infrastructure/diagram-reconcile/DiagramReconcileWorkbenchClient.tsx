@@ -77,6 +77,7 @@ import { resolveDiagramReconcileSnapshotSelectionSummary } from "@/lib/infra-evi
 import { DIAGRAM_RECONCILE_PARTIAL_CAPTURE_LINE } from "@/lib/infra-evidence/infra-evidence-workbench-partial-capture-copy";
 import { SecureNowInfraPartialCaptureStrip } from "@/components/product-line/SecureNowInfraPartialCaptureStrip";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
+import { ResourceHubSnapshotEvidenceContradiction } from "@/app/(operator)/governance/infrastructure/resources/[cloudResourceId]/ResourceHubSnapshotEvidenceContradiction";
 import { DIAGRAM_RECONCILE_WORKBENCH_PAGE_SHORTCUTS } from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-page-shortcuts";
 import {
   buildDiagramReconcileOperationalFindingRequestItem,
@@ -1621,6 +1622,14 @@ export function DiagramReconcileWorkbenchClient() {
           extractUploadTestId="infra-diagram-reconcile-partial-capture-extract"
         />
       ) : null}
+      {isSecureNowProductLine(productLine)
+        && validRunId
+        && scopedSnapshotId.length > 0 ? (
+          <ResourceHubSnapshotEvidenceContradiction
+            snapshotId={scopedSnapshotId}
+            runId={runId.trim()}
+          />
+        ) : null}
 
       {loadError != null ? (
         <div className="space-y-2" data-testid="infra-diagram-reconcile-load-error">

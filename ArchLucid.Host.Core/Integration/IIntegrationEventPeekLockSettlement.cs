@@ -7,7 +7,10 @@ internal interface IIntegrationEventPeekLockSettlement
 {
     Task CompleteAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken);
 
-    Task AbandonAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken);
+    Task AbandonAsync(
+        ServiceBusReceivedMessage message,
+        CancellationToken cancellationToken,
+        IDictionary<string, object>? propertiesToModify = null);
 
     Task DeadLetterAsync(
         ServiceBusReceivedMessage message,

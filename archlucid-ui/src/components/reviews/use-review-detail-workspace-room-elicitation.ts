@@ -28,9 +28,7 @@ export function useReviewDetailWorkspaceRoomElicitation(): UseReviewDetailWorksp
   const pathname = usePathname() ?? "/architecture/reviews";
   const searchParams = useSearchParams();
   const urlRoomElicitationActive = readRoomElicitationFromSearchParams(searchParams);
-  const [roomElicitationActive, setRoomElicitationActiveState] = useState(() =>
-    readRoomElicitationFromWindowLocation(),
-  );
+  const [roomElicitationActive, setRoomElicitationActiveState] = useState(urlRoomElicitationActive);
   const roomElicitationActiveRef = useRef(roomElicitationActive);
   roomElicitationActiveRef.current = roomElicitationActive;
 
