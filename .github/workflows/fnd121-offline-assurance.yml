@@ -1,0 +1,32 @@
+name: FND-121 Offline Portfolio Uncertainty Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd121-offline-assurance.yml'
+      - 'tests/assurance/fnd121/**'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/PortfolioUncertainty*.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/BoundedRemediationPortfolioOptimizer*.cs'
+      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd121UncertaintyOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioUncertaintyTests.cs'
+      - 'docs/assurance/FND121_OFFLINE_SLICE.md'
+      - 'docs/assurance/FND121_WORKBENCH_ADVISORY.md'
+      - 'docs/architecture/REMEDIATION_PORTFOLIO_OPTIMIZATION.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd121-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+      - name: Uncertainty oracle and focused portfolio tests
+        run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter "FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Capture_scope_policy_candidate_and_sensitivity_tampering_fail_closed|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Pinned_downtime_risk_staffing_and_rollback_limits_cannot_be_waived_by_plan_limits"
