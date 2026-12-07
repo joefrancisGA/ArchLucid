@@ -168,6 +168,14 @@ public sealed partial class ManifestFinalizationService
         IReadOnlyList<Guid> supersededManifestIds =
             await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, null, null, cancellationToken);
 
+        // InMemory UoW cannot enlist durable audit; emit only after remaining finalization work succeeds.
+        await EmitAuthorityCommittedChainRequiredAuditAsync(
+            request,
+            persisted,
+            uow,
+            enlistInUnitOfWork: false,
+            cancellationToken);
+
         await EmitManifestSupersededAuditsAsync(scope, request, supersededManifestIds, persisted.ManifestId, cancellationToken);
 
         return new ManifestFinalizationResult(
