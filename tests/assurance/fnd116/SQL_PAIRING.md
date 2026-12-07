@@ -9,6 +9,7 @@ Cross-reference between the portable JSON oracle in `conflict-gate-cases.json` a
 | `storage-capture-conflict-sql-oracle-twin` | Duplicate portable expect pin for SQL pairing visibility (same fixture kind as storage row) | `Fnd116StorageConflictSqlIntegrationTests` (see `scripts/ci/focused-api-sql-cases.txt`) |
 | `authority-absence-cannot-seal` | Same harness — kinds tied to `canAssertAbsence: false` | Covered indirectly by storage capture + commit conflict suites; extend SQL when adding new absence cases |
 | `mounted-export-negative` | `Fnd116MountedExportConflictGateTests` | UI negative control in `run-detail-deliverables-evidence-conflict-export-blocked-reason.test.ts` (mounted export honesty) |
+| `commit-output-integrity-conflict-gate` | `commitBlockingEngineFailureConflict` fixture kind | `Fnd116CommitConflictGateTests` (`CommitOutputIntegrityService` / merge engine failure lane) |
 
 **Agent verification (scoped):**
 

@@ -88,6 +88,8 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 
 Oracle ↔ SQL pairing when disposable API SQL is available: `tests/assurance/fnd116/SQL_PAIRING.md` and workflow `pr-focused-api-sql.yml`.
 
+After Gate 1 produces a sealed run, optional **FND-110** supersession pin proof: [FND110_LIVE_SUPERSESSION_PROOF.md](../assurance/FND110_LIVE_SUPERSESSION_PROOF.md).
+
 **Access-path witness without local SQL:** rely on CI **`private-beta-access-on-push.yml`** (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 
 Attach success artifacts to RC per [`docs/runbooks/GATE_1_SHIP_GATE_EVIDENCE.md`](../runbooks/GATE_1_SHIP_GATE_EVIDENCE.md).

@@ -76,9 +76,11 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 | Area | Evidence |
 | --- | --- |
-| **FND-116** | JSON oracle + sealed historical replay + mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
-| **FND-115** | Contradiction report mounts; SecureNow `@sn-fixture-path-inspect`; architecture hub `@fnd115-architecture-hub` |
-| **FND-110** | Run-detail pins + Activity export; ops checklist [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` PR workflow |
+| **FND-116** | JSON oracle (incl. `commit-output-integrity-conflict-gate`); mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
+| **FND-115** | Contradiction mounts; hub + diagrams mocks; shared `fnd115-architecture-infra-mock-routes`; `@fnd115-architecture-hub` / `@fnd115-diagrams-workbench` |
+| **FND-110** | `Fnd110AssessmentCorrectionPinHttpIntegrationTests` + run-detail / Activity export; [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` |
+| **FND-109** | [FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md](FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md) (5c hookpoints doc) |
+| **UI** | `GoldenManifestExportMenu.behavior.test.tsx` pins deliverables `exportBlockedReason` wiring |
 | **FND-111** | **4d** adjudication gate; **4c** guard tests (no live delivery tokens in HistoricalRevalidation) |
 | **FND-086 / G-OPS-18** | Pilot evidence attachment bullets in [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
 | **CI** | `pr-securenow-mock-path-inspect.yml`, `pr-fnd110-mock-activity-export.yml`, `pr-fnd115-architecture-hub-contradiction.yml` |
@@ -87,7 +89,7 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 1. **FND-110** — owner executes live supersession proof checklist on disposable SQL.
 2. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
-3. **FND-115** — diagram workbench mount parity audit (resource hub + path inspect done).
+3. **FND-115** — drift / reviews / remediation-factory contradiction mount parity (hub + diagrams + path inspect covered).
 
 **Paused / owner-only**
 

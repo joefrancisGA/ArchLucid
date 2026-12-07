@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/pr-fnd115-architecture-hub-contradiction.yml'
       - 'archlucid-ui/e2e/fnd115-architecture-resource-hub-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fixtures/fnd115-architecture-infra-mock-routes.ts'
       - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
       - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.tsx'
@@ -46,7 +48,7 @@ jobs:
           MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
             -c playwright.mock.config.ts \
             --project=chromium \
-            --grep @fnd115-architecture-hub
+            --grep "@fnd115-architecture-hub|@fnd115-diagrams-workbench"
 
       - uses: actions/upload-artifact@v7
         if: always()

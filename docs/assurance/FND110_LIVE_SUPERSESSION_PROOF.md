@@ -18,8 +18,10 @@ Confirm **FND-110 3c**: projection matches when `OriginalAssessmentId` equals th
 
 ```bash
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
-  --filter 'FullyQualifiedName~AssessmentCorrectionStatusProblemDetailsHttpTests'
+  --filter 'FullyQualifiedName~AssessmentCorrectionStatusProblemDetailsHttpTests|FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'
 ```
+
+`Fnd110AssessmentCorrectionPinHttpIntegrationTests` seeds an in-memory supersession store and asserts `GET /v1/operator/assessment-corrections/{runId}` returns **AuthoritativeCorrected** when the descriptor pin matches. Pair with `SqlAssessmentCorrectionSupersessionStoreTests` on disposable SQL for persistence evidence.
 
 ## 3. Live staging pin proof (human ops)
 
