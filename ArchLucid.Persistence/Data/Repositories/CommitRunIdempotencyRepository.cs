@@ -26,6 +26,8 @@ public sealed class CommitRunIdempotencyRepository(IDbConnectionFactory connecti
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(idempotencyKeyHash);
 
+        Guid sqlRunId = SqlRunIdMapping.ToSqlRunId(runId);
+
         const string sql = """
                            SELECT RequestFingerprint
                            FROM dbo.CommitRunIdempotency
@@ -42,7 +44,7 @@ public sealed class CommitRunIdempotencyRepository(IDbConnectionFactory connecti
             .QuerySingleOrDefaultAsync<byte[]?>(
                 new CommandDefinition(
                     sql,
-                    new { TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId, RunId = runId, IdempotencyKeyHash = idempotencyKeyHash },
+                    new { TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId, RunId = sqlRunId, IdempotencyKeyHash = idempotencyKeyHash },
                     cancellationToken: cancellationToken));
 
         return fingerprint is null ? null : new CommitRunIdempotencyLookup { RequestFingerprint = fingerprint };
@@ -61,6 +63,8 @@ public sealed class CommitRunIdempotencyRepository(IDbConnectionFactory connecti
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(idempotencyKeyHash);
         ArgumentNullException.ThrowIfNull(requestFingerprint);
+
+        Guid sqlRunId = SqlRunIdMapping.ToSqlRunId(runId);
 
         const string sql = """
                            INSERT INTO dbo.CommitRunIdempotency
@@ -100,7 +104,7 @@ public sealed class CommitRunIdempotencyRepository(IDbConnectionFactory connecti
                             TenantId = tenantId,
                             WorkspaceId = workspaceId,
                             ProjectId = projectId,
-                            RunId = runId,
+                            RunId = sqlRunId,
                             IdempotencyKeyHash = idempotencyKeyHash,
                             RequestFingerprint = requestFingerprint,
                             CreatedUtc = createdUtc

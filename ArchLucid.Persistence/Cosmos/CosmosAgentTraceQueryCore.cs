@@ -72,6 +72,18 @@ internal static class CosmosAgentTraceQueryCore
     public static QueryDefinition TraceIdQuery(string traceId) =>
         new QueryDefinition("SELECT * FROM c WHERE c.id = @id").WithParameter("@id", traceId);
 
+    public static QueryDefinition ArchivedBeforePurgeQuery(string archivedBeforeUtc, int limit) =>
+        new QueryDefinition(
+                """
+                SELECT TOP @lim c.id, c.runId, c.archivedUtc
+                FROM c
+                WHERE IS_DEFINED(c.archivedUtc)
+                  AND c.archivedUtc < @archivedBeforeUtc
+                ORDER BY c.archivedUtc
+                """)
+            .WithParameter("@archivedBeforeUtc", archivedBeforeUtc)
+            .WithParameter("@lim", Math.Clamp(limit, 1, 10_000));
+
     public static QueryRequestOptions PartitionedByRunId(string runId) =>
         new() { PartitionKey = new PartitionKey(runId) };
 
