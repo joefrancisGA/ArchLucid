@@ -45,6 +45,22 @@ Enable **`ArchLucid:Governance:PreCommitGateEnabled=true`** on the host when dem
 
 ---
 
+## Eight-minute live call script (founder / SE)
+
+Use when a buyer asks *"Why not ChatGPT?"* Keep Stage 0 pocket card open: [`STAGE_0_FOUNDER_POCKET_CARD.md`](STAGE_0_FOUNDER_POCKET_CARD.md).
+
+| Min | You show | You say | Do not say |
+|-----|----------|---------|------------|
+| 0–1 | Finalized sample review spine | “Same sealed package — gate and execution mode are labeled.” | “Live agents” / Contoso as customer |
+| 1–3 | Findings + one policy id | “Findings cite packs and evidence; disposition is human.” | “AI certified this design” |
+| 3–5 | Policy packs / effective floor | “We change pack enforcement on **this** package.” | “Certification language” |
+| 5–7 | Dry-run / simulation result | “Would block finalize — without mutating the run.” | “Always blocks in production without config” |
+| 7–8 | Audit CSV export | “Audit reconstructs the decision — chat cannot.” | “SOC 2 certified” |
+
+Automation shortcut: `.\scripts\demo-policy-pack-delta.ps1 -RunId <committedRunId>` for Phases B–D when API is up.
+
+---
+
 ## Phase A — Baseline: default P0 floor (allow path)
 
 ### UI

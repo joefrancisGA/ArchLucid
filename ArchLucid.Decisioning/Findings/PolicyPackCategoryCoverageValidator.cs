@@ -24,7 +24,8 @@ public static class PolicyPackCategoryCoverageValidator
 
         HashSet<string> requiredCategories = context.RequiredFindingCategories.Count > 0
             ? context.RequiredFindingCategories.ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : ResolveRequiredCategories(context);
+            : PolicyPackRequiredFindingCategoryResolver.ResolveRequiredCategories(context.EnabledPolicyPackIds)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         if (requiredCategories.Count == 0)
             return [];
@@ -89,21 +90,5 @@ public static class PolicyPackCategoryCoverageValidator
         }
 
         return violations;
-    }
-
-    private static HashSet<string> ResolveRequiredCategories(FindingAnalysisContext context)
-    {
-        HashSet<string> categories = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (string packId in context.EnabledPolicyPackIds)
-        {
-            if (ControlPhraseMatcher.IdentifierMentionsQualityDimension(packId, ControlPhraseCatalog.Security))
-                categories.Add("Security");
-
-            if (ControlPhraseMatcher.IdentifierMentionsQualityDimension(packId, ControlPhraseCatalog.Cost))
-                categories.Add("Cost");
-        }
-
-        return categories;
     }
 }

@@ -35,6 +35,59 @@ public sealed class AskUserPromptComposerCustomerContentTests
     }
 
     [Fact]
+    public void BuildUserPrompt_static_prefix_is_byte_stable_across_volatile_customer_fields()
+    {
+        const string runIdA = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string runIdB = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+        const string retrievalA = "retrieval-hit-a";
+        const string retrievalB = "retrieval-hit-b";
+        const string historyA = "User: turn-a";
+        const string historyB = "User: turn-b";
+        const string questionA = "Question A about run aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?";
+        const string questionB = "Question B about run bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb?";
+
+        string first = AskUserPromptComposer.BuildUserPrompt(
+            contextJson: """{"runId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","tenantId":"tenant-a"}""",
+            retrievalContext: retrievalA,
+            retrievalDegraded: false,
+            historyText: historyA,
+            question: questionA);
+
+        string second = AskUserPromptComposer.BuildUserPrompt(
+            contextJson: """{"runId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","tenantId":"tenant-b"}""",
+            retrievalContext: retrievalB,
+            retrievalDegraded: false,
+            historyText: historyB,
+            question: questionB);
+
+        string expectedPrefix = AskUserPromptStaticPrefix.ArchitectUserPrefix;
+        int prefixLength = expectedPrefix.Length;
+
+        first.Should().StartWith(expectedPrefix);
+        second.Should().StartWith(expectedPrefix);
+        first[..prefixLength].Should().Be(second[..prefixLength]);
+
+        AssertVolatileFieldAfterPrefix(first, runIdA);
+        AssertVolatileFieldAfterPrefix(first, "tenant-a");
+        AssertVolatileFieldAfterPrefix(first, retrievalA);
+        AssertVolatileFieldAfterPrefix(first, historyA);
+        AssertVolatileFieldAfterPrefix(first, questionA);
+
+        AssertVolatileFieldAfterPrefix(second, runIdB);
+        AssertVolatileFieldAfterPrefix(second, "tenant-b");
+        AssertVolatileFieldAfterPrefix(second, retrievalB);
+        AssertVolatileFieldAfterPrefix(second, historyB);
+        AssertVolatileFieldAfterPrefix(second, questionB);
+    }
+
+    private static void AssertVolatileFieldAfterPrefix(string prompt, string needle)
+    {
+        prompt.IndexOf(needle, StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
+    }
+
+    [Fact]
     public void BuildUserPrompt_includes_scope_metadata_note_when_context_snapshot_has_no_scope_fields()
     {
         string prompt = AskUserPromptComposer.BuildUserPrompt(

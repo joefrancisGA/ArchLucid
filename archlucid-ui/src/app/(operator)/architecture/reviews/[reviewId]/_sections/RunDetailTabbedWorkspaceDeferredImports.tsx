@@ -1,6 +1,10 @@
 export {
   RecurrenceSchedulePostCommitCardDeferred,
+  ReviewDefensibilityStripDeferred,
   ReviewDetailWorkspaceDeferred,
+  RunDetailInFlightPipelineChromeDeferred,
+  RunDetailPresenterElicitationBridgeDeferred,
+  RunDetailFirstScreenProofStatusClientDeferred,
   RunDetailColdOpenOrientationDeferred,
   RunDetailExplanationConfidenceBannerDeferred,
   RunDetailGenerateAdrFromRunModal,

@@ -45,9 +45,6 @@ internal static class ArchitecturesControllerTestSupport
             actorContext.Object,
             identityService.Object,
             bindingService.Object,
-            new ArchitectureInventoryBindingAuditSupport(
-                auditService.Object,
-                NullLogger<ArchitectureInventoryBindingAuditSupport>.Instance),
             resolvedShareService.Object,
             resolvedShareAuditSupport,
             resolvedShareAccessGate.Object,

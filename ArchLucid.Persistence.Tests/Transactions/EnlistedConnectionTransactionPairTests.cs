@@ -15,37 +15,52 @@ public sealed class EnlistedConnectionTransactionPairTests
     public void RequireBothOrNeither_allows_both_null()
     {
         Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, null);
+
         act.Should().NotThrow();
     }
 
     [Fact]
-    public void RequireBothOrNeither_allows_both_provided_when_transaction_belongs_to_connection()
+    public void RequireBothOrNeither_allows_matching_pair()
     {
         Mock<IDbConnection> connection = new();
         Mock<IDbTransaction> transaction = new();
         transaction.SetupGet(t => t.Connection).Returns(connection.Object);
 
         Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection.Object, transaction.Object);
+
         act.Should().NotThrow();
     }
 
     [Fact]
-    public void RequireBothOrNeither_rejects_mismatched_pair()
+    public void RequireBothOrNeither_rejects_connection_without_transaction()
     {
-        Action missingTx = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(Mock.Of<IDbConnection>(), null);
-        Action missingConn = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, Mock.Of<IDbTransaction>());
-        missingTx.Should().Throw<ArgumentException>();
-        missingConn.Should().Throw<ArgumentException>();
+        Mock<IDbConnection> connection = new();
+
+        Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection.Object, null);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("transaction");
     }
 
     [Fact]
-    public void RequireBothOrNeither_rejects_transaction_from_other_connection()
+    public void RequireBothOrNeither_rejects_transaction_without_connection()
+    {
+        Mock<IDbTransaction> transaction = new();
+
+        Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, transaction.Object);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("connection");
+    }
+
+    [Fact]
+    public void RequireBothOrNeither_rejects_mismatched_connection()
     {
         Mock<IDbConnection> connection = new();
+        Mock<IDbConnection> otherConnection = new();
         Mock<IDbTransaction> transaction = new();
-        transaction.SetupGet(t => t.Connection).Returns(Mock.Of<IDbConnection>());
+        transaction.SetupGet(t => t.Connection).Returns(otherConnection.Object);
 
         Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection.Object, transaction.Object);
-        act.Should().Throw<ArgumentException>();
+
+        act.Should().Throw<ArgumentException>().WithParameterName("transaction");
     }
 }

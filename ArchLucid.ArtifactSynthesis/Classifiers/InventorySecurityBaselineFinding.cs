@@ -5,4 +5,5 @@ public sealed record InventorySecurityBaselineFinding(
     string ResourceId,
     string ResourceType,
     string Message,
-    string ControlFamily);
+    string ControlFamily,
+    IReadOnlyList<string>? InlineNamedValueNames = null);

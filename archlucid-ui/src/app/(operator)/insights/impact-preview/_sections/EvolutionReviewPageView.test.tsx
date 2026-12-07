@@ -5,6 +5,7 @@ import {
   IMPACT_PREVIEW_EMPTY_NO_BASELINE_BODY,
   IMPACT_PREVIEW_EMPTY_NO_BASELINE_TITLE,
   IMPACT_PREVIEW_EMPTY_NO_CANDIDATES_TITLE,
+  IMPACT_PREVIEW_BASELINE_LOAD_RETRY_LABEL,
   IMPACT_PREVIEW_LIST_LOAD_RETRY_LABEL,
   IMPACT_PREVIEW_ORIENTATION,
   IMPACT_PREVIEW_PAGE_TITLE,
@@ -13,7 +14,12 @@ import {
 } from "@/lib/impact-preview-page-copy";
 import { DEFAULT_IMPACT_PREVIEW_COMPARISON_SCOPE } from "@/lib/impact-preview-page-types";
 
-const baselineAvailabilityMock = vi.fn(() => ({ loading: false, finalizedCount: 2 }));
+const baselineAvailabilityMock = vi.fn(() => ({
+  loading: false,
+  finalizedCount: 2,
+  loadFailure: null,
+  retry: vi.fn(),
+}));
 
 vi.mock("@/hooks/use-operate-capability", () => ({
   useOperateCapability: () => true,
@@ -74,7 +80,12 @@ function buildModel(overrides: Partial<EvolutionReviewPageViewModel> = {}): Evol
 
 describe("EvolutionReviewPageView", () => {
   it("renders the refined header and output preview when no simulation exists", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
 
     render(
       <EvolutionReviewPageView
@@ -108,7 +119,12 @@ describe("EvolutionReviewPageView", () => {
   });
 
   it("only shows simulation results for the selected baseline", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
     const candidate = {
       candidateChangeSetId: "candidate-1",
       sourcePlanId: "plan-1",
@@ -153,7 +169,12 @@ describe("EvolutionReviewPageView", () => {
   });
 
   it("shows the no proposed changes empty state", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
 
     render(
       <EvolutionReviewPageView
@@ -170,7 +191,12 @@ describe("EvolutionReviewPageView", () => {
   });
 
   it("shows the no baseline blocked state without selector or policy-consistency copy", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 0 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 0,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
 
     render(
       <EvolutionReviewPageView
@@ -192,8 +218,44 @@ describe("EvolutionReviewPageView", () => {
     expect(screen.queryByTestId("page-capability-boundary")).not.toBeInTheDocument();
   });
 
+  it("offers retry when baseline discovery fails", () => {
+    const retry = vi.fn();
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 0,
+      loadFailure: {
+        message: "Could not load baseline reviews.",
+        problem: null,
+        correlationId: null,
+        httpStatus: 503,
+        retryAfterSeconds: null,
+      },
+      retry,
+    });
+
+    render(
+      <EvolutionReviewPageView
+        scopedRunId=""
+        scopedRunFilterActive={false}
+        onPickReviewForSimulating={onPickReviewForSimulating}
+        model={buildModel()}
+      />,
+    );
+
+    expect(screen.getByTestId("impact-preview-baseline-load-failure")).toBeInTheDocument();
+    expect(screen.queryByTestId("impact-preview-no-baseline-empty-state")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("impact-preview-baseline-load-retry"));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: IMPACT_PREVIEW_BASELINE_LOAD_RETRY_LABEL })).toBeInTheDocument();
+  });
+
   it("offers retry when proposed changes fail to load", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
     const loadList = vi.fn();
 
     render(
@@ -220,7 +282,12 @@ describe("EvolutionReviewPageView", () => {
   });
 
   it("shows continue last baseline pair when stored pair differs from the current selection", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
     const resumeContinueLastPair = vi.fn();
 
     render(

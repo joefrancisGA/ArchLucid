@@ -1,8 +1,11 @@
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Scoping;
 
+using static ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingReadiness;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
+using static ArchLucid.Application.Tests.InfraEvidence.OperationalPlanTestFixture;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -10,7 +13,6 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 [Trait("Suite", "Application")]
 public sealed class OperationalPlanPreflightTests
 {
-    internal static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public void Complete_current_preflight_is_advice_for_review_not_approval()
@@ -122,6 +124,37 @@ public sealed class OperationalPlanPreflightTests
     }
 
     [Fact]
+    public void Established_recovery_receipt_does_not_substitute_for_signed_rehearsal_timing_readiness()
+    {
+        var dossier = Build();
+        var preflight = Check(dossier);
+        Assert.Equal(State.ReadyForHumanReview, preflight.State);
+        var stage = dossier.Plan.Stages[0];
+        var step = stage.Steps[0];
+        var project = dossier.Plan.Scope.Project;
+        var scope = new ActionScope(project, step.InstanceId, step.ResourceId, step.PatternVersionId);
+        const string recommendation = "Apply the frozen pattern during the approved window.";
+        DateTimeOffset at = stage.Window.FromUtc.AddMinutes(5);
+        Review withoutRehearsal = Evaluate(scope, recommendation, at, null, null);
+        Assert.False(withoutRehearsal.TimingAndRollbackReady);
+        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
+            true, withoutRehearsal.TimingAndRollbackReady));
+
+        var approved = new ApprovedWindow(scope, Guid.NewGuid(), stage.Window.FromUtc, stage.Window.ToUtc);
+        var receipt = new RollbackReceipt(scope, Guid.NewGuid(), at.AddMinutes(-2), at.AddMinutes(30));
+        Review withRehearsal = Evaluate(scope, recommendation, at, approved, receipt);
+        Assert.True(withRehearsal.TimingAndRollbackReady);
+        Assert.False(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
+            true, withRehearsal.TimingAndRollbackReady));
+
+        var assessment = dossier.Assessments[0];
+        var facts = assessment.Facts with { ProposedWindow = stage.Window, VerifiedRollbackReadiness = true };
+        var planning = OperationalSafetyPolicyEvaluator.Evaluate(
+            assessment.Policy, assessment.Context, assessment.Scenario, assessment.CoverageComplete, facts);
+        Assert.Contains(planning.Rules, rule => rule.Rule == "verified-rollback" && rule.State == OperationalSafetyRuleState.Satisfied);
+    }
+
+    [Fact]
     public void Compensating_recovery_requires_its_own_review_and_window_start_expires_readiness()
     {
         var good = Build();
@@ -133,33 +166,6 @@ public sealed class OperationalPlanPreflightTests
         Assert.Contains(whenStarted.Issues, x => x.Code == "planned_window_started");
     }
 
-    internal static Dossier Build()
-    {
-        var project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var snapshot = ProjectSnapshotScopeKey.Create(project, Guid.NewGuid());
-        var first = new Step("step-one", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), []);
-        var next = new Step("step-two", Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ["step-one"]);
-        var dependency = new OperationalDependencySnapshot(OperationalDependencySource.AzureInventory, snapshot.SnapshotId, "graph-revision-v1", Now.AddHours(-1).UtcDateTime);
-        var plan = new Plan(Guid.NewGuid(), snapshot, "production", "operator:requester", dependency, ["orders"],
-            [new("start", new(Now.AddHours(1), Now.AddHours(2)), [first], new(Digest('A'), "independent health checks pass", "order errors exceed budget"),
-                new(RecoveryKind.Rollback, Digest('B'), "stage starts harming orders", 600)),
-             new("finish", new(Now.AddHours(2), Now.AddHours(3)), [next], new(Digest('A'), "independent health checks pass", "order errors exceed budget"),
-                new(RecoveryKind.CompensatingRecovery, Digest('C'), "stage starts harming orders", 900))]);
-        var context = new OperationalContinuityContext(new(project.TenantId, project.WorkspaceId, project.ProjectId), dependency,
-            "orders", plan.Environment, Now.AddHours(-2), Now.AddHours(-1));
-        var policy = OperationalSafetyPolicyRules.Resolve(context.Scope, context.ServiceId,
-            new(Guid.NewGuid(), new(MaximumCriticalOutages: 1, RequireRollbackEvidence: true)), null);
-        var scenario = new OperationalContinuityScenarioResult([], [new("orders", "Orders", "Critical", "available", "available",
-            "unchanged", "known-inventory-evidence")], 0, 0, "no additional critical outage", "restore orders");
-        var hash = DescribePlan(plan)!;
-        Receipt ReceiptFor(EvidenceKind kind, string? stage = null) =>
-            new(kind, stage, snapshot, hash, Digest('E'), Now.AddMinutes(-5), Now.AddMinutes(30), EvidenceState.Established);
-        return new(plan, [ReceiptFor(EvidenceKind.Dependencies), ReceiptFor(EvidenceKind.ModeledImpact),
-            ReceiptFor(EvidenceKind.OwnerConstraints), ReceiptFor(EvidenceKind.OperatingConditions), ReceiptFor(EvidenceKind.Checkpoint, "start"),
-            ReceiptFor(EvidenceKind.Recovery, "start"), ReceiptFor(EvidenceKind.Checkpoint, "finish"), ReceiptFor(EvidenceKind.Recovery, "finish")],
-            [new("start", context, policy, scenario, true, new()), new("finish", context, policy, scenario, true, new())]);
-    }
-
-    internal static string Digest(char token) => new(token, 64);
-    private static OperationalPlanPreflight.Advisory Check(Dossier dossier) => Evaluate(Assert.IsType<AuthorityPin>(PinReviewedDossier(dossier)), dossier, Now);
+    private static OperationalPlanPreflight.Advisory Check(Dossier dossier) =>
+        Evaluate(Assert.IsType<AuthorityPin>(PinReviewedDossier(dossier)), dossier, Now);
 }

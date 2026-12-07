@@ -18,9 +18,10 @@ describe("ArchitectureIntelligenceRefineNextSteps", () => {
     );
 
     expect(screen.getByTestId("architecture-draft-ai-refine-next-steps")).toBeInTheDocument();
-    expect(screen.getByTestId("architecture-draft-ai-refine-start-review")).toHaveTextContent(
-      ARCHITECTURE_INTELLIGENCE_REFINE_START_REVIEW_LABEL,
-    );
+    const startReviewLink = screen.getByTestId("architecture-draft-ai-refine-start-review");
+    expect(startReviewLink).toHaveTextContent(ARCHITECTURE_INTELLIGENCE_REFINE_START_REVIEW_LABEL);
+    expect(startReviewLink.tagName).toBe("A");
+    expect(startReviewLink).not.toHaveAttribute("role", "button");
   });
 
   it("opens the linked review when publish path is active", () => {
