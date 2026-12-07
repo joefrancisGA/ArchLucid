@@ -21,16 +21,16 @@
 | 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
 | 6 | SN-SELF-06–08 | — | — | **Already on trunk**; no PR (only #9837 adds SN-SELF-05 anchors) |
 | 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 checker + false-positive fix |
+| 8 | IDH ratchet | — | Timer dequeue | **Already on trunk** (owner-forest legibility mock in `infra-diagrams-layout.mock.spec.ts` + `ui-playwright-infra-diagrams-layout`); no PR |
+| 12 | CW-QQ reload | `cursor/e2e-cw-question-queue-reload-577a` | Timer dequeue | PR #9864 — post-reload Open/Answered filter assertions |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 8 | IDH ratchet | `inventory-diagram-human-03-owner-mmd-ratchet.md` | `inventory-diagram-human-ratchet-577a` | `chromium-infra-diagrams-layout` green |
 | 9 | IDG ratchet | `inventory-diagram-graphviz-05-owner-shape-ratchet.md` | `inventory-diagram-graphviz-ratchet-577a` | After IDH or parallel if no conflict |
 | 10 | EL-3e | Doc next: expiry transition SQL replay | `evidence-lab-sql-expiry-577a` | Single test method |
 | 11 | EL-3f | Multi-snapshot corpus negative scope | `evidence-lab-sql-multi-snapshot-577a` | One negative test |
-| 12 | CW-QQ | Extend `@cw-question-queue` reload assertions | `e2e-cw-question-queue-reload-577a` | Mock only |
 | 13 | COG-watch | Run + fix `python3 scripts/ci/check_securenow_cognitive_load.py` on trunk | `sn-cog-checker-fix-577a` | Warn-only CI |
 | 14 | A11y slice | `ui-playwright-accessibility` path: SecureNow Home | `e2e-a11y-securenow-home-577a` | Mock-backed axe |
 | 15 | Frames | `inventory-diagram-frames-07-visibility-ratchet.md` | `inventory-diagram-frames-ratchet-577a` | Layout mock spec |
