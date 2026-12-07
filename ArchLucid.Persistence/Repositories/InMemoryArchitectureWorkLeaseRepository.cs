@@ -2,6 +2,7 @@ using System.Data;
 
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -47,9 +48,7 @@ public sealed class InMemoryArchitectureWorkLeaseRepository : IArchitectureWorkL
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // InMemory has no ADO enlistment; optional connection/transaction are ignored.
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         lock (_gate)
         {
