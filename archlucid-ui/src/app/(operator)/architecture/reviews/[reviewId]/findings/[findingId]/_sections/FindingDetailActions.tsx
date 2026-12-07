@@ -19,6 +19,8 @@ import {
   parseFindingTechnicalAuditOpenFromSearch,
   parseFindingTechnicalIdsOpenFromSearch,
 } from "@/lib/findings/finding-detail-actions-disclosure-url";
+import { formatFindingHumanReviewStatusLabel } from "@/lib/findings/finding-human-review-display";
+import { resolveFindingHumanReviewDispositionDivergence } from "@/lib/findings/finding-human-review-disposition-divergence";
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 
 import { FindingInspectItsmWorkflowPanel } from "../FindingInspectItsmWorkflowPanel";
@@ -69,7 +71,16 @@ export function FindingDetailActions({ presentation }: Props) {
     buyerPolishedShell,
     runExecutionFootnote,
     nextFindingInReview,
+    parentArchitectureId,
   } = model;
+  const humanReviewDispositionDivergence =
+    inspectPayload !== null
+      ? resolveFindingHumanReviewDispositionDivergence({
+          humanReviewStatus: inspectPayload.humanReviewStatus,
+          latestDisposition: inspectPayload.latestDisposition ?? null,
+          latestDispositionRowVersionBase64: inspectPayload.latestDispositionRowVersionBase64 ?? null,
+        })
+      : null;
   const { exportOpen, technicalIdsOpen, technicalAuditOpen } = actionsState;
 
   const syncPanelsToUrl = useCallback(
@@ -186,7 +197,12 @@ export function FindingDetailActions({ presentation }: Props) {
       ) : null}
 
       {inspectPayload !== null && !buyerPolishedShell ? (
-        <FindingInspectItsmWorkflowPanel findingId={decodedFindingId} />
+        <FindingInspectItsmWorkflowPanel
+          findingId={decodedFindingId}
+          parentArchitectureId={parentArchitectureId}
+          humanReviewStatusLabel={formatFindingHumanReviewStatusLabel(inspectPayload.humanReviewStatus)}
+          humanReviewDispositionDivergence={humanReviewDispositionDivergence}
+        />
       ) : null}
 
       {inspectPayload !== null && !buyerPolishedShell ? (

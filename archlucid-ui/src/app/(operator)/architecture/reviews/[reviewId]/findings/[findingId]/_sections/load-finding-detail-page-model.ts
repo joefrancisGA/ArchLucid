@@ -1,4 +1,6 @@
-import { resolveProductionEvalChromeFromStorage } from "@/lib/resolve-production-eval-chrome-from-storage";
+import { isShowcaseStaticDemoRunId } from "@/lib/demo-run-canonical";
+import { isPinnedDemoWorkspaceRunId } from "@/lib/demo-workspace-scope";
+import { resolveProductionEvalChromeForServer } from "@/lib/production-desk-chrome";
 import {
   findingDetailHeadingTitleForRoute,
   isPhiMinimizationFindingId,
@@ -48,7 +50,11 @@ export async function loadFindingDetailPageModel(
   const inspectPayload: FindingInspectPayload | null = inspectPayloadRaw;
   const inspectFailure = inspectFailureRaw;
 
-  const buyerPolishedShell = resolveProductionEvalChromeFromStorage();
+  // Pinned/showcase demo runs SSR buyer chrome before workspace mode hydrates (TB-2021; mirrors run detail).
+  const buyerPolishedShell =
+    isPinnedDemoWorkspaceRunId(runId) || isShowcaseStaticDemoRunId(runId)
+      ? resolveProductionEvalChromeForServer("guided")
+      : resolveProductionEvalChromeForServer();
   const linkedManifestHref = findingLinkedManifestDetailHrefForRun(runId);
   const pageTitle = findingDetailHeadingTitleForRoute(decodedFindingId, inspectPayload);
   const findingIsPhi =
