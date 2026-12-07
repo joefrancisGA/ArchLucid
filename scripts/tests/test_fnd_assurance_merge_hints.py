@@ -21,6 +21,8 @@ class FndAssuranceMergeHintsTests(unittest.TestCase):
         )
         output = completed.stdout
         self.assertIn("merge playbook", output.lower())
+        self.assertIn("clear_stack", output)
+        self.assertIn("FND_ASSURANCE_AGENT_SLICES.md", output)
         self.assertIn("CRITICAL_QUEUE_NEXT_SLICES.md", output)
 
 

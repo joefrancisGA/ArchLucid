@@ -41,6 +41,7 @@ on:
           - fnd-086-incremental-shadow-pinned-case
           - fnd-110-live-supersession-disposable-sql
           - fnd-assurance-merge-hints
+          - fnd-115-diagrams-workbench-mock
 
 permissions:
   contents: read
@@ -92,6 +93,10 @@ jobs:
               ;;
             fnd-115-contradiction-review-mock)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              ;;
+            fnd-115-diagrams-workbench-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "See archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts"
               ;;
             fnd-110-deliverables-correction-export-mock)
               echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-deliverables-correction-export'"
@@ -148,7 +153,7 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–29 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–30 (see finish-line banner in script)."
               ;;
             fnd-110-live-supersession-disposable-sql)
               echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"

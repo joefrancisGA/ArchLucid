@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch29-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch30-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -392,6 +392,28 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B29-8** | PR timing notes | `run_optional_agent_slices_pr_smoke.sh` summary | Soft budget in job summary |
 | **B29-9** | Merge hints script | `print_fnd_assurance_merge_hints.sh` | Read-only PR list + playbook |
 | **B29-10** | Index + banner **10–29** | Slice tables + optional runner | Batch 29 documented |
+
+## Batch 30 lane (agent-owned) — `cursor/fnd-assurance-batch30-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B30-1** | FND-121 schema joint guard | `fnd_offline_oracle_schema_guard.py` + fnd121 smoke | 118–121 shared helper |
+| **B30-2** | FND-116 SQL meta-smoke | `test_fnd116_disposable_sql_pairing_meta_smoke.py` | Both disposable cases in workflow |
+| **B30-3** | FND-086 SHA parity | `test_fnd086_gops18_template_shadow_sha_parity.py` | Template ↔ runner SHA |
+| **B30-4** | FND-115 diagrams catalog | `fnd-115-diagrams-workbench-mock` | Manual dispatch |
+| **B30-5** | FND-122 workflow path ratchet | `test_fnd122_operational_plan_workflow_paths_ratchet.py` | JSON ⊆ workflow glob |
+| **B30-6** | Full runner UTC stamps | `run_optional_agent_slices.sh` `log_section` | Step summary timestamps |
+| **B30-7** | Merge hints ratchet | `test_fnd_assurance_merge_hints.py` | `clear_stack` cited |
+| **B30-8** | FND-110 live catalog workflow | `fnd110-live-supersession-catalog.yml` | workflow_dispatch only |
+| **B30-9** | Trunk hygiene note | Merge playbook + this queue | Stale batch PR close guidance |
+| **B30-10** | Index + banner **10–30** | Slice tables + optional runner | Batch 30 documented |
+
+### Trunk hygiene after assurance batch merges
+
+1. Merge the lowest-numbered open assurance PR still based on `master` when pins are non-overlapping; otherwise cherry-pick missing commits onto one branch.
+2. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` and close superseded `cursor/fnd-assurance-batch*-2916` PRs once `master` contains the same harness pins.
+3. Set **Current head** to the next batch branch before starting implementation.
+4. Prefer one PR per batch to `master` — avoid deep GitHub stacks for agent batches.
 
 ## Suggested order for the next agent batch
 

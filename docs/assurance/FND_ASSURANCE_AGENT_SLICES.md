@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–29 summary)
+## Agent batch lanes (10–30 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **27** | `cursor/fnd-assurance-batch27-2916` | Control-change shadow, commit conflict gate dotnet, index ratchet, FND-121 PR smoke |
 | **28** | `cursor/fnd-assurance-batch28-2916` | FND-086 dual shadow runner, FND-116 SQL adjunct pairing, merge playbook, FND-122 ops discoverability |
 | **29** | `cursor/fnd-assurance-batch29-2916` | G-OPS-18 owner checklist, FND-116 commit-output SQL twin, 118–120 schema joint guard, merge hints script, PR timing notes |
+| **30** | `cursor/fnd-assurance-batch30-2916` | 118–121 schema helper, FND-116 SQL meta-smoke, diagrams catalog, FND-110 live catalog workflow, runner UTC stamps |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -115,6 +116,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `fnd122-offline-assurance.yml` | FND-122 rollback honesty oracle + mounted timing advisory HTTP |
 | `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
+| `fnd110-live-supersession-catalog.yml` | workflow_dispatch command catalog (no SQL) |
 | `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing; job summary cites commit-gate dotnet filter |
 | `pr-operational-plan-review.yml` | FND-122 signed operational plan approval + disposable SQL |
 | `fnd122-offline-assurance.yml` | FND-122 rollback honesty + mounted timing advisory |

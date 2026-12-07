@@ -25,6 +25,7 @@ echo "== FND-116 / assurance doc guards =="
 python3 scripts/tests/test_print_fnd116_harness_evidence.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
+python3 scripts/tests/test_fnd116_disposable_sql_pairing_meta_smoke.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
 python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
 python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
@@ -36,11 +37,13 @@ echo "== FND-086 pilot doc + template smoke =="
 python3 scripts/tests/test_fnd086_assurance_doc_smoke.py
 python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py
 python3 scripts/tests/test_fnd086_control_change_shadow_smoke.py
+python3 scripts/tests/test_fnd086_gops18_template_shadow_sha_parity.py
 python3 scripts/tests/test_assurance_batch_lane_index_ratchet.py
 python3 scripts/tests/test_fnd118_119_120_oracle_schema_joint_guard.py
 python3 scripts/tests/test_fnd122_offline_discovery_meta_smoke.py
 python3 scripts/tests/test_optional_agent_slices_pr_smoke_parity.py
 python3 scripts/tests/test_fnd_assurance_merge_hints.py
+python3 scripts/tests/test_fnd122_operational_plan_workflow_paths_ratchet.py
 
 echo "== FND-116 commit conflict gate (Application.Tests) =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
