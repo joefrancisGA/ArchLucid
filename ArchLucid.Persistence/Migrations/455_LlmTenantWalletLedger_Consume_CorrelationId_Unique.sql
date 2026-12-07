@@ -2,7 +2,7 @@
 IF NOT EXISTS (
     SELECT 1
     FROM sys.indexes
-    WHERE name = 'UX_LlmTenantWalletLedger_Consume_CorrelationId'
+    WHERE name = N'UX_LlmTenantWalletLedger_Consume_CorrelationId'
       AND object_id = OBJECT_ID(N'dbo.LlmTenantWalletLedger'))
 BEGIN
     CREATE UNIQUE NONCLUSTERED INDEX UX_LlmTenantWalletLedger_Consume_CorrelationId
