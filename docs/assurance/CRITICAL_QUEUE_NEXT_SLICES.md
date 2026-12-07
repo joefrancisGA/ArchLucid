@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial→expanded** — drift, diagrams, reviews, resource hub, remediation-factory attack-path, and SecureNow **path inspect** panel mount shared report when `runId` / `linkedRunId` present |
 | **FND-116** | Cross-product conflict regression harness | Agent | **Partial** — `Fnd116CrossProductConflictHarnessTests` + `Fnd116CrossProductConflictGateHarnessTests` (`tests/assurance/fnd116/conflict-gate-cases.json`) pin shared `unresolved_evidence_conflict` hold; remaining: sealed historical replay + mounted API/UI export scenarios |
-| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
+| **FND-118** | Representative production collection + scoped-absence receipts | Owner (live collectors) | **Agent slice closed** — JSON oracle, UI labels, PR workflow — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md); live collection remains open |
 
 **Next engineering pick:** **FND-116** harness remainder, then **FND-115** bind/evidence + export regression (scoped UI; no new backend).
 
