@@ -865,7 +865,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `MarketingPricingQuoteRequestClosed` | `Marketing.PricingQuoteRequestClosed` | `MarketingPricingQuoteFollowUpAdminController` (`POST /v1/admin/marketing/pricing-quote-requests/{id}/close`) |
 | `IdentityCustomRoleCreated` | `Identity.CustomRoleCreated` | `CustomRolesAdminController` (`POST /v1/admin/roles`) |
 | `IdentityCustomRoleUpdated` | `Identity.CustomRoleUpdated` | `CustomRolesAdminController` (`PUT /v1/admin/roles/{roleId}`) |
-| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRolesAdminController` (`POST /v1/admin/roles/{roleId}/assign`) |
+| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRoleService.AssignAsync` (`POST /v1/admin/roles/{roleId}/assign`; Required audit co-commits with assignment) |
 | `FirstRealValueRunStarted` | `FirstRealValueRunStarted` | `RunsController` (pilot real execute) |
 | `FirstRealValueRunCompleted` | `FirstRealValueRunCompleted` | `RunsController` (pilot real execute success) |
 | `FirstRealValueRunFellBackToSimulator` | `FirstRealValueRunFellBackToSimulator` | `ArchitectureApplicationService` (pilot seed after real-mode fallback) |

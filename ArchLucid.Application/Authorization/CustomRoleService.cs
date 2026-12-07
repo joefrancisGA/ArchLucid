@@ -1,7 +1,12 @@
-using ArchLucid.Core.Authorization;
-using ArchLucid.Core.Scoping;
+using System.Text.Json;
 
 using ArchLucid.Application.Common;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Authorization;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Authorization;
 
@@ -21,7 +26,10 @@ public interface ICustomRoleService
 public sealed class CustomRoleService(
     ICustomRoleRepository repository,
     IScopeContextProvider scopeProvider,
-    IActorContext actorContext) : ICustomRoleService
+    IActorContext actorContext,
+    IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ILogger<CustomRoleService> logger) : ICustomRoleService
 {
     private readonly ICustomRoleRepository _repository =
         repository ?? throw new ArgumentNullException(nameof(repository));
@@ -31,6 +39,15 @@ public sealed class CustomRoleService(
 
     private readonly IActorContext _actorContext =
         actorContext ?? throw new ArgumentNullException(nameof(actorContext));
+
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<CustomRoleService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task<IReadOnlyList<CustomRoleRecord>> ListAsync(CancellationToken cancellationToken)
     {
@@ -118,7 +135,83 @@ public sealed class CustomRoleService(
             AssignedByActorId = _actorContext.GetActorId(),
         };
 
-        await _repository.AssignAsync(assignment, cancellationToken);
+        AuditEvent assignedAudit = new()
+        {
+            EventType = AuditEventTypes.IdentityCustomRoleAssigned,
+            ActorUserId = _actorContext.GetActorId(),
+            ActorUserName = _actorContext.GetActor(),
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(new { roleId, userId }),
+        };
+        string operationLabel = $"{AuditEventTypes.IdentityCustomRoleAssigned}:{roleId:N}";
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await _repository.AssignAsync(
+                    assignment,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    ct => _auditService.LogAsync(assignedAudit, unitOfWork, ct),
+                    _logger,
+                    operationLabel,
+                    cancellationToken,
+                    auditEventTypeForMetrics: assignedAudit.EventType);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await _repository.AssignAsync(assignment, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+            throw;
+        }
+
+        // InMemory UoW cannot enlist durable audit; assignment is already committed above.
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(assignedAudit, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: assignedAudit.EventType);
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Custom-role {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
     }
 
     private static void ValidateName(string name)

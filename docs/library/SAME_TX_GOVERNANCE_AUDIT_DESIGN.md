@@ -58,3 +58,5 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 ## Residual dual-write
 
 Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+
+`IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.

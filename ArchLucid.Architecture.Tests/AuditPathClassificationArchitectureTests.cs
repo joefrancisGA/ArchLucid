@@ -67,6 +67,7 @@ public sealed class AuditPathClassificationArchitectureTests
         "IndependentProviderQualityObserver+Sample",
         "ScimGroupService",
         "ScimUserService",
+        "CustomRoleService",
         "QuickStartService",
         "TrialLimitProblemResponse",
         "AdminDiagnosticsService",

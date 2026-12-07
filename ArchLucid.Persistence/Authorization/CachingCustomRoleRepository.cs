@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Authorization;
 using ArchLucid.Persistence.Caching;
 
@@ -105,11 +107,15 @@ public sealed class CachingCustomRoleRepository(ICustomRoleRepository inner, IHo
     }
 
     /// <inheritdoc />
-    public async Task AssignAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken)
+    public async Task AssignAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(assignment);
 
-        await _inner.AssignAsync(assignment, cancellationToken);
+        await _inner.AssignAsync(assignment, cancellationToken, connection, transaction);
 
         if (assignment.TenantId != Guid.Empty)
         {
