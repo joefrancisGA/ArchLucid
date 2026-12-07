@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { readCachedLastOpenArchitectureId } from "@/lib/desk-continuity-preference";
 import { OPERATOR_LINK } from "@/lib/design-tokens";
 import {
@@ -15,7 +16,7 @@ import {
   isHelpTopicExcludedForProductLine,
   isSecureNowProductLine,
 } from "@/lib/product-line/securenow-cloud-platform-policy";
-import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 
 function helpTopicSlugFromInAppHref(href: string): string | null {
   const normalized = href.trim();
@@ -30,7 +31,7 @@ function helpTopicSlugFromInAppHref(href: string): string | null {
 }
 
 function filterTrustLinks(
-  productLineId: ReturnType<typeof resolveProductLineIdFromEnv>,
+  productLineId: ProductLineId,
 ): typeof SYSTEM_GRAVITY_HELP_ERROR_RECOVERY_TRUST_LINKS {
   return SYSTEM_GRAVITY_HELP_ERROR_RECOVERY_TRUST_LINKS.filter((link) => {
     const slug = helpTopicSlugFromInAppHref(link.href);
@@ -45,7 +46,7 @@ function filterTrustLinks(
 
 /** Recover links for `/help/system-gravity` — last architecture when cached, architecture list fallback. */
 export function HelpSystemGravityRecoverLinks(): React.ReactElement {
-  const productLineId = resolveProductLineIdFromEnv();
+  const { productLine: productLineId } = useProductLine();
   const trustLinks = filterTrustLinks(productLineId);
 
   const lastArchitectureHref = useMemo(() => {

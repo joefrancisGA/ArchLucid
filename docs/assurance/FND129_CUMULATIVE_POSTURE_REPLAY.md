@@ -1,3 +1,5 @@
+> **Scope:** Advisory engineering assurance for independent cumulative posture and event-replay evidence; not customer data collection, production mutation, or promotion authorization.
+
 # FND-129 cumulative posture and event-replay assurance
 
 This offline, advisory suite follows the [synthetic-world independence convention](../library/SECURENOW_SYNTHETIC_AZURE_WORLDS.md) and reuses the [FND-078 JSON, hash and bounded local process infrastructure](FND078_PAIRED_ENGINE_EVALUATION.md). It does not collect customer data, contact a production service, send notices or authorize promotion.
@@ -126,3 +128,23 @@ On 2026-12-06, [run 47681034683, job 146181875110](https://github.com/joefrancis
 The [retained per-case record](evidence/fnd129-sql/7c9b85e7ad42c96df551ecb86919aaa05e8e4322/fnd129-replay-results.json) maps each result to its test and execution IDs. The [source ZIP](https://github.com/joefrancisGA/ArchLucid/actions/runs/47681034683/artifacts/16001677052) was verified against SHA-256 `826fe88f5ced4c8adca7b617df28acee0435b5ca079475b5f8bf6861b7228815` and is retained by GitHub until 2026-12-13. The member `fnd129-replay.trx` has SHA-256 `c08a69be2d03d33b781c16b59d13c004d600e23d012f79975e5bf9d9dd5c75ba`. It records two executed, two passed, and no failures or skips.
 
 This is hosted disposable SQL evidence for receipt-backed history and all five disrupted checkpoints. It is separate from the offline modeled-asset comparisons and does not prove staging or authorize promotion.
+
+### Verified snapshot-writer binding and SQL round-trip
+
+On 2026-12-07, a focused **Release** run at [`86c8be2811`](https://github.com/joefrancisGA/ArchLucid/commit/86c8be2811b70069d03bbe66241ac16c2c64a302) (includes [`556e43afb4`](https://github.com/joefrancisGA/ArchLucid/commit/556e43afb49ecaa072db88cbdbb9c72abf0d3b66) from PR [#9792](https://github.com/joefrancisGA/ArchLucid/pull/9792)) executed the persistence snapshot-writer assurance slice. Command-binding coverage uses `SnapshotWriteAndAssociationQueryTests` in `ArchLucid.Persistence.Tests`. Disposable SQL round-trips use `ARCHLUCID_SQL_TEST` against the repo `docker-compose` SQL Server catalog `ArchLucidPersistenceTests`.
+
+| Evidence lane | TRX member | Executed | Passed | Skipped |
+| --- | --- | ---: | ---: | ---: |
+| `SnapshotWriteAndAssociationQueryTests` (Release unit) | `snapshot-write-association.trx` | 5 | 5 | 0 |
+| `InsertHeader_preserves_fractional_capture_timestamp` (disposable SQL) | `fractional-capture-sql.trx` | 2 | 2 | 0 |
+
+| Exact `InsertHeader_preserves_fractional_capture_timestamp` input (`fractionalTicks`) | Executions | Outcome |
+| --- | ---: | --- |
+| `12003` | 1 | Passed |
+| `20007` | 1 | Passed |
+
+The [command-binding per-case record](evidence/fnd129-persistence/86c8be2811b70069d03bbe66241ac16c2c64a302/snapshot-write-association-results.json) maps each unit case to its test and execution IDs. Member `snapshot-write-association.trx` has SHA-256 `0abd1db41a8a6efddca8773369677cf7abd9d108de99e78be34c44e812cef87a`.
+
+The [SQL round-trip per-case record](evidence/fnd129-persistence/86c8be2811b70069d03bbe66241ac16c2c64a302/fractional-capture-sql-results.json) maps each fractional input to its test and execution IDs. Member `fractional-capture-sql.trx` has SHA-256 `42aa43200d9f5e85539972761aeb703762dafdad7667f9d6faaecbe1474f98e6`. Each case compared the persisted `CapturedUtc` to the original input timestamp, not a value read back from SQL and reused as a baseline.
+
+This closes the hosted-artifact gap for the #9792 fractional SQL cases at the tested revision. It is separate from the SecureNow replay SQL evidence and the offline count comparisons. It does not authorize promotion or prove staging.

@@ -25,7 +25,7 @@ import type { ArtifactDescriptor } from "@/types/authority";
 import type { SignedRecordArtifactPageSuccessModel } from "./signed-record-artifact-page-model";
 
 export type LoadSignedRecordArtifactPageModelResult =
-  | { kind: "not-found" }
+  | { kind: "not-found"; buyerPolishedLayout: boolean }
   | { kind: "descriptor-error"; buyerPolishedLayout: boolean; failure: ApiLoadFailureState }
   | { kind: "descriptor-malformed"; buyerPolishedLayout: boolean; message: string }
   | { kind: "success"; model: SignedRecordArtifactPageSuccessModel };
@@ -44,11 +44,11 @@ export async function loadSignedRecordArtifactPageModel(
   manifestId: string,
   artifactId: string,
 ): Promise<LoadSignedRecordArtifactPageModelResult> {
-  if (isInvalidManifestRouteId(manifestId) || isInvalidDynamicRouteToken(artifactId)) {
-    return { kind: "not-found" };
-  }
-
   const buyerPolishedLayout = isBuyerPolishedOperatorShellEnv();
+
+  if (isInvalidManifestRouteId(manifestId) || isInvalidDynamicRouteToken(artifactId)) {
+    return { kind: "not-found", buyerPolishedLayout };
+  }
   const serverManifestScopeHeaders = isBrowser() ? null : await resolveServerScopeHeadersForManifest(manifestId);
   const manifestScopeOptions =
     serverManifestScopeHeaders !== null ? { scopeHeaders: serverManifestScopeHeaders } : undefined;
@@ -129,7 +129,7 @@ export async function loadSignedRecordArtifactPageModel(
   }
 
   if (descriptor === null && descriptorFailure !== null && isApiNotFoundFailure(descriptorFailure)) {
-    return { kind: "not-found" };
+    return { kind: "not-found", buyerPolishedLayout };
   }
 
   if (descriptorFailure !== null && descriptor === null) {
@@ -149,7 +149,7 @@ export async function loadSignedRecordArtifactPageModel(
   }
 
   if (descriptor === null) {
-    return { kind: "not-found" };
+    return { kind: "not-found", buyerPolishedLayout };
   }
 
   let contentType = "application/octet-stream";
