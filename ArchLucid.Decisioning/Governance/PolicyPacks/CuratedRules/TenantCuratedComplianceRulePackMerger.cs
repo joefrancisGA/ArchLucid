@@ -59,8 +59,7 @@ public static class TenantCuratedComplianceRulePackMerger
         if (curatedMapped.Count == 0)
             return filePack;
 
-        Dictionary<string, ComplianceRule> byId = curatedMapped
-            .ToDictionary(r => r.RuleId, r => r, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ComplianceRule> byId = BuildCuratedRuleIndex(curatedMapped);
         HashSet<string> fileRuleIds = filePack.Rules
             .Select(r => r.RuleId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -89,5 +88,21 @@ public static class TenantCuratedComplianceRulePackMerger
             SourcePath = filePack.SourcePath,
             Rules = merged,
         };
+    }
+
+    private static Dictionary<string, ComplianceRule> BuildCuratedRuleIndex(IReadOnlyList<ComplianceRule> curatedMapped)
+    {
+        Dictionary<string, ComplianceRule> byId = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (ComplianceRule rule in curatedMapped)
+        {
+            if (!byId.TryAdd(rule.RuleId, rule))
+            {
+                throw new InvalidOperationException(
+                    $"Policy pack metadata '{PolicyPackCuratedRulesMetadataKey.V1}' lists duplicate curated rule id '{rule.RuleId}'.");
+            }
+        }
+
+        return byId;
     }
 }
