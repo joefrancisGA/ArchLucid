@@ -29,14 +29,9 @@ internal static class ArchitecturesControllerTestSupport
         Mock<IRunRepository> runRepository,
         Mock<IGoldenManifestRepository> goldenManifestRepository,
         Mock<IArchitectureShareService>? shareService = null,
-        Mock<ArchitectureShareAuditSupport>? shareAuditSupport = null,
         Mock<IArchitectureShareAccessGate>? shareAccessGate = null)
     {
         Mock<IArchitectureShareService> resolvedShareService = shareService ?? new Mock<IArchitectureShareService>();
-        ArchitectureShareAuditSupport resolvedShareAuditSupport = shareAuditSupport?.Object
-            ?? new ArchitectureShareAuditSupport(
-                auditService.Object,
-                NullLogger<ArchitectureShareAuditSupport>.Instance);
         Mock<IArchitectureShareAccessGate> resolvedShareAccessGate =
             shareAccessGate ?? ArchitectureShareAccessGateTestDefaults.CreatePermissiveGate();
 
@@ -49,7 +44,6 @@ internal static class ArchitecturesControllerTestSupport
                 auditService.Object,
                 NullLogger<ArchitectureInventoryBindingAuditSupport>.Instance),
             resolvedShareService.Object,
-            resolvedShareAuditSupport,
             resolvedShareAccessGate.Object,
             sealDeltaService.Object,
             auditService.Object,

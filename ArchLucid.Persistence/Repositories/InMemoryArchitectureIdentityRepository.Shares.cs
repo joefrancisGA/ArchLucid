@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
@@ -10,10 +12,16 @@ public sealed partial class InMemoryArchitectureIdentityRepository
         ScopeContext scope,
         Guid architectureId,
         bool restrictToShares,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
+
+        // InMemory has no ADO enlistment; optional connection/transaction are ignored.
+        _ = connection;
+        _ = transaction;
 
         return Task.FromResult(UpdateScopedRecord(
             scope, architectureId, null, record => record.RestrictToShares = restrictToShares));
