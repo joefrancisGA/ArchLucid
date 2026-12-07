@@ -30,10 +30,9 @@ public sealed class PostureLongitudinalMaterialityTests
         var episode = new PostureAlertPreview.Episode(Scope, opened.SubjectKey, policy.Revision, opened.EvidenceId,
             opened.ObservedUtc, Open: true, CriticalAlreadyNotified: false);
         var recoveredPointOnly = Observation(absolute: 1, baselineDelta: 1, windowDelta: null);
-        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
-            PostureAlertPreview.Evaluate(Scope, policy, recoveredPointOnly, episode, Now).State);
-        Assert.Equal("longitudinal-signal-incomplete-for-recovery",
-            PostureAlertPreview.Evaluate(Scope, policy, recoveredPointOnly, episode, Now).Reason);
+        var suppressed = PostureAlertPreview.Evaluate(Scope, policy, recoveredPointOnly, episode, Now);
+        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate, suppressed.State);
+        Assert.Equal("longitudinal-signal-incomplete-for-recovery", suppressed.Reason);
     }
 
     [Fact]
@@ -61,12 +60,14 @@ public sealed class PostureLongitudinalMaterialityTests
     }
 
     [Fact]
-    public void MeetsAnyMaterialityThreshold_respects_confirmed_critical_without_optional_thresholds()
+    public void Confirmed_critical_still_escalates_when_absolute_and_baseline_thresholds_are_unreachable()
     {
         var policy = new PostureAlertPreview.Policy(Scope, "rev-1", "model-1", 100, 100, TimeSpan.FromHours(1));
         var critical = Observation(absolute: 1, baselineDelta: 0, windowDelta: null, confirmedCritical: true);
-        Assert.True(PostureLongitudinalMateriality.MeetsAnyMaterialityThreshold(policy, critical));
-        Assert.False(PostureLongitudinalMateriality.VerifiedBelowAllThresholds(policy, critical));
+        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify,
+            PostureAlertPreview.Evaluate(Scope, policy, critical, null, Now).State);
+        Assert.Equal("confirmed-critical-escalation",
+            PostureAlertPreview.Evaluate(Scope, policy, critical, null, Now).Reason);
     }
 
     private static PostureAlertPreview.Observation Observation(int absolute, int baselineDelta, int? windowDelta = 0,
