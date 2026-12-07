@@ -1,32 +1,31 @@
-# FND-121 / FND-122 — offline assurance slices (agent engineering closeout)
+# FND-121 / FND-122 — offline assurance and mounted read pins
 
-These pins do **not** close the full **FND-121** (uncertainty-aware portfolio optimization) or **FND-122** (operational safety preconditions and execution gates) backlog rows. They record the independently authored offline fixtures and PR workflow that shipped before broader product integration.
+Engineering closeout for delivered agent scope: [FND121_FND122_ENGINEERING_CLOSEOUT.md](FND121_FND122_ENGINEERING_CLOSEOUT.md). Owner remainder: **G-ASSURANCE-22** / **G-ASSURANCE-23**.
 
 ## FND-121 — pinned uncertainty oracle
 
 | Artifact | Role |
 | --- | --- |
-| [`tests/assurance/fnd121/uncertainty-oracle-cases.json`](../../tests/assurance/fnd121/uncertainty-oracle-cases.json) | Conjunctive outage, mandatory closure, and `SearchInterrupted` with `authorizesExecution: false` |
-| `Fnd121UncertaintyOracleHarnessTests.Pinned_uncertainty_oracle_matches_optimizer_for_all_independent_cases` | Replays every case in the JSON oracle against `OptimizeUnderUncertainty` |
+| [`tests/assurance/fnd121/uncertainty-oracle-cases.json`](../../tests/assurance/fnd121/uncertainty-oracle-cases.json) | Independently authored scenarios (search interrupt, mandatory insufficient evidence, partial failover gap, work-limit interrupt) |
+| `Fnd121UncertaintyOracleHarnessTests` | Replays every JSON case against `OptimizeUnderUncertainty` |
 
-Advisory workbench behavior, signed reviewed captures, and hosted staging acceptance remain under **[FND121_WORKBENCH_ADVISORY.md](FND121_WORKBENCH_ADVISORY.md)** and ongoing **FND-121** engineering.
+Workbench staging acceptance: [FND121_WORKBENCH_ADVISORY.md](FND121_WORKBENCH_ADVISORY.md) → **G-ASSURANCE-22**.
 
-## FND-122 — rollback readiness negative controls
+## FND-122 — rollback readiness and mounted read
 
 | Artifact | Role |
 | --- | --- |
-| [`tests/assurance/fnd122/rollback-readiness-negative-controls.json`](../../tests/assurance/fnd122/rollback-readiness-negative-controls.json) | Dossier recovery receipts cannot alone establish `TimingAndRollbackReady` |
-| `OperationalPlanTimingRollbackHonestyFixtureTests` | Exercises `OperationalPlanTimingRollbackHonesty` against pinned controls |
-| [Operational plan preflight doc](../architecture/FND122_OPERATIONAL_PLAN_PREFLIGHT.md) | Preflight and review workflow context |
+| [`tests/assurance/fnd122/rollback-readiness-negative-controls.json`](../../tests/assurance/fnd122/rollback-readiness-negative-controls.json) | Dossier recovery vs signed rehearsal honesty |
+| `OperationalPlanTimingRollbackHonestyFixtureTests` | Preflight and timing readiness negative controls |
+| [FND122 operational plan preflight](../architecture/FND122_OPERATIONAL_PLAN_PREFLIGHT.md) | Read-only preflight slice |
+| `RemediationInstanceTimingAdvisoryMountTests` | Instance query + `SignedRemediationTimingAdvisoryReader` on administrator spool |
 | `.github/workflows/pr-operational-plan-review.yml` | Operational plan review on applicable PR paths |
 
-| `RemediationInstanceTimingAdvisoryMountTests` | Mounted read: `RemediationInstanceQueryService` surfaces `TimingAdvisory` when `SignedRemediationTimingAdvisoryReader` finds a rehearsal on the administrator spool |
-
-Mounted **custodian issuance** of rehearsals, execution approval gates, and live remediation timing remain open per **[REMEDIATION_ADVISORY_EVIDENCE_MOUNT_REVIEW.md](REMEDIATION_ADVISORY_EVIDENCE_MOUNT_REVIEW.md)**.
+Custodian rehearsal issuance and execution approval: [REMEDIATION_ADVISORY_EVIDENCE_MOUNT_REVIEW.md](REMEDIATION_ADVISORY_EVIDENCE_MOUNT_REVIEW.md) → **G-ASSURANCE-23**.
 
 ## CI
 
-[`.github/workflows/fnd121-fnd122-offline-assurance.yml`](../../.github/workflows/fnd121-fnd122-offline-assurance.yml) runs the pinned fixture tests on the paths above.
+[`.github/workflows/fnd121-fnd122-offline-assurance.yml`](../../.github/workflows/fnd121-fnd122-offline-assurance.yml)
 
 ## Local verification
 
