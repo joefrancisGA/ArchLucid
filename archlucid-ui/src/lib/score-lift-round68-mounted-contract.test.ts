@@ -26,6 +26,9 @@ describe("score-lift round68 mounted contract", () => {
     expect(readUiSource("app/(operator)/governance/audit-evidence/AuditEvidenceLookupClient.tsx")).toContain(
       "AuditEvidenceLookupPartialCaptureFootnote",
     );
+    expect(readUiSource("app/(operator)/governance/audit-evidence/AuditEvidenceLookupClient.tsx")).toContain(
+      "AuditEvidenceBreadcrumb",
+    );
     expect(
       readUiSource("app/(operator)/insights/compare-two-reviews/_sections/CompareInsufficientFinalizedEmptyState.tsx"),
     ).toContain("CompareInsufficientFinalizedPartialCaptureHonesty");

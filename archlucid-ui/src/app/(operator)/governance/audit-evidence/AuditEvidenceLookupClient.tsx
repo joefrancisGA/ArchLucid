@@ -68,6 +68,7 @@ import {
 } from "@/lib/resolve-continue-last-audit-evidence-lineage";
 import { cn } from "@/lib/utils";
 
+import { AuditEvidenceBreadcrumb } from "./AuditEvidenceBreadcrumb";
 import { AuditEvidenceClaimOrientationStrip } from "./AuditEvidenceClaimOrientationStrip";
 import { AuditEvidenceLookupPartialCaptureFootnote } from "./AuditEvidenceLookupPartialCaptureFootnote";
 import { AuditEvidenceLookupBuildProvenanceStrip } from "./AuditEvidenceLookupBuildProvenanceStrip";
@@ -458,6 +459,8 @@ export function AuditEvidenceLookupClient() {
 
   return (
     <div className="space-y-4 p-4" data-testid="audit-evidence-lookup-page">
+      <AuditEvidenceBreadcrumb />
+
       <a
         href={`#${AUDIT_EVIDENCE_PRIMARY_CONTENT_ID}`}
         className={HELP_PAGE_LAYOUT.technicalReferenceSkipLink}
