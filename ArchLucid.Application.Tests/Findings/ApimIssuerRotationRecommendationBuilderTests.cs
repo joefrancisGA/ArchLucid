@@ -56,4 +56,32 @@ public sealed class ApimIssuerRotationRecommendationBuilderTests
         finding.RecommendedActions.Should().BeEmpty();
         finding.Payload.Should().BeOfType<RequirementFindingPayload>();
     }
+
+    [Fact]
+    public void ToFinding_sanitizes_control_characters_and_bounds_named_value_display_names()
+    {
+        string hostile = "issuer\r\ntoken\u0000";
+        string oversized = new('a', ApimIssuerRotationRecommendationBuilder.MaxDisplayNameLength + 40);
+
+        InventorySecurityBaselineFinding gap = new(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+            "Microsoft.ApiManagement/service",
+            "API Management stores named values that may include inline secrets.",
+            "api-management-credential-posture",
+            [hostile, "   ", oversized]);
+
+        Finding finding = InventorySecurityBaselineFindingMapper.ToFinding(
+            gap,
+            "azure-inventory-security-baseline",
+            "AzureInventorySecurityBaseline",
+            "Azure",
+            InventoryTopologyResourceNodeIndex.Build(new GraphSnapshot(), InventoryTopologyCloudProvider.Azure));
+
+        finding.RecommendedActions.Should().HaveCount(2);
+        finding.RecommendedActions[0].Should().Contain("issuer__token_");
+        finding.RecommendedActions[0].Should().NotContain("\n");
+        finding.RecommendedActions[0].Should().NotContain("\r");
+        finding.RecommendedActions[1].Should().Contain(new string('a', ApimIssuerRotationRecommendationBuilder.MaxDisplayNameLength));
+        finding.RecommendedActions[1].Should().NotContain(oversized);
+    }
 }
