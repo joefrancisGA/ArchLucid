@@ -29,12 +29,11 @@
 | 13 | COG-watch | — | Timer dequeue | **Trunk OK** (`b0d50f054f`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 | 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — SecureNow home mock axe (**merged**) |
 | 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 RG frame ratchet (**merged**) |
+| 16 | EL-3g | `cursor/evidence-lab-sql-snapshot-counts-577a` | Timer dequeue | PR #9915 — multi-snapshot dismiss question counts |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 16 | EL-3g | Multi-snapshot pack dismiss before/after question counts | `evidence-lab-sql-snapshot-counts-577a` | Single SQL test (doc increment 3g) |
+_Empty — append rows in `docs/securenow/EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` “Next increments” or score-66 prompts._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
