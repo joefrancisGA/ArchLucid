@@ -1,5 +1,5 @@
-import { GenericPageSkeleton } from "@/components/skeletons/GenericPageSkeleton";
+import { ArchitectureIntelligencePageSkeleton } from "./_sections/ArchitectureIntelligencePageSkeleton";
 
 export default function ArchitectureIntelligenceLoading(): React.JSX.Element {
-  return <GenericPageSkeleton />;
+  return <ArchitectureIntelligencePageSkeleton />;
 }

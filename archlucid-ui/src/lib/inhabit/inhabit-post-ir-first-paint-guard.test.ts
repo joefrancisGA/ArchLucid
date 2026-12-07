@@ -20,6 +20,7 @@ describe("inhabit post-IR first-paint guard (IP-011)", () => {
     );
 
     expect(page).toContain("loadInhabitedFindingsInitialTrailBundle");
+    expect(page).toContain("expectedArchitectureId: resolved.architectureId");
     expect(page).toContain("inhabitedFindingsInitialTrailBundle");
     expect(chrome).toContain("initialTrailBundle");
     expect(chrome).toContain("initialData:");
