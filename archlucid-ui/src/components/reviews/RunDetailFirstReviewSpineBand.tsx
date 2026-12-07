@@ -151,6 +151,7 @@ export function RunDetailFirstReviewSpineBand(props: RunDetailFirstReviewSpineBa
   });
   const cognitiveEmptyLine = resolveReviewCognitiveLoadEmptyLine({
     openGateReviewTab: summary.openGateReviewTab,
+    openGateLabel: summary.openGateLabel,
     evidenceReferenceCountNotStored: summary.evidenceReferenceCountNotStored,
   });
   const sponsorPacketHref =
