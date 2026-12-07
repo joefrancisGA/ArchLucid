@@ -36,10 +36,7 @@ public sealed partial class RiskExceptionService
             request.FindingId.Trim(),
             cancellationToken);
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(scope.TenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(scope.TenantId, now, cancellationToken);
 
         RiskExceptionRecord? existingActive = await FindActiveWaiverForFindingAsync(
             scope,
@@ -139,10 +136,7 @@ public sealed partial class RiskExceptionService
             throw new ConflictException("Revoked risk exceptions cannot be renewed.");
         }
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, now, cancellationToken);
 
         ScopeContext scope = BuildScopeFromRiskException(existing);
 

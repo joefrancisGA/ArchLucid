@@ -47,10 +47,7 @@ public sealed partial class RiskExceptionService
         if (existing is null)
             throw new InvalidOperationException("Risk exception was not found.");
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, now, cancellationToken);
 
         existing = await repository.GetByIdAsync(tenantId, riskExceptionId, cancellationToken);
 
@@ -109,10 +106,7 @@ public sealed partial class RiskExceptionService
         if (tenantId == Guid.Empty)
             throw new ArgumentException("Tenant id is required.", nameof(tenantId));
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, TimeProvider.System.UtcNowDateTime(), cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, TimeProvider.System.UtcNowDateTime(), cancellationToken);
 
         return await repository.ListActiveForTenantAsync(tenantId, projectId, cancellationToken);
     }
@@ -129,8 +123,76 @@ public sealed partial class RiskExceptionService
         return await repository.ListRetiredSinceUtcAsync(tenantId, projectId, sinceUtc, cancellationToken);
     }
 
+    private async Task MarkAndAuditExpiredAsync(
+        Guid tenantId,
+        DateTimeOffset asOfUtc,
+        CancellationToken cancellationToken)
+    {
+        await using IArchLucidUnitOfWork unitOfWork = await unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                IReadOnlyList<RiskExceptionRecord> expired = await repository.MarkExpiredAsync(
+                    tenantId,
+                    asOfUtc,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await AuditExpiredAsync(expired, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, "RiskExceptionExpired");
+                throw;
+            }
+
+            return;
+        }
+
+        IReadOnlyList<RiskExceptionRecord> expiredInMemory;
+
+        try
+        {
+            expiredInMemory = await repository.MarkExpiredAsync(tenantId, asOfUtc, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, "RiskExceptionExpired");
+            throw;
+        }
+
+        // InMemory UoW cannot enlist durable audit; expire flips already committed above.
+        // Fail closed without attempting rollback after commit (INV-003).
+        await AuditExpiredAsync(expiredInMemory, unitOfWork: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Attempts rollback without masking the original mutation/audit/commit failure.
+    /// </summary>
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            // Request may already be canceled; cleanup must still be attempted.
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            logger.LogWarning(
+                rollbackError,
+                "Risk exception {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
     private async Task AuditExpiredAsync(
         IReadOnlyList<RiskExceptionRecord>? expired,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         if (expired is null || expired.Count == 0)
@@ -153,10 +215,10 @@ public sealed partial class RiskExceptionService
                     AuditJsonSerializationOptions.Instance),
             };
 
-            // Required (INV-003 / TB-953): fail closed after MarkExpired committed the status flip.
             await LogRequiredAsync(
                 expiredAudit,
                 $"RiskExceptionExpired:{record.RiskExceptionId:N}",
+                unitOfWork,
                 cancellationToken);
         }
     }
@@ -201,46 +263,22 @@ public sealed partial class RiskExceptionService
         await LogRequiredAsync(auditEvent, operationLabel, cancellationToken);
     }
 
-    /// <summary>
-    /// Attempts rollback without masking the original mutation/audit/commit failure.
-    /// </summary>
-    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
-    {
-        try
-        {
-            // Request may already be canceled; cleanup must still be attempted.
-            await unitOfWork.RollbackAsync(CancellationToken.None);
-        }
-        catch (Exception rollbackError)
-        {
-            logger.LogWarning(
-                rollbackError,
-                "Risk exception {Operation} rollback failed; propagating the original failure.",
-                operationLabel);
-        }
-    }
-
-    private Task LogRequiredAsync(AuditEvent auditEvent, string operationLabel, CancellationToken cancellationToken)
-    {
-        return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => auditService.LogAsync(auditEvent, ct),
-            logger,
-            operationLabel,
-            cancellationToken,
-            auditEventTypeForMetrics: auditEvent.EventType);
-    }
-
     private Task LogRequiredAsync(
         AuditEvent auditEvent,
         string operationLabel,
-        IArchLucidUnitOfWork unitOfWork,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => auditService.LogAsync(auditEvent, unitOfWork, ct),
+            ct => unitOfWork is null
+                ? auditService.LogAsync(auditEvent, ct)
+                : auditService.LogAsync(auditEvent, unitOfWork, ct),
             logger,
             operationLabel,
             cancellationToken,
             auditEventTypeForMetrics: auditEvent.EventType);
     }
+
+    private Task LogRequiredAsync(AuditEvent auditEvent, string operationLabel, CancellationToken cancellationToken) =>
+        LogRequiredAsync(auditEvent, operationLabel, unitOfWork: null, cancellationToken);
 }

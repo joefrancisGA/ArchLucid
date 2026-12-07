@@ -36,7 +36,12 @@ public interface IRiskExceptionRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null);
 
-    Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(Guid tenantId, DateTimeOffset asOfUtc, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(
+        Guid tenantId,
+        DateTimeOffset asOfUtc,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task RenewAsync(
         Guid tenantId,

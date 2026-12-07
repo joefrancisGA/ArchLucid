@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data;
 
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Persistence.Transactions;
@@ -67,9 +68,14 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
     public Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(
         Guid tenantId,
         DateTimeOffset asOfUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        // No-op storage has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
+        _ = connection;
+        _ = transaction;
 
         return Task.FromResult<IReadOnlyList<RiskExceptionRecord>>([]);
     }

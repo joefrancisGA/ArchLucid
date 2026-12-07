@@ -56,8 +56,12 @@ public sealed partial class SqlRiskExceptionRepository
     public async Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(
         Guid tenantId,
         DateTimeOffset asOfUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.RiskExceptions
                            SET Status = N'Expired'
@@ -81,13 +85,20 @@ public sealed partial class SqlRiskExceptionRepository
                            WHERE TenantId = @TenantId AND Status = N'Active' AND ExpiresAtUtc < @AsOfUtc;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new { TenantId = tenantId, AsOfUtc = asOfUtc.UtcDateTime };
 
-        IEnumerable<RiskExceptionRow> rows = await conn.QueryAsync<RiskExceptionRow>(
-            new CommandDefinition(
-                sql,
-                new { TenantId = tenantId, AsOfUtc = asOfUtc.UtcDateTime },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            IEnumerable<RiskExceptionRow> enlistedRows = await connection.QueryAsync<RiskExceptionRow>(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+
+            return enlistedRows.Select(Map).ToList();
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        IEnumerable<RiskExceptionRow> rows = await owned.QueryAsync<RiskExceptionRow>(
+            new CommandDefinition(sql, args, cancellationToken: cancellationToken));
 
         return rows.Select(Map).ToList();
     }
