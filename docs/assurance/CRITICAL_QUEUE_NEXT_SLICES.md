@@ -6,9 +6,9 @@
 
 | Follow-up | Owner | Engineering slice | Done when |
 | --- | --- | --- | --- |
-| **1a. Versioned neighborhood cohort (added edge)** | Agent | `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` on [#9841](https://github.com/joefrancisGA/ArchLucid/pull/9841) | Merged; CI green on `pr-incremental-equivalence` |
-| **1b. Coalesced journal + versioned coordinator** | Agent | Mirror coalesced shadow inventory with bounded journal (two local `RelationshipAdded` receipts, bridge cloud ids) and same oracle check | Test admitted plan `neighborhood_recompute` + hop parity |
-| **1c. Removal / whole-scope matrix** | Agent | Document that relationship **removal** stays `full_recompute` (versioned removal shadow); add regression that changed delivery without journal cloud id forces whole-scope | Recorded in [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
+| **1a. Versioned neighborhood cohort (added edge)** | Agent | `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` | **Done** on `cursor/fnd-086-109-next-slice-7751` |
+| **1b. Coalesced journal + versioned coordinator** | Agent | `Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` | **Done** — `neighborhood_recompute` + hop parity |
+| **1c. Removal / whole-scope matrix** | Agent | Doc + `Relationship_added_without_cloud_resource_id_requires_whole_scope` | **Done** — [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
 | **1d. Release cohort rehearsal** | Owner + **G-OPS-18** | Enable `EnableDependencyAwareAnalysisReuse` in isolated pilot; pin Worker equivalence TRX from [pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) | Published run URL + SHA on release evidence; not agent-only |
 | **1e. Row closure** | Owner | Close FND-086 only after **1b–1d** evidence or explicit deferral to GTM | Backlog row removed with assurance link |
 
@@ -28,8 +28,8 @@
 | Follow-up | Owner | Slice |
 | --- | --- | --- |
 | **3a. SQL + read API + sealed-records panel** | Done | [FND109_110_111 correction slice](FND109_110_111_CORRECTION_CHAIN_SLICE.md) |
-| **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | Wire `ReadApprovedSuccessorAsync` to confirmed campaign outcome (not static catalog only) |
-| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id |
+| **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | `HistoricalCampaignSupersessionApprovalReader` + `HistoricalProductDefectCampaignAuthority` store read | **Done** |
+| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Open** — run detail lacks stable sealed-assessment pin in UI contract |
 | **3d. Export parity** | Agent | Align correction status export across workbench surfaces |
 
 **Next engineering pick:** **3b** (unblocks **FND-108** correction chain reads).
@@ -39,7 +39,7 @@
 | Follow-up | Owner | Slice |
 | --- | --- | --- |
 | **4a. Offline notice triage** | Done | `HistoricalCorrectionNoticePreview` |
-| **4b. Campaign assessment hook** | Agent | `HistoricalCorrectionMaterialityAssessment` feeds notice recommendation (no delivery) |
+| **4b. Campaign assessment hook** | Agent | `HistoricalCorrectionMaterialityAssessment` (public API; coordinator wiring deferred) | **Done** offline |
 | **4c. Authorized notification infra** | Owner / platform | Delivery tracking, obligation records, tenant dedupe — **no live notices** from engineering slices |
 | **4d. Materiality + adjudication gate before send** | Agent after **4b** | Block `notice-required` when `HumanAdjudicationPending` (already in preview API) |
 
@@ -50,7 +50,7 @@
 | Follow-up | Owner | Slice |
 | --- | --- | --- |
 | **5a. Default criteria + adjudication gate** | Done | [#9841](https://github.com/joefrancisGA/ArchLucid/pull/9841) |
-| **5b. Campaign-level assessment** | Agent | `HistoricalCorrectionMaterialityAssessment.Assess` — rollup + gate + notice preview |
+| **5b. Campaign-level assessment** | Agent | `HistoricalCorrectionMaterialityAssessment.Assess` — rollup + gate + notice preview | **Done** |
 | **5c. Customer-specific criteria** | Owner / governance | Replace `DefaultHistoricalFindingMaterialityCriteria` via authorized config, not code default only |
 | **5d. Live adjudication workflow** | Owner | Operator UI/API to clear pending findings with audit |
 
@@ -60,7 +60,7 @@
 
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
-| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | Backend closed — [FND115](assurance/FND115_UNRESOLVED_CONTRADICTION_REVIEW.md) |
+| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial** — drift workbench mounts `InfraDiagramUnresolvedContradictionReport` when `runId` + coverage conflict; diagrams/reviews already wired |
 | **FND-116** | Cross-product conflict regression harness | Agent | Reuse SecureNow synthetic worlds + decision gates |
 | **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
 
@@ -70,11 +70,10 @@
 
 ## Suggested order for the next agent batch
 
-1. Merge **#9841** and land **1b** (coalesced versioned cohort).
-2. Land **5b** + **4b** (`HistoricalCorrectionMaterialityAssessment`).
-3. **3b** successor approval wiring.
-4. Pause **FND-108** execution until **G-OPS-21** answers **2b**.
-5. **FND-115** UI mount when UI bandwidth is available.
+1. Merge **#9872** (or successor PR on `cursor/fnd-086-109-next-slice-7751`) with **1a–1c**, **3b**, **4b/5b**, and drift **FND-115** slice.
+2. **3c** + **3d** after sealed-assessment auto-bind contract on run detail / manifest export.
+3. Pause **FND-108** execution until **G-OPS-21** answers **2b**.
+4. **FND-086 1d–1e** and **FND-115** remainder — owner / G-OPS-18 and hub `runId` deep links from resource hub.
 
 ## GTM gates (not engineering batches)
 

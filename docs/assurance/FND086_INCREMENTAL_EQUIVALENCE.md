@@ -54,6 +54,10 @@ This probe uses in-memory I/O doubles and substitutes neutral results for the un
 
 When `EnableDependencyAwareAnalysisReuse` is on, `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` additionally drives the versioned post-materialize coordinator with a bounded changed journal delivery, admits `neighborhood_recompute`, runs the production neighborhood runner on the same synthetic inventory, and requires bit-for-bit hop agreement with an independent full reachability oracle. That case is still a fixed cohort fixture, not representative release-cohort proof.
 
+`Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` mirrors the coalesced inventory shadow with a single diff and journal page carrying two local `RelationshipAdded` receipts (each with a bridge cloud resource id). The versioned coordinator must still admit `neighborhood_recompute` and match the full oracle hops.
+
+Relationship **removal** and other wide receipt classes stay on **`full_recompute`** in the versioned coordinator; the removal cohort is covered by `Versioned_removal_shadow_compares_only_read_only_exact_receipts`. A changed journal delivery whose `RelationshipAdded` receipt omits `CloudResourceId` sets **`WholeScopeRequired`** (`Relationship_added_without_cloud_resource_id_requires_whole_scope` in `SecureNowReassessmentJournalWindowTests`).
+
 ## Real Worker and disposable SQL rehearsal
 
 The [focused restart workflow](../../.github/workflows/pr-securenow-restart-rehearsal.yml) also selects the named FND-086 equivalence case. It builds the actual Worker and API test from one pinned PR revision, uses the existing synthetic extractor upload and fresh loopback SQL catalog, and admits each job separately. Graph enforcement stays off. The fixture has one synthetic storage resource and uses the recorded public-network setting to define the independently expected one-hop intended path. That path is an architecture observation, not proof of working network access.
