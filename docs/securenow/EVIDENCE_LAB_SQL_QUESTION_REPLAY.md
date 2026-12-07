@@ -29,6 +29,8 @@
 
 **Increment 3g (multi-snapshot dismiss question counts):** seeds policy-pack elicitation on a two-snapshot corpus (diagram + pack per snapshot), asserts matching open \`ListQuestionsAsync\` counts before dismiss, dismisses the pack from the first snapshot, then asserts both snapshots drop to the same reduced count with the pack \`QuestionKey\` suppressed (subscription-scoped disposition).
 
+**Increment 3h (multi-subscription disposition isolation):** materializes two subscription snapshots in the same project, answers the pack elicitation on the first subscription, and asserts SQL identity readback on the second subscription stays empty while \`ListQuestionsAsync\` on the second snapshot still lists the pack as \`Open\`.
+
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
 
 ## Run this test
@@ -45,12 +47,13 @@ No Azure credentials, interactive cloud logins, HTTP, paid models, CI manual tri
 
 ## What remains before full replay claims
 
-The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, multi-snapshot negative scope, multi-snapshot dismiss counts, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed; increment 3f adds **multi-snapshot corpus negative scope** for foreign-project isolation across two snapshot ids; increment 3g adds **multi-snapshot before/after question counts** when pack dismiss applies across the corpus.
+The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, multi-snapshot negative scope, multi-snapshot dismiss counts, multi-subscription disposition isolation, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed; increment 3f adds **multi-snapshot corpus negative scope** for foreign-project isolation across two snapshot ids; increment 3g adds **multi-snapshot before/after question counts** when pack dismiss applies across the corpus; increment 3h adds **multi-subscription disposition isolation** when one subscription is answered but a sibling subscription stays open.
 
 Next increments:
 - Provision a self-contained disposable SQL database for a batch CLI and enforce explicit isolation from production; migrate it using the same schema path.
 - Invoke the full production post-materialization coordinator with its real engine graph, not the no-op, and report actual path/finding outputs and errors.
-- Validate output provenance and isolation on multi-subscription corpora, including additional negative authorization tests. Add deterministic replay-of-same-package checks and complete before/after question counts.
+- Extend disposition replay on multi-subscription corpora with additional negative authorization tests.
+- Add deterministic replay-of-same-package checks and complete before/after question counts on multi-subscription corpora.
 - Keep existing sponsor/ROI correctness, tenant/project scoping, procurement and owner-gated HOLDs. Never auto-answer or suppress questions.
 
 The separate RC43 stabilization track remains untouched.
