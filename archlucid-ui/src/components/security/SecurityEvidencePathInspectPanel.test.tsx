@@ -823,7 +823,7 @@ describe("SecurityEvidencePathInspectPanel", () => {
     expect(rejection).toHaveTextContent("Model cited hop-99 which is not on this path.");
   });
 
-  it("states Real-session fallback discipline when Real mode returns a deterministic explanation", async () => {
+  it.each(["PrivilegePath", "IntendedReachability"])("labels a deterministic %s explanation accurately in Real mode", async (pathKind) => {
     vi.mocked(useAgentExecutionMode).mockReturnValue({
       mode: "Real",
       isSimulator: false,
@@ -838,7 +838,7 @@ describe("SecurityEvidencePathInspectPanel", () => {
       data: {
         pathId: "path-1",
         snapshotId: "snapshot-1",
-        pathKind: "PrivilegePath",
+        pathKind,
         pathConfidenceBand: "Possible",
         weakestHopOrdinal: 1,
         weakestHopReason: "Gap",
@@ -861,7 +861,9 @@ describe("SecurityEvidencePathInspectPanel", () => {
       explanation: {
         explanationId: "exp-1",
         pathId: "path-1",
-        executiveSummary: "Summary",
+        executiveSummary: pathKind === "IntendedReachability"
+          ? "Public IP recorded. Live reachability was not tested."
+          : "Summary",
         businessImpactHypotheses: [],
         proposedRemediation: {
           recommendedChange: "",
@@ -872,7 +874,7 @@ describe("SecurityEvidencePathInspectPanel", () => {
         },
         citedEvidenceRefs: ["evidence-1"],
         provenanceKind: "DeterministicInference",
-        simulatorLabel: "SIMULATOR",
+        simulatorLabel: pathKind === "IntendedReachability" ? null : "SIMULATOR",
         modelOutputRejection: null,
         createdUtc: new Date().toISOString(),
       },
@@ -882,9 +884,16 @@ describe("SecurityEvidencePathInspectPanel", () => {
 
     fireEvent.click(screen.getByTestId("security-evidence-path-explanation-button"));
 
-    expect(
-      await screen.findByTestId("security-evidence-path-explanation-real-fallback-discipline"),
-    ).toHaveTextContent(SECURENOW_PATH_INSPECT_EXPLANATION_REAL_SESSION_FALLBACK_LINE);
+    const output = await screen.findByTestId("security-evidence-path-explanation-output");
+    if (pathKind === "IntendedReachability") {
+      expect(output).toHaveTextContent("Public IP recorded. Live reachability was not tested.");
+      expect(screen.getByTestId("security-evidence-path-explanation")).toHaveTextContent("Stored configuration");
+      expect(screen.queryByTestId("security-evidence-path-explanation-real-fallback-discipline")).not.toBeInTheDocument();
+    } else {
+      expect(
+        screen.getByTestId("security-evidence-path-explanation-real-fallback-discipline"),
+      ).toHaveTextContent(SECURENOW_PATH_INSPECT_EXPLANATION_REAL_SESSION_FALLBACK_LINE);
+    }
   });
 
   it("links hop resource evidence when cloudResourceId is present", () => {

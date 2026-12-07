@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application;
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.InfraEvidence;
@@ -101,6 +102,7 @@ public sealed class SecurityEvidencePathExplanationService(
             IReadOnlyList<SecurityEvidenceCutPointRecord> cutPoints =
                 await cutPointRepository.ListByPathIdInScopeAsync(scope.ToProjectScopeKey(), pathId, cancellationToken);
 
+            bool usesStoredReachability = path.PathKind == PathKind.IntendedReachability;
             IReadOnlyList<string> allowedEvidenceRefs =
                 SecurityEvidencePathExplanationValidator.SelectAllowedEvidenceRefs(pathId, hops, cutPoints);
             string rankContext = await BuildRankContextAsync(scope, path, rankRepository, cancellationToken);
@@ -186,7 +188,8 @@ public sealed class SecurityEvidencePathExplanationService(
                         provenanceKind = ProvenanceKind.DeterministicInference;
                         simulatorLabel = SecurityEvidencePathExplanationBuilder.SimulatorLabel;
                         modelOutputRejection =
-                            rejectionReason ?? "Model output was rejected; showing the stored-path summary.";
+                            (usesStoredReachability ? null : rejectionReason)
+                            ?? "Model output was rejected; showing the stored-path summary.";
                     }
                     else
                     {
@@ -350,13 +353,28 @@ public sealed class SecurityEvidencePathExplanationService(
                 };
             }
 
-            IReadOnlyList<string> validCitations = SecurityEvidencePathExplanationValidator.FilterCitedEvidenceRefs(
-                content.CitedEvidenceRefs,
-                allowedEvidenceRefs);
+            IReadOnlyList<string> validCitations;
+            string summary;
+            if (usesStoredReachability)
+            {
+                // Free-text hypotheses and advice could reintroduce the same claim outside the verdict.
+                // Render from the stored path, then append only independently verified configuration facts.
+                SecurityEvidencePathHopRecord[] citedHops = hops
+                    .Where(hop => IntendedReachabilityPathNarrative.IsBoundInventoryHop(path, hop))
+                    .ToArray();
+                validCitations = SecurityEvidencePathExplanationValidator.SelectAllowedEvidenceRefs(pathId, citedHops, cutPoints);
+                summary = IntendedReachabilityPathNarrative.BuildExecutiveSummary(path, citedHops, citedHops.Length != hops.Count);
+                provenanceKind = ProvenanceKind.DeterministicInference;
+            }
+            else
+            {
+                validCitations = SecurityEvidencePathExplanationValidator.FilterCitedEvidenceRefs(
+                    content.CitedEvidenceRefs, allowedEvidenceRefs);
+                summary = provenanceKind == ProvenanceKind.AiInference
+                    ? "Model commentary (not independently verified): " + content.ExecutiveSummary
+                    : content.ExecutiveSummary;
+            }
 
-            string summary = provenanceKind == ProvenanceKind.AiInference
-                ? "Model commentary (not independently verified): " + content.ExecutiveSummary
-                : content.ExecutiveSummary;
             if (configurationFact is not null)
                 summary += " Independently verified configuration: " + configurationFact.TrimStart();
 
@@ -369,8 +387,10 @@ public sealed class SecurityEvidencePathExplanationService(
                 PathId = pathId,
                 TenantId = scope.TenantId,
                 ExecutiveSummary = summary,
-                BusinessImpactHypotheses = content.BusinessImpactHypotheses,
-                ProposedRemediation = content.ProposedRemediation,
+                BusinessImpactHypotheses = usesStoredReachability ? [] : content.BusinessImpactHypotheses,
+                ProposedRemediation = usesStoredReachability
+                    ? SecurityEvidencePathExplanationBuilder.BuildProposedRemediation(path, hops, cutPoints)
+                    : content.ProposedRemediation,
                 CitedEvidenceRefs = validCitations,
                 ProvenanceKind = provenanceKind,
                 SimulatorLabel = simulatorLabel,
