@@ -83,6 +83,25 @@ public sealed class DecisioningCompatibilityStubDiRegistrationGuardRegressionTes
     }
 
     [Fact]
+    public void Scanner_detects_namespace_alias_prefix_on_legacy_findings_orchestrator()
+    {
+        const string source = """
+            using Di = ArchLucid.Decisioning.Interfaces;
+            using Microsoft.Extensions.DependencyInjection;
+
+            internal static class Fixture
+            {
+                internal static void Configure(IServiceCollection services) =>
+                    services.AddSingleton<Di.IFindingsOrchestrator>(new object());
+            }
+            """;
+
+        DecisioningCompatibilityStubDiRegistrationScanner.ScanSource(source, useSemanticAnalysis: false)
+            .Should()
+            .ContainSingle();
+    }
+
+    [Fact]
     public void Scanner_detects_typeof_legacy_alias_registration()
     {
         const string source = """
