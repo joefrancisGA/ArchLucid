@@ -393,6 +393,30 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         parsed.RunId.Should().Be(runId);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_without_scope_resolver_fails_closed()
+    {
+        BackgroundJobWorkUnitExecutor sut = new(
+            Mock.Of<IRunDetailQueryService>(),
+            Mock.Of<IArchitectureAnalysisService>(),
+            Mock.Of<IArchitectureAnalysisDocxExportService>(),
+            Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
+            Mock.Of<ITenantDeletionService>(),
+            Mock.Of<IItsmOutboundIssueCreationService>(),
+            Mock.Of<IFindingVerificationService>());
+
+        Func<Task> act = () => sut.ExecuteAsync(
+            new TenantDeletionWorkUnit(
+                new TenantDeletionJobPayload(Guid.NewGuid(), "actor-id", "actor-name", "corr-omit-resolver")),
+            CancellationToken.None);
+
+        await act.Should()
+            .ThrowAsync<InvalidOperationException>()
+            .WithMessage("*IBackgroundJobWorkUnitScopeResolver was not provided*");
+    }
+
     private static BackgroundJobWorkUnitExecutor CreateSut(
         IRunDetailQueryService runDetail,
         IArchitectureAnalysisService analysis,

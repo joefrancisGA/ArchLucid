@@ -2,7 +2,7 @@
 
 # FND-061 PR check failure digest
 
-**Captured window:** 2026-12-06 UTC through 2026-12-07 ~14:45 UTC (`FND-061 Evidence Authorization` workflow).
+**Captured window:** 2026-12-07 UTC (~18:00–23:00 UTC sample of 25 failed runs + prior Dec 6–7 digest).
 
 **How to refresh (approximate):**
 
@@ -16,38 +16,35 @@ Also compare **CI** and **FND-011** on the same SHA when FND-061 is red — many
 
 ---
 
-## Outcome counts (last ~150 runs in window)
+## Outcome counts (recent 80-run sample, 2026-12-07 evening UTC)
 
 | Conclusion | Count |
 |------------|------:|
-| failure | 124 |
-| success | 4 |
-| cancelled | 22 |
-| in-flight / pending | remainder |
+| queued / pending | 44 |
+| cancelled | 21 |
+| failure | 10 |
+| success | 5 |
 
-**Interpretation:** Most failures never ran authorization tests. Job `authorization-before-evidence` failed at **`AuthorizationTests.proj` Release compile** (`scripts/ci/AuthorizationTests.proj`).
+**Interpretation:** Completed failures in this window were almost entirely **`AuthorizationTests.proj` Release compile** cascades (`scripts/ci/AuthorizationTests.proj`), not authorization test regressions.
 
 ---
 
-## Error signature frequency (sampled from failed job logs)
+## Error signature frequency (25 failed runs sampled 2026-12-07)
 
 | Signature | Approx. hits | Likely cause |
 |-----------|-------------:|--------------|
-| **CS1503** | 142 | Argument/type mismatch on parallel trust-spine / governance branches |
-| **CS1912** | 124 | Duplicate initializer / member in object initializer churn |
-| **Duplicate** (attribute) | 84 | Parallel merges (e.g. duplicate `[SkippableFact]`) |
-| **CS0104** | 51 | `IFindingsOrchestrator` ambiguous (`Decisioning.Interfaces` global using vs `Core.Persistence.Ports`) |
-| **CS0579** | 13 (Dec 7 AM sample) | Duplicate `SkippableFact` on `SecureNowSqlOfflineQuestionReplayTests` (fixed on master via #9969) |
-| **CS0105** | 6 | Duplicate `using` (e.g. `System.Data` in `NoOpRiskExceptionRepository` on branch) |
-| **CS7036** | 6 | Missing ctor arg after API/signature drift on branch |
-| **CS0246** (xUnit) | cluster Dec 6 | New test file missing `using Xunit` / project global usings (`HostedAzureEffectiveNetworkResponseTests`) |
+| **CS7036** `OperationalSecurityFindingIngestService` missing **`logger`** | 44 | Required logger ctor arg landed on Application while stale PR tips still `new` without it (`SecureNowSqlPrivilegeEngineReplayTests`, `SecureNowFullCoordinatorSqlReplayTests`) |
+| **CS7036** `BackgroundJobWorkUnitExecutor` missing **`workUnitScopeResolver`** | 3 | Same arity-drift class; `CreateSut` on master already passes `Mock.Of<IBackgroundJobWorkUnitScopeResolver>()` |
+| **CS1503 / CS1912 / CS0104 / CS0579** (prior Dec 6–7 AM window) | historical | Parallel trust-spine / governance churn; see prior mitigations below |
 
 ---
 
-## Trends and repo mitigations
+## Systemic remediations (2026-12-07)
 
 | Trend | Mitigation |
 |-------|------------|
+| **CS7036 ingest `logger`** | Optional logger with `NullLogger` fallback on `OperationalSecurityFindingIngestService`; shared `OperationalSecurityFindingIngestTestFactory` in `ArchLucid.TestSupport`; regressions lock omitted-logger construction |
+| **CS7036 background job scope resolver** | Optional last ctor arg with fail-closed missing-resolver stand-in; regression asserts `ExecuteAsync` throws when omitted |
 | **CS0104** canonical port migration | #9811 DI service-key guard; #9812/#9819 alias fixes; #9994 ambiguous bare `IFindingsOrchestrator` guard when `Api.Tests` imports `Core.Persistence.Ports` without canonical type alias |
 | **CS0579 / CS0105 / CS1912** parallel-agent hygiene | Short-lived on feature branches; run `AuthorizationTests.proj` before large merge batches |
 | **CS0246** xUnit in new tests | `ArchLucid.Integrations.AzureExtractor.Tests/GlobalUsings.cs` (`global using Xunit`) |
@@ -60,3 +57,4 @@ Also compare **CI** and **FND-011** on the same SHA when FND-061 is red — many
 - After heavy merge nights, re-sample FND-061 if **success / (success + failure)** on **completed** (non-cancelled) runs drops below ~**80%**.
 - Treat **FND-011** red on a PR as **compile cascade** until FND-061 compile is green on that commit.
 - **`master` push corset** (`UI typecheck on push`) does not run **.NET push corset** (RC branches only) — use **PR CI**, **FND-061**, or **RC tip crockpot** for Release compile evidence on trunk.
+- Prefer **`OperationalSecurityFindingIngestTestFactory.Create`** over hand-written `new OperationalSecurityFindingIngestService(...)` when adding SecureNow / infra-evidence tests.

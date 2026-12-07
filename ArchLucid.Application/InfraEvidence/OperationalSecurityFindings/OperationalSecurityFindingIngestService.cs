@@ -10,17 +10,23 @@ using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ArchLucid.Application.InfraEvidence.OperationalSecurityFindings;
 
 /// <summary>
 ///     Co-commits operational security finding ingest mutates with Required ingest/dedupe audit (INV-003 / TB-956).
 /// </summary>
+/// <remarks>
+///     <paramref name="logger"/> is optional so hand-written test <c>new</c> call sites and stale PR tips
+///     keep compiling when DI gains a logger dependency (FND-061 CS7036 cascade). Hosted DI still
+///     injects a real logger; omitted loggers fall back to <see cref="NullLogger{T}"/>.
+/// </remarks>
 public sealed class OperationalSecurityFindingIngestService(
     IOperationalSecurityFindingRepository repository,
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
-    ILogger<OperationalSecurityFindingIngestService> logger,
+    ILogger<OperationalSecurityFindingIngestService>? logger = null,
     ISecurityCrosswalkService? crosswalk = null) : IOperationalSecurityFindingIngestService
 {
     private readonly IOperationalSecurityFindingRepository _repository =
@@ -32,8 +38,9 @@ public sealed class OperationalSecurityFindingIngestService(
     private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
         unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
 
+    // NullLogger keeps omitted-arg test/construction paths honest without failing closed on DI.
     private readonly ILogger<OperationalSecurityFindingIngestService> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
+        logger ?? NullLogger<OperationalSecurityFindingIngestService>.Instance;
 
     private readonly ISecurityCrosswalkService? _crosswalk = crosswalk;
     public async Task<OperationalSecurityFindingBatchIngestResult> IngestBatchAsync(
