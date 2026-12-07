@@ -58,7 +58,11 @@ def recollect_presence_with_fair_requeue(
     """Fair-requeue presence check: unstable/missing reads requeue; success only reports state ``present``."""
     if type(maximum) is not int or maximum < 1:
         raise ValueError("fair requeue presence recollection requires an attempt budget where maximum is an int >= 1")
-    pending = deque(subject for subject in initial_queue if subject)
+    pending = deque(
+        stripped
+        for subject in initial_queue
+        if (stripped := (subject.strip() if isinstance(subject, str) else ""))
+    )
     if not pending:
         raise ValueError("fair requeue presence recollection requires at least one pending subject")
     order: list[str] = []
@@ -89,8 +93,9 @@ def recollect_partial_refresh_timeline(
         if not events:
             return False
         expected_subject, stable = events.popleft()
-        if expected_subject != subject:
-            raise ValueError(f"timeline expected dequeue of {expected_subject!r}, got {subject!r}")
+        expected = expected_subject.strip() if isinstance(expected_subject, str) else ""
+        if expected != subject:
+            raise ValueError(f"timeline expected dequeue of {expected!r}, got {subject!r}")
         return stable
 
     return recollect_presence_with_fair_requeue(initial_queue, maximum=maximum, is_present=is_present)

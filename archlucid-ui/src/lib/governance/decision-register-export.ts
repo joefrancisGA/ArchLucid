@@ -115,31 +115,43 @@ function removeHeldFindingsFromSemanticContext(
   findings: readonly QuickDecisionFinding[],
   boundHeldIds: Iterable<string> = [],
 ): readonly QuickDecisionFinding[] {
-  const findingKey = (finding: QuickDecisionFinding) => finding.findingId.trim().toLowerCase();
+  const findingKey = (finding: QuickDecisionFinding) => normalizeScopedId(finding.findingId);
   const heldIds = new Set(findings
     .filter(finding => normalizeTemporalConclusionHold(finding.temporalConclusionHold) !== null)
     .map(findingKey));
-  for (const id of boundHeldIds) heldIds.add(id.trim().toLowerCase());
+  for (const id of boundHeldIds) {
+    const normalized = normalizeScopedId(id);
+    if (normalized) {
+      heldIds.add(normalized);
+    }
+  }
   // A duplicate without a marker cannot override a hold on the same citation.
   return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
 }
 
-/** Trimmed, case-insensitive equality for scoped ids (run, manifest, findings snapshot, etc.). */
+/** Trim + lowercase for scoped ids (run, manifest, findings snapshot, finding citations). */
+function normalizeScopedId(id: string | null | undefined): string {
+  return id?.trim().toLowerCase() ?? "";
+}
+
+/** Case-insensitive equality for scoped ids after shared normalization. */
 function sameScopedId(left: string | null | undefined, right: string | null | undefined): boolean {
-  const leftId = left?.trim() ?? "";
-  const rightId = right?.trim() ?? "";
+  const leftId = normalizeScopedId(left);
+  const rightId = normalizeScopedId(right);
   if (!leftId || !rightId) {
     return false;
   }
 
-  return leftId.toLowerCase() === rightId.toLowerCase();
+  return leftId === rightId;
 }
 
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
-  return Boolean(context?.runId?.trim() && context.manifestId?.trim() && context.findingsSnapshotId?.trim()
-    && sameScopedId(decision.runId, context.runId)
-    && sameScopedId(decision.manifestId, context.manifestId)
-    && sameScopedId(decision.findingsSnapshotId, context.findingsSnapshotId));
+  return Boolean(normalizeScopedId(context?.runId)
+    && normalizeScopedId(context?.manifestId)
+    && normalizeScopedId(context?.findingsSnapshotId)
+    && sameScopedId(decision.runId, context?.runId)
+    && sameScopedId(decision.manifestId, context?.manifestId)
+    && sameScopedId(decision.findingsSnapshotId, context?.findingsSnapshotId));
 }
 
 export function mapDecisionRegisterExportRows(
@@ -196,9 +208,13 @@ export function buildDecisionRegisterExportDocument(
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportDocument {
   const matching = decisions.filter(decision => matchesManifest(decision, context));
-  const citedIds = new Set(matching.flatMap(decision => decision.supportingFindingIds ?? []).map(id => id.trim().toLowerCase()));
+  const citedIds = new Set(
+    matching.flatMap(decision => decision.supportingFindingIds ?? [])
+      .map(normalizeScopedId)
+      .filter(Boolean),
+  );
   const findings = removeHeldFindingsFromSemanticContext(
-    (context?.findings ?? []).filter(finding => citedIds.has(finding.findingId.trim().toLowerCase())),
+    (context?.findings ?? []).filter(finding => citedIds.has(normalizeScopedId(finding.findingId))),
     matching.flatMap(decision => decision.temporallyHeldSupportingFindingIds ?? []),
   );
   const semanticStamp =

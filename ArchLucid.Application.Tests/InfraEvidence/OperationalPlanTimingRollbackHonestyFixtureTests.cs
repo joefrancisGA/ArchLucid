@@ -15,7 +15,7 @@ public sealed class OperationalPlanTimingRollbackHonestyFixtureTests
     [Fact]
     public void Pinned_negative_controls_match_honesty_predicate_and_preflight_state()
     {
-        using JsonDocument document = ReadFnd122("rollback-readiness-negative-controls.json");
+        using JsonDocument document = AssuranceFixtureReader.ReadJson("fnd122", "rollback-readiness-negative-controls.json");
         Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
 
         foreach (JsonElement control in document.RootElement.GetProperty("controls").EnumerateArray())
@@ -51,16 +51,4 @@ public sealed class OperationalPlanTimingRollbackHonestyFixtureTests
         }
     }
 
-    private static JsonDocument ReadFnd122(string filename)
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            string file = Path.Combine(dir.FullName, "tests", "assurance", "fnd122", filename);
-
-            if (File.Exists(file))
-                return JsonDocument.Parse(File.ReadAllBytes(file));
-        }
-
-        throw new FileNotFoundException("FND-122 rollback readiness fixture was not found.", filename);
-    }
 }

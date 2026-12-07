@@ -243,15 +243,6 @@ public sealed class GovernedMaintenanceShadowReviewTests
 
     private static Guid Id(int index) => new(index, 0, 0, new byte[8]);
 
-    private static JsonDocument ReadFnd133Manifest()
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            string file = Path.Combine(dir.FullName, "tests", "assurance", "fnd133", "cohort-enrollment-manifest.json");
-            if (File.Exists(file))
-                return JsonDocument.Parse(File.ReadAllBytes(file));
-        }
-
-        throw new FileNotFoundException("FND-133 cohort enrollment manifest was not found.");
-    }
+    private static JsonDocument ReadFnd133Manifest() =>
+        AssuranceFixtureReader.ReadJson("fnd133", "cohort-enrollment-manifest.json");
 }

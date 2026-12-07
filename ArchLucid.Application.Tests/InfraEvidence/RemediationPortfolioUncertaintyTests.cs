@@ -293,7 +293,7 @@ public sealed class RemediationPortfolioUncertaintyTests
     [Fact]
     public void Pinned_oracle_matches_optimizer_for_conjunctive_mandatory_search_interrupted()
     {
-        using JsonDocument document = ReadFnd121("uncertainty-oracle-cases.json");
+        using JsonDocument document = AssuranceFixtureReader.ReadJson("fnd121", "uncertainty-oracle-cases.json");
         JsonElement oracle = document.RootElement.GetProperty("cases").EnumerateArray()
             .Single(row => row.GetProperty("id").GetString() == "conjunctive-mandatory-search-interrupted");
         JsonElement expect = oracle.GetProperty("expect");
@@ -467,15 +467,4 @@ public sealed class RemediationPortfolioUncertaintyTests
         PortfolioEstimateKind.ReviewedEstimate,
         row.GetProperty("basisId").GetString()!);
 
-    private static JsonDocument ReadFnd121(string filename)
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            string file = Path.Combine(dir.FullName, "tests", "assurance", "fnd121", filename);
-            if (File.Exists(file))
-                return JsonDocument.Parse(File.ReadAllBytes(file));
-        }
-
-        throw new FileNotFoundException("FND-121 uncertainty oracle fixture was not found.", filename);
-    }
 }
