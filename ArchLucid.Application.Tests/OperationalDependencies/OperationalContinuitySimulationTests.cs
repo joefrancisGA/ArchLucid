@@ -20,6 +20,63 @@ public sealed class OperationalContinuitySimulationTests
     private static readonly OperationalContinuityChange Remove = new(OperationalContinuityChangeKind.SharedNetworkDependency, "orders", "network-edge", "link-private");
 
     [Fact]
+    public void Redundant_shared_network_attachments_survive_one_subnet_loss_but_not_both()
+    {
+        OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        OperationalDependencySnapshot source = new(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "1", Now.AddMinutes(-3).UtcDateTime);
+        const string primaryEdge = "network-primary";
+        const string backupEdge = "network-backup";
+        const string primaryControl = "attach-subnet-primary";
+        const string backupControl = "attach-subnet-backup";
+        OperationalDependencyGraph graph = new(scope, source,
+        [
+            new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
+            new("subnet-primary", "Primary subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+            new("subnet-backup", "Backup subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+        ],
+        [
+            Edge("orders", "subnet-primary", OperationalDependencyKind.NetworkAttachment, primaryEdge),
+            Edge("orders", "subnet-backup", OperationalDependencyKind.NetworkAttachment, backupEdge),
+        ]);
+        OperationalDependencyCoverageRequest request = OperationalDependencyCoverageRequest.TryCreate("orders", "production",
+            Now.AddMinutes(-5), Now, null)!;
+        OperationalDependencyCoverageAssessment coverage = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
+        OperationalContinuityContext context = new(scope, source, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
+        OperationalContinuityChange removePrimary = new(OperationalContinuityChangeKind.SharedNetworkDependency, "orders", primaryEdge, primaryControl);
+        OperationalContinuityChange removeBackup = new(OperationalContinuityChangeKind.SharedNetworkDependency, "orders", backupEdge, backupControl);
+        OperationalContinuityReceipt receipt = new(context, Now.AddMinutes(-2), Now.AddMinutes(2), true,
+        [
+            new("orders", OperationalAvailability.Available, "orders-network-baseline"),
+            new("subnet-primary", OperationalAvailability.Available, "primary-baseline"),
+            new("subnet-backup", OperationalAvailability.Available, "backup-baseline"),
+        ],
+        [
+            new("orders", "redundant-subnets",
+            [
+                new(primaryEdge, "orders", "subnet-primary", OperationalContinuityChangeKind.SharedNetworkDependency, primaryControl, false),
+                new(backupEdge, "orders", "subnet-backup", OperationalContinuityChangeKind.SharedNetworkDependency, backupControl, false),
+            ],
+            AlternativesAccountedFor: true, FailoverExercised: true, CapacityVerified: true, "subnet-failover-evidence"),
+        ],
+        new OperationalContinuityObjective(0, 300, "network-objective"));
+
+        var primaryOnly = Assert.IsType<OperationalContinuityResult>(OperationalContinuitySimulation.Evaluate(
+            graph, request, coverage, [removePrimary], receipt, Now));
+        var single = Assert.Single(primaryOnly.Scenarios);
+        Assert.Equal("available-in-modeled-scope", single.Services.Single(row => row.Id == "orders").Change);
+        Assert.Equal(0, single.MinimumNewCriticalOutages);
+
+        var combined = Assert.IsType<OperationalContinuityResult>(OperationalContinuitySimulation.Evaluate(
+            graph, request, coverage, [removePrimary, removeBackup], receipt, Now));
+        var both = Assert.Single(combined.Scenarios, row => row.Changes.Count == 2);
+        Assert.Equal("new-modeled-outage", both.Services.Single(row => row.Id == "orders").Change);
+        Assert.Equal(1, both.MinimumNewCriticalOutages);
+
+        OperationalDependencyEdge Edge(string from, string to, OperationalDependencyKind kind, string recordId) =>
+            new(from, to, kind, new(), new OperationalDependencyEvidence(source, recordId, kind.ToString(), ProvenanceKind.ObservedFact, null));
+    }
+
+    [Fact]
     public void Combined_changes_can_remove_both_qualified_paths_and_cascade_to_the_service()
     {
         var f = new Fixture();
