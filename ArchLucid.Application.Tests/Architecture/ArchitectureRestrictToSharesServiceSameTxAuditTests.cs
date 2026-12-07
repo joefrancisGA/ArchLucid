@@ -39,6 +39,7 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
     {
         (ArchitectureRestrictToSharesService sut,
             Mock<IArchitectureIdentityRepository> identities,
+            _,
             Mock<IArchLucidUnitOfWork> unitOfWork,
             List<string> order) = CreateSqlSut();
 
@@ -67,10 +68,73 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task SetAsync_WhenSqlEnableBootstrapsAdminShare_CoCommitsShareUpsertWithRequiredAudit()
+    {
+        (ArchitectureRestrictToSharesService sut,
+            Mock<IArchitectureIdentityRepository> identities,
+            Mock<IArchitectureShareRepository> shares,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order) = CreateSqlSut(expectEnabledAudit: true);
+
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                true,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("mutate"))
+            .ReturnsAsync(true);
+
+        shares
+            .Setup(repository => repository.UpsertAsync(
+                Scope,
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("share"))
+            .Returns(Task.CompletedTask);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: true,
+            confirmOptIn: true,
+            ActorUserId,
+            "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.Success);
+        result.Response!.ActorAdminShareInserted.Should().BeTrue();
+        order.Should().Equal("mutate", "share", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+        shares.Verify(
+            repository => repository.UpsertAsync(
+                Scope,
+                It.Is<ArchitectureShareRecord>(share =>
+                    share.ArchitectureId == ArchitectureId
+                    && share.Role == ArchitectureShareRoles.Admin
+                    && share.GrantedBy == "jwt:actor"),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task SetAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
     {
         (ArchitectureRestrictToSharesService sut,
             Mock<IArchitectureIdentityRepository> identities,
+            _,
             Mock<IArchLucidUnitOfWork> unitOfWork,
             _) = CreateSqlSut(failAudit: true);
 
@@ -159,8 +223,9 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
     private static (
         ArchitectureRestrictToSharesService Sut,
         Mock<IArchitectureIdentityRepository> Identities,
+        Mock<IArchitectureShareRepository> Shares,
         Mock<IArchLucidUnitOfWork> UnitOfWork,
-        List<string> Order) CreateSqlSut(bool failAudit = false)
+        List<string> Order) CreateSqlSut(bool failAudit = false, bool expectEnabledAudit = false)
     {
         IDbConnection connection = Mock.Of<IDbConnection>();
         Mock<IDbTransaction> transaction = new();
@@ -194,9 +259,13 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
         }
         else
         {
+            string expectedEventType = expectEnabledAudit
+                ? AuditEventTypes.ArchitectureRestrictToSharesEnabled
+                : AuditEventTypes.ArchitectureRestrictToSharesDisabled;
+
             audit
                 .Setup(a => a.LogAsync(
-                    It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureRestrictToSharesDisabled),
+                    It.Is<AuditEvent>(e => e.EventType == expectedEventType),
                     unitOfWork.Object,
                     It.IsAny<CancellationToken>()))
                 .Callback(() => order.Add("audit"))
@@ -210,7 +279,7 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
             new ArchitectureShareAuditSupport(audit.Object, NullLogger<ArchitectureShareAuditSupport>.Instance),
             NullLogger<ArchitectureRestrictToSharesService>.Instance);
 
-        return (sut, identities, unitOfWork, order);
+        return (sut, identities, shares, unitOfWork, order);
     }
 
     private static Mock<IArchitectureIdentityRepository> CreateIdentityMock()
