@@ -247,4 +247,46 @@ public sealed class ProductionDangerousMisconfigurationLintTests
                 w => w.RuleName
                     == ProductionLikeHostingMisconfigurationAdvisorRuleNames.LlmPromptRedactionRequiredForRealMode);
     }
+
+    [Fact]
+    public void DescribeFailFastFindings_staging_strict_jwt_with_local_pem_and_authority_does_not_emit_local_pem_rule()
+    {
+        Dictionary<string, string?> data = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ProductionValidation:Strict"] = "true",
+            ["ArchLucidAuth:Mode"] = "JwtBearer",
+            ["ArchLucidAuth:Authority"] = "https://login.microsoftonline.com/contoso",
+            ["ArchLucidAuth:JwtSigningPublicKeyPemPath"] = "/tmp/jwt.pem",
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+
+        IReadOnlyList<HostingMisconfigurationWarning> warnings =
+            ProductionDangerousMisconfigurationLint.DescribeFailFastFindings(configuration, Environments.Staging);
+
+        warnings.Should()
+            .NotContain(
+                w => w.RuleName
+                    == ProductionLikeHostingMisconfigurationAdvisorRuleNames.JwtBearerLocalPemDisallowedProductionProfile);
+    }
+
+    [Fact]
+    public void DescribeFailFastFindings_production_profile_jwt_with_local_pem_emits_local_pem_rule()
+    {
+        Dictionary<string, string?> data = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ArchLucidAuth:Mode"] = "JwtBearer",
+            ["ArchLucidAuth:JwtSigningPublicKeyPemPath"] = "/tmp/jwt.pem",
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+
+        IReadOnlyList<HostingMisconfigurationWarning> warnings =
+            ProductionDangerousMisconfigurationLint.DescribeFailFastFindings(configuration, Environments.Production);
+
+        warnings.Should()
+            .Contain(
+                w => w.RuleName
+                    == ProductionLikeHostingMisconfigurationAdvisorRuleNames.JwtBearerLocalPemDisallowedProductionProfile);
+    }
 }
