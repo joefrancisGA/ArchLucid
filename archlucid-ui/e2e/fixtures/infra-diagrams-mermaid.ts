@@ -263,8 +263,16 @@ export function elevenVnetOwnerForestRenderResponse(): InfraEvidenceMermaidRende
  * ratchet measures `layoutEngine: graphviz-fdp` without dagre spread. Node `class="node"`
  * matches IDG-04 viewport fit queries.
  */
-export function elevenVnetOwnerGraphvizFdpLayoutSvg(): string {
+export function elevenVnetOwnerGraphvizFdpStandInLayoutSvg(): string {
   return elevenVnetOwnerForestLayoutSvg();
+}
+
+/**
+ * @deprecated Use elevenVnetOwnerGraphvizFdpStandInLayoutSvg.
+ * Kept for backward compatibility with existing fixtures/tests that import the old name.
+ */
+export function elevenVnetOwnerGraphvizFdpLayoutSvg(): string {
+  return elevenVnetOwnerGraphvizFdpStandInLayoutSvg();
 }
 
 /** Owner-shape Executive with Graphviz fdp canvas layout (IDG-05 ratchet). */
@@ -273,7 +281,7 @@ export function elevenVnetOwnerGraphvizFdpRenderResponse(): InfraEvidenceMermaid
     elevenVnetSparsePeeringMermaid(),
     6,
     0,
-    elevenVnetOwnerGraphvizFdpLayoutSvg(),
+    elevenVnetOwnerGraphvizFdpStandInLayoutSvg(),
     "graphviz-fdp",
   );
 }
