@@ -1,6 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const replace = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/operator-home",
+  useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import { DevTestingShellShortcuts } from "@/components/dev-testing/DevTestingShellShortcuts";
 import { DevTestingQuickSwitchPanel } from "@/components/dev-testing/DevTestingQuickSwitchPanel";
 import {
@@ -44,6 +52,7 @@ describe("DevTestingShellShortcuts", () => {
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "development");
     localStorage.clear();
+    replace.mockClear();
   });
 
   afterEach(() => {
@@ -76,6 +85,29 @@ describe("DevTestingShellShortcuts", () => {
     });
 
     expect(localStorage.getItem(DEV_QUICK_SWITCH_PANEL_HIDDEN_STORAGE_KEY)).toBe("1");
+  });
+
+  it("syncs devTestingQuickSwitchOpen when toggling the drawer from the keyboard shortcut", async () => {
+    render(
+      <>
+        <DevTestingShellShortcuts />
+        <DevTestingQuickSwitchPanel />
+      </>,
+    );
+
+    fireEvent.keyDown(window, { key: "H", ctrlKey: true, shiftKey: true });
+
+    await screen.findByTestId("dev-testing-quick-switch");
+
+    expect(replace).toHaveBeenCalledWith("/operator-home?devTestingQuickSwitchOpen=1", { scroll: false });
+
+    fireEvent.keyDown(window, { key: "H", ctrlKey: true, shiftKey: true });
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("dev-testing-quick-switch")).toBeNull();
+    });
+
+    expect(replace).toHaveBeenLastCalledWith("/operator-home", { scroll: false });
   });
 
   it("cycles shell density override with Alt+Shift+D and reloads", () => {

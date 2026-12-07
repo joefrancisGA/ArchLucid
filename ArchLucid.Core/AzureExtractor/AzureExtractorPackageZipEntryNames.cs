@@ -23,6 +23,8 @@ public static class AzureExtractorPackageZipEntryNames
 
     public const string DirectoryRoleAssignments = "directory-role-assignments.json";
 
+    public const string ConditionalAccessPolicies = "conditional-access-policies.json";
+
     public const string GraphAppRoleAssignments = "graph-app-role-assignments.json";
 
     public const string DefenderSummary = "defender-summary.json";
@@ -93,6 +95,7 @@ public static class AzureExtractorPackageZipEntryNames
         EntraGroupMemberships,
         ApplicationOwners,
         DirectoryRoleAssignments,
+        ConditionalAccessPolicies,
         GraphAppRoleAssignments,
         DefenderSummary,
         DefenderPricings,

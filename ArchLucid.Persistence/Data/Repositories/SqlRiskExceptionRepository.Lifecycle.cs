@@ -1,15 +1,25 @@
+using System.Data;
+
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Serialization;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
+
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
 public sealed partial class SqlRiskExceptionRepository
 {
-    public async Task CreateAsync(RiskExceptionRecord record, CancellationToken cancellationToken = default)
+    public async Task CreateAsync(
+        RiskExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(record);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            INSERT INTO dbo.RiskExceptions
@@ -20,29 +30,33 @@ public sealed partial class SqlRiskExceptionRepository
                             @OwnerUserId, @Rationale, @EvidenceRef, @ExpiresAtUtc, @Status, @CreatedAtUtc, @CreatedByUserId);
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            record.RiskExceptionId,
+            record.TenantId,
+            record.WorkspaceId,
+            record.ProjectId,
+            record.FindingId,
+            record.RunId,
+            record.ManifestId,
+            record.OwnerUserId,
+            record.Rationale,
+            record.EvidenceRef,
+            ExpiresAtUtc = record.ExpiresAtUtc.UtcDateTime,
+            Status = record.Status.ToString(),
+            CreatedAtUtc = record.CreatedAtUtc.UtcDateTime,
+            record.CreatedByUserId,
+        };
 
-        await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    record.RiskExceptionId,
-                    record.TenantId,
-                    record.WorkspaceId,
-                    record.ProjectId,
-                    record.FindingId,
-                    record.RunId,
-                    record.ManifestId,
-                    record.OwnerUserId,
-                    record.Rationale,
-                    record.EvidenceRef,
-                    ExpiresAtUtc = record.ExpiresAtUtc.UtcDateTime,
-                    Status = record.Status.ToString(),
-                    CreatedAtUtc = record.CreatedAtUtc.UtcDateTime,
-                    record.CreatedByUserId,
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+            return;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     public async Task<RiskExceptionRecord?> GetByIdAsync(Guid tenantId, Guid riskExceptionId, CancellationToken cancellationToken = default)

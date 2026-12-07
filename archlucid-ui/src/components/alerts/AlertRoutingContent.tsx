@@ -120,6 +120,9 @@ export function AlertRoutingContent() {
         <AlertRoutingSubscriptionsList
           items={routing.items}
           attemptsBySub={routing.attemptsBySub}
+          attemptsLoadingSubId={routing.attemptsLoadingSubId}
+          attemptsErrorBySub={routing.attemptsErrorBySub}
+          attemptsLoadedSubIds={routing.attemptsLoadedSubIds}
           canEditRouting={routing.canEditRouting}
           testingId={routing.testingId}
           continueLastSubscription={routing.continueLastSubscription}

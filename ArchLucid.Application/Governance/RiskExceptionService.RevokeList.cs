@@ -62,18 +62,12 @@ public sealed partial class RiskExceptionService
             throw new ConflictException("Only active risk exceptions can be revoked.");
         }
 
-        await repository.RevokeAsync(
-            tenantId,
-            riskExceptionId,
-            revokedByUserId.Trim(),
-            now,
-            cancellationToken);
-
+        string actor = revokedByUserId.Trim();
         AuditEvent revokedAudit = new()
         {
             EventType = AuditEventTypes.RiskExceptionRevoked,
-            ActorUserId = revokedByUserId.Trim(),
-            ActorUserName = revokedByUserId.Trim(),
+            ActorUserId = actor,
+            ActorUserName = actor,
             TenantId = tenantId,
             WorkspaceId = existing.WorkspaceId,
             ProjectId = existing.ProjectId,
@@ -81,7 +75,27 @@ public sealed partial class RiskExceptionService
             DataJson = JsonSerializer.Serialize(new { riskExceptionId }, AuditJsonSerializationOptions.Instance),
         };
 
-        await LogRequiredAsync(revokedAudit, $"RiskExceptionRevoked:{riskExceptionId:N}", cancellationToken);
+        await CommitMutationWithRequiredAuditAsync(
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await repository.RevokeAsync(
+                        tenantId,
+                        riskExceptionId,
+                        actor,
+                        now,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await repository.RevokeAsync(tenantId, riskExceptionId, actor, now, ct);
+            },
+            revokedAudit,
+            $"RiskExceptionRevoked:{riskExceptionId:N}",
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<RiskExceptionRecord>> ListActiveAsync(
@@ -191,6 +205,7 @@ public sealed partial class RiskExceptionService
                 EventType = AuditEventTypes.RiskExceptionExpired,
                 ActorUserId = "system",
                 ActorUserName = "system",
+                ExplicitActor = true,
                 TenantId = record.TenantId,
                 WorkspaceId = record.WorkspaceId,
                 ProjectId = record.ProjectId,
@@ -206,6 +221,46 @@ public sealed partial class RiskExceptionService
                 unitOfWork,
                 cancellationToken);
         }
+    }
+
+    private async Task CommitMutationWithRequiredAuditAsync(
+        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync,
+        AuditEvent auditEvent,
+        string operationLabel,
+        CancellationToken cancellationToken)
+    {
+        await using IArchLucidUnitOfWork unitOfWork = await unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await mutateAsync(unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await mutateAsync(unitOfWork, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            throw;
+        }
+
+        // InMemory has no shared TX with durable audit; still fail closed after the write.
+        await LogRequiredAsync(auditEvent, operationLabel, cancellationToken);
     }
 
     private Task LogRequiredAsync(

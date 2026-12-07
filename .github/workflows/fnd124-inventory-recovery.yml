@@ -6,6 +6,12 @@ on:
     paths:
       - '.github/workflows/fnd124-inventory-recovery.yml'
       - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
+      - 'ArchLucid.Application/InfraEvidence/UnconfiguredInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Application/InfraEvidence/SqliteInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Core/InfraEvidence/IInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Core/InfraEvidence/InventoryChangeDeliveryCheckpoint*.cs'
+      - 'ArchLucid.Core/InfraEvidence/InMemoryInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeDeliveryCheckpointTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowAnalysisDurableRecovery.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/AnalysisRecovery/ISecureNowAnalysisRecoveryJobs.cs'
       - 'ArchLucid.Host.Core/Hosted/SecureNowAnalysisRecoveryHostedService.cs'
@@ -38,7 +44,7 @@ jobs:
       - name: Run normalized change journal tests
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests'
+          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests|FullyQualifiedName~InventoryChangeDeliveryCheckpointTests'
           --results-directory "$RUNNER_TEMP/fnd124" --logger 'trx;LogFileName=journal.trx'
       - name: Start disposable SQL Server
         shell: bash
@@ -67,7 +73,7 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd124"
-          for file, count in [("journal.trx", 12), ("sql.trx", 1)]:
+          for file, count in [("journal.trx", 15), ("sql.trx", 1)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")

@@ -1,0 +1,8 @@
+{
+  "cohortId": "synthetic-read-only-fixture",
+  "v1EqualsV2": 8,
+  "disagreements": 2,
+  "collisions": 0,
+  "v2Unavailable": 1,
+  "notes": "Synthetic rollup derived from FindingCorrelationReadOnlyCohortTests fixture outcomes; not an authorized customer cohort."
+}

@@ -12,10 +12,14 @@ internal static class AlertEvaluationRecordScope
         ArgumentNullException.ThrowIfNull(context);
 
         if (context.RunId is null)
-            return context.RecommendationRecords;
+            return [];
 
         Guid runId = context.RunId.Value;
 
-        return context.RecommendationRecords.Where(record => record.RunId == runId);
+        return context.RecommendationRecords.Where(record =>
+            record.RunId == runId
+            && record.TenantId == context.TenantId
+            && record.WorkspaceId == context.WorkspaceId
+            && record.ProjectId == context.ProjectId);
     }
 }

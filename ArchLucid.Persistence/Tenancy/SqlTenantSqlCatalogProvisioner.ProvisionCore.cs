@@ -32,6 +32,9 @@ public sealed partial class SqlTenantSqlCatalogProvisioner
             }
 
             await _bindingRepository.UpsertPendingAsync(tenantId, effectiveLogicalName, cancellationToken);
+            // Drop any prior Active connection-string cache immediately so concurrent opens cannot
+            // keep using the old catalog while the binding is Pending.
+            _tenantDatabaseResolver.InvalidateCachedTenantConnectionString(tenantId);
 
             if (string.IsNullOrWhiteSpace(snapshot.TenantCatalogConnectionStringTemplate))
                 throw new InvalidOperationException(
@@ -70,6 +73,7 @@ public sealed partial class SqlTenantSqlCatalogProvisioner
                 await _warmStandbyRepository.ReleaseClaimAsync(claimedStandby.StandbyId, CancellationToken.None);
 
             await _bindingRepository.MarkFailedAsync(tenantId, ex.Message, cancellationToken);
+            _tenantDatabaseResolver.InvalidateCachedTenantConnectionString(tenantId);
 
             throw;
         }
