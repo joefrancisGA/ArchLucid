@@ -4,10 +4,8 @@ import { cn } from "@/lib/utils";
 import type { ReactElement } from "react";
 
 import { SeverityTag } from "@/components/ui/severity-tag";
-import { Button } from "@/components/ui/button";
 import { EvidenceContradictionReviewMount } from "@/components/findings/EvidenceContradictionReviewMount";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { useEvidenceContradictionEngineeringCaseLink } from "@/lib/findings/use-evidence-contradiction-engineering-case-link";
 import {
   FINDINGS_SNAPSHOT_CHECKLIST_CATEGORY_NOT_STORED,
   FINDINGS_SNAPSHOT_CHECKLIST_RECOMMENDATION_NOT_STORED,
@@ -23,17 +21,6 @@ export type CoverageChecklistPanelProps = {
   readonly runId?: string;
   readonly className?: string;
 };
-
-function EngineeringCaseLink({ runId, findingId }: { readonly runId: string; readonly findingId: string }) {
-  const { href } = useEvidenceContradictionEngineeringCaseLink(runId, findingId);
-  if (href === null) return null;
-
-  return (
-    <Button variant="outline" size="sm" className="mt-2" asChild>
-      <a href={href} rel="noreferrer" target="_blank">Open engineering case impacts</a>
-    </Button>
-  );
-}
 
 /** TB-384: compact hygiene checklist separate from decision-grade findings. */
 export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): ReactElement | null {
@@ -85,12 +72,12 @@ export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): Reac
                 : FINDINGS_SNAPSHOT_CHECKLIST_RECOMMENDATION_NOT_STORED}
             </p>
             {item.contradiction !== undefined ? (
-              <>
-                <EvidenceContradictionReviewMount review={item.contradiction} className="mt-2" />
-                {props.runId !== undefined ? (
-                  <EngineeringCaseLink runId={props.runId} findingId={item.findingId} />
-                ) : null}
-              </>
+              <EvidenceContradictionReviewMount
+                review={item.contradiction}
+                runId={props.runId}
+                findingId={item.findingId}
+                className="mt-2"
+              />
             ) : null}
           </li>
         ))}

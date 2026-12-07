@@ -45,6 +45,16 @@
         "includesEvidenceConflictReason": true,
         "evaluateState": "incomplete"
       }
+    },
+    {
+      "id": "historical-findings-snapshot-round-trip",
+      "fixture": { "kind": "historicalSnapshotRoundTrip" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
     }
   ]
 }

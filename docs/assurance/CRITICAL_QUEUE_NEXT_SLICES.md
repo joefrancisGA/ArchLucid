@@ -41,7 +41,7 @@
 | **4a. Offline notice triage** | Done | `HistoricalCorrectionNoticePreview` |
 | **4b. Campaign assessment hook** | Agent | `HistoricalCorrectionMaterialityAssessment` (public API; coordinator wiring deferred) | **Done** offline |
 | **4c. Authorized notification infra** | Owner / platform | Delivery tracking, obligation records, tenant dedupe — **no live notices** from engineering slices |
-| **4d. Materiality + adjudication gate before send** | Agent after **4b** | Block `notice-required` when `HumanAdjudicationPending` (already in preview API) |
+| **4d. Materiality + adjudication gate before send** | Done (agent) | `Preview`, `PreviewDistinct`, and `scripts/assurance/evaluate_correction_notice.py` block `notice-required` when adjudication is pending |
 
 **Next engineering pick:** **4d** — wire adjudication gate before any send path (after offline **4b**).
 
@@ -60,11 +60,11 @@
 
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
-| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial→expanded** — workbench mounts when `runId` / `linkedRunId` present; drift filter URLs preserve `runId` (`driftWorkbenchHrefFromSearch` + drift client reads drift/hub param) |
-| **FND-116** | Cross-product conflict regression harness | Agent | **Partial** — `Fnd116CrossProductConflictHarnessTests` + `Fnd116CrossProductConflictGateHarnessTests` (`tests/assurance/fnd116/conflict-gate-cases.json`) pin shared `unresolved_evidence_conflict` hold; remaining: sealed historical replay + mounted API/UI export scenarios |
+| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Done (agent slice)** — shared mount on workbenches; `runId` deep links on hub/drift; engineering case impacts link on `EvidenceContradictionReviewMount` when authorized |
+| **FND-116** | Cross-product conflict regression harness | Agent | **Done (agent slice)** — JSON oracle includes historical snapshot round-trip; UI `hasUnresolvedConflictRow` + coverage export negative control regressions |
 | **FND-118** | Representative production collection + scoped-absence receipts | Owner (live collectors) | **Agent slice closed** — JSON oracle, UI labels, PR workflow — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md); live collection remains open |
 
-**Next engineering pick:** **FND-116** harness remainder, then **FND-115** bind/evidence + export regression (scoped UI; no new backend).
+**Next engineering pick:** **FND-111 4c** (owner notice delivery) or **FND-118** scoped-absence receipts where agent-owned; **FND-108** blocked on **G-OPS-21**.
 
 ---
 
@@ -81,9 +81,9 @@ Agentable Critical-queue items for **FND-110 / FND-115 / FND-116** are largely e
 
 **Next top agentable slices (ranked)**
 
-1. **FND-116** — sealed historical replay + mounted API/UI export negative controls on top of pinned gate oracle.
-2. **FND-115** — bind alternative-level evidence + authorized case link on mounted surfaces; resource-hub `runId` deep links ([FND115](FND115_UNRESOLVED_CONTRADICTION_REVIEW.md) mounted audit remainder).
-3. **FND-111 4d** — block notice-required paths when `HumanAdjudicationPending` (preview API already gates; wire consumers).
+1. **FND-086 1d–1e** — neighborhood reuse pilot evidence when **G-OPS-18** row is executable in-repo (engineering already shipped; closure ties to pilot receipt).
+2. **FND-110** — any remaining correction-chain mounts called out in [FND109_110_111](FND109_110_111_CORRECTION_CHAIN_SLICE.md) after run-detail/sealed-list parity.
+3. **FND-111 4c** — customer notice delivery (owner); **4d** adjudication gate on `PreviewDistinct` + offline Python oracle **shipped**.
 
 **Paused / owner-only (not agent batches)**
 
@@ -94,10 +94,9 @@ Agentable Critical-queue items for **FND-110 / FND-115 / FND-116** are largely e
 
 ## Suggested order for the next agent batch
 
-1. **FND-116** remainder (historical replay + export/mount scenarios) on pinned oracle fixtures.
-2. **FND-115** remainder — evidence/case bind on mounted report + focused export/browser regressions where in-repo harness exists.
-3. **FND-111 4d** after **FND-116** if notice consumers are in scope; else defer to owner notice infra (**4c**).
-4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
+1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
+2. **FND-110** correction-chain remainder from slice doc (if any mounts still open after sealed manifest/list auto-bind).
+3. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
 
 ## GTM gates (not engineering batches)
 
