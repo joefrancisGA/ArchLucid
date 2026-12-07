@@ -110,10 +110,12 @@ public sealed class AuthorityCommitPersistenceStage(
         RunRecord runRecord,
         ArchitectureRequest request,
         string actor,
+        string actorId,
         ReadyForCommitRun readyForCommitRun,
         AuthorityCommitDecisionMaterializationResult materialization,
         CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
         ManifestFinalizationResult finalization;
         try
         {
@@ -192,12 +194,14 @@ public sealed class AuthorityCommitPersistenceStage(
         Cm.GoldenManifest contract = materialization.Contract;
         DecisionTrace trace = materialization.Trace;
 
-        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actor, cancellationToken))
+        // Working mode is keyed by canonical actor id (jwt oid), not display name — same as
+        // FinalizeReadinessService / career artifact gates (ADR 0075).
+        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actorId, cancellationToken))
         {
             await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
                 _auditService,
                 _scopeContextProvider,
-                actor,
+                actorId,
                 _logger,
                 runGuid,
                 contract.SystemName,

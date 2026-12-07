@@ -54,6 +54,7 @@ public sealed class AuthorityCommitPersistenceStageTests
         Guid runGuid = Guid.Parse("dddddddddddddddddddddddddddddddd");
         string runId = runGuid.ToString("N");
         string actor = "working-architect";
+        string actorId = "jwt:tenant:oid-working";
         ManifestDocument persistedManifest = CreatePersistedManifest(runGuid);
         AuthorityCommitDecisionMaterializationResult materialization = CreateMaterialization(runGuid, persistedManifest);
         Mock<IBaselineMutationAuditService> baselineAudit = new();
@@ -64,6 +65,9 @@ public sealed class AuthorityCommitPersistenceStageTests
         Mock<IUserWorkspaceModeReader> workspaceModeReader = new();
         workspaceModeReader
             .Setup(reader => reader.IsWorkingDeskAsync(actor, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        workspaceModeReader
+            .Setup(reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         Mock<IManifestFinalizationService> finalizationService = new();
         finalizationService
@@ -86,6 +90,7 @@ public sealed class AuthorityCommitPersistenceStageTests
             CreateRunRecord(runGuid),
             new ArchitectureRequest { RequestId = "req-1" },
             actor,
+            actorId,
             new ReadyForCommitRun(new RunId(runGuid)),
             materialization,
             CancellationToken.None);
@@ -100,6 +105,83 @@ public sealed class AuthorityCommitPersistenceStageTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+        workspaceModeReader.Verify(
+            reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        workspaceModeReader.Verify(
+            reader => reader.IsWorkingDeskAsync(actor, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task FinalizeAndCompleteAsync_skips_required_chain_audit_when_only_display_name_looks_working()
+    {
+        Guid runGuid = Guid.Parse("eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee");
+        string runId = runGuid.ToString("N");
+        string actor = "working-architect";
+        string actorId = "jwt:tenant:oid-guided";
+        ManifestDocument persistedManifest = CreatePersistedManifest(runGuid);
+        AuthorityCommitDecisionMaterializationResult materialization = CreateMaterialization(runGuid, persistedManifest);
+        Mock<IBaselineMutationAuditService> baselineAudit = new();
+        baselineAudit
+            .Setup(service => service.RecordAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        Mock<IUserWorkspaceModeReader> workspaceModeReader = new();
+        workspaceModeReader
+            .Setup(reader => reader.IsWorkingDeskAsync(actor, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        workspaceModeReader
+            .Setup(reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        Mock<IManifestFinalizationService> finalizationService = new();
+        finalizationService
+            .Setup(service => service.FinalizeAsync(It.IsAny<ManifestFinalizationRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ManifestFinalizationResult(
+                persistedManifest.ManifestId,
+                WasIdempotentReturn: false,
+                ManifestVersion: "1.0.0",
+                PersistedManifest: persistedManifest));
+        AuthorityCommitPersistenceStage sut = CreateSut(
+            finalizationService.Object,
+            baselineAudit.Object,
+            auditService.Object,
+            workspaceModeReader.Object);
+
+        CommitRunResult result = await sut.FinalizeAndCompleteAsync(
+            new ArchitectureRun { RunId = runId, RequestId = "req-1", Status = ArchitectureRunStatus.ReadyForCommit },
+            runId,
+            runGuid,
+            CreateRunRecord(runGuid),
+            new ArchitectureRequest { RequestId = "req-1" },
+            actor,
+            actorId,
+            new ReadyForCommitRun(new RunId(runGuid)),
+            materialization,
+            CancellationToken.None);
+
+        result.Should().NotBeNull();
+        auditService.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(evt => evt.EventType == AuditEventTypes.AuthorityCommittedChainPersisted),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        baselineAudit.Verify(
+            service => service.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunCompleted,
+                actor,
+                runId,
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -146,6 +228,7 @@ public sealed class AuthorityCommitPersistenceStageTests
             header,
             new ArchitectureRequest { RequestId = "req-1" },
             "test-actor",
+            "jwt:test-actor-id",
             new ReadyForCommitRun(new RunId(runGuid)),
             CreateMaterialization(runGuid, commitManifest),
             CancellationToken.None);

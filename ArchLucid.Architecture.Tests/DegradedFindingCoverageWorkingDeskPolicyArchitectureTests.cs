@@ -43,6 +43,18 @@ public sealed class DegradedFindingCoverageWorkingDeskPolicyArchitectureTests
         orchestrator.Should().Contain("RunFindingCoverageProjection.Build");
         orchestrator.Should().Contain("MapForFinalize");
         orchestrator.Should().Contain("degradedFindingCoverage");
+        orchestrator.Should().Contain("_actorContext.GetActorId()");
+    }
+
+    [Fact]
+    public void Authority_commit_persistence_resolves_working_desk_from_actor_id()
+    {
+        string persistence = ArchitectureSourceProbe.ReadCsTypeFamily(
+            "ArchLucid.Application/Runs/Orchestration/Commit/AuthorityCommitPersistenceStage.cs");
+
+        persistence.Should().Contain("IsWorkingDeskAsync(actorId,");
+        persistence.Should().NotContain("IsWorkingDeskAsync(actor,");
+        persistence.Should().Contain("string actorId");
     }
 
     [Fact]
