@@ -74,6 +74,10 @@ internal static class ArchLucidArtifactBlobStoreRegistrar
                     sp.GetRequiredService<ITenantRegionalArtifactBlobClients>(),
                     sp.GetRequiredService<TokenCredential>()));
         }
+        else if (string.Equals(provider, "None", StringComparison.OrdinalIgnoreCase))
+        {
+            RegisterDisabledArtifactBlobStores(services);
+        }
         else if (string.Equals(provider, "Local", StringComparison.OrdinalIgnoreCase))
         {
             string resolvedRoot = Path.GetFullPath(
@@ -109,16 +113,18 @@ internal static class ArchLucidArtifactBlobStoreRegistrar
                     resolvedRoot));
         }
         else
-
         {
-            services.AddSingleton<IArtifactBlobStore, NullArtifactBlobStore>();
-
-            services.AddSingleton<IAzureExtractorChunkSessionStore, NullAzureExtractorChunkSessionStore>();
-
-            services.AddSingleton<ITenantReviewBoardCoverLogoStore, NullTenantReviewBoardCoverLogoStore>();
-            services.AddSingleton<ITenantBrandAssetBlobStore, NullTenantBrandAssetBlobStore>();
-            services.AddSingleton<ISupportProblemReportBundleStore, NullSupportProblemReportBundleStore>();
+            throw new InvalidOperationException(
+                $"ArtifactLargePayload:BlobProvider '{provider}' is not supported. Use AzureBlob, Local, or None.");
         }
+    }
 
+    private static void RegisterDisabledArtifactBlobStores(IServiceCollection services)
+    {
+        services.AddSingleton<IArtifactBlobStore, NullArtifactBlobStore>();
+        services.AddSingleton<IAzureExtractorChunkSessionStore, NullAzureExtractorChunkSessionStore>();
+        services.AddSingleton<ITenantReviewBoardCoverLogoStore, NullTenantReviewBoardCoverLogoStore>();
+        services.AddSingleton<ITenantBrandAssetBlobStore, NullTenantBrandAssetBlobStore>();
+        services.AddSingleton<ISupportProblemReportBundleStore, NullSupportProblemReportBundleStore>();
     }
 }
