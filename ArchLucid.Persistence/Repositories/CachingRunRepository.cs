@@ -274,7 +274,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             transaction);
 
         // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
-        if (updated && transaction is null)
+        // Treat either connection or transaction as enlistment — SQL paths may pass connection alone.
+        if (updated && connection is null && transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
 
         return updated;

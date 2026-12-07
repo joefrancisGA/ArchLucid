@@ -203,4 +203,47 @@ public sealed class CachingRunRepositoryPassthroughTests
         updated.Should().BeTrue();
         cache.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task TrySetOperatorGovernanceDispositionAsync_when_enlisted_with_connection_only_skips_cache_invalidation()
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        Guid runId = Guid.NewGuid();
+        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
+        Mock<IDbConnection> connection = new();
+
+        Mock<IRunRepository> inner = new(MockBehavior.Strict);
+        inner.Setup(r => r.TrySetOperatorGovernanceDispositionAsync(
+                scope,
+                runId,
+                "Approved",
+                null,
+                "actor",
+                occurredUtc,
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                null))
+            .ReturnsAsync(true);
+
+        Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
+        CachingRunRepository sut = new(inner.Object, cache.Object);
+
+        bool updated = await sut.TrySetOperatorGovernanceDispositionAsync(
+            scope,
+            runId,
+            "Approved",
+            null,
+            "actor",
+            occurredUtc,
+            CancellationToken.None,
+            connection.Object);
+
+        updated.Should().BeTrue();
+        cache.VerifyNoOtherCalls();
+    }
 }
