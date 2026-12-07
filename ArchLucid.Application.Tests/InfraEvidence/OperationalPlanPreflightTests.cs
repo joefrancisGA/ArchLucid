@@ -137,14 +137,14 @@ public sealed class OperationalPlanPreflightTests
         DateTimeOffset at = stage.Window.FromUtc.AddMinutes(5);
         Review withoutRehearsal = Evaluate(scope, recommendation, at, null, null);
         Assert.False(withoutRehearsal.TimingAndRollbackReady);
-        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
             true, withoutRehearsal.TimingAndRollbackReady));
 
         var approved = new ApprovedWindow(scope, Guid.NewGuid(), stage.Window.FromUtc, stage.Window.ToUtc);
         var receipt = new RollbackReceipt(scope, Guid.NewGuid(), at.AddMinutes(-2), at.AddMinutes(30));
         Review withRehearsal = Evaluate(scope, recommendation, at, approved, receipt);
         Assert.True(withRehearsal.TimingAndRollbackReady);
-        Assert.False(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+        Assert.False(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
             true, withRehearsal.TimingAndRollbackReady));
 
         var assessment = dossier.Assessments[0];

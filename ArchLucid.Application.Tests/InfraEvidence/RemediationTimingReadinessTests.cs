@@ -24,7 +24,7 @@ public sealed class RemediationTimingReadinessTests
         var scope = new ActionScope(dossier.Plan.Scope.Project, step.InstanceId, step.ResourceId, step.PatternVersionId);
         Review review = Evaluate(scope, Plan, Now, null, null);
         Assert.False(review.TimingAndRollbackReady);
-        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
             true, review.TimingAndRollbackReady));
     }
 

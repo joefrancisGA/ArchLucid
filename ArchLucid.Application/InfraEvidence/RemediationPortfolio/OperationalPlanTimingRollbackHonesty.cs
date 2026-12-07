@@ -6,11 +6,12 @@ namespace ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 public static class OperationalPlanTimingRollbackHonesty
 {
     /// <summary>
-    /// Preflight recovery evidence may satisfy planning-time <c>VerifiedRollbackReadiness</c> only.
-    /// It never substitutes for scoped signed rehearsal semantics from
-    /// <c>RemediationTimingReadiness.TimingAndRollbackReady</c>.
+    /// True when a dossier recovery receipt is established but
+    /// <c>RemediationTimingReadiness.TimingAndRollbackReady</c> is still false.
+    /// Preflight recovery evidence may satisfy planning-time <c>VerifiedRollbackReadiness</c> only;
+    /// it never substitutes for scoped signed rehearsal semantics.
     /// </summary>
-    public static bool RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+    public static bool RecoveryReceiptEstablishedButExecutionNotReady(
         bool dossierRecoveryReceiptEstablished, bool timingAndRollbackReady) =>
         dossierRecoveryReceiptEstablished && !timingAndRollbackReady;
 }

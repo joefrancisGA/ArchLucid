@@ -169,7 +169,8 @@ public static class OperationalSafetyPolicyRules
             return false;
         if (facts.AvailableOperators is < 0)
             return false;
-        if (facts.KnownOperationalRisk is OperationalRiskBand risk && !Enum.IsDefined(risk))
+        if (facts.KnownOperationalRisk is OperationalRiskBand risk
+            && !Enum.IsDefined(typeof(OperationalRiskBand), risk))
             return false;
 
         return true;

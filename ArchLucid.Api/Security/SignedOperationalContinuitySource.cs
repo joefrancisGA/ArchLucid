@@ -35,11 +35,17 @@ internal sealed class SignedOperationalContinuitySource(IConfiguration configura
                 || package.Changes is not { Count: > 0 and <= 4 }
                 || receipt.Nodes.Any(n => n is null || string.IsNullOrWhiteSpace(n.EvidenceId))
                 || receipt.Groups.Any(g => g is null || string.IsNullOrWhiteSpace(g.EvidenceId))
-                || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId)
-                // Reject contradictory duplicates only; a single present copy is enough for fail-closed validation.
-                || proof.PlanningFacts is not null && package.PlanningFacts is not null
-                    && proof.PlanningFacts != package.PlanningFacts
-                || !OperationalSafetyPolicyRules.IsValidPlanningFacts(proof.PlanningFacts ?? package.PlanningFacts))
+                || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId))
+                return null;
+
+            // Reject contradictory duplicates only; a single present copy is enough for fail-closed validation.
+            bool hasContradictoryPlanningFacts = proof.PlanningFacts is not null
+                && package.PlanningFacts is not null
+                && proof.PlanningFacts != package.PlanningFacts;
+            bool hasInvalidPlanningFacts =
+                !OperationalSafetyPolicyRules.IsValidPlanningFacts(proof.PlanningFacts ?? package.PlanningFacts);
+
+            if (hasContradictoryPlanningFacts || hasInvalidPlanningFacts)
                 return null;
 
             ct.ThrowIfCancellationRequested();
