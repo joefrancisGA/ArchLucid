@@ -36,15 +36,21 @@ public sealed partial class SqlRiskExceptionRepository
             RevokedByUserId = revokedByUserId,
         };
 
+        int rows;
+
         if (connection is not null)
         {
-            await connection.ExecuteAsync(
+            rows = await connection.ExecuteAsync(
                 new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
-            return;
+        }
+        else
+        {
+            await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            rows = await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
         }
 
-        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
+        if (rows == 0)
+            throw new InvalidOperationException("Risk exception was not found or is not active.");
     }
 
     public async Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(

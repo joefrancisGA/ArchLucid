@@ -1,6 +1,7 @@
 using System.Data;
 
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
@@ -13,8 +14,7 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
         IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.CompletedTask;
     }
@@ -59,8 +59,7 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
         IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.CompletedTask;
     }
@@ -87,8 +86,7 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
         IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.CompletedTask;
     }
