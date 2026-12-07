@@ -156,9 +156,10 @@ public sealed class BackgroundJobWorkUnitExecutor(
         byte[] bytes = await _docxExportService.GenerateDocxAsync(await _architectureAnalysisService.BuildAsync(request, cancellationToken), cancellationToken);
         await RecordAsyncDocxExportAsync(
             unit.Payload.RunId,
-            "analysis-report-docx-async",
+            RunExportAuditNames.AnalysisReportDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
             BackgroundJobDocxExportAuditMapper.FromAnalysisPayload(unit.Payload),
             bytes.Length,
             templateProfile: null,
@@ -204,9 +205,10 @@ public sealed class BackgroundJobWorkUnitExecutor(
         byte[] bytes = await _consultingDocxExportService.GenerateDocxAsync(report, branding, cancellationToken);
         await RecordAsyncDocxExportAsync(
             p.RunId,
-            "analysis-report-consulting-docx-async",
+            RunExportAuditNames.AnalysisReportConsultingDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
             BackgroundJobDocxExportAuditMapper.FromConsultingPayload(p),
             bytes.Length,
             templateProfile: p.TemplateProfile,
@@ -219,6 +221,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         string exportType,
         string fileName,
         string? manifestVersion,
+        Guid? manifestId,
         PersistedAnalysisExportRequest analysisRequest,
         int byteCount,
         string? templateProfile,
@@ -227,16 +230,17 @@ public sealed class BackgroundJobWorkUnitExecutor(
         await _runExportAuditService.RecordAsync(
             runId,
             exportType,
-            "docx",
+            RunExportAuditNames.FormatDocx,
             fileName,
             templateProfile,
             templateProfileDisplayName: null,
             wasAutoSelected: false,
-            resolutionReason: "async-background-job",
+            resolutionReason: RunExportAuditNames.ResolutionAsyncBackgroundJob,
             manifestVersion,
             analysisRequest,
             notes: $"byteCount={byteCount}",
             emitArchitectureDocxExportGeneratedAudit: true,
+            manifestId,
             cancellationToken);
     }
 }

@@ -43,6 +43,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
+| Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `RunExportAuditNames.AnalysisReportDocxAsync` / `RunExportAuditNames.AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `RunExportAuditNames.ResolutionAsyncBackgroundJob` |
 | Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
@@ -74,6 +75,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
+- Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
@@ -85,7 +87,7 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
 
-`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) route completion through the same `RecordAsync` path (export types `analysis-report-docx-async` / `analysis-report-consulting-docx-async`) so metadata + Required audit share the SQL UoW.
+Architecture DOCX export paths are in the in-scope table (`RecordAsync` when emit is enabled). Consulting analysis metadata and sync/async DOCX completion share that co-commit path on SQL UoW (`analysis-report-consulting-docx`, `architecture-package-docx`, `analysis-report-docx-async`, `analysis-report-consulting-docx-async`).
 
 `ArchitectureRestrictToSharesEnabled` / `Disabled` co-commit on both the live PATCH path (`ArchitectureShareService.PatchRestrictToSharesAsync`) and the alternate `ArchitectureRestrictToSharesService.SetAsync` entry when the unit of work can enlist.
 
