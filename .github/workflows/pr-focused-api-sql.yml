@@ -256,6 +256,14 @@ jobs:
           python3 scripts/assurance/print_fnd116_harness_evidence.py
           --workflow-sha "${{ github.sha }}"
           >> "$GITHUB_STEP_SUMMARY"
+          && {
+          echo "";
+          echo "### FND-116 Application.Tests commit / adjudication legs (same job)";
+          echo '```';
+          echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd116EvidenceConflictAdjudicationTests|FullyQualifiedName~Fnd116CommitConflictGateTests|FullyQualifiedName~Fnd116StorageCaptureCoverageTests'";
+          echo '```';
+          echo "Portable oracle case \`commit-output-integrity-conflict-gate\` pairs with \`Fnd116CommitConflictGateTests\` (see tests/assurance/fnd116/SQL_PAIRING.md).";
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify signed continuity and pinned safety policy through the coverage route
         if: steps.finding_checks.outputs.fnd119_continuity == 'true'

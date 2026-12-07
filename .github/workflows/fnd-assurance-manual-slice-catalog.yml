@@ -35,6 +35,7 @@ on:
           - fnd-110-governance-correction-export-mock
           - fnd-110-evidence-correction-export-mock
           - fnd-122-offline-rollback-oracle
+          - fnd-122-operational-plan-review-workflow
           - fnd-119-continuity-preview-oracle-smoke
           - fnd-086-gops18-pilot-evidence-template
           - fnd-086-incremental-shadow-pinned-case
@@ -123,6 +124,13 @@ jobs:
               echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests'"
               echo "See .github/workflows/fnd122-offline-assurance.yml and pr-operational-plan-review.yml"
               ;;
+            fnd-122-operational-plan-review-workflow)
+              echo "# Trigger via PR touching tests/assurance/fnd122/** or workflow file:"
+              echo "See .github/workflows/pr-operational-plan-review.yml (disposable SQL + SignedReviewedOperationalPlanSourceTests)"
+              echo "python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd122OperationalPlanPreflightOracleHarnessTests|FullyQualifiedName~Fnd122OperationalPlanApprovalScenarioHarnessTests'"
+              echo "Docs: docs/assurance/FND122_OFFLINE_SLICE.md"
+              ;;
             fnd-119-continuity-preview-oracle-smoke)
               echo "python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py"
               echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests.Pinned_preview_oracle_preserves_coverage_or_appends_modeled_continuity'"
@@ -138,7 +146,7 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–27 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–28 (see finish-line banner in script)."
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

@@ -27,6 +27,10 @@ class Fnd116SqlPairingDocTests(unittest.TestCase):
         self.assertTrue(FOCUSED_SQL_CASES.is_file())
         focused = FOCUSED_SQL_CASES.read_text(encoding="utf-8")
         self.assertIn("Fnd116StorageConflictSqlIntegrationTests", focused)
+        self.assertIn(
+            "PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers",
+            focused,
+        )
 
     def test_fnd086_pilot_doc_crosslinks_pairing_and_focused_sql(self) -> None:
         text = FND086_DOC.read_text(encoding="utf-8")
@@ -37,6 +41,7 @@ class Fnd116SqlPairingDocTests(unittest.TestCase):
         text = PAIRING.read_text(encoding="utf-8")
         self.assertIn("commit-output-integrity-conflict-gate", text)
         self.assertIn("Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled", text)
+        self.assertIn("PreSealFindingConflictSqlIntegrationTests", text)
 
 
 if __name__ == "__main__":

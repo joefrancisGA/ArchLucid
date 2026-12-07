@@ -14,6 +14,9 @@ python3 scripts/tests/test_fnd086_control_change_shadow_smoke.py
 python3 scripts/assurance/verify_incremental_equivalence.py \
   --case scripts/assurance/regression-evidence/fnd086-new-path.json \
   --case-sha256 ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843
+python3 scripts/assurance/verify_incremental_equivalence.py \
+  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json \
+  --case-sha256 7c81dcaea7d0a95055f16c83c9386e165fdfe25738cd96c963c316cbdfbe1134
 
 echo "== FND-116 conflict gate oracle =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
@@ -65,5 +68,5 @@ python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
 
 python3 scripts/tests/test_assurance_batch_lane_index_ratchet.py
 
-echo "Optional agent slices finished (FND assurance agent batches 10–27 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
+echo "Optional agent slices finished (FND assurance agent batches 10–28 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
 echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."
