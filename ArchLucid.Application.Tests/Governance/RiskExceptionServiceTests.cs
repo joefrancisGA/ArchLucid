@@ -3,6 +3,7 @@ using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
@@ -96,6 +97,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -144,6 +146,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -198,6 +201,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -243,6 +247,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -319,6 +324,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -425,6 +431,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -494,6 +501,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             inspect.Object,
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -570,6 +578,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             inspect.Object,
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -679,6 +688,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -784,6 +794,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -874,6 +885,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -957,6 +969,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -1018,6 +1031,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -1078,6 +1092,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         await sut.RevokeAsync(
@@ -1127,6 +1142,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         Func<Task> act = () => sut.RevokeAsync(
@@ -1193,6 +1209,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         Func<Task> act = () => sut.RevokeAsync(
@@ -1215,4 +1232,18 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
+    }
+
 }

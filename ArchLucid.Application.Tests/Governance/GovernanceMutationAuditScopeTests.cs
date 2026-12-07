@@ -2,6 +2,7 @@ using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
@@ -41,8 +42,13 @@ public sealed class GovernanceMutationAuditScopeTests
         repository.Setup(r => r.MarkExpiredAsync(record.TenantId, It.IsAny<DateTimeOffset>(), CancellationToken.None))
             .ReturnsAsync(Array.Empty<RiskExceptionRecord>());
         List<AuditEvent> events = [];
-        RiskExceptionService service = new(repository.Object, Mock.Of<IFindingReviewTrailRepository>(),
-            Mock.Of<IFindingInspectReadRepository>(), CaptureAudit(events), NullLogger<RiskExceptionService>.Instance);
+        RiskExceptionService service = new(
+            repository.Object,
+            Mock.Of<IFindingReviewTrailRepository>(),
+            Mock.Of<IFindingInspectReadRepository>(),
+            CaptureAudit(events),
+            CreateInMemoryUnitOfWorkFactory(),
+            NullLogger<RiskExceptionService>.Instance);
 
         await service.RevokeAsync(record.TenantId, waiverId, "operator", CancellationToken.None);
 
@@ -92,5 +98,18 @@ public sealed class GovernanceMutationAuditScopeTests
             .Callback<AuditEvent, CancellationToken>((item, _) => events.Add(item))
             .Returns(Task.CompletedTask);
         return audit.Object;
+    }
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
     }
 }

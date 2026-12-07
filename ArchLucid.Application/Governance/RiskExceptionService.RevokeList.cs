@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.Governance;
@@ -44,10 +45,7 @@ public sealed partial class RiskExceptionService
         if (existing is null)
             throw new InvalidOperationException("Risk exception was not found.");
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, now, cancellationToken);
 
         existing = await repository.GetByIdAsync(tenantId, riskExceptionId, cancellationToken);
 
@@ -92,10 +90,7 @@ public sealed partial class RiskExceptionService
         if (tenantId == Guid.Empty)
             throw new ArgumentException("Tenant id is required.", nameof(tenantId));
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, TimeProvider.System.UtcNowDateTime(), cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, TimeProvider.System.UtcNowDateTime(), cancellationToken);
 
         return await repository.ListActiveForTenantAsync(tenantId, projectId, cancellationToken);
     }
@@ -112,8 +107,56 @@ public sealed partial class RiskExceptionService
         return await repository.ListRetiredSinceUtcAsync(tenantId, projectId, sinceUtc, cancellationToken);
     }
 
+    private async Task MarkAndAuditExpiredAsync(
+        Guid tenantId,
+        DateTimeOffset asOfUtc,
+        CancellationToken cancellationToken)
+    {
+        await using IArchLucidUnitOfWork unitOfWork = await unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                IReadOnlyList<RiskExceptionRecord> expired = await repository.MarkExpiredAsync(
+                    tenantId,
+                    asOfUtc,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await AuditExpiredAsync(expired, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync(cancellationToken);
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<RiskExceptionRecord> expired =
+                await repository.MarkExpiredAsync(tenantId, asOfUtc, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+
+            // InMemory UoW cannot enlist durable audit; expire flips already committed above.
+            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
+            await AuditExpiredAsync(expired, unitOfWork: null, cancellationToken);
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
     private async Task AuditExpiredAsync(
         IReadOnlyList<RiskExceptionRecord>? expired,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         if (expired is null || expired.Count == 0)
@@ -121,31 +164,44 @@ public sealed partial class RiskExceptionService
 
         foreach (RiskExceptionRecord record in expired)
         {
-            await auditService.LogAsync(
-                new AuditEvent
-                {
-                    EventType = AuditEventTypes.RiskExceptionExpired,
-                    ActorUserId = "system",
-                    ActorUserName = "system",
-                    TenantId = record.TenantId,
-                    WorkspaceId = record.WorkspaceId,
-                    ProjectId = record.ProjectId,
-                    RunId = record.RunId,
-                    DataJson = JsonSerializer.Serialize(
-                        new { record.RiskExceptionId, record.FindingId, record.ExpiresAtUtc },
-                        AuditJsonSerializationOptions.Instance),
-                },
+            AuditEvent expiredAudit = new()
+            {
+                EventType = AuditEventTypes.RiskExceptionExpired,
+                ActorUserId = "system",
+                ActorUserName = "system",
+                TenantId = record.TenantId,
+                WorkspaceId = record.WorkspaceId,
+                ProjectId = record.ProjectId,
+                RunId = record.RunId,
+                DataJson = JsonSerializer.Serialize(
+                    new { record.RiskExceptionId, record.FindingId, record.ExpiresAtUtc },
+                    AuditJsonSerializationOptions.Instance),
+            };
+
+            await LogRequiredAsync(
+                expiredAudit,
+                $"RiskExceptionExpired:{record.RiskExceptionId:N}",
+                unitOfWork,
                 cancellationToken);
         }
     }
 
-    private Task LogRequiredAsync(AuditEvent auditEvent, string operationLabel, CancellationToken cancellationToken)
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        IArchLucidUnitOfWork? unitOfWork,
+        CancellationToken cancellationToken)
     {
         return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => auditService.LogAsync(auditEvent, ct),
+            ct => unitOfWork is null
+                ? auditService.LogAsync(auditEvent, ct)
+                : auditService.LogAsync(auditEvent, unitOfWork, ct),
             logger,
             operationLabel,
             cancellationToken,
             auditEventTypeForMetrics: auditEvent.EventType);
     }
+
+    private Task LogRequiredAsync(AuditEvent auditEvent, string operationLabel, CancellationToken cancellationToken) =>
+        LogRequiredAsync(auditEvent, operationLabel, unitOfWork: null, cancellationToken);
 }
