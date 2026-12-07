@@ -36,8 +36,9 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
                 await LoadRelevantAppliedRowsAsync(transaction, observations, cancellationToken).ConfigureAwait(false);
             InventoryChangeDeliveryCheckpointApplyResult result =
                 InventoryChangeDeliveryCheckpointApplicator.Apply(durable, observations);
-            Dictionary<string, InventoryChangeDeliveryObservation> observationsById = observations
-                .ToDictionary(o => o.ObservationId, StringComparer.Ordinal);
+            Dictionary<string, InventoryChangeDeliveryObservation> observationsById =
+                InventoryChangeDeliveryCheckpointApplicator.IndexAppliedObservations(
+                    observations, result.AppliedObservationIds);
             foreach (string id in result.AppliedObservationIds)
             {
                 cancellationToken.ThrowIfCancellationRequested();

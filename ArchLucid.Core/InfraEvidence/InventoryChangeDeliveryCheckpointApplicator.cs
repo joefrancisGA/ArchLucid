@@ -63,6 +63,30 @@ public static class InventoryChangeDeliveryCheckpointApplicator
         return new InventoryChangeDeliveryCheckpointApplyResult(start, last, applied.ToArray());
     }
 
+    /// <summary>
+    /// Indexes only newly applied ids. Exact replays in the same batch share an id and must not throw.
+    /// </summary>
+    public static Dictionary<string, InventoryChangeDeliveryObservation> IndexAppliedObservations(
+        IReadOnlyList<InventoryChangeDeliveryObservation> observations,
+        IReadOnlyList<string> appliedObservationIds)
+    {
+        ArgumentNullException.ThrowIfNull(observations);
+        ArgumentNullException.ThrowIfNull(appliedObservationIds);
+
+        HashSet<string> applied = new(appliedObservationIds, StringComparer.Ordinal);
+        Dictionary<string, InventoryChangeDeliveryObservation> byId = new(StringComparer.Ordinal);
+
+        foreach (InventoryChangeDeliveryObservation observation in observations)
+        {
+            if (!applied.Contains(observation.ObservationId))
+                continue;
+
+            byId.TryAdd(observation.ObservationId, observation);
+        }
+
+        return byId;
+    }
+
     private static AppliedRow? TryFindExisting(
         IReadOnlyDictionary<int, AppliedRow> byOrdinal,
         IReadOnlyDictionary<string, AppliedRow> byId,

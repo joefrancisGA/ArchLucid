@@ -35,6 +35,34 @@ public sealed class InventoryChangeDeliveryCheckpointTests
     }
 
     [Fact]
+    public async Task Exact_duplicate_in_one_batch_replays_without_throwing_in_memory()
+    {
+        InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
+        await AssertExactDuplicateReplayAsync(new InMemoryInventoryChangeDeliveryCheckpoint(), observation, checkpoint =>
+            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows.Select(row => row.ObservationId).ToArray());
+    }
+
+    [Fact]
+    public async Task Exact_duplicate_in_one_batch_replays_without_throwing_on_sqlite()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "fnd124-dup-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using SqliteInventoryChangeDeliveryCheckpoint checkpoint = new(path);
+            InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
+            await AssertExactDuplicateReplayAsync(checkpoint, observation, store =>
+                ((SqliteInventoryChangeDeliveryCheckpoint)store).ListObservationIdsOrdered());
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Unconfigured_checkpoint_rejects_apply_when_disabled()
     {
         UnconfiguredInventoryChangeDeliveryCheckpoint checkpoint = new(
@@ -114,6 +142,20 @@ public sealed class InventoryChangeDeliveryCheckpointTests
         AssertApplyResult(await checkpoint.ApplyAsync([third]), 2, 3, ["obs-3"]);
 
         Assert.Equal(["obs-1", "obs-2", "obs-3"], listIds(checkpoint));
+    }
+
+    private static async Task AssertExactDuplicateReplayAsync(
+        IInventoryChangeDeliveryCheckpoint checkpoint,
+        InventoryChangeDeliveryObservation observation,
+        Func<IInventoryChangeDeliveryCheckpoint, IReadOnlyList<string>> listIds)
+    {
+        InventoryChangeDeliveryCheckpointApplyResult result =
+            await checkpoint.ApplyAsync([observation, observation]);
+
+        Assert.Equal(0, result.PreviousCheckpoint);
+        Assert.Equal(observation.Ordinal, result.Checkpoint);
+        Assert.Equal([observation.ObservationId], result.AppliedObservationIds);
+        Assert.Equal([observation.ObservationId], listIds(checkpoint));
     }
 
     private static InventoryChangeDeliveryObservation Obs(int ordinal, string id, object change)
