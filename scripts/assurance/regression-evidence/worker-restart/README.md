@@ -56,3 +56,13 @@ topology. It does not connect to Azure, validate staging rollback, or claim
 coverage of versioned-graph replay.
 
 Owner operational receipt for **FND-075** / **G-OPS-02**: [G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md](../../../../docs/runbooks/G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md).
+
+## Pinned hosted receipt (update after green run)
+
+| Field | Value |
+| --- | --- |
+| `git_ref` | _pending_ |
+| Workflow | `pr-securenow-restart-rehearsal` or `g-ops-02-securenow-worker-restart` |
+| Run URL | _pending_ |
+| SQL rehearsal job | _pending_ |
+| Actual Worker job | _pending_ |
