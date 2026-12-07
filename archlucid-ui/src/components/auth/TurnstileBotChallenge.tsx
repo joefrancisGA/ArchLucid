@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { readTurnstileSiteKey } from "@/lib/auth/turnstile-config";
 
@@ -28,6 +28,11 @@ const TURNSTILE_SCRIPT_ID = "archlucid-turnstile-script";
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+const TURNSTILE_CHALLENGE_EXPIRED_MESSAGE =
+  "This security check expired. Complete it again to continue.";
+const TURNSTILE_CHALLENGE_UNAVAILABLE_MESSAGE =
+  "We could not load the security check. Refresh the page or try again.";
+
 export type TurnstileBotChallengeProps = {
   readonly onTokenChange: (token: string | null) => void;
 };
@@ -40,6 +45,7 @@ export function TurnstileBotChallenge({ onTokenChange }: TurnstileBotChallengePr
   const siteKey = readTurnstileSiteKey();
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const [challengeMessage, setChallengeMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!siteKey || containerRef.current === null) {
@@ -61,12 +67,15 @@ export function TurnstileBotChallenge({ onTokenChange }: TurnstileBotChallengePr
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         callback: (token) => {
+          setChallengeMessage(null);
           onTokenChange(token);
         },
         "expired-callback": () => {
+          setChallengeMessage(TURNSTILE_CHALLENGE_EXPIRED_MESSAGE);
           onTokenChange(null);
         },
         "error-callback": () => {
+          setChallengeMessage(TURNSTILE_CHALLENGE_UNAVAILABLE_MESSAGE);
           onTokenChange(null);
         },
         theme: "auto",
@@ -98,6 +107,10 @@ export function TurnstileBotChallenge({ onTokenChange }: TurnstileBotChallengePr
       script.onload = () => {
         window.__archlucidTurnstileOnLoad?.();
       };
+      script.onerror = () => {
+        setChallengeMessage(TURNSTILE_CHALLENGE_UNAVAILABLE_MESSAGE);
+        onTokenChange(null);
+      };
       document.head.appendChild(script);
     };
 
@@ -119,5 +132,14 @@ export function TurnstileBotChallenge({ onTokenChange }: TurnstileBotChallengePr
     return null;
   }
 
-  return <div ref={containerRef} className="mt-2" data-testid="turnstile-bot-challenge" />;
+  return (
+    <div className="mt-2 space-y-2">
+      <div ref={containerRef} data-testid="turnstile-bot-challenge" />
+      {challengeMessage !== null ? (
+        <p role="alert" className="m-0 text-sm text-red-700 dark:text-red-300" data-testid="turnstile-bot-challenge-alert">
+          {challengeMessage}
+        </p>
+      ) : null}
+    </div>
+  );
 }

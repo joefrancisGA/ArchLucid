@@ -622,6 +622,18 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-product-line
 
+2026-12-07 thorough hunt (dry): automatic unscoped picker ui-lib-product-line (shouldRotate: false). Hunt-ready was empty; cheap-disproof of five leftover `(candidate)` rows — **invalid** `remapGovernanceOperatorHref` pack-detail bookmark (help/search/orientation callers pass hub `/governance/policy-packs`; specialty walkthrough pack links do not go through the remapper), **invalid** `getRouteTitle` resource-id announcer (locus is `archlucid-ui/src/lib/route-titles.ts`, outside this zone), **valid-no-repro** architecture early-return on `/compliance/findings?filter=open` (`findingsQueuePathFromPathname` already reverse-remaps compliance→governance; `ProductLineHomeSwitch` does not persist findings URLs), **valid-no-repro** `applySecureNowNavLabel` query-bearing catalog row (sidebar `NavLinkItem.href` values are exact catalog paths; 2026-12-05 `remapSecureNowComplianceNavLink` parity), **invalid** `resolveSecureNowEvidenceHref` `/trust-center` (no shipped evidence Source uses that path; `/trust` and `/trust#…` already map). Private beta: n/a.
+- [x] (invalid) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — **cheap-disproof 2026-12-07 thorough hunt:** remapper callers pass hub hrefs; pack-detail specialty walkthrough links are not remapped.
+- [x] (invalid) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — **cheap-disproof 2026-12-07 thorough hunt:** locus is outside zone paths (`route-titles.ts`).
+- [x] (valid-no-repro) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — **cheap-disproof 2026-12-07 thorough hunt:** `findingsQueuePathFromPathname` reverse-remaps; ProductLineHomeSwitch is home-only.
+- [x] (valid-no-repro) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — **cheap-disproof 2026-12-07 thorough hunt:** reshape maps exact catalog hrefs (2026-12-05 nav exact-href parity).
+- [x] (invalid) resolveSecureNowEvidenceHref — unmapped marketing alias `/trust-center` stays on a public page — **cheap-disproof 2026-12-07 thorough hunt:** no production evidence Source uses `/trust-center`; `/trust` already maps.
+- [ ] (candidate) `findingsQueuePathFromPathname` — assigned-to-me suffix remap keeps a governance assigned path when `productLine` is security but `bare` is a nested assigned child that `assignedToMeFindingsSuffix` does not recognize; locus: assignedToMeSuffix null then `isFindingsRoutePath` false; input: `/governance/assigned-to-me/extra`; reachability: no shipped extra-segment assigned page (monitor).
+- [ ] (candidate) `policyPackDetailPathForProductLine` — helper exists but `remapGovernanceOperatorHref` never calls it, so a future help topic with a pack-id href would stay on governance; locus: remapper exact-hub matches only; input: constructed `/governance/policy-packs/{id}`; reachability: no current remapper caller (monitor).
+- [ ] (candidate) `applySecureNowNavTooltip` — exact `link.href` lookup can miss a reshaped integration href if reshape writes a path the tooltip map does not list; locus: SECURENOW_NAV_TOOLTIPS[link.href]; input: post-reshape Teams/Jira href; reachability: sidebar tooltip after `securenow-nav-reshape`.
+- [ ] (candidate) `localizeEvidenceSourceLinks` — `resolveSecureNowEvidenceHref` default returns `/assurance-status` unchanged while `/trust` remaps, so a Source that still cites `/assurance-status` stays on the public marketing page in the security shell; locus: switch default vs `/assurance-status` case (the case does remap); input: hashed `/assurance-status#soc2`; reachability: sponsor/home evidence Sources if any still emit that alias.
+- [ ] (candidate) `usePolicyPacksHubPath` — client hub path from `usePathname` can disagree with `policyPacksPathForProductLine` when the cookie is security but the URL is still `/governance/policy-packs` during a product-line switch; locus: hub path hook vs cookie; input: ProductLine cookie flip on the packs hub; reachability: operator product-line switch on packs.
+
 2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-product-line (shouldRotate: false). **proven** getRouteTitle / policyPackIdFromPathname — governance-only `/governance/policy-packs/{id}` matcher left SecureNow `/compliance/policy-packs/{id}` on the last-segment fallback (`Pack 1`, leaked `Undefined`); zone already treated both namespaces as the same pack family. Helper reads one-segment pack ids from either hub including query/hash; getRouteTitle uses it for Policy pack detail and invalid-token Not found. Cheap-disproof: **valid-no-repro** remapEvidenceSourceFindingsQueueHref query drop (production Sources are bare hubs; rewrite is the hub), persistGovernanceFindingsReturnHref `/security/assigned-to-me` skip (only reader is working-mode nested architecture findings header; assigned-to-me returns early), remapSecureNowComplianceNavLink query (catalog hrefs are exact), resolveProductLineAssignmentForPath unlisted `/security/*` (no shipped extra-segment page; public-ip-assessment is exact EXTRA), policyPacksHubPathFromPathname hash (barePathname already peels). Scoped vitest product-line + route-titles + palette **301/301**. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
 
 - [x] (proven) getRouteTitle / policyPackIdFromPathname — SecureNow pack detail titles used the pack id — **hit 2026-12-05 thorough hunt:** policyPackIdFromPathname; regressions in route-titles.test.ts and securenow-compliance-routes.test.ts. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
@@ -631,11 +643,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (valid-no-repro) resolveProductLineAssignmentForPath — `/security` nested prefix without assignment — **cheap-disproof 2026-12-05 thorough hunt:** shipped `/security/*` pages are exact EXTRA rows; no extra-segment App Router page.
 - [x] (valid-no-repro) policyPacksHubPathFromPathname — hash-only suffix — **cheap-disproof 2026-12-05 thorough hunt:** barePathname already uses splitPathQueryAndHashSuffix; dual was getRouteTitle omitting the compliance namespace.
 
-- [ ] (candidate) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — locus: remapGovernanceOperatorHref; input: pack detail bookmark; reachability: help/orientation callers pass remapGovernanceOperatorHref the source href.
-- [ ] (candidate) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — locus: getRouteTitle fallback; input: RouteAnnouncer usePathname on resource hub client; reachability: `app/(operator)/infrastructure/resources/[cloudResourceId]/page.tsx`.
-- [ ] (candidate) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — locus: remapGovernanceOperatorHref first branch; input: persisted compliance queue after ProductLineHomeSwitch; reachability: same-origin product-line cookie.
-- [ ] (candidate) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — locus: SECURENOW_NAV_LABELS[link.href]; input: nav href with search params after reshape; reachability: sidebar NavLinkItem.href from nav config.
-- [ ] (candidate) resolveSecureNowEvidenceHref — unmapped marketing alias stays on a public page — locus: resolveSecureNowEvidenceHref switch; input: `/trust-center` or hashed marketing sibling; reachability: sponsor/home evidence Sources.
+- [x] (invalid) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (invalid) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (valid-no-repro) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (valid-no-repro) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (invalid) resolveSecureNowEvidenceHref — unmapped marketing alias stays on a public page — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
 
 2026-12-01 seed hunt (hit): no rotation (shouldRotate: false). **proven** barePathname — hash fragments broke compliance route-family probes — splitPathQueryAndHashSuffix; regression recognizes compliance route families with hash fragments. Scoped vitest hunt **276/276**. Private beta: invited SecureNow operators retain findings and policy-pack route classification when pathnames include hash-only suffixes.
 
@@ -763,10 +775,10 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** product line lib; SecureNow routing
 - **paths:** archlucid-ui/src/lib/product-line/
 - **test-filter:** lib/product-line
-- **hunts:** 32
+- **hunts:** 33
 - **bugs-found:** 21
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-05
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-07
 - **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes

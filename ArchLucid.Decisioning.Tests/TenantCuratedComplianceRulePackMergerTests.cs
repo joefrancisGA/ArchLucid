@@ -126,6 +126,25 @@ public sealed class TenantCuratedComplianceRulePackMergerTests
     }
 
     [Fact]
+    public void Merge_WhenDuplicateCuratedRuleIds_ThrowsInvalidOperationException()
+    {
+        DecisioningComplianceRulePack file = Pack(FileRule("a"));
+        PolicyPackContentDocument effective = new()
+        {
+            Metadata =
+            {
+                [PolicyPackCuratedRulesMetadataKey.V1] = CuratedJson(("dup", "First"), ("DUP", "Second")),
+            },
+        };
+
+        Action act = () => TenantCuratedComplianceRulePackMerger.MergeFilePackWithCuratedFromGovernance(file, effective);
+
+        act.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*duplicate curated rule ids*Test*1.0.0*dup*");
+    }
+
+    [Fact]
     public void Merge_WhenMetadataInvalidJson_ThrowsInvalidOperationException()
     {
         DecisioningComplianceRulePack file = Pack(FileRule("a"));
@@ -137,5 +156,24 @@ public sealed class TenantCuratedComplianceRulePackMergerTests
         Action act = () => TenantCuratedComplianceRulePackMerger.MergeFilePackWithCuratedFromGovernance(file, effective);
 
         act.Should().Throw<InvalidOperationException>().WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*");
+    }
+
+    [Fact]
+    public void Merge_WhenCuratedMetadataContainsDuplicateRuleIds_ThrowsInvalidOperationException()
+    {
+        DecisioningComplianceRulePack file = Pack(FileRule("a"));
+        PolicyPackContentDocument effective = new()
+        {
+            Metadata =
+            {
+                [PolicyPackCuratedRulesMetadataKey.V1] = CuratedJson(("dup", "First"), ("dup", "Second")),
+            },
+        };
+
+        Action act = () => TenantCuratedComplianceRulePackMerger.MergeFilePackWithCuratedFromGovernance(file, effective);
+
+        act.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*duplicate curated rule ids*Test*1.0.0*dup*");
     }
 }

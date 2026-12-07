@@ -1,5 +1,6 @@
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Diagrams;
 using ArchLucid.Decisioning.Alerts;
 using ArchLucid.Decisioning.Alerts.Composite;
@@ -21,7 +22,8 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddSingleton<IAlertRoutingSubscriptionRepository, InMemoryAlertRoutingSubscriptionRepository>();
         services.AddSingleton<IAlertDeliveryAttemptRepository, InMemoryAlertDeliveryAttemptRepository>();
         services.AddSingleton<ICompositeAlertRuleRepository, InMemoryCompositeAlertRuleRepository>();
-        services.AddSingleton<IPolicyPackRepository, InMemoryPolicyPackRepository>();
+        services.AddSingleton<IPolicyPackRepository>(static sp =>
+            new InMemoryPolicyPackRepository(sp.GetRequiredService<IScopeContextProvider>()));
         services.AddSingleton<IPolicyPackVersionRepository, InMemoryPolicyPackVersionRepository>();
         services.AddSingleton<IPolicyPackAssignmentRepository, InMemoryPolicyPackAssignmentRepository>();
         services.AddSingleton<IPolicyPackChangeLogRepository, InMemoryPolicyPackChangeLogRepository>();

@@ -45,8 +45,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailAiRefinePanel", () => ({
-  RunDetailAiRefinePanel: () => <div data-testid="run-detail-ai-refine-panel" />,
+vi.mock("./run-detail-page-view-deferred-chunks-diagnostics", () => ({
+  RunDetailAiRefinePanelDeferred: () => <div data-testid="run-detail-ai-refine-panel" />,
 }));
 
 vi.mock("@/components/ai-budget/AiBudgetSpendNotice", () => ({

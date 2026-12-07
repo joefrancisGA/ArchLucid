@@ -424,6 +424,7 @@ public sealed class AuthorityDrivenArchitectureRunCommitOrchestrator(
             runRecord,
             request,
             actor,
+            _actorContext.GetActorId(),
             readyForCommitRun,
             materialization,
             cancellationToken);

@@ -212,4 +212,133 @@ public sealed class ArchitectureRunExecuteOrchestratorExecuteFailureSummaryTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task ExecuteRunAsync_records_RunFailed_with_none_token_when_caller_cancelled_and_executor_fails()
+    {
+        Guid runGuid = Guid.Parse("edededed-eded-eded-eded-edededededed");
+        string runId = runGuid.ToString("N");
+        using CancellationTokenSource cts = new();
+
+        RunRecord header = new()
+        {
+            RunId = runGuid,
+            TenantId = TestScope.TenantId,
+            WorkspaceId = TestScope.WorkspaceId,
+            ScopeProjectId = TestScope.ProjectId,
+            ProjectId = "default",
+            ArchitectureRequestId = "req-exec-fail-cancel",
+            LegacyRunStatus = nameof(ArchitectureRunStatus.TasksGenerated),
+            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+        };
+
+        ArchitectureRequest request = new()
+        {
+            RequestId = "req-exec-fail-cancel",
+            Description = new string('x', 12),
+            SystemName = "ExecFailCancel",
+        };
+
+        AgentTask task = new()
+        {
+            TaskId = "t-cancel-fail",
+            RunId = runId,
+            AgentType = AgentType.Compliance,
+        };
+
+        Mock<IRunRepository> runRepo = new();
+        runRepo
+            .Setup(r => r.GetByIdAsync(TestScope, runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(header);
+        runRepo
+            .Setup(r => r.UpdateAsync(It.IsAny<RunRecord>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+
+        Mock<IArchitectureRequestRepository> requestRepo = new();
+        requestRepo.Setup(r => r.GetByIdAsync(request.RequestId, It.IsAny<CancellationToken>())).ReturnsAsync(request);
+
+        Mock<IAgentTaskRepository> taskRepo = new();
+        taskRepo.Setup(t => t.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>())).ReturnsAsync([task]);
+
+        Mock<IAgentExecutor> executor = new();
+        executor
+            .Setup(e => e.ExecuteAsync(
+                runId,
+                request,
+                It.IsAny<AgentEvidencePackage>(),
+                It.IsAny<IReadOnlyCollection<AgentTask>>(),
+                It.IsAny<CancellationToken>()))
+            .Callback(() => cts.Cancel())
+            .ThrowsAsync(new InvalidOperationException("agent persistence failed after abort"));
+
+        Mock<IAgentResultRepository> resultRepo = new();
+        resultRepo.Setup(r => r.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>(), null, null)).ReturnsAsync([]);
+
+        Mock<IBaselineMutationAuditService> baselineAudit = new();
+        baselineAudit
+            .Setup(b => b.RecordAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, string _, string _, string? _, CancellationToken token) =>
+            {
+                token.ThrowIfCancellationRequested();
+
+                return Task.CompletedTask;
+            });
+
+        Mock<IAuditService> auditService = new();
+        Mock<IActorContext> actorContext = new();
+        actorContext.Setup(a => a.GetActor()).Returns("exec-fail-cancel-actor");
+
+        Mock<IRequestContentSafetyPrecheck> contentSafety = new();
+        contentSafety
+            .Setup(p => p.EvaluateAsync(It.IsAny<ArchitectureRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RequestContentSafetyResult { IsAllowed = true });
+
+        ArchitectureRunExecuteOrchestrator sut = ArchitectureRunExecuteOrchestratorTestFactory.Create(
+            runRepo.Object,
+            scopeProvider.Object,
+            requestRepo.Object,
+            taskRepo.Object,
+            executor.Object,
+            new ArchitectureRunExecuteOrchestratorCreateArgs
+            {
+                AgentEvaluationService = Mock.Of<IAgentEvaluationService>(),
+                AgentResultRepository = resultRepo.Object,
+                ActorContext = actorContext.Object,
+                BaselineMutationAuditService = baselineAudit.Object,
+                PostExecuteHooks = ArchitectureRunExecuteOrchestratorTestFactory.CreatePostExecuteHooks(
+                    auditService.Object,
+                    scopeProvider.Object,
+                    baselineAudit.Object,
+                    runRepo.Object),
+                RequestContentSafetyPrecheck = contentSafety.Object,
+                AgentExecutionOptions = Options.Create(new AgentExecutionOptions()),
+                EffectiveAgentExecutionModeAccessor = new FixedEffectiveAgentExecutionModeAccessor(),
+                AgentOutputQualityGateOptions = Options.Create(new AgentOutputQualityGateOptions()),
+                RunStateTransitionService = new RunStateTransitionService(),
+                RunExecuteOwnershipLeaseService = new DisabledRunExecuteOwnershipLeaseService(),
+                Logger = NullLogger<ArchitectureRunExecuteOrchestrator>.Instance,
+            });
+
+        Func<Task> act = () => sut.ExecuteRunAsync(runId, cts.Token);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*agent persistence failed after abort*");
+
+        baselineAudit.Verify(
+            b => b.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunFailed,
+                "exec-fail-cancel-actor",
+                runId,
+                It.IsAny<string>(),
+                CancellationToken.None),
+            Times.Once);
+    }
 }

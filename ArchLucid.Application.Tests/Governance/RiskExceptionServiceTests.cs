@@ -1276,4 +1276,117 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task ListActiveAsync_uses_required_retry_audit_for_expired_rows()
+    {
+        Guid exceptionId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        int attempts = 0;
+        Mock<IRiskExceptionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredAsync(Scope.TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new RiskExceptionRecord
+                {
+                    RiskExceptionId = exceptionId,
+                    TenantId = Scope.TenantId,
+                    WorkspaceId = Scope.WorkspaceId,
+                    ProjectId = Scope.ProjectId,
+                    FindingId = "finding-expired",
+                    OwnerUserId = "owner",
+                    Rationale = "stale",
+                    Status = RiskExceptionStatus.Expired,
+                    CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-40),
+                    CreatedByUserId = "creator",
+                    ExpiresAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+                },
+            ]);
+        repository
+            .Setup(r => r.ListActiveForTenantAsync(Scope.TenantId, Scope.ProjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(service => service.LogAsync(
+                It.Is<AuditEvent>(evt => evt.EventType == AuditEventTypes.RiskExceptionExpired),
+                It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                attempts++;
+                if (attempts < 2)
+                    return Task.FromException(new InvalidOperationException("transient audit"));
+
+                return Task.CompletedTask;
+            });
+
+        RiskExceptionService sut = new(
+            repository.Object,
+            Mock.Of<IFindingReviewTrailRepository>(),
+            Mock.Of<IFindingInspectReadRepository>(),
+            audit.Object,
+            Mock.Of<ILogger<RiskExceptionService>>());
+
+        IReadOnlyList<RiskExceptionRecord> active = await sut.ListActiveAsync(
+            Scope.TenantId,
+            Scope.ProjectId,
+            CancellationToken.None);
+
+        active.Should().BeEmpty();
+        attempts.Should().BeGreaterThanOrEqualTo(2);
+        audit.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(evt =>
+                    evt.EventType == AuditEventTypes.RiskExceptionExpired
+                    && evt.TenantId == Scope.TenantId
+                    && evt.ExplicitActor
+                    && evt.ActorUserId == "system"),
+                It.IsAny<CancellationToken>()),
+            Times.AtLeast(2));
+    }
+
+    [Fact]
+    public async Task ListActiveAsync_fails_closed_when_required_expiry_audit_exhausted()
+    {
+        Guid exceptionId = Guid.Parse("bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee");
+        Mock<IRiskExceptionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredAsync(Scope.TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new RiskExceptionRecord
+                {
+                    RiskExceptionId = exceptionId,
+                    TenantId = Scope.TenantId,
+                    WorkspaceId = Scope.WorkspaceId,
+                    ProjectId = Scope.ProjectId,
+                    FindingId = "finding-expired",
+                    OwnerUserId = "owner",
+                    Rationale = "stale",
+                    Status = RiskExceptionStatus.Expired,
+                    CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-40),
+                    CreatedByUserId = "creator",
+                    ExpiresAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+                },
+            ]);
+
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit down"));
+
+        RiskExceptionService sut = new(
+            repository.Object,
+            Mock.Of<IFindingReviewTrailRepository>(),
+            Mock.Of<IFindingInspectReadRepository>(),
+            audit.Object,
+            Mock.Of<ILogger<RiskExceptionService>>());
+
+        Func<Task> act = () => sut.ListActiveAsync(Scope.TenantId, Scope.ProjectId, CancellationToken.None);
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        repository.Verify(
+            r => r.ListActiveForTenantAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
 }
