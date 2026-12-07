@@ -129,17 +129,10 @@ public sealed class RunOperatorGovernanceDispositionService(
             }
             catch (Exception ex)
             {
-                try
-                {
-                    await unitOfWork.RollbackAsync(CancellationToken.None);
-                }
-                catch (Exception rollbackEx)
-                {
-                    throw new AggregateException(
-                        "Disposition SQL unit-of-work failed, and rollback also failed.",
-                        ex,
-                        rollbackEx);
-                }
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Disposition SQL unit-of-work failed, and rollback also failed.");
 
                 throw;
             }
@@ -177,17 +170,10 @@ public sealed class RunOperatorGovernanceDispositionService(
             }
             catch (Exception ex)
             {
-                try
-                {
-                    await unitOfWork.RollbackAsync(CancellationToken.None);
-                }
-                catch (Exception rollbackEx)
-                {
-                    throw new AggregateException(
-                        "Disposition non-enlisted unit-of-work failed, and rollback also failed.",
-                        ex,
-                        rollbackEx);
-                }
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Disposition non-enlisted unit-of-work failed, and rollback also failed.");
 
                 throw;
             }
@@ -210,5 +196,20 @@ public sealed class RunOperatorGovernanceDispositionService(
             OccurredAtUtc = occurredUtc,
             RecordedByUserId = actor,
         };
+    }
+
+    private static async Task RollbackOrAggregateAsync(
+        IArchLucidUnitOfWork unitOfWork,
+        Exception original,
+        string aggregateMessage)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackEx)
+        {
+            throw new AggregateException(aggregateMessage, original, rollbackEx);
+        }
     }
 }
