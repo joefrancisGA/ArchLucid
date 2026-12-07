@@ -351,6 +351,26 @@ public sealed class AzureInventoryVnetCustomDnsIndexTests
     }
 
     [Fact]
+    public void VnetUsesCustomDns_true_when_flat_comma_list_mixes_custom_resolver_with_uppercase_scientific_default()
+    {
+        AzureInventoryVnetCustomDnsIndex index = AzureInventoryVnetCustomDnsIndex.Build(
+        [
+            new AzureInventoryVnetCustomDnsResourceProperties
+            {
+                AzureResourceId = VnetArm,
+                ResourceType = "Microsoft.Network/virtualNetworks",
+                Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["dhcpOptions.dnsServers"] = "10.0.0.4,2.822734096E9",
+                },
+            },
+        ]);
+
+        index.VnetUsesCustomDns(VnetArm).Should().BeTrue(
+            "comma-separated flat dhcpOptions.dnsServers values must decode packed defaults per segment");
+    }
+
+    [Fact]
     public void VnetUsesCustomDns_false_when_indexed_flat_dns_server_is_packed_uint32_hex_string_for_azure_default()
     {
         AzureInventoryVnetCustomDnsIndex index = AzureInventoryVnetCustomDnsIndex.Build(
