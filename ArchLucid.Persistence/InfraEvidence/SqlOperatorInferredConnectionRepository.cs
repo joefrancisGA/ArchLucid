@@ -1,6 +1,9 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -160,51 +163,64 @@ public sealed class SqlOperatorInferredConnectionRepository(ISqlConnectionFactor
     public async Task UpdateStatusInScopeAsync(
         ProjectScopeKey scope,
         OperatorInferredConnectionMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool ownsConnection = connection is null;
+        IDbConnection db = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        const string sql = """
-                           UPDATE dbo.OperatorInferredConnections
-                           SET Status = @Status,
-                               FromCloudResourceId = @FromCloudResourceId,
-                               ToArmId = @ToArmId,
-                               ToCloudResourceId = @ToCloudResourceId,
-                               ToCatalog = @ToCatalog,
-                               DataPlaneAnswer = @DataPlaneAnswer,
-                               ActorKey = @ActorKey,
-                               UpdatedUtc = @UpdatedUtc
-                           WHERE TenantId = @TenantId
-                             AND WorkspaceId = @WorkspaceId
-                             AND ProjectId = @ProjectId
-                             AND ConnectionId = @ConnectionId;
-                           """;
+        try
+        {
+            const string sql = """
+                               UPDATE dbo.OperatorInferredConnections
+                               SET Status = @Status,
+                                   FromCloudResourceId = @FromCloudResourceId,
+                                   ToArmId = @ToArmId,
+                                   ToCloudResourceId = @ToCloudResourceId,
+                                   ToCatalog = @ToCatalog,
+                                   DataPlaneAnswer = @DataPlaneAnswer,
+                                   ActorKey = @ActorKey,
+                                   UpdatedUtc = @UpdatedUtc
+                               WHERE TenantId = @TenantId
+                                 AND WorkspaceId = @WorkspaceId
+                                 AND ProjectId = @ProjectId
+                                 AND ConnectionId = @ConnectionId;
+                               """;
 
-        int affected = await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ConnectionId,
-                    Status = (int)mutation.Status,
-                    mutation.FromCloudResourceId,
-                    mutation.ToArmId,
-                    mutation.ToCloudResourceId,
-                    mutation.ToCatalog,
-                    mutation.DataPlaneAnswer,
-                    mutation.ActorKey,
-                    mutation.UpdatedUtc,
-                },
-                cancellationToken: cancellationToken));
+            int affected = await db.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ConnectionId,
+                        Status = (int)mutation.Status,
+                        mutation.FromCloudResourceId,
+                        mutation.ToArmId,
+                        mutation.ToCloudResourceId,
+                        mutation.ToCatalog,
+                        mutation.DataPlaneAnswer,
+                        mutation.ActorKey,
+                        mutation.UpdatedUtc,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped inferred connection mutation did not update exactly one record.");
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped inferred connection mutation did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                db.Dispose();
+        }
     }
 
     private static object MapParameters(OperatorInferredConnectionRecord record) =>
