@@ -13,7 +13,7 @@
 
 | # | ID | Branch | Agent / owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM | `SecureNowSqlOfflineQuestionReplayTests` dismiss path + doc 3d |
+| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM (done) | PR #9839 stacked on #9828 — dismiss + compiler guard |
 | 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM (done) | PR #9837 — four checklist `#` anchors + vitest |
 | 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM | SN-COG-04 copy + `@cw-question-queue-filter-empty` Playwright |
 | 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
