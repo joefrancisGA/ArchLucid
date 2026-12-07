@@ -89,11 +89,14 @@ public sealed class RiskExceptionExpiredAuditTests
         };
 
         Mock<IRiskExceptionRepository> repository = new();
+        List<string> sequence = [];
         repository
             .Setup(r => r.MarkExpiredAsync(TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .Callback(() => sequence.Add("mark-expired"))
             .ReturnsAsync([expired]);
         repository
             .Setup(r => r.ListActiveForTenantAsync(TenantId, ProjectId, It.IsAny<CancellationToken>()))
+            .Callback(() => sequence.Add("list-active"))
             .ReturnsAsync([]);
 
         Mock<IAuditService> audit = new();
@@ -101,6 +104,7 @@ public sealed class RiskExceptionExpiredAuditTests
             .Setup(a => a.LogAsync(
                 It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RiskExceptionExpired),
                 It.IsAny<CancellationToken>()))
+            .Callback(() => sequence.Add("audit-expired"))
             .Returns(Task.CompletedTask);
 
         RiskExceptionService sut = new(
@@ -114,6 +118,10 @@ public sealed class RiskExceptionExpiredAuditTests
             await sut.ListActiveAsync(TenantId, ProjectId, CancellationToken.None);
 
         active.Should().BeEmpty();
+        sequence.Should().Equal("mark-expired", "audit-expired", "list-active");
+        repository.Verify(
+            r => r.ListActiveForTenantAsync(TenantId, ProjectId, It.IsAny<CancellationToken>()),
+            Times.Once);
         audit.Verify(
             a => a.LogAsync(
                 It.Is<AuditEvent>(e =>
