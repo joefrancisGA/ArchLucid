@@ -62,7 +62,10 @@ describe("HelpReportAProblemGuideView", () => {
       ARCHLUCID_SUPPORT_EMAIL,
     );
 
-    expect(screen.getByTestId("help-report-a-problem-job-matrix-current")).toBeInTheDocument();
+    expect(screen.getByTestId("help-report-a-problem-job-matrix-current")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.getByTestId("report-problem-surface-coverage")).toBeInTheDocument();
     expect(screen.getByTestId(REPORT_A_PROBLEM_HELP_DEFERRED_DETAILS_TEST_ID)).toBeInTheDocument();
     expect(screen.queryByTestId("help-report-a-problem-deferred-body")).toBeNull();

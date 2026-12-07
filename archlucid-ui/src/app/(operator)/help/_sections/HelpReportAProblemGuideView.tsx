@@ -5,6 +5,7 @@ import { HelpReportAProblemHeaderActions } from "@/app/(operator)/help/_sections
 import { HelpReportAProblemSourcesOrientationStrip } from "@/app/(operator)/help/_sections/HelpReportAProblemSourcesOrientationStrip";
 import { HelpTopicHashScroll } from "@/app/(operator)/help/HelpTopicHashScroll";
 import { HelpTopicGuidePageHeader } from "@/components/help/HelpTopicGuidePageHeader";
+import { HelpTopicJobMatrixRow } from "@/components/help/HelpTopicJobMatrixRow";
 import { SponsorSendPathHonestyPanel } from "@/components/help/SponsorSendPathHonestyPanel";
 import { HelpTopicRegistryProvenanceLine } from "@/components/help/HelpTopicRegistryProvenanceLine";
 import { ReportProblemAuditVocabularyRail } from "@/components/ReportProblemAuditVocabularyRail";
@@ -81,18 +82,12 @@ function ReportAProblemJobMatrixSection(): React.JSX.Element {
       <ul className={cn("m-0 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
         {REPORT_A_PROBLEM_HELP_JOB_MATRIX.map((row) => (
           <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-            {row.isCurrent === true ? (
-              <span
-                className="shrink-0 font-medium text-al-text-primary"
-                data-testid="help-report-a-problem-job-matrix-current"
-              >
-                {row.label}
-              </span>
-            ) : (
-              <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={row.href ?? "#"}>
-                {row.label}
-              </Link>
-            )}
+            <HelpTopicJobMatrixRow
+              label={row.label}
+              href={row.href}
+              isCurrent={row.isCurrent}
+              currentTestId="help-report-a-problem-job-matrix-current"
+            />
             <span className="text-al-text-secondary">{row.when}</span>
           </li>
         ))}
