@@ -506,6 +506,8 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-governance
 
+2026-12-07 thorough hunt #6 (hit): **proven** audit filter href writers kept ZWJ in query strings while parsers normalized on read. Normalize on write for action/actor/q/runId. Private beta: canonical audit filter URLs.
+
 2026-12-07 thorough hunt #3 (hit): no rotation (`shouldRotate: false`). **proven** `parseAuditTrailRunIdFromSearch` used ASCII trim only while sibling audit readers strip invisible format characters, so ZWJ-padded `runId` deep links missed the run filter. Shared `normalizeGovernanceFilterSearchToken`; regression in `audit-trail-run-id-url.test.ts`. Private beta: pasted audit run-id parameters honor the visible run id.
 
 - [x] (proven) `parseAuditTrailRunIdFromSearch` — ZWJ-padded run id — **hit 2026-12-07 thorough hunt #3:** shared normalize helper; regression above.
