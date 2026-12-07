@@ -180,6 +180,78 @@ public sealed class HostCorePackageCoverageBatch17Tests
 
         settlement.Abandoned.Should().BeTrue();
         settlement.Completed.Should().BeFalse();
+        settlement.AbandonProperties.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task IntegrationEventServiceBusMessageDispatch_ProcessPeekLockedMessageAsync_stamps_resume_index_when_later_specific_handler_fails()
+    {
+        RecordingSettlement settlement = new();
+        Mock<IIntegrationEventHandler> first = new();
+        first.SetupGet(h => h.EventType).Returns(IntegrationEventTypes.AuthorityRunCompletedV1);
+        first.Setup(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IIntegrationEventHandler> second = new();
+        second.SetupGet(h => h.EventType).Returns(IntegrationEventTypes.AuthorityRunCompletedV1);
+        second.Setup(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("handler failed"));
+
+        ServiceBusReceivedMessage message = ServiceBusModelFactory.ServiceBusReceivedMessage(
+            body: BinaryData.FromString("{}"),
+            properties: new Dictionary<string, object> { ["event_type"] = IntegrationEventTypes.AuthorityRunCompletedV1 });
+
+        await IntegrationEventServiceBusMessageDispatch.ProcessPeekLockedMessageAsync(
+            message,
+            settlement,
+            [first.Object, second.Object],
+            NullLogger.Instance,
+            CancellationToken.None);
+
+        settlement.Abandoned.Should().BeTrue();
+        settlement.Completed.Should().BeFalse();
+        settlement.AbandonProperties.Should().NotBeNull();
+        settlement.AbandonProperties!
+            .Should()
+            .ContainKey(IntegrationEventServiceBusApplicationProperties.HandlerDispatchStartIndexPropertyName);
+        settlement.AbandonProperties![
+                IntegrationEventServiceBusApplicationProperties.HandlerDispatchStartIndexPropertyName]
+            .Should()
+            .Be(1);
+        first.Verify(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()), Times.Once);
+        second.Verify(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task IntegrationEventServiceBusMessageDispatch_ProcessPeekLockedMessageAsync_resumes_from_stamped_handler_index()
+    {
+        RecordingSettlement settlement = new();
+        Mock<IIntegrationEventHandler> skipped = new();
+        skipped.SetupGet(h => h.EventType).Returns(IntegrationEventTypes.AuthorityRunCompletedV1);
+
+        Mock<IIntegrationEventHandler> resumed = new();
+        resumed.SetupGet(h => h.EventType).Returns(IntegrationEventTypes.AuthorityRunCompletedV1);
+        resumed.Setup(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        ServiceBusReceivedMessage message = ServiceBusModelFactory.ServiceBusReceivedMessage(
+            body: BinaryData.FromString("{}"),
+            properties: new Dictionary<string, object>
+            {
+                ["event_type"] = IntegrationEventTypes.AuthorityRunCompletedV1,
+                [IntegrationEventServiceBusApplicationProperties.HandlerDispatchStartIndexPropertyName] = 1,
+            });
+
+        await IntegrationEventServiceBusMessageDispatch.ProcessPeekLockedMessageAsync(
+            message,
+            settlement,
+            [skipped.Object, resumed.Object],
+            NullLogger.Instance,
+            CancellationToken.None);
+
+        settlement.Completed.Should().BeTrue();
+        skipped.Verify(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()), Times.Never);
+        resumed.Verify(h => h.HandleAsync(It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private sealed class RecordingSettlement : IIntegrationEventPeekLockSettlement
@@ -202,6 +274,12 @@ public sealed class HostCorePackageCoverageBatch17Tests
             private set;
         }
 
+        public IDictionary<string, object>? AbandonProperties
+        {
+            get;
+            private set;
+        }
+
         public Task CompleteAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken)
         {
             Completed = true;
@@ -209,9 +287,13 @@ public sealed class HostCorePackageCoverageBatch17Tests
             return Task.CompletedTask;
         }
 
-        public Task AbandonAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken)
+        public Task AbandonAsync(
+            ServiceBusReceivedMessage message,
+            CancellationToken cancellationToken,
+            IDictionary<string, object>? propertiesToModify = null)
         {
             Abandoned = true;
+            AbandonProperties = propertiesToModify;
 
             return Task.CompletedTask;
         }
