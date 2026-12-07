@@ -62,6 +62,35 @@ public sealed class OperatorInferredConnectionServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task DismissAsync_WhenSqlUnitOfWorkAvailable_CoCommitsStatusUpdateAndRequiredAudit()
+    {
+        (OperatorInferredConnectionService sut,
+            Mock<IOperatorInferredConnectionRepository> connections,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order) = CreateSqlSut(auditEventType: AuditEventTypes.OperatorInferredConnectionDismissed);
+
+        connections
+            .Setup(repository => repository.UpdateStatusInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<OperatorInferredConnectionMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("mutate"))
+            .Returns(Task.CompletedTask);
+
+        OperatorInferredConnectionMutationResult result = await sut.DismissAsync(
+            Scope,
+            SnapshotId,
+            new OperatorInferredConnectionDismissRequest { ConnectionId = ConnectionId },
+            "jwt:actor");
+
+        result.Succeeded.Should().BeTrue();
+        order.Should().Equal("mutate", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ConfirmAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
     {
         (OperatorInferredConnectionService sut,
@@ -147,7 +176,7 @@ public sealed class OperatorInferredConnectionServiceSameTxAuditTests
         OperatorInferredConnectionService Sut,
         Mock<IOperatorInferredConnectionRepository> Connections,
         Mock<IArchLucidUnitOfWork> UnitOfWork,
-        List<string> Order) CreateSqlSut(bool failAudit = false)
+        List<string> Order) CreateSqlSut(bool failAudit = false, string auditEventType = AuditEventTypes.OperatorInferredConnectionConfirmed)
     {
         IDbConnection connection = Mock.Of<IDbConnection>();
         Mock<IDbTransaction> transaction = new();
@@ -182,7 +211,7 @@ public sealed class OperatorInferredConnectionServiceSameTxAuditTests
         {
             audit
                 .Setup(a => a.LogAsync(
-                    It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.OperatorInferredConnectionConfirmed),
+                    It.Is<AuditEvent>(e => e.EventType == auditEventType),
                     unitOfWork.Object,
                     It.IsAny<CancellationToken>()))
                 .Callback(() => order.Add("audit"))
