@@ -124,10 +124,20 @@ function removeHeldFindingsFromSemanticContext(
   return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
 }
 
+/** GUID/context ids may differ only by casing across API and browser shells. */
+function sameScopedId(left: string | null | undefined, right: string | null | undefined): boolean {
+  if (!left || !right) {
+    return false;
+  }
+
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
   return Boolean(context?.runId && context.manifestId && context.findingsSnapshotId
-    && decision.runId === context.runId && decision.manifestId === context.manifestId
-    && decision.findingsSnapshotId === context.findingsSnapshotId);
+    && sameScopedId(decision.runId, context.runId)
+    && sameScopedId(decision.manifestId, context.manifestId)
+    && sameScopedId(decision.findingsSnapshotId, context.findingsSnapshotId));
 }
 
 export function mapDecisionRegisterExportRows(

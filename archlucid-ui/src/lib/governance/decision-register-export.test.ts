@@ -146,6 +146,35 @@ describe("decision-register-export (FC-79)", () => {
     },
   );
 
+  it("matches manifest context when run/manifest GUIDs differ only by casing (FND-134)", () => {
+    const findings: QuickDecisionFinding[] = [
+      {
+        findingId: "finding-1",
+        title: "Private endpoints",
+        recommendation: "Adopt private endpoints.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+        temporalConclusionHold: "incompatible",
+      },
+    ];
+    const document = buildDecisionRegisterExportDocument(decisions, {
+      runId: decisions[0].runId.toUpperCase(),
+      manifestId: decisions[0].manifestId.toUpperCase(),
+      findingsSnapshotId: "PINNED-FINDINGS",
+      findings,
+    });
+
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+    expect(document.semanticSupportBandStamp).toBeUndefined();
+  });
+
   it("includes semantic support band stamp and supporting finding bands when context is provided (AS-071)", () => {
     const findings: QuickDecisionFinding[] = [
       {
