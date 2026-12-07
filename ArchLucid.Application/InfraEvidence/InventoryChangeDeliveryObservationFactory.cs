@@ -4,7 +4,7 @@ using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence;
 
-internal static class InventoryChangeDeliveryObservationFactory
+public static class InventoryChangeDeliveryObservationFactory
 {
     public static InventoryChangeDeliveryCheckpointWrite ForMaterializedCapture(
         Guid snapshotId,

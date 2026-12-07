@@ -12,6 +12,9 @@ This page records the bounded delivery that is already on `master` for inventory
 | CI | `.github/workflows/fnd124-inventory-recovery.yml` |
 | SQL delivery checkpoint + capture commit | `InventoryChangeDeliveryCheckpointApplied`, `SqlInventoryChangeDeliveryCheckpointStore`, materialize hook when `ArchLucid:InfraEvidence:InventoryChangeDeliveryCheckpoint:Enabled=true` |
 | Hosted reconciliation cadence | `SecureNowAnalysisRecoveryHostedService` inventory admission sweep (~1 minute) when durable recovery is enabled |
+| Checkpoint-backed admission repair | `SqlSecureNowAnalysisRecoveryJobs.ReconcileInventoryAdmissionsSql` second pass over `InventoryChangeDeliveryCheckpointApplied` when catalog poll misses a durable delivery |
+| Adversarial SQL (partial / orphan checkpoint) | `SqlInventoryChangeReconciliationTests` — partial captures and orphan checkpoint rows do not admit via repair |
+| Hosted enablement checklist | [FND124_CHECKPOINT_HOSTED_ENABLEMENT.md](FND124_CHECKPOINT_HOSTED_ENABLEMENT.md) |
 
 ## Focused verification
 
@@ -25,4 +28,5 @@ dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Re
 - End-to-end event-triggered reassessment orchestration beyond the existing capture and admission repair path (selective reassessment journal semantics remain **FND-125** / **FND-086**).
 - Multi-diff production coalescing in admission (shadow regressions exist; live coalesced chains remain open).
 - Representative hosted verification that enabling the delivery checkpoint in production does not admit analysis without durable recovery wiring.
-- Broader disposable SQL adversarial matrix (missed delete at scale, delivery failure injection) beyond the current reconciliation cases.
+- Broader disposable SQL adversarial matrix (missed delete at scale, delivery failure injection) beyond partial/orphan checkpoint and the current reconciliation cases.
+- Representative hosted staging run with checkpoint Enabled per [hosted enablement checklist](FND124_CHECKPOINT_HOSTED_ENABLEMENT.md).
