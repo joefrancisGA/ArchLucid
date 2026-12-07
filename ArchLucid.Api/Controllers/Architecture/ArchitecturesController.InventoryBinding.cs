@@ -51,7 +51,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureInventoryBindingService co-commits ArchitectureInventorySnapshotBound via ArchitectureInventoryBindingAuditSupport.LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit owned by ArchitectureInventoryBindingService: Required ArchitectureInventorySnapshotBound via ArchitectureInventoryBindingAuditSupport (same-TX when UoW SupportsExternalTransaction).")]
     [RequiresGovernanceScopePostureSealedManifest("Inventory binding mutates architecture identity against committed run.")]
     public async Task<IActionResult> AttachInventoryBinding(
         Guid architectureId,
@@ -108,7 +108,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureInventoryBindingService co-commits ArchitectureInventorySnapshotDetached via ArchitectureInventoryBindingAuditSupport.LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit owned by ArchitectureInventoryBindingService: Required ArchitectureInventorySnapshotDetached via ArchitectureInventoryBindingAuditSupport (same-TX when UoW SupportsExternalTransaction).")]
     [RequiresGovernanceScopePostureSealedManifest("Inventory detach mutates architecture identity against committed run.")]
     public async Task<IActionResult> DetachInventoryBinding(Guid architectureId, CancellationToken cancellationToken)
     {

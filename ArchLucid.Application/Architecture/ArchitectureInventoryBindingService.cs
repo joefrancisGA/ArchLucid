@@ -133,7 +133,8 @@ public sealed class ArchitectureInventoryBindingService(
                 throw;
             }
 
-            // InMemory has no shared TX with durable audit; still fail closed after the write.
+            // InMemory UoW cannot enlist durable audit; binding row is already committed above.
+            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
             await _auditSupport.LogSnapshotBoundAsync(
                 scope,
                 actor,
@@ -216,6 +217,8 @@ public sealed class ArchitectureInventoryBindingService(
 
             if (detached)
             {
+                // InMemory UoW cannot enlist durable audit; detach row is already committed above.
+                // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
                 await _auditSupport.LogSnapshotDetachedAsync(
                     scope,
                     actor,

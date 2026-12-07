@@ -3,6 +3,7 @@ using System.Data;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -59,6 +60,7 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
         IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(record);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
             MERGE dbo.ArchitectureInventoryBindings AS target
@@ -115,6 +117,7 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
         IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
             DELETE FROM dbo.ArchitectureInventoryBindings
