@@ -12,6 +12,7 @@ This page records the bounded delivery that is already on `master` for inventory
 | CI | `.github/workflows/fnd124-inventory-recovery.yml` |
 | SQL delivery checkpoint + capture commit | `InventoryChangeDeliveryCheckpointApplied`, `SqlInventoryChangeDeliveryCheckpointStore`, materialize hook when `ArchLucid:InfraEvidence:InventoryChangeDeliveryCheckpoint:Enabled=true` |
 | Hosted reconciliation cadence | `SecureNowAnalysisRecoveryHostedService` inventory admission sweep (~1 minute) when durable recovery is enabled |
+| Checkpoint-backed admission repair | `SqlSecureNowAnalysisRecoveryJobs.ReconcileInventoryAdmissionsSql` second pass over `InventoryChangeDeliveryCheckpointApplied` when catalog poll misses a durable delivery |
 
 ## Focused verification
 
