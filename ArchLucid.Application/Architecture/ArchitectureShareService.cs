@@ -164,7 +164,7 @@ public sealed class ArchitectureShareService(
             }
 
             // InMemory UoW cannot enlist durable audit; share row is already committed above.
-            // Still fail closed when Required audit cannot be recorded (INV-003).
+            // The request still fails when Required audit cannot be recorded (INV-003), with the share left committed.
             await _auditSupport.LogShareGrantedAsync(
                 scope,
                 actor,
@@ -259,6 +259,7 @@ public sealed class ArchitectureShareService(
             }
 
             // InMemory UoW cannot enlist durable audit; revoke row is already committed above.
+            // The request still fails when Required audit cannot be recorded (INV-003), with the revoke left committed.
             await _auditSupport.LogShareRevokedAsync(
                 scope,
                 actor,
@@ -407,6 +408,7 @@ public sealed class ArchitectureShareService(
             }
 
             // InMemory UoW cannot enlist durable audit; restrict mutation is already committed above.
+            // The request still fails when Required audit cannot be recorded (INV-003), with the restrict left committed.
             await _auditSupport.LogRestrictToSharesChangedAsync(
                 scope,
                 actor,
