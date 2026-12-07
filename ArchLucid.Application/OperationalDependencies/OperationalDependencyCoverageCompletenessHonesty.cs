@@ -26,7 +26,7 @@ public static class OperationalDependencyCoverageCompletenessHonesty
         if (assessment.RelationshipsTruncated)
             limitations.Add(OperationalDependencyCoverageLimitationCodes.RelationshipListTruncated);
 
-        // Class order is not a contract of the coverage assessment; emit limitation codes alphabetically.
+        // Prefix limitation codes stay in fixed order above; emit class-related codes by DependencyClass.
         foreach (OperationalDependencyClassCoverage coverage in assessment.Classes
             .OrderBy(static coverage => coverage.DependencyClass, StringComparer.Ordinal))
         {
