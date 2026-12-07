@@ -29,7 +29,7 @@ export function OperatorShellSupportQuickLinks({
         {reportProblem.label}
       </Link>
       {" · "}
-      <a href={emailSupport.href} className={OPERATOR_LINK.nav}>
+      <a href={emailSupport.href} className={OPERATOR_LINK.nav} onClick={onNavigate}>
         {emailSupport.label}
       </a>
     </p>
