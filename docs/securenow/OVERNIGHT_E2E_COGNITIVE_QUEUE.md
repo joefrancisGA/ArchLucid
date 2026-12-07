@@ -13,7 +13,11 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
+<<<<<<< HEAD
+| 43 | EL-6b | `cursor/evidence-lab-full-coordinator-foreign-577a` | Full coordinator routing foreign-scope ratchet |
+=======
 | — | — | — | *None on `master`; see Open PR below.* |
+>>>>>>> origin/master
 
 ## Completed (merged / trunk)
 
@@ -28,7 +32,10 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 | 42 | EL-3m | #10078 | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` |
+<<<<<<< HEAD
+=======
 | 43 | EL-6b | #10095 | `cursor/evidence-lab-full-coordinator-foreign-577a` |
+>>>>>>> origin/master
 
 ## Queued (dequeue in order)
 
