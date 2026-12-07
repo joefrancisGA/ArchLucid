@@ -552,7 +552,6 @@ public sealed class SecureNowQuestionDispositionService(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
 
-        AuditEvent auditEvent = BuildAuditEvent(scope, snapshotId, actorKey, eventType, record, reason);
         string operationLabel =
             $"{eventType}:{record.DispositionId:N}";
 
@@ -574,6 +573,9 @@ public sealed class SecureNowQuestionDispositionService(
                         await TryRollbackAsync(unitOfWork, operationLabel);
                         return Failed("Question disposition changed. Reload it before saving.");
                     }
+
+                    // Build after successful upsert so conflict paths skip JSON serialization.
+                    AuditEvent auditEvent = BuildAuditEvent(scope, snapshotId, actorKey, eventType, record, reason);
 
                     await DurableAuditLogRetry.LogOrThrowAsync(
                         ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
@@ -601,6 +603,8 @@ public sealed class SecureNowQuestionDispositionService(
             if (!upsertedInMemory)
                 return Failed("Question disposition changed. Reload it before saving.");
 
+            AuditEvent auditEventInMemory = BuildAuditEvent(scope, snapshotId, actorKey, eventType, record, reason);
+
             try
             {
                 // Disposition row already applied on the InMemory path; do not let request cancellation
@@ -614,7 +618,7 @@ public sealed class SecureNowQuestionDispositionService(
             }
 
             await DurableAuditLogRetry.LogOrThrowAsync(
-                ct => _auditService.LogAsync(auditEvent, ct),
+                ct => _auditService.LogAsync(auditEventInMemory, ct),
                 _logger,
                 operationLabel,
                 CancellationToken.None,
