@@ -30,11 +30,12 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
 
   it("keeps interactive inbox client off AlertsInboxContent static import graph (PP-02)", () => {
     // Type-only imports of props remain allowed; value imports of the client are not.
+    // Quote style: accept " or ' so formatter drift does not create a false-negative.
     expect(contentSource).not.toMatch(
-      /import\s+(?!type\b)(?:\{[^}]*\bAlertsInboxInteractiveClient\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+"@\/components\/alerts\/AlertsInboxInteractiveClient"/,
+      /import\s+(?!type\b)(?:\{[^}]*\bAlertsInboxInteractiveClient\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+['"]@\/components\/alerts\/AlertsInboxInteractiveClient['"]/,
     );
     expect(contentSource).not.toMatch(
-      /import\s+AlertsInboxInteractiveClient\s+from\s+"@\/components\/alerts\/AlertsInboxInteractiveClient"/,
+      /import\s+AlertsInboxInteractiveClient\s+from\s+['"]@\/components\/alerts\/AlertsInboxInteractiveClient['"]/,
     );
 
     expect(contentSource).toContain("alerts-inbox-deferred-chunks");

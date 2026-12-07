@@ -84,7 +84,6 @@ const tabbedDeferredChunksSource = readFileSync(
 );
 
 const bannedStaticImports = [
-  '@/components/reviews/RunDetailPresenterElicitationBridge"',
   '@/components/runs/RunEstimatedLlmCostCard"',
   '@/components/runs/RunAgentResultsSummaryCard"',
   '@/components/reviews/ReviewAgentExecutionLogSection"',
@@ -151,11 +150,30 @@ const bannedStaticImports = [
   '@/components/golden-walkthrough/GoldenSponsorPackageWalkthroughDestination"',
 ] as const;
 
+const presenterBridgeModule = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+/** Value imports of the bridge are banned; `import type` of props remains allowed (PP-01 / Copilot). */
+function assertNoValueImportOfPresenterBridge(source: string): void {
+  expect(source).not.toMatch(
+    new RegExp(
+      String.raw`import\s+(?!type\b)(?:\{[^}]*\bRunDetailPresenterElicitationBridge\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+["']${presenterBridgeModule}["']`,
+    ),
+  );
+  expect(source).not.toMatch(
+    new RegExp(
+      String.raw`import\s+RunDetailPresenterElicitationBridge\s+from\s+["']${presenterBridgeModule}["']`,
+    ),
+  );
+}
+
 describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-2117 / TB-2142)", () => {
   it("keeps heavy review-detail modules off the page view static import graph", () => {
     for (const bannedImport of bannedStaticImports) {
       expect(pageViewSource).not.toContain(bannedImport);
     }
+
+    assertNoValueImportOfPresenterBridge(pageViewSource);
+    assertNoValueImportOfPresenterBridge(tabbedWorkspaceFamilySource);
 
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceHeaderDeferred");
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceSummaryStripDeferred");
