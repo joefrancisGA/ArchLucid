@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Contracts.Metadata;
 
 namespace ArchLucid.Persistence.Data.Repositories;
@@ -14,7 +16,9 @@ public interface IRunExportRecordRepository
     /// </summary>
     Task CreateAsync(
         RunExportRecord record,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     /// <summary>
     ///     Returns all export records for the given <paramref name="runId" />, ordered by creation time descending.

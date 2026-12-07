@@ -1,8 +1,10 @@
+using System.Data;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 
 using FluentAssertions;
@@ -21,7 +23,7 @@ public sealed class RunExportAuditServiceTests
     {
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
         const string runId = "deadbeefdeadbeefdeadbeefdeadbeef";
 
         RunExportRecord row = await sut.RecordAsync(
@@ -57,7 +59,7 @@ public sealed class RunExportAuditServiceTests
         string dashedRunId = runGuid.ToString("D");
 
         Mock<IRunExportRecordRepository> repo = new();
-        RunExportAuditService sut = new(repo.Object, Mock.Of<IAuditService>(), NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         RunExportRecord row = await sut.RecordAsync(
             dashedRunId,
@@ -81,14 +83,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "  deadbeefdeadbeefdeadbeefdeadbeef  ",
@@ -116,14 +115,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "deadbeefdeadbeefdeadbeefdeadbeef",
@@ -151,14 +147,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "deadbeefdeadbeefdeadbeefdeadbeef",
@@ -185,14 +178,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         PersistedAnalysisExportRequest request = new()
         {
@@ -227,14 +217,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "deadbeefdeadbeefdeadbeefdeadbeef",
@@ -261,14 +248,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "deadbeefdeadbeefdeadbeefdeadbeef",
@@ -295,14 +279,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         PersistedAnalysisExportRequest analysisRequest = new()
         {
@@ -335,14 +316,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         PersistedAnalysisExportRequest analysisRequest = new()
         {
@@ -375,14 +353,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         PersistedAnalysisExportRequest analysisRequest = new()
         {
@@ -417,14 +392,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         PersistedAnalysisExportRequest analysisRequest = new()
         {
@@ -462,7 +434,7 @@ public sealed class RunExportAuditServiceTests
 
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
 
         PersistedAnalysisExportRequest analysisRequest = new()
         {
@@ -495,7 +467,9 @@ public sealed class RunExportAuditServiceTests
         repo.Verify(
             r => r.CreateAsync(
                 It.Is<RunExportRecord>(record => record.CompareRunId == canonicalCompareRunId),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                null,
+                null),
             Times.Once);
     }
 
@@ -505,14 +479,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         const string compareRunId = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         PersistedAnalysisExportRequest analysisRequest = new()
@@ -549,14 +520,11 @@ public sealed class RunExportAuditServiceTests
         Mock<IRunExportRecordRepository> repo = new();
         RunExportRecord? captured = null;
         repo
-            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>()))
-            .Callback<RunExportRecord, CancellationToken>((record, _) => captured = record)
+            .Setup(r => r.CreateAsync(It.IsAny<RunExportRecord>(), It.IsAny<CancellationToken>(), null, null))
+            .Callback<RunExportRecord, CancellationToken, IDbConnection?, IDbTransaction?>((record, _, _, _) => captured = record)
             .Returns(Task.CompletedTask);
 
-        RunExportAuditService sut = new(
-            repo.Object,
-            Mock.Of<IAuditService>(),
-            NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, Mock.Of<IAuditService>());
 
         await sut.RecordAsync(
             "deadbeefdeadbeefdeadbeefdeadbeef",
@@ -582,7 +550,7 @@ public sealed class RunExportAuditServiceTests
     {
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
 
         await sut.RecordAsync(
             "a",
@@ -611,7 +579,7 @@ public sealed class RunExportAuditServiceTests
 
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
 
         await sut.RecordFailureAsync(
             dashedRunId,
@@ -635,7 +603,7 @@ public sealed class RunExportAuditServiceTests
     {
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
         const string runId = "deadbeefdeadbeefdeadbeefdeadbeef";
 
         await sut.RecordFailureAsync(
@@ -663,7 +631,7 @@ public sealed class RunExportAuditServiceTests
     {
         Mock<IRunExportRecordRepository> repo = new();
         Mock<IAuditService> audit = new();
-        RunExportAuditService sut = new(repo.Object, audit.Object, NullLogger<RunExportAuditService>.Instance);
+        RunExportAuditService sut = CreateSut(repo.Object, audit.Object);
         const string runId = "deadbeefdeadbeefdeadbeefdeadbeef";
 
         await sut.RecordFailureAsync(
@@ -682,5 +650,36 @@ public sealed class RunExportAuditServiceTests
                     e.DataJson.Contains("Mocked exception occurred", StringComparison.Ordinal)),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    private static RunExportAuditService CreateSut(
+        IRunExportRecordRepository repository,
+        IAuditService auditService,
+        IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null) =>
+        new(
+            repository,
+            auditService,
+            unitOfWorkFactory ?? CreateDefaultInMemoryUnitOfWorkFactory(),
+            NullLogger<RunExportAuditService>.Instance);
+
+    private static IArchLucidUnitOfWorkFactory CreateDefaultInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory
+            .Setup(f => f.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateInMemoryUnitOfWork().Object);
+
+        return factory.Object;
+    }
+
+    private static Mock<IArchLucidUnitOfWork> CreateInMemoryUnitOfWork()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        return unitOfWork;
     }
 }

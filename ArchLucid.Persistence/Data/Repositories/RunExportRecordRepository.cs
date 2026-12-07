@@ -5,6 +5,7 @@ using System.Text.Json;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -19,8 +20,11 @@ public sealed class RunExportRecordRepository(IDbConnectionFactory connectionFac
 {
     public async Task CreateAsync(
         RunExportRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ArgumentNullException.ThrowIfNull(record);
         RunExportRecord persistRecord = NormalizeExportRecordForPersist(record);
 
@@ -84,40 +88,45 @@ public sealed class RunExportRecordRepository(IDbConnectionFactory connectionFac
                            """;
 
         string json = JsonSerializer.Serialize(persistRecord, ContractJson.Default);
+        object args = new
+        {
+            persistRecord.ExportRecordId,
+            persistRecord.RunId,
+            persistRecord.ExportType,
+            persistRecord.Format,
+            persistRecord.FileName,
+            persistRecord.TemplateProfile,
+            persistRecord.TemplateProfileDisplayName,
+            persistRecord.WasAutoSelected,
+            persistRecord.ResolutionReason,
+            persistRecord.ManifestVersion,
+            persistRecord.Notes,
+            persistRecord.AnalysisRequestJson,
+            persistRecord.IncludedEvidence,
+            persistRecord.IncludedExecutionTraces,
+            persistRecord.IncludedManifest,
+            persistRecord.IncludedDiagram,
+            persistRecord.IncludedSummary,
+            persistRecord.IncludedDeterminismCheck,
+            persistRecord.DeterminismIterations,
+            persistRecord.IncludedManifestCompare,
+            persistRecord.CompareManifestVersion,
+            persistRecord.IncludedAgentResultCompare,
+            persistRecord.CompareRunId,
+            RecordJson = json,
+            persistRecord.CreatedUtc
+        };
 
-        using IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
 
-        await connection.ExecuteAsync(new CommandDefinition(
-            sql,
-            new
-            {
-                persistRecord.ExportRecordId,
-                persistRecord.RunId,
-                persistRecord.ExportType,
-                persistRecord.Format,
-                persistRecord.FileName,
-                persistRecord.TemplateProfile,
-                persistRecord.TemplateProfileDisplayName,
-                persistRecord.WasAutoSelected,
-                persistRecord.ResolutionReason,
-                persistRecord.ManifestVersion,
-                persistRecord.Notes,
-                persistRecord.AnalysisRequestJson,
-                persistRecord.IncludedEvidence,
-                persistRecord.IncludedExecutionTraces,
-                persistRecord.IncludedManifest,
-                persistRecord.IncludedDiagram,
-                persistRecord.IncludedSummary,
-                persistRecord.IncludedDeterminismCheck,
-                persistRecord.DeterminismIterations,
-                persistRecord.IncludedManifestCompare,
-                persistRecord.CompareManifestVersion,
-                persistRecord.IncludedAgentResultCompare,
-                persistRecord.CompareRunId,
-                RecordJson = json,
-                persistRecord.CreatedUtc
-            },
-            cancellationToken: cancellationToken));
+            return;
+        }
+
+        using IDbConnection ownedConnection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await ownedConnection.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     private static RunExportRecord NormalizeExportRecordForPersist(RunExportRecord record)
