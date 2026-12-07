@@ -11,8 +11,9 @@ echo "== FND-109 materiality (Python + dotnet) =="
 python3 scripts/tests/test_evaluate_materiality_assessment.py
 python3 scripts/tests/test_correction_chain_oracle.py
 python3 scripts/tests/test_fnd109_111_materiality_notice_joint.py
+python3 scripts/tests/test_notice_preview_distinct_parity.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
 
 echo "== FND-111 notice preview (Python) =="
 python3 scripts/tests/test_evaluate_correction_notice_adjudication.py

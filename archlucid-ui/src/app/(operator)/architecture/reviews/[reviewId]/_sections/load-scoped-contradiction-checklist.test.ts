@@ -54,6 +54,21 @@ describe("deferred review contradiction hydration", () => {
     },
   );
 
+  it("passes anchor graphSnapshotId into scoped contradiction checklist loading", async () => {
+    const graphSnapshotId = "fca1a8eb-f9a3-45d7-a515-7abf3ad2a93b";
+    const anchoredSummary = {
+      ...inputs,
+      run: { ...inputs.run, graphSnapshotId },
+    } as unknown as RunDetail;
+    get.mockResolvedValue({
+      data: { ...anchoredSummary, findingsSnapshot: { checklistCoverage: [captured] } },
+    });
+
+    await loadScopedContradictionChecklist(runId, anchoredSummary, graphSnapshotId);
+
+    expect(get).toHaveBeenCalledExactlyOnceWith(runId, { scopeHeaders: { "x-project-id": project } });
+  });
+
   it("binds graph alternatives to the same authorized graph snapshot", async () => {
     const run = { ...inputs.run, graphSnapshotId: "fca1a8eb-f9a3-45d7-a515-7abf3ad2a93b" };
     const anchor = { ...inputs, run } as unknown as RunDetail;
