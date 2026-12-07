@@ -47,10 +47,29 @@ public static class SecureNowPostureDeterioration
             return Unavailable(Status.Unknown, "accepted-baseline-unavailable", latest.CaptureId, designation, count);
 
         PostureLedger.Observation baseline = accepted.Observation;
-        if (latest.ProjectionSha256 != baseline.ProjectionSha256)
-            return Unavailable(Status.Incomparable, "projection-changed", latest.CaptureId, designation, count);
-        if (baseline.EffectiveUtc == latest.EffectiveUtc && baseline.CaptureId != latest.CaptureId)
-            return Unavailable(Status.Unknown, "baseline-observation-ambiguous", latest.CaptureId, designation, count);
+
+        // FND-126: reuse Core ledger-pair classifier (projection/scope/integrity/forwardness) instead of SHA-only checks.
+        switch (PostureObservationComparability.ClassifyLedgerPair(baseline, latest))
+        {
+            case "incomparable_projection":
+                return Unavailable(Status.Incomparable, "projection-changed", latest.CaptureId, designation, count);
+            case "incomparable_scope":
+                return Unavailable(Status.Incomparable, "incomparable-scope", latest.CaptureId, designation, count);
+            case "unknown":
+                return Unavailable(Status.Unknown, "observation-comparison-unknown", latest.CaptureId, designation, count);
+            case "integrity_conflict":
+                return Unavailable(Status.Unknown, "integrity-conflict", latest.CaptureId, designation, count);
+            case "no_forward_transition" when baseline.EffectiveUtc == latest.EffectiveUtc &&
+                baseline.CaptureId != latest.CaptureId:
+                return Unavailable(Status.Unknown, "baseline-observation-ambiguous", latest.CaptureId, designation, count);
+            case "no_forward_transition":
+                return Unavailable(Status.Unknown, "no-forward-transition", latest.CaptureId, designation, count);
+            case "duplicate":
+            case "comparison_eligible":
+                break;
+            default:
+                return Unavailable(Status.Unknown, "observation-comparison-unknown", latest.CaptureId, designation, count);
+        }
 
         var comparable = new List<PostureLedger.Observation> { latest };
         foreach ((DateTime effectiveUtc, PostureLedger.Observation[] rows) in ordered.Skip(1))

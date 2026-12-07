@@ -269,6 +269,24 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.ReviewsNewPathSwitcher,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-presenter-elicitation-bridge":
+      return deferredChunkLoader(() =>
+        import("@/components/reviews/RunDetailPresenterElicitationBridge").then(
+          (module) => module.RunDetailPresenterElicitationBridge,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-in-flight-pipeline-chrome":
+      return deferredChunkLoader(() =>
+        import("@/components/reviews/RunDetailInFlightPipelineChrome").then(
+          (module) => module.RunDetailInFlightPipelineChrome,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-defensibility-strip":
+      return deferredChunkLoader(() =>
+        import("@/components/reviews/ReviewDefensibilityStrip").then(
+          (module) => module.ReviewDefensibilityStrip,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-review-workspace-shell":
       return deferredChunkLoader(() =>
         import("@/components/reviews/ReviewWorkspaceShell").then(
@@ -969,6 +987,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/SponsorRoiSystemicIssueTrendChart").then(
           (module) => module.SponsorRoiSystemicIssueTrendChart,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-inbox-interactive-client":
+      return deferredChunkLoader(() =>
+        import("@/components/alerts/AlertsInboxInteractiveClient").then(
+          (module) => module.AlertsInboxInteractiveClient,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "alerts-inbox-governance-context-panel":

@@ -66,6 +66,16 @@ public sealed class BundledPolicyPackDeclarationThemeTests
     }
 
     [Fact]
+    public async Task Entra_privileged_mfa_theme_resolves_at_shipped_security_baseline_floor()
+    {
+        IReadOnlySet<string> active = await ResolveShippedAsync("security-architecture-baseline.json");
+        active.Should().Contain("sec-base-001");
+        DeclarationSignalPolicyGate.ShouldEmitTheme("entra-privileged-mfa-posture", active).Should().BeTrue();
+        DeclarationSignalPolicyGate.TryGetPolicyRuleId("entra-privileged-mfa-posture", active)
+            .Should().Be("sec-base-001");
+    }
+
+    [Fact]
     public async Task Every_bundled_pack_resolves_at_least_one_declared_rule()
     {
         IReadOnlyList<BundledPolicyPackFixture> fixtures =

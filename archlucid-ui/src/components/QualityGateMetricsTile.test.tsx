@@ -40,6 +40,15 @@ describe("QualityGateMetricsTile", () => {
     });
   });
 
+  it("shows loading copy instead of not-returned metrics while pending", () => {
+    fetchSnapshotMock.mockImplementation(() => new Promise(() => {}));
+
+    renderWithOperatorQuery(<QualityGateMetricsTile surface="operator" />);
+
+    expect(screen.getByTestId("quality-gate-metrics-tile-loading")).toBeInTheDocument();
+    expect(screen.queryByText("Not returned")).not.toBeInTheDocument();
+  });
+
   it("maps PASS to ready styling on operator surface", async () => {
     renderWithOperatorQuery(<QualityGateMetricsTile surface="operator" />);
 

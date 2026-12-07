@@ -54,9 +54,29 @@ public sealed class SecureNowPostureDeteriorationTests
         Observation latest = At(90, 3) with { ProjectionSha256 = new string('C', 64) };
         var result = AtDay(90, [Initial, latest], window: 90, gap: 35);
         result.State.Should().Be(Status.Incomparable);
+        result.Reason.Should().Be("projection-changed");
         result.AbsoluteExposure.Should().Be(3);
         result.BaselineDelta.Should().BeNull();
         result.NewlyExposedAssets.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Ledger_pair_classifier_maps_integrity_and_same_day_ambiguous_baseline_without_deltas()
+    {
+        Observation sameCaptureConflict = Initial with { EvidenceSha256 = new string('E', 64) };
+        Accepted conflictBaseline = new(Guid.NewGuid(), Start, sameCaptureConflict);
+        Result integrity = Evaluate(Subscription, conflictBaseline, [Initial], Start.AddDays(1),
+            TimeSpan.FromDays(30), TimeSpan.FromDays(7));
+        integrity.State.Should().Be(Status.Unknown);
+        integrity.Reason.Should().Be("integrity-conflict");
+        integrity.BaselineDelta.Should().BeNull();
+
+        Observation sameDayDifferentCapture = At(0, 1);
+        Result ambiguous = Evaluate(Subscription, Baseline, [sameDayDifferentCapture], Start.AddDays(1),
+            TimeSpan.FromDays(1), TimeSpan.FromDays(1));
+        ambiguous.State.Should().Be(Status.Unknown);
+        ambiguous.Reason.Should().Be("baseline-observation-ambiguous");
+        ambiguous.BaselineDelta.Should().BeNull();
     }
 
     [Fact]
