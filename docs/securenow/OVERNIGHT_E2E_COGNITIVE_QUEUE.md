@@ -30,13 +30,12 @@
 | 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — SecureNow home mock axe (**merged**) |
 | 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 RG frame ratchet (**merged**) |
 | 16 | EL-3g | `cursor/evidence-lab-sql-snapshot-counts-577a` | Timer dequeue | PR #9915 — multi-snapshot dismiss question counts (**open**) |
-| 17 | EL-3h | `cursor/evidence-lab-sql-multi-subscription-577a` | Timer dequeue | PR #9930 — multi-subscription pack isolation |
+| 17 | EL-3h | `cursor/evidence-lab-sql-multi-subscription-577a` | Timer dequeue | PR #9930 — multi-subscription pack isolation (**open**) |
+| 18 | EL-3i | `cursor/evidence-lab-sql-same-package-577a` | Timer dequeue | PR #9940 — identical package byte replay queues |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 18 | EL-3i | Deterministic replay of identical package bytes | `evidence-lab-sql-same-package-577a` | Two snapshots, matching question queues (doc 3i) |
+_Empty — append Evidence Lab “Next increments” or COG-watch before the next timer._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
