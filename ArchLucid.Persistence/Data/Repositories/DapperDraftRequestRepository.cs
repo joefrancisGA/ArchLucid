@@ -177,25 +177,36 @@ public sealed partial class DapperDraftRequestRepository(ISqlConnectionFactory c
         string? spawnedRunId,
         CancellationToken cancellationToken,
         Guid? spawnedArchitectureVersionId = null,
-        byte[]? spawnedDocumentContentHashSha256 = null) =>
+        byte[]? spawnedDocumentContentHashSha256 = null,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null,
+        DraftRequestResponse? resultSeed = null) =>
         UpdateCoreAsync(tenantId, workspaceId, projectId, draftId, status, document, redirectReason,
             spawnedRunId, spawnedArchitectureVersionId, spawnedDocumentContentHashSha256,
-            authorizedDraft: null, cancellationToken);
+            authorizedDraft: null, resultSeed, connection, transaction, cancellationToken);
 
     public Task<DraftRequestResponse?> UpdateAtAccessRevisionAsync(
         DraftRequestResponse draft, CancellationToken cancellationToken) =>
         UpdateCoreAsync(draft.TenantId, draft.WorkspaceId, draft.ProjectId, draft.DraftId, draft.Status,
             draft.Document, draft.RedirectReason, draft.SpawnedRunId, draft.SpawnedArchitectureVersionId,
-            draft.SpawnedDocumentContentHashSha256, draft, cancellationToken);
+            draft.SpawnedDocumentContentHashSha256, draft, resultSeed: draft, connection: null, transaction: null,
+            cancellationToken);
 
     private async Task<DraftRequestResponse?> UpdateCoreAsync(
         Guid tenantId, Guid workspaceId, Guid projectId, Guid draftId, DraftRequestStatus status,
         DraftRequestDocument document, string? redirectReason, string? spawnedRunId,
         Guid? spawnedArchitectureVersionId, byte[]? spawnedDocumentContentHashSha256,
-        DraftRequestResponse? authorizedDraft, CancellationToken cancellationToken)
+        DraftRequestResponse? authorizedDraft,
+        DraftRequestResponse? resultSeed,
+        IDbConnection? connection,
+        IDbTransaction? transaction,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(document);
         PersistenceTenantScope.RequireEntityTenant(tenantId);
+        ArchLucid.Persistence.Transactions.EnlistedConnectionTransactionPair.RequireBothOrNeither(
+            connection,
+            transaction);
 
         DateTime? expectedUpdatedUtc = authorizedDraft?.UpdatedUtc;
         DateTime now = TimeProvider.System.GetUtcNow().UtcDateTime;
@@ -245,21 +256,36 @@ public sealed partial class DapperDraftRequestRepository(ISqlConnectionFactory c
         parameters.Add("UpdatedUtc", now, DbType.DateTime2);
         parameters.Add("ExpectedUpdatedUtc", expectedUpdatedUtc, DbType.DateTime2);
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int rows = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
-            sql, parameters, cancellationToken: cancellationToken,
-            commandTimeout: InteractiveDraftCommandTimeoutSeconds));
+        int rows;
+        if (connection is null)
+        {
+            await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            rows = await owned.ExecuteScalarAsync<int>(new CommandDefinition(
+                sql, parameters, cancellationToken: cancellationToken,
+                commandTimeout: InteractiveDraftCommandTimeoutSeconds));
+        }
+        else
+        {
+            rows = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                sql,
+                parameters,
+                transaction: transaction,
+                cancellationToken: cancellationToken,
+                commandTimeout: InteractiveDraftCommandTimeoutSeconds));
+        }
 
         if (rows == 0)
             return null;
 
-        if (authorizedDraft is not null)
+        DraftRequestResponse? seed = resultSeed ?? authorizedDraft;
+
+        if (seed is not null)
         {
-            // The guarded write has committed this private snapshot. Do not re-read a
-            // potentially newer, unauthorized revision or lose the audit of this write.
-            authorizedDraft.UpdatedUtc = now;
-            authorizedDraft.DocumentContentHashSha256 = documentContentHashSha256;
-            return authorizedDraft;
+            // Prefer the caller's private snapshot when provided so enlisted writers do not
+            // open a second connection that cannot see the uncommitted update.
+            seed.UpdatedUtc = now;
+            seed.DocumentContentHashSha256 = documentContentHashSha256;
+            return seed;
         }
 
         return await GetAsync(tenantId, workspaceId, projectId, draftId, cancellationToken);

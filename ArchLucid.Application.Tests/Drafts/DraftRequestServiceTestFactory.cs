@@ -21,6 +21,7 @@ using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Repositories;
 using ArchLucid.Persistence.Queries;
+using ArchLucid.Persistence.Transactions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -77,7 +78,9 @@ internal static class DraftRequestServiceTestFactory
                 workspaceSystemNameCollisionGuard,
                 architectureIdentityService,
                 presenterIntakeTrailSyncService,
-                CreateSilentForceOverwriteAudit()),
+                CreateSilentForceOverwriteAudit(),
+                new InMemoryArchLucidUnitOfWorkFactory(),
+                NullLogger<DraftRequestMutateStage>.Instance),
             new DraftRequestDeleteStage(repository, Mock.Of<IWorkOwnershipDeleteAuthorizationService>()));
 
         // These tests exercise draft admission/orchestration, not the request validator itself.

@@ -3,7 +3,10 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Drafts;
 using ArchLucid.Application.Drafts.QuestionSelection;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
+
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Drafts.Stages;
 
@@ -14,7 +17,9 @@ public sealed class DraftRequestMutateStage(
     IWorkspaceSystemNameCollisionGuard workspaceSystemNameCollisionGuard,
     IArchitectureIdentityService architectureIdentityService,
     IPresenterIntakeTrailSyncService presenterIntakeTrailSyncService,
-    DraftForceOverwriteAuditSupport draftForceOverwriteAuditSupport) : IDraftRequestMutateStage
+    DraftForceOverwriteAuditSupport draftForceOverwriteAuditSupport,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ILogger<DraftRequestMutateStage> logger) : IDraftRequestMutateStage
 {
     private readonly IDraftRequestRepository _draftRepository =
         draftRepository ?? throw new ArgumentNullException(nameof(draftRepository));
@@ -33,6 +38,12 @@ public sealed class DraftRequestMutateStage(
 
     private readonly DraftForceOverwriteAuditSupport _draftForceOverwriteAuditSupport =
         draftForceOverwriteAuditSupport ?? throw new ArgumentNullException(nameof(draftForceOverwriteAuditSupport));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<DraftRequestMutateStage> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task<DraftRequestResponse?> PatchAsync(
         ScopeContext scope,
@@ -84,29 +95,29 @@ public sealed class DraftRequestMutateStage(
         DraftDocumentMutator.ApplyPatch(existing.Document, patch);
         DraftDocumentMutator.SyncTransparencyFromDocument(existing.Document);
 
-        DraftRequestResponse? updated = await _draftRepository.UpdateAsync(
-            scope.TenantId,
-            scope.WorkspaceId,
-            scope.ProjectId,
-            draftId,
-            existing.Status,
-            existing.Document,
-            existing.RedirectReason,
-            existing.SpawnedRunId,
-            cancellationToken);
+        DraftRequestResponse? updated = patch.ForceOverwrite == true
+            ? await UpdateForceOverwriteWithRequiredAuditAsync(
+                scope,
+                draftId,
+                existing,
+                previousUpdatedUtc,
+                cancellationToken)
+            : await _draftRepository.UpdateAsync(
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                draftId,
+                existing.Status,
+                existing.Document,
+                existing.RedirectReason,
+                existing.SpawnedRunId,
+                cancellationToken);
 
         if (updated is not null)
         {
             await _architectureIdentityService
                 .TryUpgradeUntitledDisplayNameFromDraftAsync(scope, draftId, cancellationToken)
                 .ConfigureAwait(false);
-
-            if (patch.ForceOverwrite == true)
-            {
-                await _draftForceOverwriteAuditSupport
-                    .LogForceOverwriteAsync(scope, draftId, previousUpdatedUtc, cancellationToken)
-                    .ConfigureAwait(false);
-            }
         }
 
         return updated;
@@ -257,6 +268,111 @@ public sealed class DraftRequestMutateStage(
             existing.RedirectReason,
             existing.SpawnedRunId,
             cancellationToken);
+    }
+
+    private async Task<DraftRequestResponse?> UpdateForceOverwriteWithRequiredAuditAsync(
+        ScopeContext scope,
+        Guid draftId,
+        DraftRequestResponse existing,
+        DateTime previousUpdatedUtc,
+        CancellationToken cancellationToken)
+    {
+        string operationLabel = $"DraftIntakeForceOverwriteApplied:{draftId:N}";
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                DraftRequestResponse? updated = await _draftRepository.UpdateAsync(
+                    scope.TenantId,
+                    scope.WorkspaceId,
+                    scope.ProjectId,
+                    draftId,
+                    existing.Status,
+                    existing.Document,
+                    existing.RedirectReason,
+                    existing.SpawnedRunId,
+                    cancellationToken,
+                    connection: unitOfWork.Connection,
+                    transaction: unitOfWork.Transaction,
+                    resultSeed: existing);
+
+                if (updated is null)
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                    return null;
+                }
+
+                await _draftForceOverwriteAuditSupport
+                    .LogForceOverwriteInUnitOfWorkAsync(
+                        scope,
+                        draftId,
+                        previousUpdatedUtc,
+                        unitOfWork,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+                return updated;
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+        }
+
+        try
+        {
+            DraftRequestResponse? updated = await _draftRepository.UpdateAsync(
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                draftId,
+                existing.Status,
+                existing.Document,
+                existing.RedirectReason,
+                existing.SpawnedRunId,
+                cancellationToken,
+                resultSeed: existing);
+
+            if (updated is null)
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                return null;
+            }
+
+            await unitOfWork.CommitAsync(cancellationToken);
+
+            // InMemory UoW cannot enlist durable audit; draft row is already committed above.
+            // Still fail closed when Required audit cannot be recorded (INV-003).
+            await _draftForceOverwriteAuditSupport
+                .LogForceOverwriteAsync(scope, draftId, previousUpdatedUtc, cancellationToken)
+                .ConfigureAwait(false);
+
+            return updated;
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            throw;
+        }
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackEx)
+        {
+            _logger.LogWarning(
+                rollbackEx,
+                "Rollback failed after {OperationLabel}; original failure is preserved.",
+                operationLabel);
+        }
     }
 
     private Task<DraftRequestResponse?> GetAsync(ScopeContext scope, Guid draftId, CancellationToken cancellationToken) =>

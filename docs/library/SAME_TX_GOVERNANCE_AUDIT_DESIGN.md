@@ -57,4 +57,4 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 
 ## Residual dual-write
 
-Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
