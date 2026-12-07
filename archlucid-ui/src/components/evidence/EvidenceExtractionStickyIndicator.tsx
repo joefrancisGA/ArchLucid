@@ -45,7 +45,7 @@ export function EvidenceExtractionStickyIndicator(
         props.className,
       )}
       data-testid="evidence-extraction-sticky-indicator"
-      aria-label={EVIDENCE_EXTRACTION_STICKY_JUMP_HINT}
+      aria-label={`${label}. ${EVIDENCE_EXTRACTION_STICKY_JUMP_HINT}`}
       onClick={(event) => {
         event.preventDefault();
         const target = document.getElementById(EVIDENCE_EXTRACTION_PROGRESS_CARD_ID);
