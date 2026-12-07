@@ -16,6 +16,7 @@ on:
       - 'ArchLucid.Api.Tests/Fnd116StorageConflictSqlIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/Fnd116CommitOutputIntegritySqlIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
+      - 'ArchLucid.Api.Tests/Fnd134TemporalFindingsSqlIntegrationTests.cs'
       - 'ArchLucid.Application.Tests/Findings/Fnd116EvidenceConflictAdjudicationTests.cs'
       - 'ArchLucid.Application.Tests/Runs/Orchestration/Fnd116CommitConflictGateTests.cs'
       - 'ArchLucid.Api.Tests/PreSealFindingConflictSqlIntegrationTests.cs'

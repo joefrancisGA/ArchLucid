@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Done (agent slice)** — shared mount on workbenches; hub/diagrams/drift/diagram-reconcile/reviews/path inspect; `runId` deep links; engineering case link on `EvidenceContradictionReviewMount` when authorized |
 | **FND-116** | Cross-product conflict regression harness | Agent | **Done (agent slice)** — JSON oracle (historical snapshot round-trip, sealed replay, commit-block predicates); `Fnd116MountedExportConflictGateTests` + mounted export negative controls |
-| **FND-118** | Representative production collection + scoped-absence receipts | Owner (live collectors) | **Agent slice closed** — JSON oracle, UI labels, PR workflow — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md); live collection remains open |
+| **FND-118** | Representative production collection + scoped-absence receipts | Owner (**G-ASSURANCE-22**) | **Engineering row closed 2026-12-07** — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md) |
 
 **Next engineering pick:** **FND-111 4c** (owner notice delivery) or **FND-118** scoped-absence receipts where agent-owned; **FND-108** blocked on **G-OPS-21**.
 

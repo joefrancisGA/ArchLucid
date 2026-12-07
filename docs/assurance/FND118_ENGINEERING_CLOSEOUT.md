@@ -1,5 +1,7 @@
 # FND-118 — agent engineering closeout (2026-12-07)
 
+**Status:** Engineering tracking **closed** for scoped assessment, interpretation-limits honesty, scoped-absence oracle, UI labels, and offline/HTTP assurance. Representative production collection and independently operated trusted collectors remain **G-ASSURANCE-22** only.
+
 ## Verified agent-owned scope
 
 | Slice | Evidence |
