@@ -39,6 +39,48 @@ public sealed class AiBudgetPreCallGuardTests
     }
 
     [SkippableFact]
+    public async Task EnsureAllowedAsync_PublicDemo_Unspecified_NotBlockedByReviewAnalysisCap()
+    {
+        AiUsageControlsOptions controls = new()
+        {
+            DemoMode = true,
+            PublicDemoFeatureDailyLimitUsd = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+            {
+                [AiUsageFeature.ReviewAnalysis.ToString()] = 0m,
+            },
+        };
+
+        AiBudgetPreCallGuard sut = CreateSutWithControls(
+            workspaceKind: AiUsageWorkspaceKind.PublicDemo,
+            blocks: false,
+            controls);
+
+        Func<Task> blockedReview = () => sut.EnsureAllowedAsync(
+            TenantId,
+            AiUsageFeature.ReviewAnalysis,
+            "azure-openai",
+            "system",
+            "user",
+            null,
+            null,
+            CancellationToken.None);
+
+        await blockedReview.Should().ThrowAsync<LlmTokenQuotaExceededException>();
+
+        AiBudgetPreCallGuardResult unattributed = await sut.EnsureAllowedAsync(
+            TenantId,
+            AiUsageFeature.Unspecified,
+            "azure-openai",
+            "system",
+            "user",
+            null,
+            null,
+            CancellationToken.None);
+
+        unattributed.ServedFromDemoCache.Should().BeFalse();
+    }
+
+    [SkippableFact]
     public async Task EnsureAllowedAsync_PublicDemoBlocksExpensiveFeature_WhenConfigBoundFeatureCapKeyHasBoundingWhitespace()
     {
         AiUsageControlsOptions controls = new()

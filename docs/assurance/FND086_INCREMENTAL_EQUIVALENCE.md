@@ -8,7 +8,7 @@ An empty path result records a search, not an absence of dependencies. A later r
 
 The versioned SecureNow coordinator reuses paths only when the diff is complete and empty, both scoped snapshots are eligible, and its prior output witness still matches the succeeded job. The new schema-3 receipt also binds the whole authorized capture domain. That witness includes tenant/workspace/project, subscription, capture/collector versions and method, resource and relationship cardinalities, inventory content hash, and completeness metadata. The path configuration and engine build continue to be bound separately. Snapshot IDs and capture time bind the execution, but time alone does not make two fresh, otherwise identical domains different.
 
-A changed inventory, mismatched capture contract, unknown scope or collection method, incompatible receipt, or missing output cannot carry forward an old positive or negative result. The existing coordinator chooses full recomputation for an eligible target when reuse is unproved. An incomplete or stale target stays ineligible for decision-grade completion. Schema-2 receipts and earlier results are preserved but cannot authorize reuse. A fresh successful computation creates a new schema-3 receipt. This tightens versioned carry-forward only and does not expand the legacy [SA-13 neighborhood mode](../library/SECURENOW_INCREMENTAL_INVALIDATION.md).
+A changed inventory, mismatched capture contract, unknown scope or collection method, incompatible receipt, or missing output cannot carry forward an old positive or negative result. When dependency-aware reuse is on, a journal delivery that is not whole-scope and whose diff summary matches that delivery uses neighborhood recompute. Neighborhood failure, a missing summary, or a whole-scope receipt still uses full recomputation. An incomplete or stale target stays ineligible for decision-grade completion. Schema-2 receipts and earlier results are preserved but cannot authorize reuse. A fresh successful computation creates a new schema-3 receipt. This tightens versioned carry-forward only and does not expand the legacy [SA-13 neighborhood mode](../library/SECURENOW_INCREMENTAL_INVALIDATION.md).
 
 ## Run the paired shadow check
 
@@ -51,6 +51,12 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 ```
 
 This probe uses in-memory I/O doubles and substitutes neutral results for the unrelated privilege and toxic-combination engines. It exercises the neighborhood entry point and the versioned reuse guard separately, not the full hosted scheduler, SQL repositories, other path families, or a release cohort. It does not enable neighborhood mode or authorize rollout.
+
+When `EnableDependencyAwareAnalysisReuse` is on, `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` additionally drives the versioned post-materialize coordinator with a bounded changed journal delivery, admits `neighborhood_recompute`, runs the production neighborhood runner on the same synthetic inventory, and requires bit-for-bit hop agreement with an independent full reachability oracle. That case is still a fixed cohort fixture, not representative release-cohort proof.
+
+`Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` mirrors the coalesced inventory shadow with a single diff and journal page carrying two local `RelationshipAdded` receipts (each with a bridge cloud resource id). The versioned coordinator must still admit `neighborhood_recompute` and match the full oracle hops.
+
+Relationship **removal** and other wide receipt classes stay on **`full_recompute`** in the versioned coordinator; the removal cohort is covered by `Versioned_removal_shadow_compares_only_read_only_exact_receipts`. A changed journal delivery whose `RelationshipAdded` receipt omits `CloudResourceId` sets **`WholeScopeRequired`** (`Relationship_added_without_cloud_resource_id_requires_whole_scope` in `SecureNowReassessmentJournalWindowTests`).
 
 ## Real Worker and disposable SQL rehearsal
 

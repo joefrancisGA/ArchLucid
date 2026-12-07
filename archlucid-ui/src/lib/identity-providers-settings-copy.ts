@@ -255,6 +255,8 @@ export const IDENTITY_PROVIDERS_SAML_MAPPING_VALIDATION_REQUIRED =
   "Add at least one IdP group or role mapping.";
 
 export const IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_TITLE = "Test role mapping";
+export const IDENTITY_PROVIDERS_TEST_MAPPING_CARD_DESCRIPTION =
+  "Evaluate a sample identity token against the saved role-mapping configuration for this organization.";
 export const IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_DESCRIPTION =
   "Evaluate a sample identity token against the saved SAML configuration for this organization. Unsaved edits on this form are not included.";
 export const IDENTITY_PROVIDERS_SAML_TEST_MAPPING_UNSAVED_NOTICE =

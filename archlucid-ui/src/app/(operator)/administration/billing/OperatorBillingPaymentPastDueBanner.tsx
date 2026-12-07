@@ -32,8 +32,9 @@ export function OperatorBillingPaymentPastDueBanner(props: OperatorBillingPaymen
         Your subscription payment is past due.
       </p>
       <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>
-        Update your payment method in Stripe to avoid service interruption. ArchLucid keeps your plan active while
-        Stripe retries billing.
+        {props.canMutate
+          ? "Update your payment method in Stripe to avoid service interruption. ArchLucid keeps your plan active while Stripe retries billing."
+          : "Contact your workspace billing administrator to update the payment method and avoid service interruption. ArchLucid keeps your plan active while Stripe retries billing."}
       </p>
       {props.canMutate ? (
         <div className="mt-3">

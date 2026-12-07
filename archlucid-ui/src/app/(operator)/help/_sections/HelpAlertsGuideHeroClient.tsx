@@ -5,8 +5,8 @@ import Link from "next/link";
 import { HelpAlertsWorkspaceReadinessStrip } from "@/app/(operator)/help/_sections/HelpAlertsWorkspaceReadinessStrip";
 import { Button } from "@/components/ui/button";
 import {
-  ALERTS_HELP_ACTION_PANEL_CONSEQUENCES,
   ALERTS_HELP_ACTION_PANEL_TITLES,
+  alertsHelpActionPanelConsequence,
   ALERTS_HELP_PRIMARY_ACTIONS,
   resolveAlertsHelpActionPanelState,
 } from "@/lib/alerts-help-guide-content";
@@ -45,7 +45,7 @@ export function HelpAlertsGuideHeroClient(): React.ReactElement {
           {ALERTS_HELP_ACTION_PANEL_TITLES[panelState]}
         </h2>
         <p className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-          {ALERTS_HELP_ACTION_PANEL_CONSEQUENCES[panelState]}
+          {alertsHelpActionPanelConsequence(panelState, buyerPolishedShell)}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {rulesNotConfigured ? (

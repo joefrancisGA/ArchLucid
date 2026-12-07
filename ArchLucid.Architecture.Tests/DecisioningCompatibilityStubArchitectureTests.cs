@@ -112,6 +112,36 @@ public sealed class DecisioningCompatibilityStubArchitectureTests
         }
     }
 
+    [Fact]
+    public void Mounted_fixture_projects_must_not_register_pure_compatibility_aliases_as_service_keys()
+    {
+        string root = ArchitectureConstraintRepositoryPaths.RepositoryRoot;
+        IReadOnlyList<DecisioningCompatibilityStubDiRegistrationScanner.Violation> violations =
+            DecisioningCompatibilityStubDiRegistrationScanner.ScanRepository(root);
+
+        violations.Should().BeEmpty(
+            because: "fixtures must override the canonical Core service key, not a pure compatibility alias: {0}",
+            string.Join(
+                Environment.NewLine,
+                violations.Select(static v => $"{v.RelativePath}:{v.Line}: {v.ResolvedServiceType}")));
+    }
+
+    [Fact]
+    public void Production_composition_registers_canonical_findings_orchestrator_before_legacy_alias_forward()
+    {
+        string path = Path.Combine(
+            ArchitectureConstraintRepositoryPaths.RepositoryRoot,
+            "ArchLucid.Host.Composition/Startup/ServiceCollectionExtensions.Decisioning.cs");
+        string text = File.ReadAllText(path);
+
+        text.Should().Contain(
+            "AddScoped<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator",
+            because: "canonical findings orchestrator must remain the primary registration");
+        text.Should().Contain(
+            "(Di.IFindingsOrchestrator)sp.GetRequiredService<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator>()",
+            because: "legacy alias must forward from the canonical port");
+    }
+
     private static bool DeclaresDecisioningSpecificInterfaceMember(string sourceText)
     {
         foreach (string line in sourceText.Split('\n'))

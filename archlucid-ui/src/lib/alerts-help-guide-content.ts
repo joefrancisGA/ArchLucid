@@ -96,6 +96,20 @@ export const ALERTS_HELP_ACTION_PANEL_CONSEQUENCES: Readonly<Record<AlertsHelpAc
     "Review, assign, and resolve alerts routed from your enabled rules.",
 };
 
+export const ALERTS_HELP_ACTION_PANEL_CONSEQUENCES_BUYER_UNAVAILABLE =
+  "Open the alerts inbox or alert rules directly to continue.";
+
+export function alertsHelpActionPanelConsequence(
+  state: AlertsHelpActionPanelState,
+  buyerPolishedShell: boolean,
+): string {
+  if (state === "unavailable" && buyerPolishedShell) {
+    return ALERTS_HELP_ACTION_PANEL_CONSEQUENCES_BUYER_UNAVAILABLE;
+  }
+
+  return ALERTS_HELP_ACTION_PANEL_CONSEQUENCES[state];
+}
+
 export const ALERTS_HELP_READINESS_SECTION_TITLE = "Workspace alert readiness";
 
 export const ALERTS_HELP_READINESS_LABELS = {

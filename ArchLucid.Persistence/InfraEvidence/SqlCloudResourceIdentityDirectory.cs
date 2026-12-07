@@ -346,20 +346,21 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
 
         (int safePage, int safePageSize) = PaginationDefaults.Normalize(page, pageSize);
         int skip = PaginationDefaults.ToSkip(safePage, safePageSize);
-        string? trimmedPrefix = string.IsNullOrWhiteSpace(namePrefix) ? null : namePrefix.Trim();
+        string? trimmedPrefix = SqlCloudResourceExplorerNamePrefix.Normalize(namePrefix);
         string? trimmedType = string.IsNullOrWhiteSpace(resourceType) ? null : resourceType.Trim();
         string? trimmedGroup = string.IsNullOrWhiteSpace(resourceGroup) ? null : resourceGroup.Trim();
         string workQueueFilter = BuildWorkQueueFilter(workQueue);
 
         // Use the same project observation and predicates for the total and the page.
         // The displayed SQL name is a segment of the canonical ID, so ID search also matches that name.
+        // namePrefix is operator-typed; ESCAPE keeps '_' / '%' as literals (in-memory Contains).
         string scopedRowsSql = $"""
                                FROM dbo.CloudResourceIdentities
                                {ScopedLatestObservationSql}
                                WHERE TenantId = @TenantId
                                  AND WorkspaceId = @WorkspaceId
                                  AND ProjectId = @ProjectId
-                                 AND (@NamePrefix IS NULL OR ExternalResourceIdNormalized LIKE '%' + @NamePrefix + '%')
+                                 AND (@NamePrefix IS NULL OR ExternalResourceIdNormalized LIKE '%' + @NamePrefix + '%' ESCAPE '\')
                                  AND (@ResourceType IS NULL OR latestObservation.ObservedResourceType = @ResourceType)
                                  AND (@ResourceGroup IS NULL OR latestObservation.ObservedResourceGroup = @ResourceGroup)
                                  AND {VisibleExplorerResourceTypePredicate}

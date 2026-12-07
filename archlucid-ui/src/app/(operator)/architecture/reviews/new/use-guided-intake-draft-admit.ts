@@ -23,6 +23,8 @@ import {
 } from "@/lib/architecture/architecture-workflow-intent";
 import { normalizeActorSetForAdmission } from "@/lib/draft-intake-actor-suggestions";
 
+import type { DraftElicitationQuestion } from "@/types/draft-intake";
+
 import type { GuidedIntakeBriefForm } from "./use-guided-intake-brief-form";
 import type { GuidedIntakeDraftCoreState } from "./use-guided-intake-draft-workflow";
 
@@ -32,7 +34,7 @@ type Options = {
   readonly priorRunId?: string | null;
   readonly setStep: (stepIndex: number) => void;
   readonly core: GuidedIntakeDraftCoreState;
-  readonly refreshQuestions: (id: string) => Promise<void>;
+  readonly refreshQuestions: (id: string) => Promise<DraftElicitationQuestion[]>;
   readonly applyAdmittedRequiredMustQuestionKeysFromDocument: (
     document: { requiredMustQuestionKeys?: string[] } | undefined,
   ) => void;
@@ -179,9 +181,12 @@ export function useGuidedIntakeDraftAdmit(options: Options) {
         await answerDraftQuestion(core.draftId, question.questionKey, answer);
       }
 
-      await refreshQuestions(core.draftId);
+      const pendingMustQuestions = await refreshQuestions(core.draftId);
       core.setSavedLocallyQuestionKeys(new Set());
-      setStep(2);
+
+      if (pendingMustQuestions.length === 0) {
+        setStep(2);
+      }
     } catch (error) {
       core.setSubmitError(resolveIntakeMutationSubmitError(error));
     } finally {
