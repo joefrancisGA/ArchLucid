@@ -23,12 +23,13 @@ internal static class ApimIssuerRotationRecommendationBuilder
     private static IReadOnlyList<string> Build(IReadOnlyList<string> inlineNamedValueNames)
     {
         List<string> actions = [];
+        HashSet<string> seenDisplayNames = new(StringComparer.Ordinal);
 
         foreach (string name in inlineNamedValueNames)
         {
             string displayName = ToSafeDisplayName(name);
 
-            if (displayName.Length == 0)
+            if (displayName.Length == 0 || !seenDisplayNames.Add(displayName))
                 continue;
 
             actions.Add(

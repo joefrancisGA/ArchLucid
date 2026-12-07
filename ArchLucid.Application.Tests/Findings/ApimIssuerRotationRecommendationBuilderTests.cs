@@ -84,4 +84,30 @@ public sealed class ApimIssuerRotationRecommendationBuilderTests
         finding.RecommendedActions[1].Should().Contain(new string('a', ApimIssuerRotationRecommendationBuilder.MaxDisplayNameLength));
         finding.RecommendedActions[1].Should().NotContain(oversized);
     }
+
+    [Fact]
+    public void ToFinding_deduplicates_actions_on_sanitized_display_name()
+    {
+        string prefix = new('b', ApimIssuerRotationRecommendationBuilder.MaxDisplayNameLength);
+        string truncatedCollision = prefix + "-extra";
+
+        InventorySecurityBaselineFinding gap = new(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+            "Microsoft.ApiManagement/service",
+            "API Management stores named values that may include inline secrets.",
+            "api-management-credential-posture",
+            ["issuer-token", " issuer-token ", truncatedCollision, prefix]);
+
+        Finding finding = InventorySecurityBaselineFindingMapper.ToFinding(
+            gap,
+            "azure-inventory-security-baseline",
+            "AzureInventorySecurityBaseline",
+            "Azure",
+            InventoryTopologyResourceNodeIndex.Build(new GraphSnapshot(), InventoryTopologyCloudProvider.Azure));
+
+        finding.RecommendedActions.Should().HaveCount(2);
+        finding.RecommendedActions[0].Should().Contain("issuer-token");
+        finding.RecommendedActions[1].Should().Contain(prefix);
+        finding.RecommendedActions.Should().OnlyHaveUniqueItems();
+    }
 }
