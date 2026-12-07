@@ -247,10 +247,9 @@ export function assertSourceParsesForImportScan(
 ): ts.SourceFile {
   const sourceFile = createSourceFileForImportScan(sourceText, options);
 
-  expect(
-    sourceFile.parseDiagnostics,
-    `import-guard source must parse (${formatFirstParseDiagnostic(sourceFile)})`,
-  ).toEqual([]);
+  if (sourceFile.parseDiagnostics.length > 0) {
+    expect.fail(`import-guard source must parse (${formatFirstParseDiagnostic(sourceFile)})`);
+  }
 
   return sourceFile;
 }
