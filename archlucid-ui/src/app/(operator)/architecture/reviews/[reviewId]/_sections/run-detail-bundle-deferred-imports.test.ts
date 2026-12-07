@@ -159,7 +159,9 @@ const presenterBridgeModule = "@/components/reviews/RunDetailPresenterElicitatio
 
 /** Value imports of the bridge are banned; `import type` of props remains allowed (PP-01 / Copilot). */
 function assertNoValueImportOfPresenterBridge(source: string): void {
-  assertNoValueImportOfBinding(source, "RunDetailPresenterElicitationBridge", presenterBridgeModule);
+  assertNoValueImportOfBinding(source, "RunDetailPresenterElicitationBridge", presenterBridgeModule, {
+    fileName: "run-detail-family.tsx",
+  });
 }
 
 describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-2117 / TB-2142)", () => {

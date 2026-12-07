@@ -94,6 +94,21 @@ describe("source-scan harness", () => {
     ).toThrow();
   });
 
+  it("flags import-equals require and parses JSX sources as TSX from the file name", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+
+    expect(() =>
+      assertNoValueImportFromModule(`import client = require("${modulePath}");`, modulePath),
+    ).toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(
+        `export function View(): JSX.Element { return <section />; }\nimport { Client } from "${modulePath}";`,
+        modulePath,
+        { fileName: "AlertsInboxContent.tsx" },
+      ),
+    ).toThrow();
+  });
+
   it("resolves registered targets under the package root", () => {
     const absolute = resolveSourceScanTargetPath("run-detail-page-view");
 

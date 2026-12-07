@@ -163,14 +163,44 @@ function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
   return namedExportHasValueSpecifier(clause);
 }
 
+function externalModuleReferenceText(node: ts.ImportEqualsDeclaration): string | null {
+  const reference = node.moduleReference;
+
+  if (!ts.isExternalModuleReference(reference) || reference.expression === undefined) {
+    return null;
+  }
+
+  if (!ts.isStringLiteral(reference.expression)) {
+    return null;
+  }
+
+  return reference.expression.text;
+}
+
+function scriptKindForScan(options: RuntimeImportScanOptions): ts.ScriptKind {
+  if (options.scriptKind !== undefined) {
+    return options.scriptKind;
+  }
+
+  const fileName = options.fileName ?? "";
+
+  if (fileName.endsWith(".tsx") || fileName.endsWith(".jsx")) {
+    return ts.ScriptKind.TSX;
+  }
+
+  return ts.ScriptKind.TS;
+}
+
 /**
- * True when source has a static runtime import or re-export of `modulePath`.
- * `import type` and `import { type … }` (all specifiers type-only) stay allowed.
- * Dynamic `import()` is ignored — that is the deferred-chunk path.
+ * True when source has an ESM runtime import/re-export, or `import x = require("…")`, of `modulePath`.
+ * `import type`, `import { type … }`, and `export { type … }` stay allowed.
+ * Dynamic `import()` and bare `require()` calls are not scanned.
  */
 export type RuntimeImportScanOptions = {
-  /** Defaults to TS; use TSX only when the scanned source can contain JSX. */
+  /** Overrides extension inference. */
   readonly scriptKind?: ts.ScriptKind;
+  /** Used to pick TS vs TSX when `scriptKind` is omitted (`.tsx` / `.jsx` → TSX). */
+  readonly fileName?: string;
 };
 
 export function sourceHasRuntimeImportFromModule(
@@ -178,9 +208,8 @@ export function sourceHasRuntimeImportFromModule(
   modulePath: string,
   options: RuntimeImportScanOptions = {},
 ): boolean {
-  const scriptKind = options.scriptKind ?? ts.ScriptKind.TS;
-  const fileName =
-    scriptKind === ts.ScriptKind.TSX ? "deferred-import-guard.tsx" : "deferred-import-guard.ts";
+  const scriptKind = scriptKindForScan(options);
+  const fileName = options.fileName ?? (scriptKind === ts.ScriptKind.TSX ? "deferred-import-guard.tsx" : "deferred-import-guard.ts");
   const sourceFile = ts.createSourceFile(
     fileName,
     sourceText,
@@ -205,6 +234,14 @@ export function sourceHasRuntimeImportFromModule(
 
     if (ts.isExportDeclaration(node) && moduleSpecifierText(node) === modulePath) {
       found = exportDeclarationPullsRuntime(node);
+
+      if (found) {
+        return;
+      }
+    }
+
+    if (ts.isImportEqualsDeclaration(node) && externalModuleReferenceText(node) === modulePath) {
+      found = node.isTypeOnly !== true;
 
       if (found) {
         return;

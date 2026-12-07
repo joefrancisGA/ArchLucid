@@ -36,6 +36,7 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
       contentSource,
       "AlertsInboxInteractiveClient",
       "@/components/alerts/AlertsInboxInteractiveClient",
+      { fileName: "AlertsInboxContent.tsx" },
     );
 
     expect(contentSource).toContain("alerts-inbox-deferred-chunks");
