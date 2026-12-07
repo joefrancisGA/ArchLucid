@@ -109,12 +109,13 @@ public sealed class AuthorityCommitPersistenceStage(
         Guid runGuid,
         RunRecord runRecord,
         ArchitectureRequest request,
-        string actor,
+        string actorDisplayName,
         string actorId,
         ReadyForCommitRun readyForCommitRun,
         AuthorityCommitDecisionMaterializationResult materialization,
         CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
         ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
         ManifestFinalizationResult finalization;
         try
@@ -143,8 +144,8 @@ public sealed class AuthorityCommitPersistenceStage(
                     RunId = runGuid,
                     ExpectedFindingsSnapshotId = runRecord.FindingsSnapshotId!.Value,
                     ExpectedArtifactBundleId = runRecord.ArtifactBundleId,
-                    ActorUserId = actor,
-                    ActorUserName = actor,
+                    ActorUserId = actorDisplayName,
+                    ActorUserName = actorDisplayName,
                     CorrelationId = null,
                     ManifestModel = materialization.ManifestModel,
                     Contract = materialization.Contract,
@@ -185,7 +186,7 @@ public sealed class AuthorityCommitPersistenceStage(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await _failureRecorder.RecordFailureAsync(actor, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
+            await _failureRecorder.RecordFailureAsync(actorDisplayName, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
             throw;
         }
 
@@ -213,7 +214,7 @@ public sealed class AuthorityCommitPersistenceStage(
 
         await _baselineMutationAudit.RecordAsync(
             AuditEventTypes.Baseline.Architecture.RunCompleted,
-            actor,
+            actorDisplayName,
             runId,
             $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
             cancellationToken);
@@ -242,8 +243,8 @@ public sealed class AuthorityCommitPersistenceStage(
             {
                 AuditEvent requestReleased = commitScope.CreateAuditEvent(
                     AuditEventTypes.RequestReleased,
-                    actor,
-                    actor,
+                    actorDisplayName,
+                    actorDisplayName,
                     JsonSerializer.Serialize(
                         new
                         {
