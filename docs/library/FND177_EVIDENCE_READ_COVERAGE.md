@@ -38,6 +38,17 @@ The combined [FND-061 evidence authorization workflow](../../.github/workflows/f
 
 **Local Release check (master `e31685e889`):** `AuthorizationTests.proj` Release build, then `dotnet test` with the Value Report exact name plus `FullyQualifiedName~EvidenceContradictionRetentionHttpTests` — 6/6 passed; `DecisioningCompatibilityStubDiRegistrationGuardRegressionTests` — 5/5 passed.
 
+## FND-177 warm-cache HTTP cohort in FND-061 (2026-12)
+
+The FND-061 workflow filter now also runs existing controller regressions for:
+
+| Boundary | Test class | FND-061 selector |
+| --- | --- | --- |
+| Architecture identity detail (warm sealed manifest) | `ArchitectureIdentityWarmManifestShareAccessTests` | `FullyQualifiedName~ArchitectureIdentityWarmManifestShareAccessTests` |
+| Aggregate run explanation (warm summary cache) | `ExplanationControllerShareAccessTests` | `FullyQualifiedName~ExplanationControllerShareAccessTests` |
+
+These reuse shipped tests only (no new product behavior). Hosted proof is the next FND-061 run after the filter change merges.
+
 ## Aggregate run explanation warm-cache verification
 
 [ExplanationControllerShareAccessTests](../../ArchLucid.Api.Tests/ExplanationControllerShareAccessTests.cs)
