@@ -10,7 +10,16 @@ From repo root:
 bash scripts/ci/run_optional_agent_slices.sh
 ```
 
-Covers FND-116 conflict gate oracle, FND-111 notice preview parity, FND-110 in-memory supersession HTTP pin, and FND-118 scoped-absence harness.
+Covers FND-116 conflict gate oracle, FND-111 notice preview parity, FND-110 in-memory supersession HTTP pin, FND-118 scoped-absence harness, and optional `print_fnd116` / materiality oracle smoke tests.
+
+## FND-115 workbench contradiction (mock Playwright)
+
+From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
+
+```bash
+bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
+# other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
+```
 
 ## JSON oracles
 
@@ -20,6 +29,7 @@ Covers FND-116 conflict gate oracle, FND-111 notice preview parity, FND-110 in-m
 | **FND-111 Preview** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` | `scripts/tests/test_evaluate_correction_notice_adjudication.py` |
 | **FND-111 PreviewDistinct** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` | same Python module |
 | **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | — |
+| **FND-109 campaign assess** | `tests/assurance/fnd109/materiality-assessment-oracle-cases.json` | `HistoricalCorrectionMaterialityAssessmentOracleHarnessTests` | — |
 
 ## Ops / evidence helpers
 

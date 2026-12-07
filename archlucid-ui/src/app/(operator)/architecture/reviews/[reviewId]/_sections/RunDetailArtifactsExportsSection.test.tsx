@@ -563,6 +563,31 @@ describe("RunDetailArtifactsExportsSection", () => {
     dispatchSpy.mockRestore();
   });
 
+  it("does not block deliverables when analysis coverage has no unresolved conflict", () => {
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-clear"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+        analysisCoverage={{
+          reasonCodes: [],
+          evidenceArtifactId: "snap-1",
+          state: "complete",
+        }}
+      />,
+    );
+
+    expect(screen.queryByTestId("run-detail-review-export-blocked-reason")).not.toBeInTheDocument();
+    expect(goldenManifestProps.lastExportBlockedReason).toBeNull();
+  });
+
   it("renders terraform advisory export on legacy deliverables layout", () => {
     render(
       <RunDetailArtifactsExportsSection

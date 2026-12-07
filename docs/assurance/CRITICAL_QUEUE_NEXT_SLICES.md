@@ -70,6 +70,8 @@
 
 ## Current head (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
 
+Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
+
 Consolidated status after FND-116/115/110/111 engineering slices on this branch (not merge authorization).
 
 **Shipped**
