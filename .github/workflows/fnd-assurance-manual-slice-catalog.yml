@@ -30,6 +30,9 @@ on:
           - fnd-115-contradiction-review-mock
           - fnd-110-deliverables-correction-export-mock
           - fnd-115-diagrams-coverage-vitest
+          - fnd-119-120-121-offline-oracles
+          - fnd-115-remediation-factory-attack-path-mock
+          - fnd-110-governance-correction-export-mock
 
 permissions:
   contents: read
@@ -94,9 +97,22 @@ jobs:
               echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx"
               echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.contradiction-snapshot.test.tsx"
               ;;
+            fnd-119-120-121-offline-oracles)
+              echo "python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py"
+              echo "python3 scripts/tests/test_fnd120_policy_oracle_smoke.py"
+              echo "python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests|FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests'"
+              echo "See .github/workflows/fnd119-offline-assurance.yml, fnd120-offline-assurance.yml, fnd121-offline-assurance.yml"
+              ;;
+            fnd-115-remediation-factory-attack-path-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-remediation-factory-attack-path'"
+              ;;
+            fnd-110-governance-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-governance-correction-export'"
+              ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–22 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–24 (see finish-line banner in script)."
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

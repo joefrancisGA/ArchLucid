@@ -16,7 +16,7 @@ python3 scripts/tests/test_fnd109_111_materiality_notice_joint.py
 python3 scripts/tests/test_notice_preview_parity.py
 python3 scripts/tests/test_notice_preview_distinct_parity.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewParityHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewParityHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests'
 
 echo "== FND-111 notice preview (Python) =="
 python3 scripts/tests/test_evaluate_correction_notice_adjudication.py
@@ -25,6 +25,11 @@ echo "== FND-116 / assurance doc guards =="
 python3 scripts/tests/test_print_fnd116_harness_evidence.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
+python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
+python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
+python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
+python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
+python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
 
 echo "== FND-110 manifest wire contract (narrow Api HTTP) =="
 dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj

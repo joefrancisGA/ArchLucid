@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch24-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -296,6 +296,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B22-8** | FND-110 Overview strip E2E | `@fnd110-overview-correction-strip` | Panel auto-load on `reviewTab=overview` |
 | **B22-9** | CI + manual catalog | PR path filters + `fnd-assurance-manual-slice-catalog.yml` | New dispatch options + workflow paths |
 | **B22-10** | Index + runner banner | Slice index + `run_optional_agent_slices.sh` | Batch 22 documented; banner **10–22** |
+
+## Batch 24 lane (agent-owned) — `cursor/fnd-assurance-batch24-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B24-1** | FND-119–121 optional runner | `run_optional_agent_slices.sh` | Python smoke + dotnet harness legs for 119/120/121 |
+| **B24-2** | PR smoke offline legs | `run_optional_agent_slices_pr_smoke.sh` + path filters | FND-118–122 Python + FND-122 dotnet in PR job |
+| **B24-3** | FND-118 Python mirror index | `FND_ASSURANCE_AGENT_SLICES.md` + `test_fnd118_scoped_absence_oracle.py` | Table cites Python smoke |
+| **B24-4** | Manual catalog dispatch | `fnd-assurance-manual-slice-catalog.yml` | 119–121, remediation-factory, governance export entries |
+| **B24-5** | Remediation-factory mock | `@fnd115-remediation-factory-attack-path` | Attack-path contradiction on governance factory |
+| **B24-6** | FND-115 script tag | `run_fnd115_workbench_contradiction_e2e.sh` | Catalog documents remediation-factory tag |
+| **B24-7** | Joint + distinct oracle rows | `joint-materiality-notice-mini.json`, distinct parity JSON | `RecordedRequired` notice + pending-adjudication mix |
+| **B24-8** | Governance tab download | `@fnd110-governance-correction-export` | Policies tab export filename + body pin |
+| **B24-9** | FND-110 / FND-115 CI matrix | `pr-fnd110-mock-activity-export`, `pr-fnd115-architecture-hub-contradiction` | New grep legs in matrix |
+| **B24-10** | Index + runner banner | Slice index + optional runner | Batch 24 documented; banner **10–24** |
 
 ## Suggested order for the next agent batch
 
