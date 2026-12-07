@@ -10,9 +10,11 @@ import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/secure
 import {
   elevenVnetChainLegacyRenderResponse,
   elevenVnetOwnerForestRenderResponse,
+  elevenVnetOwnerGraphvizFdpRenderResponse,
   elevenVnetPeerGridRenderResponse,
   elevenVnetSparsePeeringMermaidOnlyRenderResponse,
 } from "./fixtures/infra-diagrams-mermaid";
+import { readOwnerShapeCompactMetrics } from "./helpers/read-owner-shape-compact-metrics";
 
 const releaseGateTag = "@release-gate";
 const snapshotId = "22222222-2222-2222-2222-222222222222";
@@ -280,159 +282,7 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     await page.waitForTimeout(1500);
     await commitZoomPercent(page, 100);
 
-    const metrics = await page.evaluate((minHeight) => {
-      const viewport = document.querySelector('[data-testid="architecture-diagram-viewport"]');
-      const camera = document.querySelector('[data-testid="architecture-diagram-camera"]');
-      const svg = document.querySelector('[data-testid="architecture-diagram-svg-host"] svg');
-
-      if (viewport === null || camera === null || !(svg instanceof SVGSVGElement)) {
-        return null;
-      }
-
-      const mapLocalBBox = (element: SVGGraphicsElement): { x: number; y: number; w: number; h: number } | null => {
-        const local = element.getBBox();
-        const elementScreenCtm = element.getScreenCTM();
-        const svgScreenCtm = svg.getScreenCTM();
-
-        if (elementScreenCtm === null || svgScreenCtm === null) {
-          return null;
-        }
-
-        const toSvg = svgScreenCtm.inverse().multiply(elementScreenCtm);
-        const corners: Array<readonly [number, number]> = [
-          [local.x, local.y],
-          [local.x + local.width, local.y],
-          [local.x, local.y + local.height],
-          [local.x + local.width, local.y + local.height],
-        ];
-        let minX = Number.POSITIVE_INFINITY;
-        let minY = Number.POSITIVE_INFINITY;
-        let maxX = Number.NEGATIVE_INFINITY;
-        let maxY = Number.NEGATIVE_INFINITY;
-
-        for (const [x, y] of corners) {
-          const point = svg.createSVGPoint();
-          point.x = x;
-          point.y = y;
-          const mapped = point.matrixTransform(toSvg);
-          minX = Math.min(minX, mapped.x);
-          minY = Math.min(minY, mapped.y);
-          maxX = Math.max(maxX, mapped.x);
-          maxY = Math.max(maxY, mapped.y);
-        }
-
-        if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY) {
-          return null;
-        }
-
-        return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
-      };
-
-      const viewportRect = viewport.getBoundingClientRect();
-      const nodeElements = [...svg.querySelectorAll("g.node")];
-      const nodeRects = nodeElements.map((node) => {
-        const rect = node.getBoundingClientRect();
-        return { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-      });
-      const visibleNodeCount = nodeRects.filter((node) => {
-        const intersectionW = Math.max(
-          0,
-          Math.min(node.x + node.w, viewportRect.right) - Math.max(node.x, viewportRect.left),
-        );
-        const intersectionH = Math.max(
-          0,
-          Math.min(node.y + node.h, viewportRect.bottom) - Math.max(node.y, viewportRect.top),
-        );
-        const intersectionArea = intersectionW * intersectionH;
-        const nodeArea = node.w * node.h;
-
-        return nodeArea > 0 && intersectionArea / nodeArea >= 0.5;
-      }).length;
-
-      const mappedBoxes = nodeElements.flatMap((node) => {
-        if (!(node instanceof SVGGraphicsElement)) {
-          return [];
-        }
-
-        const mapped = mapLocalBBox(node);
-
-        return mapped === null ? [] : [mapped];
-      });
-      const union = mappedBoxes.reduce(
-        (acc, box) => ({
-          minX: Math.min(acc.minX, box.x),
-          minY: Math.min(acc.minY, box.y),
-          maxX: Math.max(acc.maxX, box.x + box.w),
-          maxY: Math.max(acc.maxY, box.y + box.h),
-        }),
-        {
-          minX: Number.POSITIVE_INFINITY,
-          minY: Number.POSITIVE_INFINITY,
-          maxX: Number.NEGATIVE_INFINITY,
-          maxY: Number.NEGATIVE_INFINITY,
-        },
-      );
-      const mappedUnionWidth = union.maxX - union.minX;
-      const mappedUnionHeight = union.maxY - union.minY;
-      const viewBoxParts = (svg.getAttribute("viewBox") ?? "0 0 0 0").trim().split(/[\s,]+/u).map(Number.parseFloat);
-      const viewBoxWidth = viewBoxParts[2] ?? 0;
-      const viewBoxHeight = viewBoxParts[3] ?? 0;
-      const viewBoxAspect = viewBoxHeight > 0 ? viewBoxWidth / viewBoxHeight : Number.POSITIVE_INFINITY;
-
-      const peeringPairs: Array<{ distance: number; threshold: number }> = [];
-      const rowTolerance = Math.max(8, (nodeRects[0]?.h ?? 0) * 0.35);
-      const sortedByRow = [...nodeRects].sort((left, right) => left.y - right.y || left.x - right.x);
-      const firstRow = sortedByRow.filter((node) => Math.abs(node.y - (sortedByRow[0]?.y ?? 0)) <= rowTolerance);
-      firstRow.sort((left, right) => left.x - right.x);
-
-      for (let index = 1; index < firstRow.length; index += 1) {
-        const left = firstRow[index - 1]!;
-        const right = firstRow[index]!;
-        const distance = Math.hypot(
-          left.x + left.w / 2 - (right.x + right.w / 2),
-          left.y + left.h / 2 - (right.y + right.h / 2),
-        );
-        const threshold = 2 * Math.max(left.w, right.w);
-        peeringPairs.push({ distance, threshold });
-      }
-
-      const zoomPercent = Number.parseInt(
-        (document.querySelector('[data-testid="architecture-diagram-zoom-input"]') as HTMLInputElement | null)?.value
-          ?? "100",
-        10,
-      );
-      const viewBoxToUnionWidthRatio = mappedUnionWidth > 0 ? viewBoxWidth / mappedUnionWidth : Number.NaN;
-      const viewBoxToUnionHeightRatio = mappedUnionHeight > 0 ? viewBoxHeight / mappedUnionHeight : Number.NaN;
-
-      return {
-        nodeCount: nodeElements.length,
-        visibleNodeCount,
-        minNodeHeight: nodeRects.reduce((acc, node) => Math.min(acc, node.h), Number.POSITIVE_INFINITY),
-        viewBoxAspect,
-        viewBoxWidth,
-        viewBoxHeight,
-        mappedUnionWidth,
-        mappedUnionHeight,
-        viewBoxToUnionWidthRatio,
-        viewBoxToUnionHeightRatio,
-        zoomPercent,
-        cameraScrollWidth: camera.scrollWidth,
-        cameraClientWidth: camera.clientWidth,
-        outlineEdgeRows:
-          document.querySelector('[data-testid="infra-diagrams-outline-edges-panel"] tbody')?.querySelectorAll("tr")
-            .length ?? 0,
-        outlineNodesPanelVisible:
-          document.querySelector('[data-testid="infra-diagrams-outline-nodes-panel"]') !== null,
-        honeyNodeFillCount: [...svg.querySelectorAll("g.node rect, g.node .node-card")].filter((rect) => {
-          const fill = rect.getAttribute("fill") ?? window.getComputedStyle(rect).fill;
-
-          return fill.toLowerCase() === "#d4a84b" || fill.toLowerCase() === "rgb(212, 168, 75)";
-        }).length,
-        peeringPairCount: peeringPairs.length,
-        peeringPairs,
-        containsAlpack: svg.outerHTML.includes("alpack"),
-      };
-    }, minNodeHeightPx);
+    const metrics = await readOwnerShapeCompactMetrics(page, minNodeHeightPx);
 
     if (metrics === null) {
       const svg = await page.locator('[data-testid="architecture-diagram-svg-host"] svg').first();
@@ -472,6 +322,51 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
         contentType: "text/html",
       });
       throw error;
+    }
+  });
+
+  test("owner-shape Graphviz fdp canvas is a compact forest at default zoom", async ({ page }, testInfo: TestInfo) => {
+    await page.setViewportSize({ width: 1440, height: 1400 });
+    await mockDiagramRoutes(page, elevenVnetOwnerGraphvizFdpRenderResponse());
+
+    await page.goto(
+      `/governance/infrastructure/diagrams?snapshotId=${snapshotId}&mermaidMode=executive`,
+      { waitUntil: "domcontentloaded" },
+    );
+
+    await page.waitForSelector('[data-testid="architecture-diagram-svg-host"] svg', { timeout: 120_000 });
+    await page.waitForTimeout(1500);
+
+    await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 6 edges");
+
+    await page.getByTestId("infra-diagrams-outline-edges-disclosure").click();
+    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(6);
+
+    const metrics = await readOwnerShapeCompactMetrics(page, minNodeHeightPx);
+
+    if (metrics === null) {
+      const svg = await page.locator('[data-testid="architecture-diagram-svg-host"] svg').first();
+      await testInfo.attach("graphviz-fdp-owner-shape-svg.html", {
+        body: await svg.evaluate((element) => element.outerHTML),
+        contentType: "text/html",
+      });
+    }
+
+    expect(metrics).not.toBeNull();
+
+    if (metrics === null) {
+      return;
+    }
+
+    expect(metrics.nodeCount).toBe(11);
+    expect(metrics.visibleNodeCount).toBeGreaterThanOrEqual(8);
+    expect(metrics.viewBoxToUnionWidthRatio).toBeLessThanOrEqual(1.2);
+    expect(metrics.viewBoxToUnionHeightRatio).toBeLessThanOrEqual(1.2);
+    expect(metrics.minNodeHeight).toBeGreaterThanOrEqual(minNodeHeightPx);
+    expect(metrics.peeringPairCount).toBeGreaterThanOrEqual(1);
+
+    for (const pair of metrics.peeringPairs) {
+      expect(pair.distance).toBeLessThanOrEqual(pair.threshold);
     }
   });
 
