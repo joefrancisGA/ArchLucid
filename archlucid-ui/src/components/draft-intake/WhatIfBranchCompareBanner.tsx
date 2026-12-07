@@ -58,7 +58,14 @@ export function WhatIfBranchCompareBanner(props: WhatIfBranchCompareBannerProps)
       className={cn("flex flex-wrap items-center gap-2", DESIGN_TOKENS.callout.info, OPERATOR_TYPOGRAPHY.body)}
       data-testid="what-if-branch-compare-banner"
     >
-      <span className="text-neutral-800 dark:text-neutral-100">{statusMessage}</span>
+      <span
+        className="text-neutral-800 dark:text-neutral-100"
+        role={autoCompareEnabled ? "status" : undefined}
+        aria-live={autoCompareEnabled ? "polite" : undefined}
+        data-testid="what-if-branch-compare-status"
+      >
+        {statusMessage}
+      </span>
       <Button variant="secondary" size="sm" asChild>
         <Link href={compareHref} data-testid="what-if-branch-compare-link">
           Compare parent vs branch

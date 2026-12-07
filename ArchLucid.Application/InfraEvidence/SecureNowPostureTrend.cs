@@ -67,10 +67,27 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
             accepted.Observation.EffectiveUtc > latest.EffectiveUtc || !accepted.Observation.Complete)
             return Unavailable(Status.Unknown, "accepted_baseline_unavailable", latest.CaptureId, designation, count);
         Observation baseline = accepted.Observation;
-        if (latest.ProjectionSha256 != baseline.ProjectionSha256)
-            return Unavailable(Status.Incomparable, "projection_changed", latest.CaptureId, designation, count);
-        if (baseline.EffectiveUtc == latest.EffectiveUtc && baseline.CaptureId != latest.CaptureId)
-            return Unavailable(Status.Unknown, "baseline_observation_ambiguous", latest.CaptureId, designation, count);
+        switch (PostureObservationComparability.ClassifyLedgerPair(baseline, latest))
+        {
+            case "incomparable_projection":
+                return Unavailable(Status.Incomparable, "projection_changed", latest.CaptureId, designation, count);
+            case "incomparable_scope":
+                return Unavailable(Status.Incomparable, "incomparable_scope", latest.CaptureId, designation, count);
+            case "unknown":
+                return Unavailable(Status.Unknown, "observation_comparison_unknown", latest.CaptureId, designation, count);
+            case "integrity_conflict":
+                return Unavailable(Status.Unknown, "integrity_conflict", latest.CaptureId, designation, count);
+            case "no_forward_transition" when baseline.EffectiveUtc == latest.EffectiveUtc &&
+                baseline.CaptureId != latest.CaptureId:
+                return Unavailable(Status.Unknown, "baseline_observation_ambiguous", latest.CaptureId, designation, count);
+            case "no_forward_transition":
+                return Unavailable(Status.Unknown, "no_forward_transition", latest.CaptureId, designation, count);
+            case "duplicate":
+            case "comparison_eligible":
+                break;
+            default:
+                return Unavailable(Status.Unknown, "observation_comparison_unknown", latest.CaptureId, designation, count);
+        }
 
         var comparable = new List<Observation> { latest };
         foreach (var group in ordered.Skip(1))

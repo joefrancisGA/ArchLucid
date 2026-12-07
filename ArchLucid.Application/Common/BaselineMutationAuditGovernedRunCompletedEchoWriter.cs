@@ -5,6 +5,7 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
@@ -15,6 +16,9 @@ namespace ArchLucid.Application.Common;
 /// </summary>
 internal static class BaselineMutationAuditGovernedRunCompletedEchoWriter
 {
+    internal static string BuildAuthorityCommitCompletedDetails(string manifestVersion, string systemName, int warningCount) =>
+        $"ManifestVersion={manifestVersion}; SystemName={systemName}; WarningCount={warningCount}; CommitPath=authority";
+
     public static Task WriteAsync(
         string actor,
         string entityId,
@@ -22,6 +26,17 @@ internal static class BaselineMutationAuditGovernedRunCompletedEchoWriter
         IAuditService auditService,
         IScopeContextProvider scopeContextProvider,
         ILogger logger,
+        CancellationToken cancellationToken) =>
+        WriteAsync(actor, entityId, details, auditService, scopeContextProvider, logger, unitOfWork: null, cancellationToken);
+
+    public static Task WriteAsync(
+        string actor,
+        string entityId,
+        string details,
+        IAuditService auditService,
+        IScopeContextProvider scopeContextProvider,
+        ILogger logger,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken) =>
         DurableAuditLogRetry.LogOrThrowAsync(
             async ct =>
@@ -57,7 +72,7 @@ internal static class BaselineMutationAuditGovernedRunCompletedEchoWriter
                     commitJson);
                 commitCompleted.RunId = runGuid;
 
-                await auditService.LogAsync(commitCompleted, ct);
+                await LogAsync(auditService, commitCompleted, unitOfWork, ct);
 
                 if (runGuid is Guid committedRunGuid)
                 {
@@ -68,11 +83,20 @@ internal static class BaselineMutationAuditGovernedRunCompletedEchoWriter
                         AuthorityRunLifecyclePhase.Complete,
                         "commit-completed",
                         actor);
-                    await auditService.LogAsync(lifecycleTransition, ct);
+                    await LogAsync(auditService, lifecycleTransition, unitOfWork, ct);
                 }
             },
             logger,
             $"Run.CommitCompleted:{LogSanitizer.Sanitize(entityId)}",
             cancellationToken,
             auditEventTypeForMetrics: AuditEventTypes.Run.CommitCompleted);
+
+    private static Task LogAsync(
+        IAuditService auditService,
+        AuditEvent auditEvent,
+        IArchLucidUnitOfWork? unitOfWork,
+        CancellationToken cancellationToken) =>
+        unitOfWork is { SupportsExternalTransaction: true }
+            ? auditService.LogAsync(auditEvent, unitOfWork, cancellationToken)
+            : auditService.LogAsync(auditEvent, cancellationToken);
 }

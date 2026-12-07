@@ -56,6 +56,17 @@ describe("FirstPilotProofStatusStrip", () => {
     vi.clearAllMocks();
   });
 
+  describe("pending state", () => {
+    it("shows loading copy instead of unavailable while the snapshot fetch is in flight", () => {
+      fetchFirstPilotProofStatusSnapshot.mockImplementation(() => new Promise(() => {}));
+
+      renderWithOperatorQuery(<FirstPilotProofStatusStrip />);
+
+      expect(screen.getByTestId("first-pilot-proof-status-strip-loading")).toBeInTheDocument();
+      expect(screen.queryByText(FIRST_PILOT_PROOF_STATUS_UNAVAILABLE)).not.toBeInTheDocument();
+    });
+  });
+
   describe("load-failed state", () => {
     it("shows operator-safe unavailable copy without CLI text", async () => {
       renderWithOperatorQuery(<FirstPilotProofStatusStrip />);

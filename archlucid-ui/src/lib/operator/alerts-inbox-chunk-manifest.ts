@@ -3,6 +3,13 @@ import type { DeferredChunkManifestEntry } from "@/lib/operator/deferred-chunk-m
 /** TB-2371 — alerts inbox deferred chunk catalog. */
 export const ALERTS_INBOX_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] = [
   {
+    id: "alerts-inbox-interactive-client",
+    label: "Loading alerts inbox",
+    variant: "section",
+    modulePath: "@/components/alerts/AlertsInboxInteractiveClient",
+    exportName: "AlertsInboxInteractiveClient",
+  },
+  {
     id: "alerts-inbox-governance-context-panel",
     label: "Loading alerts context",
     variant: "context",
