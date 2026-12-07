@@ -26,6 +26,10 @@ on:
           - fnd-115-workbench-contradiction-mocks
           - optional-agent-slices-script
           - fnd-116-sql-pairing-evidence-summary
+          - fnd-115-drift-engineering-href-vitest
+          - fnd-115-contradiction-review-mock
+          - fnd-110-deliverables-correction-export-mock
+          - fnd-115-diagrams-coverage-vitest
 
 permissions:
   contents: read
@@ -71,10 +75,28 @@ jobs:
             fnd-115-workbench-contradiction-mocks)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-create-home'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
               echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
+              ;;
+            fnd-115-contradiction-review-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              ;;
+            fnd-110-deliverables-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-deliverables-correction-export'"
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-overview-correction-strip'"
+              ;;
+            fnd-115-diagrams-coverage-vitest)
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx"
+              echo "cd archlucid-ui && npx vitest run src/components/infra-evidence/fnd115-linked-run-contradiction-mount.parity.test.tsx"
+              ;;
+            fnd-115-drift-engineering-href-vitest)
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx"
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.contradiction-snapshot.test.tsx"
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
+              echo "# Full runner covers FND assurance agent batches 10–22 (see finish-line banner in script)."
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

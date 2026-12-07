@@ -2,6 +2,30 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
+## Agent batch lanes (10–22 summary)
+
+| Batch | Branch prefix | Primary themes |
+| --- | --- | --- |
+| **10** | `cursor/fnd-assurance-batch10-2916` | Materiality Python, chain oracle, optional PR smoke, FND-115 deep link, FND-110 activity export, FND-116 SQL guard |
+| **11** | `cursor/fnd-assurance-batch11-2916` | Chain Python leg, FND-118 PR smoke, sealed-manifest E2E, manifest wire, impacts shell |
+| **12** | `cursor/fnd-assurance-batch12-2916` | Narrow FND-110 Api smoke, hub/drift snapshot pins, governance export coherence |
+| **13** | `cursor/fnd-assurance-batch13-2916` | PreviewDistinct Python parity, chain inconclusive/unresolved, tab coherence helper |
+| **14** | `cursor/fnd-assurance-batch14-2916` | Diagrams/attack-path pins, notice preview script split, create-home `graphSnapshotId` |
+| **15** | `cursor/fnd-assurance-batch15-2916` | RecordedRequired chain row, joint notice cases, engineering shell href pins, FND-110 Playwright matrix |
+| **16** | `cursor/fnd-assurance-batch16-2916` | Drift shell href vitest, chain VerifiedNoChange + RecordedRequired, FND-116 schema guard, sealed list E2E hardening |
+| **17** | `cursor/fnd-assurance-batch17-2916` | Hub/drift/create-home Playwright href pins, chain unverified no-change, notice adjudication row, FND-110 list-detail matrix |
+| **18** | `cursor/fnd-assurance-batch18-2916` | Diagrams href pin, dedicated create-home run id, distinct/chain oracle rows, hub coverage pin, sealed list export |
+| **19** | `cursor/fnd-assurance-batch19-2916` | Diagram-reconcile href pin, create-home route helper, hub hook vitest, sealed list `data-testid` |
+| **20** | `cursor/fnd-assurance-batch20-2916` | Deep-link popup snapshotId, mock `runId` option, distinct unverified guard, diagrams snapshot pin |
+| **21** | `cursor/fnd-assurance-batch21-2916` | Diagrams coverage pin, impacts shell positive E2E, contradiction-review CI, materiality/joint oracles, deliverables export |
+| **22** | `cursor/fnd-assurance-batch22-2916` | Oracle schema guards, linked-run coverage, Path inspect href pins, Overview correction strip E2E |
+
+Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+
+### Assurance PR stack (merge order hint)
+
+When GitHub accepts parent head branches, merge or rebase **bottom-up**: batch **10 → 11 → … → 17** (`cursor/fnd-assurance-batch{N}-2916`), or restack children onto `master` after integration. Forge stack parents (`stack_on`) may not match git bases when parent branches were missing at PR creation—verify each PR base before merge.
+
 ## One-shot shell runner (no SQL)
 
 From repo root:
@@ -19,7 +43,8 @@ From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
 ```bash
 bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
 # other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
-# | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell
+# | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
+# | @fnd115-contradiction-review
 ```
 
 ## JSON oracles
@@ -27,13 +52,14 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | ID | File | C# harness | Python mirror |
 | --- | --- | --- | --- |
 | **FND-116** | `tests/assurance/fnd116/conflict-gate-cases.json` | `Fnd116CrossProductConflictGateHarnessTests` | — |
-| **FND-111 Preview** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` | `scripts/tests/test_evaluate_correction_notice_adjudication.py` |
+| **FND-111 Preview** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` | `scripts/tests/test_notice_preview_parity.py` |
 | **FND-111 PreviewDistinct** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` | `scripts/tests/test_notice_preview_distinct_parity.py` |
 | **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | — |
 | **FND-109 campaign assess** | `tests/assurance/fnd109/materiality-assessment-oracle-cases.json` | `HistoricalCorrectionMaterialityAssessmentOracleHarnessTests` | `scripts/tests/test_evaluate_materiality_assessment.py` |
 | **FND-109/110/111 chain** | `tests/assurance/fnd109_110_111/correction-chain-oracle-cases.json` | `HistoricalCorrectionChainOracleHarnessTests` | `scripts/tests/test_correction_chain_oracle.py` |
 | **FND-109/111 joint** | `tests/assurance/fnd109_111/joint-materiality-notice-mini.json` | — | `scripts/tests/test_fnd109_111_materiality_notice_joint.py` |
 | **FND-116 cases smoke** | `tests/assurance/fnd116/conflict-gate-cases.json` | `Fnd116CrossProductConflictGateHarnessTests` | `scripts/tests/test_fnd116_conflict_gate_cases_smoke.py` |
+| **FND-122 rollback** | `tests/assurance/fnd122/rollback-readiness-*.json` | `Fnd122RollbackReadinessOracleHarnessTests`, `OperationalPlanTimingRollbackHonestyFixtureTests` | `scripts/tests/test_fnd122_rollback_honesty_smoke.py` |
 
 ## Ops / evidence helpers
 
@@ -51,6 +77,8 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet + narrow FND-110 Api test) |
 | `pr-fnd115-architecture-hub-contradiction.yml` | FND-115 workbench contradiction mocks (hub, diagrams, drift, diagram-reconcile) |
 | `fnd118-offline-assurance.yml` | FND-118 scoped-absence + DNS HTTP synthetic |
+| `fnd122-offline-assurance.yml` | FND-122 rollback honesty oracle + mounted timing advisory HTTP |
+| `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
 | `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing |
 

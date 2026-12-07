@@ -76,5 +76,10 @@ test("Diagram reconcile workbench surfaces FND-115 contradiction when runId and 
 
   await expect(page.getByTestId("infra-diagram-evidence-contradiction-review-0")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText("Ask an authorized reviewer to compare both scoped receipts.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open engineering case impacts" })).toBeVisible();
+  const link = page.getByRole("link", { name: "Open engineering case impacts" });
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const impactsHref = await link.getAttribute("href");
+  expect(impactsHref).toContain("/governance/infrastructure/engineering-coverage-impacts");
+  expect(impactsHref).toContain(`runId=${FND115_RUN_ID}`);
+  expect(impactsHref).toContain(`snapshotId=${snapshotId}`);
 });

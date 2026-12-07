@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""FND-109 + FND-111 joint mini-fixture: materiality gate blocks notice-required."""
+"""FND-109 + FND-111 joint mini-fixture: materiality gate + notice preview."""
 
-import unittest
-
+import json
 import sys
+import unittest
 from pathlib import Path
 
 sys.path.insert(0, "scripts/assurance")
@@ -13,37 +13,47 @@ from evaluate_materiality_assessment import CampaignMateriality, FindingObservat
 
 MINI_FIXTURE_PATH = Path("tests/assurance/fnd109_111/joint-materiality-notice-mini.json")
 
+OBLIGATION_BY_NAME = {
+    "RecordedNone": NoticeObligation.RECORDED_NONE,
+    "RecordedRequired": NoticeObligation.RECORDED_REQUIRED,
+    "Unresolved": NoticeObligation.UNRESOLVED,
+}
+
 
 class Fnd109Fnd111JointMaterialityNoticeTests(unittest.TestCase):
-    def test_pending_adjudication_forces_review_required_notice(self) -> None:
-        document = __import__("json").loads(MINI_FIXTURE_PATH.read_text(encoding="utf-8"))
-        row = document["cases"][0]
+    def test_mini_fixture_materiality_and_notice_alignment(self) -> None:
+        document = json.loads(MINI_FIXTURE_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
 
-        materiality, pending, notice, _ = assess_campaign(
-            original=[FindingObservation(row["findingId"], row["originalSeverity"])],
-            corrected=[FindingObservation(row["findingId"], row["correctedSeverity"])],
-            has_comparable_evidence_coverage=True,
-            obligation=NoticeObligation.RECORDED_NONE,
-            scope_verified=True,
-        )
+        for row in document["cases"]:
+            obligation = OBLIGATION_BY_NAME[row.get("obligation", "RecordedNone")]
+            materiality, pending, notice, _ = assess_campaign(
+                original=[FindingObservation(row["findingId"], row["originalSeverity"])],
+                corrected=[FindingObservation(row["findingId"], row["correctedSeverity"])],
+                has_comparable_evidence_coverage=row.get("hasComparableEvidenceCoverage", True),
+                obligation=obligation,
+                scope_verified=row.get("scopeVerified", True),
+            )
 
-        self.assertTrue(pending)
-        self.assertEqual(notice, "review-required")
-        notice_materiality = {
-            CampaignMateriality.VERIFIED_MATERIAL: Materiality.VERIFIED_MATERIAL,
-            CampaignMateriality.VERIFIED_NO_CHANGE: Materiality.VERIFIED_NO_CHANGE,
-            CampaignMateriality.INCONCLUSIVE: Materiality.INCONCLUSIVE,
-        }[materiality]
+            self.assertEqual(row["expectPending"], pending, msg=row["findingId"])
+            self.assertEqual(row["expectNotice"], notice, msg=row["findingId"])
 
-        self.assertEqual(
-            preview_notice(
-                notice_materiality,
-                NoticeObligation.RECORDED_NONE,
-                scope_verified=True,
-                human_adjudication_pending=pending,
-            ),
-            "review-required",
-        )
+            notice_materiality = {
+                CampaignMateriality.VERIFIED_MATERIAL: Materiality.VERIFIED_MATERIAL,
+                CampaignMateriality.VERIFIED_NO_CHANGE: Materiality.VERIFIED_NO_CHANGE,
+                CampaignMateriality.INCONCLUSIVE: Materiality.INCONCLUSIVE,
+            }[materiality]
+
+            self.assertEqual(
+                preview_notice(
+                    notice_materiality,
+                    obligation,
+                    scope_verified=True,
+                    human_adjudication_pending=pending,
+                ),
+                row["expectPreview"],
+                msg=row["findingId"],
+            )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,36 @@
+# FND-122 offline assurance slice
+
+Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122_ENGINEERING_CLOSEOUT.md). The [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) row stays open only for production custodian activation, live rehearsal producers, and remaining mounted operator surfaces.
+
+## Verified offline scope
+
+| Artifact | Role |
+| --- | --- |
+| `tests/assurance/fnd122/rollback-readiness-negative-controls.json` | Honesty predicate + preflight-without-rehearsal control |
+| `tests/assurance/fnd122/rollback-readiness-evaluator-cases.json` | Seven pinned `RemediationTimingReadiness.Evaluate` cases |
+| `tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json` | Five pinned `OperationalPlanPreflight` cases |
+| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Six mounted approval-route scenario expectations |
+| `tests/assurance/fnd122/host-review-authority-defects.json` | Seven host-review authority defect ids |
+| `tests/assurance/fnd122/ASSURANCE_PAIRING.md` | JSON id ↔ harness ↔ HTTP mount pairing |
+| `scripts/tests/test_fnd122_rollback_honesty_smoke.py` | Schema + pairing-doc guard |
+| `OperationalPlanPreflightTests` / `OperationalPlanTimingRollbackHonestyFixtureTests` | Plan preflight + dossier recovery honesty |
+| `Fnd122RollbackReadinessOracleHarnessTests` | JSON evaluator oracle |
+| `Fnd122OperationalPlanPreflightOracleHarnessTests` | JSON preflight oracle |
+| `Fnd122OperationalPlanApprovalScenarioHarnessTests` | Approval catalog ↔ HTTP inline-data guard |
+| `Fnd122HostOperationalPlanReviewDefectHarnessTests` | Host defect catalog ↔ `HostOperationalPlanReviewAuthorityTests` guard |
+| `RemediationTimingReadinessTests` | Broader timing / expiry / async read regression |
+| `SignedRemediationTimingAdvisoryReaderTests` | Signed spool adapter negatives |
+| `Fnd122RemediationInstanceTimingAdvisoryHttpTests` | Instance detail HTTP projects spool readiness |
+| `SignedReviewedOperationalPlanSourceTests` + `pr-operational-plan-review.yml` | Advisory approval + disposable SQL |
+| `.github/workflows/fnd122-offline-assurance.yml` | PR gate for rollback honesty + mounted timing |
+
+## Local regression
+
+```bash
+python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests'
+dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~Fnd122RemediationInstanceTimingAdvisoryHttpTests|FullyQualifiedName~SignedRemediationTimingAdvisoryReaderTests'
+```

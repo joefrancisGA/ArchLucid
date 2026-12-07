@@ -54,10 +54,15 @@ public sealed class AdminApiKeySettingsControllerAuditTests
         Mock<IAuditRepository> repository = new();
         Mock<IHttpContextAccessor> httpAccessor = new();
 
+        DefaultHttpContext httpContext = new();
+
         AdminApiKeySettingsController controller = new(
             settings.Object,
             scopeProvider.Object,
-            new AuditService(repository.Object, httpAccessor.Object, scopeProvider.Object));
+            new AuditService(repository.Object, httpAccessor.Object, scopeProvider.Object))
+        {
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext { HttpContext = httpContext },
+        };
 
         Microsoft.AspNetCore.Mvc.IActionResult result = await controller.RotateAsync(null!, CancellationToken.None);
 

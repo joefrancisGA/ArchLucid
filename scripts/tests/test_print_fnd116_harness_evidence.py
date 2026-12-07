@@ -32,6 +32,20 @@ class PrintFnd116HarnessEvidenceTests(unittest.TestCase):
         for case_row in document["cases"]:
             self.assertIn(case_row["id"], output)
 
+    def test_missing_cases_file_exits_nonzero(self) -> None:
+        completed = subprocess.run(
+            [
+                "python3",
+                "scripts/assurance/print_fnd116_harness_evidence.py",
+                "--cases",
+                "tests/assurance/fnd116/does-not-exist.json",
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertNotEqual(completed.returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

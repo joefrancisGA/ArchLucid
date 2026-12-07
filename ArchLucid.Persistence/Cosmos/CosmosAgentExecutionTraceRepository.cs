@@ -46,16 +46,4 @@ public sealed partial class CosmosAgentExecutionTraceRepository(
         await container.CreateItemAsync(doc, new PartitionKey(trace.RunId), cancellationToken: cancellationToken);
     }
 
-    /// <inheritdoc />
-    public Task<int> HardDeleteTracesArchivedBeforeAsync(
-        DateTimeOffset archivedBeforeUtc,
-        int maxRows,
-        CancellationToken cancellationToken = default)
-    {
-        _ = archivedBeforeUtc;
-        _ = maxRows;
-        cancellationToken.ThrowIfCancellationRequested();
-
-        return Task.FromResult(0);
-    }
 }

@@ -12,6 +12,7 @@ using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -150,6 +151,7 @@ public sealed class SecureNowSqlPrivilegeEngineReplayTests(SqlServerDisposablePe
         OperationalSecurityFindingIngestService findings = new(
             findingRepository,
             audit.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         PrivilegePathEngine engine = new(

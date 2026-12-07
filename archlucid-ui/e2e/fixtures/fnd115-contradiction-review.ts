@@ -7,10 +7,15 @@ import {
 } from "./securenow-fixture-path-inspect";
 
 export const FND115_RUN_ID = "f0011500-0000-4000-8000-000000000001";
+/** Dedicated pre-finalize architecture run for create-home mock E2E (SSR + workbench FND-115 runs stay separate). */
+export const FND115_CREATE_HOME_RUN_ID = "f0011500-0000-4000-8000-000000000003" as const;
 export const FND115_HUB_CLOUD_RESOURCE_ID = "33333333-3333-3333-3333-333333333333";
 export const FND115_FINDING_ID = "fnd115-storage-contradiction";
 export const FND115_CASE_ID = "f0011500-0000-4000-8000-000000000002";
 export const FND115_IMPACTS_PATH = `/v1/internal/engineering/coverage-gaps/${FND115_CASE_ID}/impacts`;
+
+/** Matches `FND115_ARCHITECTURE_SNAPSHOT_ID` in architecture-infra fixtures (create-home graph pin). */
+export const FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID = "11111111-1111-1111-1111-111111111111" as const;
 
 export function fixtureFnd115ContradictionRun() {
   const detail = fixtureRunDetail();
@@ -44,6 +49,24 @@ export function fixtureFnd115ContradictionRun() {
         },
       }],
     },
+  };
+}
+
+/** Pre-finalize architecture run with graph snapshot + scoped contradiction (create-home chrome). */
+export function fixtureFnd115ContradictionCreateHomeRunDetail() {
+  const detail = fixtureFnd115ContradictionRun();
+
+  return {
+    ...detail,
+    run: {
+      ...detail.run,
+      runId: FND115_CREATE_HOME_RUN_ID,
+      goldenManifestId: undefined,
+      graphSnapshotId: FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID,
+    },
+    goldenManifest: undefined,
+    artifactBundle: undefined,
+    authorityLifecyclePhase: "Complete",
   };
 }
 
@@ -81,34 +104,23 @@ export function fixtureFnd115PathInspectAttackPathReport(snapshotId = SECURENOW_
   };
 }
 
-export async function registerFnd115ContradictionMockRoutes(page: Page): Promise<void> {
-  const runDetail = fixtureFnd115ContradictionRun();
+export async function registerFnd115EngineeringCaseRoutes(page: Page, runId: string): Promise<void> {
+  const engineeringCaseEndpoint =
+    `/api/proxy/v1/runs/${runId}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
 
-  await page.route(`**/api/proxy/v1/runs/${FND115_RUN_ID}**`, async (route) => {
+  await page.route(`**${engineeringCaseEndpoint}**`, async (route) => {
     if (route.request().method() !== "GET") {
       await route.fallback();
       return;
     }
 
-    await route.fulfill({ json: runDetail });
+    await route.fulfill({
+      json: {
+        reviewCaseId: FND115_CASE_ID,
+        engineeringImpactsPath: FND115_IMPACTS_PATH,
+      },
+    });
   });
-
-  await page.route(
-    `**/api/proxy/v1/runs/${FND115_RUN_ID}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link**`,
-    async (route) => {
-      if (route.request().method() !== "GET") {
-        await route.fallback();
-        return;
-      }
-
-      await route.fulfill({
-        json: {
-          reviewCaseId: FND115_CASE_ID,
-          engineeringImpactsPath: FND115_IMPACTS_PATH,
-        },
-      });
-    },
-  );
 
   await page.route(`**${FND115_IMPACTS_PATH}**`, async (route) => {
     if (route.request().method() !== "GET") {
@@ -123,4 +135,34 @@ export async function registerFnd115ContradictionMockRoutes(page: Page): Promise
       },
     });
   });
+}
+
+/** Engineering-case-link + impacts API stubs for create-home (does not override run detail). */
+export async function registerFnd115CreateHomeEngineeringRoutes(
+  page: Page,
+  runId: string = FND115_CREATE_HOME_RUN_ID,
+): Promise<void> {
+  await registerFnd115EngineeringCaseRoutes(page, runId);
+}
+
+export async function registerFnd115ContradictionMockRoutes(
+  page: Page,
+  options?: { readonly runId?: string },
+): Promise<void> {
+  const runId = options?.runId ?? FND115_RUN_ID;
+  const runDetail =
+    runId === FND115_CREATE_HOME_RUN_ID
+      ? fixtureFnd115ContradictionCreateHomeRunDetail()
+      : fixtureFnd115ContradictionRun();
+
+  await page.route(`**/api/proxy/v1/runs/${runId}**`, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({ json: runDetail });
+  });
+
+  await registerFnd115EngineeringCaseRoutes(page, runId);
 }

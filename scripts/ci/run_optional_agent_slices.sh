@@ -15,11 +15,20 @@ echo "== FND-111 notice preview (C# + Python) =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~HistoricalCorrectionNoticePreview'
 python3 scripts/tests/test_evaluate_correction_notice_adjudication.py
+python3 scripts/tests/test_notice_preview_parity.py
+python3 scripts/tests/test_notice_preview_distinct_parity.py
 python3 scripts/tests/test_fnd110_supersession_proof_template.py
 
 echo "== FND-110 supersession pin (in-memory HTTP) =="
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'
+
+echo "== FND-122 rollback honesty (Python + dotnet) =="
+python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests'
+dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~SignedRemediationTimingAdvisoryReaderTests'
 
 echo "== FND-118 scoped-absence offline harness =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
@@ -28,7 +37,7 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 echo "== FND-109 materiality assessment oracle =="
 python3 scripts/tests/test_evaluate_materiality_assessment.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests'
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests'
 
 echo "== Assurance helper smoke (Python) =="
 python3 scripts/tests/test_print_fnd116_harness_evidence.py
@@ -37,4 +46,5 @@ python3 scripts/tests/test_fnd109_111_materiality_notice_joint.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 
-echo "Optional agent slices finished. See docs/assurance/FND_ASSURANCE_AGENT_SLICES.md and docs/library/RELEASE_SMOKE.md."
+echo "Optional agent slices finished (FND assurance agent batches 10–22 legs: materiality/chain/notice preview, FND-116 gate + print smoke, FND-110 HTTP pin, FND-118 harness, joint FND-109/111)."
+echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."

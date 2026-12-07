@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Fast subset of run_optional_agent_slices.sh for PR smoke (no Api HTTP integration).
+# JSON oracles exercised here: correction-chain-oracle-cases.json, notice-preview-parity-cases.json,
+# notice-preview-distinct-parity-cases.json, joint-materiality-notice-mini.json (via Python mirrors).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -11,9 +13,10 @@ echo "== FND-109 materiality (Python + dotnet) =="
 python3 scripts/tests/test_evaluate_materiality_assessment.py
 python3 scripts/tests/test_correction_chain_oracle.py
 python3 scripts/tests/test_fnd109_111_materiality_notice_joint.py
+python3 scripts/tests/test_notice_preview_parity.py
 python3 scripts/tests/test_notice_preview_distinct_parity.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionChainOracleHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewParityHarnessTests|FullyQualifiedName~HistoricalCorrectionNoticePreviewDistinctParityHarnessTests|FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
 
 echo "== FND-111 notice preview (Python) =="
 python3 scripts/tests/test_evaluate_correction_notice_adjudication.py

@@ -33,6 +33,14 @@ public sealed class AgentTraceDocument
         set;
     } = string.Empty;
 
+    /// <summary>Soft-archival stamp aligned with SQL <c>dbo.AgentExecutionTraces.ArchivedUtc</c> (ISO-8601 UTC).</summary>
+    [JsonPropertyName("archivedUtc")]
+    public string? ArchivedUtc
+    {
+        get;
+        set;
+    }
+
     /// <summary>Serialized <see cref="ArchLucid.Contracts.Agents.AgentExecutionTrace" /> (same shape as SQL <c>TraceJson</c>).</summary>
     [JsonPropertyName("traceJson")]
     public string TraceJson

@@ -11,6 +11,14 @@ on:
       - 'archlucid-ui/e2e/fnd115-diagram-reconcile-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-engineering-case-deep-link.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-engineering-impacts-shell.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-architecture-create-home-engineering-impacts.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-contradiction-review.mock.spec.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/remediation-factory/RemediationFactoryAttackPathReportSection.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/remediation-factory/RemediationFactoryAttackPathReportSection.fnd115-snapshot-pin.test.tsx'
+      - 'archlucid-ui/src/components/security/SecurityEvidencePathInspectPanel.tsx'
+      - 'archlucid-ui/src/components/security/SecurityEvidencePathInspectPanel.fnd115-snapshot-pin.test.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/engineering-coverage-impacts/**'
       - 'archlucid-ui/src/lib/findings/evidence-contradiction-engineering-impacts-shell-href.ts'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx'
@@ -20,6 +28,10 @@ on:
       - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.engineering-impacts-shell-href.test.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.fnd115-contradiction-report-pin.test.tsx'
+      - 'archlucid-ui/src/components/infra-evidence/fnd115-linked-run-contradiction-mount.parity.test.tsx'
 
 permissions:
   contents: read
@@ -51,6 +63,10 @@ jobs:
             grep: "@fnd115-engineering-case-deep-link"
           - label: "@fnd115-engineering-impacts-shell (mock)"
             grep: "@fnd115-engineering-impacts-shell"
+          - label: "@fnd115-architecture-create-home (mock)"
+            grep: "@fnd115-architecture-create-home"
+          - label: "@fnd115-contradiction-review (mock)"
+            grep: "@fnd115-contradiction-review"
     defaults:
       run:
         working-directory: archlucid-ui

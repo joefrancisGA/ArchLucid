@@ -102,7 +102,7 @@ describe("InfraDiagramUnresolvedContradictionReport", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "Open engineering case impacts" })).toBeInTheDocument();
     });
-    expect(caseLinkMock).toHaveBeenCalledWith(runId, "scoped-conflict");
+    expect(caseLinkMock).toHaveBeenCalledWith(runId, "scoped-conflict", snapshotId);
   });
 
   it("hides the previous snapshot's report while the next matching assessment loads", async () => {

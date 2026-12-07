@@ -15,7 +15,9 @@ Request body:
 | `useSimulator` | `false` | When `true`, deterministic template + `SIMULATOR` label (no live LLM) |
 | `allowInsufficientEvidence` | `false` | When `false`, skip generation for `InsufficientEvidence` paths |
 
-Response: `SecurityEvidencePathExplanationResultResponse` with executive summary, business-impact **hypotheses** (AiInference prose), proposed remediation (SA-14 field shape), cited evidence refs, provenance kind, simulator label.
+Response: `SecurityEvidencePathExplanationResultResponse` with executive summary, business-impact hypotheses (when applicable), proposed remediation (SA-14 field shape), cited evidence refs, provenance kind, simulator label.
+
+**Intended reachability:** The executive summary distinguishes a recorded public IP from a configuration-derived path and says live reachability was not tested. Neither an allow-listed inventory citation nor a Confirmed path is live-test evidence. The published summary, citations, and remediation details come from stored path data and existing deterministic configuration verification. Free-form model text is not published for this path kind. See [ADR 0106](../architecture/adrs/0106-securenow-reachability-verdicts-from-evidence.md).
 
 ## Persistence
 
@@ -23,7 +25,7 @@ Response: `SecurityEvidencePathExplanationResultResponse` with executive summary
 
 - Executive summary + hypotheses JSON + proposed remediation JSON
 - `CitedEvidenceRefsJson` — subset of hop `EvidenceReference` values plus `path:{pathId}`
-- `ProvenanceKind` — `DeterministicInference` (simulator) or `AiInference` (LLM)
+- `ProvenanceKind` — `DeterministicInference` (stored-evidence rendering or simulator) or `AiInference` (published model commentary)
 - Does **not** mutate hop rows or path headers
 
 ## Validation loop
@@ -32,7 +34,7 @@ Response: `SecurityEvidencePathExplanationResultResponse` with executive summary
 2. Build allow-list of evidence refs and ARM ids present on hops.
 3. Simulator: template only; LLM: `IPromptRedactor` then `IAgentCompletionClient`.
 4. Reject LLM output that cites evidence outside the allow-list or introduces ARM ids not on the path.
-5. Persist validated explanation as AiInference (or DeterministicInference for simulator).
+5. For intended reachability, publish the deterministic, snapshot-bound verdict and verified configuration, not the model's wording. For the other path kinds, retain the existing model commentary and simulator/fallback distinction.
 
 ## Real-mode defaults
 
