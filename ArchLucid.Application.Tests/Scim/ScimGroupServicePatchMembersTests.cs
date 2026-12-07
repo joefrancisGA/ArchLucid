@@ -4,6 +4,7 @@ using ArchLucid.Application.Scim;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scim.Models;
 using ArchLucid.Persistence.Scim;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -112,7 +113,11 @@ public sealed class ScimGroupServicePatchMembersTests
         Mock<IAuditService> audit = new();
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        ScimGroupService sut = new(repo, audit.Object, NullLogger<ScimGroupService>.Instance);
+        ScimGroupService sut = new(
+            repo,
+            audit.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<ScimGroupService>.Instance);
         ScimGroupRecord g = await repo.InsertAsync(TenantId, "g-ext", "G", CancellationToken.None);
         await repo.SetMembersAsync(TenantId, g.Id, initialMembers, CancellationToken.None);
 
