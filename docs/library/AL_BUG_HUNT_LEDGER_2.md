@@ -20218,6 +20218,7 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: api-governance-tenancy-controllers
+2026-12-07 batch-50 hunt #26 (seed, dry): picker `api-governance-tenancy-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #25 (seed, dry): picker `api-governance-tenancy-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only #355): no rotation (low-yield streak 2/3 on api-governance-tenancy-controllers.
