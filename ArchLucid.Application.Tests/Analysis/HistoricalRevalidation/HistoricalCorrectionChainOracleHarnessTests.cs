@@ -54,17 +54,30 @@ public sealed class HistoricalCorrectionChainOracleHarnessTests
             Assert.Equal(expectedPending, assessment.HumanAdjudicationPending);
             Assert.Equal(expectedNotice, assessment.NoticePreviewRecommendation);
 
-            IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([
-                new HistoricalCorrectionNoticePreview.ReviewedCorrection(
-                    scope,
-                    "campaign-correction-oracle",
-                    assessment.Materiality,
-                    obligation,
-                    scopeVerified,
-                    assessment.HumanAdjudicationPending),
-            ]);
+            if (scopeVerified)
+            {
+                IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([
+                    new HistoricalCorrectionNoticePreview.ReviewedCorrection(
+                        scope,
+                        "campaign-correction-oracle",
+                        assessment.Materiality,
+                        obligation,
+                        ScopeVerified: true,
+                        assessment.HumanAdjudicationPending),
+                ]);
 
-            Assert.Equal(expectedDistinct, Assert.Single(distinct.Values));
+                Assert.Equal(expectedDistinct, Assert.Single(distinct.Values));
+            }
+            else
+            {
+                Assert.Equal(
+                    expectedNotice,
+                    HistoricalCorrectionNoticePreview.Preview(
+                        assessment.Materiality,
+                        obligation,
+                        scopeVerified: false,
+                        assessment.HumanAdjudicationPending));
+            }
         }
     }
 

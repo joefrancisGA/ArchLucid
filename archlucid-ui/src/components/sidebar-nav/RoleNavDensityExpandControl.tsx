@@ -8,6 +8,8 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SHOW_ALL_DESTINATIONS } from "@/lib/nav-disclosure-copy";
 
+export const SIDEBAR_ROLE_NAV_DENSITY_GROUPS_ID = "sidebar-role-nav-density-groups";
+
 type RoleNavDensityExpandControlProps = {
   readonly hiddenGroupCount: number;
   readonly showFullNav: boolean;
@@ -32,7 +34,8 @@ export function RoleNavDensityExpandControl(props: RoleNavDensityExpandControlPr
           "sidebar-disclosure-trigger w-full justify-start gap-2 px-3 py-2 text-left text-neutral-900 shadow-none hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-800",
         )}
         data-testid="role-nav-density-expand-toggle"
-        aria-pressed={props.showFullNav}
+        aria-expanded={props.showFullNav}
+        aria-controls={SIDEBAR_ROLE_NAV_DENSITY_GROUPS_ID}
         title={SHOW_ALL_DESTINATIONS.title}
         onClick={props.onToggle}
       >

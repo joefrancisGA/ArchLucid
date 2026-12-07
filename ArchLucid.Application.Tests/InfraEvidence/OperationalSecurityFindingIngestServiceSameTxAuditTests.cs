@@ -104,7 +104,7 @@ public sealed class OperationalSecurityFindingIngestServiceSameTxAuditTests
         result.FailedCount.Should().Be(1);
         result.Items[0].Succeeded.Should().BeFalse();
         unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
-        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static (

@@ -10,6 +10,9 @@ on:
       - 'archlucid-ui/e2e/fnd115-drift-workbench-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-diagram-reconcile-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-engineering-case-deep-link.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-engineering-impacts-shell.mock.spec.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/engineering-coverage-impacts/**'
+      - 'archlucid-ui/src/lib/findings/evidence-contradiction-engineering-impacts-shell-href.ts'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx'
       - 'archlucid-ui/e2e/fixtures/fnd115-architecture-infra-mock-routes.ts'
       - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
@@ -46,6 +49,8 @@ jobs:
             grep: "@fnd115-diagram-reconcile"
           - label: "@fnd115-engineering-case-deep-link (mock)"
             grep: "@fnd115-engineering-case-deep-link"
+          - label: "@fnd115-engineering-impacts-shell (mock)"
+            grep: "@fnd115-engineering-impacts-shell"
     defaults:
       run:
         working-directory: archlucid-ui

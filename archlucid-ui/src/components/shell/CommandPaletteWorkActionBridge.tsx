@@ -20,6 +20,7 @@ import {
   queryVisibleFinalizeReviewControl,
   queryVisibleReviewDetailSaveControl,
   queryVisibleReviewRoomEnterControl,
+  queryVisibleReversibleUndoControl,
   queryVisibleSpawnLockCloneSnapshotControl,
   queryVisibleTenantCostSettingsSaveControl,
 } from "@/lib/command-palette-work-action-dom";
@@ -30,15 +31,7 @@ import {
 } from "@/hooks/useFindingCardShortcuts";
 
 function clickVisibleUndoControl(): void {
-  const undoButtons = document.querySelectorAll<HTMLButtonElement>(
-    '[data-testid$="-undo"]:not([disabled])',
-  );
-
-  if (undoButtons.length === 0) {
-    return;
-  }
-
-  undoButtons[0]?.click();
+  queryVisibleReversibleUndoControl()?.click();
 }
 
 function clickVisibleSaveControl(): void {

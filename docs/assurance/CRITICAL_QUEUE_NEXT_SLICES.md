@@ -117,6 +117,51 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B10 Python guards).
 
+## Batch 11 lane (agent-owned) — `cursor/fnd-assurance-batch11-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B11-1** | Correction-chain Python leg | `test_correction_chain_oracle.py` | Chain JSON passes assess + `preview_distinct` |
+| **B11-2** | FND-118 in PR smoke dotnet | `run_optional_agent_slices_pr_smoke.sh` | `Fnd118ScopedAbsenceOracleHarnessTests` in job |
+| **B11-3** | Sealed-manifest export E2E | `@fnd110-sealed-manifest` | Download filename + blob pin |
+| **B11-4** | Manifest wire ↔ UI pin | `manifest-detail-http-wire-contract.test.tsx` | Api view maps to descriptor pin |
+| **B11-5** | FND-116 conflict-gate smoke | `test_fnd116_conflict_gate_cases_smoke.py` | Schema + id union with print harness |
+| **B11-6** | Engineering impacts return nav | `engineering-coverage-impacts` shell + `@fnd115-engineering-case-deep-link` | Return to diagram reconcile |
+| **B11-7** | Evidence tab FND-116 coherence | `run-detail-evidence-tab-fnd116-export-block-coherence.test.tsx` | Same block line as deliverables |
+| **B11-8** | FND-109/111 joint Python | `test_fnd109_111_materiality_notice_joint.py` | Pending adjudication blocks notice |
+| **B11-9** | Optional smoke path triggers | `pr-optional-agent-slices-smoke.yml` | FND-110 mock E2E paths listed |
+| **B11-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B11 rows documented |
+
+## Batch 12 lane (agent-owned) — `cursor/fnd-assurance-batch12-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B12-1** | Narrow FND-110 Api HTTP in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Single JSON contract test only |
+| **B12-2** | Engineering impacts shell E2E | `@fnd115-engineering-impacts-shell` | No return link without `snapshotId` |
+| **B12-3** | Hub/drift snapshot pin tests | Resource hub + drift vitest | `snapshotId` forwarded to contradiction report |
+| **B12-4** | Signed-records wire contract | `SignedRecordsListClient.http-wire-contract.test.tsx` | Shared `FND110_API_WIRE` golden |
+| **B12-5** | FND-116 cases smoke hardening | `test_fnd116_conflict_gate_cases_smoke.py` | Duplicate id + kind enum guard |
+| **B12-6** | FND-115 script catalog tag | `run_fnd115_workbench_contradiction_e2e.sh` + manual catalog | Deep-link + impacts-shell tags documented |
+| **B12-7** | Governance tab exports + coherence | `RunDetailGovernanceTabComposition` + vitest | Same FND-116 block line as other tabs |
+| **B12-8** | Chain negative scope case | `correction-chain-oracle-cases.json` | `scopeVerified: false` → review-required |
+| **B12-9** | Impacts shell vitest | `EngineeringCoverageGapImpactsShellClient.test.tsx` | Return href only with snapshot pin |
+| **B12-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B12 rows documented |
+
+## Batch 13 lane (agent-owned) — `cursor/fnd-assurance-batch13-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B13-1** | Diagram-reconcile + reviews graph snapshot pins | `DiagramReconcileWorkbenchClient.test.tsx`, `load-scoped-contradiction-checklist.test.ts` | `snapshotId` / `graphSnapshotId` forwarded |
+| **B13-2** | Remediation path inspect snapshot pin | `SecurityEvidencePathInspectPanel.fnd115-snapshot-pin.test.tsx` | `snapshotId` + `linkedRunId` on contradiction stub |
+| **B13-3** | Chain oracle inconclusive + unresolved obligation | `correction-chain-oracle-cases.json` | Assess + distinct buckets pinned |
+| **B13-4** | PreviewDistinct Python parity | `test_notice_preview_distinct_parity.py` | Matches C# distinct oracle JSON |
+| **B13-5** | Joint FND-109/111 in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Joint + distinct Python legs run |
+| **B13-6** | FND-115 impacts-shell CI matrix | `pr-fnd115-architecture-hub-contradiction.yml` | `@fnd115-engineering-impacts-shell` job (batch 12 tag; batch 13 verifies matrix) |
+| **B13-7** | FND-116 tab coherence helper | `run-detail-fnd116-export-block-coherence-test-helpers.tsx` | Activity/Evidence/Governance tests share asserts |
+| **B13-8** | Manifest list ↔ detail pin coherence | `fnd110-manifest-list-detail-pin-coherence.test.ts` | Shared assessment id + descriptor rules |
+| **B13-9** | PreviewDistinct + print FND-116 in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Distinct dotnet harness + print script |
+| **B13-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B13 rows documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
