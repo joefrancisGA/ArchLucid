@@ -1,5 +1,7 @@
 # FND-127 / FND-128 offline posture longitudinal slice
 
+**Engineering closeout (2026-12-07):** [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md) — agent tracking closed; live trajectory and alert delivery → **G-ASSURANCE-39** / **G-ASSURANCE-40**.
+
 **Scope:** Pure deterioration helpers and shadow materiality evaluation only. No production alerting, customer notices, or projection digest changes.
 
 ## FND-127

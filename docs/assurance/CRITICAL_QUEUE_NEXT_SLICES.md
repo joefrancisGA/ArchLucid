@@ -1,10 +1,10 @@
-> **Scope:** Historical follow-up notes for items **FND-086**–**FND-126** that are **closed on the engineering backlog** (2026-12-07). Active Cursor engineering picks start at **FND-127+** in [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md). Owner/staging remainder lives in [GTM_BACKLOG.md](../go-to-market/GTM_BACKLOG.md) (**G-ASSURANCE-22**–**38**, **G-OPS-18**–**28**) with pointers in each `FND*_ENGINEERING_CLOSEOUT.md`. Not a merge authorization or production enablement plan.
+> **Scope:** Historical follow-up notes for items **FND-086**–**FND-129** that are **closed on the engineering backlog** (2026-12-07). Active Cursor engineering picks start at **FND-130+** in [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md). Owner/staging remainder lives in [GTM_BACKLOG.md](../go-to-market/GTM_BACKLOG.md) (**G-ASSURANCE-22**–**41**, **G-OPS-18**–**28**) with pointers in each `FND*_ENGINEERING_CLOSEOUT.md`. Not a merge authorization or production enablement plan.
 
 # Critical queue — follow-up slices (items 1–6) — archive
 
 **Policy (2026-12-07):** Do not keep FND rows open when no Cursor-deliverable engineering remains. Sections 1–6 below are **archive** for shipped agent slices; **do not** reopen those FND IDs for owner-only work.
 
-**Current engineering head:** **FND-127** longitudinal posture/temporal spine through **FND-184** (and High test-governance **FND-167**–**FND-172**). See [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) for optional agent catalog.
+**Current engineering head:** **FND-130** temporal spine through **FND-184** (and High test-governance **FND-167**–**FND-172**). Longitudinal **FND-127**–**129** closed per [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md). See [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) for optional agent catalog.
 
 ## 1. FND-086 — incremental equivalence (**closed** → **G-OPS-18**, closeout)
 
