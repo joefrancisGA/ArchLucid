@@ -3,5 +3,10 @@
   "status": "template",
   "baseline": "deterministic-v1-dedupe",
   "proposalEngine": "read-only-preview",
-  "cohorts": []
+  "cohorts": [
+    {
+      "cohortId": "synthetic-labelled-preview-sample",
+      "reportSha256": "231bca1389952ba905676071041b96abb4c5109939afa5cb87befba1826bbf1e"
+    }
+  ]
 }
