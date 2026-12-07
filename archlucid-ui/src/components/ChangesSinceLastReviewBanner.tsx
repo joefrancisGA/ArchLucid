@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_BODY_INLINE_LINK_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { DisclosureTriangleIndicator } from "@/components/DisclosureTriangleIndicator";
@@ -13,6 +13,7 @@ import { BUYER_COMPARE_OPEN_FULL_LINK_LABEL } from "@/lib/buyer/buyer-polish-cop
 import { comparePageHrefAdaptive } from "@/lib/compare-url-query-params";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
+  CHANGES_SINCE_LAST_REVIEW_OPEN_PARAM,
   changesSinceLastReviewDisclosureHrefFromSearch,
   parseChangesSinceLastReviewOpenFromSearch,
 } from "@/lib/runs/changes-since-last-review-disclosure-url";
@@ -29,8 +30,10 @@ export type ChangesSinceLastReviewBannerProps = {
 /** Collapsible read-only delta banner vs the prior committed review on the same project. */
 export function ChangesSinceLastReviewBanner(props: ChangesSinceLastReviewBannerProps): ReactElement {
   const pathname = usePathname() ?? "/";
+  const searchParams = useSearchParams();
+  const changesSinceLastReviewOpenParam = searchParams.get(CHANGES_SINCE_LAST_REVIEW_OPEN_PARAM);
   const [bannerOpen, setBannerOpenState] = useState(() =>
-    parseChangesSinceLastReviewOpenFromSearch(null),
+    parseChangesSinceLastReviewOpenFromSearch(changesSinceLastReviewOpenParam),
   );
   const compareHref = comparePageHrefAdaptive(props.priorRunId, props.currentRunId);
   const compareLinkLabel = isBuyerPolishedOperatorShellEnv()
@@ -60,21 +63,10 @@ export function ChangesSinceLastReviewBanner(props: ChangesSinceLastReviewBanner
   );
 
   useEffect(() => {
-    const syncBannerOpenFromUrl = (): void => {
-      const nextOpen = parseChangesSinceLastReviewOpenFromSearch(
-        new URLSearchParams(window.location.search).get("changesSinceLastReviewOpen"),
-      );
+    const nextOpen = parseChangesSinceLastReviewOpenFromSearch(changesSinceLastReviewOpenParam);
 
-      setBannerOpenState((current) => (current === nextOpen ? current : nextOpen));
-    };
-
-    syncBannerOpenFromUrl();
-    window.addEventListener("popstate", syncBannerOpenFromUrl);
-
-    return () => {
-      window.removeEventListener("popstate", syncBannerOpenFromUrl);
-    };
-  }, []);
+    setBannerOpenState((current) => (current === nextOpen ? current : nextOpen));
+  }, [changesSinceLastReviewOpenParam]);
 
 
   if (blockedReason.length > 0) {
