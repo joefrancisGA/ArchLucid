@@ -185,13 +185,19 @@ public static class ExportBundleCareerPostureResolver
             if (string.Equals(text, "0", StringComparison.Ordinal))
                 return false;
 
-            if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double stringNumeric)
-                && double.IsFinite(stringNumeric)
-                && stringNumeric >= int.MinValue
-                && stringNumeric <= int.MaxValue
-                && stringNumeric == Math.Truncate(stringNumeric))
+            if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double stringNumeric))
             {
-                return stringNumeric != 0;
+                if (!double.IsFinite(stringNumeric))
+                {
+                    return true;
+                }
+
+                if (stringNumeric >= int.MinValue
+                    && stringNumeric <= int.MaxValue
+                    && stringNumeric == Math.Truncate(stringNumeric))
+                {
+                    return stringNumeric != 0;
+                }
             }
 
             if (text.Length >= 3
