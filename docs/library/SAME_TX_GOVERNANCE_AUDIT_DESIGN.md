@@ -90,3 +90,5 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`).
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
+
+Required historical replay completion/assurance/verified-for-use events (`HistoricalRecordedReplayCompleted`, `HistoricalIndependentAssuranceCompleted`, `HistoricalReplayArtifactVerifiedForUse`) remain **sequential audit-only** until a narrow SQL-enlistable durable marker exists beside the audit row (for example campaign `HistoricalRevalidationResults`, corrected-output retention, or production erasure completion). Trust-spine overnight tranche 42 stopped without outbox/DTF redesign; see FND-096 §Remaining production engineering.
