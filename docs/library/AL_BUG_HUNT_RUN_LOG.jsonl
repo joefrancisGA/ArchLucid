@@ -6474,3 +6474,4 @@
 {"at":"2026-12-07T13:05:01.0964912Z","zoneId":"tenant-data-export","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T13:18:17.5340794Z","zoneId":"core-tenancy-commercial","outcome":"dry","productLine":"archlucid-shared","paths":["ArchLucid.Core/Budgeting/"]}
 {"at":"2026-12-07T13:18:37.8542826Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/governance/"]}
+{"at":"2026-12-07T13:20:47.8634923Z","zoneId":"core-tenancy-commercial","outcome":"dry","productLine":"archlucid-shared"}
