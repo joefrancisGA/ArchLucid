@@ -18057,6 +18057,7 @@ Split from retired `archlucid-core` (ABQ-08).
 ---
 
 ## Zone: core-tenancy-commercial
+2026-12-07 batch-50 hunt #6 (seed, dry): picker `core-tenancy-commercial`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #3 (seed, dry): picker `core-tenancy-commercial`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 thorough hunt (dry): batch 50 #1; zone `core-tenancy-commercial`. Scoped CommercialTenant tests; open monitors unchanged (prior #1542 family). Private beta: n/a.
 
