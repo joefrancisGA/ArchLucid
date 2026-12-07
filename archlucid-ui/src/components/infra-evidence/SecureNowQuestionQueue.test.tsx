@@ -912,7 +912,15 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not sure. This does not store an answer." }));
 
     await waitFor(() =>
+<<<<<<< HEAD
       expect(screen.getByText(SECURENOW_QUESTION_QUEUE_EMPTY_FILTER)).toBeInTheDocument(),
+=======
+      expect(
+        screen.getByText(
+          "No questions match this filter. Clear the filter, or open a diagram subscription that has a capture. An empty list is not a clean environment.",
+        ),
+      ).toBeInTheDocument(),
+>>>>>>> 0b5c968ee0 (SN-COG-04 question queue filter empty copy and mock e2e)
     );
     expect(screen.getByRole("link", { name: "First useful answer" })).toHaveAttribute(
       "href",
