@@ -1,5 +1,7 @@
 using System.Data;
 
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpSecureNowQuestionDispositionRepository : ISecureNowQuestionDispositionRepository
@@ -35,6 +37,7 @@ public sealed class NoOpSecureNowQuestionDispositionRepository : ISecureNowQuest
     {
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.FromResult(true);
     }
