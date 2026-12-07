@@ -4,6 +4,7 @@ export {
   ReviewDetailWorkspaceDeferred,
   RunDetailInFlightPipelineChromeDeferred,
   RunDetailPresenterElicitationBridgeDeferred,
+  RunDetailFirstScreenProofStatusClientDeferred,
   RunDetailColdOpenOrientationDeferred,
   RunDetailExplanationConfidenceBannerDeferred,
   RunDetailGenerateAdrFromRunModal,

@@ -287,6 +287,42 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.ReviewDefensibilityStrip,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-first-screen-proof-status":
+      return deferredChunkLoader(() =>
+        import("@/components/reviews/RunDetailFirstScreenProofStatusClient").then(
+          (module) => module.RunDetailFirstScreenProofStatusClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-working-architecture-identity-chrome":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailWorkingArchitectureIdentityChrome").then(
+          (module) => module.RunDetailWorkingArchitectureIdentityChrome,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-buyer-chrome":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailBuyerChrome").then(
+          (module) => module.RunDetailBuyerChrome,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-next-review-footer":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailNextReviewFooterClient").then(
+          (module) => module.RunDetailNextReviewFooterClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-architecture-intelligence-tool-strip":
+      return deferredChunkLoader(() =>
+        import("@/components/ArchitectureIntelligenceReviewToolStrip").then(
+          (module) => module.ArchitectureIntelligenceReviewToolStrip,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-signed-records-vocabulary-rail":
+      return deferredChunkLoader(() =>
+        import("@/components/SignedRecordsReviewDetailVocabularyRail").then(
+          (module) => module.SignedRecordsReviewDetailVocabularyRail,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-review-workspace-shell":
       return deferredChunkLoader(() =>
         import("@/components/reviews/ReviewWorkspaceShell").then(
@@ -653,6 +689,12 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.RunDetailHolisticCriticPanel,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-ai-refine-panel":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailAiRefinePanel").then(
+          (module) => module.RunDetailAiRefinePanel,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-email-run-to-sponsor-banner":
       return deferredChunkLoader(() =>
         import("@/components/EmailRunToSponsorBanner").then(
@@ -1005,6 +1047,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/alerts/AlertsInboxDialogs").then(
           (module) => module.AlertsInboxDialogs,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-hub-buyer-chrome":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/governance/alerts/AlertsHubBuyerChrome").then(
+          (module) => module.AlertsHubBuyerChrome,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "app-shell-workspace-footer":

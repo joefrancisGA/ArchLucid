@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
-import { RunDetailFirstScreenProofStatusClient } from "@/components/reviews/RunDetailFirstScreenProofStatusClient";
 import {
   RunDetailColdOpenOrientationDeferred,
+  RunDetailFirstScreenProofStatusClientDeferred,
   RunDetailMidDeferredSections,
   RunDetailMidDeferredSkeleton,
   RunDetailOverviewPanelClientDeferred,
@@ -130,7 +130,7 @@ export function composeRunDetailTabbedWorkspaceOverviewShell(
         highCount={severityCounts.high}
         pipelineIncomplete={!showDetailedOutcomeCards}
         proofStatusSlot={
-          <RunDetailFirstScreenProofStatusClient
+          <RunDetailFirstScreenProofStatusClientDeferred
             key="run-detail-overview-proof-status"
             runId={m.resolvedDetail.run.runId}
             legacyRunStatus={m.resolvedDetail.run.legacyRunStatus ?? null}

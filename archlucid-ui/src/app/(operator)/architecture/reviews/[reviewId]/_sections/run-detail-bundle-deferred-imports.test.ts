@@ -41,6 +41,10 @@ const pageViewFamilySource = readRunDetailPageViewFamilySource();
 const pageViewCommittedSource = readRegisteredSource("run-detail-page-view-committed");
 const tabbedWorkspaceFamilySource = readRunDetailTabbedWorkspaceFamilySource();
 const pageViewCreateHomeSource = readRegisteredSource("run-detail-page-view-create-home");
+const pipelineToolsSource = readFileSync(
+  join(sectionsDir, "RunDetailOperatorPipelineToolsCollapsible.tsx"),
+  "utf8",
+);
 const deferredCompositionSource = [
   pageViewFamilySource,
   pageViewCommittedSource,
@@ -51,6 +55,15 @@ const deferredCompositionSource = [
 ].join("\n");
 
 const deferredChunksSource = readDeferredChunkFamilySource();
+
+const residualShellBannedImports = [
+  '@/components/reviews/RunDetailFirstScreenProofStatusClient"',
+  '@/components/ArchitectureIntelligenceReviewToolStrip"',
+  '@/components/SignedRecordsReviewDetailVocabularyRail"',
+  './RunDetailWorkingArchitectureIdentityChrome"',
+  './RunDetailBuyerChrome"',
+  './RunDetailNextReviewFooterClient"',
+] as const;
 
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 
@@ -197,6 +210,14 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
       assertNoValueImportOfPresenterBridgeOnTarget(targetId);
     }
 
+    for (const bannedImport of residualShellBannedImports) {
+      expect(pageViewFamilySource).not.toContain(bannedImport);
+      expect(tabbedWorkspaceFamilySource).not.toContain(bannedImport);
+    }
+
+    expect(pipelineToolsSource).not.toContain('./RunDetailAiRefinePanel"');
+    expect(pipelineToolsSource).toContain("RunDetailAiRefinePanelDeferred");
+
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceHeaderDeferred");
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceSummaryStripDeferred");
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceBlockingBannerDeferred");
@@ -240,8 +261,23 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredChunksSource).toContain('"run-detail-in-flight-pipeline-chrome"');
     expect(deferredChunksSource).toContain("ReviewDefensibilityStripDeferred");
     expect(deferredChunksSource).toContain('"run-detail-defensibility-strip"');
+    expect(deferredChunksSource).toContain("RunDetailFirstScreenProofStatusClientDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-first-screen-proof-status"');
+    expect(deferredChunksSource).toContain("RunDetailWorkingArchitectureIdentityChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-working-architecture-identity-chrome"');
+    expect(deferredChunksSource).toContain("RunDetailBuyerChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-buyer-chrome"');
+    expect(deferredChunksSource).toContain("RunDetailNextReviewFooterClientDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-next-review-footer"');
+    expect(deferredChunksSource).toContain("ArchitectureIntelligenceReviewToolStripDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-architecture-intelligence-tool-strip"');
+    expect(deferredChunksSource).toContain("SignedRecordsReviewDetailVocabularyRailDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-signed-records-vocabulary-rail"');
+    expect(deferredChunksSource).toContain("RunDetailAiRefinePanelDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-ai-refine-panel"');
     expect(tabbedWorkspaceFamilySource).toContain("RunDetailInFlightPipelineChromeDeferred");
     expect(tabbedWorkspaceFamilySource).toContain("ReviewDefensibilityStripDeferred");
+    expect(tabbedWorkspaceFamilySource).toContain("RunDetailFirstScreenProofStatusClientDeferred");
     expect(deferredChunksSource).toContain("ReviewDetailWorkspaceDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOverviewPanelClientDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOperatorTechnicalForensicsPanelDeferred");
