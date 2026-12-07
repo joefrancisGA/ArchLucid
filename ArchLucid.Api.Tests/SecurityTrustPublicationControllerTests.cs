@@ -31,8 +31,7 @@ public sealed class SecurityTrustPublicationControllerTests
         IAuditService auditService,
         IScopeContextProvider? scopeProvider = null)
     {
-        Mock<IScopeContextProvider> scopes = new();
-        scopes.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+        IScopeContextProvider resolvedScopeProvider = scopeProvider ?? CreateDefaultScopeProvider();
 
         DefaultHttpContext http = new()
         {
@@ -46,11 +45,18 @@ public sealed class SecurityTrustPublicationControllerTests
 
         return new SecurityTrustPublicationController(
             auditService,
-            scopeProvider ?? scopes.Object,
+            resolvedScopeProvider,
             NullLogger<SecurityTrustPublicationController>.Instance)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
         };
+    }
+
+    private static IScopeContextProvider CreateDefaultScopeProvider()
+    {
+        Mock<IScopeContextProvider> scopes = new();
+        scopes.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+        return scopes.Object;
     }
 
     [Fact]

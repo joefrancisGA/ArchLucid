@@ -111,7 +111,7 @@ public sealed class SecurityTrustPublicationController(
         await DurableAuditLogRetry.LogOrThrowAsync(
             ct => _auditService.LogAsync(publication, ct),
             _logger,
-            "SecurityAssessmentPublished",
+            AuditEventTypes.SecurityAssessmentPublished,
             cancellationToken,
             auditEventTypeForMetrics: AuditEventTypes.SecurityAssessmentPublished);
 
