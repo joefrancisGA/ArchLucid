@@ -1,0 +1,64 @@
+# Overnight E2E + cognitive-load work queue
+
+**Purpose:** Serialized backlog for Cloud Agents, path-scoped Playwright, and `check_securenow_cognitive_load.py`. Not full `ci.yml`. Owner walks (M-311, M-315, etc.) stay out of scope.
+
+**Rules**
+
+- One row → one branch `cursor/<slug>-577a` → one PR to `master`.
+- Verification: path-scoped jobs only (`ui-playwright-infra-diagrams-layout`, vitest, scoped `dotnet test`, cognitive-load Python script).
+- Skipped SQL or skipped Playwright is not done.
+- After push: subscribe this run to `subscribe_github_ci` for the head branch.
+
+## Active (in flight)
+
+| # | ID | Branch | Agent / owner | Acceptance |
+| --- | --- | --- | --- | --- |
+| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM | `SecureNowSqlOfflineQuestionReplayTests` dismiss path + doc 3d |
+| 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM | `.cursor/prompts/securenow-self-05-anchors.md` + vitest |
+| 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM | SN-COG-04 copy + `@cw-question-queue-filter-empty` Playwright |
+| 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
+
+## Queued (dequeue in order)
+
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 5 | SN-COG-04 | `securenow-cognitive-load-04-question-empty.md` | `sn-cog-04-question-empty-577a` | Skip if E2E-QQ-FILTER merged |
+| 6 | SN-SELF-06–08 | score66 self-service prompts 06–08 | `securenow-self-06-577a` … | After SN-SELF-05 |
+| 7 | SN-DV-05–06 | `securenow-decision-velocity-05-stall-map.md` | `sn-dv-stall-map-577a` | Stall map links only |
+| 8 | IDH ratchet | `inventory-diagram-human-03-owner-mmd-ratchet.md` | `inventory-diagram-human-ratchet-577a` | `chromium-infra-diagrams-layout` green |
+| 9 | IDG ratchet | `inventory-diagram-graphviz-05-owner-shape-ratchet.md` | `inventory-diagram-graphviz-ratchet-577a` | After IDH or parallel if no conflict |
+| 10 | EL-3e | Doc next: expiry transition SQL replay | `evidence-lab-sql-expiry-577a` | Single test method |
+| 11 | EL-3f | Multi-snapshot corpus negative scope | `evidence-lab-sql-multi-snapshot-577a` | One negative test |
+| 12 | CW-QQ | Extend `@cw-question-queue` reload assertions | `e2e-cw-question-queue-reload-577a` | Mock only |
+| 13 | COG-watch | Run + fix `python3 scripts/ci/check_securenow_cognitive_load.py` on trunk | `sn-cog-checker-fix-577a` | Warn-only CI |
+| 14 | A11y slice | `ui-playwright-accessibility` path: SecureNow Home | `e2e-a11y-securenow-home-577a` | Mock-backed axe |
+| 15 | Frames | `inventory-diagram-frames-07-visibility-ratchet.md` | `inventory-diagram-frames-ratchet-577a` | Layout mock spec |
+
+## Dequeue prompt (paste to Cloud Agent / timer)
+
+```text
+Continue OVERNIGHT_E2E_COGNITIVE_QUEUE.md in joefrancisGA/ArchLucid.
+1. Read docs/securenow/OVERNIGHT_E2E_COGNITIVE_QUEUE.md and AGENTS.md (Cloud/Linux).
+2. Skip any row already merged to master or with an open PR in Active.
+3. Take the lowest # Queued row; create branch cursor/<slug>-577a from origin/master.
+4. Implement exactly the cited prompt file; path-scoped tests only; no full master CI.
+5. Commit, git push -u origin <branch>, create/update PR to master.
+6. Edit OVERNIGHT_E2E_COGNITIVE_QUEUE.md: move row to Active with branch name.
+7. Reply with PR URL, verification commands run, and the next queued #.
+```
+
+## Local commands (reference)
+
+```bash
+# Cognitive load contract
+python3 scripts/ci/check_securenow_cognitive_load.py
+
+# Infra diagrams layout (mock)
+cd archlucid-ui && MOCK_E2E_SKIP_NEXT_BUILD=1 MOCK_E2E_OPERATOR_PORT=3002 \
+  npx playwright test -c playwright.operator-mock.config.ts --project=chromium-infra-diagrams-layout
+
+# SQL evidence lab
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
+  --filter 'FullyQualifiedName~SecureNowSqlOfflineQuestionReplayTests'
+```
