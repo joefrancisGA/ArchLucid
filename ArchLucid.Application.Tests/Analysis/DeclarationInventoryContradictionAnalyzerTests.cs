@@ -1931,6 +1931,103 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_treats_sql_with_approved_private_endpoint_as_public_network_disabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "sql-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "sqlpay",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Sql/servers/sqlpay",
+                        ["tf.public_network_access"] = "Disabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.Sql/servers",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Sql/servers/sqlpay",
+                "properties": {
+                  "privateEndpointConnections": [
+                    {
+                      "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Sql/servers/sqlpay/privateEndpointConnections/peconn1",
+                      "properties": {
+                        "privateLinkServiceConnectionState": { "status": "Approved" }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        mismatches.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_cosmos_network_acl_mismatch_from_ip_rules()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "cosmos-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "cdb",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cdb",
+                        ["tf.default_action"] = "Allow",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.DocumentDB/databaseAccounts",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cdb",
+                "properties": {
+                  "ipRules": [ { "ipAddressOrRange": "10.0.0.4" } ]
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Deny");
+        mismatch.SecurityTheme.Should().Be("network-isolation");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_detects_public_network_mismatch_when_gcp_declaration_uses_compacted_tf_internetaccessenabled()
     {
         const string resourceId = "projects/demo-project/instances/pay-sql";

@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Core.Findings;
+using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.Analysis;
 
@@ -104,8 +105,59 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && (IsAzureSqlServer(inventoryRow) || IsAzureStorageAccount(inventoryRow))
+            && AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(ToStringDictionary(properties))
+                == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
+        {
+            value = "Disabled";
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureCosmosAccount(inventoryRow)
+            && TryReadCosmosNetworkAclDefaultAction(properties, out string? cosmosDefaultAction))
+        {
+            value = cosmosDefaultAction;
+            return true;
+        }
+
         value = null;
         return false;
+    }
+
+    private static Dictionary<string, string> ToStringDictionary(JsonElement properties)
+    {
+        if (properties.ValueKind is not JsonValueKind.Object)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (JsonProperty property in properties.EnumerateObject())
+        {
+            if (property.Value.ValueKind is JsonValueKind.String)
+            {
+                string? text = property.Value.GetString();
+
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    values[property.Name] = text;
+                }
+
+                continue;
+            }
+
+            if (property.Value.ValueKind is JsonValueKind.Array or JsonValueKind.Object)
+            {
+                values[property.Name] = property.Value.GetRawText();
+            }
+        }
+
+        return values;
     }
 
     private static bool IsAzureStorageAccount(JsonElement inventoryRow)
@@ -122,6 +174,44 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
 
         return string.Equals(resourceType, "Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAzureSqlServer(JsonElement inventoryRow)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+
+        return string.Equals(resourceType, "Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAzureCosmosAccount(JsonElement inventoryRow)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+
+        return string.Equals(resourceType, "Microsoft.DocumentDB/databaseAccounts", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryReadCosmosNetworkAclDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadPropertyIgnoreCase(properties, "networkAclBypass", out string? bypass)
+            && string.Equals(bypass, "AzureServices", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Allow";
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "ipRules", out JsonElement ipRules)
+            && ipRules.ValueKind is JsonValueKind.Array
+            && ipRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
     }
 
     internal static bool IsUncontradictableAzurePublicNetworkAccessInventoryValue(string? inventoryValue) =>
