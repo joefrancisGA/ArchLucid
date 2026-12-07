@@ -47,7 +47,7 @@ The FND-061 workflow filter now also runs existing controller regressions for:
 | Architecture identity detail (warm sealed manifest) | `ArchitectureIdentityWarmManifestShareAccessTests` | `FullyQualifiedName~ArchitectureIdentityWarmManifestShareAccessTests` |
 | Aggregate run explanation (warm summary cache) | `ExplanationControllerShareAccessTests` | `FullyQualifiedName~ExplanationControllerShareAccessTests` |
 
-These reuse shipped tests only (no new product behavior). Hosted proof is the next FND-061 run after the filter change merges.
+These reuse shipped tests only (no new product behavior). **Hosted FND-061:** workflow run [47728498240](https://github.com/joefrancisGA/ArchLucid/actions/runs/47728498240) on [#9838](https://github.com/joefrancisGA/ArchLucid/pull/9838) (`a0533d4102` on `master`) — job `FND-061 authorization-before-evidence` succeeded; logs include **Passed** for `Revoked_reader_cannot_hydrate_identity_or_access_the_warm_manifest` and all `ExplanationControllerShareAccessTests` cases (17/17 in the focused local filter; full FND-061 cohort 595+ tests).
 
 ## Aggregate run explanation warm-cache verification
 
