@@ -3,9 +3,6 @@ using System.Text.RegularExpressions;
 
 using FluentAssertions;
 
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 namespace ArchLucid.Architecture.Tests;
 
 /// <summary>
@@ -116,41 +113,33 @@ public sealed class DecisioningCompatibilityStubArchitectureTests
     }
 
     [Fact]
-    public void Mounted_api_fixtures_must_not_register_pure_compatibility_aliases_as_service_keys()
+    public void Mounted_fixture_projects_must_not_register_pure_compatibility_aliases_as_service_keys()
     {
         string root = ArchitectureConstraintRepositoryPaths.RepositoryRoot;
-        var aliases = ArchitectureConstraintCompatibilityStubCatalog.DecisioningStubs
-            .Where(entry => !entry.AllowsLegacyTypeBridge)
-            .Select(entry => InferDecisioningStubTypeName(entry.RelativeSourcePath, entry.StubInterfaceName))
-            .ToHashSet(StringComparer.Ordinal);
-        List<string> violations = [];
+        IReadOnlyList<DecisioningCompatibilityStubDiRegistrationScanner.Violation> violations =
+            DecisioningCompatibilityStubDiRegistrationScanner.ScanRepository(root);
 
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(root, "ArchLucid.Api.Tests"), "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(root, path).Replace('\\', '/');
+        violations.Should().BeEmpty(
+            because: "fixtures must override the canonical Core service key, not a pure compatibility alias: {0}",
+            string.Join(
+                Environment.NewLine,
+                violations.Select(static v => $"{v.RelativePath}:{v.Line}: {v.ResolvedServiceType}")));
+    }
 
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-                continue;
+    [Fact]
+    public void Production_composition_registers_canonical_findings_orchestrator_before_legacy_alias_forward()
+    {
+        string path = Path.Combine(
+            ArchitectureConstraintRepositoryPaths.RepositoryRoot,
+            "ArchLucid.Host.Composition/Startup/ServiceCollectionExtensions.Decisioning.cs");
+        string text = File.ReadAllText(path);
 
-            var syntax = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot();
-
-            foreach (GenericNameSyntax registration in syntax.DescendantNodes().OfType<GenericNameSyntax>())
-            {
-                if (registration.Identifier.ValueText is not ("AddSingleton" or "AddScoped" or "AddTransient"
-                    or "TryAddSingleton" or "TryAddScoped" or "TryAddTransient" or "Singleton" or "Scoped" or "Transient"))
-                    continue;
-
-                string serviceKey = registration.TypeArgumentList.Arguments[0].ToString().Replace("global::", "", StringComparison.Ordinal);
-                var matchingAlias = syntax.DescendantNodes().OfType<UsingDirectiveSyntax>()
-                    .FirstOrDefault(d => d.Alias?.Name.Identifier.ValueText == serviceKey);
-                string resolved = matchingAlias?.Name?.ToString().Replace("global::", "", StringComparison.Ordinal) ?? serviceKey;
-
-                if (aliases.Contains(resolved))
-                    violations.Add($"{relative}:{registration.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {resolved}");
-            }
-        }
-
-        violations.Should().BeEmpty("mounted fixtures must override the canonical Core service key, not its compatibility alias");
+        text.Should().Contain(
+            "AddScoped<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator",
+            because: "canonical findings orchestrator must remain the primary registration");
+        text.Should().Contain(
+            "(Di.IFindingsOrchestrator)sp.GetRequiredService<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator>()",
+            because: "legacy alias must forward from the canonical port");
     }
 
     private static bool DeclaresDecisioningSpecificInterfaceMember(string sourceText)

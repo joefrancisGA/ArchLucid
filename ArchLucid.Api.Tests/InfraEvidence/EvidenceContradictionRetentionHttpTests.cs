@@ -16,8 +16,9 @@ using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
-using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+
+using IFindingsOrchestrator = ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Interfaces;
@@ -81,7 +82,8 @@ public sealed class EvidenceContradictionRetentionHttpTests(JwtLocalSigningWebAp
         var builders = new Mock<IFindingAnalysisContextBuilder>(MockBehavior.Strict);
         builders.Setup(b => b.BuildForLoadedRunAsync(Scope, run, context, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(analysis);
-        var findings = new Mock<IFindingsOrchestrator>(MockBehavior.Strict);
+        // Qualify Core.Persistence.Ports: Api.Tests GlobalUsings also imports Decisioning.Interfaces.
+        var findings = new Mock<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator>(MockBehavior.Strict);
         findings.Setup(f => f.GenerateFindingsSnapshotAsync(run.RunId, context.SnapshotId, graph,
                 It.IsAny<CancellationToken>(), analysis))
             .ReturnsAsync(new FindingsSnapshot
@@ -118,7 +120,8 @@ public sealed class EvidenceContradictionRetentionHttpTests(JwtLocalSigningWebAp
                 services.AddSingleton<IAuthorityContradictionObservationSource>(source);
                 services.Replace(ServiceDescriptor.Singleton(CreateFixtureAuthority(evidence)));
                 services.Replace(ServiceDescriptor.Singleton(builders.Object));
-                services.Replace(ServiceDescriptor.Singleton<IFindingsOrchestrator>(findings.Object));
+                services.Replace(ServiceDescriptor.Singleton<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator>(findings.Object));
+
                 services.Replace(ServiceDescriptor.Singleton(runs.Object));
                 services.Replace(ServiceDescriptor.Singleton(query.Object));
                 services.Replace(ServiceDescriptor.Singleton(engineering.Object));
@@ -132,7 +135,10 @@ public sealed class EvidenceContradictionRetentionHttpTests(JwtLocalSigningWebAp
             await using (var services = host.Services.CreateAsyncScope())
             using (AmbientScopeContext.Push(Scope))
             {
-                Assert.Same(findings.Object, services.ServiceProvider.GetRequiredService<IFindingsOrchestrator>());
+                Assert.Same(
+                    findings.Object,
+                    services.ServiceProvider.GetRequiredService<ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator>());
+
                 await services.ServiceProvider.GetRequiredService<IAuthorityPipelineFindingsStage>()
                     .ExecuteAsync(pipeline, CancellationToken.None);
             }

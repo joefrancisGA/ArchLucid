@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { applyTenantBrandCssVars } from "@/lib/design-tokens-brand";
+import { applyTenantBrandCssVars, clearTenantBrandCssVars } from "@/lib/design-tokens-brand";
 import { productLineGeneratedByLine, productLinePoweredByLine } from "@/lib/product-line/product-line-display-name";
 import { resolveBrandAssetContentUrl } from "@/lib/tenant-branding-admin-client";
 import { cn } from "@/lib/utils";
@@ -43,15 +43,29 @@ export function BrandingSettingsPreviewPanels(props: BrandingSettingsPreviewPane
   const poweredByLine = productLinePoweredByLine(productLine);
   const generatedByLine = productLineGeneratedByLine(productLine);
   const logoUrl = resolveBrandAssetContentUrl(fields.logoPrimaryAssetId);
+  const previewRootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    applyTenantBrandCssVars({
-      primary: fields.primaryColor,
-      secondary: fields.secondaryColor,
-      accent: fields.accentColor,
-      background: fields.backgroundColor,
-      foreground: fields.foregroundColor,
-    });
+    const previewRoot = previewRootRef.current;
+
+    if (previewRoot == null) {
+      return;
+    }
+
+    applyTenantBrandCssVars(
+      {
+        primary: fields.primaryColor,
+        secondary: fields.secondaryColor,
+        accent: fields.accentColor,
+        background: fields.backgroundColor,
+        foreground: fields.foregroundColor,
+      },
+      previewRoot,
+    );
+
+    return () => {
+      clearTenantBrandCssVars(previewRoot);
+    };
   }, [fields.accentColor, fields.backgroundColor, fields.foregroundColor, fields.primaryColor, fields.secondaryColor]);
 
   const displayName = fields.companyDisplayName.trim().length > 0
@@ -59,7 +73,11 @@ export function BrandingSettingsPreviewPanels(props: BrandingSettingsPreviewPane
     : "Company name";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div
+      ref={previewRootRef}
+      className="grid gap-4 lg:grid-cols-2"
+      data-testid="branding-preview-root"
+    >
       <PreviewShell title="Header preview (light)" theme="light">
         <div
           className="flex items-center gap-2 rounded border border-neutral-200 bg-[var(--brand-background,#fafafa)] px-3 py-2"
