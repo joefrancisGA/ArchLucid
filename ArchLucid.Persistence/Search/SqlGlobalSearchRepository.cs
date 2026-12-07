@@ -3,6 +3,7 @@ using ArchLucid.Core.Tenancy;
 
 using ArchLucid.Core.Search;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Sql;
 
 using Dapper;
 
@@ -30,7 +31,7 @@ public sealed class SqlGlobalSearchRepository(ISqlConnectionFactory connectionFa
             return new GlobalSearchResult();
         }
 
-        string like = $"%{EscapeLike(query.Trim())}%";
+        string like = $"%{SqlLikePattern.Escape(query.Trim())}%";
         int take = Math.Clamp(takePerCategory, 1, 25);
 
         // One command with three result sets: a single round trip instead of three sequential queries.
@@ -90,8 +91,6 @@ public sealed class SqlGlobalSearchRepository(ISqlConnectionFactory connectionFa
             PolicyPacks = packRows.Select(static r => r.ToHit()).ToList(),
         };
     }
-
-    private static string EscapeLike(string input) => input.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "[[]");
 
     private sealed class RunRow
     {
