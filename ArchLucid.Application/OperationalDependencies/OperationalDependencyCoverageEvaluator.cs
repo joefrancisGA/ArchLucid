@@ -93,7 +93,7 @@ public static class OperationalDependencyCoverageEvaluator
         return new OperationalDependencyCoverageResponse(targets, targetsTruncated, assessment with
         {
             DiagramMermaid = OperationalDependencyCoveragePresentation.Diagram(assessment),
-            ReportMarkdown = OperationalDependencyCoveragePresentation.Report(assessment),
+            ReportMarkdown = OperationalDependencyCoveragePresentation.Report(assessment, targetsTruncated, graph.Discovery),
         });
     }
 

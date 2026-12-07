@@ -20,6 +20,8 @@ public sealed class SignedOperationalContinuitySourceTests
     [InlineData("valid")]
     [InlineData("verified-alternate")]
     [InlineData("both-grants-removed")]
+    [InlineData("shared-network-survives")]
+    [InlineData("shared-network-both-removed")]
     [InlineData("unverified-alternate-capacity")]
     [InlineData("wrong-purpose")]
     [InlineData("wrong-signature")]
@@ -33,51 +35,70 @@ public sealed class SignedOperationalContinuitySourceTests
         var scope = new OperationalDependencyScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var snapshot = new OperationalDependencySnapshot(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "1",
             now.AddMinutes(-4).UtcDateTime);
-        bool removeBoth = variant == "both-grants-removed";
-        bool hasAlternate = removeBoth || variant is "verified-alternate" or "unverified-alternate-capacity";
+        bool removeBoth = variant is "both-grants-removed" or "shared-network-both-removed";
+        bool sharedNetwork = variant is "shared-network-survives" or "shared-network-both-removed";
+        bool hasAlternate = removeBoth || sharedNetwork || variant is "verified-alternate" or "unverified-alternate-capacity";
         List<DependencyNode> nodes =
         [
             new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
-            new("identity", "Identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard),
         ];
-        List<OperationalDependencyEdge> edges =
-        [
-            new("orders", "identity", OperationalDependencyKind.Identity, new(),
-                new(snapshot, "native-identity", "uses-identity", ProvenanceKind.ObservedFact, null)),
-        ];
+        List<OperationalDependencyEdge> edges = [];
         List<OperationalContinuityNodeObservation> observations =
         [
             new("orders", OperationalAvailability.Available, "orders-observation"),
-            new("identity", OperationalAvailability.Available, "identity-observation"),
         ];
-        List<OperationalContinuityBinding> grants =
-        [
-            new("native-identity", "orders", "identity", OperationalContinuityChangeKind.IdentityGrant, "grant-only", false),
-        ];
-        if (hasAlternate)
+        List<OperationalContinuityBinding> grants = [];
+        if (sharedNetwork)
         {
-            nodes.Add(new("identity-backup", "Backup identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard));
-            edges.Add(new("orders", "identity-backup", OperationalDependencyKind.Identity, new(),
-                new(snapshot, "native-identity-backup", "uses-identity", ProvenanceKind.ObservedFact, null)));
-            observations.Add(new("identity-backup", OperationalAvailability.Available, "backup-observation"));
-            grants.Add(new("native-identity-backup", "orders", "identity-backup",
-                OperationalContinuityChangeKind.IdentityGrant, "grant-backup", false));
+            nodes.Add(new("subnet-primary", "Primary subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard));
+            nodes.Add(new("subnet-backup", "Backup subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard));
+            edges.Add(new("orders", "subnet-primary", OperationalDependencyKind.NetworkAttachment, new(),
+                new(snapshot, "native-network-primary", "subnet-attachment", ProvenanceKind.ObservedFact, null)));
+            edges.Add(new("orders", "subnet-backup", OperationalDependencyKind.NetworkAttachment, new(),
+                new(snapshot, "native-network-backup", "subnet-attachment", ProvenanceKind.ObservedFact, null)));
+            observations.Add(new("subnet-primary", OperationalAvailability.Available, "primary-subnet-observation"));
+            observations.Add(new("subnet-backup", OperationalAvailability.Available, "backup-subnet-observation"));
+            grants.Add(new("native-network-primary", "orders", "subnet-primary",
+                OperationalContinuityChangeKind.SharedNetworkDependency, "attach-primary", false));
+            grants.Add(new("native-network-backup", "orders", "subnet-backup",
+                OperationalContinuityChangeKind.SharedNetworkDependency, "attach-backup", false));
+        }
+        else
+        {
+            nodes.Add(new("identity", "Identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard));
+            edges.Add(new("orders", "identity", OperationalDependencyKind.Identity, new(),
+                new(snapshot, "native-identity", "uses-identity", ProvenanceKind.ObservedFact, null)));
+            observations.Add(new("identity", OperationalAvailability.Available, "identity-observation"));
+            grants.Add(new("native-identity", "orders", "identity", OperationalContinuityChangeKind.IdentityGrant, "grant-only", false));
+            if (hasAlternate)
+            {
+                nodes.Add(new("identity-backup", "Backup identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard));
+                edges.Add(new("orders", "identity-backup", OperationalDependencyKind.Identity, new(),
+                    new(snapshot, "native-identity-backup", "uses-identity", ProvenanceKind.ObservedFact, null)));
+                observations.Add(new("identity-backup", OperationalAvailability.Available, "backup-observation"));
+                grants.Add(new("native-identity-backup", "orders", "identity-backup",
+                    OperationalContinuityChangeKind.IdentityGrant, "grant-backup", false));
+            }
         }
 
         var graph = new OperationalDependencyGraph(scope, snapshot, nodes, edges);
         var request = OperationalDependencyCoverageRequest.TryCreate("orders", "staging", now.AddMinutes(-5), now, null)!;
         var assessment = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
         var context = new OperationalContinuityContext(scope, snapshot, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
-        var action = new OperationalContinuityChange(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity", "grant-only");
+        OperationalContinuityChange primaryAction = sharedNetwork
+            ? new(OperationalContinuityChangeKind.SharedNetworkDependency, "orders", "native-network-primary", "attach-primary")
+            : new(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity", "grant-only");
         OperationalContinuityChange[] changes = removeBoth
-            ? [action, new(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity-backup", "grant-backup")]
-            : [action];
+            ? sharedNetwork
+                ? [primaryAction, new(OperationalContinuityChangeKind.SharedNetworkDependency, "orders", "native-network-backup", "attach-backup")]
+                : [primaryAction, new(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity-backup", "grant-backup")]
+            : [primaryAction];
         var receipt = new OperationalContinuityReceipt(variant == "wrong-scope"
                 ? context with { Scope = scope with { ProjectId = Guid.NewGuid() } } : context,
             now.AddMinutes(-2), variant == "expired" ? now : now.AddMinutes(2), true,
             observations,
-            [new("orders", "requires-grant", grants, AlternativesAccountedFor: true,
-                FailoverExercised: hasAlternate, CapacityVerified: removeBoth || variant == "verified-alternate", "grant-observation")],
+            [new("orders", sharedNetwork ? "requires-network" : "requires-grant", grants, AlternativesAccountedFor: true,
+                FailoverExercised: hasAlternate, CapacityVerified: removeBoth || variant is "verified-alternate" or "shared-network-survives", "grant-observation")],
             new OperationalContinuityObjective(0, 300, "staged-slo"));
         using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using ECDsa unrelated = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -129,16 +150,38 @@ public sealed class SignedOperationalContinuitySourceTests
                 Assert.Contains("Modeled operational continuity (not observed)", result.DiagramMermaid, StringComparison.Ordinal);
                 Assert.Equal(2, result.DiagramMermaid.Split("Orders: available-in-modeled-scope", StringSplitOptions.None).Length - 1);
                 Assert.Equal(1, result.DiagramMermaid.Split("Orders: new-modeled-outage", StringSplitOptions.None).Length - 1);
-                const string combinedHeading = "## IdentityGrant + IdentityGrant";
+                string combinedHeading = sharedNetwork
+                    ? "## SharedNetworkDependency + SharedNetworkDependency"
+                    : "## IdentityGrant + IdentityGrant";
                 int combinedStart = result.ReportMarkdown.IndexOf(combinedHeading, StringComparison.Ordinal);
                 Assert.True(combinedStart > 0);
                 Assert.DoesNotContain("new-modeled-outage", result.ReportMarkdown[..combinedStart], StringComparison.Ordinal);
                 string combined = result.ReportMarkdown[combinedStart..];
-                Assert.Contains("- Control grant-only / evidence native-identity", combined, StringComparison.Ordinal);
-                Assert.Contains("- Control grant-backup / evidence native-identity-backup", combined, StringComparison.Ordinal);
+                if (sharedNetwork)
+                {
+                    Assert.Contains("- Control attach-primary / evidence native-network-primary", combined, StringComparison.Ordinal);
+                    Assert.Contains("- Control attach-backup / evidence native-network-backup", combined, StringComparison.Ordinal);
+                }
+                else
+                {
+                    Assert.Contains("- Control grant-only / evidence native-identity", combined, StringComparison.Ordinal);
+                    Assert.Contains("- Control grant-backup / evidence native-identity-backup", combined, StringComparison.Ordinal);
+                }
+
                 Assert.Contains("Orders: available → unavailable (new-modeled-outage)", combined, StringComparison.Ordinal);
                 Assert.Contains("New critical outages among modeled services: 1–1.", combined, StringComparison.Ordinal);
                 Assert.Contains("signed-continuity:sha256:", combined, StringComparison.Ordinal);
+            }
+            else if (variant == "shared-network-survives")
+            {
+                Assert.Same(assessment.Relationships, result.Relationships);
+                Assert.StartsWith(assessment.DiagramMermaid, result.DiagramMermaid);
+                Assert.Contains("Modeled operational continuity (not observed)", result.DiagramMermaid, StringComparison.Ordinal);
+                Assert.Contains("Orders: available-in-modeled-scope", result.DiagramMermaid, StringComparison.Ordinal);
+                Assert.Contains("- Control attach-primary / evidence native-network-primary", result.ReportMarkdown, StringComparison.Ordinal);
+                Assert.DoesNotContain("- Control attach-backup", result.ReportMarkdown, StringComparison.Ordinal);
+                Assert.DoesNotContain("new-modeled-outage", result.ReportMarkdown, StringComparison.Ordinal);
+                Assert.Contains("signed-continuity:sha256:", result.ReportMarkdown, StringComparison.Ordinal);
             }
             else if (hasAlternate)
             {

@@ -40,13 +40,23 @@ internal static class OperationalDependencyCoveragePresentation
         }
     }
 
-    internal static string Report(OperationalDependencyCoverageAssessment assessment)
+    internal static string Report(OperationalDependencyCoverageAssessment assessment, bool targetsTruncated = false,
+        OperationalDependencyDiscovery? discovery = null)
     {
+        OperationalDependencyCoverageCompletenessHonesty.Assessment honesty =
+            OperationalDependencyCoverageCompletenessHonesty.Classify(assessment, targetsTruncated, discovery);
         StringBuilder text = new("# Operational dependency coverage\n\n");
         text.AppendLine($"Service: {Safe(assessment.ServiceLabel)} ({Safe(assessment.ServiceId)})");
         text.AppendLine($"Requested environment: {Safe(assessment.Environment)}");
         text.AppendLine($"Observation window: {assessment.FromUtc:O} to {assessment.ToUtc:O}\n");
-        text.AppendLine("Recorded relationships and coverage are separate. An unobserved dependency is not absent.\n\n## Evidence sources\n");
+        text.AppendLine("Recorded relationships and coverage are separate. An unobserved dependency is not absent.\n\n## Interpretation limits\n");
+        text.AppendLine("- Global dependency completeness: not supported for any result in this view.");
+        text.AppendLine(honesty.MayInferServiceEnvironmentCompleteness
+            ? "- Service-environment completeness: established only for the scoped dependency classes and interval in this request."
+            : "- Service-environment completeness: not established. Recorded relationships and scoped-absence receipts do not imply full coverage.");
+        foreach (string code in honesty.LimitationCodes)
+            text.AppendLine($"- Limitation: {code}");
+        text.AppendLine("\n## Evidence sources\n");
         foreach (var source in assessment.Sources)
             text.AppendLine($"- {source.Source} / {source.SnapshotId:D} / {Safe(source.Version)} / {source.RecordedUtc:O}");
         text.AppendLine("\n## Coverage by dependency class\n");
