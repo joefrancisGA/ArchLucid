@@ -152,6 +152,7 @@ export function RunDetailPageViewCreateHome(props: RunDetailPageViewCreateHomePr
           canEditDiagram={!m.manifestId}
           findings={quickDecisionFindings}
           scopedEvidenceContradictionReviews={scopedEvidenceContradictionReviews}
+          evidenceGraphSnapshotId={m.resolvedDetail.run.graphSnapshotId ?? null}
           findingsTriageVisibleCount={findingsTriageVisibleCount}
           correctionHref={architectureEditHref}
           pagePrimaryOwnedElsewhere

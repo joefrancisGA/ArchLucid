@@ -16,7 +16,6 @@ from evaluate_correction_notice import (  # noqa: E402
     preview_notice,
 )
 
-CASES_PATH = Path("tests/assurance/fnd111/notice-preview-parity-cases.json")
 DISTINCT_CASES_PATH = Path("tests/assurance/fnd111/notice-preview-distinct-parity-cases.json")
 
 MATERIALITY_BY_CASE_NAME = {
@@ -84,23 +83,6 @@ class EvaluateCorrectionNoticeAdjudicationTests(unittest.TestCase):
                 case_row["expect"],
                 msg=f"Case {case_row['id']}",
             )
-
-    def test_json_oracle_matches_preview_notice(self) -> None:
-        document = json.loads(CASES_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
-        for case_row in document["cases"]:
-            recommendation = preview_notice(
-                MATERIALITY_BY_CASE_NAME[case_row["materiality"]],
-                OBLIGATION_BY_CASE_NAME[case_row["obligation"]],
-                scope_verified=case_row["scopeVerified"],
-                human_adjudication_pending=case_row["humanAdjudicationPending"],
-            )
-            self.assertEqual(
-                recommendation,
-                case_row["expect"],
-                msg=f"Case {case_row['id']}",
-            )
-
 
 if __name__ == "__main__":
     unittest.main()

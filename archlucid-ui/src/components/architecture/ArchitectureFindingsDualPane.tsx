@@ -50,6 +50,8 @@ export type ArchitectureFindingsDualPaneProps = {
   readonly onHighlightedNodeIdChange?: (nodeId: string | null) => void;
   /** FND-115 scoped reviews from checklist coverage (advisory; not a diagram topology edge). */
   readonly scopedEvidenceContradictionReviews?: readonly ScopedEvidenceContradictionReviewItem[];
+  /** When set (e.g. authorized graph snapshot), threads into engineering impacts deep links. */
+  readonly evidenceGraphSnapshotId?: string | null;
   readonly className?: string;
 };
 
@@ -243,6 +245,7 @@ export function ArchitectureFindingsDualPane(props: ArchitectureFindingsDualPane
               review={item.review}
               runId={props.runId}
               findingId={item.findingId}
+              snapshotId={props.evidenceGraphSnapshotId?.trim() || undefined}
               testId={`architecture-findings-dual-pane-contradiction-${index}`}
             />
           ))}
