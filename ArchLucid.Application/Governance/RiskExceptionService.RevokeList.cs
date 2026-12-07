@@ -153,6 +153,7 @@ public sealed partial class RiskExceptionService
                     AuditJsonSerializationOptions.Instance),
             };
 
+            // Required (INV-003 / TB-953): fail closed after MarkExpired committed the status flip.
             await LogRequiredAsync(
                 expiredAudit,
                 $"RiskExceptionExpired:{record.RiskExceptionId:N}",
