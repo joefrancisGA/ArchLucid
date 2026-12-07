@@ -50,12 +50,18 @@ internal static class OperationalDependencyCoveragePresentation
         text.AppendLine($"Requested environment: {Safe(assessment.Environment)}");
         text.AppendLine($"Observation window: {assessment.FromUtc:O} to {assessment.ToUtc:O}\n");
         text.AppendLine("Recorded relationships and coverage are separate. An unobserved dependency is not absent.\n\n## Interpretation limits\n");
+        // Prose covers the always-true global limit; skip reprinting that same machine code below.
         text.AppendLine("- Global dependency completeness: not supported for any result in this view.");
         text.AppendLine(honesty.MayInferServiceEnvironmentCompleteness
             ? "- Service-environment completeness: established only for the scoped dependency classes and interval in this request."
             : "- Service-environment completeness: not established. Recorded relationships and scoped-absence receipts do not imply full coverage.");
         foreach (string code in honesty.LimitationCodes)
+        {
+            if (code == OperationalDependencyCoverageLimitationCodes.GlobalDependencyCompletenessNotSupported)
+                continue;
+
             text.AppendLine($"- Limitation: {code}");
+        }
         text.AppendLine("\n## Evidence sources\n");
         foreach (var source in assessment.Sources)
             text.AppendLine($"- {source.Source} / {source.SnapshotId:D} / {Safe(source.Version)} / {source.RecordedUtc:O}");

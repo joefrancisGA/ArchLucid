@@ -47,7 +47,7 @@ public sealed class SignedOperationalContinuitySourceTests
         [
             new("orders", OperationalAvailability.Available, "orders-observation"),
         ];
-        List<OperationalContinuityBinding> grants = [];
+        List<OperationalContinuityBinding> bindings = [];
         if (sharedNetwork)
         {
             nodes.Add(new("subnet-primary", "Primary subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard));
@@ -58,9 +58,9 @@ public sealed class SignedOperationalContinuitySourceTests
                 new(snapshot, "native-network-backup", "subnet-attachment", ProvenanceKind.ObservedFact, null)));
             observations.Add(new("subnet-primary", OperationalAvailability.Available, "primary-subnet-observation"));
             observations.Add(new("subnet-backup", OperationalAvailability.Available, "backup-subnet-observation"));
-            grants.Add(new("native-network-primary", "orders", "subnet-primary",
+            bindings.Add(new("native-network-primary", "orders", "subnet-primary",
                 OperationalContinuityChangeKind.SharedNetworkDependency, "attach-primary", false));
-            grants.Add(new("native-network-backup", "orders", "subnet-backup",
+            bindings.Add(new("native-network-backup", "orders", "subnet-backup",
                 OperationalContinuityChangeKind.SharedNetworkDependency, "attach-backup", false));
         }
         else
@@ -69,14 +69,14 @@ public sealed class SignedOperationalContinuitySourceTests
             edges.Add(new("orders", "identity", OperationalDependencyKind.Identity, new(),
                 new(snapshot, "native-identity", "uses-identity", ProvenanceKind.ObservedFact, null)));
             observations.Add(new("identity", OperationalAvailability.Available, "identity-observation"));
-            grants.Add(new("native-identity", "orders", "identity", OperationalContinuityChangeKind.IdentityGrant, "grant-only", false));
+            bindings.Add(new("native-identity", "orders", "identity", OperationalContinuityChangeKind.IdentityGrant, "grant-only", false));
             if (hasAlternate)
             {
                 nodes.Add(new("identity-backup", "Backup identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard));
                 edges.Add(new("orders", "identity-backup", OperationalDependencyKind.Identity, new(),
                     new(snapshot, "native-identity-backup", "uses-identity", ProvenanceKind.ObservedFact, null)));
                 observations.Add(new("identity-backup", OperationalAvailability.Available, "backup-observation"));
-                grants.Add(new("native-identity-backup", "orders", "identity-backup",
+                bindings.Add(new("native-identity-backup", "orders", "identity-backup",
                     OperationalContinuityChangeKind.IdentityGrant, "grant-backup", false));
             }
         }
@@ -97,8 +97,8 @@ public sealed class SignedOperationalContinuitySourceTests
                 ? context with { Scope = scope with { ProjectId = Guid.NewGuid() } } : context,
             now.AddMinutes(-2), variant == "expired" ? now : now.AddMinutes(2), true,
             observations,
-            [new("orders", sharedNetwork ? "requires-network" : "requires-grant", grants, AlternativesAccountedFor: true,
-                FailoverExercised: hasAlternate, CapacityVerified: removeBoth || variant is "verified-alternate" or "shared-network-survives", "grant-observation")],
+            [new("orders", sharedNetwork ? "requires-network" : "requires-grant", bindings, AlternativesAccountedFor: true,
+                FailoverExercised: hasAlternate, CapacityVerified: removeBoth || variant is "verified-alternate" or "shared-network-survives", "binding-observation")],
             new OperationalContinuityObjective(0, 300, "staged-slo"));
         using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using ECDsa unrelated = ECDsa.Create(ECCurve.NamedCurves.nistP256);

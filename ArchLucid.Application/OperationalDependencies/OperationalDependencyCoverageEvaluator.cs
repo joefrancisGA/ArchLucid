@@ -17,6 +17,7 @@ public static class OperationalDependencyCoverageEvaluator
 {
     private const int MaximumTargets = 500;
     private const int MaximumRelationships = 500;
+    // Relationship edge statuses (distinct from OperationalDependencyClassCoverageStatuses).
     private const string Unknown = "unknown";
     private const string Verified = "verified";
     private const string Inferred = "inferred";
@@ -64,8 +65,15 @@ public static class OperationalDependencyCoverageEvaluator
             bool conflict = negative && (presentCheck || candidates[kind].Any(edge => IsInWindow(edge.Evidence.Source, request)));
             bool scopedAbsence = negative && !conflict;
             List<string> reasons = ClassReasons(graph, request, kind, candidates[kind].Any(), hasFreshEvidence, qualified.Length, conflict);
-            classes.Add(new OperationalDependencyClassCoverage(kind.ToString(), conflict ? "conflicting" : scopedAbsence ? "no-dependency-observed"
-                    : presentCheck ? "observed-within-scope" : hasFreshEvidence ? "partial" : Unknown,
+            classes.Add(new OperationalDependencyClassCoverage(kind.ToString(), conflict
+                    ? OperationalDependencyClassCoverageStatuses.Conflicting
+                    : scopedAbsence
+                        ? OperationalDependencyClassCoverageStatuses.NoDependencyObserved
+                        : presentCheck
+                            ? OperationalDependencyClassCoverageStatuses.ObservedWithinScope
+                            : hasFreshEvidence
+                                ? OperationalDependencyClassCoverageStatuses.Partial
+                                : OperationalDependencyClassCoverageStatuses.Unknown,
                 scopedAbsence, reasons.AsReadOnly(), VerificationFor(kind),
                 qualified.Select(check => new OperationalDependencyCoverageCitation(check.Source.SnapshotId,
                     check.EvidenceRecordId, "bounded-source-check", check.Outcome.ToString(), null)).ToArray()));

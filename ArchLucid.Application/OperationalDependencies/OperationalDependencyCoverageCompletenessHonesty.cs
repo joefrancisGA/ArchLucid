@@ -14,7 +14,7 @@ public static class OperationalDependencyCoverageCompletenessHonesty
         bool partialDiscovery = false, bool permissionGap = false, bool unsupportedResources = false)
     {
         ArgumentNullException.ThrowIfNull(assessment);
-        List<string> limitations = ["global-dependency-completeness-not-supported"];
+        List<string> limitations = [OperationalDependencyCoverageLimitationCodes.GlobalDependencyCompletenessNotSupported];
         if (partialDiscovery)
             limitations.Add("incomplete-discovery-reported-gaps");
         if (permissionGap)
@@ -28,14 +28,23 @@ public static class OperationalDependencyCoverageCompletenessHonesty
 
         foreach (OperationalDependencyClassCoverage coverage in assessment.Classes)
         {
-            if (coverage.Status is "unknown" or "conflicting" or "partial")
+            if (coverage.Status is OperationalDependencyClassCoverageStatuses.Unknown
+                or OperationalDependencyClassCoverageStatuses.Conflicting
+                or OperationalDependencyClassCoverageStatuses.Partial)
+            {
                 limitations.Add($"dependency-class-not-complete:{coverage.DependencyClass}");
-            else if (coverage.Status == "no-dependency-observed" && !coverage.CanAssertScopedAbsence)
+            }
+            else if (coverage.Status == OperationalDependencyClassCoverageStatuses.NoDependencyObserved
+                && !coverage.CanAssertScopedAbsence)
+            {
                 limitations.Add($"scoped-absence-not-established:{coverage.DependencyClass}");
+            }
         }
 
         if (assessment.Relationships.Any(edge => edge.Status == "verified")
-            && assessment.Classes.Any(c => c.Status is "unknown" or "partial" or "conflicting"))
+            && assessment.Classes.Any(c => c.Status is OperationalDependencyClassCoverageStatuses.Unknown
+                or OperationalDependencyClassCoverageStatuses.Partial
+                or OperationalDependencyClassCoverageStatuses.Conflicting))
         {
             limitations.Add("verified-relationships-do-not-imply-class-completeness");
         }
@@ -44,8 +53,8 @@ public static class OperationalDependencyCoverageCompletenessHonesty
             && assessment.Classes.Count > 0
             && assessment.Classes.All(c => c.Status switch
             {
-                "no-dependency-observed" => c.CanAssertScopedAbsence,
-                "observed-within-scope" => true,
+                OperationalDependencyClassCoverageStatuses.NoDependencyObserved => c.CanAssertScopedAbsence,
+                OperationalDependencyClassCoverageStatuses.ObservedWithinScope => true,
                 _ => false,
             });
         return new Assessment(false, serviceEnvironment, limitations);

@@ -32,6 +32,8 @@ public sealed class OperationalDependencyCoverageCompletenessHonestyTests
         Assert.True(honesty.MayInferServiceEnvironmentCompleteness);
         Assert.Contains("global-dependency-completeness-not-supported", honesty.LimitationCodes);
         Assert.Contains("Global dependency completeness: not supported", assessment.ReportMarkdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("Limitation: global-dependency-completeness-not-supported", assessment.ReportMarkdown,
+            StringComparison.Ordinal);
     }
 
     [Fact]
