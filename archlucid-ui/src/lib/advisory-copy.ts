@@ -105,6 +105,9 @@ export const ADVISORY_SCANS_SAMPLE_BADGE_LABEL = "Sample recommendation";
 /** Collapsed demo disposition chrome under the sample card (TB-1126). */
 export const ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY = "Sample dispositions (demo only)";
 
+export const ADVISORY_SCANS_SAMPLE_DISPOSITION_ILLUSTRATIVE_HELPER =
+  "Disposition labels below are illustrative only — they are not controls on this sample card.";
+
 export const ADVISORY_SCANS_RECOMMENDATIONS_SECTION_TITLE = "Advisory recommendations";
 
 export const ADVISORY_SCANS_RECOMMENDATIONS_SECTION_BODY =
@@ -154,6 +157,9 @@ export const ADVISORY_SCANS_DISPOSITION_COMMENT_LABEL = "Comment (optional)";
 export const ADVISORY_SCANS_DISPOSITION_RATIONALE_LABEL = "Rationale (optional)";
 
 export const ADVISORY_SCANS_DISPOSITION_CONFIRM_LABEL = "Confirm resolve";
+
+export const ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE =
+  "The linked disposition target is not available in the current recommendation list.";
 
 export const ADVISORY_SCANS_CARD_IMPACT_LABEL = "Impact level";
 
@@ -205,6 +211,9 @@ export const ADVISORY_SCANS_SCHEDULES_NEXT_SCAN_HEADER = "Next scan";
 export const ADVISORY_SCANS_SCHEDULES_LAST_SCAN_HEADER = "Last scan";
 
 export const ADVISORY_SCANS_SCHEDULES_NEXT_SCHEDULED_SCANS_LABEL = "Next scheduled scans";
+
+export const ADVISORY_SCANS_SCHEDULES_UPCOMING_PREVIEW_EMPTY =
+  "No upcoming occurrences could be derived for this cadence. Adjust timing or recurrence and try again.";
 
 export const ADVISORY_SCANS_SCHEDULES_SCAN_NOW_LABEL = "Scan now";
 
