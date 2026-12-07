@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -11,6 +11,10 @@ import {
   readRunDetailPageViewFamilySource,
   readRunDetailTabbedWorkspaceFamilySource,
 } from "@/testing/source-scan-harness";
+import {
+  SOURCE_SCAN_TARGETS,
+  type SourceScanTargetId,
+} from "@/testing/source-scan-targets";
 
 const sectionsDir = dirname(fileURLToPath(import.meta.url));
 
@@ -157,11 +161,25 @@ const bannedStaticImports = [
 
 const presenterBridgeModule = "@/components/reviews/RunDetailPresenterElicitationBridge";
 
+const tabbedWorkspacePresenterBridgeTargets = [
+  "run-detail-tabbed-workspace",
+  "run-detail-tabbed-workspace-shell",
+  "run-detail-tabbed-workspace-resolve",
+  "run-detail-tabbed-workspace-overview-shell",
+] as const satisfies readonly SourceScanTargetId[];
+
 /** Value imports of the bridge are banned; `import type` of props remains allowed (PP-01 / Copilot). */
-function assertNoValueImportOfPresenterBridge(source: string): void {
+function assertNoValueImportOfPresenterBridge(source: string, fileName: string): void {
   assertNoValueImportOfBinding(source, "RunDetailPresenterElicitationBridge", presenterBridgeModule, {
-    fileName: "run-detail-family.tsx",
+    fileName,
   });
+}
+
+function assertNoValueImportOfPresenterBridgeOnTarget(targetId: SourceScanTargetId): void {
+  assertNoValueImportOfPresenterBridge(
+    readRegisteredSource(targetId),
+    basename(SOURCE_SCAN_TARGETS[targetId]),
+  );
 }
 
 describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-2117 / TB-2142)", () => {
@@ -170,8 +188,14 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
       expect(pageViewSource).not.toContain(bannedImport);
     }
 
-    assertNoValueImportOfPresenterBridge(pageViewSource);
-    assertNoValueImportOfPresenterBridge(tabbedWorkspaceFamilySource);
+    assertNoValueImportOfPresenterBridge(
+      pageViewSource,
+      basename(SOURCE_SCAN_TARGETS["run-detail-page-view"]),
+    );
+
+    for (const targetId of tabbedWorkspacePresenterBridgeTargets) {
+      assertNoValueImportOfPresenterBridgeOnTarget(targetId);
+    }
 
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceHeaderDeferred");
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceSummaryStripDeferred");
