@@ -106,12 +106,18 @@ public sealed class AuthorityCommitPersistenceStageTests
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+        // Stage keys Working desk off canonical actorId before FinalizeAsync (not display-name actor).
         workspaceModeReader.Verify(
             reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()),
             Times.Once);
         workspaceModeReader.Verify(
-            reader => reader.IsWorkingDeskAsync(actor, It.IsAny<CancellationToken>()),
+            reader => reader.IsWorkingDeskAsync(It.Is<string>(id => id != actorId), It.IsAny<CancellationToken>()),
             Times.Never);
+        finalizationService.Verify(
+            service => service.FinalizeAsync(
+                It.Is<ManifestFinalizationRequest>(request => request.EmitAuthorityCommittedChainRequiredAudit),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         auditService.Verify(
             service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -173,6 +179,12 @@ public sealed class AuthorityCommitPersistenceStageTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
+        workspaceModeReader.Verify(
+            reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        workspaceModeReader.Verify(
+            reader => reader.IsWorkingDeskAsync(It.Is<string>(id => id != actorId), It.IsAny<CancellationToken>()),
+            Times.Never);
         finalizationService.Verify(
             service => service.FinalizeAsync(
                 It.Is<ManifestFinalizationRequest>(request => !request.EmitAuthorityCommittedChainRequiredAudit),
