@@ -58,6 +58,12 @@ internal static class PrivilegePathMaterializer
 
     private static PathConfidenceBand MapConfidenceBand(PrivilegePathEdge hop)
     {
+        // LLM-inferred hops must never materialize as Confirmed (truth-kernel / ProvenanceKindRules).
+        if (hop.ProvenanceKind == ProvenanceKind.AiInference)
+        {
+            return PathConfidenceBand.Possible;
+        }
+
         if (hop.EdgeType == "unknown-role-actions"
             || hop.InferenceSource == GraphEdgeInferenceSources.PimEligibilityUnknown
             || (hop.EdgeType == GraphEdgeTypes.CanReach

@@ -207,12 +207,23 @@ export function PendingInvitationsPanel({
 
       const invitation = rows.find((row) => row.id === revokeInviteId);
 
-      if (invitation === undefined || pendingRevokeIdRef.current === revokeInviteId) {
+      if (invitation?.status === "Pending") {
+        if (pendingRevokeIdRef.current === revokeInviteId) {
+          return;
+        }
+
+        pendingRevokeIdRef.current = revokeInviteId;
+        setPendingRevokeState(invitation);
+
         return;
       }
 
-      pendingRevokeIdRef.current = revokeInviteId;
-      setPendingRevokeState(invitation);
+      if (pendingRevokeIdRef.current !== null) {
+        pendingRevokeIdRef.current = null;
+        setPendingRevokeState(null);
+      }
+
+      syncRevokeInviteToUrl(null);
     };
 
     syncPendingRevokeFromUrl();
@@ -221,7 +232,7 @@ export function PendingInvitationsPanel({
     return () => {
       window.removeEventListener("popstate", syncPendingRevokeFromUrl);
     };
-  }, [rows]);
+  }, [rows, syncRevokeInviteToUrl]);
 
   const load = useCallback(async () => {
     setLoading(true);

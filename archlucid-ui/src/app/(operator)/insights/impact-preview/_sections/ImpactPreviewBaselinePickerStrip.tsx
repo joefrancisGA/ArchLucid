@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
 
 import { AskRunIdPicker } from "@/components/AskRunIdPicker";
 import { Button } from "@/components/ui/button";
@@ -28,15 +27,6 @@ export function ImpactPreviewBaselinePickerStrip(
   const workspaceBaselineAvailable =
     workspaceRunId.length > 0 && props.baselineOptions.some((option) => option.runId === workspaceRunId);
   const pickerValue = props.selectedBaselineId ?? (workspaceBaselineAvailable ? workspaceRunId : "");
-
-  useEffect(() => {
-    if (props.selectedBaselineId !== null) return;
-    if (workspaceBaselineAvailable) {
-      props.onSelectBaseline(workspaceRunId);
-      return;
-    }
-    if (latestFinalizedRunId !== null) props.onSelectBaseline(latestFinalizedRunId);
-  }, [latestFinalizedRunId, props.onSelectBaseline, props.selectedBaselineId, workspaceBaselineAvailable, workspaceRunId]);
 
   if (props.baselineOptions.length === 0) {
     return null;

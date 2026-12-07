@@ -10,7 +10,11 @@ import {
   isUsableGoldenManifestExportJson,
   triggerGoldenManifestMarkdownDownload,
 } from "@/lib/export-markdown";
-import { runCollateralSealedManifestCopyBlockedReason, manifestSummarySealedVersionForCopyGuard } from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import {
+  manifestSummarySealedVersionForCopyGuard,
+  runCollateralSealedManifestCopyBlockedReason,
+} from "@/lib/runs/run-collateral-sealed-manifest-guard";
+import { showError } from "@/lib/toast";
 import type { ManifestSummary, RunSummary, RunTrustEvidenceCard } from "@/types/authority";
 
 const DEFAULT_LABEL = "Copy for AI assistant";
@@ -67,17 +71,28 @@ export function CopyForAiAssistantButton(props: CopyForAiAssistantButtonProps) {
     }, FEEDBACK_MS);
   }, []);
 
+  const manifestVersionForCopyGuard = manifestSummarySealedVersionForCopyGuard(manifestSummary);
+  const sealedCopyBlockedReason = runCollateralSealedManifestCopyBlockedReason({
+    runId,
+    manifestVersion: manifestVersionForCopyGuard,
+  });
+
   if (!isUsableGoldenManifestExportJson(goldenManifestJson)) {
+    return null;
+  }
+
+  if (sealedCopyBlockedReason !== null) {
     return null;
   }
 
   async function handleCopyForAiAssistant(): Promise<void> {
     const blockedReason = runCollateralSealedManifestCopyBlockedReason({
       runId,
-      manifestVersion: manifestSummarySealedVersionForCopyGuard(manifestSummary),
+      manifestVersion: manifestVersionForCopyGuard,
     });
 
     if (blockedReason !== null) {
+      showError(blockedReason);
       return;
     }
 

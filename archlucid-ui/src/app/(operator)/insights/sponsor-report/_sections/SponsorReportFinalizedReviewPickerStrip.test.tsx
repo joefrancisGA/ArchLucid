@@ -24,6 +24,20 @@ describe("SponsorReportFinalizedReviewPickerStrip", () => {
     );
   });
 
+  it("keeps open CTA disabled without a selected review id", () => {
+    render(
+      <SponsorReportFinalizedReviewPickerStrip
+        hasFinalizedReviews
+        selectedReviewId=""
+        onSelectedReviewIdChange={vi.fn()}
+      />,
+    );
+
+    const openCta = screen.getByTestId("sponsor-report-finalized-review-open");
+    expect(openCta).toBeDisabled();
+    expect(openCta).not.toHaveAttribute("href");
+  });
+
   it("hides when no finalized reviews exist", () => {
     render(
       <SponsorReportFinalizedReviewPickerStrip

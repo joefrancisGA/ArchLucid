@@ -232,6 +232,67 @@ describe("SettingsRolesPageView (SSU P0)", () => {
     expect(within(usersPanel).getByText(/workspace member list/i)).toBeInTheDocument();
     expect(within(usersPanel).queryByText(/principal/i)).not.toBeInTheDocument();
   });
+
+  it("lists API keys on the Users tab when status=api_key without pre-filtering to human users (ASPECTS-41494)", () => {
+    window.history.replaceState(null, "", "/administration/users?tab=users&status=api_key");
+
+    render(
+      <SettingsRolesPageView
+        model={buildModel({
+          usersNote: null,
+          sortedRows: [
+            {
+              id: "u1",
+              kind: "user",
+              name: "Ada",
+              detail: "ada@example.com",
+              role: "Reader",
+            },
+            {
+              id: "k1",
+              kind: "api_key",
+              name: "ci-bot",
+              detail: "Automation key",
+              role: "Operator",
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(document.querySelector('[data-principal-id="k1"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-principal-id="u1"]')).not.toBeInTheDocument();
+  });
+
+  it("reflects active member filters in the Members section title (ASPECTS-41494)", () => {
+    window.history.replaceState(null, "", "/administration/users?tab=users&role=Admin");
+
+    render(
+      <SettingsRolesPageView
+        model={buildModel({
+          usersNote: null,
+          sortedRows: [
+            {
+              id: "u1",
+              kind: "user",
+              name: "Admin User",
+              detail: "admin@example.com",
+              role: "Admin",
+            },
+            {
+              id: "u2",
+              kind: "user",
+              name: "Reader User",
+              detail: "reader@example.com",
+              role: "Reader",
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: "Members (1)" })).toBeInTheDocument();
+  });
 });
 
 describe("SettingsRolesPageView (SEU / keys tab)", () => {

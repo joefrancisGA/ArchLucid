@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { CollapsibleSection } from "@/components/CollapsibleSection";
+
 import {
   RunDetailWorkspaceDisclosureControls,
   RunDetailWorkspaceDisclosureProvider,
@@ -38,5 +40,28 @@ describe("RunDetailWorkspaceDisclosureControls", () => {
     fireEvent.click(collapseButton);
 
     expect(disclosure?.open).toBe(false);
+  });
+
+  it("drives CollapsibleSection open state from expand/collapse-all", () => {
+    render(
+      <RunDetailWorkspaceDisclosureProvider>
+        <CollapsibleSection title="Workspace section" sectionTestId="workspace-collapsible">
+          <p>Body</p>
+        </CollapsibleSection>
+        <RunDetailWorkspaceDisclosureControls />
+      </RunDetailWorkspaceDisclosureProvider>,
+    );
+
+    const section = () => screen.getByTestId("workspace-collapsible");
+
+    expect(section()).not.toHaveAttribute("open");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand all" }));
+
+    expect(section()).toHaveAttribute("open");
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse all" }));
+
+    expect(section()).not.toHaveAttribute("open");
   });
 });

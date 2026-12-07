@@ -17,7 +17,10 @@ internal static class RouteTenantScopeAuthorization
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        if (routeTenantId != scope.TenantId)
+        // Empty route or ambient tenant is never a trusted product scope match (defense-in-depth for TB-274 / TB-304).
+        if (routeTenantId == Guid.Empty
+            || scope.TenantId == Guid.Empty
+            || routeTenantId != scope.TenantId)
             return new StatusCodeResult(StatusCodes.Status403Forbidden);
 
         return null;

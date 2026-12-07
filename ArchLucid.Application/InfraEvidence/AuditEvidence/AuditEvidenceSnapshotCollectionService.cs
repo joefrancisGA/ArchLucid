@@ -350,12 +350,11 @@ public sealed class AuditEvidenceSnapshotCollectionService(
         TimeProvider clock = TimeProvider.System;
         var network = await TryReadAsync(() => InventoryPublicNetworkAccessVerifier.VerifyAsync(
             inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
-        if (network is { Outcome: PublicNetworkAccessVerificationOutcome.Verified or PublicNetworkAccessVerificationOutcome.Contradicted })
-        {
-            Add(new(network.Outcome == PublicNetworkAccessVerificationOutcome.Contradicted
-                ? InventoryFalsificationOutcome.Refuted : InventoryFalsificationOutcome.SurvivedWithinTestedScope,
-                "Exact inventory property", network));
-        }
+        // Same honesty mapping as path explanation / SecureNow (PublicNetworkAccessCounterexample).
+        InventoryFalsificationProbe networkProbe = PublicNetworkAccessCounterexample.Evaluate(
+            network,
+            hasResourceBinding: true);
+        Add(networkProbe);
 
         var tls = await TryReadAsync(() => InventoryStorageMinimumTlsVerifier.VerifyAsync(
             inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
@@ -365,8 +364,15 @@ public sealed class AuditEvidenceSnapshotCollectionService(
             inventorySnapshotRepository, scope, inventorySnapshotId, resourceId, clock, cancellationToken));
         Add(StorageInventoryCounterexample.EvaluateSharedKey(resourceId, key));
 
-        return (records, network is { Outcome: PublicNetworkAccessVerificationOutcome.Verified or PublicNetworkAccessVerificationOutcome.Contradicted }
-            ? InventoryPublicNetworkAccessProvenance.Format(scope, network) : null);
+        bool networkProvenanceEligible =
+            network is not null
+            && networkProbe.Outcome is InventoryFalsificationOutcome.Refuted
+                or InventoryFalsificationOutcome.SurvivedWithinTestedScope;
+
+        return (records,
+            networkProvenanceEligible
+                ? InventoryPublicNetworkAccessProvenance.Format(scope, network!)
+                : null);
 
         void Add(InventoryFalsificationProbe probe)
         {

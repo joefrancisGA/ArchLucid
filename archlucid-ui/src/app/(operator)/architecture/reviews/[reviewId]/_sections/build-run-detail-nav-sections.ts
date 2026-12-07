@@ -24,8 +24,18 @@ function tabAvailable(tabId: ReviewDetailTabId, args: BuildRunDetailNavSectionsA
     case "review-package":
     case "activity":
       return true;
-    case "evidence":
-      return Boolean(args.trustEvidenceCard) || manifestId.length === 0;
+    case "evidence": {
+      const hasTrustCard = Boolean(args.trustEvidenceCard);
+      const hasManifestSummary = args.manifestSummary !== null;
+      const hasGraphSnapshot = Boolean((args.graphSnapshotId ?? "").trim());
+      return (
+        manifestId.length === 0 ||
+        hasTrustCard ||
+        manifestId.length > 0 ||
+        hasManifestSummary ||
+        hasGraphSnapshot
+      );
+    }
     case "policies":
       return manifestId.length > 0 || args.manifestSummary !== null;
     case "architecture":

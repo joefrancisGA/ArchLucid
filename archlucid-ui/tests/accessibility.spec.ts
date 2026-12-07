@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Result } from "axe-core";
 import { expect, test } from "@playwright/test";
 
+import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
+
 /**
  * WCAG 2.1 Level A + AA rules (includes 2.0 A/AA where tagged in axe-rule-metadata).
  */
@@ -61,4 +63,40 @@ test.describe("Accessibility (axe-core, WCAG 2.1 A + AA)", () => {
       ).toEqual([]);
     });
   }
+
+  test("SecureNow operator home (/) @securenow-home-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/", { waitUntil: "load" });
+    await page.getByTestId("securenow-home-work-summary").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-home-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-home-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow home:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
 });

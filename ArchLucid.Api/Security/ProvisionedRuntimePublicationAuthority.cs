@@ -12,6 +12,9 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
     ICentralAuthorizationDecisions decisions, ICentralAuthorizationAudit audit, TimeProvider clock)
     : IRuntimeAttestationPublicationAuthority
 {
+    public const string PublishAction = "runtime.telemetry.publish";
+    public const string WorkerCallerKind = WorkerAuthorizationAdapter.WorkerCallerKind;
+
     public async Task<bool> CanPublishAsync(RuntimeObservationRequest request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -21,40 +24,105 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
                 request.ProjectId == Guid.Empty || string.IsNullOrWhiteSpace(request.ResourceId) ||
                 string.IsNullOrWhiteSpace(request.DeploymentGeneration) ||
                 string.IsNullOrWhiteSpace(request.RuntimeFamily))
-                return false;
+                return await DenyPublishAsync(request, Guid.Empty, "publication_request_invalid", ct);
 
-            var principal = await identities.ResolveAsync(ct);
-            if (principal?.Identity?.IsAuthenticated != true) return false;
-            var identity = principal.Identity as ClaimsIdentity;
-            if (identity is null) return false;
-            var subjects = identity.FindAll(ClaimTypes.NameIdentifier).ToArray();
+            ClaimsPrincipal? principal = await identities.ResolveAsync(ct);
+
+            if (principal?.Identity?.IsAuthenticated != true)
+                return await DenyPublishAsync(request, Guid.Empty, "worker_identity_unavailable", ct);
+
+            if (principal.Identity is not ClaimsIdentity identity)
+                return await DenyPublishAsync(request, Guid.Empty, "publication_subject_invalid", ct);
+
+            Claim[] subjects = identity.FindAll(ClaimTypes.NameIdentifier).ToArray();
+
             if (subjects.Length != 1 || string.IsNullOrWhiteSpace(subjects[0].Value) ||
-                string.IsNullOrWhiteSpace(subjects[0].Issuer)) return false;
+                string.IsNullOrWhiteSpace(subjects[0].Issuer))
+                return await DenyPublishAsync(request, Guid.Empty, "publication_subject_invalid", ct);
 
             bool Grant(out Guid runId)
             {
-                var provision = RuntimeTelemetryProvisioning.Scope(config, request);
+                IConfigurationSection provision = RuntimeTelemetryProvisioning.Scope(config, request);
                 runId = Guid.Empty;
                 return RuntimeTelemetryProvisioning.Enabled(config) &&
-                    bool.TryParse(provision["Publication:Enabled"], out var enabled) && enabled &&
+                    bool.TryParse(provision["Publication:Enabled"], out bool enabled) && enabled &&
                     string.Equals(provision["Publication:Subject"], subjects[0].Value, StringComparison.Ordinal) &&
                     string.Equals(provision["Publication:Issuer"], subjects[0].Issuer, StringComparison.Ordinal) &&
                     Guid.TryParse(provision["EvidenceRunId"], out runId) && runId != Guid.Empty;
             }
 
-            if (!Grant(out var run)) return false;
+            if (!Grant(out Guid run))
+                return await DenyPublishAsync(request, Guid.Empty, "publication_grant_missing", ct);
+
             // Existing central gate establishes current server-side run entitlement and audit.
             // The separate publication grant is mandatory in addition to that read decision.
-            var decision = await decisions.DecideAsync(principal,
+            CentralAuthorizationDecision decision = await decisions.DecideAsync(principal,
                 new("evidence.read", request.TenantId, request.WorkspaceId, request.ProjectId, run), ct);
-            if (!decision.Allowed || !Grant(out var current) || current != run) return false;
-            await audit.WriteAsync(new(Guid.NewGuid(), "runtime.telemetry.publish",
-                request.TenantId, request.WorkspaceId, request.ProjectId, run, true,
-                "explicit_scoped_producer_grant", "trusted-worker", clock.GetUtcNow()), ct);
-            ct.ThrowIfCancellationRequested();
-            return Grant(out current) && current == run;
+
+            if (!decision.Allowed)
+                return false;
+
+            // Re-check grant immediately before journaling publish allow (TOCTOU).
+            if (!Grant(out Guid current) || current != run)
+                return await DenyPublishAsync(request, run, "publication_grant_revoked_or_mismatch", ct);
+
+            await audit.WriteAsync(
+                new CentralAuthorizationAuditRecord(
+                    Guid.NewGuid(),
+                    PublishAction,
+                    request.TenantId,
+                    request.WorkspaceId,
+                    request.ProjectId,
+                    run,
+                    Allowed: true,
+                    "explicit_scoped_producer_grant",
+                    WorkerCallerKind,
+                    clock.GetUtcNow()),
+                ct);
+
+            return true;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception) { return false; }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> DenyPublishAsync(
+        RuntimeObservationRequest request,
+        Guid resourceId,
+        string reason,
+        CancellationToken ct)
+    {
+        try
+        {
+            await audit.WriteAsync(
+                new CentralAuthorizationAuditRecord(
+                    Guid.NewGuid(),
+                    PublishAction,
+                    request.TenantId,
+                    request.WorkspaceId,
+                    request.ProjectId,
+                    resourceId,
+                    Allowed: false,
+                    reason,
+                    WorkerCallerKind,
+                    clock.GetUtcNow()),
+                ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Fail closed; deny audit failure must not become an allow.
+        }
+
+        return false;
     }
 }

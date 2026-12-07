@@ -155,7 +155,7 @@ export function useTenantCostSettingsForm({ canEdit }: UseTenantCostSettingsForm
 
   const loadFailure =
     costSettingsQuery.isError ? toApiLoadFailure(costSettingsQuery.error).message : null;
-  const loading = costSettingsQuery.isPending;
+  const loading = costSettingsQuery.isPending && loadFailure === null;
 
   const helperCopy = isTenantConfigured
     ? "These values are used to estimate review savings and sponsor ROI when actual cost evidence is unavailable."

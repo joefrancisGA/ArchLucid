@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 
 import { useArchitectureDraftRegistryEntries } from "@/hooks/use-architecture-draft-registry-entries";
-import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 import { architecturesNewPageSubtitle } from "@/lib/architectures-new-page-copy";
+import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 
 /** `/architectures/new` — resume-first page subtitle when browser-local drafts exist (TB-1462). */
 export function ArchitecturesNewPageSubtitle(): React.JSX.Element {
   const entries = useArchitectureDraftRegistryEntries();
   const [registryHydrated, setRegistryHydrated] = useState(false);
-  const buyerPolishedShell = useProductionEvalChrome();
+  const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
 
   useEffect(() => {
     setRegistryHydrated(true);

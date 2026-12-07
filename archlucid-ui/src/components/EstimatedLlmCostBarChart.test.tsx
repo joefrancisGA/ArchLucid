@@ -22,4 +22,24 @@ describe("EstimatedLlmCostBarChart", () => {
     expect(screen.getByTestId("llm-daily-usage-empty")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Start a review/i })).toHaveAttribute("href", "/architecture/reviews/new");
   });
+
+  it("does not expose focusable day columns inside the chart image region", () => {
+    const { container } = render(
+      <EstimatedLlmCostBarChart
+        currencyCode="USD"
+        daily={[
+          {
+            bucketUtc: "2026-07-01T00:00:00.000Z",
+            estimatedCostUsd: 1.25,
+            promptTokens: 100,
+            completionTokens: 50,
+          },
+        ]}
+      />,
+    );
+
+    const chart = container.querySelector('[role="img"]');
+    expect(chart).not.toBeNull();
+    expect(chart?.querySelectorAll("[tabindex]")).toHaveLength(0);
+  });
 });

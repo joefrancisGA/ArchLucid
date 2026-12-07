@@ -71,18 +71,64 @@ public sealed class CentralAuthorizationDecisionsTests
     [Fact]
     public async Task Foreign_scope_fails_before_entitlement()
     {
-        var (service, entitlement, _) = Build();
-        (await service.DecideAsync(Principal(),
-            new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(), Workspace, Project, Run)))
-            .Allowed.Should().BeFalse();
+        Mock<IScopeContextProvider> scope = new();
+        scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
+            { TenantId = Tenant, WorkspaceId = Workspace, ProjectId = Project });
+        Mock<IEvidenceEntitlementAuthority> entitlement = new(MockBehavior.Strict);
+        Mock<IAuthorizationService> policy = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new();
+        audit.Setup(a => a.WriteAsync(
+            It.IsAny<CentralAuthorizationAuditRecord>(),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        CentralAuthorizationDecisions service = new(
+            scope.Object, entitlement.Object, policy.Object, audit.Object, TimeProvider.System,
+            new DenyUnconfiguredRemediationApproval());
+        Guid foreignTenant = Guid.NewGuid();
+
+        CentralAuthorizationDecision decision = await service.DecideAsync(
+            Principal(),
+            new CentralAuthorizationRequest("evidence.read", foreignTenant, Workspace, Project, Run));
+
+        decision.Allowed.Should().BeFalse();
+        decision.Reason.Should().Be("scope_mismatch");
+        audit.Verify(a => a.WriteAsync(
+            It.Is<CentralAuthorizationAuditRecord>(r =>
+                !r.Allowed
+                && r.Reason == "scope_mismatch"
+                && r.TenantId == foreignTenant
+                && r.ResourceId == Run),
+            It.IsAny<CancellationToken>()), Times.Once);
         entitlement.VerifyNoOtherCalls();
+        policy.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Revoked_entitlement_denied_before_policy()
     {
-        var (service, _, policy) = Build(false);
-        (await service.DecideAsync(Principal(), Request())).Allowed.Should().BeFalse();
+        Mock<IScopeContextProvider> scope = new();
+        scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
+            { TenantId = Tenant, WorkspaceId = Workspace, ProjectId = Project });
+        Mock<IEvidenceEntitlementAuthority> entitlements = new();
+        entitlements.Setup(e => e.HasCurrentReadEntitlementAsync(
+            It.IsAny<ClaimsPrincipal>(), It.IsAny<EvidenceReadResource>(),
+            It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        Mock<IAuthorizationService> policy = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new();
+        audit.Setup(a => a.WriteAsync(
+            It.IsAny<CentralAuthorizationAuditRecord>(),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        CentralAuthorizationDecisions service = new(
+            scope.Object, entitlements.Object, policy.Object, audit.Object, TimeProvider.System,
+            new DenyUnconfiguredRemediationApproval());
+
+        CentralAuthorizationDecision decision = await service.DecideAsync(Principal(), Request());
+
+        decision.Allowed.Should().BeFalse();
+        decision.Reason.Should().Be("resource_entitlement_missing");
+        audit.Verify(a => a.WriteAsync(
+            It.Is<CentralAuthorizationAuditRecord>(r =>
+                !r.Allowed && r.Reason == "resource_entitlement_missing"),
+            It.IsAny<CancellationToken>()), Times.Once);
         policy.VerifyNoOtherCalls();
     }
 
@@ -121,13 +167,27 @@ public sealed class CentralAuthorizationDecisionsTests
     [Fact]
     public async Task Unauthenticated_principal_denied_invalid_identity_action_or_resource()
     {
-        var (service, entitlements, policy) = Build();
+        Mock<IScopeContextProvider> scope = new();
+        scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext
+            { TenantId = Tenant, WorkspaceId = Workspace, ProjectId = Project });
+        Mock<IEvidenceEntitlementAuthority> entitlements = new(MockBehavior.Strict);
+        Mock<IAuthorizationService> policy = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new();
+        audit.Setup(a => a.WriteAsync(
+            It.IsAny<CentralAuthorizationAuditRecord>(),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        CentralAuthorizationDecisions service = new(
+            scope.Object, entitlements.Object, policy.Object, audit.Object, TimeProvider.System,
+            new DenyUnconfiguredRemediationApproval());
         ClaimsPrincipal anonymous = new(new ClaimsIdentity());
 
         CentralAuthorizationDecision decision = await service.DecideAsync(anonymous, Request());
 
         decision.Allowed.Should().BeFalse();
         decision.Reason.Should().Be("invalid_identity_action_or_resource");
+        audit.Verify(a => a.WriteAsync(
+            It.Is<CentralAuthorizationAuditRecord>(r => !r.Allowed && r.Reason == "invalid_identity_action_or_resource"),
+            It.IsAny<CancellationToken>()), Times.Once);
         entitlements.VerifyNoOtherCalls();
         policy.VerifyNoOtherCalls();
     }

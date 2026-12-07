@@ -6,6 +6,8 @@ using ArchLucid.Core.AzureExtractor;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Xunit;
+
 namespace ArchLucid.Integrations.AzureExtractor.Tests;
 
 [Trait("Category", "Unit")]

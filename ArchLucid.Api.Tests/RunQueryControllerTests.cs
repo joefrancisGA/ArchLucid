@@ -99,6 +99,8 @@ public sealed class RunQueryControllerTests
     [InlineData("interactive-graph")]
     [InlineData("evidence")]
     [InlineData("finding-evidence")]
+    [InlineData("list-findings")]
+    [InlineData("export-csv")]
     public async Task Restricted_architecture_share_denies_run_read_before_any_query(string action)
     {
         Guid runGuid = Guid.Parse(RunId);
@@ -121,6 +123,7 @@ public sealed class RunQueryControllerTests
         Mock<IRunGraphQueryService> graph = new(MockBehavior.Strict);
         Mock<IRunProvenanceQueryService> provenance = new(MockBehavior.Strict);
         Mock<IRunFindingsQueryService> findings = new(MockBehavior.Strict);
+        Mock<IAuditService> audit = new(MockBehavior.Strict);
         RunQueryController controller = CreateController(
             runGraphQueryService: graph.Object,
             runProvenanceQueryService: provenance.Object,
@@ -137,6 +140,18 @@ public sealed class RunQueryControllerTests
             "evidence" => await controller.GetRunEvidence(RunId, CancellationToken.None),
             "finding-evidence" => await controller.GetFindingEvidenceChain(
                 RunId, "finding-1", CancellationToken.None),
+            "list-findings" => await controller.ListRunFindings(
+                RunId,
+                orderBy: null,
+                take: null,
+                cursorSortOrder: null,
+                cursorPriorityRank: null,
+                cursorFindingRecordId: null,
+                CancellationToken.None),
+            "export-csv" => await controller.ExportRunFindingsCsv(
+                RunId,
+                audit.Object,
+                CancellationToken.None),
             _ => throw new InvalidOperationException(action)
         };
 
@@ -150,6 +165,7 @@ public sealed class RunQueryControllerTests
         graph.VerifyNoOtherCalls();
         provenance.VerifyNoOtherCalls();
         findings.VerifyNoOtherCalls();
+        audit.VerifyNoOtherCalls();
     }
 
     [Theory]

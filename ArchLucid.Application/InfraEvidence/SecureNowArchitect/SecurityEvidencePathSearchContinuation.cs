@@ -35,7 +35,9 @@ internal static class SecurityEvidencePathSearchContinuation
         return new PrivilegePathEnumerationResult
         {
             Candidates = merged,
-            LimitHits = continuationPage.LimitHits,
+            LimitHits = SecurityEvidencePathSearchLimitHitMerger.Merge(
+                firstPage.LimitHits,
+                continuationPage.LimitHits),
         };
     }
 
@@ -70,7 +72,9 @@ internal static class SecurityEvidencePathSearchContinuation
         return new ReachabilityPathEnumerationResult
         {
             Candidates = merged,
-            LimitHits = continuationPage.LimitHits,
+            LimitHits = SecurityEvidencePathSearchLimitHitMerger.Merge(
+                firstPage.LimitHits,
+                continuationPage.LimitHits),
         };
     }
 }

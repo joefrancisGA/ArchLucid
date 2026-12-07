@@ -185,11 +185,10 @@ public sealed class ReplayRunCommitStage(
         Guid authorityDecisionTraceId = Guid.NewGuid();
         AuthorityChainKeying chainKeying = new(manifestId, contextSnapshotId, graphSnapshotId, findingsSnapshotId, authorityDecisionTraceId);
         await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+        AuthorityManifestPersistResult chainPersisted;
 
         try
         {
-            AuthorityManifestPersistResult chainPersisted;
-
             if (uow.SupportsExternalTransaction)
                 chainPersisted = await _authorityCommittedManifestChainWriter.PersistCommittedChainAsync(
                     scope,
@@ -214,23 +213,25 @@ public sealed class ReplayRunCommitStage(
                     cancellationToken);
 
             await uow.CommitAsync(cancellationToken);
-            await AuthorityCommittedChainDurableAudit.TryLogAsync(
-                _auditService,
-                _scopeContextProvider,
-                _actorContext,
-                _logger,
-                replayGuid,
-                request.SystemName,
-                chainPersisted,
-                "replay-commit",
-                true,
-                cancellationToken);
         }
         catch
         {
             await uow.RollbackAsync(cancellationToken);
             throw;
         }
+
+        // Required audit (INV-003 / TB-953): fail closed after SQL commit — do not soft-swallow like demo seed.
+        await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
+            _auditService,
+            _scopeContextProvider,
+            _actorContext.GetActor(),
+            _logger,
+            replayGuid,
+            request.SystemName,
+            chainPersisted,
+            "replay-commit",
+            richFindingsAndGraph: true,
+            cancellationToken);
 
         return new ReplayRunResult
         {
