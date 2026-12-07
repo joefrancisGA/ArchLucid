@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { PageContextualHelpButton } from "@/components/usability/PageContextualHelpButton";
 import {
+  SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD,
   SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX,
   SOC2_SELF_ASSESSMENT_HELP_ORIENTATION,
   SOC2_SELF_ASSESSMENT_HELP_OVERVIEW,
@@ -80,6 +81,13 @@ export function HelpSoc2SelfAssessmentGuideView(
 
       <div className={HELP_PAGE_LAYOUT.contentGrid}>
         <div className={cn("min-w-0 space-y-6", "max-w-[42rem] lg:max-w-none")}>
+          <p
+            className={cn("m-0 max-w-3xl text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}
+            data-testid="help-soc2-self-assessment-hero-lead"
+          >
+            {SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD}
+          </p>
+
           <section
             aria-labelledby="help-soc2-self-assessment-orientation-heading"
             data-testid="help-soc2-self-assessment-orientation"

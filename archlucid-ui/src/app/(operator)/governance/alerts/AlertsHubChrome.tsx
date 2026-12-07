@@ -2,7 +2,10 @@
 
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { LayerHeader } from "@/components/LayerHeader";
-import { AlertsGovernanceContextPanelDeferred } from "@/components/alerts/alerts-inbox-deferred-chunks";
+import {
+  AlertsGovernanceContextPanelDeferred,
+  AlertsHubBuyerChromeDeferred,
+} from "@/components/alerts/alerts-inbox-deferred-chunks";
 import {
   AlertsHubHeaderConfigureLinkProvider,
   useAlertsHubHeaderConfigureLinkVisibility,
@@ -31,7 +34,6 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 import { AlertsHubBreadcrumb } from "./AlertsHubBreadcrumb";
-import { AlertsHubBuyerChrome } from "./AlertsHubBuyerChrome";
 import { ALERTS_INBOX_CLAIM_DISCIPLINE } from "@/lib/alerts-inbox-evidence-copy";
 
 type AlertsHubChromeProps = {
@@ -105,7 +107,7 @@ function AlertsHubChromeInner({
         aria-label="Alert inbox"
       >
         {children}
-        {buyerPolishedShell ? <AlertsHubBuyerChrome /> : null}
+        {buyerPolishedShell ? <AlertsHubBuyerChromeDeferred /> : null}
       </div>
     </div>
   );

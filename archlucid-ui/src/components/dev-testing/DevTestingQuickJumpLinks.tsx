@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { buildDevTestingQuickJumpAriaLabel, truncateDevTestingEntityId } from "@/lib/dev-testing-quick-jump-display";
 import {
@@ -61,11 +61,28 @@ function DevTestingQuickJumpCluster(props: DevTestingQuickJumpClusterProps): Rea
 type DevTestingQuickJumpLinksProps = {
   readonly snapshot: DevTestingQuickJumpSnapshot;
   readonly loading: boolean;
+  readonly loadError?: boolean;
+  readonly onRetry?: () => void;
 };
 
 /** Dev-only navigation chips grouped by entity type for the home quick-switch panel. */
 export function DevTestingQuickJumpLinks(props: DevTestingQuickJumpLinksProps): React.JSX.Element {
-  const { snapshot, loading } = props;
+  const { snapshot, loading, loadError = false, onRetry } = props;
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-2" data-testid="dev-testing-quick-jump-links">
+        <p className={cn("m-0 text-red-600 dark:text-red-400", OPERATOR_TYPOGRAPHY.helper)} role="alert">
+          Quick-jump snapshot could not be loaded.
+        </p>
+        {onRetry ? (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry} data-testid="dev-quick-jump-retry">
+            Retry
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
 
   const planItems = snapshot.plans.map((plan) => ({
     href: devTestingPlanDetailPath(plan.planId),

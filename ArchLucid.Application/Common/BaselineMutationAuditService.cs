@@ -58,6 +58,22 @@ public sealed class BaselineMutationAuditService(
         }
         catch (Exception ex)
         {
+            // Governed Architecture.RunCompleted → Run.CommitCompleted durable echo must fail closed
+            // even when the fault is not wrapped as DurableAuditWriteFailedException (ADR 0075 / DR-07).
+            if (BaselineMutationAuditGovernedArchitectureEventTypes.IsGovernedEcho(eventType))
+            {
+                if (logger.IsEnabled(LogLevel.Error))
+                {
+                    logger.LogError(
+                        ex,
+                        "Governed baseline durable echo failed closed for {EventType} EntityId={EntityId}",
+                        LogSanitizer.Sanitize(eventType),
+                        LogSanitizer.Sanitize(entityId));
+                }
+
+                throw;
+            }
+
             if (logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning(ex, "Baseline durable echo failed for {EventType} EntityId={EntityId}", LogSanitizer.Sanitize(eventType),

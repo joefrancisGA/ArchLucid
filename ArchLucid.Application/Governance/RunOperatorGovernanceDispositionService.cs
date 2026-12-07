@@ -4,6 +4,7 @@ using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -19,6 +20,7 @@ public sealed class RunOperatorGovernanceDispositionService(
     IAuditService auditService,
     IAuthorityQueryService authorityQueryService,
     IManifestHashService manifestHashService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<RunOperatorGovernanceDispositionService> logger) : IRunOperatorGovernanceDispositionService
 {
     private readonly IRunRepository _runRepository =
@@ -32,6 +34,9 @@ public sealed class RunOperatorGovernanceDispositionService(
 
     private readonly IManifestHashService _manifestHashService =
         manifestHashService ?? throw new ArgumentNullException(nameof(manifestHashService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
 
     private readonly ILogger<RunOperatorGovernanceDispositionService> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -71,19 +76,9 @@ public sealed class RunOperatorGovernanceDispositionService(
         DateTimeOffset occurredUtc = TimeProvider.System.GetUtcNow();
         string decisionName = request.Decision.ToString();
         string? rationale = string.IsNullOrWhiteSpace(request.Rationale) ? null : request.Rationale.Trim();
+        string actor = actorUserId.Trim();
 
-        bool updated = await _runRepository.TrySetOperatorGovernanceDispositionAsync(
-            scope,
-            runId,
-            decisionName,
-            rationale,
-            actorUserId.Trim(),
-            occurredUtc.UtcDateTime,
-            cancellationToken);
-
-        if (!updated)
-            throw new KeyNotFoundException($"Run '{runId}' was not found.");
-
+        string trimmedActor = actorUserId.Trim();
         AuditEvent auditEvent = new()
         {
             OccurredUtc = occurredUtc.UtcDateTime,
@@ -92,23 +87,110 @@ public sealed class RunOperatorGovernanceDispositionService(
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
             RunId = runId,
+            ActorUserId = trimmedActor,
+            ActorUserName = trimmedActor,
+            ExplicitActor = true,
             DataJson = JsonSerializer.Serialize(
                 new
                 {
                     runId,
                     decision = decisionName,
                     rationale,
-                    actorUserId = actorUserId.Trim(),
+                    actorUserId = trimmedActor,
                     occurredUtc = occurredUtc.UtcDateTime,
                 }),
         };
 
-        await DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
-            _logger,
-            $"RunOperatorGovernanceDisposition:{runId:N}",
-            cancellationToken,
-            auditEventTypeForMetrics: auditEvent.EventType);
+        string operationLabel = $"RunOperatorGovernanceDisposition:{runId:N}";
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                bool updated = await _runRepository.TrySetOperatorGovernanceDispositionAsync(
+                    scope,
+                    runId,
+                    decisionName,
+                    rationale,
+                    actor,
+                    occurredUtc.UtcDateTime,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                if (!updated)
+                    throw new KeyNotFoundException($"Run '{runId}' was not found.");
+
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+                    _logger,
+                    operationLabel,
+                    cancellationToken,
+                    auditEventTypeForMetrics: auditEvent.EventType);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Disposition SQL unit-of-work failed, and rollback also failed.");
+
+                throw;
+            }
+
+            // Post-commit cache refresh must not fail the already-durable disposition write.
+            try
+            {
+                await _runRepository.EvictCachedRunAsync(scope, runId, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Failed to evict cached run {RunId} after operator governance disposition commit.",
+                    runId);
+            }
+        }
+        else
+        {
+            try
+            {
+                bool updated = await _runRepository.TrySetOperatorGovernanceDispositionAsync(
+                    scope,
+                    runId,
+                    decisionName,
+                    rationale,
+                    actor,
+                    occurredUtc.UtcDateTime,
+                    cancellationToken);
+
+                if (!updated)
+                    throw new KeyNotFoundException($"Run '{runId}' was not found.");
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Disposition non-enlisted unit-of-work failed, and rollback also failed.");
+
+                throw;
+            }
+
+            // InMemory UoW cannot enlist durable audit; disposition row is already committed above.
+            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => _auditService.LogAsync(auditEvent, ct),
+                _logger,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: auditEvent.EventType);
+        }
 
         return new RunOperatorGovernanceDispositionDto
         {
@@ -116,7 +198,22 @@ public sealed class RunOperatorGovernanceDispositionService(
             Decision = request.Decision,
             Rationale = rationale,
             OccurredAtUtc = occurredUtc,
-            RecordedByUserId = actorUserId.Trim(),
+            RecordedByUserId = trimmedActor,
         };
+    }
+
+    private static async Task RollbackOrAggregateAsync(
+        IArchLucidUnitOfWork unitOfWork,
+        Exception original,
+        string aggregateMessage)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackEx)
+        {
+            throw new AggregateException(aggregateMessage, original, rollbackEx);
+        }
     }
 }

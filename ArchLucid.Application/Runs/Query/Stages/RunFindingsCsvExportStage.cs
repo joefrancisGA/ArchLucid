@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 
+using ArchLucid.Application.Agents;
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Http;
@@ -213,7 +214,7 @@ public sealed class RunFindingsCsvExportStage(
                 ResultId = result.ResultId,
                 TaskId = result.TaskId,
                 RunId = result.RunId,
-                AgentType = result.AgentType,
+                AgentType = AgentResultEnvelopeAgentTypeResolver.ResolveAgentType(result),
                 Findings = (result.Findings ?? []).Where(finding => finding is not null &&
                     (!DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding) ||
                      Guid.TryParse(result.RunId, out Guid resultRun) && resultRun == runId &&

@@ -17,6 +17,7 @@ import type { EnterpriseStatusKind } from "@/lib/design-tokens";
 import { OPERATOR_BODY_INLINE_LINK_CLASS, OPERATOR_LAYOUT, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { impactPreviewHref } from "@/lib/impact-preview-route";
 import {
+  IMPACT_PREVIEW_BASELINE_LOAD_RETRY_LABEL,
   IMPACT_PREVIEW_DETAIL_LOAD_RETRY_LABEL,
   IMPACT_PREVIEW_LIST_LOAD_RETRY_LABEL,
   IMPACT_PREVIEW_ORIENTATION,
@@ -74,6 +75,7 @@ function impactPreviewHeaderStatus(pageState: ImpactPreviewPageState): Enterpris
       return "needs-attention";
 
     case "permission_denied":
+    case "baseline_load_failed":
       return "blocked";
 
     case "ready":
@@ -105,6 +107,7 @@ export function EvolutionReviewPageView(props: Props): React.JSX.Element {
     listLoading: m.listLoading,
     listFailure: m.listFailure,
     baselineLoading: baselineAvailability.loading,
+    baselineFailure: baselineAvailability.loadFailure,
     finalizedBaselineCount: baselineAvailability.finalizedCount,
   });
   const pageReady = pageState === "ready";
@@ -212,6 +215,19 @@ export function EvolutionReviewPageView(props: Props): React.JSX.Element {
           <strong>Loading proposed changes.</strong>
           <p className={cn("mt-2", OPERATOR_TYPOGRAPHY.body)}>Fetching proposed architecture changes…</p>
         </OperatorLoadingNotice>
+      ) : null}
+
+      {baselineAvailability.loadFailure !== null ? (
+        <ImpactPreviewLoadFailurePanel
+          failure={baselineAvailability.loadFailure}
+          retryLabel={IMPACT_PREVIEW_BASELINE_LOAD_RETRY_LABEL}
+          testId="impact-preview-baseline-load-failure"
+          retryTestId="impact-preview-baseline-load-retry"
+          retryDisabled={baselineAvailability.loading}
+          onRetry={() => {
+            baselineAvailability.retry();
+          }}
+        />
       ) : null}
 
       {m.listFailure !== null ? (

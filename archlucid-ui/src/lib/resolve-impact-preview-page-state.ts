@@ -6,6 +6,7 @@ export type ResolveImpactPreviewPageStateInput = {
   readonly listLoading: boolean;
   readonly listFailure: ApiLoadFailureState | null;
   readonly baselineLoading: boolean;
+  readonly baselineFailure: ApiLoadFailureState | null;
   readonly finalizedBaselineCount: number;
 };
 
@@ -23,8 +24,12 @@ function isPermissionFailure(failure: ApiLoadFailureState | null): boolean {
 
 /** Resolves which empty or ready surface to show on Impact preview. */
 export function resolveImpactPreviewPageState(input: ResolveImpactPreviewPageStateInput): ImpactPreviewPageState {
-  if (isPermissionFailure(input.listFailure)) {
+  if (isPermissionFailure(input.listFailure) || isPermissionFailure(input.baselineFailure)) {
     return "permission_denied";
+  }
+
+  if (!input.baselineLoading && input.baselineFailure !== null) {
+    return "baseline_load_failed";
   }
 
   if (!input.baselineLoading && input.finalizedBaselineCount === 0) {

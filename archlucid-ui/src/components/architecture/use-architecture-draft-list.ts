@@ -88,18 +88,19 @@ export function useArchitectureDraftList() {
   const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
   const draftListQuery = useArchitectureDraftListQuery();
   const shareVisibleIdentitiesQuery = useArchitectureIdentitiesListQuery(1, 200);
-  const isHydrated = draftListQuery.isFetched;
+  const shareFilterReady = shareVisibleIdentitiesQuery.isFetched;
+  const isHydrated = draftListQuery.isFetched && shareFilterReady;
   const rawEntries = selectArchitectureDraftRegistryEntries(draftListQuery);
   const entries = useMemo((): readonly ArchitectureDraftRegistryEntry[] => {
-    if (!shareVisibleIdentitiesQuery.isFetched || shareVisibleIdentitiesQuery.data === undefined) {
-      return rawEntries;
+    if (!shareFilterReady || shareVisibleIdentitiesQuery.data === undefined) {
+      return [];
     }
 
     return filterDraftRegistryEntriesByShareVisibility(
       rawEntries,
       shareVisibleIdentitiesQuery.data.items,
     );
-  }, [rawEntries, shareVisibleIdentitiesQuery.data, shareVisibleIdentitiesQuery.isFetched]);
+  }, [rawEntries, shareVisibleIdentitiesQuery.data, shareFilterReady]);
   const [searchQuery, setSearchQueryState] = useState(urlSearchQuery);
   const searchQueryRef = useRef(searchQuery);
   searchQueryRef.current = searchQuery;

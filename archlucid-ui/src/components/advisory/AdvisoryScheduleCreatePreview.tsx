@@ -6,6 +6,7 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
   ADVISORY_SCANS_SCHEDULES_NEXT_SCHEDULED_SCANS_LABEL,
   ADVISORY_SCANS_SCHEDULES_TIMING_NOTE,
+  ADVISORY_SCANS_SCHEDULES_UPCOMING_PREVIEW_EMPTY,
 } from "@/lib/advisory-copy";
 import type { AdvisorySchedulePreviewState } from "@/lib/advisory-schedule-upcoming-preview";
 
@@ -41,6 +42,15 @@ export function AdvisoryScheduleCreatePreview({ preview }: AdvisoryScheduleCreat
       {preview.validationError !== null ? (
         <p className={cn("m-0 mt-2 text-red-700 dark:text-red-400", OPERATOR_TYPOGRAPHY.body)} role="alert">
           {preview.validationError}
+        </p>
+      ) : null}
+      {!preview.loading && preview.validationError === null && preview.runs.length === 0 ? (
+        <p
+          role="status"
+          data-testid="advisory-schedule-upcoming-preview-empty"
+          className={cn("m-0 mt-2 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}
+        >
+          {ADVISORY_SCANS_SCHEDULES_UPCOMING_PREVIEW_EMPTY}
         </p>
       ) : null}
       {preview.runs.length > 0 ? (

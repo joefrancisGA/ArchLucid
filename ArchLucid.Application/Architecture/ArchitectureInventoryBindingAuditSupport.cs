@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
@@ -32,6 +33,23 @@ public sealed class ArchitectureInventoryBindingAuditSupport(
             AuditEventTypes.ArchitectureInventorySnapshotBound,
             architectureId,
             snapshotId,
+            unitOfWork: null,
+            cancellationToken);
+
+    public Task LogSnapshotBoundInUnitOfWorkAsync(
+        ScopeContext scope,
+        string actor,
+        Guid architectureId,
+        Guid snapshotId,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        LogRequiredAsync(
+            scope,
+            actor,
+            AuditEventTypes.ArchitectureInventorySnapshotBound,
+            architectureId,
+            snapshotId,
+            unitOfWork,
             cancellationToken);
 
     public Task LogSnapshotDetachedAsync(
@@ -45,6 +63,22 @@ public sealed class ArchitectureInventoryBindingAuditSupport(
             AuditEventTypes.ArchitectureInventorySnapshotDetached,
             architectureId,
             snapshotId: null,
+            unitOfWork: null,
+            cancellationToken);
+
+    public Task LogSnapshotDetachedInUnitOfWorkAsync(
+        ScopeContext scope,
+        string actor,
+        Guid architectureId,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        LogRequiredAsync(
+            scope,
+            actor,
+            AuditEventTypes.ArchitectureInventorySnapshotDetached,
+            architectureId,
+            snapshotId: null,
+            unitOfWork,
             cancellationToken);
 
     private Task LogRequiredAsync(
@@ -53,6 +87,7 @@ public sealed class ArchitectureInventoryBindingAuditSupport(
         string eventType,
         Guid architectureId,
         Guid? snapshotId,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -70,7 +105,9 @@ public sealed class ArchitectureInventoryBindingAuditSupport(
             : $"ArchitectureInventorySnapshotDetached:{architectureId:N}";
 
         return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
+            ct => unitOfWork is null
+                ? _auditService.LogAsync(auditEvent, ct)
+                : _auditService.LogAsync(auditEvent, unitOfWork, ct),
             _logger,
             operationLabel,
             cancellationToken,

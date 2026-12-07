@@ -1,13 +1,11 @@
 "use client";
 
-import {
-  AlertsInboxInteractiveClient,
-  type AlertsInboxInteractiveClientProps,
-} from "@/components/alerts/AlertsInboxInteractiveClient";
+import type { AlertsInboxInteractiveClientProps } from "@/components/alerts/AlertsInboxInteractiveClient";
+import { AlertsInboxInteractiveClientDeferred } from "@/components/alerts/alerts-inbox-deferred-chunks";
 
 export type AlertsInboxContentProps = AlertsInboxInteractiveClientProps;
 
-/** Thin client entry for the alerts inbox (TB-564). */
+/** Thin client entry for the alerts inbox (TB-564); interactive body is deferred (PP-02). */
 export function AlertsInboxContent(props: AlertsInboxContentProps = {}) {
-  return <AlertsInboxInteractiveClient initialModel={props.initialModel ?? null} />;
+  return <AlertsInboxInteractiveClientDeferred initialModel={props.initialModel ?? null} />;
 }

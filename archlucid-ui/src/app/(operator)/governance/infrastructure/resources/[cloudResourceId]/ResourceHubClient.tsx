@@ -198,6 +198,7 @@ import { ResourceHubBreadcrumb } from "./ResourceHubBreadcrumb";
 import { ResourceHubClaimOrientationStrip } from "./ResourceHubClaimOrientationStrip";
 import { ResourceHubCreateRemediationConfirmDialog } from "./ResourceHubCreateRemediationConfirmDialog";
 import { ResourceHubDriftChangesTable } from "./ResourceHubDriftChangesTable";
+import { ResourceHubSnapshotEvidenceContradiction } from "./ResourceHubSnapshotEvidenceContradiction";
 import { ResourceHubSnapshotScopeStrip } from "./ResourceHubSnapshotScopeStrip";
 import { useResourceHubShortcuts } from "./use-resource-hub-shortcuts";
 
@@ -1410,7 +1411,7 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
       <ResourceHubSnapshotScopeStrip
         snapshotId={resolvedSnapshotId}
         snapshotPinned={snapshotPinned}
-        runId={resolvedRunId        }
+        runId={resolvedRunId}
       />
 
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-resource-hub-snapshot-honesty">
@@ -1658,6 +1659,10 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
                 </p>
               </div>
             ) : null}
+            <ResourceHubSnapshotEvidenceContradiction
+              snapshotId={resolvedSnapshotId}
+              runId={resolvedRunId}
+            />
             <section className={cnCard}>
               <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>Ask about this resource</h2>
               <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
@@ -2197,6 +2202,10 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
                 extractUploadTestId="infra-resource-hub-diagram-tab-partial-capture-extract"
               />
             ) : null}
+            <ResourceHubSnapshotEvidenceContradiction
+              snapshotId={resolvedSnapshotId}
+              runId={resolvedRunId}
+            />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Link
                 className={OPERATOR_LINK.inline}

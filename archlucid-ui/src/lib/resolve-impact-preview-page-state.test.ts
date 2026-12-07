@@ -17,6 +17,7 @@ describe("resolveImpactPreviewPageState", () => {
         listLoading: false,
         listFailure: { message: "Forbidden", problem: null, correlationId: null, httpStatus: 403, retryAfterSeconds: null },
         baselineLoading: false,
+        baselineFailure: null,
         finalizedBaselineCount: 0,
       }),
     ).toBe("permission_denied");
@@ -29,6 +30,7 @@ describe("resolveImpactPreviewPageState", () => {
         listLoading: false,
         listFailure: null,
         baselineLoading: false,
+        baselineFailure: null,
         finalizedBaselineCount: 0,
       }),
     ).toBe("no_baseline");
@@ -40,11 +42,31 @@ describe("resolveImpactPreviewPageState", () => {
       listLoading: false,
       listFailure: null,
       baselineLoading: true,
+      baselineFailure: null,
       finalizedBaselineCount: 0,
     };
 
     expect(resolveImpactPreviewPageState(input)).toBe("ready");
     expect(resolveImpactPreviewPageState({ ...input, baselineLoading: false })).toBe("no_baseline");
+  });
+
+  it("returns baseline_load_failed when baseline discovery fails", () => {
+    expect(
+      resolveImpactPreviewPageState({
+        candidateCount: 2,
+        listLoading: false,
+        listFailure: null,
+        baselineLoading: false,
+        baselineFailure: {
+          message: "Could not load baseline reviews.",
+          problem: null,
+          correlationId: null,
+          httpStatus: 503,
+          retryAfterSeconds: null,
+        },
+        finalizedBaselineCount: 0,
+      }),
+    ).toBe("baseline_load_failed");
   });
 
   it("returns no_candidates when baselines exist but no proposed changes", () => {
@@ -54,6 +76,7 @@ describe("resolveImpactPreviewPageState", () => {
         listLoading: false,
         listFailure: null,
         baselineLoading: false,
+        baselineFailure: null,
         finalizedBaselineCount: 2,
       }),
     ).toBe("no_candidates");

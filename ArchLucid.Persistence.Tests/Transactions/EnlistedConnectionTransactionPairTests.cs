@@ -32,21 +32,32 @@ public sealed class EnlistedConnectionTransactionPairTests
     }
 
     [Fact]
-    public void RequireBothOrNeither_rejects_partial_pair()
+    public void RequireBothOrNeither_rejects_connection_without_transaction()
     {
-        Action missingTx = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(Mock.Of<IDbConnection>(), null);
-        Action missingConn = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, Mock.Of<IDbTransaction>());
+        Mock<IDbConnection> connection = new();
 
-        missingTx.Should().Throw<ArgumentException>().WithParameterName("transaction");
-        missingConn.Should().Throw<ArgumentException>().WithParameterName("connection");
+        Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection.Object, null);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("transaction");
+    }
+
+    [Fact]
+    public void RequireBothOrNeither_rejects_transaction_without_connection()
+    {
+        Mock<IDbTransaction> transaction = new();
+
+        Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, transaction.Object);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("connection");
     }
 
     [Fact]
     public void RequireBothOrNeither_rejects_mismatched_connection()
     {
         Mock<IDbConnection> connection = new();
+        Mock<IDbConnection> otherConnection = new();
         Mock<IDbTransaction> transaction = new();
-        transaction.SetupGet(t => t.Connection).Returns(Mock.Of<IDbConnection>());
+        transaction.SetupGet(t => t.Connection).Returns(otherConnection.Object);
 
         Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection.Object, transaction.Object);
 
