@@ -33,6 +33,17 @@ class OfflineRehearsals(unittest.TestCase):
         for rows in ([first, other], [other, first]):
             self.assertEqual(list(preview_distinct_notices(rows).values()), ["review-required"])
 
+    def test_human_adjudication_pending_blocks_notice_required(self):
+        pending = ReviewedCorrection(
+            ("tenant", "workspace", "project"),
+            "correction-pending",
+            Materiality.VERIFIED_MATERIAL,
+            NoticeObligation.RECORDED_NONE,
+            True,
+            human_adjudication_pending=True,
+        )
+        self.assertEqual(preview_distinct_notices([pending])[(pending.scope + (pending.correction_id,))], "review-required")
+
     def test_exercises_each_independent_limit_and_reports_ties(self):
         ledger = scenario_ledger()
         for world, bottleneck, drain in (("baseline", ["worker", "model"], "2"),

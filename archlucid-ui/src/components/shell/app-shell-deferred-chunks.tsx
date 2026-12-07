@@ -126,15 +126,6 @@ export const AppShellMainAffordancesDeferred = createDeferredComponentFromManife
   { suppressLoading: true },
 );
 
-export const OnboardingTourDeferred = createDeferredComponentFromManifest("app-shell-onboarding-tour", {
-  suppressLoading: true,
-});
-
-export const RegistrationOnboardingTourAutoStartDeferred = createDeferredComponentFromManifest(
-  "app-shell-registration-onboarding-tour-auto-start",
-  { suppressLoading: true },
-);
-
 export const HelpSearchPanelDeferred: ComponentType<React.ComponentProps<typeof HelpSearchPanel>> =
   createDeferredComponentFromManifest("app-shell-help-search-panel", { suppressLoading: true });
 
@@ -157,5 +148,23 @@ export const TrialLimitModalHostDeferred = createDeferredComponentFromManifest(
 
 export const CtoDemoJourneyCaptionBarDeferred = createDeferredComponentFromManifest(
   "app-shell-cto-demo-journey-caption-bar",
+  { suppressLoading: true },
+);
+
+/** Closed-by-default infrastructure ask drawer — off the synchronous shell First Load JS. */
+export const InfrastructureAskDrawerHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-infrastructure-ask-drawer",
+  { suppressLoading: true },
+);
+
+/** First-session purpose chooser — only mounts for eligible sessions. */
+export const FirstSessionPurposeChooserHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-first-session-purpose-chooser",
+  { suppressLoading: true },
+);
+
+/** Livelihood 401-replay chrome — usually null. */
+export const AppShellLivelihoodMutationResumeHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-livelihood-mutation-resume",
   { suppressLoading: true },
 );

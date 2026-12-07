@@ -1,4 +1,8 @@
-import { WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE } from "@/lib/webhooks-integration-help-evidence-copy";
+import {
+  WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+  WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE_HEADING,
+} from "@/lib/webhooks-integration-help-evidence-copy";
+import { WEBHOOKS_INTEGRATION_HELP_CLAIM_HEADING_ID } from "@/lib/webhooks-integration-help-guide-content";
 import { DESIGN_TOKENS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -8,8 +12,15 @@ export function WebhooksIntegrationHelpClaimDisciplineStrip(): React.JSX.Element
     <aside
       className={cn(DESIGN_TOKENS.callout.info, "p-3")}
       data-testid="help-webhooks-integration-claim-discipline-strip"
+      aria-labelledby={WEBHOOKS_INTEGRATION_HELP_CLAIM_HEADING_ID}
     >
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE}</p>
+      <h2
+        id={WEBHOOKS_INTEGRATION_HELP_CLAIM_HEADING_ID}
+        className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}
+      >
+        {WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE_HEADING}
+      </h2>
+      <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE}</p>
     </aside>
   );
 }

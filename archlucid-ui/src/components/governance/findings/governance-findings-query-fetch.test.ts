@@ -100,9 +100,22 @@ describe("collectTraceRowsWithConcurrencyCap", () => {
     });
 
     const runs = buildRuns(10);
-    await collectTraceRowsWithConcurrencyCap(runs, GOVERNANCE_FINDINGS_FALLBACK_MAX_CONCURRENT);
+    const result = await collectTraceRowsWithConcurrencyCap(runs, GOVERNANCE_FINDINGS_FALLBACK_MAX_CONCURRENT);
 
     expect(maxInFlight).toBeLessThanOrEqual(GOVERNANCE_FINDINGS_FALLBACK_MAX_CONCURRENT);
     expect(getRunExplanationSummaryMock).toHaveBeenCalledTimes(10);
+    expect(result.attemptedRunCount).toBe(10);
+    expect(result.succeededRunCount).toBe(10);
+    expect(result.rows).toHaveLength(10);
+  });
+
+  it("reports load failure when every fallback trace fetch fails", async () => {
+    getRunExplanationSummaryMock.mockRejectedValue(new Error("forbidden"));
+
+    const result = await fetchGovernanceFindingQueueRows(false, "architecture");
+
+    expect(result.loadFailed).toBe(true);
+    expect(result.failure?.blockedReason).toContain("review-trace fallback");
+    expect(result.rows).toEqual([]);
   });
 });

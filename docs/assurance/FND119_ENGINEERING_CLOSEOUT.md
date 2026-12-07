@@ -1,6 +1,6 @@
 # FND-119 — engineering closeout (2026-12-07)
 
-**Status:** Engineering tracking **closed**. Owner remainder on [G-OPS-25](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (provision observers/spool/keys) and [G-ASSURANCE-19](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (representative staging validation).
+**Status:** Engineering tracking **closed**. Owner remainder on [G-OPS-25](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (provision observers/spool/keys) and [G-ASSURANCE-21](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (representative staging validation).
 
 ## Verified engineering scope
 
@@ -19,7 +19,7 @@
 | Follow-up | GTM row |
 | --- | --- |
 | Provision continuity observer signing, spool, keys on approved isolated scope | **G-OPS-25** |
-| Validate continuity previews, private-route evidence, and representative scenarios on staging | **G-ASSURANCE-19** |
+| Validate continuity previews, private-route evidence, and representative scenarios on staging | **G-ASSURANCE-21** |
 
 ## Commands (local regression)
 

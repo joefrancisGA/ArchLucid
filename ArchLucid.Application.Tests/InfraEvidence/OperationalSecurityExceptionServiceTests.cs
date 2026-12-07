@@ -4,6 +4,7 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -208,7 +209,21 @@ public sealed class OperationalSecurityExceptionServiceTests
             exceptionRepository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             NullLogger<OperationalSecurityExceptionService>.Instance);
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
+    }
 
     private static ScopeContext CreateScope() =>
         new()
@@ -290,7 +305,11 @@ public sealed class OperationalSecurityExceptionServiceTests
     {
         public List<OperationalSecurityExceptionRecord> Records { get; } = [];
 
-        public Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default)
+        public Task InsertAsync(
+            OperationalSecurityExceptionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             Records.Add(record);
             return Task.CompletedTask;
@@ -447,14 +466,18 @@ public sealed class OperationalSecurityExceptionServiceTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
 
         public Task UpdateAsync(
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             int index = Findings.FindIndex(existing => existing.FindingId == finding.FindingId);
 

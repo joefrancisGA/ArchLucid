@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { HELP_CLIPBOARD_COPY_ERROR, type HelpClipboardCopyStatus } from "@/lib/help/help-clipboard-copy";
+import { showError } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type HelpCopyableValueProps = {
@@ -13,7 +15,7 @@ type HelpCopyableValueProps = {
 };
 
 export function HelpCopyableValue(props: HelpCopyableValueProps): React.ReactElement {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<HelpClipboardCopyStatus>("idle");
   const value = props.value.trim();
   const hasValue = value.length > 0;
 
@@ -24,12 +26,21 @@ export function HelpCopyableValue(props: HelpCopyableValueProps): React.ReactEle
 
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyStatus("success");
+      window.setTimeout(() => setCopyStatus("idle"), 2000);
     } catch {
-      setCopied(false);
+      setCopyStatus("error");
+      showError(props.label, HELP_CLIPBOARD_COPY_ERROR);
+      window.setTimeout(() => setCopyStatus("idle"), 4000);
     }
-  }, [hasValue, value]);
+  }, [hasValue, props.label, value]);
+
+  const copyStatusMessage =
+    copyStatus === "success"
+      ? `${props.label} copied to clipboard.`
+      : copyStatus === "error"
+        ? HELP_CLIPBOARD_COPY_ERROR
+        : "";
 
   return (
     <div className="space-y-1" data-testid={props.testId}>
@@ -49,11 +60,15 @@ export function HelpCopyableValue(props: HelpCopyableValueProps): React.ReactEle
           size="sm"
           disabled={!hasValue}
           aria-label={hasValue ? `Copy ${props.label}` : `Copy ${props.label} unavailable`}
+          data-testid={props.testId ? `${props.testId}-copy` : undefined}
           onClick={() => void copy()}
         >
-          {copied ? "Copied" : "Copy"}
+          {copyStatus === "success" ? "Copied" : "Copy"}
         </Button>
       </div>
+      <p className="sr-only" aria-live="polite" data-testid={props.testId ? `${props.testId}-copy-status` : undefined}>
+        {copyStatusMessage}
+      </p>
     </div>
   );
 }

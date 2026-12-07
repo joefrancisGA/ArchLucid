@@ -17,6 +17,10 @@ Registration runs from `SqlAuthorityPipelineRepositoryRegistrar` (SQL storage pr
 
 Focused tests: `HistoricalProductDefectRegistryTests`, `HistoricalProductDefectReplayImageCatalogTests`, disposable SQL `SqlHistoricalProductDefectStoreTests`.
 
+## G-OPS-21 gate (no agent selective-replay expansion)
+
+Hosted selective replay (**2c**) and corrected-output retention (**2b**) stay **owner-blocked** on **[G-OPS-21](../go-to-market/GTM_BACKLOG.md)** / **G-OPS-15** until retention authority exists. Engineering may land test doubles and coordinator fixtures only; do not treat FND-108 adapter registration as production replay enablement. Pointer: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md) §2.
+
 ## Remaining
 
 - **Archive retention is deferred (owner decision):** `RetainCorrectedOutputAsync` returns null until FND-096 supplies write entitlement, expiry, and erasure. `HistoricalCampaignExecution` then records `HistoricalEvidenceUnavailable` / `corrected_output_retention_unavailable` and does not report `VerifiedRevalidation`. Replay resolution stays closed for the same reason: a grant is part of that authority.

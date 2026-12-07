@@ -11,6 +11,11 @@ const componentsDir = join(shellDir, "..");
 
 const appShellSource = readFileSync(join(componentsDir, "AppShellClient.tsx"), "utf8");
 const deferredSource = readFileSync(join(shellDir, "app-shell-deferred-chunks.tsx"), "utf8");
+const idleOverlaysSource = readFileSync(join(shellDir, "AppShellIdleOverlays.tsx"), "utf8");
+const idleOverlaysDeferredSource = readFileSync(
+  join(shellDir, "app-shell-idle-overlays-deferred-chunks.tsx"),
+  "utf8",
+);
 const topBarSource = readFileSync(join(shellDir, "OperatorShellTopBar.tsx"), "utf8");
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 
@@ -44,6 +49,9 @@ const bannedStaticImports = [
   '@/components/shell/AppShellStatusBanners"',
   '@/components/trial/TrialLimitModal"',
   '@/components/cto-demo/CtoDemoJourneyCaptionBar"',
+  '@/components/infra-evidence/InfrastructureAskDrawerHost"',
+  '@/components/auth/FirstSessionPurposeChooserHost"',
+  '@/components/shell/AppShellLivelihoodMutationResumeHost"',
 ] as const;
 
 const bannedTopBarStaticImports = [
@@ -69,7 +77,9 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(appShellSource).toContain("DevTestingShellShortcutsDeferred");
     expect(appShellSource).toContain("AppShellTelemetryBundleDeferred");
     expect(appShellSource).toContain("AppShellSyncSessionIdleGuard");
-    expect(appShellSource).toContain("AppShellLivelihoodMutationResumeHost");
+    expect(appShellSource).toContain("AppShellLivelihoodMutationResumeHostDeferred");
+    expect(appShellSource).toContain("FirstSessionPurposeChooserHostDeferred");
+    expect(appShellSource).toContain("InfrastructureAskDrawerHostDeferred");
     expect(appShellSource).toContain("AppShellSyncKeyboardShortcutListener");
     expect(appShellSource).toContain("AppShellSyncCommandPaletteHost");
     expect(appShellSource).toContain("CommandPaletteWorkActionBridge");
@@ -86,14 +96,21 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(appShellSource).toContain("ShellThemePreferencesAppearanceVocabularyRailDeferred");
     expect(appShellSource).toContain("FrictionlessTrialBannerDeferred");
     expect(appShellSource).toContain("AppShellMainAffordancesDeferred");
-    expect(appShellSource).toContain("OnboardingTourDeferred");
-    expect(appShellSource).toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(appShellSource).not.toContain("OnboardingTourDeferred");
+    expect(appShellSource).not.toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(idleOverlaysSource).toContain("OnboardingTourDeferred");
+    expect(idleOverlaysSource).toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(idleOverlaysDeferredSource).toContain("app-shell-onboarding-tour");
+    expect(idleOverlaysDeferredSource).toContain("app-shell-registration-onboarding-tour-auto-start");
     expect(appShellSource).toContain("HelpSearchPanelDeferred");
     expect(appShellSource).toContain("HelpPanelDeferred");
     expect(appShellSource).toContain("SidebarNavDeferred");
     expect(appShellSource).toContain("AppShellStatusBannersDeferred");
     expect(appShellSource).toContain("TrialLimitModalHostDeferred");
     expect(appShellSource).toContain("CtoDemoJourneyCaptionBarDeferred");
+    expect(deferredSource).toContain("app-shell-infrastructure-ask-drawer");
+    expect(deferredSource).toContain("app-shell-first-session-purpose-chooser");
+    expect(deferredSource).toContain("app-shell-livelihood-mutation-resume");
     expect(appShellSource).not.toContain("next/dynamic");
   });
 
@@ -119,6 +136,7 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/ShellThemePreferencesAppearanceVocabularyRail")');
     expect(manifestLoaderSource).toContain('import("@/components/FrictionlessTrialBanner")');
     expect(manifestLoaderSource).toContain('import("@/components/shell/AppShellMainAffordances")');
+    expect(manifestLoaderSource).toContain('import("@/components/shell/AppShellMainAffordancesTeaching")');
     expect(manifestLoaderSource).toContain('import("@/components/OnboardingTour")');
     expect(manifestLoaderSource).toContain(
       'import("@/components/usability/RegistrationOnboardingTourAutoStart")',

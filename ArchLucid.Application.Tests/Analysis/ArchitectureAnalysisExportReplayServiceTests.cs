@@ -332,6 +332,7 @@ public sealed class ArchitectureAnalysisExportReplayServiceTests
                 It.IsAny<PersistedAnalysisExportRequest?>(),
                 It.IsAny<string?>(),
                 It.IsAny<bool>(),
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord
             {

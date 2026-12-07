@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { selectScopedEvidenceContradictionReviews } from "./select-scoped-evidence-contradiction-reviews";
+import {
+  selectScopedEvidenceContradictionChecklistRows,
+  selectScopedEvidenceContradictionReviews,
+} from "./select-scoped-evidence-contradiction-reviews";
 
 describe("selectScopedEvidenceContradictionReviews", () => {
   const review = {
@@ -21,6 +24,21 @@ describe("selectScopedEvidenceContradictionReviews", () => {
           recommendation: null,
           severityValue: null,
         },
+        {
+          findingId: "chk-2",
+          title: "Unresolved evidence conflict",
+          category: null,
+          recommendation: null,
+          severityValue: null,
+          contradiction: review,
+        },
+      ]),
+    ).toEqual([{ findingId: "chk-2", review }]);
+  });
+
+  it("keeps finding ids on checklist rows for case-link mounts", () => {
+    expect(
+      selectScopedEvidenceContradictionChecklistRows([
         {
           findingId: "chk-2",
           title: "Unresolved evidence conflict",

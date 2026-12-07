@@ -169,9 +169,6 @@ public sealed class TeamsIncomingWebhookConnectionProbeService(
             return false;
         }
 
-        string host = uri.Host;
-
-        return host.Contains("webhook.office.com", StringComparison.OrdinalIgnoreCase)
-            || host.Contains("office.com", StringComparison.OrdinalIgnoreCase);
+        return TeamsWebhookHostname.IsTeamsWebhookHostname(uri.Host);
     }
 }

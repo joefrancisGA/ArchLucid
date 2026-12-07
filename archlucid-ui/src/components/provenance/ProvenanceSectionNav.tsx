@@ -156,13 +156,14 @@ export function ProvenanceSectionNav(props: ProvenanceSectionNavProps): React.JS
           type="button"
           className={cn("flex w-full items-center justify-between text-left", OPERATOR_NAV_GROUP_LABEL)}
           aria-expanded={mobileOpen}
+          aria-controls="provenance-section-nav-mobile-panel"
           onClick={() => setMobileOpen((value) => !value)}
         >
           <span>On this page</span>
           <span className="text-neutral-500">{mobileOpen ? "Hide" : "Show"}</span>
         </button>
         {mobileOpen ? (
-          <div className="mt-2">
+          <div id="provenance-section-nav-mobile-panel" className="mt-2">
             <ProvenanceSectionLinks sections={sections} activeId={activeId} onNavigate={() => setMobileOpen(false)} />
           </div>
         ) : null}

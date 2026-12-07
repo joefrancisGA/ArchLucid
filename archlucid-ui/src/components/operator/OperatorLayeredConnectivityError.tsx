@@ -85,6 +85,7 @@ export function OperatorLayeredConnectivityError(props: OperatorLayeredConnectiv
       : troubleshootingHref;
 
   return (
+    <div role="alert" aria-live="assertive">
     <OperatorWarningCallout>
       <div data-testid="operator-connectivity-primary">
         <strong>{OPERATOR_CONNECTIVITY_ERROR_PRIMARY_HEADING}</strong>
@@ -192,5 +193,6 @@ export function OperatorLayeredConnectivityError(props: OperatorLayeredConnectiv
         </dl>
       </details>
     </OperatorWarningCallout>
+    </div>
   );
 }

@@ -50,4 +50,18 @@ describe("ExportTerraformAdvisoryButton", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(downloadMock).not.toHaveBeenCalled();
   });
+
+  it("surfaces deliverablesExportBlockedReason and disables export (FND-116)", () => {
+    const blocked = "Unresolved evidence conflict must be adjudicated before deliverables export.";
+    render(
+      <ExportTerraformAdvisoryButton
+        runId="6e8c4a10-2b1f-4c9a-9d3e-10b2a4f0c501"
+        manifestVersion="v1"
+        deliverablesExportBlockedReason={blocked}
+      />,
+    );
+
+    expect(screen.getByTestId("export-terraform-advisory-button")).toBeDisabled();
+    expect(screen.getByTestId("export-terraform-advisory-blocked-reason")).toHaveTextContent(blocked);
+  });
 });

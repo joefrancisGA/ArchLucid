@@ -84,7 +84,9 @@ public sealed class NoOpOperationalSecurityFindingRepository : IOperationalSecur
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -95,7 +97,9 @@ public sealed class NoOpOperationalSecurityFindingRepository : IOperationalSecur
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord? observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

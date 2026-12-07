@@ -58,6 +58,36 @@ When `EnableDependencyAwareAnalysisReuse` is on, `Versioned_added_relationship_u
 
 Relationship **removal** and other wide receipt classes stay on **`full_recompute`** in the versioned coordinator; the removal cohort is covered by `Versioned_removal_shadow_compares_only_read_only_exact_receipts`. A changed journal delivery whose `RelationshipAdded` receipt omits `CloudResourceId` sets **`WholeScopeRequired`** (`Relationship_added_without_cloud_resource_id_requires_whole_scope` in `SecureNowReassessmentJournalWindowTests`).
 
+## G-OPS-18 pilot checklist ↔ FND-116 authority conflict oracle
+
+Isolated incremental reuse pilot rehearsal (**G-OPS-18**, **FND-086** **1d–1e**) and mounted export honesty share the same authority-conflict vocabulary: sealed historical replay must not treat inventory carry-forward as adjudication, and deliverables stay blocked while `unresolved_evidence_conflict` remains. Before claiming pilot closure, run the pinned JSON oracle harness and read the SQL pairing map:
+
+- Oracle cases: `tests/assurance/fnd116/conflict-gate-cases.json`
+- Pairing doc: `tests/assurance/fnd116/SQL_PAIRING.md`
+- Scoped agent verification: `FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests|FullyQualifiedName~Fnd116MountedExportConflictGateTests`
+
+### G-OPS-18 pilot evidence attachment (owner)
+
+When closing **FND-086 1d–1e** or filing **G-OPS-18**, attach:
+
+1. Worker equivalence workflow run URL + commit SHA ([pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml)).
+2. FND-116 oracle command output (harness + mounted export tests above).
+3. `tests/assurance/fnd116/SQL_PAIRING.md` row citations for any SQL integration runs executed on disposable staging.
+4. Explicit statement that `EnableDependencyAwareAnalysisReuse` was enabled only in the isolated pilot scope.
+
+### Copy-paste evidence block (owner)
+
+```text
+G-OPS-18 / FND-086 1d pilot evidence
+- Pilot scope (subscription / feature flag): <describe isolated scope>
+- EnableDependencyAwareAnalysisReuse: true only in that scope (yes/no + where)
+- Worker rehearsal workflow run: <pr-securenow-restart-rehearsal URL>
+- Commit SHA: <full git sha>
+- FND-116 harness: dotnet test ... Fnd116CrossProductConflictGateHarnessTests|Fnd116MountedExportConflictGateTests (attach TRX or log excerpt)
+- SQL pairing (if run): tests/assurance/fnd116/SQL_PAIRING.md rows + pr-focused-api-sql run URL
+- Rollout authorized: false (shadow/fixture only until owner signs separate decision)
+```
+
 ## Real Worker and disposable SQL rehearsal
 
 The [focused restart workflow](../../.github/workflows/pr-securenow-restart-rehearsal.yml) also selects the named FND-086 equivalence case. It builds the actual Worker and API test from one pinned PR revision, uses the existing synthetic extractor upload and fresh loopback SQL catalog, and admits each job separately. Graph enforcement stays off. The fixture has one synthetic storage resource and uses the recorded public-network setting to define the independently expected one-hop intended path. That path is an architecture observation, not proof of working network access.

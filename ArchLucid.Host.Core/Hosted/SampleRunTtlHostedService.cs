@@ -31,11 +31,16 @@ public sealed class SampleRunTtlHostedService(
     /// <inheritdoc />
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        return _electionCoordinator.RunLeaderWorkAsync(
+        return _electionCoordinator.RunLeaderWorkWhenEnabledAsync(
+            _optionsMonitor.CurrentValue.Enabled,
+            LogDisabled,
             HostElectionLeaseNames.SampleRunTtlPurge,
             LoopAsync,
             stoppingToken);
     }
+
+    private void LogDisabled() =>
+        _logger.LogInformation("Sample run TTL purge worker is disabled via configuration.");
 
     private async Task LoopAsync(CancellationToken leaderToken)
     {

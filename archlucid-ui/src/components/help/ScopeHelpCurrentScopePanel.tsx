@@ -17,6 +17,7 @@ import {
 import {
   SCOPE_HELP_CURRENT_SCOPE_PANEL_TITLE,
   SCOPE_HELP_CURRENT_SCOPE_SWITCHING_AVAILABLE,
+  SCOPE_HELP_CURRENT_SCOPE_SWITCHING_LOADING,
   SCOPE_HELP_CURRENT_SCOPE_SWITCHING_UNAVAILABLE,
 } from "@/lib/scope-help-evidence-copy";
 import {
@@ -114,6 +115,7 @@ export function ScopeHelpCurrentScopePanel(): React.JSX.Element {
     isSampleWorkspaceSession,
     includeProject: !isSampleWorkspaceSession,
   });
+  const workspacesLoading = !isSampleWorkspaceSession && workspacesQuery.isPending;
   const switchingAvailable = isScopeSwitchingAvailable(workspaces);
   const workspacesLoadFailed = !isSampleWorkspaceSession && workspacesQuery.isError;
 
@@ -157,6 +159,8 @@ export function ScopeHelpCurrentScopePanel(): React.JSX.Element {
               testId="scope-help-workspaces-load-failure"
               className="w-full"
             />
+          ) : workspacesLoading ? (
+            SCOPE_HELP_CURRENT_SCOPE_SWITCHING_LOADING
           ) : switchingAvailable ? (
             SCOPE_HELP_CURRENT_SCOPE_SWITCHING_AVAILABLE
           ) : (

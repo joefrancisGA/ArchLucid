@@ -14,6 +14,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
@@ -623,6 +625,7 @@ public sealed class ToxicCombinationEngineTests
         return new OperationalSecurityFindingIngestService(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
     }
 
@@ -832,7 +835,9 @@ public sealed class ToxicCombinationEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             StoredMetadata.AddRange(metadata);
@@ -843,7 +848,9 @@ public sealed class ToxicCombinationEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 }

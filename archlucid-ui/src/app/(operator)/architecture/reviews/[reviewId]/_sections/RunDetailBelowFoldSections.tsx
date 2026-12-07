@@ -48,6 +48,7 @@ import {
 import { isReviewPipelineTerminalFailure } from "@/lib/review-pipeline-terminal-state";
 import type { RunDetailDeferredSectionContext, RunDetailPageModel } from "./run-detail-page-model";
 import { resolveReviewPackagePipelineInFlight } from "./resolve-review-package-pipeline-in-flight";
+import { readAnalysisCoverage } from "@/lib/analysis-coverage";
 import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 
 import { RunDetailAssessmentCorrectionStatusStrip } from "./RunDetailAssessmentCorrectionStatusStrip";
@@ -164,6 +165,8 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
             manifestId={m.manifestId}
             assessmentId={assessmentCorrectionPin.assessmentId}
             descriptorSha256={assessmentCorrectionPin.descriptorSha256}
+            runId={m.routeRunId}
+            tabbedWorkspace={ownedByAnotherTab}
           />
         </GovernanceModePresentationGate>
       ) : null}
@@ -264,6 +267,10 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
           graphSnapshot={m.resolvedDetail.graphSnapshot}
           findingsSnapshot={m.resolvedDetail.findingsSnapshot}
           contextSnapshot={m.resolvedDetail.contextSnapshot}
+          analysisCoverage={
+            readAnalysisCoverage(m.resolvedDetail)
+            ?? readAnalysisCoverage(m.resolvedDetail.findingCoverageSummary)
+          }
           assessmentCorrectionAssessmentId={assessmentCorrectionPin.assessmentId}
           assessmentCorrectionDescriptorSha256={assessmentCorrectionPin.descriptorSha256}
           pagePrimaryOwnedElsewhere
