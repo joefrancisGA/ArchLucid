@@ -34,6 +34,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Submit | `GovernanceApprovalRequests` create | `GovernanceApprovalSubmitted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
+| Finding thumbs feedback | `dbo.FindingFeedback` insert | `FindingFeedbackRecorded` | Yes (SQL UoW) — **FindingFeedbackService** |
 | Operator disposition (TB-112) | `dbo.Runs` disposition columns | `RunOperatorGovernanceDispositionRecorded` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Authority manifest finalize (SQL) | `sp_FinalizeManifest` / finalize procedure + supersede | `Run.CommitCompleted` (+ lifecycle transition) | Yes (SQL UoW) — **TB-956** wave; `ManifestFinalizationService` |
 | Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
@@ -60,6 +61,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 
 ## Verification
 
+- Unit: `GovernanceWorkflowServiceSameTxAuditTests`, `FindingFeedbackServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Unit: `ManifestFinalizationServiceSameTxAuditTests` — legacy sequential path; SQL enlisted ordering; in-memory commit-then-audit ordering
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure

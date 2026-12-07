@@ -1,4 +1,5 @@
 using ArchLucid.Api.Models;
+using ArchLucid.Core.Audit;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
 using ArchLucid.Application.Findings;
@@ -18,6 +19,7 @@ public sealed partial class RunsController
 {
     /// <summary>Append-only thumbs feedback for one finding (maps to <c>dbo.FindingFeedback</c>).</summary>
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
+    [MutatingAuditExcluded("Audit: IFindingFeedbackService co-commits FindingFeedbackRecorded with dbo.FindingFeedback insert.")]
     [HttpPost("finding/{findingId}/feedback")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -91,16 +93,11 @@ public sealed partial class RunsController
                 Comment = string.IsNullOrWhiteSpace(comment) ? null : comment
             };
 
-            await findingFeedbackRepository.InsertAsync(submission, cancellationToken);
-
-            await findingInstrumentationAudit.LogFeedbackRecordedAsync(
+            await findingFeedbackService.RecordAsync(
                 scope,
                 actorContext.GetActor(),
-                request.RunId,
-                trimmedFindingId,
-                score,
+                submission,
                 matchedFinding.Classification,
-                submission.Comment,
                 cancellationToken);
 
             logger.LogInformation(
