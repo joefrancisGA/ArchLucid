@@ -1,6 +1,6 @@
 # FND-122 offline assurance slice
 
-Engineering tracking for **FND-122** remains on the [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) until production custodian activation and full approval-matrix closeout.
+Engineering tracking for **FND-122** remains on the [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) until production custodian activation and infra/UI closeout. Offline assurance is recorded in [FND122 offline engineering closeout](FND122_OFFLINE_ENGINEERING_CLOSEOUT.md).
 
 ## Verified offline scope
 
@@ -9,7 +9,7 @@ Engineering tracking for **FND-122** remains on the [active backlog](../ACTIVE_T
 | `tests/assurance/fnd122/rollback-readiness-negative-controls.json` | Honesty predicate + preflight-without-rehearsal control |
 | `tests/assurance/fnd122/rollback-readiness-evaluator-cases.json` | Seven pinned `RemediationTimingReadiness.Evaluate` cases |
 | `tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json` | Five pinned `OperationalPlanPreflight` cases |
-| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Six mounted approval-route scenario expectations |
+| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Seven mounted approval-route scenario expectations |
 | `tests/assurance/fnd122/host-review-authority-defects.json` | Seven host-review authority defect ids |
 | `tests/assurance/fnd122/ASSURANCE_PAIRING.md` | JSON id ↔ harness ↔ HTTP mount pairing |
 | `scripts/tests/test_fnd122_rollback_honesty_smoke.py` | Schema + pairing-doc guard |
