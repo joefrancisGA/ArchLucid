@@ -2,6 +2,7 @@ using System.Data;
 
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Serialization;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -18,6 +19,7 @@ public sealed partial class SqlRiskExceptionRepository
         IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(record);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            INSERT INTO dbo.RiskExceptions

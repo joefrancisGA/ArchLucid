@@ -233,6 +233,77 @@ public sealed class RiskExceptionServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task RevokeAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        Guid exceptionId = Guid.NewGuid();
+        Mock<IRiskExceptionRepository> repository = new();
+        repository
+            .Setup(r => r.GetByIdAsync(Scope.TenantId, exceptionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RiskExceptionRecord
+            {
+                RiskExceptionId = exceptionId,
+                TenantId = Scope.TenantId,
+                WorkspaceId = Scope.WorkspaceId,
+                ProjectId = Scope.ProjectId,
+                FindingId = "finding-revoke-rollback",
+                Status = RiskExceptionStatus.Active,
+                ExpiresAtUtc = DateTimeOffset.UtcNow.AddDays(7),
+                CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+                CreatedByUserId = "creator",
+                OwnerUserId = "owner",
+                Rationale = "accepted",
+                EvidenceRef = "artifact://evidence/1",
+            });
+        repository
+            .Setup(r => r.MarkExpiredAsync(Scope.TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        transaction.SetupGet(t => t.Connection).Returns(connection.Object);
+
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
+        unitOfWork.SetupGet(u => u.Connection).Returns(connection.Object);
+        unitOfWork.SetupGet(u => u.Transaction).Returns(transaction.Object);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        repository
+            .Setup(r => r.RevokeAsync(
+                Scope.TenantId,
+                exceptionId,
+                "operator-1",
+                It.IsAny<DateTimeOffset>(),
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                transaction.Object))
+            .Returns(Task.CompletedTask);
+
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit unavailable"));
+
+        RiskExceptionService sut = CreateSut(
+            repository.Object,
+            Mock.Of<IFindingReviewTrailRepository>(),
+            auditService.Object,
+            factory.Object);
+
+        Func<Task> act = () => sut.RevokeAsync(Scope.TenantId, exceptionId, "operator-1", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<DurableAuditWriteFailedException>())
+            .Which.OperationLabel.Should().StartWith("RiskExceptionRevoked:");
+
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task RenewAsync_WhenInMemoryDurableAuditFailsAfterWrite_ThrowsDurableAuditWriteFailedException()
     {
         Guid exceptionId = Guid.NewGuid();

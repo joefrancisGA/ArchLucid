@@ -1,6 +1,7 @@
 using System.Data;
 
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -19,6 +20,8 @@ public sealed partial class SqlRiskExceptionRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.RiskExceptions
                            SET Status = N'Revoked', RevokedAtUtc = @RevokedAtUtc, RevokedByUserId = @RevokedByUserId
@@ -94,6 +97,8 @@ public sealed partial class SqlRiskExceptionRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.RiskExceptions
                            SET ExpiresAtUtc = @ExpiresAtUtc,
