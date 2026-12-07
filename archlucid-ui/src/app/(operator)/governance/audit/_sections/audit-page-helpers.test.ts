@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  auditRunIdFilterInputReadOnly,
+  auditRunIdFromBuyerLinkLabel,
+  auditRunIdInputDisplayValue,
+  auditRunIdParseInputValue,
   resolveAuditScopedRunId,
   shouldDeferAuditAutoSearch,
 } from "./audit-page-helpers";
@@ -37,6 +41,30 @@ describe("resolveAuditScopedRunId", () => {
     });
 
     expect(scoped).toBe("workspace-review");
+  });
+});
+
+describe("auditRunId buyer-polished filter input", () => {
+  it("keeps scoped run id read-only in buyer-polished shell", () => {
+    expect(auditRunIdFilterInputReadOnly(true, "run-248324")).toBe(true);
+    expect(auditRunIdFilterInputReadOnly(true, "")).toBe(false);
+    expect(auditRunIdFilterInputReadOnly(false, "run-248324")).toBe(false);
+  });
+
+  it("parses buyer link label back to canonical run id", () => {
+    const runId = "run-248324";
+    const label = auditRunIdInputDisplayValue(true, runId);
+
+    expect(auditRunIdFromBuyerLinkLabel(label)).toBe(runId);
+    expect(auditRunIdParseInputValue(true, label)).toBe(runId);
+  });
+
+  it("does not replace canonical run id state with buyer label text on parse", () => {
+    const runId = "run-248324";
+    const label = auditRunIdInputDisplayValue(true, runId);
+
+    expect(auditRunIdParseInputValue(true, label)).toBe(runId);
+    expect(auditRunIdParseInputValue(true, label)).not.toBe(label);
   });
 });
 

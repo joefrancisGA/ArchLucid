@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
 import { DismissControl } from "@/components/usability/DismissControl";
@@ -17,6 +17,46 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 const SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_SESSION_KEY: string =
   "archlucid-dashboard-baseline-upload-warning-dismissed";
+
+const SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_EVENT =
+  "archlucid:sponsor-baseline-upload-warning-dismissed" as const;
+
+function readBaselineWarningSessionDismissed(): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
+  try {
+    return window.sessionStorage.getItem(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeBaselineWarningSessionDismissed(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+
+  const handler = () => onStoreChange();
+  window.addEventListener(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_EVENT, handler);
+
+  return () => window.removeEventListener(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_EVENT, handler);
+}
+
+function dismissBaselineWarningForSession(): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.sessionStorage.setItem(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_SESSION_KEY, "1");
+  } catch {
+    // Session storage may be unavailable.
+  }
+
+  window.dispatchEvent(new Event(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_EVENT));
+}
 
 /** Baseline-first new-run wizard (`?baseline=1`) — cloud inventory ZIP upload before identity. */
 
@@ -35,21 +75,11 @@ export function SponsorDashboardBaselineWarningBanner({
   const v = BUYER_SPONSOR_SUMMARY_VOCABULARY;
   const { callerAuthorityRank, isAuthorityLoading } = useOperatorNavAuthority();
   const { loading: artifactsLoading, hasBaselineArtifacts } = useWorkspaceBaselineArtifactsPresence();
-  const [sessionDismissed, setSessionDismissed] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    try {
-      if (window.sessionStorage.getItem(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_SESSION_KEY) === "1") {
-        setSessionDismissed(true);
-      }
-    } catch {
-      setSessionDismissed(false);
-    }
-  }, []);
+  const sessionDismissed = useSyncExternalStore(
+    subscribeBaselineWarningSessionDismissed,
+    readBaselineWarningSessionDismissed,
+    () => false,
+  );
 
   const operatorOrAdminTier: boolean =
     !isAuthorityLoading && callerAuthorityRank >= AUTHORITY_RANK.ExecuteAuthority;
@@ -109,17 +139,7 @@ export function SponsorDashboardBaselineWarningBanner({
         ariaLabel="Dismiss baseline reminder for this session"
         data-testid="sponsor-baseline-upload-warning-dismiss"
         className="self-end border-neutral-400 text-al-text-primary sm:self-start dark:border-neutral-600"
-        onDismiss={() => {
-          if (typeof window !== "undefined") {
-            try {
-              window.sessionStorage.setItem(SPONSOR_DASHBOARD_BASELINE_WARNING_DISMISSED_SESSION_KEY, "1");
-            } catch {
-              // Session storage may be unavailable.
-            }
-          }
-
-          setSessionDismissed(true);
-        }}
+        onDismiss={dismissBaselineWarningForSession}
       />
     </div>
   );

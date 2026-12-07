@@ -129,6 +129,131 @@ public sealed class AzureInventoryAzureFirewallNetworkRuleParserTests
     }
 
     [Fact]
+    public void Evaluate_allow_rule_matches_destination_port_in_hyphenated_range()
+    {
+        AzureInventoryAzureFirewallNetworkRule rule = new()
+        {
+            Priority = 100,
+            Action = "Allow",
+            SourceAddresses = ["*"],
+            DestinationAddresses = ["*"],
+            DestinationPorts = ["8080-8090"],
+            Protocols = ["TCP"],
+        };
+
+        AzureInventoryNetworkEdgeControlDecision decision =
+            AzureInventoryAzureFirewallNetworkRuleEvaluator.Evaluate(
+                [rule],
+                hasUnevaluatedApplicationRules: false,
+                sourceAddress: "10.0.0.1",
+                destinationAddress: "10.0.0.2",
+                destinationPort: 8085,
+                protocol: "TCP");
+
+        decision.Should().Be(AzureInventoryNetworkEdgeControlDecision.Allow);
+    }
+
+    [Fact]
+    public void Evaluate_deny_rule_matches_destination_port_in_hyphenated_range()
+    {
+        AzureInventoryAzureFirewallNetworkRule rule = new()
+        {
+            Priority = 100,
+            Action = "Deny",
+            SourceAddresses = ["*"],
+            DestinationAddresses = ["*"],
+            DestinationPorts = ["8080-8090"],
+            Protocols = ["TCP"],
+        };
+
+        AzureInventoryNetworkEdgeControlDecision decision =
+            AzureInventoryAzureFirewallNetworkRuleEvaluator.Evaluate(
+                [rule],
+                hasUnevaluatedApplicationRules: false,
+                sourceAddress: "10.0.0.1",
+                destinationAddress: "10.0.0.2",
+                destinationPort: 8090,
+                protocol: "TCP");
+
+        decision.Should().Be(AzureInventoryNetworkEdgeControlDecision.Deny);
+    }
+
+    [Fact]
+    public void Evaluate_port_outside_hyphenated_range_does_not_match_allow_rule()
+    {
+        AzureInventoryAzureFirewallNetworkRule allowRule = new()
+        {
+            Priority = 100,
+            Action = "Allow",
+            SourceAddresses = ["*"],
+            DestinationAddresses = ["*"],
+            DestinationPorts = ["8080-8090"],
+            Protocols = ["TCP"],
+        };
+
+        AzureInventoryNetworkEdgeControlDecision decision =
+            AzureInventoryAzureFirewallNetworkRuleEvaluator.Evaluate(
+                [allowRule],
+                hasUnevaluatedApplicationRules: false,
+                sourceAddress: "10.0.0.1",
+                destinationAddress: "10.0.0.2",
+                destinationPort: 8079,
+                protocol: "TCP");
+
+        decision.Should().Be(AzureInventoryNetworkEdgeControlDecision.Deny);
+    }
+
+    [Fact]
+    public void Evaluate_single_destination_port_still_matches()
+    {
+        AzureInventoryAzureFirewallNetworkRule rule = new()
+        {
+            Priority = 100,
+            Action = "Allow",
+            SourceAddresses = ["*"],
+            DestinationAddresses = ["*"],
+            DestinationPorts = ["443"],
+            Protocols = ["TCP"],
+        };
+
+        AzureInventoryNetworkEdgeControlDecision decision =
+            AzureInventoryAzureFirewallNetworkRuleEvaluator.Evaluate(
+                [rule],
+                hasUnevaluatedApplicationRules: false,
+                sourceAddress: "10.0.0.1",
+                destinationAddress: "10.0.0.2",
+                destinationPort: 443,
+                protocol: "TCP");
+
+        decision.Should().Be(AzureInventoryNetworkEdgeControlDecision.Allow);
+    }
+
+    [Fact]
+    public void Evaluate_wildcard_destination_port_still_matches()
+    {
+        AzureInventoryAzureFirewallNetworkRule rule = new()
+        {
+            Priority = 100,
+            Action = "Allow",
+            SourceAddresses = ["*"],
+            DestinationAddresses = ["*"],
+            DestinationPorts = ["*"],
+            Protocols = ["TCP"],
+        };
+
+        AzureInventoryNetworkEdgeControlDecision decision =
+            AzureInventoryAzureFirewallNetworkRuleEvaluator.Evaluate(
+                [rule],
+                hasUnevaluatedApplicationRules: false,
+                sourceAddress: "10.0.0.1",
+                destinationAddress: "10.0.0.2",
+                destinationPort: 12345,
+                protocol: "TCP");
+
+        decision.Should().Be(AzureInventoryNetworkEdgeControlDecision.Allow);
+    }
+
+    [Fact]
     public void HasApplicationRuleCollections_false_when_property_is_whitespace_only()
     {
         Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)

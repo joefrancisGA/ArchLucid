@@ -2,14 +2,14 @@
 
 # FND-075, FND-076, FND-084, FND-086 — implementation closeout (engineering)
 
-**Status (engineering, owner 2026-12-05):** Protocols, default-off flags, migrations **439/440**, disposable-SQL and focused unit/integration rehearsals are **engineering-complete** on `master`. **FND-084** is **removed from the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md)**; all remainder is **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)**. FND-075, FND-076, and FND-086 parent rows stay open for rollout receipts and follow-on scope where noted below.
+**Status (engineering):** Protocols, default-off flags, migrations **439/440**, and focused unit/integration rehearsals were **engineering-complete on `master` as of 2026-12-05**. **FND-084** is **removed from the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md)**; all remainder is **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)**. **FND-075** and **FND-076** were removed from the active backlog on **2026-12-07** per owner direction; rollout receipts stay on **G-OPS-02** and **G-OPS-18**. **FND-086** stays open for representative cohort evidence.
 
 | ID | Engineering closed at | Remainder routed to |
 | --- | --- | --- |
 | **FND-075** | Checkpoint/lease/recovery protocol + flags | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)** (process restart), **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** (isolated enablement) |
 | **FND-076** | v2 fingerprints, reuse guards, migration 440 | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)**, **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** |
 | **FND-084** | **Shadow observation only** — **active backlog row closed** | **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only (staging shadow, enforcement decision, any new engineering batch) |
-| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI | Changed-inventory selective neighborhood reuse (equivalence-gated); see [FND-125 closeout](FND125_JOURNAL_WINDOW.md) for journal/coordinator scope |
+| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI, versioned neighborhood recompute for a bounded journal delivery, and added-edge versioned cohort test ([#9841](https://github.com/joefrancisGA/ArchLucid/pull/9841)) | Coalesced versioned cohort, release pilot evidence (**G-OPS-18**), and row closure — see [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md#1-fnd-086--incremental-equivalence-row-stays-open). |
 
 ## What each item delivered in code
 
@@ -61,7 +61,7 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 ### Engineering follow-ons (pick explicitly — not implied shipped)
 
 - **FND-084 enforcement:** stop invalidation propagation on a **verified** consumer edge — **GTM [G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only; no agent implementation without owner authorization.
-- **FND-086 generalization:** neighborhood reuse for **changed** inventories (not only empty diff / schema-3 domain witnesses).
+- **FND-086 bounded delivery:** the versioned coordinator calls neighborhood recompute when the journal delivery is not whole-scope and the diff summary matches. Representative cohort evidence is still open.
 
 ### Owner / human / ops (cannot be completed in-repo alone)
 
@@ -75,7 +75,7 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 
 ## Backlog row semantics after this closeout
 
-- **FND-075 / FND-076:** **Engineering protocol slice closed**; row text for rollout and operational enablement is **G-OPS-02** and **G-OPS-18**.
+- **FND-075 / FND-076:** **Closed** on the active technical backlog (2026-12-07). Rollout and operational enablement remain **G-OPS-02** and **G-OPS-18** only.
 - **FND-084:** **Closed** — removed from active technical backlog; **G-OPS-19** owns all remainder (no open FND-084 engineering row).
 - **FND-086:** **Conservative reuse guards + synthetic/full shadow tests + Worker equivalence case closed at engineering**; broader changed-inventory reuse remains backlog.
 - **FND-125:** **Closed** — removed from active Critical queue; remainder is FND-086 selective reuse and FND-124 event orchestration.

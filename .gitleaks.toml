@@ -121,6 +121,24 @@ paths = [
 ]
 
 [[allowlists]]
+description = "FND-115 assurance closeout cites git revision SHAs in prose, not Sourcegraph access tokens"
+paths = [
+  '''(?:^|/)docs/assurance/FND115_UNRESOLVED_CONTRADICTION_REVIEW\.md$''',
+]
+
+[[allowlists]]
+description = "Evidence contradiction retained-pin JSON property key; generic-api-key false positive on Key const"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(?:^|/)ArchLucid\.Application/InfraEvidence/EvidenceContradictions/EvidenceContradictionRetainedPinProperty\.cs$''',
+]
+regexes = [
+  '''evidenceContradiction\.retainedPin\.v1''',
+]
+
+[[allowlists]]
 description = "Universal L0 intake QuestionKey identifiers (domain keys, not API secrets); generic-api-key false positive on QuestionKey = assignments"
 paths = [
   '''(?:^|/)ArchLucid\.Application/Drafts/QuestionSelection/UniversalIntakeQuestions\.cs$''',

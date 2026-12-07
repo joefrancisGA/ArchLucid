@@ -40,6 +40,37 @@ public sealed class CatalogGuardedTenantDatabaseResolverTests
         await act.Should().ThrowAsync<TenantIsolationException>();
     }
 
+    [Fact]
+    public async Task Per_tenant_resolution_same_catalog_as_system_throws_with_control_plane_message()
+    {
+        Guid tenantId = Guid.NewGuid();
+        var inner = new Mock<ITenantDatabaseResolver>(MockBehavior.Strict);
+        inner.Setup(r => r.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None))
+            .ReturnsAsync(SystemCatalog);
+        CatalogGuardedTenantDatabaseResolver resolver =
+            CreateResolver(inner, SqlTopologyMode.SystemWithPerTenantCatalogs);
+
+        Func<Task> act = () => resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None);
+
+        await act.Should().ThrowAsync<TenantIsolationException>()
+            .WithMessage("*control-plane catalog*");
+    }
+
+    [Fact]
+    public async Task TryResolve_read_only_null_skips_catalog_guard_in_per_tenant_mode()
+    {
+        Guid tenantId = Guid.NewGuid();
+        var inner = new Mock<ITenantDatabaseResolver>(MockBehavior.Strict);
+        inner.Setup(r => r.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None))
+            .ReturnsAsync((string?)null);
+        CatalogGuardedTenantDatabaseResolver resolver =
+            CreateResolver(inner, SqlTopologyMode.SystemWithPerTenantCatalogs);
+
+        string? resolved = await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None);
+
+        resolved.Should().BeNull();
+    }
+
     [Theory]
     [InlineData(SqlTopologyMode.SystemWithPerTenantCatalogs, ProductCatalog)]
     [InlineData(SqlTopologyMode.SingleCatalog, SystemCatalog)]

@@ -19,11 +19,10 @@ public static class SqlTransientDetector
     ///     Returns <see langword="true" /> when the <see cref="SqlException" /> represents a transient, retriable
     ///     condition.
     /// </summary>
-    public static bool IsTransient(SqlException? ex)
-    {
-        if (ex is null)
-            return false;
+    public static bool IsTransient(SqlException? ex) => IsTransient((Exception?)ex);
 
+    private static bool IsTransientSqlException(SqlException ex)
+    {
         if (IsSnapshotOrUpdateConflict(ex))
             return true;
 
@@ -59,11 +58,19 @@ public static class SqlTransientDetector
         if (ex is null)
             return false;
 
+        var sawSqlException = false;
         for (Exception? e = ex; e is not null; e = e.InnerException)
         {
-            if (e is SqlException sqlEx)
-                return IsTransient(sqlEx);
+            if (e is not SqlException sqlEx)
+                continue;
+
+            sawSqlException = true;
+            if (IsTransientSqlException(sqlEx))
+                return true;
         }
+
+        if (sawSqlException)
+            return false;
 
         for (Exception? e = ex; e is not null; e = e.InnerException)
         {

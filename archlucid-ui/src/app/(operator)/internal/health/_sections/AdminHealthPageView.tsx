@@ -142,6 +142,17 @@ export function AdminHealthPageView(props: Props) {
         </p>
       ) : null}
 
+      {m.loading ? (
+        <p
+          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+          role="status"
+          aria-busy="true"
+          data-testid="admin-health-detail-loading"
+        >
+          Loading diagnostics…
+        </p>
+      ) : (
+        <>
       {archivalDegraded ? (
         <div
           className={cn(
@@ -351,6 +362,8 @@ export function AdminHealthPageView(props: Props) {
           </CardContent>
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 }

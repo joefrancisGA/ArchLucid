@@ -37,7 +37,7 @@ export default async function SignedRecordArtifactPage({
         artifactId={artifactId}
         artifactType="Artifact"
         runId={null}
-        buyerPolishedLayout={false}
+        buyerPolishedLayout={result.buyerPolishedLayout}
       >
         <div data-testid="signed-record-artifact-not-found">
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>{SIGNED_RECORD_ARTIFACT_NOT_FOUND_HEADING}</p>

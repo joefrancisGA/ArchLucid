@@ -12,6 +12,7 @@ import {
   EnterpriseTableHeadRow,
   EnterpriseTableRow,
 } from "@/components/ui/enterprise-table";
+import { EnterpriseTableSkeletonRows } from "@/components/ui/enterprise-table-skeleton-rows";
 import { StatusTag } from "@/components/ui/status-tag";
 import {
   resolveAdminTenantLifecycleStatus,
@@ -75,6 +76,13 @@ export function AdminTenantsTableShell({
         </EnterpriseTableHeadRow>
       </EnterpriseTableHead>
       <EnterpriseTableBody>
+        {loading && sortedItems.length === 0 ? (
+          <EnterpriseTableSkeletonRows
+            columns={6}
+            label="Loading tenants…"
+            testId="admin-tenants-table-skeleton"
+          />
+        ) : null}
         {sortedItems.length === 0 && !loading ? (
           <EnterpriseTableRow>
             <EnterpriseTableCell colSpan={6}>No tenants registered yet.</EnterpriseTableCell>

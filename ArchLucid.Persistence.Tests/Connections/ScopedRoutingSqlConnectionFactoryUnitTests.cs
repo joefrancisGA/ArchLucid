@@ -6,6 +6,7 @@ using ArchLucid.Persistence.Connections;
 
 using FluentAssertions;
 
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 
 using Moq;
@@ -48,6 +49,40 @@ public sealed class ScopedRoutingSqlConnectionFactoryUnitTests
         await act.Should()
             .ThrowAsync<TenantIsolationException>()
             .WithMessage("*control-plane catalog*");
+    }
+
+    [Fact]
+    public async Task CreateOpenConnectionAsync_per_tenant_topology_empty_tenant_uses_system_factory_not_resolver()
+    {
+        const string systemConnectionString =
+            "Server=localhost;Database=ArchLucidSystem;Encrypt=True;TrustServerCertificate=True";
+
+        Mock<ITenantDatabaseResolver> resolver = new(MockBehavior.Strict);
+
+        Mock<IScopeContextProvider> scope = new();
+        scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext { TenantId = Guid.Empty });
+
+        using SqlConnection systemConnection = new(systemConnectionString);
+        Mock<ISystemSqlConnectionFactory> systemFactory = new();
+        systemFactory.Setup(f => f.SystemConnectionString).Returns(systemConnectionString);
+        systemFactory.Setup(f => f.CreateOpenConnectionAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(systemConnection);
+
+        IOptionsMonitor<SqlTopologyOptions> topology = new StaticTopologyMonitor(
+            new SqlTopologyOptions { Mode = SqlTopologyMode.SystemWithPerTenantCatalogs });
+
+        ScopedRoutingSqlConnectionFactory sut = new(
+            systemConnectionString,
+            systemFactory.Object,
+            resolver.Object,
+            scope.Object,
+            topology);
+
+        SqlConnection opened = await sut.CreateOpenConnectionAsync(CancellationToken.None);
+
+        opened.Should().BeSameAs(systemConnection);
+        systemFactory.Verify(f => f.CreateOpenConnectionAsync(It.IsAny<CancellationToken>()), Times.Once);
+        resolver.VerifyNoOtherCalls();
     }
 
     private sealed class StaticTopologyMonitor(SqlTopologyOptions value) : IOptionsMonitor<SqlTopologyOptions>
