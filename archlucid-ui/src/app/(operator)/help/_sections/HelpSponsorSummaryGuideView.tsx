@@ -26,7 +26,11 @@ import {
   normalizeSponsorReportMarkdownArtifacts,
   prepareHelpMarkdownForPresentation,
 } from "@/lib/help/help-markdown-presentation";
-import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+import {
+  HELP_PAGE_LAYOUT,
+  HELP_PAGE_MIN_TOC_HEADINGS,
+  resolveHelpPageContentGridClass,
+} from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import { PILOT_ROI_MEASUREMENT_HELP_SECTION_TITLE } from "@/lib/sponsor/pilot-roi-measurement-help-guide-content";
 import {
@@ -78,6 +82,8 @@ export function HelpSponsorSummaryGuideView(
       : heading,
   );
   const readingBodyClass = cn("m-0 max-w-3xl leading-relaxed", HELP_PAGE_LAYOUT.readingBody);
+  const showSectionNav = headings.length >= HELP_PAGE_MIN_TOC_HEADINGS;
+  const contentGridClass = resolveHelpPageContentGridClass(showSectionNav ? headings.length : 0);
 
   return (
     <article
@@ -162,7 +168,7 @@ export function HelpSponsorSummaryGuideView(
             </div>
           </section>
 
-          <div className={HELP_PAGE_LAYOUT.contentGrid}>
+          <div className={contentGridClass}>
             <div className={cn("min-w-0 space-y-6", "max-w-[42rem] lg:max-w-none")}>
               {normalizedSponsorBrief.trim().length > 0 ? (
                 <div className={HELP_PAGE_LAYOUT.contentColumn} data-testid="help-sponsor-report-content">
@@ -184,7 +190,7 @@ export function HelpSponsorSummaryGuideView(
               />
             </div>
 
-            <HelpTopicTableOfContents headings={headings} enableScrollSpy />
+            {showSectionNav ? <HelpTopicTableOfContents headings={headings} enableScrollSpy /> : null}
           </div>
         </div>
 
