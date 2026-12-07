@@ -1,0 +1,98 @@
+using System.Text.Json;
+
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
+
+namespace ArchLucid.Application.Tests.InfraEvidence;
+
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
+public sealed class InventoryChangeDeliveryCheckpointTests
+{
+    [Fact]
+    public async Task Restart_replays_exact_observation_without_duplicate_or_lost_next_in_memory()
+    {
+        await Assert_restart_assurance_scenario_async(new InMemoryInventoryChangeDeliveryCheckpoint(), static checkpoint =>
+            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows.Select(r => r.ObservationId).ToArray());
+    }
+
+    [Fact]
+    public async Task Restart_replays_exact_observation_without_duplicate_or_lost_next_on_sqlite()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "fnd124-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using SqliteInventoryChangeDeliveryCheckpoint checkpoint = new(path);
+            await Assert_restart_assurance_scenario_async(checkpoint, c => ((SqliteInventoryChangeDeliveryCheckpoint)c).ListObservationIdsOrdered());
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Null_checkpoint_rejects_apply_when_disabled()
+    {
+        NullInventoryChangeDeliveryCheckpoint checkpoint = new(
+            Microsoft.Extensions.Options.Options.Create(new InventoryChangeDeliveryCheckpointOptions()));
+        InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
+        InvalidOperationException error =
+            await Assert.ThrowsAsync<InvalidOperationException>(() => checkpoint.ApplyAsync([observation]));
+        Assert.Contains("disabled", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task Assert_restart_assurance_scenario_async(
+        IInventoryChangeDeliveryCheckpoint checkpoint,
+        Func<IInventoryChangeDeliveryCheckpoint, IReadOnlyList<string>> listIds)
+    {
+        InventoryChangeDeliveryObservation first = Obs(1, "obs-1", new { observed = 1 });
+        InventoryChangeDeliveryObservation second = Obs(2, "obs-2", new { observed = 2 });
+        InventoryChangeDeliveryObservation third = Obs(3, "obs-3", new { observed = 3 });
+
+        AssertApplyResult(await checkpoint.ApplyAsync([first]), 0, 1, ["obs-1"]);
+
+        InventoryChangeDeliveryCheckpointRejectedException conflict = await Assert.ThrowsAsync<
+            InventoryChangeDeliveryCheckpointRejectedException>(() =>
+                checkpoint.ApplyAsync([Obs(1, "obs-1", new { observed = "other" })]));
+        Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.IdentityConflict, conflict.Reason);
+        Assert.Contains("conflicts", conflict.Message, StringComparison.OrdinalIgnoreCase);
+
+        InventoryChangeDeliveryCheckpointRejectedException gap = await Assert.ThrowsAsync<
+            InventoryChangeDeliveryCheckpointRejectedException>(() => checkpoint.ApplyAsync([third]));
+        Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, gap.Reason);
+        Assert.Contains("gap", gap.Message, StringComparison.OrdinalIgnoreCase);
+
+        AssertApplyResult(await checkpoint.ApplyAsync([first, second]), 1, 2, ["obs-2"]);
+
+        InventoryChangeDeliveryObservation fourthGap = Obs(5, "obs-5", new { observed = 5 });
+        InventoryChangeDeliveryCheckpointRejectedException batchGap = await Assert.ThrowsAsync<
+            InventoryChangeDeliveryCheckpointRejectedException>(() =>
+                checkpoint.ApplyAsync([third, fourthGap]));
+        Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, batchGap.Reason);
+
+        AssertApplyResult(await checkpoint.ApplyAsync([third]), 2, 3, ["obs-3"]);
+
+        Assert.Equal(["obs-1", "obs-2", "obs-3"], listIds(checkpoint));
+    }
+
+    private static InventoryChangeDeliveryObservation Obs(int ordinal, string id, object change)
+    {
+        JsonElement payload = JsonSerializer.SerializeToElement(change);
+        return new(ordinal, id, payload);
+    }
+
+    private static void AssertApplyResult(
+        InventoryChangeDeliveryCheckpointApplyResult actual,
+        int previous,
+        int checkpoint,
+        string[] applied)
+    {
+        Assert.Equal(previous, actual.PreviousCheckpoint);
+        Assert.Equal(checkpoint, actual.Checkpoint);
+        Assert.Equal(applied, actual.AppliedObservationIds);
+    }
+}
