@@ -1,0 +1,52 @@
+name: FND-122 Offline Operational Plan Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd122-offline-assurance.yml'
+      - '.github/workflows/pr-operational-plan-review.yml'
+      - 'tests/assurance/fnd122/**'
+      - 'scripts/tests/test_fnd122_rollback_honesty_smoke.py'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanPreflight.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanTimingRollbackHonesty.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationTimingReadiness.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/OperationalPlanReviewBinding.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanPreflightTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanTimingRollbackHonestyFixtureTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationTimingReadinessTests.cs'
+      - 'ArchLucid.Api/Security/SignedRemediationTimingAdvisoryReader.cs'
+      - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
+      - 'ArchLucid.Api/Security/HostOperationalPlanReviewAuthority.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedRemediationTimingAdvisoryReaderTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
+      - 'docs/assurance/FND122_OFFLINE_SLICE.md'
+      - 'docs/architecture/FND122_OPERATIONAL_PLAN_*.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd122-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj && dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
+      - name: JSON fixture smoke
+        run: python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
+      - name: Rollback honesty and evaluator oracle
+        run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter "FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~RemediationTimingReadinessTests"
+      - name: Signed rollback rehearsal reader
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~SignedRemediationTimingAdvisoryReaderTests"
+      - name: Mounted instance detail timing advisory (HTTP)
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~Fnd122RemediationInstanceTimingAdvisoryHttpTests"
