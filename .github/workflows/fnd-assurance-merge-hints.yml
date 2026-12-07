@@ -1,0 +1,23 @@
+name: FND assurance merge hints
+
+# Read-only: list open cursor/fnd-assurance-batch*-2916 PRs (no merge, no credentials).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  merge-hints:
+    name: Print merge hints
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Human-readable hints
+        run: bash scripts/assurance/print_fnd_assurance_merge_hints.sh
+
+      - name: JSON (automation)
+        run: bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json

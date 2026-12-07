@@ -90,6 +90,9 @@ python3 scripts/tests/test_fnd122_oracle_schema_joint_guard.py
 python3 scripts/tests/test_fnd110_live_catalog_workflow_smoke.py
 python3 scripts/tests/test_fnd115_playwright_matrix_catalog_ratchet.py
 python3 scripts/tests/test_focused_api_sql_cases_count_ratchet.py
+python3 scripts/tests/test_fnd122_offline_assurance_workflow_paths_ratchet.py
+python3 scripts/tests/test_fnd115_list_tags_ratchet.py
+python3 scripts/tests/test_optional_pr_smoke_paths_ratchet.py
 
-echo "Optional agent slices finished (FND assurance agent batches 10–31 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate + SQL twin, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
+echo "Optional agent slices finished (FND assurance agent batches 10–32 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate + SQL twin, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
 echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."

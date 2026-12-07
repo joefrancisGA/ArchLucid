@@ -73,6 +73,12 @@ on:
       - 'scripts/tests/test_fnd110_live_catalog_workflow_smoke.py'
       - 'scripts/tests/test_fnd115_playwright_matrix_catalog_ratchet.py'
       - 'scripts/tests/test_focused_api_sql_cases_count_ratchet.py'
+      - 'scripts/tests/test_*.py'
+      - 'scripts/tests/test_fnd122_offline_assurance_workflow_paths_ratchet.py'
+      - 'scripts/tests/test_fnd115_list_tags_ratchet.py'
+      - 'scripts/tests/test_optional_pr_smoke_paths_ratchet.py'
+      - 'scripts/ci/run_fnd115_workbench_contradiction_e2e.sh'
+      - '.github/workflows/fnd-assurance-merge-hints.yml'
 
 permissions:
   contents: read

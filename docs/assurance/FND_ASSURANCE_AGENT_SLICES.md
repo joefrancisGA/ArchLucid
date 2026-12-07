@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–31 summary)
+## Agent batch lanes (10–32 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **29** | `cursor/fnd-assurance-batch29-2916` | G-OPS-18 owner checklist, FND-116 commit-output SQL twin, 118–120 schema joint guard, merge hints script, PR timing notes |
 | **30** | `cursor/fnd-assurance-batch30-2916` | 118–121 schema helper, FND-116 SQL meta-smoke, diagrams catalog, FND-110 live catalog workflow, runner UTC stamps |
 | **31** | `cursor/fnd-assurance-batch31-2916` | FND-122 schema paths, FND-115 matrix ratchet, focused SQL floor, merge hints JSON, PR smoke timestamps |
+| **32** | `cursor/fnd-assurance-batch32-2916` | FND-122 workflow paths, FND-115 --list-tags, PR smoke path ratchet, merge-hints workflow, agent pre-push index |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -52,6 +53,29 @@ Exceeding these budgets usually indicates restore contention or shadow SHA drift
 ### Assurance PR stack (legacy hint)
 
 When stacks work, merge or rebase **bottom-up** (`cursor/fnd-assurance-batch{N}-2916`). Verify each PR **base** matches the parent's head before merge.
+
+## Agent pre-push (engineering)
+
+| When | Command / workflow |
+| --- | --- |
+| Fast PR gate (path-filtered) | `bash scripts/ci/run_optional_agent_slices_pr_smoke.sh` → `pr-optional-agent-slices-smoke.yml` |
+| Full offline harness (no disposable SQL in PR smoke) | `bash scripts/ci/run_optional_agent_slices.sh` |
+| FND-116 disposable SQL | `pr-focused-api-sql.yml` (staging agents / CI only) |
+| FND-115 mock Playwright matrix | `pr-fnd115-architecture-hub-contradiction.yml` · tags via `run_fnd115_workbench_contradiction_e2e.sh --list-tags` |
+| Operator command catalog | Actions → **FND assurance manual slice catalog** |
+| Open batch PR inventory | `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` or Actions → **FND assurance merge hints** |
+
+### PR smoke leg order (`run_optional_agent_slices_pr_smoke.sh`)
+
+1. FND-109 materiality (Python + scoped dotnet)  
+2. FND-111 notice preview (Python)  
+3. FND-116 / assurance doc guards (Python smokes incl. FND-118–122 JSON guards)  
+4. FND-086 pilot doc + template smoke  
+5. FND-116 `Fnd116CommitConflictGateTests` (Application.Tests)  
+6. FND-119 / FND-120 / FND-121 offline harness (scoped dotnet)  
+7. FND-110 narrow Api HTTP wire contract test  
+
+UTC leg timestamps append to `GITHUB_STEP_SUMMARY` when present (`log_section`).
 
 ## One-shot shell runner (no SQL)
 
@@ -118,6 +142,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
 | `fnd110-live-supersession-catalog.yml` | workflow_dispatch command catalog (no SQL) |
+| `fnd-assurance-merge-hints.yml` | workflow_dispatch merge playbook + open PR list (`--json`) |
 | `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing; job summary cites commit-gate dotnet filter |
 | `pr-operational-plan-review.yml` | FND-122 signed operational plan approval + disposable SQL |
 | `fnd122-offline-assurance.yml` | FND-122 rollback honesty + mounted timing advisory |
