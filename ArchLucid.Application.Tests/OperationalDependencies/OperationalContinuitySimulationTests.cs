@@ -240,13 +240,17 @@ public sealed class OperationalContinuitySimulationTests
         var result = await reader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None);
 
         Assert.Same(fixture.Coverage, result);
+        string tenantId = fixture.Graph.Scope.TenantId.ToString();
+        string snapshotId = fixture.Graph.Snapshot.SnapshotId.ToString();
         logger.Verify(
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((state, _) =>
                     state.ToString()!.Contains("Rejecting operational continuity preview", StringComparison.Ordinal)
-                    && state.ToString()!.Contains("IsValidPlanningFacts", StringComparison.Ordinal)),
+                    && state.ToString()!.Contains("planning-facts-invalid", StringComparison.Ordinal)
+                    && state.ToString()!.Contains(tenantId, StringComparison.Ordinal)
+                    && state.ToString()!.Contains(snapshotId, StringComparison.Ordinal)),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);

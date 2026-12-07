@@ -42,8 +42,11 @@ internal static class GovernedMaintenanceShadowTicketBinding
 
         string hex = trimmed[7..];
 
-        if (!hex.All(static character => char.IsAsciiHexDigit(character)))
-            return false;
+        foreach (char character in hex)
+        {
+            if (!char.IsAsciiHexDigit(character))
+                return false;
+        }
 
         canonical = "sha256:" + hex.ToLowerInvariant();
         return true;

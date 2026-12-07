@@ -51,7 +51,11 @@ public sealed class OperationalContinuityPreviewReader(
             && !OperationalSafetyPolicyRules.IsValidPlanningFacts(package.PlanningFacts))
         {
             _logger.LogWarning(
-                "Rejecting operational continuity preview for service {ServiceId}: planning facts failed IsValidPlanningFacts.",
+                "Rejecting operational continuity preview for tenant {TenantId} workspace {WorkspaceId} project {ProjectId} snapshot {SnapshotId} service {ServiceId}: planning-facts-invalid.",
+                graph.Scope.TenantId,
+                graph.Scope.WorkspaceId,
+                graph.Scope.ProjectId,
+                graph.Snapshot.SnapshotId,
                 request.ServiceId);
             return coverage;
         }

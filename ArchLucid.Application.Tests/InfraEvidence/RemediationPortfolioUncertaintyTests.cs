@@ -336,11 +336,14 @@ public sealed class RemediationPortfolioUncertaintyTests
             cancelled.Cancel();
         var result = Run(f, request, cancelled.Token);
 
+        string[] expectedActionIds = expect.GetProperty("recommendedActionIds").EnumerateArray()
+            .Select(x => x.GetString()!)
+            .ToArray();
+
         Assert.Equal(Enum.Parse<Verdict>(expect.GetProperty("verdict").GetString()!), result.Verdict);
-        Assert.False(result.AuthorizesExecution);
-        Assert.False(result.SearchComplete);
-        Assert.Null(result.Recommended);
-        Assert.Empty(expect.GetProperty("recommendedActionIds").EnumerateArray());
+        Assert.Equal(expect.GetProperty("authorizesExecution").GetBoolean(), result.AuthorizesExecution);
+        Assert.Equal(expect.GetProperty("searchComplete").GetBoolean(), result.SearchComplete);
+        Assert.Equal(expectedActionIds, result.Recommended?.Portfolio.Plan.SelectedActionIds ?? []);
     }
 
     [Fact]
