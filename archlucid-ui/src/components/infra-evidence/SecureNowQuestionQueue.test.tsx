@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -10,7 +11,20 @@ import {
 } from "@/components/infra-evidence/SecureNowQuestionQueue";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { secureNowQuestionDispositionReviewerStatusLabel } from "@/lib/infra-evidence/securenow-question-disposition-status";
-import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/securenow-question-queue-empty-copy";
+import {
+  SECURENOW_DIAGRAM_QUESTION_EMPTY,
+  SECURENOW_QUESTION_QUEUE_EMPTY_FILTER,
+} from "@/lib/product-line/securenow-question-queue-empty-copy";
+
+function OpenQuestionDrawerOnMount(): null {
+  const { beginQuestionReview } = useSecureNowQuestionQueue();
+
+  useEffect(() => {
+    beginQuestionReview();
+  }, [beginQuestionReview]);
+
+  return null;
+}
 
 const mocks = vi.hoisted(() => ({
   listQuestions: vi.fn(),
@@ -902,6 +916,23 @@ describe("SecureNowQuestionQueue", () => {
     expect(
       screen.getByText("Retry the action, then open troubleshooting if the error repeats."),
     ).toBeInTheDocument();
+  });
+
+  it("names the next action when the snapshot has no diagram questions", async () => {
+    mocks.listQuestions.mockResolvedValue([]);
+
+    render(
+      <SecureNowQuestionQueueProvider snapshotId="snapshot-1">
+        <OpenQuestionDrawerOnMount />
+        <SecureNowQuestionQueueBar outline={null} />
+      </SecureNowQuestionQueueProvider>,
+    );
+
+    expect(await screen.findByText(SECURENOW_DIAGRAM_QUESTION_EMPTY)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "First useful answer" })).toHaveAttribute(
+      "href",
+      "/administration/securenow-first-hour#first-useful-answer",
+    );
   });
 
   it("advances NotSure without persisting an answer", async () => {
