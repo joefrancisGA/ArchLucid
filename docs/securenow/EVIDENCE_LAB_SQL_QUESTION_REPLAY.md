@@ -27,6 +27,8 @@
 
 **Increment 3f (multi-snapshot corpus negative scope):** materializes two scoped inventory snapshots for the same subscription in one project, proves each snapshot compiles a distinct single-question queue in-scope, and asserts a foreign project cannot read either snapshot detail or \`ListQuestionsAsync\` output for either snapshot id.
 
+**Increment 3i (identical package replay):** materializes two separate package and snapshot rows from the same in-memory ZIP bytes (distinct ids, shared payload), seeds the scoped subscription-ownership pack, and asserts \`ListQuestionsAsync\` returns matching question keys, resource identities and evidence fingerprints on both snapshots.
+
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
 
 ## Run this test
@@ -43,13 +45,13 @@ No Azure credentials, interactive cloud logins, HTTP, paid models, CI manual tri
 
 ## What remains before full replay claims
 
-The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, multi-snapshot negative scope, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed; increment 3f adds **multi-snapshot corpus negative scope** for foreign-project isolation across two snapshot ids.
+The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, multi-snapshot negative scope, identical package replay, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed; increment 3f adds **multi-snapshot corpus negative scope** for foreign-project isolation across two snapshot ids; increment 3i adds **deterministic identical-package replay** across two snapshot ids in one project.
 
 Next increments:
 - Provision a self-contained disposable SQL database for a batch CLI and enforce explicit isolation from production; migrate it using the same schema path.
 - Invoke the full production post-materialization coordinator with its real engine graph, not the no-op, and report actual path/finding outputs and errors.
 - Extend disposition replay to multi-snapshot corpora with deterministic before/after question counts per snapshot.
-- Validate output provenance and isolation on multi-subscription corpora, including additional negative authorization tests. Add deterministic replay-of-same-package checks and complete before/after question counts.
+- Validate output provenance and isolation on multi-subscription corpora, including additional negative authorization tests.
 - Keep existing sponsor/ROI correctness, tenant/project scoping, procurement and owner-gated HOLDs. Never auto-answer or suppress questions.
 
 The separate RC43 stabilization track remains untouched.
