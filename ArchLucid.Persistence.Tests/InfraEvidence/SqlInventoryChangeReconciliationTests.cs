@@ -408,6 +408,116 @@ public sealed class SqlInventoryChangeReconciliationTests(SqlServerPersistenceFi
     }
 
     [SkippableFact]
+    public async Task Repair_sweep_admits_at_most_four_missing_jobs_per_pass()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        Guid tenant = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = tenant, WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        DateTime captured = new(2025, 1, 7, 0, 0, 0, DateTimeKind.Utc);
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('F', 64), false, 120);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        var jobs = new SqlSecureNowAnalysisRecoveryJobs(factory, new FixedPersistenceScopeContextProvider(scope));
+
+        try
+        {
+            await SeedProjectAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId);
+
+            for (int index = 0; index < 5; index++)
+            {
+                string subscription = Guid.NewGuid().ToString("D");
+                await SeedSnapshotAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId, subscription,
+                    captured.AddMinutes(index));
+            }
+
+            IReadOnlyList<SecureNowAnalysisRecoveryJob> first =
+                await jobs.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None);
+
+            Assert.Equal(4, first.Count);
+            Assert.Equal(4, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+
+            IReadOnlyList<SecureNowAnalysisRecoveryJob> second =
+                await jobs.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None);
+
+            SecureNowAnalysisRecoveryJob remainder = Assert.Single(second);
+            Assert.Equal(5, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+            Assert.DoesNotContain(first, job => job.SnapshotId == remainder.SnapshotId);
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    [SkippableFact]
+    public async Task Many_missed_deletes_converge_on_the_latest_complete_capture()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        string subscription = Guid.NewGuid().ToString("D");
+        DateTime baseline = new(2025, 1, 8, 0, 0, 0, DateTimeKind.Utc);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('G', 64), false, 120);
+
+        try
+        {
+            await SeedProjectAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+            string[] retired = Enumerable.Range(0, 25).Select(index => $"retired-{index:D2}").ToArray();
+            string[] surviving = Enumerable.Range(0, 5).Select(index => $"active-{index:D2}").ToArray();
+            string[] prior = retired.Concat(surviving).ToArray();
+
+            Guid stale = await SeedSnapshotAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId, subscription,
+                baseline.AddMinutes(-10));
+            Guid current = await SeedSnapshotAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId, subscription,
+                baseline);
+
+            await MaterializeHelper(snapshots, scope, subscription, stale, prior, null);
+            await MaterializeHelper(snapshots, scope, subscription, current, surviving, admission);
+
+            SqlSecureNowAnalysisRecoveryJobs repair = new(factory, new FixedPersistenceScopeContextProvider(scope));
+            SecureNowAnalysisRecoveryJob job = Assert.Single(
+                await repair.ReconcileInventoryAdmissionsAsync(scope.TenantId, admission, CancellationToken.None));
+
+            Assert.Equal(current, job.SnapshotId);
+
+            IReadOnlyList<AzureInventoryResourceRecord>? rows =
+                await snapshots.ListResourcesBySnapshotIdAsync(scope, current);
+            Assert.NotNull(rows);
+            Assert.Equal(5, rows.Count);
+            Assert.All(rows, row => Assert.Contains("/active-", row.AzureResourceId, StringComparison.Ordinal));
+        }
+        finally
+        {
+            Guid tenant = scope.TenantId;
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.InventoryChangeDeliveryCheckpointApplied WHERE TenantId = @tenant;
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventoryResources WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    [SkippableFact]
     public async Task Orphan_delivery_checkpoint_rows_do_not_admit_without_matching_complete_snapshot()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
