@@ -34,7 +34,7 @@ export function SimulatorModeAiOperationNotice(
         "border-2 border-amber-600 bg-amber-100 p-3 dark:border-amber-400 dark:bg-amber-950/50",
         props.className,
       )}
-      role="status"
+      role="alert"
       data-testid={props.testId ?? "simulator-mode-ai-operation-notice"}
     >
       <p className={cn("m-0 font-bold uppercase tracking-wide text-amber-950 dark:text-amber-100", OPERATOR_TYPOGRAPHY.body)}>

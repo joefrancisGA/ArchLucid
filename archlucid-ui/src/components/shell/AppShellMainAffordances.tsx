@@ -6,6 +6,7 @@ import { OperatorRecentViewsTracker } from "@/components/operator/OperatorRecent
 import { WorkingWorkspaceContinuityHydrator } from "@/components/operator/WorkingWorkspaceContinuityHydrator";
 import { BuyerGoldenJourneyLayerContextStrip } from "@/components/shell/BuyerGoldenJourneyLayerContextStrip";
 import { AppShellMainAffordancesTeachingDeferred } from "@/components/shell/app-shell-main-affordances-deferred-chunks";
+import { WorkspaceModeGraduationOfferHost } from "@/components/workspace-mode/WorkspaceModeGraduationOfferHost";
 import { GovernanceFindingsReturnStateTracker } from "@/components/usability/GovernanceFindingsReturnStateTracker";
 import { ReviewsListReturnStateTracker } from "@/components/usability/ReviewsListReturnStateTracker";
 import { useAppShellIdleOverlaysReady } from "@/hooks/use-app-shell-idle-overlays-ready";
@@ -53,13 +54,16 @@ export function AppShellMainAffordances() {
       <ReviewsListReturnStateTracker />
       <GovernanceFindingsReturnStateTracker />
       {idleReady ? (
-        <AppShellMainAffordancesTeachingDeferred
-          teachingChromeVisible={teachingChromeVisible}
-          hideShortcutCoaches={hideShortcutCoaches}
-          showPersistentWorkspaceNextActionStrip={showPersistentWorkspaceNextActionStrip}
-          isOperatorHome={isOperatorHome}
-          staticDemoEnv={staticDemoEnv}
-        />
+        <>
+          <WorkspaceModeGraduationOfferHost />
+          <AppShellMainAffordancesTeachingDeferred
+            teachingChromeVisible={teachingChromeVisible}
+            hideShortcutCoaches={hideShortcutCoaches}
+            showPersistentWorkspaceNextActionStrip={showPersistentWorkspaceNextActionStrip}
+            isOperatorHome={isOperatorHome}
+            staticDemoEnv={staticDemoEnv}
+          />
+        </>
       ) : null}
     </>
   );
