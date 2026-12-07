@@ -4,8 +4,10 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
 
@@ -116,9 +118,7 @@ public sealed partial class RemediationInstanceService
             return await DenyOperationalReviewAsync(scope, marker.PlanId, instance.InstanceId, actorKey,
                 "independent-operational-reviewer-and-current-preflight-required", emergency, cancellationToken);
 
-        // This is decision intent. The separately stored approval evidence is committed atomically with the state transition.
-        await WriteOperationalReviewAuditAsync(scope, marker.PlanId, instance.InstanceId, actorKey,
-            "approval-commit-requested", marker.DossierSha256, emergency, cancellationToken);
+        // Required audit for a successful approval co-commits with CommitApprovalInScopeAsync (TB-956).
         var (rechecked, recheckIssue) = await ResolveOperationalPlanAsync(scope, marker.PlanId, actorKey, intent, emergency, cancellationToken);
         if (rechecked is null || rechecked.Pin != current.Pin)
             return await DenyOperationalReviewAsync(scope, marker.PlanId, instance.InstanceId, actorKey,
@@ -215,6 +215,67 @@ public sealed partial class RemediationInstanceService
         return Blocked(reason);
     }
 
+    private async Task CommitOperationalApprovalWithRequiredAuditAsync(
+        ScopeContext scope,
+        RemediationInstanceMutation mutation,
+        RemediationEvidenceRecord evidence,
+        OperationalPlanReviewBinding.Review operationalReview,
+        CancellationToken cancellationToken)
+    {
+        OperationalPlanReviewBinding.Marker marker = operationalReview.Marker;
+        AuditEvent auditEvent = BuildOperationalReviewAuditEvent(
+            scope,
+            marker.PlanId,
+            mutation.InstanceId,
+            mutation.ApprovedByActorKey!,
+            "approval-commit-requested",
+            marker.DossierSha256,
+            operationalReview.Emergency);
+        string operationLabel =
+            $"RemediationOperationalPlanReviewDecision:{LogSanitizer.Sanitize(mutation.InstanceId.ToString("N"))}";
+        ProjectScopeKey project = scope.ToProjectScopeKey();
+
+        if (_unitOfWorkFactory is null)
+        {
+            await instanceRepository.CommitApprovalInScopeAsync(project, mutation, evidence, cancellationToken);
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => auditService.LogAsync(auditEvent, ct),
+                operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
+            return;
+        }
+
+        await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+        if (uow.SupportsExternalTransaction)
+        {
+            try
+            {
+                await instanceRepository.CommitApprovalInScopeAsync(
+                    project, mutation, evidence, cancellationToken, uow.Connection, uow.Transaction);
+                await auditService.LogAsync(auditEvent, uow, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                await uow.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await uow.RollbackAsync(cancellationToken);
+                throw;
+            }
+
+            return;
+        }
+
+        await instanceRepository.CommitApprovalInScopeAsync(project, mutation, evidence, cancellationToken);
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => auditService.LogAsync(auditEvent, ct),
+            operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
+    }
+
     private async Task WriteOperationalReviewAuditAsync(ScopeContext scope, Guid planId, Guid instanceId,
         string actorKey, string outcome, string? dossierSha256, EmergencyOperationalReview? emergency, CancellationToken cancellationToken)
     {
@@ -222,7 +283,17 @@ public sealed partial class RemediationInstanceService
             || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
             return;
 
-        var row = new AuditEvent
+        AuditEvent row = BuildOperationalReviewAuditEvent(
+            scope, planId, instanceId, actorKey, outcome, dossierSha256, emergency);
+        await DurableAuditLogRetry.LogOrThrowAsync(ct => auditService.LogAsync(row, ct),
+            operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
+            "operational-plan-review", cancellationToken, auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
+    }
+
+    private AuditEvent BuildOperationalReviewAuditEvent(ScopeContext scope, Guid planId, Guid instanceId,
+        string actorKey, string outcome, string? dossierSha256, EmergencyOperationalReview? emergency)
+    {
+        return new AuditEvent
         {
             EventType = AuditEventTypes.RemediationOperationalPlanReviewDecision,
             ActorUserId = actorKey,
@@ -230,7 +301,7 @@ public sealed partial class RemediationInstanceService
             TenantId = scope.TenantId,
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
-            OccurredUtc = operationalReviewClock.GetUtcNow().UtcDateTime,
+            OccurredUtc = operationalReviewClock!.GetUtcNow().UtcDateTime,
             DataJson = JsonSerializer.Serialize(new
             {
                 planId, instanceId, outcome, dossierSha256, emergency = emergency is not null,
@@ -238,9 +309,6 @@ public sealed partial class RemediationInstanceService
                 reasonSha256 = Hash(emergency?.ReasonSha256) ? emergency!.ReasonSha256 : null,
             }, AuditJsonSerializationOptions.Instance),
         };
-        await DurableAuditLogRetry.LogOrThrowAsync(ct => auditService.LogAsync(row, ct),
-            operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
-            "operational-plan-review", cancellationToken, auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
     }
 
     private static bool MatchesInstance(Plan plan, Step step, RemediationInstanceRecord instance) =>
