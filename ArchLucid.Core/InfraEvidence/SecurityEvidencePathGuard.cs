@@ -24,8 +24,31 @@ public static class SecurityEvidencePathGuard
             .OrderBy(static hop => hop.HopOrdinal)
             .ToList();
 
+        HashSet<int> seenOrdinals = [];
+
         foreach (SecurityEvidencePathHopRecord hop in orderedHops)
         {
+            if (hop.HopOrdinal < 1)
+            {
+                throw new InvalidOperationException("Each hop requires a positive HopOrdinal.");
+            }
+
+            if (!seenOrdinals.Add(hop.HopOrdinal))
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate HopOrdinal {hop.HopOrdinal} is not allowed on a security evidence path.");
+            }
+
+            if (hop.TenantId != pathHeader.TenantId)
+            {
+                throw new InvalidOperationException("Path hops must belong to the path tenant.");
+            }
+
+            if (hop.PathId != pathHeader.PathId)
+            {
+                throw new InvalidOperationException("Path hops must belong to the path id.");
+            }
+
             if (string.IsNullOrWhiteSpace(hop.FromNodeId))
             {
                 throw new InvalidOperationException("Each hop requires FromNodeId.");
