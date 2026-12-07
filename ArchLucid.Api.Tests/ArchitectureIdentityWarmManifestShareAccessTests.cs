@@ -101,7 +101,6 @@ public sealed class ArchitectureIdentityWarmManifestShareAccessTests
             identities.Object,
             Mock.Of<IArchitectureInventoryBindingService>(),
             Mock.Of<IArchitectureShareService>(),
-            new ArchitectureShareAuditSupport(audit, NullLogger<ArchitectureShareAuditSupport>.Instance),
             new ArchitectureShareAccessGate(shares.Object, actor.Object, runs.Object),
             Mock.Of<IArchitectureSealDeltaService>(),
             audit,

@@ -312,22 +312,18 @@ function commitReviewDetailLocationHref(nextHref: string, currentHref: string): 
   window.history.replaceState(null, "", nextHref);
 }
 
-/** Updates `reviewTab` in the address bar without a Next.js soft navigation. */
-export function writeReviewDetailTabToUrl(
-  tab: ReviewDetailTabId,
-  options?: WriteReviewDetailTabToUrlOptions,
-): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+type ReviewDetailNestedDeskRewriteOptions = {
+  readonly runId?: string | null;
+  readonly architectureId?: string | null;
+};
 
+function commitReviewDetailHrefWithOptionalNestedDeskRewrite(
+  url: URL,
+  options?: ReviewDetailNestedDeskRewriteOptions,
+): void {
   const trimmedRunId = options?.runId?.trim() ?? "";
   const trimmedArchitectureId = options?.architectureId?.trim() ?? "";
-  const url = new URL(window.location.href);
-  applyReviewDetailTabUrlMutations(url, tab, options);
 
-  // Nested-desk rewrites used to call buildReviewDetailTabHref, which constructs a
-  // fresh query and dropped extra deep-link keys such as muteFindingId.
   if (isFlatPeerReviewPathForNestedRewrite(trimmedRunId, trimmedArchitectureId)) {
     commitReviewDetailLocationHref(
       `${resolveArchitectureReviewHref(trimmedRunId, trimmedArchitectureId)}${url.search}${url.hash}`,
@@ -340,8 +336,30 @@ export function writeReviewDetailTabToUrl(
   commitReviewDetailLocationHref(url.toString(), window.location.href);
 }
 
+/** Updates `reviewTab` in the address bar without a Next.js soft navigation. */
+export function writeReviewDetailTabToUrl(
+  tab: ReviewDetailTabId,
+  options?: WriteReviewDetailTabToUrlOptions,
+): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+  applyReviewDetailTabUrlMutations(url, tab, options);
+
+  // Nested-desk rewrites used to call buildReviewDetailTabHref, which constructs a
+  // fresh query and dropped extra deep-link keys such as muteFindingId.
+  commitReviewDetailHrefWithOptionalNestedDeskRewrite(url, options);
+}
+
+export type WriteReviewDetailFindingIdToUrlOptions = ReviewDetailNestedDeskRewriteOptions;
+
 /** Mutates only `findingId` in the address bar (avoids stale tab/focus rewrites during selection sync). */
-export function writeReviewDetailFindingIdToUrl(findingId: string | null): void {
+export function writeReviewDetailFindingIdToUrl(
+  findingId: string | null,
+  options?: WriteReviewDetailFindingIdToUrlOptions,
+): void {
   if (typeof window === "undefined") {
     return;
   }
@@ -363,13 +381,17 @@ export function writeReviewDetailFindingIdToUrl(findingId: string | null): void 
     }
   }
 
+  const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   const nextHref = url.toString();
 
-  if (nextHref === window.location.href) {
+  if (nextHref === currentHref && !isFlatPeerReviewPathForNestedRewrite(
+    options?.runId?.trim() ?? "",
+    options?.architectureId?.trim() ?? "",
+  )) {
     return;
   }
 
-  window.history.replaceState(null, "", nextHref);
+  commitReviewDetailHrefWithOptionalNestedDeskRewrite(url, options);
 }
 
 /** Reads the active review tab from the current browser location. */

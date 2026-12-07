@@ -64,7 +64,7 @@ The [current request factory](../../ArchLucid.Core/GoldenCorpus/GoldenCohortArch
 
 The captured November document names `rag-api`, `rag-openai`, `rag-search`, and `rag-metadata`. All four names are literals in the [legacy Simulator topology fixture](https://github.com/joefrancisGA/ArchLucid/blob/eba31e39d41c7bc9ea06f89704a55982bcee71ff/ArchLucid.Core/AgentSimulation/FakeScenarioFactory.Topology.cs), not supplied by the cohort input. The captured Authority document lists no services or datastores. This comparison does not show that Authority dropped supplied inventory. It also does not prove that Authority satisfies the target-design intent or can project those resource types when inventory is supplied.
 
-Keep the legacy lock unchanged. For a separate Authority check, start with one synthetic, typed capture that explicitly contains an App Service and an Azure SQL database. Require the output to account for both by source identity. Repeat with the database evidence removed and require the affected coverage to remain unknown or held, with no inferred database presented as observed. Test design recommendations separately from observed inventory, labeling recommendations as proposed. This follow-up is not executed or a baseline cutover decision.
+Keep the legacy lock unchanged. The nightly `cohort-authority-contract` job runs that separate Authority check through the existing evidence tests: a typed App Service and Azure SQL capture accounted for by source identity, the same capture with the database removed and no inferred SQL row or finding, an optional-inventory hold, a required-inventory refusal, one cited finding on the sealed snapshot, and a design brief that seals target platforms with no observed azure-extractor pin. The job does not write this lock. A versioned Authority baseline or nightly cutover still needs an owner decision after two identical scheduled successes.
 
 ## Category evidence
 
@@ -85,5 +85,7 @@ explain what was or was not assessed. They are not substitute findings or
 evidence of category absence. [PR #8717](https://github.com/joefrancisGA/ArchLucid/pull/8717)
 adds separate Authority controls for a cited finding, an optional-input hold,
 and a required-input refusal. Those tests do not replace the locked legacy
-gate. A separate versioned Authority baseline or nightly cutover would need
-its own decision and repeatable evidence.
+gate. `cohort-authority-contract` schedules them and uploads `summary.json`.
+A versioned Authority baseline or nightly cutover still needs an owner
+decision after two identical scheduled successes. That summary is the
+repeatable evidence. It is a separate file from `cohort.json`.

@@ -4,6 +4,7 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -359,9 +360,12 @@ public sealed partial class SqlArchitectureIdentityRepository(ISqlConnectionFact
         ScopeContext scope,
         Guid architectureId,
         bool restrictToShares,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            UPDATE dbo.Architectures
@@ -373,22 +377,28 @@ public sealed partial class SqlArchitectureIdentityRepository(ISqlConnectionFact
                              AND ScopeProjectId = @ScopeProjectId;
                            """;
 
-        await using SqlConnection connection =
+        object args = new
+        {
+            ArchitectureId = architectureId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId,
+            RestrictToShares = restrictToShares,
+            UpdatedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
+        };
+
+        if (connection is not null)
+        {
+            int enlistedRows = await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            return enlistedRows > 0;
+        }
+
+        await using SqlConnection owned =
             await _connectionFactory.CreateOpenConnectionAsync(cancellationToken).ConfigureAwait(false);
 
-        int rows = await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    ArchitectureId = architectureId,
-                    TenantId = scope.TenantId,
-                    WorkspaceId = scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    RestrictToShares = restrictToShares,
-                    UpdatedUtc = TimeProvider.System.GetUtcNow().UtcDateTime,
-                },
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        int rows = await owned.ExecuteAsync(
+            new CommandDefinition(sql, args, cancellationToken: cancellationToken)).ConfigureAwait(false);
 
         return rows > 0;
     }

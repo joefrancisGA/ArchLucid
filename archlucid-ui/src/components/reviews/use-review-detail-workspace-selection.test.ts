@@ -19,13 +19,40 @@ describe("useReviewDetailWorkspaceSelection", () => {
         activeTab: "overview",
         initialFindingId: "stale-missing",
         workbenchFocusColumn: "findings",
+        runId: "run-abc",
+        parentArchitectureId: "architecture-identity-001",
       }),
     );
 
     result.current.onFindingIdChange(null);
 
     expect(writeFindingSpy).toHaveBeenCalledTimes(1);
-    expect(writeFindingSpy).toHaveBeenCalledWith(null);
+    expect(writeFindingSpy).toHaveBeenCalledWith(null, {
+      runId: "run-abc",
+      architectureId: "architecture-identity-001",
+    });
     expect(writeTabSpy).not.toHaveBeenCalled();
+  });
+
+  it("onFocusColumnChange passes desk context for nested-desk URL upgrades", () => {
+    const writeTabSpy = vi.spyOn(reviewDetailWorkspaceTabs, "writeReviewDetailTabToUrl");
+
+    const { result } = renderHook(() =>
+      useReviewDetailWorkspaceSelection({
+        activeTab: "findings",
+        initialFindingId: null,
+        workbenchFocusColumn: null,
+        runId: "run-abc",
+        parentArchitectureId: "architecture-identity-001",
+      }),
+    );
+
+    result.current.onFocusColumnChange("evidence");
+
+    expect(writeTabSpy).toHaveBeenCalledWith("findings", {
+      workbenchFocus: "evidence",
+      runId: "run-abc",
+      architectureId: "architecture-identity-001",
+    });
   });
 });

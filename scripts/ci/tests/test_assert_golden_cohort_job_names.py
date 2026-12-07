@@ -11,7 +11,11 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT_DIR = REPO_ROOT / "scripts" / "ci"
 sys.path.insert(0, str(SCRIPT_DIR))
 
-from assert_golden_cohort_job_names import check_workflow_text  # noqa: E402
+from assert_golden_cohort_job_names import (  # noqa: E402
+    AUTHORITY_CONTRACT_CASES,
+    check_authority_contract_job,
+    check_workflow_text,
+)
 
 
 VALID_WORKFLOW = """\
@@ -32,6 +36,10 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
   cohort-simulator-drift:
+    needs: cohort-contract
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+  cohort-authority-contract:
     needs: cohort-contract
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -135,6 +143,41 @@ class GoldenCohortJobNamesTests(unittest.TestCase):
     def test_crlf_workflow_is_parsed(self) -> None:
         errors = check_workflow_text(VALID_WORKFLOW.replace("\n", "\r\n"))
         self.assertEqual(errors, [])
+
+    def test_authority_contract_job_accepts_the_allowlisted_cases(self) -> None:
+        body = _authority_job_body()
+        allowlist = "\n".join(AUTHORITY_CONTRACT_CASES) + "\n"
+        self.assertEqual(check_authority_contract_job(body, allowlist), [])
+
+    def test_authority_contract_job_rejects_a_missing_case(self) -> None:
+        body = _authority_job_body().replace(AUTHORITY_CONTRACT_CASES[0], "")
+        allowlist = "\n".join(AUTHORITY_CONTRACT_CASES) + "\n"
+        errors = check_authority_contract_job(body, allowlist)
+        self.assertTrue(any(AUTHORITY_CONTRACT_CASES[0] in item for item in errors))
+
+    def test_authority_contract_job_rejects_an_unlisted_case(self) -> None:
+        body = _authority_job_body()
+        errors = check_authority_contract_job(body, "")
+        self.assertTrue(any("focused-api-sql-cases.txt" in item for item in errors))
+
+    def test_authority_contract_job_rejects_a_lock_rewrite(self) -> None:
+        body = _authority_job_body() + "\n    # golden-cohort lock-baseline --write cohort.json\n"
+        allowlist = "\n".join(AUTHORITY_CONTRACT_CASES) + "\n"
+        errors = check_authority_contract_job(body, allowlist)
+        self.assertTrue(any("Simulator lock" in item for item in errors))
+
+
+def _authority_job_body() -> str:
+    cases = "\n".join(f"          --case {case}" for case in AUTHORITY_CONTRACT_CASES)
+    return (
+        "  cohort-authority-contract:\n"
+        "    if: github.event_name != 'pull_request'\n"
+        "    runs-on: ubuntu-latest\n"
+        "    steps:\n"
+        "      - name: Authority cohort contract\n"
+        "        run: exec bash scripts/ci/run_disposable_api_sql_smoke.sh results\n"
+        f"{cases}\n"
+    )
 
 
 if __name__ == "__main__":

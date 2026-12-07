@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -18,13 +20,17 @@ public interface IArchitectureShareRepository
     Task UpsertAsync(
         ScopeContext scope,
         ArchitectureShareRecord record,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<bool> TryDeleteAsync(
         ScopeContext scope,
         Guid architectureId,
         string actorOid,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<int> CountByArchitectureIdAsync(
         ScopeContext scope,
