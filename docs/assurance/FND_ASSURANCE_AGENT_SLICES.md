@@ -2,6 +2,19 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
+## Agent batch lanes (10–15 summary)
+
+| Batch | Branch prefix | Primary themes |
+| --- | --- | --- |
+| **10** | `cursor/fnd-assurance-batch10-2916` | Materiality Python, chain oracle, optional PR smoke, FND-115 deep link, FND-110 activity export, FND-116 SQL guard |
+| **11** | `cursor/fnd-assurance-batch11-2916` | Chain Python leg, FND-118 PR smoke, sealed-manifest E2E, manifest wire, impacts shell |
+| **12** | `cursor/fnd-assurance-batch12-2916` | Narrow FND-110 Api smoke, hub/drift snapshot pins, governance export coherence |
+| **13** | `cursor/fnd-assurance-batch13-2916` | PreviewDistinct Python parity, chain inconclusive/unresolved, tab coherence helper |
+| **14** | `cursor/fnd-assurance-batch14-2916` | Diagrams/attack-path pins, notice preview script split, create-home `graphSnapshotId` |
+| **15** | `cursor/fnd-assurance-batch15-2916` | RecordedRequired chain row, joint notice cases, engineering shell href pins, FND-110 Playwright matrix |
+
+Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+
 ## One-shot shell runner (no SQL)
 
 From repo root:

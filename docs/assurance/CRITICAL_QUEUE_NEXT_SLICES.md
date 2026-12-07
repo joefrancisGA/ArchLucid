@@ -177,6 +177,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B14-9** | PR smoke path filters | `pr-optional-agent-slices-smoke.yml` | `fnd111` parity JSON + preview scripts |
 | **B14-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B14 rows documented |
 
+## Batch 15 lane (agent-owned) — `cursor/fnd-assurance-batch15-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B15-1** | Notice preview C# + Python in PR smoke | `HistoricalCorrectionNoticePreviewParityHarnessTests` + `test_notice_preview_parity.py` | PR smoke dotnet filter includes preview harness |
+| **B15-2** | Resource hub engineering shell href | `ResourceHubSnapshotEvidenceContradiction.engineering-impacts-shell-href.test.tsx` | `snapshotId` on impacts shell query |
+| **B15-3** | FND-116 print negative control | `test_print_fnd116_harness_evidence.py` | Missing cases file exits non-zero |
+| **B15-4** | Joint notice mini-fixture expansion | `joint-materiality-notice-mini.json` + joint Python | Log-only + adjudication-block cases |
+| **B15-5** | FND-110 Playwright matrix | `pr-fnd110-mock-activity-export.yml` | `@fnd110-sealed-manifest` grep job |
+| **B15-6** | Diagram-reconcile report pin | `DiagramReconcileWorkbenchClient.fnd115-contradiction-report-pin.test.tsx` | `InfraDiagramUnresolvedContradictionReport` props |
+| **B15-7** | Mount + hook snapshot threading | `EvidenceContradictionReviewMount.test.tsx`, `use-evidence-contradiction-engineering-case-link.test.tsx` | `snapshotId` on shell href |
+| **B15-8** | Chain RecordedRequired without adjudication | `correction-chain-oracle-cases.json` | `notice-required` distinct bucket |
+| **B15-9** | Batch 10–15 index summary | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Table + runner cross-refs |
+| **B15-10** | Index linkage | This file | B15 lane documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
