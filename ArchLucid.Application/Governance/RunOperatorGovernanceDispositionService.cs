@@ -144,7 +144,18 @@ public sealed class RunOperatorGovernanceDispositionService(
                 throw;
             }
 
-            await _runRepository.EvictCachedRunAsync(scope, runId, cancellationToken);
+            // Post-commit cache refresh must not fail the already-durable disposition write.
+            try
+            {
+                await _runRepository.EvictCachedRunAsync(scope, runId, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Failed to evict cached run {RunId} after operator governance disposition commit.",
+                    runId);
+            }
         }
         else
         {

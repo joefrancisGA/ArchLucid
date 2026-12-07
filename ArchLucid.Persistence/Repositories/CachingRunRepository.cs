@@ -245,7 +245,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             connection,
             transaction);
 
-        if (transaction is null)
+        // Skip mid-transaction eviction when enlisted; either non-null means same-TX write.
+        if (connection is null && transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
     }
 
@@ -280,7 +281,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             transaction);
 
         // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
-        // Treat either connection or transaction as enlistment — SQL paths may pass connection alone.
+        // SQL RequireBothOrNeither forbids connection-only / transaction-only; either non-null means enlisted.
         if (updated && connection is null && transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
 
