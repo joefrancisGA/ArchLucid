@@ -70,17 +70,12 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 
 ## Residual dual-write
 
-<<<<<<< HEAD
-Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true.
 
 SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the unit of work can enlist. Seat reservation stays outside that transaction and is compensated only when the user row does not commit.
-=======
-Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
->>>>>>> origin/master
-Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
-Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
 
 `ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) still audit without a metadata row until a follow-on tranche.
+
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
