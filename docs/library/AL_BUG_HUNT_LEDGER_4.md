@@ -608,11 +608,11 @@
 - **aliases:** weekly digest; executive summary email
 - **paths:** ArchLucid.Application/Notifications/Email/WeeklyExecutiveSummaryEmailDispatcher.cs
 - **test-filter:** FullyQualifiedName~WeeklyExecutiveSummaryJobTests
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 1
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
@@ -17777,6 +17777,15 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 ---
 
 ## Zone: core-authority-runs
+
+2026-12-07 seed hunt (seed→hit): no rotation (untried catalog sample). Promoted pass-38 monitor from seed read — **proven** `IsCommittedWithGoldenManifest` compared `LegacyRunStatus` without trim while `TryParseStatus` trims whitespace, so in-memory rows with padded `" Committed "` and a golden manifest resolved to `NotStarted` instead of `Complete`, breaking `CommittedRunEvidenceBinding.MatchesRun`. Trim before committed name compare. Regression `ResolveFromRunHeader_padded_committed_with_golden_manifest_returns_complete_for_in_memory_rows`. Scoped **42/42** `AuthorityRunLifecyclePhaseListResolverTests`. Reseeded five pass-39 `(candidate)` monitors below. Private beta: No direct pilot UI change; committed-run evidence gates and list phase surfaces treat padded committed status like other trimmed legacy statuses so in-memory and import fixtures cannot appear uncommitted while carrying a golden manifest.
+
+- [x] (proven) `IsCommittedWithGoldenManifest` padded committed status — **hit 2026-12-07 seed hunt:** trim before compare; regression above.
+- [ ] (candidate) `CommittedRunEvidenceBinding.MatchesManifest` — null run snapshot vs manifest `Guid.Empty` anchor — locus: `GetValueOrDefault` compare; input: null run graph snapshot + empty manifest graph id; wrong outcome: manifest match without pinned snapshot; reachability: corrupt fixture rows (monitor).
+- [ ] (candidate) `IsCommittedWithGoldenManifest` numeric ordinal committed — locus: name-only compare; input: `LegacyRunStatus = "5"`; wrong outcome: Complete vs InProgress tension; reachability: in-memory ordinal rows (monitor).
+- [ ] (candidate) `TryResolveTerminalFailurePhase` — padded terminal status token — locus: passes raw status to `TryParseStatus`; input: padded `Failed`; wrong outcome: falls through to in-progress markers; reachability: import fixtures (monitor).
+- [ ] (candidate) `RunExecuteOwnershipReconciliationService` — ReadyForCommit lease reconcile gap — locus: reconcilable status set; input: active lease + ReadyForCommit; wrong outcome: stuck ownership; reachability: orphan lease row (monitor).
+- [ ] (candidate) `RunAuthorityPipelineDeadLetterDetection` — em-space before JSON object — locus: trim vs classify; input: leading em-space failure JSON; wrong outcome: skip dead-letter; reachability: pasted failure payload (monitor).
 
 2026-11-02 thorough hunt #1506 (dry): no rotation at pick time (`shouldRotate: false`; run-log low-yield streak on `core-authority-runs` is **1/3** before this record — dry **#1426** at zone tail with **`cloud-extractors`** dry **#1503** interleaved). Cheap-disproof closed five header `(candidate)` monitor rows from hunt #1426 reseed (regression family hunt **#887** / **#1108**) — **invalid** duplicate `CommitFinalized` from `ReadyForCommit` denied after transition to `Committed` (stateless transition table per call; regressions `TryTransition_allows_commit_finalized_from_ready_for_commit`, `TryTransition_denies_commit_finalized_from_committed`), **valid-no-repro** `FailedPartial` with pipeline dead-letter JSON returns `Failed` before terminal failure branch (`ResolveFromRunHeader_failed_partial_with_pipeline_dead_letter_returns_failed_not_in_progress`), **valid-no-repro** JSON string `"null"` `failureClass` token is not pipeline dead-letter (`IsDeadLettered_returns_false_for_quoted_null_string_failure_class`; parity JSON null literal guard), **valid-no-repro** Unicode NBSP-only legacy status coerces to `Created` via `string.IsNullOrWhiteSpace` (`TryParseStatus_coerces_unicode_nbsp_whitespace_only_legacy_status_to_created`), **valid-no-repro** `ExecutionCompletedQualityRejected` with pipeline dead-letter JSON returns `Failed` before terminal failure branch (parity hunt **#887** dead-letter ordering). Reseeded five `(candidate)` monitor rows below (regression family hunt **#1108**); scoped **37/37** Core `RunAuthority` tests passed (`RunAnalyzers=false`). **This dry completes 2/3** on `core-authority-runs` at run-log tail. Private beta: n/a.
 
