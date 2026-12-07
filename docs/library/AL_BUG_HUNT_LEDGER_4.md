@@ -10899,6 +10899,7 @@
 ---
 
 ## Zone: core-azure-extractor
+2026-12-07 batch-50 hunt #17 (seed, dry): picker `core-azure-extractor`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #16 (seed, dry): picker `core-azure-extractor`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 
