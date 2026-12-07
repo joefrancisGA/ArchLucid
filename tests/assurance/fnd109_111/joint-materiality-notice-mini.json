@@ -4,7 +4,20 @@
     {
       "findingId": "severe",
       "originalSeverity": "Info",
-      "correctedSeverity": "Critical"
+      "correctedSeverity": "Critical",
+      "obligation": "RecordedNone",
+      "expectPending": true,
+      "expectNotice": "review-required",
+      "expectPreview": "review-required"
+    },
+    {
+      "findingId": "stable",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Info",
+      "obligation": "RecordedNone",
+      "expectPending": false,
+      "expectNotice": "log-only",
+      "expectPreview": "log-only"
     }
   ]
 }

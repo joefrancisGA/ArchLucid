@@ -21,6 +21,7 @@ on:
       - 'tests/assurance/**'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/*OracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionChainOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionNoticePreviewParityHarnessTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionNoticePreviewDistinctParityHarnessTests.cs'
       - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd118ScopedAbsenceOracleHarnessTests.cs'
       - 'ArchLucid.Api.Tests/Operator/Fnd110AssessmentCorrectionPinHttpIntegrationTests.cs'
