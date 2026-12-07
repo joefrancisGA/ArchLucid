@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Authorization;
 
 using Dapper;
@@ -45,7 +47,11 @@ public sealed partial class SqlCustomRoleRepository
             .ToList();
     }
 
-    private async Task AssignCoreAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken)
+    private async Task AssignCoreAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection,
+        IDbTransaction? transaction)
     {
         ArgumentNullException.ThrowIfNull(assignment);
 
@@ -54,18 +60,24 @@ public sealed partial class SqlCustomRoleRepository
                            VALUES (@UserId, @CustomRoleId, @AssignedByActorId);
                            """;
 
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            assignment.UserId,
+            assignment.CustomRoleId,
+            assignment.AssignedByActorId,
+        };
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    assignment.UserId,
-                    assignment.CustomRoleId,
-                    assignment.AssignedByActorId,
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+
+            return;
+        }
+
+        await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     private async Task RemoveAssignmentCoreAsync(

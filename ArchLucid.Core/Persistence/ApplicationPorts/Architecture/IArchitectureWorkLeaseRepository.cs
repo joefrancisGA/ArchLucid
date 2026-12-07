@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -12,7 +14,9 @@ public interface IArchitectureWorkLeaseRepository
     Task UpsertAsync(
         ScopeContext scope,
         ArchitectureWorkLeaseRecord record,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<bool> TryDeleteByDraftIdForHolderAsync(
         ScopeContext scope,

@@ -15,6 +15,40 @@ type ReviewDetailWorkspaceTabContextValue = {
 
 const ReviewDetailWorkspaceTabContext = createContext<ReviewDetailWorkspaceTabContextValue | null>(null);
 
+type ReviewDetailWorkspaceRouteContextValue = {
+  readonly runId: string;
+  readonly architectureId: string | null;
+};
+
+const ReviewDetailWorkspaceRouteContext = createContext<ReviewDetailWorkspaceRouteContextValue | null>(null);
+
+export type ReviewDetailWorkspaceRouteProviderProps = {
+  readonly runId: string;
+  readonly architectureId?: string | null;
+  readonly children: ReactNode;
+};
+
+/** Supplies run/architecture ids for URL writers when tab navigation context is absent (deferred panel clients). */
+export function ReviewDetailWorkspaceRouteProvider(
+  props: ReviewDetailWorkspaceRouteProviderProps,
+): React.JSX.Element {
+  const architectureId = props.architectureId?.trim() ?? "";
+
+  const value = useMemo(
+    (): ReviewDetailWorkspaceRouteContextValue => ({
+      runId: props.runId,
+      architectureId: architectureId.length > 0 ? architectureId : null,
+    }),
+    [architectureId, props.runId],
+  );
+
+  return (
+    <ReviewDetailWorkspaceRouteContext.Provider value={value}>
+      {props.children}
+    </ReviewDetailWorkspaceRouteContext.Provider>
+  );
+}
+
 export type ReviewDetailWorkspaceTabProviderProps = {
   readonly navigateTab: (tab: ReviewDetailTabId) => void;
   readonly children: ReactNode;
@@ -42,6 +76,7 @@ export function ReviewDetailWorkspaceTabProvider(
 /** Navigates review tabs via workspace context when present; otherwise writes the URL directly. */
 export function useReviewDetailTabNavigation(): (tab: ReviewDetailTabId) => void {
   const context = useContext(ReviewDetailWorkspaceTabContext);
+  const routeContext = useContext(ReviewDetailWorkspaceRouteContext);
 
   return useCallback(
     (tab: ReviewDetailTabId) => {
@@ -56,8 +91,10 @@ export function useReviewDetailTabNavigation(): (tab: ReviewDetailTabId) => void
         findingId: reviewDetailFindingIdClearForTabNavigation(tab),
         workbenchFocus: reviewDetailWorkbenchFocusForTabNavigation(tab),
         presenter: null,
+        runId: routeContext?.runId,
+        architectureId: routeContext?.architectureId,
       });
     },
-    [context],
+    [context, routeContext],
   );
 }

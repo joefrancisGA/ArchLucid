@@ -1,6 +1,9 @@
+using System.Data;
+
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Models;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 using ArchLucid.Persistence.Sql;
 
 using Dapper;
@@ -109,9 +112,11 @@ public sealed class DapperScimGroupRepository(ISqlConnectionFactory connectionFa
         Guid id,
         string externalId,
         string displayName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            UPDATE dbo.ScimGroups
@@ -121,11 +126,17 @@ public sealed class DapperScimGroupRepository(ISqlConnectionFactory connectionFa
                            WHERE Id = @Id AND TenantId = @TenantId;
                            """;
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new { TenantId = tenantId, Id = id, ExternalId = externalId, DisplayName = displayName },
-                cancellationToken: cancellationToken));
+        object args = new { TenantId = tenantId, Id = id, ExternalId = externalId, DisplayName = displayName };
+
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+            return;
+        }
+
+        await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     /// <inheritdoc />
@@ -133,24 +144,42 @@ public sealed class DapperScimGroupRepository(ISqlConnectionFactory connectionFa
         Guid tenantId,
         Guid groupId,
         IReadOnlyList<Guid> userIds,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        if (connection is not null)
+        {
+            await WriteMembersAsync(connection, transaction, tenantId, groupId, userIds, cancellationToken);
+            return;
+        }
+
+        await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await using SqlTransaction tran = (SqlTransaction)await owned.BeginTransactionAsync(cancellationToken);
+        await WriteMembersAsync(owned, tran, tenantId, groupId, userIds, cancellationToken);
+        await tran.CommitAsync(cancellationToken);
+    }
+
+    private static async Task WriteMembersAsync(
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        Guid tenantId,
+        Guid groupId,
+        IReadOnlyList<Guid> userIds,
         CancellationToken cancellationToken)
     {
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        await using SqlTransaction tran = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
-
         const string del = """
                            DELETE FROM dbo.ScimGroupMembers
                            WHERE GroupId = @GroupId AND TenantId = @TenantId;
                            """;
 
         await connection.ExecuteAsync(
-            new CommandDefinition(del, new { GroupId = groupId, TenantId = tenantId }, tran, cancellationToken: cancellationToken));
+            new CommandDefinition(del, new { GroupId = groupId, TenantId = tenantId }, transaction, cancellationToken: cancellationToken));
 
         if (userIds.Count == 0)
-        {
-            await tran.CommitAsync(cancellationToken);
             return;
-        }
 
         const string insertHeader = """
                                     INSERT INTO dbo.ScimGroupMembers (TenantId, GroupId, UserId)
@@ -159,13 +188,11 @@ public sealed class DapperScimGroupRepository(ISqlConnectionFactory connectionFa
 
         await SqlChunkedDapperBatch.ExecuteChunksAsync(
             connection,
-            tran,
+            transaction,
             userIds.Count,
             SqlChunkedDapperBatch.DefaultMaxRowsPerCommand,
             (offset, rowCount) => BuildScimGroupMemberInsertChunk(insertHeader, tenantId, groupId, userIds, offset, rowCount),
             cancellationToken).ConfigureAwait(false);
-
-        await tran.CommitAsync(cancellationToken);
     }
 
     private static SqlChunkedBatchCommand BuildScimGroupMemberInsertChunk(

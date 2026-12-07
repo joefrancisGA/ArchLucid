@@ -37,7 +37,7 @@ public static class AuthorityRunLifecyclePhaseListResolver
         header.GoldenManifestId is Guid goldenManifestId
         && goldenManifestId != Guid.Empty
         && string.Equals(
-            header.LegacyRunStatus,
+            header.LegacyRunStatus?.Trim(),
             nameof(ArchitectureRunStatus.Committed),
             StringComparison.OrdinalIgnoreCase);
 

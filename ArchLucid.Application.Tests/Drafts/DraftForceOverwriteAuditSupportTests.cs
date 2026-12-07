@@ -2,6 +2,7 @@ using ArchLucid.Application.Common;
 using ArchLucid.Application.Drafts;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using FluentAssertions;
 
@@ -65,6 +66,40 @@ public sealed class DraftForceOverwriteAuditSupportTests
             CancellationToken.None);
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+    }
+
+    [Fact]
+    public async Task LogForceOverwriteInUnitOfWorkAsync_enlists_audit_on_unit_of_work()
+    {
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        audit
+            .Setup(service => service.LogAsync(
+                It.IsAny<AuditEvent>(),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        DraftForceOverwriteAuditSupport sut = CreateSut(audit.Object);
+        Guid draftId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        await sut.LogForceOverwriteInUnitOfWorkAsync(
+            Scope,
+            draftId,
+            DateTime.Parse("2026-09-10T12:00:00Z").ToUniversalTime(),
+            unitOfWork.Object,
+            CancellationToken.None);
+
+        audit.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(eventRecord =>
+                    eventRecord.EventType == AuditEventTypes.DraftIntakeForceOverwriteApplied),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        audit.Verify(
+            service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     private static DraftForceOverwriteAuditSupport CreateSut(IAuditService audit)

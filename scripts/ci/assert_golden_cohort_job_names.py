@@ -16,7 +16,19 @@ PR_SKIP_JOBS: tuple[str, ...] = (
     "cohort-faithfulness-phase-b-warn",
     "cohort-rag-live-model-faithfulness",
     "cohort-simulator-drift",
+    "cohort-authority-contract",
     "cohort-real-mode-eval-corpus",
+)
+
+AUTHORITY_JOB_ID = "cohort-authority-contract"
+
+# Existing Authority evidence tests. The nightly job runs these and does not re-lock cohort.json.
+AUTHORITY_CONTRACT_CASES: tuple[str, ...] = (
+    "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_app_and_database_are_reported_without_claiming_coverage_or_missing_sql",
+    "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding",
+    "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed",
+    "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal",
+    "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory",
 )
 
 # Required merge path: only the gate is a live required check (~20s on PRs).
@@ -197,10 +209,42 @@ def check_workflow_text(text: str) -> list[str]:
     return errors
 
 
+def check_authority_contract_job(job_body: str, allowlist_text: str) -> list[str]:
+    """Require the Authority nightly job to run the named cases and leave the Simulator lock alone."""
+    errors: list[str] = []
+
+    if not job_body:
+        return [f"golden-cohort-nightly.yml missing job {AUTHORITY_JOB_ID}"]
+
+    if "run_disposable_api_sql_smoke.sh" not in job_body:
+        errors.append(
+            f"{AUTHORITY_JOB_ID} must run scripts/ci/run_disposable_api_sql_smoke.sh"
+        )
+
+    if "lock-baseline" in job_body or "cohort.json" in job_body:
+        errors.append(f"{AUTHORITY_JOB_ID} must leave the Simulator lock untouched")
+
+    allowlist = {line.strip() for line in allowlist_text.splitlines() if line.strip()}
+
+    for case in AUTHORITY_CONTRACT_CASES:
+        if case not in job_body:
+            errors.append(f"{AUTHORITY_JOB_ID} missing Authority case {case}")
+
+        if case not in allowlist:
+            errors.append(f"{case} is not in scripts/ci/focused-api-sql-cases.txt")
+
+    return errors
+
+
 def main() -> int:
     root = Path(__file__).resolve().parents[2]
     path = root / ".github" / "workflows" / "golden-cohort-nightly.yml"
-    errors = check_workflow_text(path.read_text(encoding="utf-8"))
+    workflow = _normalize_newlines(path.read_text(encoding="utf-8"))
+    errors = check_workflow_text(workflow)
+    allowlist = (root / "scripts" / "ci" / "focused-api-sql-cases.txt").read_text(encoding="utf-8")
+    errors.extend(
+        check_authority_contract_job(_job_blocks(workflow).get(AUTHORITY_JOB_ID, ""), allowlist)
+    )
 
     for message in errors:
         print(f"::error::{message}")

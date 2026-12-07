@@ -127,10 +127,21 @@ public sealed class InMemoryDraftRequestRepository : IDraftRequestRepository
         string? spawnedRunId,
         CancellationToken cancellationToken,
         Guid? spawnedArchitectureVersionId = null,
-        byte[]? spawnedDocumentContentHashSha256 = null) =>
-        UpdateCoreAsync(tenantId, workspaceId, projectId, draftId, status, document, redirectReason,
+        byte[]? spawnedDocumentContentHashSha256 = null,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null,
+        DraftRequestResponse? resultSeed = null)
+    {
+        ArchLucid.Persistence.Transactions.EnlistedConnectionTransactionPair.RequireBothOrNeither(
+            connection,
+            transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are ignored after the pair gate.
+        _ = resultSeed;
+
+        return UpdateCoreAsync(tenantId, workspaceId, projectId, draftId, status, document, redirectReason,
             spawnedRunId, spawnedArchitectureVersionId, spawnedDocumentContentHashSha256,
             expectedUpdatedUtc: null, cancellationToken);
+    }
 
     public Task<DraftRequestResponse?> UpdateAtAccessRevisionAsync(
         DraftRequestResponse draft, CancellationToken cancellationToken) =>

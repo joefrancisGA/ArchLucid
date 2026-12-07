@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using System.Data;
 using System.Text.Json;
 
 using ArchLucid.Core.Authorization;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Authorization;
 
@@ -118,9 +120,15 @@ public sealed class InMemoryCustomRoleRepository : ICustomRoleRepository
         return Task.FromResult(rows);
     }
 
-    public Task AssignAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken)
+    public Task AssignAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(assignment);
+        _ = cancellationToken;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         _assignments[(assignment.TenantId, assignment.UserId, assignment.CustomRoleId)] = assignment;
 

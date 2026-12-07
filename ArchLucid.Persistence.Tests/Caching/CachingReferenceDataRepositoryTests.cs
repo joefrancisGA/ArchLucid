@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Models;
@@ -5,6 +7,8 @@ using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Authorization;
 using ArchLucid.Persistence.Scim;
 using ArchLucid.Persistence.Tenancy;
+
+using FluentAssertions;
 
 using Moq;
 
@@ -147,6 +151,50 @@ public sealed class CachingReferenceDataRepositoryTests
             It.IsAny<Func<CancellationToken, Task<RunListScopeRevisionState?>>>(),
             CancellationToken.None,
             null), Times.Once);
+    }
+
+    [Fact]
+    public async Task CustomRole_AssignAsync_invalidates_tenant_cache_when_enlisted()
+    {
+        Guid tenantId = Guid.NewGuid();
+        UserCustomRoleAssignmentRecord assignment = new()
+        {
+            TenantId = tenantId,
+            UserId = Guid.NewGuid(),
+            CustomRoleId = Guid.NewGuid(),
+            AssignedUtc = DateTimeOffset.UtcNow,
+            AssignedByActorId = "test-actor",
+        };
+
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        transaction.SetupGet(t => t.Connection).Returns(connection.Object);
+
+        Mock<ICustomRoleRepository> inner = new(MockBehavior.Strict);
+        inner.Setup(repo => repo.AssignAsync(
+                assignment,
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                transaction.Object))
+            .Returns(Task.CompletedTask);
+
+        string revisionKey = HotPathCacheKeys.CustomRoleTenantRevision(tenantId);
+        Mock<IHotPathReadCache> cache = new(MockBehavior.Strict);
+        cache.Setup(value => value.RemoveAsync(revisionKey, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        cache.Setup(value => value.GetOrCreateAsync(
+                revisionKey,
+                It.IsAny<Func<CancellationToken, Task<RunListScopeRevisionState?>>>(),
+                CancellationToken.None,
+                null))
+            .Returns((string _, Func<CancellationToken, Task<RunListScopeRevisionState?>> factory,
+                CancellationToken token, int? _) => factory(token));
+
+        CachingCustomRoleRepository repository = new(inner.Object, cache.Object);
+
+        await repository.AssignAsync(assignment, CancellationToken.None, connection.Object, transaction.Object);
+
+        cache.Verify(value => value.RemoveAsync(revisionKey, CancellationToken.None), Times.Once);
     }
 
     [Fact]

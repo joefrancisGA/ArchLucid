@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArchLucid.Application.Common;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
@@ -27,6 +28,26 @@ public sealed class DraftForceOverwriteAuditSupport(
         ScopeContext scope,
         Guid draftId,
         DateTime previousUpdatedUtc,
+        CancellationToken cancellationToken) =>
+        LogForceOverwriteCoreAsync(scope, draftId, previousUpdatedUtc, unitOfWork: null, cancellationToken);
+
+    public Task LogForceOverwriteInUnitOfWorkAsync(
+        ScopeContext scope,
+        Guid draftId,
+        DateTime previousUpdatedUtc,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        return LogForceOverwriteCoreAsync(scope, draftId, previousUpdatedUtc, unitOfWork, cancellationToken);
+    }
+
+    private Task LogForceOverwriteCoreAsync(
+        ScopeContext scope,
+        Guid draftId,
+        DateTime previousUpdatedUtc,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -53,7 +74,9 @@ public sealed class DraftForceOverwriteAuditSupport(
             JsonSerializer.Serialize(payload));
 
         return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
+            ct => unitOfWork is null
+                ? _auditService.LogAsync(auditEvent, ct)
+                : _auditService.LogAsync(auditEvent, unitOfWork, ct),
             _logger,
             $"DraftIntakeForceOverwriteApplied:{draftId:N}",
             cancellationToken,

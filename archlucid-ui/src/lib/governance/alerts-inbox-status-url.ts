@@ -24,6 +24,22 @@ export const ALERTS_INBOX_STATUS_CHIP_LABELS: Record<AlertsInboxStatusChipValue,
   Suppressed: "Suppressed",
 };
 
+function resolveAlertsInboxStatusChipValue(raw: string): AlertsInboxStatusChipValue | null {
+  const normalized = raw.trim().toLowerCase();
+
+  if (normalized.length === 0) {
+    return null;
+  }
+
+  for (const option of ALERTS_INBOX_STATUS_CHIP_OPTIONS) {
+    if (option.toLowerCase() === normalized) {
+      return option;
+    }
+  }
+
+  return null;
+}
+
 export function parseAlertsInboxStatusFromSearch(raw: string | null | undefined): string {
   const trimmed = raw?.trim() ?? "";
 
@@ -31,8 +47,10 @@ export function parseAlertsInboxStatusFromSearch(raw: string | null | undefined)
     return "Open";
   }
 
-  if ((ALERTS_INBOX_STATUS_CHIP_OPTIONS as readonly string[]).includes(trimmed)) {
-    return trimmed;
+  const resolved = resolveAlertsInboxStatusChipValue(trimmed);
+
+  if (resolved !== null) {
+    return resolved;
   }
 
   return "Open";
