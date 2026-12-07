@@ -20,6 +20,9 @@ on:
       - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.engineering-impacts-shell-href.test.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.fnd115-contradiction-report-pin.test.tsx'
 
 permissions:
   contents: read

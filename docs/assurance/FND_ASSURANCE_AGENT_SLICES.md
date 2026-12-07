@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–15 summary)
+## Agent batch lanes (10–16 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **13** | `cursor/fnd-assurance-batch13-2916` | PreviewDistinct Python parity, chain inconclusive/unresolved, tab coherence helper |
 | **14** | `cursor/fnd-assurance-batch14-2916` | Diagrams/attack-path pins, notice preview script split, create-home `graphSnapshotId` |
 | **15** | `cursor/fnd-assurance-batch15-2916` | RecordedRequired chain row, joint notice cases, engineering shell href pins, FND-110 Playwright matrix |
+| **16** | `cursor/fnd-assurance-batch16-2916` | Drift shell href vitest, chain VerifiedNoChange + RecordedRequired, FND-116 schema guard, sealed list E2E hardening |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
