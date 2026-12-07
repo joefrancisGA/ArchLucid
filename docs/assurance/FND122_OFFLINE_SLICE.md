@@ -8,10 +8,14 @@ Engineering tracking for **FND-122** remains on the [active backlog](../ACTIVE_T
 | --- | --- |
 | `tests/assurance/fnd122/rollback-readiness-negative-controls.json` | Honesty predicate + preflight-without-rehearsal control |
 | `tests/assurance/fnd122/rollback-readiness-evaluator-cases.json` | Seven pinned `RemediationTimingReadiness.Evaluate` cases |
+| `tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json` | Five pinned `OperationalPlanPreflight` cases |
+| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Five mounted approval-route scenario expectations |
 | `tests/assurance/fnd122/ASSURANCE_PAIRING.md` | JSON id ↔ harness ↔ HTTP mount pairing |
 | `scripts/tests/test_fnd122_rollback_honesty_smoke.py` | Schema + pairing-doc guard |
 | `OperationalPlanPreflightTests` / `OperationalPlanTimingRollbackHonestyFixtureTests` | Plan preflight + dossier recovery honesty |
 | `Fnd122RollbackReadinessOracleHarnessTests` | JSON evaluator oracle |
+| `Fnd122OperationalPlanPreflightOracleHarnessTests` | JSON preflight oracle |
+| `Fnd122OperationalPlanApprovalScenarioHarnessTests` | Approval catalog ↔ HTTP inline-data guard |
 | `RemediationTimingReadinessTests` | Broader timing / expiry / async read regression |
 | `SignedRemediationTimingAdvisoryReaderTests` | Signed spool adapter negatives |
 | `Fnd122RemediationInstanceTimingAdvisoryHttpTests` | Instance detail HTTP projects spool readiness |

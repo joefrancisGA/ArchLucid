@@ -73,6 +73,21 @@ public sealed class Fnd122RemediationInstanceTimingAdvisoryHttpTests(JwtLocalSig
     }
 
     [Fact]
+    public async Task Borrowed_instance_rehearsal_file_does_not_establish_readiness()
+    {
+        using SpoolFixture home = new(Project);
+        using SpoolFixture foreignInstance = new(Project);
+        foreignInstance.Publish(await foreignInstance.RehearseAsync());
+        using WebApplicationFactory<ArchLucid.Api.Program> host = CreateHost(home, Now);
+
+        using var response = await ReadDetailAsync(factory, host, home.InstanceId, Project);
+        var detail = await response.Content.ReadFromJsonAsync<RemediationInstanceDetail>(JsonOptions);
+        Assert.NotNull(detail?.TimingAdvisory);
+        Assert.False(detail.TimingAdvisory.TimingAndRollbackReady);
+        Assert.Equal("Unverified", detail.TimingAdvisory.Rollback);
+    }
+
+    [Fact]
     public async Task Foreign_project_rehearsal_file_does_not_establish_readiness()
     {
         using SpoolFixture home = new(Project);

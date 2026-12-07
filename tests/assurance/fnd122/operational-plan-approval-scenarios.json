@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "description": "Expected mounted HTTP approval-route outcomes (SignedReviewedOperationalPlanSourceTests.ApprovalHttp).",
+  "scenarios": [
+    {
+      "id": "current",
+      "expect": {
+        "succeeded": true,
+        "persistsApprovalReceipt": true,
+        "disposition": "ApprovedAdvisoryPlan",
+        "authorizesExecution": false
+      }
+    },
+    {
+      "id": "withdrawn-after-audit",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "operational-plan-or-reviewer-not-authorized",
+        "persistsApprovalReceipt": false
+      }
+    },
+    {
+      "id": "expired-after-audit",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "operational-plan-or-reviewer-not-authorized",
+        "persistsApprovalReceipt": false
+      }
+    },
+    {
+      "id": "expired-before-review",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "operational-plan-or-reviewer-not-authorized",
+        "persistsApprovalReceipt": false
+      }
+    },
+    {
+      "id": "plan-owner",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "independent-operational-reviewer-and-current-preflight-required",
+        "persistsApprovalReceipt": false
+      }
+    }
+  ]
+}

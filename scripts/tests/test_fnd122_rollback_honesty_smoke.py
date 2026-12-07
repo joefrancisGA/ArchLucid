@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FND-122: rollback readiness JSON fixtures (controls + evaluator oracle)."""
+"""FND-122: pinned JSON fixtures (rollback, preflight, approval catalog)."""
 
 import json
 import unittest
@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CONTROLS_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-negative-controls.json"
 EVALUATOR_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-evaluator-cases.json"
+PREFLIGHT_PATH = ROOT / "tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json"
+APPROVAL_PATH = ROOT / "tests/assurance/fnd122/operational-plan-approval-scenarios.json"
 PAIRING_PATH = ROOT / "tests/assurance/fnd122/ASSURANCE_PAIRING.md"
 
 CONTROL_EXPECT_KEYS = {
@@ -50,6 +52,42 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
         pairing = PAIRING_PATH.read_text(encoding="utf-8")
         for case_id in ids:
             self.assertIn(f"`{case_id}`", pairing, msg=f"ASSURANCE_PAIRING.md missing case '{case_id}'")
+
+
+    def test_preflight_oracle_schema_and_ids(self) -> None:
+        document = json.loads(PREFLIGHT_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
+        ids: set[str] = set()
+        for case_row in document["cases"]:
+            case_id = case_row["id"]
+            self.assertNotIn(case_id, ids)
+            ids.add(case_id)
+            self.assertIn("mutation", case_row)
+            self.assertIn("state", case_row["expect"])
+            self.assertIn("authorizesExecution", case_row["expect"])
+            self.assertFalse(case_row["expect"]["authorizesExecution"], msg=case_id)
+
+        pairing = PAIRING_PATH.read_text(encoding="utf-8")
+        for case_id in ids:
+            self.assertIn(f"`{case_id}`", pairing, msg=f"ASSURANCE_PAIRING.md missing preflight '{case_id}'")
+
+    def test_approval_scenario_catalog_schema(self) -> None:
+        document = json.loads(APPROVAL_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
+        ids: set[str] = set()
+        for scenario in document["scenarios"]:
+            scenario_id = scenario["id"]
+            self.assertNotIn(scenario_id, ids)
+            ids.add(scenario_id)
+            expect = scenario["expect"]
+            self.assertIn("succeeded", expect)
+            self.assertIn("persistsApprovalReceipt", expect)
+            if expect.get("succeeded"):
+                self.assertFalse(expect.get("authorizesExecution", False), scenario_id)
+
+        pairing = PAIRING_PATH.read_text(encoding="utf-8")
+        for scenario_id in ids:
+            self.assertIn(f"`{scenario_id}`", pairing, msg=f"ASSURANCE_PAIRING.md missing approval '{scenario_id}'")
 
 
 if __name__ == "__main__":

@@ -29,6 +29,8 @@ public sealed class Fnd122SignedApprovalSqlTests
         var instances = storage.ServiceProvider.GetRequiredService<IProjectScopedRemediationInstanceRepository>();
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("current", instances, auditRows, SeedAsync);
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("withdrawn-after-audit", instances, auditRows, SeedAsync);
+        await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("expired-after-audit", instances, auditRows, SeedAsync);
+        await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("plan-owner", instances, auditRows, SeedAsync);
 
         Task SeedAsync(RemediationInstanceRecord row) => SeedSqlApprovalAsync(catalog.SqlConnectionString, row);
     }

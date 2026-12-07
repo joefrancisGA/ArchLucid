@@ -14,6 +14,8 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanPreflightTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanTimingRollbackHonestyFixtureTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122OperationalPlanPreflightOracleHarnessTests.cs'
+      - 'ArchLucid.Api.Tests/Security/Fnd122OperationalPlanApprovalScenarioHarnessTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationTimingReadinessTests.cs'
       - 'ArchLucid.Api/Security/SignedRemediationTimingAdvisoryReader.cs'
       - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
@@ -38,10 +40,14 @@ jobs:
       - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj && dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
       - name: JSON fixture smoke
         run: python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
-      - name: Rollback honesty and evaluator oracle
+      - name: Rollback honesty, preflight oracle, and evaluator oracle
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter "FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~RemediationTimingReadinessTests"
+          --filter "FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~Fnd122OperationalPlanPreflightOracleHarnessTests|FullyQualifiedName~OperationalPlanPreflightTests|FullyQualifiedName~RemediationTimingReadinessTests"
+      - name: Approval scenario catalog guard
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~Fnd122OperationalPlanApprovalScenarioHarnessTests"
       - name: Signed rollback rehearsal reader
         run: >
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
