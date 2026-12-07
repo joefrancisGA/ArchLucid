@@ -14,7 +14,7 @@ export function parseAuditTrailActionFromSearch(raw: string | null | undefined):
     return "";
   }
 
-  return raw;
+  return raw.trim();
 }
 
 export function parseAuditTrailActorFromSearch(raw: string | null | undefined): string {
@@ -22,7 +22,7 @@ export function parseAuditTrailActorFromSearch(raw: string | null | undefined): 
     return "";
   }
 
-  return raw;
+  return raw.trim();
 }
 
 export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefined): string {
@@ -30,7 +30,7 @@ export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefi
     return "";
   }
 
-  return raw;
+  return raw.trim();
 }
 
 export function auditTrailActionHrefFromSearch(

@@ -1,6 +1,9 @@
+using System.Data;
+
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -10,10 +13,14 @@ public sealed partial class InMemoryArchitectureIdentityRepository
         ScopeContext scope,
         Guid architectureId,
         bool restrictToShares,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
+
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.FromResult(UpdateScopedRecord(
             scope, architectureId, null, record => record.RestrictToShares = restrictToShares));

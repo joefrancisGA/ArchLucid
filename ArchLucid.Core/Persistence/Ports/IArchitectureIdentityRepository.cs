@@ -83,7 +83,9 @@ public interface IArchitectureIdentityRepository
         ScopeContext scope,
         Guid architectureId,
         bool restrictToShares,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<ArchitectureIdentityDetail?> GetDetailAsync(
         ScopeContext scope,

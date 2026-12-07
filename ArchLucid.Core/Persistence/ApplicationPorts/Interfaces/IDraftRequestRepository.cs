@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Contracts.Drafts;
 using ArchLucid.Core.Pagination;
 
@@ -36,6 +38,13 @@ public interface IDraftRequestRepository
         DraftRequestResponse expected, Guid threadId, CancellationToken ct) =>
         Task.FromResult<DraftRequestResponse?>(null);
 
+    /// <summary>
+    ///     Updates a draft row. Optional <paramref name="connection"/> / <paramref name="transaction"/> must be
+    ///     both null (owned connection) or both non-null (unit-of-work enlistment); mixed pairs are rejected.
+    ///     When <paramref name="resultSeed"/> is provided and the update succeeds, repositories stamp
+    ///     <c>UpdatedUtc</c> / content hash onto that instance instead of opening a second connection to re-read
+    ///     (required for enlisted same-TX Keep-mine writes that must not observe an uncommitted row on a new connection).
+    /// </summary>
     Task<DraftRequestResponse?> UpdateAsync(
         Guid tenantId,
         Guid workspaceId,
@@ -47,7 +56,10 @@ public interface IDraftRequestRepository
         string? spawnedRunId,
         CancellationToken cancellationToken,
         Guid? spawnedArchitectureVersionId = null,
-        byte[]? spawnedDocumentContentHashSha256 = null);
+        byte[]? spawnedDocumentContentHashSha256 = null,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null,
+        DraftRequestResponse? resultSeed = null);
 
     /// <summary>
     ///     Hard-deletes up to <paramref name="batchSize" /> terminal drafts
