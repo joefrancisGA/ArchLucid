@@ -35,7 +35,7 @@ export function SocraticIntakeWizardAdvancedRail(props: SocraticIntakeWizardAdva
         systemName={props.systemName}
         questionOptions={props.allQuestions}
         suppressQuestionAnswerOverride={props.pendingQuestions.length > 0}
-        disabled={props.busy}
+        disabled={props.busy || props.blocksLlmExecution}
         onBranched={props.onBranched}
       />
     </DraftIntakeAdvancedSection>

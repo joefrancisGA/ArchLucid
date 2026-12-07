@@ -23,7 +23,10 @@ import { GOVERNANCE_WORKFLOW_LOAD_REVIEW_REQUIRED } from "@/lib/governance/gover
 import { SHOWCASE_STATIC_DEMO_RUN_ID } from "@/lib/showcase-static-demo";
 import { governanceWorkflowOutcomeLineForPhase } from "@/lib/governance/governance-workflow-section-copy";
 
-import { deriveGovernanceApprovalWorkflowState } from "./governance-approval-workflow-state";
+import {
+  deriveGovernanceApprovalWorkflowState,
+  type GovernanceApprovalWorkflowPhase,
+} from "./governance-approval-workflow-state";
 import type { FocusSubmitSectionResult } from "./governance-focus-submit-result";
 import type { GovernanceWorkflowPageMutationsModel } from "./use-governance-workflow-page-mutations";
 
@@ -33,7 +36,10 @@ export function useGovernanceWorkflowPageTabs(mutations: GovernanceWorkflowPageM
   const workspaceRun = useWorkspaceActiveRun();
   const submitSectionRef = useRef<HTMLDivElement | null>(null);
   const approvalsSectionRef = useRef<HTMLElement | null>(null);
-  const deepLinkFocusHandledRef = useRef<string | null>(null);
+  const deepLinkFocusHandledRef = useRef<{
+    runId: string;
+    phase: GovernanceApprovalWorkflowPhase;
+  } | null>(null);
   const pendingOverviewSubmitScrollRunIdRef = useRef<string | null>(null);
 
   const {
@@ -139,13 +145,18 @@ export function useGovernanceWorkflowPageTabs(mutations: GovernanceWorkflowPageM
       return;
     }
 
-    if (deepLinkFocusHandledRef.current === fromQuery) {
+    const phase = approvalWorkflowState.phase;
+
+    if (phase === "loading") {
       return;
     }
 
-    deepLinkFocusHandledRef.current = fromQuery;
+    const handledDeepLinkFocus = deepLinkFocusHandledRef.current;
+    if (handledDeepLinkFocus?.runId === fromQuery && handledDeepLinkFocus.phase === phase) {
+      return;
+    }
 
-    const phase = approvalWorkflowState.phase;
+    deepLinkFocusHandledRef.current = { runId: fromQuery, phase };
     const focusesApprovals =
       phase === "pending" || phase === "mixed" || phase === "approved" || phase === "rejected";
 

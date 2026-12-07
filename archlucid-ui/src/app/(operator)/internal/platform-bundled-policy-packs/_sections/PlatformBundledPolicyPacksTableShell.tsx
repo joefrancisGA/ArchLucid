@@ -256,7 +256,7 @@ export function PlatformBundledPolicyPacksTableShell(props: PlatformBundledPolic
                         variant="outline"
                         size="sm"
                         aria-label={actionLabel}
-                        aria-disabled={isUpdating || updatingFile !== null}
+                        disabled={isUpdating || updatingFile !== null}
                         aria-busy={isUpdating}
                         data-testid={`platform-bundled-policy-pack-toggle-${row.bundleContentFile}`}
                         onClick={() => {

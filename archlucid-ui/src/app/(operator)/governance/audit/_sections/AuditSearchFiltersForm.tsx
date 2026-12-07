@@ -16,7 +16,11 @@ import { AUTHORITY_RANK } from "@/lib/nav-authority";
 import { buyerFacingReviewLinkLabelFromRunId } from "@/lib/buyer/buyer-facing-review-title";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { auditRunIdInputDisplayValue, auditRunIdParseInputValue } from "./audit-page-helpers";
+import {
+  auditRunIdFilterInputReadOnly,
+  auditRunIdInputDisplayValue,
+  auditRunIdParseInputValue,
+} from "./audit-page-helpers";
 import { AuditSearchDatePresetButtons, AuditSearchDateRangeFields } from "./AuditSearchDateRangeFields";
 
 type AuditSearchFiltersFormProps = {
@@ -156,6 +160,7 @@ export function AuditSearchFiltersForm(props: AuditSearchFiltersFormProps): Reac
                 aria-label="Review"
                 data-testid="audit-review-id-input"
                 value={auditRunIdInputDisplayValue(buyerPolishedShell, runId)}
+                readOnly={auditRunIdFilterInputReadOnly(buyerPolishedShell, runId)}
                 onChange={(e) => setRunId(auditRunIdParseInputValue(buyerPolishedShell, e.target.value))}
                 className="mt-1 w-full"
               />
@@ -245,6 +250,7 @@ export function AuditSearchFiltersForm(props: AuditSearchFiltersFormProps): Reac
             aria-label="Review ID"
             data-testid="audit-review-id-input"
             value={auditRunIdInputDisplayValue(buyerPolishedShell, runId)}
+            readOnly={auditRunIdFilterInputReadOnly(buyerPolishedShell, runId)}
             onChange={(e) => setRunId(auditRunIdParseInputValue(buyerPolishedShell, e.target.value))}
             className="mt-1 w-full"
           />

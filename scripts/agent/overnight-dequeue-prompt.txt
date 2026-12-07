@@ -1,0 +1,8 @@
+Continue OVERNIGHT_E2E_COGNITIVE_QUEUE.md in joefrancisGA/ArchLucid.
+1. Read docs/securenow/OVERNIGHT_E2E_COGNITIVE_QUEUE.md and AGENTS.md (Cloud/Linux).
+2. Skip any row already merged to master or with an open PR in Active.
+3. Take the lowest # Queued row; create branch cursor/<slug>-577a from origin/master.
+4. Implement exactly the cited prompt file; path-scoped tests only; no full master CI.
+5. Commit, git push -u origin <branch>, create/update PR to master.
+6. Edit OVERNIGHT_E2E_COGNITIVE_QUEUE.md: move row to Active with branch name.
+7. Reply with PR URL, verification commands run, and the next queued #.

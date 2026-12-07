@@ -24,12 +24,13 @@ export type TenantBrandColorsPayload = {
   readonly foreground?: string | null;
 };
 
-export function applyTenantBrandCssVars(colors: TenantBrandColorsPayload): void {
+export function applyTenantBrandCssVars(
+  colors: TenantBrandColorsPayload,
+  root: HTMLElement = document.documentElement,
+): void {
   if (typeof document === "undefined") {
     return;
   }
-
-  const root = document.documentElement;
 
   setBrandVar(root, BRAND_CSS_VAR_NAMES.primary, colors.primary, PRODUCT_BRAND_CSS_DEFAULTS.primary);
   setBrandVar(root, BRAND_CSS_VAR_NAMES.secondary, colors.secondary, PRODUCT_BRAND_CSS_DEFAULTS.secondary);
@@ -38,12 +39,10 @@ export function applyTenantBrandCssVars(colors: TenantBrandColorsPayload): void 
   setBrandVar(root, BRAND_CSS_VAR_NAMES.foreground, colors.foreground, PRODUCT_BRAND_CSS_DEFAULTS.foreground);
 }
 
-export function clearTenantBrandCssVars(): void {
+export function clearTenantBrandCssVars(root: HTMLElement = document.documentElement): void {
   if (typeof document === "undefined") {
     return;
   }
-
-  const root = document.documentElement;
 
   for (const cssVar of Object.values(BRAND_CSS_VAR_NAMES)) {
     root.style.removeProperty(cssVar);

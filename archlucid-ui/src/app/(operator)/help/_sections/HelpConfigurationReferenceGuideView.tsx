@@ -12,6 +12,7 @@ import { HelpTopicGuidePageHeader } from "@/components/help/HelpTopicGuidePageHe
 import { HelpTopicPrintButton } from "@/components/help/HelpTopicPrintButton";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { ShortcutHint } from "@/components/ShortcutHint";
+import { HelpTopicJobMatrixRow } from "@/components/help/HelpTopicJobMatrixRow";
 import { StatusTag } from "@/components/ui/status-tag";
 import { PageContextualHelpButton } from "@/components/usability/PageContextualHelpButton";
 import {
@@ -66,37 +67,6 @@ function HelpSectionHeading(props: { readonly id: string; readonly children: str
     >
       {props.children}
     </h2>
-  );
-}
-
-function JobMatrixRow(props: {
-  readonly label: string;
-  readonly href?: string;
-  readonly isCurrent?: boolean;
-}): React.ReactElement {
-  if (props.isCurrent === true) {
-    return (
-      <span className="flex shrink-0 flex-wrap items-center gap-2">
-        <span
-          className="font-medium text-al-text-primary"
-          aria-current="page"
-          data-testid="help-configuration-reference-job-matrix-current"
-        >
-          {props.label}
-        </span>
-        <StatusTag kind="ready" label="Current guide" />
-      </span>
-    );
-  }
-
-  if (props.href === undefined || props.href.length === 0) {
-    return <span className="shrink-0 font-medium text-al-text-primary">{props.label}</span>;
-  }
-
-  return (
-    <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={props.href}>
-      {props.label}
-    </Link>
   );
 }
 
@@ -217,7 +187,12 @@ export function HelpConfigurationReferenceGuideView(
             <ul className={cn("m-0 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
               {CONFIGURATION_REFERENCE_HELP_JOB_MATRIX.map((row) => (
                 <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-                  <JobMatrixRow label={row.label} href={row.href} isCurrent={row.isCurrent} />
+                  <HelpTopicJobMatrixRow
+                    label={row.label}
+                    href={row.href}
+                    isCurrent={row.isCurrent}
+                    currentTestId="help-configuration-reference-job-matrix-current"
+                  />
                   <span className="text-al-text-secondary">{row.when}</span>
                 </li>
               ))}
