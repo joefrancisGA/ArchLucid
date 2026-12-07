@@ -1,0 +1,29 @@
+name: FND-121/FND-122 Offline Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd121-fnd122-offline-assurance.yml'
+      - 'tests/assurance/fnd121/**'
+      - 'tests/assurance/fnd122/**'
+      - 'ArchLucid.Application/InfraEvidence/**/OperationalPlanTimingRollbackHonesty*'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioUncertaintyTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanTimingRollbackHonestyFixtureTests.cs'
+      - 'docs/assurance/FND121_FND122_OFFLINE_ASSURANCE.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd121-fnd122-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: FND-121 uncertainty oracle and FND-122 rollback honesty controls
+        run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter "FullyQualifiedName~RemediationPortfolioUncertaintyTests.Pinned_oracle|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests"
