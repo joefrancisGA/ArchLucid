@@ -4,7 +4,7 @@ import { WizardNavButtons } from "@/components/wizard/WizardNavButtons";
 import { WizardStepper } from "@/components/wizard/WizardStepper";
 import { Button } from "@/components/ui/button";
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
-import { OPERATOR_LAYOUT } from "@/lib/design-tokens";
+import { OPERATOR_LAYOUT, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cloudSecurityPreflightTopics } from "@/lib/cloud-security-preflight-topics";
 
 import { CloudSecurityPreflightPanel } from "./CloudSecurityPreflightPanel";
@@ -33,6 +33,9 @@ export function Tier2ConnectionWizard({
 
       {!wizard.skipSecurityStep && wizard.step === 0 ? (
         <section className="space-y-4" aria-labelledby="tier2-wizard-security-heading">
+          <h2 id="tier2-wizard-security-heading" className={OPERATOR_TYPOGRAPHY.sectionTitle}>
+            Security preflight
+          </h2>
           <CloudSecurityPreflightPanel
             topics={cloudSecurityPreflightTopics("azure", wizard.productLine)}
             providerLabel="Azure"

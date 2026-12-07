@@ -148,13 +148,22 @@ export function useAdminTenantsState(): AdminTenantsState {
       setPendingTenantActionState(null);
     }
 
-    if (urlTenantId.length === 0 || urlTenantAction === null || items.length === 0) {
+    if (loading) {
+      return;
+    }
+
+    if (urlTenantId.length === 0 || urlTenantAction === null) {
       return;
     }
 
     const row = items.find((candidate) => (candidate.id?.trim() ?? "") === urlTenantId);
 
     if (row === undefined) {
+      router.replace(
+        adminTenantsActionHrefFromSearch(searchParams.toString(), { tenantId: null, action: null }, pathname),
+        { scroll: false },
+      );
+      setActionMessage(`No tenant matched the link (id ${urlTenantId}).`);
       return;
     }
 
@@ -166,7 +175,7 @@ export function useAdminTenantsState(): AdminTenantsState {
     }
 
     setPendingTenantActionState({ kind: urlTenantAction, row });
-  }, [items, pendingTenantAction, urlTenantAction, urlTenantId]);
+  }, [items, loading, pathname, pendingTenantAction, router, searchParams, urlTenantAction, urlTenantId]);
 
   async function onCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

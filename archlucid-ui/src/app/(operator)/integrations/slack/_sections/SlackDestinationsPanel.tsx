@@ -86,7 +86,14 @@ export function SlackDestinationsPanel(props: SlackDestinationsPanelProps): Reac
         testId={mutationDisabledHintId}
       />
 
-      {destinations.length === 0 ? (
+      {loading && destinations.length === 0 ? (
+        <p
+          className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="slack-destinations-loading"
+        >
+          Loading destinations…
+        </p>
+      ) : destinations.length === 0 ? (
         <EnterpriseCompactEmptyState
           title={SLACK_INTEGRATION_EMPTY_TITLE}
           description={SLACK_INTEGRATION_EMPTY_DESCRIPTION}
