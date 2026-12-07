@@ -82,4 +82,33 @@ describe("PlanningBridgePanel (TB-879)", () => {
 
     vi.unstubAllGlobals();
   });
+
+  it("maps materialize HTTP failures through operator-safe API problem copy", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      headers: new Headers({ "content-type": "application/problem+json" }),
+      text: async () =>
+        JSON.stringify({
+          title: "Planning materialize failed",
+          detail: "Could not create draft plans for this scope.",
+          status: 500,
+        }),
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<PlanningBridgePanel since={null} disabled={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /create draft plans/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/could not create draft plans/i)).toBeInTheDocument();
+    expect(screen.queryByText(/<html>/i)).not.toBeInTheDocument();
+
+    vi.unstubAllGlobals();
+  });
 });

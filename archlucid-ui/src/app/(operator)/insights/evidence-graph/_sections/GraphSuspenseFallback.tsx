@@ -5,13 +5,17 @@ import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 export function GraphSuspenseFallback() {
+  const buyerPolishedShell = isBuyerPolishedOperatorShellEnv();
+
   return (
-    <OperatorPageContainer
-      variant={isBuyerPolishedOperatorShellEnv() ? "workflow" : "dashboard"}
-    >
+    <OperatorPageContainer variant="dashboard">
       <OperatorLoadingNotice>
-        <strong>Loading graph.</strong>
-        <p className={cn("mt-2 text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>Reading review id from the URL…</p>
+        <strong>{buyerPolishedShell ? "Loading evidence graph" : "Loading graph"}</strong>
+        <p className={cn("mt-2 text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>
+          {buyerPolishedShell
+            ? "Collecting provenance links for this review — rich evidence may take a few extra seconds."
+            : "Reading review id from the URL…"}
+        </p>
       </OperatorLoadingNotice>
     </OperatorPageContainer>
   );

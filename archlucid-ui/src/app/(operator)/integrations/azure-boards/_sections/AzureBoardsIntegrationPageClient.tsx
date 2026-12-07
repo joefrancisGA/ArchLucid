@@ -209,7 +209,7 @@ export function AzureBoardsIntegrationPageClient(): React.ReactElement {
         className={cn(buyerPolishedShell && "scroll-mt-24", buyerPolishedShell && OPERATOR_LAYOUT.sectionStack)}
       >
         <AzureBoardsIntegrationPageHeader
-          refreshing={isLoading}
+          refreshing={isRefreshing}
           lastRefreshedAt={lastRefreshedAt}
           onRefresh={handleRefresh}
         />

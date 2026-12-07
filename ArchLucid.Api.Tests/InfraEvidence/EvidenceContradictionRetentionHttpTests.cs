@@ -31,7 +31,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Moq;
 
-
 namespace ArchLucid.Api.Tests.InfraEvidence;
 
 [Collection("ArchLucidEnvMutation")]

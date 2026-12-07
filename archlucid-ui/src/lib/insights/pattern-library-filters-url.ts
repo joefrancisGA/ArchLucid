@@ -131,6 +131,23 @@ export function patternLibraryClearSearchHrefFromSearch(
   return patternLibrarySearchHrefFromSearch(currentSearch, "", pathname);
 }
 
+/** Merges a pending (not yet debounced-to-URL) search query into committed search for filter-chip hrefs. */
+export function patternLibraryChipHrefSearchFromCommittedAndPendingQuery(
+  committedSearch: string,
+  pendingQuery: string,
+): string {
+  const params = new URLSearchParams(committedSearch);
+  const trimmed = pendingQuery.trim();
+
+  if (trimmed.length === 0) {
+    params.delete(PATTERN_LIBRARY_SEARCH_PARAM);
+  } else {
+    params.set(PATTERN_LIBRARY_SEARCH_PARAM, trimmed);
+  }
+
+  return params.toString();
+}
+
 export function patternLibraryDomainHrefFromSearch(
   currentSearch: string,
   domain: PatternDomainFilter,

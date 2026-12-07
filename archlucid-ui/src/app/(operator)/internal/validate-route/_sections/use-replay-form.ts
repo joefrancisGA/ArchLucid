@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 
 import { replayRun } from "@/lib/api";
 import { replayArchitectureRunAsync } from "@/lib/api/architecture-runs-lifecycle";
@@ -118,6 +118,18 @@ export function useReplayForm(): ReplayFormViewModel {
   );
 
   useEffect(() => {
+    setModifyConfirmedState(parseReplayModifyConfirmOpenFromSearch(replayModifyConfirmParam));
+  }, [replayModifyConfirmParam]);
+
+  const skipModifyConfirmScopeResetRef = useRef(true);
+
+  useEffect(() => {
+    if (skipModifyConfirmScopeResetRef.current) {
+      skipModifyConfirmScopeResetRef.current = false;
+
+      return;
+    }
+
     setModifyConfirmedState(false);
     syncModifyConfirmToUrl(false);
   }, [mode, runId, syncModifyConfirmToUrl]);
