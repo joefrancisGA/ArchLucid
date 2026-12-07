@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial** — drift workbench mounts `InfraDiagramUnresolvedContradictionReport` when `runId` + coverage conflict; diagrams/reviews already wired |
 | **FND-116** | Cross-product conflict regression harness | Agent | Reuse SecureNow synthetic worlds + decision gates |
-| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
+| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
 
 **Next engineering pick:** **FND-115** UI mount (scoped panel, no new backend).
 
