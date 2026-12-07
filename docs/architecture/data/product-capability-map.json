@@ -740,6 +740,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.Authority.HistoricalProductDefectController",
+      "capability": "authority",
+      "productLine": "architecture",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.Authority.ImportRequestFileController",
       "capability": "authority",
       "productLine": "architecture",
@@ -1300,6 +1307,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.Integrations.TeamsInteractivityController",
+      "capability": "infra-evidence",
+      "productLine": "both",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.Integrations.TenantItsmConnectorConnectionsController",
       "capability": "infra-evidence",
       "productLine": "both",
@@ -1324,6 +1338,13 @@
       "typeName": "ArchLucid.Api.Controllers.Integrations.WebhookSimulationController",
       "capability": "infra-evidence",
       "productLine": "architecture",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
+      "typeName": "ArchLucid.Api.Controllers.Internal.CoverageEngineeringController",
+      "capability": "platform",
+      "productLine": "both",
       "status": "assigned",
       "ownerNote": null
     },
@@ -1426,6 +1447,13 @@
       "ownerNote": null
     },
     {
+      "typeName": "ArchLucid.Api.Controllers.OperationalSecurity.MaliciousDependencyAuthorizedEvidenceController",
+      "capability": "infra-evidence",
+      "productLine": "both",
+      "status": "assigned",
+      "ownerNote": null
+    },
+    {
       "typeName": "ArchLucid.Api.Controllers.OperationalSecurity.OperationalSecurityArchitectMetricsController",
       "capability": "infra-evidence",
       "productLine": "both",
@@ -1508,6 +1536,13 @@
       "productLine": "security",
       "status": "assigned",
       "ownerNote": "Independent SecureNow free-edition scope grants."
+    },
+    {
+      "typeName": "ArchLucid.Api.Controllers.Operator.AssessmentCorrectionStatusController",
+      "capability": "platform",
+      "productLine": "both",
+      "status": "assigned",
+      "ownerNote": null
     },
     {
       "typeName": "ArchLucid.Api.Controllers.Operator.OperatorSavedViewsController",
@@ -2202,6 +2237,12 @@
       "ownerNote": null
     },
     {
+      "namespacePrefix": "ArchLucid.Application.OperationalDependencies",
+      "capability": "platform",
+      "status": "disputed",
+      "ownerNote": "Unclassified Application folder 'OperationalDependencies'."
+    },
+    {
       "namespacePrefix": "ArchLucid.Application.OperationalErrors",
       "capability": "platform",
       "status": "assigned",
@@ -2266,6 +2307,12 @@
       "capability": "authority",
       "status": "assigned",
       "ownerNote": null
+    },
+    {
+      "namespacePrefix": "ArchLucid.Application.Reviews",
+      "capability": "platform",
+      "status": "disputed",
+      "ownerNote": "Unclassified Application folder 'Reviews'."
     },
     {
       "namespacePrefix": "ArchLucid.Application.Roi",
