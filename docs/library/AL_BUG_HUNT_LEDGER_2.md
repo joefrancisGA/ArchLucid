@@ -23464,6 +23464,7 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 ---
 
 ## Zone: application-tenancy-lifecycle
+2026-12-07 batch-50 hunt #39 (seed, dry): picker `application-tenancy-lifecycle`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #38 (seed, dry): picker `application-tenancy-lifecycle`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 ## Zone: application-tenancy-lifecycle
 ## Zone: application-tenancy-lifecycle
