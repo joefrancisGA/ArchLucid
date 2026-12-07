@@ -40,6 +40,7 @@ describe("OperationalDependencyCoveragePanel", () => {
     fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
     fireEvent.click(screen.getByRole("button", { name: "Assess coverage" }));
     await waitFor(() => expect(screen.getByText("Unknown", { exact: true })).toBeInTheDocument());
+    expect(screen.getByText(/Scoped absence: not established/)).toBeInTheDocument();
     expect(screen.getByText(/No relationship was observed\. That does not establish absence\./)).toBeInTheDocument();
     expect(screen.getByText(/record relationship-45/)).toBeInTheDocument();
     expect(apiGet.mock.calls[0][0]).toBe(endpoint);

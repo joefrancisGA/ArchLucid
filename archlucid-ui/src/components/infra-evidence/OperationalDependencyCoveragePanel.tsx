@@ -229,7 +229,12 @@ export function OperationalDependencyCoveragePanel({ source, sourceId }: Props) 
             {assessment.classes?.map((entry) => (
               <li key={entry.dependencyClass}>
                 <details>
-                  <summary>{CLASS_LABELS[entry.dependencyClass ?? ""] ?? entry.dependencyClass} <CoverageStatus value={entry.status} /></summary>
+                  <summary>
+                    {CLASS_LABELS[entry.dependencyClass ?? ""] ?? entry.dependencyClass}{" "}
+                    <CoverageStatus value={entry.status} />
+                    {" · "}
+                    Scoped absence: {entry.canAssertScopedAbsence ? "recorded" : "not established"}
+                  </summary>
                   <ul className="ml-4 list-disc">
                     {entry.reasons?.map((reason) => <li key={reason}>{REASONS[reason] ?? reason}</li>)}
                     <li>{entry.readOnlyVerification}</li>
