@@ -258,6 +258,26 @@ export function elevenVnetOwnerForestRenderResponse(): InfraEvidenceMermaidRende
   );
 }
 
+/**
+ * Stand-in for Graphviz `fdp` SVG (IDG-03). Reuses the compact owner-forest plate so the
+ * ratchet measures `layoutEngine: graphviz-fdp` without dagre spread. Node `class="node"`
+ * matches IDG-04 viewport fit queries.
+ */
+export function elevenVnetOwnerGraphvizFdpLayoutSvg(): string {
+  return elevenVnetOwnerForestLayoutSvg();
+}
+
+/** Owner-shape Executive with Graphviz fdp canvas layout (IDG-05 ratchet). */
+export function elevenVnetOwnerGraphvizFdpRenderResponse(): InfraEvidenceMermaidRenderResponse {
+  return buildRenderResponse(
+    elevenVnetSparsePeeringMermaid(),
+    6,
+    0,
+    elevenVnetOwnerGraphvizFdpLayoutSvg(),
+    "graphviz-fdp",
+  );
+}
+
 /** @deprecated Use elevenVnetOwnerForestRenderResponse. */
 export function elevenVnetOwnerGraphvizRenderResponse(): InfraEvidenceMermaidRenderResponse {
   return elevenVnetOwnerForestRenderResponse();
