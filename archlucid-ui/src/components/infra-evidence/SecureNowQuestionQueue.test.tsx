@@ -10,6 +10,7 @@ import {
 } from "@/components/infra-evidence/SecureNowQuestionQueue";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { secureNowQuestionDispositionReviewerStatusLabel } from "@/lib/infra-evidence/securenow-question-disposition-status";
+import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/securenow-question-queue-empty-copy";
 
 const mocks = vi.hoisted(() => ({
   listQuestions: vi.fn(),
@@ -911,11 +912,7 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not sure. This does not store an answer." }));
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          "No questions match this filter. Clear the filter, or open a diagram subscription that has a capture. An empty list is not a clean environment.",
-        ),
-      ).toBeInTheDocument(),
+      expect(screen.getByText(SECURENOW_QUESTION_QUEUE_EMPTY_FILTER)).toBeInTheDocument(),
     );
     expect(screen.getByRole("link", { name: "First useful answer" })).toHaveAttribute(
       "href",
