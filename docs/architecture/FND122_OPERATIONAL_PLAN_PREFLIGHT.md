@@ -13,3 +13,5 @@ A pass only means eligible for independent human review before the first stage s
 ## Verification scope
 
 Run the OperationalPlanPreflightTests and OperationalSafetyPolicyRulesTests suites. Required negatives cover changed plan or evidence, expired and future data, contradictory and foreign evidence, incorrect action order, overlapping stages, intermediate-stage freezes, missing assessments and unavailable recovery.
+
+Offline assurance index: [FND122 offline slice](../assurance/FND122_OFFLINE_SLICE.md) (`fnd122-offline-assurance.yml`, JSON oracles, mounted instance-detail timing advisory HTTP).

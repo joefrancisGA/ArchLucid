@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–17 summary)
+## Agent batch lanes (10–22 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -14,6 +14,11 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **15** | `cursor/fnd-assurance-batch15-2916` | RecordedRequired chain row, joint notice cases, engineering shell href pins, FND-110 Playwright matrix |
 | **16** | `cursor/fnd-assurance-batch16-2916` | Drift shell href vitest, chain VerifiedNoChange + RecordedRequired, FND-116 schema guard, sealed list E2E hardening |
 | **17** | `cursor/fnd-assurance-batch17-2916` | Hub/drift/create-home Playwright href pins, chain unverified no-change, notice adjudication row, FND-110 list-detail matrix |
+| **18** | `cursor/fnd-assurance-batch18-2916` | Diagrams href pin, dedicated create-home run id, distinct/chain oracle rows, hub coverage pin, sealed list export |
+| **19** | `cursor/fnd-assurance-batch19-2916` | Diagram-reconcile href pin, create-home route helper, hub hook vitest, sealed list `data-testid` |
+| **20** | `cursor/fnd-assurance-batch20-2916` | Deep-link popup snapshotId, mock `runId` option, distinct unverified guard, diagrams snapshot pin |
+| **21** | `cursor/fnd-assurance-batch21-2916` | Diagrams coverage pin, impacts shell positive E2E, contradiction-review CI, materiality/joint oracles, deliverables export |
+| **22** | `cursor/fnd-assurance-batch22-2916` | Oracle schema guards, linked-run coverage, Path inspect href pins, Overview correction strip E2E |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -39,6 +44,7 @@ From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
 bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
 # other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
 # | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
+# | @fnd115-contradiction-review
 ```
 
 ## JSON oracles
@@ -53,6 +59,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | **FND-109/110/111 chain** | `tests/assurance/fnd109_110_111/correction-chain-oracle-cases.json` | `HistoricalCorrectionChainOracleHarnessTests` | `scripts/tests/test_correction_chain_oracle.py` |
 | **FND-109/111 joint** | `tests/assurance/fnd109_111/joint-materiality-notice-mini.json` | — | `scripts/tests/test_fnd109_111_materiality_notice_joint.py` |
 | **FND-116 cases smoke** | `tests/assurance/fnd116/conflict-gate-cases.json` | `Fnd116CrossProductConflictGateHarnessTests` | `scripts/tests/test_fnd116_conflict_gate_cases_smoke.py` |
+| **FND-122 rollback** | `tests/assurance/fnd122/rollback-readiness-*.json` | `Fnd122RollbackReadinessOracleHarnessTests`, `OperationalPlanTimingRollbackHonestyFixtureTests` | `scripts/tests/test_fnd122_rollback_honesty_smoke.py` |
 
 ## Ops / evidence helpers
 
@@ -70,6 +77,8 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet + narrow FND-110 Api test) |
 | `pr-fnd115-architecture-hub-contradiction.yml` | FND-115 workbench contradiction mocks (hub, diagrams, drift, diagram-reconcile) |
 | `fnd118-offline-assurance.yml` | FND-118 scoped-absence + DNS HTTP synthetic |
+| `fnd122-offline-assurance.yml` | FND-122 rollback honesty oracle + mounted timing advisory HTTP |
+| `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
 | `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing |
 

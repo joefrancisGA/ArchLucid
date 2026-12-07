@@ -21,6 +21,10 @@ on:
       - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
       - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
+      - 'tests/assurance/fnd122/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests.cs'
+      - 'scripts/tests/test_fnd122_rollback_honesty_smoke.py'
 permissions:
   contents: read
 concurrency:

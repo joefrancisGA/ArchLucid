@@ -100,6 +100,10 @@ def validate(root: Path = ROOT) -> list[str]:
         errors.append("question queue empty state: missing 'Clear the filter'")
     if "SECURENOW_QUESTION_QUEUE_EMPTY_FILTER" not in question_queue:
         errors.append(f"{QUESTION_QUEUE}: missing empty-state copy reference")
+    if "No diagram question yet. Name the review question, then attach it to one path." not in question_empty_copy:
+        errors.append("diagram question empty state: missing next-action sentence")
+    if "SECURENOW_DIAGRAM_QUESTION_EMPTY" not in question_queue:
+        errors.append(f"{QUESTION_QUEUE}: missing diagram empty-state copy reference")
     if "A blank list is not a clean result." not in waves_empty_copy:
         errors.append(f"{WAVES_EMPTY_COPY}: missing blank-list boundary")
     for token in ('productLine === "security"', "SECURENOW_REMEDIATION_WAVES_EMPTY_LABEL", "REMEDIATION_WAVES_EMPTY_LABEL"):

@@ -1,5 +1,5 @@
 import { renderDiagramsWorkbenchTest as render } from "@/testing/render-diagrams-workbench-test";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RESOURCE_HUB_RUN_ID_PARAM } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
@@ -7,10 +7,16 @@ import { INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM } from "@/lib/infra-evidence/infra-evi
 
 import { DiagramsWorkbenchClient } from "./DiagramsWorkbenchClient";
 
-const { reportProps, fetchInfraEvidenceSnapshotsMock, fetchInfraEvidenceMermaidRenderMock } = vi.hoisted(() => ({
+const {
+  reportProps,
+  fetchInfraEvidenceSnapshotsMock,
+  fetchInfraEvidenceMermaidRenderMock,
+  fetchInfraEvidenceMermaidPreviewMock,
+} = vi.hoisted(() => ({
   reportProps: vi.fn(),
   fetchInfraEvidenceSnapshotsMock: vi.fn(),
   fetchInfraEvidenceMermaidRenderMock: vi.fn(),
+  fetchInfraEvidenceMermaidPreviewMock: vi.fn(),
 }));
 
 let searchParams = new URLSearchParams();
@@ -49,20 +55,42 @@ vi.mock("@/lib/infra-evidence/infra-evidence-mermaid-api", async (importOriginal
   return {
     ...actual,
     fetchInfraEvidenceMermaidRender: fetchInfraEvidenceMermaidRenderMock,
-    fetchInfraEvidenceMermaidPreview: vi.fn().mockResolvedValue({
-      snapshotId: "11111111-1111-1111-1111-111111111111",
-      modes: [{ mode: "executive", status: "Succeeded", nodeCount: 1, edgeCount: 0, mermaid: null, fallbackArtifacts: [] }],
-    }),
+    fetchInfraEvidenceMermaidPreview: fetchInfraEvidenceMermaidPreviewMock,
     downloadInfraEvidenceMermaidPng: vi.fn(),
+    formatInfraEvidenceMermaidApiError: (error: unknown) => String(error),
   };
 });
+
+vi.mock("@/components/architecture/ArchitectureDiagramViewer", () => ({
+  ArchitectureDiagramViewer: () => <div data-testid="architecture-diagram-viewer-mock" />,
+}));
+
+vi.mock("@/components/infra-evidence/SecureNowQuestionQueue", () => ({
+  SecureNowQuestionQueue: () => null,
+  SecureNowQuestionQueueProvider: ({ children }: { children: React.ReactNode }) => children,
+  SecureNowQuestionQueueSnapshotPromo: () => null,
+  SecureNowQuestionQueueBar: () => null,
+  useSecureNowQuestionQueue: () => ({ drawerOpen: false, currentQuestion: null }),
+  useSecureNowQuestionSubjectNodeId: () => null,
+}));
+
+vi.mock("@/lib/use-nav-surface", () => ({
+  useNavSurface: () => ({
+    layerGuidance: { layerBadge: "Advanced", headline: "Diagrams", useWhen: "Render", firstPilotNote: null },
+    contextHints: { layerHeaderEnterpriseRankCue: null },
+  }),
+}));
 
 vi.mock("@/lib/security-evidence-path-api", () => ({
   fetchSecurityEvidencePathDetail: vi.fn(),
 }));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
-  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => {
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+    readonly coverage: { evidenceArtifactId?: string } | null;
+  }) => {
     reportProps(props);
     return <div data-testid="diagrams-workbench-fnd115-contradiction-stub" />;
   },
@@ -97,6 +125,8 @@ describe("DiagramsWorkbenchClient FND-115 snapshot pin", () => {
     reportProps.mockReset();
     fetchInfraEvidenceSnapshotsMock.mockReset();
     fetchInfraEvidenceMermaidRenderMock.mockReset();
+    fetchInfraEvidenceMermaidPreviewMock.mockReset();
+    window.sessionStorage.clear();
 
     searchParams = new URLSearchParams();
     searchParams.set(INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM, snapshotId);
@@ -108,7 +138,9 @@ describe("DiagramsWorkbenchClient FND-115 snapshot pin", () => {
         snapshotId,
         subscriptionName: "sub",
         subscriptionId: "/subscriptions/sub",
+        subscriptionName: "Prod",
         capturedUtc: "2026-01-01T00:00:00Z",
+        captureStatus: 1,
         resourceCount: 1,
       }],
       totalCount: 1,
@@ -117,7 +149,21 @@ describe("DiagramsWorkbenchClient FND-115 snapshot pin", () => {
       hasMore: false,
     });
 
-    fetchInfraEvidenceMermaidRenderMock.mockResolvedValue({
+    fetchInfraEvidenceMermaidPreviewMock.mockResolvedValue({
+      snapshotId,
+      modes: [{
+        mode: "executive",
+        status: "Succeeded",
+        nodeCount: 2,
+        edgeCount: 1,
+        mermaid: null,
+        fallbackArtifacts: [],
+      }],
+      completenessWarnings: [],
+      resourceCoverage,
+    });
+
+    fetchInfraEvidenceMermaidRenderMock.mockImplementation(async () => ({
       snapshotId,
       mode: "executive",
       fallbackKey: null,
@@ -126,19 +172,33 @@ describe("DiagramsWorkbenchClient FND-115 snapshot pin", () => {
       metrics: { nodeCount: 2, edgeCount: 1, subgraphCount: 0, maxDegree: 1, crossSubgraphEdgeCount: 0, textSizeBytes: 100, layoutEstimate: 50 },
       fallbackArtifacts: [],
       resourceCoverage,
-    });
+    }));
   });
 
   it("forwards url runId and selected snapshotId into the contradiction report", async () => {
     render(<DiagramsWorkbenchClient />);
+
+    const subscriptionPicker = await screen.findByTestId("infra-diagrams-subscription-picker");
+    fireEvent.change(subscriptionPicker, { target: { value: "/subscriptions/sub" } });
 
     await waitFor(() => {
       expect(screen.getByTestId("diagrams-workbench-fnd115-contradiction-stub")).toBeInTheDocument();
     });
 
     expect(reportProps).toHaveBeenCalled();
-    const props = reportProps.mock.calls.at(-1)?.[0] as { runId: string; snapshotId: string };
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      runId: string;
+      snapshotId: string;
+      coverage: { evidenceArtifactId?: string } | null;
+    };
     expect(props.runId).toBe(runId);
     expect(props.snapshotId).toBe(snapshotId);
+
+    await waitFor(() => {
+      const pinned = reportProps.mock.calls
+        .map((call) => call[0] as { coverage: { evidenceArtifactId?: string } | null })
+        .find((row) => row.coverage?.evidenceArtifactId === snapshotId);
+      expect(pinned).toBeDefined();
+    });
   });
 });

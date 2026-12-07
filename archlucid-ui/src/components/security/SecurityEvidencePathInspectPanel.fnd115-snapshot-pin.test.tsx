@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { useSecurityEvidencePathReportQueryMock } = vi.hoisted(() => ({
+const { useSecurityEvidencePathReportQueryMock, reportProps } = vi.hoisted(() => ({
   useSecurityEvidencePathReportQueryMock: vi.fn(),
+  reportProps: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
@@ -10,13 +11,20 @@ vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
 }));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
-  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => (
-    <div
-      data-testid="path-inspect-fnd115-contradiction-stub"
-      data-run-id={props.runId}
-      data-snapshot-id={props.snapshotId}
-    />
-  ),
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+    readonly coverage: { evidenceArtifactId?: string } | null;
+  }) => {
+    reportProps(props);
+    return (
+      <div
+        data-testid="path-inspect-fnd115-contradiction-stub"
+        data-run-id={props.runId}
+        data-snapshot-id={props.snapshotId}
+      />
+    );
+  },
 }));
 
 vi.mock("@/hooks/use-operational-security-finding-detail-query", () => ({
@@ -74,6 +82,7 @@ const conflictResourceCoverage = {
 describe("SecurityEvidencePathInspectPanel FND-115 snapshot pin", () => {
   beforeEach(() => {
     useSecurityEvidencePathReportQueryMock.mockReset();
+    reportProps.mockReset();
   });
 
   it("forwards snapshotId and linkedRunId into the contradiction report stub", () => {
@@ -98,5 +107,10 @@ describe("SecurityEvidencePathInspectPanel FND-115 snapshot pin", () => {
       snapshotId,
     );
     expect(useSecurityEvidencePathReportQueryMock).toHaveBeenCalledWith(snapshotId);
+
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      coverage: { evidenceArtifactId?: string } | null;
+    };
+    expect(props.coverage?.evidenceArtifactId).toBe(snapshotId);
   });
 });

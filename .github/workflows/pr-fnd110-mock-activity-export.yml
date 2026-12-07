@@ -12,6 +12,9 @@ on:
       - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusStrip.tsx'
       - 'archlucid-ui/src/components/governance/AssessmentCorrectionStatusPanel.tsx'
       - 'archlucid-ui/src/lib/historical-revalidation/assessment-correction-status-run-detail.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListTable.tsx'
+      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailArtifactsExportsSection.tsx'
+      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusArtifactsAffordance.tsx'
 
 permissions:
   contents: read
@@ -33,6 +36,10 @@ jobs:
             grep: "@fnd110-sealed-manifest"
           - label: "@fnd110-sealed-manifest-list-detail (mock)"
             grep: "@fnd110-sealed-manifest-list-detail"
+          - label: "@fnd110-deliverables-correction-export (mock)"
+            grep: "@fnd110-deliverables-correction-export"
+          - label: "@fnd110-overview-correction-strip (mock)"
+            grep: "@fnd110-overview-correction-strip"
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45

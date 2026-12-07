@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned OperationalPlanPreflight outcomes for the shared offline dossier fixture.",
+  "evaluationUtc": "2026-01-01T12:00:00Z",
+  "cases": [
+    {
+      "id": "complete-dossier-ready-for-review",
+      "mutation": "none",
+      "expect": {
+        "state": "ReadyForHumanReview",
+        "authorizesExecution": false,
+        "issueCount": 0
+      }
+    },
+    {
+      "id": "failed-finish-recovery-blocks",
+      "mutation": "fail-finish-recovery",
+      "expect": {
+        "state": "CandidateAdvice",
+        "authorizesExecution": false,
+        "issueCode": "recovery_evidence_not_established",
+        "stageId": "finish"
+      }
+    },
+    {
+      "id": "later-stage-freeze-with-incomplete-impact",
+      "mutation": "later-stage-incomplete-coverage",
+      "expect": {
+        "state": "CandidateAdvice",
+        "authorizesExecution": false,
+        "issueCode": "complete_stage_impact_not_established"
+      }
+    },
+    {
+      "id": "missing-later-stage-assessment",
+      "mutation": "drop-finish-assessment",
+      "expect": {
+        "state": "CandidateAdvice",
+        "authorizesExecution": false,
+        "issueCode": "stage_service_assessment_missing_or_ambiguous"
+      }
+    },
+    {
+      "id": "expired-checkpoint-receipt",
+      "mutation": "expire-start-checkpoint",
+      "expect": {
+        "state": "CandidateAdvice",
+        "authorizesExecution": false,
+        "issueCode": "stale_or_future_checkpoint_evidence"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "description": "Defects that must fail closed in HostOperationalPlanReviewAuthority before loading a signed plan.",
+  "defects": [
+    { "id": "no-provider" },
+    { "id": "anonymous" },
+    { "id": "actor-mismatch" },
+    { "id": "wrong-project" },
+    { "id": "wrong-tenant" },
+    { "id": "denied-policy" },
+    { "id": "emergency-without-incident" }
+  ]
+}
