@@ -6519,6 +6519,5 @@
 {"at":"2026-12-07T15:02:25.6933088Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T15:03:32.8231570Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T15:04:35.7205892Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
-# note hunt 48 zone ui-lib-remediation-factory missing ledger section
-# note hunt 49 zone  missing ledger section
-# note hunt 50 zone  missing ledger section
+{"at":"2026-12-07T15:14:36.7203078Z","zoneId":"ui-lib-remediation-factory","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:16:30.1951843Z","zoneId":"persistence-migrations","outcome":"dry","productLine":"archlucid-shared"}
