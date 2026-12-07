@@ -70,6 +70,7 @@ jobs:
               ;;
             fnd-115-workbench-contradiction-mocks)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
               echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
               ;;
             optional-agent-slices-script)

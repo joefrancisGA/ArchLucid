@@ -1,7 +1,10 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -10,7 +13,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnectionFactory connectionFactory)
     : IOperationalSecurityExceptionRepository
 {
-    public async Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default)
+    public async Task InsertAsync(
+        OperationalSecurityExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         const string sql = """
                            INSERT INTO dbo.OperationalSecurityExceptions
@@ -25,10 +32,21 @@ public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnec
                                 @ExpiryProcessedUtc, @CreatedUtc, @UpdatedUtc, @RevokedUtc, @RevokedByActorKey);
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
-        await conn.ExecuteAsync(
-            new CommandDefinition(sql, MapParameters(record), cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        try
+        {
+            await conn.ExecuteAsync(
+                new CommandDefinition(sql, MapParameters(record), transaction: transaction, cancellationToken: cancellationToken));
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task<OperationalSecurityExceptionRecord?> TryGetByIdAsync(
@@ -242,8 +260,14 @@ public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnec
     public async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         OperationalSecurityExceptionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.OperationalSecurityExceptions
                            SET ExpiryProcessedUtc = @ProcessedUtc, UpdatedUtc = @ProcessedUtc
@@ -254,22 +278,33 @@ public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnec
                              AND ExpiryProcessedUtc IS NULL;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ExceptionId,
-                    mutation.ProcessedUtc,
-                },
-                cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped operational exception expiry mutation did not update exactly one record.");
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ExceptionId,
+                        mutation.ProcessedUtc,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped operational exception expiry mutation did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task RevokeAsync(
@@ -310,8 +345,14 @@ public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnec
     public async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         OperationalSecurityExceptionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.OperationalSecurityExceptions
                            SET Status = @RevokedStatus,
@@ -325,25 +366,36 @@ public sealed partial class SqlOperationalSecurityExceptionRepository(ISqlConnec
                              AND Status = @ActiveStatus;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ExceptionId,
-                    mutation.RevokedUtc,
-                    mutation.RevokedByActorKey,
-                    ActiveStatus = (int)OperationalSecurityExceptionStatus.Active,
-                    RevokedStatus = (int)OperationalSecurityExceptionStatus.Revoked,
-                },
-                cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped operational exception revoke did not update exactly one record.");
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ExceptionId,
+                        mutation.RevokedUtc,
+                        mutation.RevokedByActorKey,
+                        ActiveStatus = (int)OperationalSecurityExceptionStatus.Active,
+                        RevokedStatus = (int)OperationalSecurityExceptionStatus.Revoked,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped operational exception revoke did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task<bool> HasActiveExceptionForFindingAsync(

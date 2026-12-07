@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "FND-121 independently authored uncertainty oracles replayed against OptimizeUnderUncertainty.",
+  "description": "FND-121 independently authored uncertainty oracles for OptimizeUnderUncertainty, including FND-120 policy-capture pins and expanded scenario/search cases.",
   "cases": [
     {
       "id": "conjunctive-mandatory-search-interrupted",
@@ -11,14 +11,24 @@
         "searchComplete": false
       },
       "planning": {
-        "mandatoryActionIds": ["A", "B"],
+        "mandatoryActionIds": [
+          "A",
+          "B"
+        ],
         "cancelBeforeSolve": true,
         "disruptionLimit": 10
       },
       "rollout": {
         "id": "joint",
         "kind": "Full",
-        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
         "scenario": {
           "id": "conjunctive-world",
           "reviewId": "independent-oracle-review",
@@ -26,7 +36,10 @@
             {
               "stageId": "deploy",
               "serviceId": "shared",
-              "reviewedActionIds": ["A", "B"],
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
               "basisId": "stage-evidence",
               "availability": 9999,
               "rollback": true
@@ -37,8 +50,171 @@
               "serviceId": "shared",
               "fromSeconds": 0,
               "toSeconds": 120,
-              "triggerActionIds": ["A", "B"],
+              "triggerActionIds": [
+                "A",
+                "B"
+              ],
               "basisId": "joint-outage-envelope"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pinned-critical-outage-limit-excludes-pair",
+      "expect": {
+        "verdict": "FeasibleWithinModeledBounds",
+        "authorizesExecution": false,
+        "recommendedActionIds": [
+          "A"
+        ],
+        "searchComplete": true,
+        "bindingPolicyReasons": [
+          "maximum-critical-outages-binding"
+        ]
+      },
+      "policies": [
+        {
+          "serviceId": "shared",
+          "maximumCriticalOutages": 1
+        },
+        {
+          "serviceId": "joint",
+          "maximumCriticalOutages": 1
+        }
+      ],
+      "planning": {
+        "disruptionLimit": 10
+      },
+      "rollout": {
+        "id": "full",
+        "kind": "Full",
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
+        "scenario": {
+          "id": "correlated-world",
+          "reviewId": "independent-continuity-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
+              "basisId": "stage-evidence",
+              "rollback": true
+            },
+            {
+              "stageId": "deploy",
+              "serviceId": "joint",
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
+              "basisId": "stage-evidence",
+              "rollback": true
+            }
+          ],
+          "outages": [
+            {
+              "serviceId": "shared",
+              "fromSeconds": 0,
+              "toSeconds": 60,
+              "triggerActionIds": [
+                "A"
+              ],
+              "basisId": "outage-envelope"
+            },
+            {
+              "serviceId": "shared",
+              "fromSeconds": 0,
+              "toSeconds": 60,
+              "triggerActionIds": [
+                "B"
+              ],
+              "basisId": "outage-envelope"
+            },
+            {
+              "serviceId": "joint",
+              "fromSeconds": 30,
+              "toSeconds": 90,
+              "triggerActionIds": [
+                "A",
+                "B"
+              ],
+              "basisId": "joint-outage-envelope"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pinned-downtime-upper-bound-infeasible",
+      "expect": {
+        "verdict": "Infeasible",
+        "authorizesExecution": false,
+        "recommendedActionIds": [],
+        "searchComplete": true,
+        "exclusionReason": "service-downtime-upper-bound-exceeds-maximum"
+      },
+      "policies": [
+        {
+          "serviceId": "shared",
+          "maximumCriticalOutages": 1,
+          "maximumDowntimeSeconds": 75,
+          "requireRollbackEvidence": true
+        }
+      ],
+      "planning": {
+        "mandatoryActionIds": [
+          "A"
+        ],
+        "disruptionLimit": 10
+      },
+      "rollout": {
+        "id": "full",
+        "kind": "Full",
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
+        "scenario": {
+          "id": "downtime-world",
+          "reviewId": "independent-continuity-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
+              "basisId": "stage-evidence",
+              "minimumAvailableOperators": 2,
+              "maximumOperationalRisk": "Moderate",
+              "rollback": true
+            }
+          ],
+          "outages": [
+            {
+              "serviceId": "shared",
+              "fromSeconds": 0,
+              "toSeconds": 76,
+              "triggerActionIds": [
+                "A"
+              ],
+              "basisId": "outage-envelope"
             }
           ]
         }
@@ -53,13 +229,23 @@
         "searchComplete": true
       },
       "planning": {
-        "mandatoryActionIds": ["A", "B"],
+        "mandatoryActionIds": [
+          "A",
+          "B"
+        ],
         "disruptionLimit": 10
       },
       "rollout": {
         "id": "full",
         "kind": "Full",
-        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
         "scenario": {
           "id": "uncertain-shared",
           "reviewId": "independent-oracle-review",
@@ -67,13 +253,19 @@
             {
               "stageId": "deploy",
               "serviceId": "shared",
-              "reviewedActionIds": ["A", "B"],
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
               "basisId": "stage-evidence"
             }
           ],
           "gaps": [
             {
-              "actionIds": ["A", "B"],
+              "actionIds": [
+                "A",
+                "B"
+              ],
               "requiredDiscovery": "verify-shared-failover"
             }
           ]
@@ -85,7 +277,9 @@
       "expect": {
         "verdict": "FeasibleWithinModeledBounds",
         "authorizesExecution": false,
-        "recommendedActionIds": ["A"],
+        "recommendedActionIds": [
+          "A"
+        ],
         "searchComplete": true
       },
       "planning": {
@@ -95,7 +289,14 @@
       "rollout": {
         "id": "full",
         "kind": "Full",
-        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
         "scenario": {
           "id": "uncertain-shared",
           "reviewId": "independent-oracle-review",
@@ -103,13 +304,19 @@
             {
               "stageId": "deploy",
               "serviceId": "shared",
-              "reviewedActionIds": ["A", "B"],
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
               "basisId": "stage-evidence"
             }
           ],
           "gaps": [
             {
-              "actionIds": ["A", "B"],
+              "actionIds": [
+                "A",
+                "B"
+              ],
               "requiredDiscovery": "verify-shared-failover"
             }
           ]
@@ -135,7 +342,14 @@
       "rollout": {
         "id": "full",
         "kind": "Full",
-        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "stage": {
+          "fromSeconds": 0,
+          "toSeconds": 600,
+          "actionIds": [
+            "A",
+            "B"
+          ]
+        },
         "scenario": {
           "id": "simple-shared",
           "reviewId": "independent-oracle-review",
@@ -143,7 +357,10 @@
             {
               "stageId": "deploy",
               "serviceId": "shared",
-              "reviewedActionIds": ["A", "B"],
+              "reviewedActionIds": [
+                "A",
+                "B"
+              ],
               "basisId": "stage-evidence"
             }
           ]

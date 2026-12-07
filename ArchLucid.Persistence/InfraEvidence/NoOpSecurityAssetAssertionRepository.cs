@@ -4,7 +4,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpSecurityAssetAssertionRepository : ISecurityAssetAssertionRepository
 {
-    public Task InsertAsync(SecurityAssetAssertionRecord record, CancellationToken cancellationToken = default)
+    public Task InsertAsync(
+        SecurityAssetAssertionRecord record,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

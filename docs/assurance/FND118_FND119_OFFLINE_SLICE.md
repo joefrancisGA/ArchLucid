@@ -24,12 +24,16 @@ Offline continuity assurance for redundant shared network attachments (survive o
 
 `tests/assurance/fnd118/scoped-absence-oracle-cases.json` pins trusted absent checks, missing receipts, scope mismatch, and conflicting edge observations through `Fnd118ScopedAbsenceOracleHarnessTests`. PR workflow: `.github/workflows/fnd118-offline-assurance.yml`. Agent closeout: [FND118_ENGINEERING_CLOSEOUT.md](FND118_ENGINEERING_CLOSEOUT.md).
 
+## FND-120 — policy-evaluator JSON oracle (2026-12-07)
+
+`tests/assurance/fnd120/policy-evaluator-oracle-cases.json` pins precedence, schedule infeasibility, nonwaivable rollback, and planning-facts outcomes through `Fnd120PolicyOracleHarnessTests`. PR workflow: `.github/workflows/fnd120-offline-assurance.yml`. Engineering closeout: [FND120_ENGINEERING_CLOSEOUT.md](FND120_ENGINEERING_CLOSEOUT.md) (active **FND-120** row removed).
+
 ## Verification
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-  --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests|FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~OperationalDependencyCoverageCompletenessHonestyTests|FullyQualifiedName~Redundant_shared_network_attachments'
+  --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests|FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests|FullyQualifiedName~OperationalDependencyCoverageCompletenessHonestyTests|FullyQualifiedName~Redundant_shared_network_attachments'
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~SignedOperationalContinuitySourceTests|FullyQualifiedName~OperationalDnsCoverageHttpTests'
 ```

@@ -3,8 +3,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ResourceHubSnapshotEvidenceContradiction } from "./ResourceHubSnapshotEvidenceContradiction";
 
-const { useReport } = vi.hoisted(() => ({ useReport: vi.fn() }));
-const getRunDetailMock = vi.fn();
+const { useReport, reportProps, getRunDetailMock } = vi.hoisted(() => ({
+  useReport: vi.fn(),
+  reportProps: vi.fn(),
+  getRunDetailMock: vi.fn(),
+}));
+
+vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
+  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => {
+    reportProps(props);
+    return <div data-testid="infra-diagram-unresolved-contradiction-report" />;
+  },
+}));
 
 vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
   useSecurityEvidencePathReportQuery: useReport,
@@ -51,6 +61,7 @@ describe("ResourceHubSnapshotEvidenceContradiction", () => {
   beforeEach(() => {
     useReport.mockReset();
     getRunDetailMock.mockReset();
+    reportProps.mockReset();
   });
 
   it("renders nothing while coverage is loading", () => {
@@ -98,6 +109,9 @@ describe("ResourceHubSnapshotEvidenceContradiction", () => {
     await waitFor(() => {
       expect(screen.getByTestId("infra-diagram-unresolved-contradiction-report")).toBeInTheDocument();
     });
-    expect(screen.getByText(reviewPayload.nextStep)).toBeInTheDocument();
+    expect(reportProps).toHaveBeenCalled();
+    const props = reportProps.mock.calls.at(-1)?.[0] as { snapshotId: string; runId: string };
+    expect(props.snapshotId).toBe(snapshotId);
+    expect(props.runId).toBe(runId);
   });
 });

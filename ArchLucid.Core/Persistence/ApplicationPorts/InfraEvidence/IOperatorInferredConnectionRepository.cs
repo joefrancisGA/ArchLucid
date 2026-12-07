@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.InfraEvidence;
 
@@ -40,10 +42,28 @@ public interface IOperatorInferredConnectionRepository
     async Task UpdateStatusInScopeAsync(
         ProjectScopeKey scope,
         OperatorInferredConnectionMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
+
+        // Core default cannot call Persistence-internal EnlistedConnectionTransactionPair; keep the same both-or-neither contract text.
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
+        {
+            throw new ArgumentException(
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default IOperatorInferredConnectionRepository.UpdateStatusInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
 
         OperatorInferredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);

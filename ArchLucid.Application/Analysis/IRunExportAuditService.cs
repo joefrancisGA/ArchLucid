@@ -17,6 +17,7 @@ public interface IRunExportAuditService
         PersistedAnalysisExportRequest? analysisRequest = null,
         string? notes = null,
         bool emitArchitectureDocxExportGeneratedAudit = true,
+        Guid? manifestId = null,
         CancellationToken cancellationToken = default);
 
     Task RecordFailureAsync(

@@ -109,6 +109,7 @@ export function SidebarNavCluster(props: SidebarNavClusterProps): ReactElement {
     workingMode,
   );
   const moreOpen = more.length > 0 && openMoreGroupId === group.id;
+  const moreLinksPanelId = `sidebar-group-more-${group.id}-links`;
 
   useEffect(() => {
     const syncOpenMoreGroupFromUrl = (): void => {
@@ -282,6 +283,7 @@ export function SidebarNavCluster(props: SidebarNavClusterProps): ReactElement {
                 )}
                 data-testid={`sidebar-group-more-${group.id}`}
                 aria-expanded={moreOpen}
+                aria-controls={moreLinksPanelId}
                 aria-label={sidebarMoreLinksAccessibleLabel(group.id, more.length, moreOpen)}
                 onClick={() => {
                   replaceSidebarMoreGroupInUrl(moreOpen ? null : group.id);
@@ -294,7 +296,11 @@ export function SidebarNavCluster(props: SidebarNavClusterProps): ReactElement {
                 )}
                 <span>{sidebarMoreLinksLabel(group.id, more.length, moreOpen)}</span>
               </button>
-              {moreOpen ? <div className="flex flex-col gap-0.5">{more.map((link) => renderLink(link))}</div> : null}
+              {moreOpen ? (
+                <div id={moreLinksPanelId} className="flex flex-col gap-0.5">
+                  {more.map((link) => renderLink(link))}
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

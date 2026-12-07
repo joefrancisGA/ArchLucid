@@ -19,7 +19,7 @@
 - Comparison against **authorized, comparable post-change observations** when custody supplies observation bundles and window pins.
 - Live inventory graph discovery, portfolio optimization, and mounted product workflows (**FND-117–122** integration).
 
-Owner tracking: **G-ASSURANCE-21** in [GTM_BACKLOG.md](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
+Owner tracking: **G-ASSURANCE-24** in [GTM_BACKLOG.md](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
 
 ## Commands (local)
 

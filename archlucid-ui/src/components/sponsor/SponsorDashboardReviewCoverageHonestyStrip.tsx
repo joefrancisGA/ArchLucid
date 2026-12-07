@@ -3,9 +3,12 @@
 import type { ReactElement } from "react";
 
 import { RunDetailInfeasibleDecisionLead } from "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailInfeasibleDecisionLead";
+import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { AskRunCoverageHonestyStrip } from "@/components/ask/AskRunCoverageHonestyStrip";
 import { useAskRunCoverageHonestyQuery } from "@/hooks/use-ask-run-coverage-honesty-query";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { sponsorReviewCoverageHonestyApplies } from "@/lib/sponsor/sponsor-review-coverage-honesty";
+import { cn } from "@/lib/utils";
 
 export type SponsorDashboardReviewCoverageHonestyStripProps = {
   readonly runId: string;
@@ -20,7 +23,33 @@ export function SponsorDashboardReviewCoverageHonestyStrip(
     enabled: trimmedRunId.length > 0,
   });
 
-  if (trimmedRunId.length === 0 || query.data === undefined) {
+  if (trimmedRunId.length === 0) {
+    return null;
+  }
+
+  if (query.isError) {
+    return (
+      <div className="space-y-2" data-testid="sponsor-dashboard-review-coverage-honesty-blocked">
+        {query.failure ? <OperatorApiProblem failure={query.failure} variant="warning" /> : null}
+        {query.blockedReason ? (
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{query.blockedReason}</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (query.isLoading && query.data === undefined) {
+    return (
+      <p
+        className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="sponsor-dashboard-review-coverage-honesty-loading"
+      >
+        Loading review coverage honesty…
+      </p>
+    );
+  }
+
+  if (query.data === undefined) {
     return null;
   }
 

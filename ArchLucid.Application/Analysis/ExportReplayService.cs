@@ -223,7 +223,8 @@ public sealed class ExportReplayService(
         RunExportRecord persisted = await runExportAuditService.RecordAsync(record.RunId, record.ExportType, record.Format, replayFileName,
             record.TemplateProfile, record.TemplateProfileDisplayName, record.WasAutoSelected, record.ResolutionReason,
             report.Manifest?.Metadata.ManifestVersion, persistedRequest, $"Replay generated from export record {record.ExportRecordId}.",
-            emitArchitectureDocxExportGeneratedAudit: false, cancellationToken);
+            emitArchitectureDocxExportGeneratedAudit: false,
+            cancellationToken: cancellationToken);
         recordedReplayExportRecordId =
             RunExportRecordIdNormalizer.NormalizeRequired(persisted.ExportRecordId);
         return new ReplayExportResult
