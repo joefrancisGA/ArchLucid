@@ -7,6 +7,7 @@ import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferre
 import type { RunsIndexBeforeAfterPanelProps } from "@/components/runs/RunsIndexBeforeAfterPanel";
 import type { RunsListClientProps } from "@/app/(operator)/architecture/reviews/RunsListClient";
 import type { RunSummary } from "@/types/authority";
+import type { ReviewsHubDisclosuresClientProps } from "./ReviewsHubDisclosuresClient";
 import type { ReviewsWorkspaceSummary } from "./reviews-workspace-summary";
 
 /** TB-2371 — welcome onboarding off reviews hub First Load JS. */
@@ -58,7 +59,7 @@ export const RunsListAggregateErrorBoundaryDeferred: ComponentType<RunsListAggre
   createDeferredComponentFromManifest("reviews-hub-list-error-boundary") as ComponentType<RunsListAggregateErrorBoundaryProps>;
 
 /** Below-fold analytics / more-ways disclosures — off reviews hub First Load JS. */
-export const ReviewsHubDisclosuresClientDeferred = createDeferredComponentFromManifest(
-  "reviews-hub-disclosures",
-  { suppressLoading: true },
-);
+export const ReviewsHubDisclosuresClientDeferred: ComponentType<ReviewsHubDisclosuresClientProps> =
+  createDeferredComponentFromManifest("reviews-hub-disclosures", {
+    suppressLoading: true,
+  }) as ComponentType<ReviewsHubDisclosuresClientProps>;

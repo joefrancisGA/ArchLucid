@@ -21,6 +21,7 @@ const bannedStaticImports = [
   '@/components/runs/RunsListAggregateErrorBoundary"',
   '@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory"',
   './ReviewsHubDisclosuresClient"',
+  '@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient"',
 ] as const;
 
 describe("reviews hub deferred imports (TB-934)", () => {

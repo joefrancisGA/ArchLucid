@@ -6,6 +6,7 @@ import { DEFERRED_CHUNK_LOADING_SURFACE_CLASS } from "@/components/ui/deferred-c
 import type { RunDetailPresenterElicitationBridgeProps } from "@/components/reviews/RunDetailPresenterElicitationBridge";
 import type { RunDetailInFlightPipelineChromeProps } from "@/components/reviews/RunDetailInFlightPipelineChrome";
 import type { ReviewDefensibilityStripProps } from "@/components/reviews/ReviewDefensibilityStrip";
+import type { RunDetailActivityTabSectionNavProps } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferred-chunk-from-manifest";
 import { cn } from "@/lib/utils";
 
@@ -161,10 +162,10 @@ export const RunDetailTabbedSectionNavDeferred = createDeferredComponentFromMani
 );
 
 /** Activity-tab in-page section nav — off sync First Load until Activity opens. */
-export const RunDetailActivityTabSectionNavDeferred = createDeferredComponentFromManifest(
-  "run-detail-activity-tab-section-nav",
-  { suppressLoading: true },
-);
+export const RunDetailActivityTabSectionNavDeferred: ComponentType<RunDetailActivityTabSectionNavProps> =
+  createDeferredComponentFromManifest("run-detail-activity-tab-section-nav", {
+    suppressLoading: true,
+  }) as ComponentType<RunDetailActivityTabSectionNavProps>;
 
 /** Perf wave 14 — create-home evidence archTab off sync First Load JS. */
 export const RunDetailCreateHomeEvidencePanelDeferred = createDeferredComponentFromManifest(
