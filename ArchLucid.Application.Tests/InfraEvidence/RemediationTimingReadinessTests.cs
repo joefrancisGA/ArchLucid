@@ -1,6 +1,8 @@
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingReadiness;
+using static ArchLucid.Application.Tests.InfraEvidence.OperationalPlanPreflightTests;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -10,6 +12,21 @@ public sealed class RemediationTimingReadinessTests
     private const string Plan = "Update the scoped setting during an approved window.";
     private readonly ActionScope _scope = new(ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
         Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+    [Fact]
+    public void Complete_preflight_recovery_cannot_alone_establish_timing_and_rollback_ready()
+    {
+        var dossier = Build();
+        Assert.Equal(OperationalPlanPreflight.State.ReadyForHumanReview, OperationalPlanPreflight.Evaluate(
+            Assert.IsType<OperationalPlanPreflight.AuthorityPin>(OperationalPlanPreflight.PinReviewedDossier(dossier)),
+            dossier, Now).State);
+        var step = dossier.Plan.Stages[0].Steps[0];
+        var scope = new ActionScope(dossier.Plan.Scope.Project, step.InstanceId, step.ResourceId, step.PatternVersionId);
+        Review review = Evaluate(scope, Plan, Now, null, null);
+        Assert.False(review.TimingAndRollbackReady);
+        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+            true, review.TimingAndRollbackReady));
+    }
 
     [Fact]
     public void Previously_reviewed_action_requires_a_fresh_rollback_receipt_at_the_execution_boundary()

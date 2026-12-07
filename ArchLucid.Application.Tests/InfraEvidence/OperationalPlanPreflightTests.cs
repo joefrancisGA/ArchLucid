@@ -1,7 +1,9 @@
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Scoping;
 
+using static ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingReadiness;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
@@ -119,6 +121,37 @@ public sealed class OperationalPlanPreflightTests
         Assert.Contains(unknown.Issues, x => x.Code == "complete_stage_impact_not_established");
         var missing = Check(good with { Assessments = [good.Assessments[0]] });
         Assert.Contains(missing.Issues, x => x.Code == "stage_service_assessment_missing_or_ambiguous");
+    }
+
+    [Fact]
+    public void Established_recovery_receipt_does_not_substitute_for_signed_rehearsal_timing_readiness()
+    {
+        var dossier = Build();
+        var preflight = Check(dossier);
+        Assert.Equal(State.ReadyForHumanReview, preflight.State);
+        var stage = dossier.Plan.Stages[0];
+        var step = stage.Steps[0];
+        var project = dossier.Plan.Scope.Project;
+        var scope = new ActionScope(project, step.InstanceId, step.ResourceId, step.PatternVersionId);
+        const string recommendation = "Apply the frozen pattern during the approved window.";
+        DateTimeOffset at = stage.Window.FromUtc.AddMinutes(5);
+        Review withoutRehearsal = Evaluate(scope, recommendation, at, null, null);
+        Assert.False(withoutRehearsal.TimingAndRollbackReady);
+        Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+            true, withoutRehearsal.TimingAndRollbackReady));
+
+        var approved = new ApprovedWindow(scope, Guid.NewGuid(), stage.Window.FromUtc, stage.Window.ToUtc);
+        var receipt = new RollbackReceipt(scope, Guid.NewGuid(), at.AddMinutes(-2), at.AddMinutes(30));
+        Review withRehearsal = Evaluate(scope, recommendation, at, approved, receipt);
+        Assert.True(withRehearsal.TimingAndRollbackReady);
+        Assert.False(OperationalPlanTimingRollbackHonesty.RecoveryReceiptMustNotAloneEstablishExecutionReadiness(
+            true, withRehearsal.TimingAndRollbackReady));
+
+        var assessment = dossier.Assessments[0];
+        var facts = assessment.Facts with { ProposedWindow = stage.Window, VerifiedRollbackReadiness = true };
+        var planning = OperationalSafetyPolicyEvaluator.Evaluate(
+            assessment.Policy, assessment.Context, assessment.Scenario, assessment.CoverageComplete, facts);
+        Assert.Contains(planning.Rules, rule => rule.Rule == "verified-rollback" && rule.State == OperationalSafetyRuleState.Satisfied);
     }
 
     [Fact]

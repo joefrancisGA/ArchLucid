@@ -9,7 +9,7 @@ import test_evaluate_conditional_risk_acceptance as waiver
 import test_evaluate_cumulative_posture_replay as posture
 import test_evaluate_systemic_remediation as rollout
 
-from bounded_recollection_trial import Result, Sample, recollect
+from bounded_recollection_trial import QueueResult, Result, Sample, recollect, recollect_partial_refresh_timeline
 
 
 class DecisionBoundaryRegressionTests(unittest.TestCase):
@@ -45,6 +45,24 @@ class DecisionBoundaryRegressionTests(unittest.TestCase):
         self.assertEqual([(1, 2), (2, 4), (4, 5)], consumed)
         self.assertEqual(Result("observed", 4, "absent"),
                          recollect("project-one", "dependency", observations(), maximum=4))
+
+    def test_partial_refresh_fair_requeue_matches_temporal_runner_exhaustion_honesty(self):
+        """Pinned timeline mirrors TemporalRecollectionRunnerTests unstable reads: A, B, A then exhaust."""
+        first = recollect_partial_refresh_timeline(
+            "project-one", ("dependency-a", "dependency-b"),
+            (("dependency-a", False), ("dependency-b", False), ("dependency-a", False)),
+            maximum=3,
+        )
+        self.assertEqual(QueueResult("unknown", 3, ("dependency-a", "dependency-b", "dependency-a"), None), first)
+
+        starved = recollect_partial_refresh_timeline(
+            "project-one", ("dependency-a", "dependency-b"),
+            (("dependency-a", False), ("dependency-b", True)),
+            maximum=2,
+        )
+        self.assertEqual(("dependency-a", "dependency-b"), starved.dequeue_order)
+        self.assertEqual("observed", starved.decision)
+        self.assertEqual(2, starved.attempts)
 
     def test_foreign_or_partial_observation_never_spends_its_value_as_proof(self):
         invalid = [Sample("project-other", "dependency", 8, 8, "present"),

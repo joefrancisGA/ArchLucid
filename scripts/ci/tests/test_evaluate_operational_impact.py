@@ -192,6 +192,58 @@ class OperationalImpactTests(unittest.TestCase):
         self.assertIsNone(calibration["windows"]["baseline"]["mismatchBps"])
         self.assertIsNone(calibration["driftBps"])
 
+    def test_pinned_observation_windows_fixture(self):
+        fixture = impact.paired.read(ROOT / "tests/assurance/fnd123/observation-windows.json")
+        self.assertEqual(self.suite["scope"], fixture["scope"])
+        for scenario_id, scenario in fixture["scenarios"].items():
+            with self.subTest(scenario=scenario_id):
+                observations = {
+                    "schemaVersion": 1,
+                    "scope": fixture["scope"],
+                    "predictionSha256": impact.digest(self.prediction),
+                    "windows": copy.deepcopy(scenario["windows"]),
+                    "records": copy.deepcopy(scenario["records"]),
+                }
+                report = self.evaluate(observations)
+                expected = scenario["expect"]
+                calibration = report["calibration"]
+                self.assertFalse(report["promotionAuthorized"])
+                if "calibrationState" in expected:
+                    self.assertEqual(expected["calibrationState"], calibration["state"])
+                if "baselineCompared" in expected:
+                    self.assertEqual(expected["baselineCompared"], calibration["windows"]["baseline"]["compared"])
+                if "baselineMismatchBps" in expected:
+                    self.assertEqual(expected["baselineMismatchBps"], calibration["windows"]["baseline"]["mismatchBps"])
+                if "currentCompared" in expected:
+                    self.assertEqual(expected["currentCompared"], calibration["windows"]["current"]["compared"])
+                if "driftBps" in expected:
+                    self.assertIsNone(expected["driftBps"]) if expected["driftBps"] is None else self.assertEqual(
+                        expected["driftBps"], calibration["driftBps"])
+                self.assertEqual(expected["status"], report["status"])
+                if "observedSafetyHoldCount" in expected:
+                    self.assertEqual(expected["observedSafetyHoldCount"], len(report["observedSafetyHolds"]))
+
+    def test_mix_shift_in_baseline_unknown_outcomes_keeps_drift_null_not_zero(self):
+        """Documented in FND123_OPERATIONAL_IMPACT_ASSURANCE.md: undefined drift is null when rates are incomparable."""
+        observations = {
+            "schemaVersion": 1, "scope": self.suite["scope"], "predictionSha256": impact.digest(self.prediction),
+            "windows": {
+                "baseline": {"startUtc": "2026-01-02T00:00:00Z", "endUtc": "2026-01-03T00:00:00Z"},
+                "current": {"startUtc": "2026-01-03T00:00:00Z", "endUtc": "2026-01-04T00:00:00Z"},
+            },
+            "records": [
+                {"caseId": "unobserved-secondary", "service": "orders", "changeId": "only-unknown",
+                 "evidenceSha256": "1" * 64, "observedUtc": "2026-01-02T04:00:00Z", "state": "available"},
+                {"caseId": "independent-secondary", "service": "orders", "changeId": "current-known",
+                 "evidenceSha256": "2" * 64, "observedUtc": "2026-01-03T04:00:00Z", "state": "available"},
+            ],
+        }
+        report = self.evaluate(observations)
+        self.assertEqual(0, report["calibration"]["windows"]["baseline"]["compared"])
+        self.assertIsNone(report["calibration"]["windows"]["baseline"]["mismatchBps"])
+        self.assertIsNone(report["calibration"]["driftBps"])
+        self.assertEqual("pass", report["status"])
+
 
 if __name__ == "__main__":
     unittest.main()
