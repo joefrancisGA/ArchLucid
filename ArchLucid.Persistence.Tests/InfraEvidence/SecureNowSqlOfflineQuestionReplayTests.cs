@@ -635,8 +635,6 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
     }
 
     [SkippableFact]
-
-[SkippableFact]
     public async Task Sql_identical_package_bytes_replayed_on_two_snapshots_match_question_queues()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);

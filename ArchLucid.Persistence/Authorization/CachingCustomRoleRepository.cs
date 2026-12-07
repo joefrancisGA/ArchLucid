@@ -117,8 +117,10 @@ public sealed class CachingCustomRoleRepository(ICustomRoleRepository inner, IHo
 
         await _inner.AssignAsync(assignment, cancellationToken, connection, transaction);
 
-        bool callerOwnsTransaction = connection is not null && transaction is not null;
-        if (!callerOwnsTransaction && assignment.TenantId != Guid.Empty)
+        // Always invalidate after the write — including enlisted UoW callers. Dropping the entry
+        // mid-transaction only forces a miss; READ COMMITTED readers will not observe the
+        // uncommitted assignment, and skipping here left hot-path caches stale after commit.
+        if (assignment.TenantId != Guid.Empty)
         {
             await HotPathCacheEviction.InvalidateCustomRoleTenantAsync(
                 _hotPathReadCache,
