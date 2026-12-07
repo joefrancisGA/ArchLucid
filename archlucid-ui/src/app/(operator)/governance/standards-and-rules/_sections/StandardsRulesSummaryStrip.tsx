@@ -1,16 +1,25 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
 import { Card, CardContent } from "@/components/ui/card";
-import type { StandardsRulesFilterState, StandardsRulesSummary } from "@/lib/standards-rules-rows";
+import { GOVERNANCE_STANDARDS_AND_RULES_PATH } from "@/lib/governance/governance-route-paths";
+import {
+  standardsRulesEvidenceCoverageHrefFromSearch,
+  standardsRulesLinkedFindingsHrefFromSearch,
+  standardsRulesResetFiltersHrefFromSearch,
+} from "@/lib/governance/standards-rules-filters-url";
 import {
   STANDARDS_RULES_SUMMARY_EVIDENCE_COVERAGE_LABEL,
   STANDARDS_RULES_SUMMARY_FRAMEWORKS_LABEL,
   STANDARDS_RULES_SUMMARY_LINKED_FINDINGS_LABEL,
 } from "@/lib/standards-rules-page";
+import type { StandardsRulesSummary } from "@/lib/standards-rules-rows";
 import { OPERATOR_KPI_CARD_TITLE, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 export type StandardsRulesSummaryStripProps = {
   readonly summary: StandardsRulesSummary;
-  readonly onApplyFilter: (next: Partial<StandardsRulesFilterState>) => void;
 };
 
 function SummaryMetricCard(props: {
@@ -61,7 +70,15 @@ function SummaryMetricCard(props: {
 }
 
 export function StandardsRulesSummaryStrip(props: StandardsRulesSummaryStripProps) {
-  const { summary, onApplyFilter } = props;
+  const { summary } = props;
+  const router = useRouter();
+  const pathname = usePathname() ?? GOVERNANCE_STANDARDS_AND_RULES_PATH;
+  const searchParams = useSearchParams();
+  const currentSearch = searchParams.toString();
+
+  const navigateFilter = (href: string): void => {
+    router.replace(href, { scroll: false });
+  };
 
   return (
     <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="standards-rules-summary-strip">
@@ -70,14 +87,7 @@ export function StandardsRulesSummaryStrip(props: StandardsRulesSummaryStripProp
         value={String(summary.standardsInScope)}
         label={STANDARDS_RULES_SUMMARY_FRAMEWORKS_LABEL}
         onClick={() => {
-          onApplyFilter({
-            standardFramework: "all",
-            severity: "all",
-            enforcementMode: "all",
-            sourcePolicyPack: "all",
-            linkedFindings: "all",
-            evidenceCoverage: "all",
-          });
+          navigateFilter(standardsRulesResetFiltersHrefFromSearch(currentSearch, pathname));
         }}
       />
       <SummaryMetricCard
@@ -85,14 +95,7 @@ export function StandardsRulesSummaryStrip(props: StandardsRulesSummaryStripProp
         value={String(summary.rulesEnforced)}
         label="Rules enforced"
         onClick={() => {
-          onApplyFilter({
-            standardFramework: "all",
-            severity: "all",
-            enforcementMode: "all",
-            sourcePolicyPack: "all",
-            linkedFindings: "all",
-            evidenceCoverage: "all",
-          });
+          navigateFilter(standardsRulesResetFiltersHrefFromSearch(currentSearch, pathname));
         }}
       />
       <SummaryMetricCard
@@ -100,7 +103,7 @@ export function StandardsRulesSummaryStrip(props: StandardsRulesSummaryStripProp
         value={String(summary.rulesWithLinkedFindings)}
         label={STANDARDS_RULES_SUMMARY_LINKED_FINDINGS_LABEL}
         onClick={() => {
-          onApplyFilter({ linkedFindings: "linked" });
+          navigateFilter(standardsRulesLinkedFindingsHrefFromSearch(currentSearch, "linked", pathname));
         }}
       />
       <SummaryMetricCard
@@ -109,7 +112,7 @@ export function StandardsRulesSummaryStrip(props: StandardsRulesSummaryStripProp
         label={STANDARDS_RULES_SUMMARY_EVIDENCE_COVERAGE_LABEL}
         actionHint="Click to show rules without evidence"
         onClick={() => {
-          onApplyFilter({ evidenceCoverage: "unevidenced" });
+          navigateFilter(standardsRulesEvidenceCoverageHrefFromSearch(currentSearch, "unevidenced", pathname));
         }}
       />
     </div>
