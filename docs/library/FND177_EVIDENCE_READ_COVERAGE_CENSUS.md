@@ -4,7 +4,7 @@
 
 | Surface class | Representative components | Census status |
 | --- | --- | --- |
-| HTTP controllers | Run manifest, findings export, explanation warm cache, inventory package download | Partial — see first slice doc |
+| HTTP controllers | Run manifest, findings export, explanation warm cache, inventory package download | Partial — FND-061 runs `ArchitectureIdentityWarmManifestShareAccessTests`, `ExplanationControllerShareAccessTests`, and scoped findings CSV export (`RunFindingsQueryServiceExportTests` in Application.Tests); run manifest HTTP and inventory package download still open |
 | Queue / async run replay | `ArchitectureRunAsyncOperationHostedService` dispatch guard | Focused wrong-project test shipped |
 | Scheduled workers | Recurring architecture review schedule worker | First worker sampled in first slice |
 | Outbox / deferred drains | DecisionEngine V2 node materialization worker | Focused scope-binding tests shipped |
