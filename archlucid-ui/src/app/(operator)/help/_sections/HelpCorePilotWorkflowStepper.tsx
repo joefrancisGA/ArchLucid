@@ -26,6 +26,7 @@ import {
 import {
   isCorePilotHelpWorkflowStepLocked,
   resolveCorePilotHelpWorkflowStepStatus,
+  type CorePilotHelpWorkflowStepStatus,
 } from "@/lib/resolve-core-pilot-help-workflow-step-status";
 
 const EMPTY_COMMIT_CONTEXT: CorePilotCommitContext = {
@@ -142,10 +143,34 @@ function StepContextPendingPlaceholder(props: { readonly stepNumber: number }): 
   );
 }
 
+function resolveWorkflowStepStatus(
+  step: CorePilotHelpWorkflowStep,
+  statusContext: CorePilotCommitContext | null,
+): CorePilotHelpWorkflowStepStatus {
+  if (statusContext === null) {
+    // Query failed — do not treat an empty commit snapshot as "no reviews yet".
+    return { kind: "draft", label: "Not started" };
+  }
+
+  return resolveCorePilotHelpWorkflowStepStatus(step, statusContext);
+}
+
+function isWorkflowStepLocked(step: CorePilotHelpWorkflowStep, statusContext: CorePilotCommitContext | null): boolean {
+  if (statusContext === null) {
+    return false;
+  }
+
+  return isCorePilotHelpWorkflowStepLocked(step, statusContext);
+}
+
 function resolveCurrentStepNumber(
   resolvedSteps: readonly ResolvedWorkflowStep[],
-  statusContext: CorePilotCommitContext,
+  statusContext: CorePilotCommitContext | null,
 ): number | null {
+  if (statusContext === null) {
+    return null;
+  }
+
   for (const entry of resolvedSteps) {
     const status = resolveCorePilotHelpWorkflowStepStatus(entry.step, statusContext);
 
@@ -168,11 +193,15 @@ export function HelpCorePilotWorkflowStepper(): React.ReactElement {
   const commitQuery = useCorePilotCommitContextQuery();
   const isPending = commitQuery.isPending;
   const isError = commitQuery.isError;
+  const isContextUnavailable = isPending || isError;
 
-  const statusContext: CorePilotCommitContext =
-    isPending || isError ? EMPTY_COMMIT_CONTEXT : (commitQuery.data ?? EMPTY_COMMIT_CONTEXT);
+  const statusContext: CorePilotCommitContext | null = isError
+    ? null
+    : isPending
+      ? EMPTY_COMMIT_CONTEXT
+      : (commitQuery.data ?? EMPTY_COMMIT_CONTEXT);
 
-  const resolutionContext: CorePilotCommitContext | null = isPending ? null : statusContext;
+  const resolutionContext: CorePilotCommitContext | null = isContextUnavailable ? null : statusContext;
 
   const resolvedSteps: readonly ResolvedWorkflowStep[] = CORE_PILOT_HELP_WORKFLOW_STEPS.map((step) => ({
     step,
@@ -182,7 +211,7 @@ export function HelpCorePilotWorkflowStepper(): React.ReactElement {
   const gatedSteps = resolvedSteps.filter((entry) => isCorePilotHelpStartReviewFirstCta(entry.cta));
   const groupGate = gatedSteps.length > 1;
   const gateCta = gatedSteps[0]?.cta ?? null;
-  const showGroupGate = groupGate && gateCta !== null && !isPending;
+  const showGroupGate = groupGate && gateCta !== null && !isContextUnavailable;
   const currentStepNumber = resolveCurrentStepNumber(resolvedSteps, statusContext);
 
   return (
@@ -192,13 +221,16 @@ export function HelpCorePilotWorkflowStepper(): React.ReactElement {
           const { step, cta } = entry;
           const isLast = index === resolvedSteps.length - 1;
           const deferToGroupGate = groupGate && isCorePilotHelpStartReviewFirstCta(cta);
-          const stepStatus = resolveCorePilotHelpWorkflowStepStatus(step, statusContext);
-          const isLocked = isCorePilotHelpWorkflowStepLocked(step, statusContext);
+          const stepStatus = resolveWorkflowStepStatus(step, statusContext);
+          const isLocked = isWorkflowStepLocked(step, statusContext);
           const isCurrent = currentStepNumber === step.stepNumber;
           const hideDuplicateStartCta = step.stepNumber === 1;
           const showStepCta =
-            !hideDuplicateStartCta && !deferToGroupGate && !isPending && !isCorePilotHelpWorkflowContextPendingCta(cta);
-          const showPendingPlaceholder = isPending && step.stepNumber >= 2;
+            !hideDuplicateStartCta &&
+            !deferToGroupGate &&
+            !isContextUnavailable &&
+            !isCorePilotHelpWorkflowContextPendingCta(cta);
+          const showPendingPlaceholder = isContextUnavailable && step.stepNumber >= 2;
 
           return (
             <li key={step.stepNumber} className="relative flex gap-3 pb-3 last:pb-0">
@@ -259,7 +291,9 @@ export function HelpCorePilotWorkflowStepper(): React.ReactElement {
 
                 {showStepCta ? <StepCta cta={cta} stepNumber={step.stepNumber} /> : null}
 
-                {showStepCta && !isPending ? <StepSecondaryLinks step={step} ctx={statusContext} /> : null}
+                {showStepCta && statusContext !== null ? (
+                  <StepSecondaryLinks step={step} ctx={statusContext} />
+                ) : null}
               </div>
             </li>
           );
