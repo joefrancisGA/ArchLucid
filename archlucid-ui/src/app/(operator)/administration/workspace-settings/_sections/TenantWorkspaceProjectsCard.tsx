@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { toast } from "sonner";
 
 import { CollapsibleSection } from "@/components/CollapsibleSection";
@@ -88,6 +88,7 @@ export function TenantWorkspaceProjectsCard({ tenantDisplayName, scope }: Props)
   const [routingScopeOpen, setRoutingScopeOpenState] = useState(() =>
     parseTenantSettingsRoutingScopeOpenFromSearch(tenantSettingsRoutingScopeOpenParam),
   );
+  const staleDeleteProjectToastRef = useRef<string | null>(null);
 
   const syncRoutingScopeOpenToUrl = useCallback(
     (open: boolean) => {
@@ -159,8 +160,16 @@ export function TenantWorkspaceProjectsCard({ tenantDisplayName, scope }: Props)
     const project = workspace.projects.find((row) => row.projectId === deleteProjectId);
 
     if (project === undefined) {
+      if (staleDeleteProjectToastRef.current !== deleteProjectId) {
+        staleDeleteProjectToastRef.current = deleteProjectId;
+        toast.error(PROJECT_DELETE_NOT_FOUND_MESSAGE);
+      }
+
+      syncDeleteConfirmToUrl(null);
       return;
     }
+
+    staleDeleteProjectToastRef.current = null;
 
     setPendingDeleteState({
       workspaceId: workspace.workspaceId,
@@ -169,7 +178,14 @@ export function TenantWorkspaceProjectsCard({ tenantDisplayName, scope }: Props)
       projectName: project.name,
       isActiveScope: project.projectId === activeProjectId,
     });
-  }, [activeProjectId, deleteProjectIdParam, pendingDelete?.projectId, workspaceId, workspacesQuery.data]);
+  }, [
+    activeProjectId,
+    deleteProjectIdParam,
+    pendingDelete?.projectId,
+    syncDeleteConfirmToUrl,
+    workspaceId,
+    workspacesQuery.data,
+  ]);
 
   const workspaceContext = useMemo(() => {
     const payload = workspacesQuery.data;

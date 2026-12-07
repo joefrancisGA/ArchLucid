@@ -234,9 +234,7 @@ export function TenantCostSettingsCardShell(
             testId="tenant-cost-settings-load-failure"
             onRetry={() => void costSettingsQuery.refetch()}
           />
-        ) : null}
-
-        {loading ? (
+        ) : loading ? (
           <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>Loading cost settings…</p>
         ) : (
           <form onSubmit={(e: FormEvent) => void onSave(e)} className="space-y-4">
