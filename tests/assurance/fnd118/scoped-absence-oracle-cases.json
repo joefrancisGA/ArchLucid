@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-118 independently authored scoped-absence oracle: trusted collector receipts, scope alignment, and conflicting observations share the evaluator's fail-closed semantics.",
+  "cases": [
+    {
+      "id": "trusted-dns-scoped-absence",
+      "fixture": { "kind": "trustedAbsentCheck", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "no-dependency-observed",
+        "canAssertScopedAbsence": true,
+        "reportContainsScopedAbsenceRecorded": true
+      }
+    },
+    {
+      "id": "missing-trusted-check-never-proves-absence",
+      "fixture": { "kind": "emptyGraphNoChecks", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "unknown",
+        "canAssertScopedAbsence": false,
+        "reportContainsScopedAbsenceRecorded": false
+      }
+    },
+    {
+      "id": "environment-mismatch-check",
+      "fixture": { "kind": "checkEnvironmentMismatch", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "unknown",
+        "canAssertScopedAbsence": false,
+        "reportContainsScopedAbsenceRecorded": false
+      }
+    },
+    {
+      "id": "conflicting-edge-and-absent-check",
+      "fixture": { "kind": "conflictingDnsEdgeAndAbsentCheck", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "conflicting",
+        "canAssertScopedAbsence": false,
+        "includesReason": "contradictory-observations"
+      }
+    }
+  ]
+}

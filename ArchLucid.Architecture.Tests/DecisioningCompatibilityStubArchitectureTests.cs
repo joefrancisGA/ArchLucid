@@ -127,6 +127,20 @@ public sealed class DecisioningCompatibilityStubArchitectureTests
     }
 
     [Fact]
+    public void Api_tests_must_not_import_Persistence_Ports_namespace_without_canonical_IFindingsOrchestrator_alias()
+    {
+        string root = ArchitectureConstraintRepositoryPaths.RepositoryRoot;
+        IReadOnlyList<DecisioningCompatibilityStubAmbiguousOrchestratorReferenceScanner.Violation> violations =
+            DecisioningCompatibilityStubAmbiguousOrchestratorReferenceScanner.ScanApiTestsProject(root);
+
+        violations.Should().BeEmpty(
+            because: "bare IFindingsOrchestrator is ambiguous when Api.Tests also global-imports Decisioning.Interfaces: {0}",
+            string.Join(
+                Environment.NewLine,
+                violations.Select(static v => $"{v.RelativePath}:{v.Line}: {v.Snippet}")));
+    }
+
+    [Fact]
     public void Production_composition_registers_canonical_findings_orchestrator_before_legacy_alias_forward()
     {
         string path = Path.Combine(

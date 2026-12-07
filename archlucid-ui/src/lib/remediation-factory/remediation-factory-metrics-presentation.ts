@@ -1,6 +1,6 @@
 import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { remediationFactoryCriticalExposureHref } from "@/lib/remediation-factory/remediation-factory-critical-exposure-href";
-import { buildGovernanceFindingsQueueHref } from "@/lib/metric-count-presentation";
+import { remediationFactoryOpenFindingsHref } from "@/lib/remediation-factory/remediation-factory-open-findings-href";
 import {
   formatRemediationFactoryPercentPoints,
 } from "@/lib/remediation-factory/remediation-factory-percent-format";
@@ -149,7 +149,7 @@ export function buildRemediationFactoryExecutiveMetricTiles(
   metricsLoaded: boolean,
   productLine: ProductLineId = "architecture",
 ): readonly RemediationFactoryMetricTile[] {
-  const openFindingsHref = buildGovernanceFindingsQueueHref({ filter: "open" });
+  const openFindingsHref = remediationFactoryOpenFindingsHref(productLine);
   const netBurn = metricsLoaded
     ? (() => {
         const normalized = parseFiniteNumber(metrics?.netBurn);

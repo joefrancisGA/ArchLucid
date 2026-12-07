@@ -18,4 +18,4 @@ Pinned engineering revision for this census closeout: branch base `3e754fefa3` p
 
 ## Merge-gate status
 
-Engineering census rows above now have allowed/denied regressions or an explicit owner deferral with pinned disposition. **Restoring the named FND-061 merge requirement remains owner-gated** after hosted evidence review of the expanded filter on the exact PR revision. Do not claim branch-protection restoration from this document alone.
+Engineering census rows above now have allowed/denied regressions or an explicit owner deferral with pinned disposition. **Owner remainder (not engineering):** [G-OPS-23](../../docs/go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) hosted FND-061 green on the chosen revision; [G-OPS-24](../../docs/go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) restore required check `FND-061 authorization-before-evidence`. Do not claim branch-protection restoration from this document alone.

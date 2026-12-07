@@ -30,6 +30,6 @@ describe("selectScopedEvidenceContradictionReviews", () => {
           contradiction: review,
         },
       ]),
-    ).toEqual([review]);
+    ).toEqual([{ findingId: "chk-2", review }]);
   });
 });
