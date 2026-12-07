@@ -61,6 +61,8 @@ public static class RequiredAuditEventTypes
         // SecureNow: these audit records are the source of truth for human-entered pilot evidence.
         AuditEventTypes.SecureNowInvestigationEffortInputsRecorded,
         AuditEventTypes.SecureNowPilotPathDispositionRecorded,
+        AuditEventTypes.OperatorInferredConnectionConfirmed,
+        AuditEventTypes.OperatorInferredConnectionDismissed,
         AuditEventTypes.AuthorityCommittedChainPersisted,
         AuditEventTypes.ArchitectureInventorySnapshotBound,
         AuditEventTypes.ArchitectureInventorySnapshotDetached,
@@ -114,6 +116,8 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.FindingAskConversationPersisted),
         nameof(AuditEventTypes.SecureNowInvestigationEffortInputsRecorded),
         nameof(AuditEventTypes.SecureNowPilotPathDispositionRecorded),
+        nameof(AuditEventTypes.OperatorInferredConnectionConfirmed),
+        nameof(AuditEventTypes.OperatorInferredConnectionDismissed),
         nameof(AuditEventTypes.AuthorityCommittedChainPersisted),
         nameof(AuditEventTypes.ArchitectureInventorySnapshotBound),
         nameof(AuditEventTypes.ArchitectureInventorySnapshotDetached),

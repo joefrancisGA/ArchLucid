@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.InfraEvidence;
 
@@ -40,10 +42,24 @@ public interface IOperatorInferredConnectionRepository
     async Task UpdateStatusInScopeAsync(
         ProjectScopeKey scope,
         OperatorInferredConnectionMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted UpdateStatusInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default IOperatorInferredConnectionRepository.UpdateStatusInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
 
         OperatorInferredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
