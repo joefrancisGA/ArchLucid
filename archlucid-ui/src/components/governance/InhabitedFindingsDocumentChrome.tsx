@@ -14,7 +14,10 @@ import { InhabitedFindingsRoomCard } from "@/components/governance/InhabitedFind
 import { InhabitedFindingsWorkLeaseHonesty } from "@/components/governance/InhabitedFindingsWorkLeaseHonesty";
 import { RunDetailInsightDensityMeasurementDenominatorStrip } from "@/components/reviews/RunDetailInsightDensityMeasurementDenominatorStrip";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
+import { useArchitectureDraftQuery } from "@/hooks/use-architecture-draft-query";
+import { useArchitectureDraftWorkLease } from "@/hooks/use-architecture-draft-work-lease";
 import { useArchitectureIdentityQuery } from "@/hooks/use-architecture-identity-query";
+import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { fetchRunDetailCriticalPageBundle } from "@/lib/fetch-run-detail-page-bundle-client";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { INHABIT_FINDINGS_DENSITY_IS_GENERATION_SENTENCE } from "@/lib/inhabit/inhabit-findings-density-generation-copy";
@@ -53,6 +56,16 @@ export function InhabitedFindingsDocumentChrome(
     resolvedArchitectureId ?? "",
     presentation !== null && resolvedArchitectureId !== null,
   );
+  const currentDraftId = identityQuery.data?.currentDraftId?.trim() ?? "";
+  const draftQuery = useArchitectureDraftQuery(
+    currentDraftId,
+    presentation !== null && currentDraftId.length > 0,
+  );
+  const draftWorkLease = useArchitectureDraftWorkLease(
+    currentDraftId.length > 0 ? currentDraftId : null,
+    draftQuery.data ?? null,
+    presentation !== null && currentDraftId.length > 0 && draftQuery.data !== undefined,
+  );
 
   const serverTrailSnapshot =
     props.initialTrailBundle !== undefined && props.initialTrailBundle?.runId === scopedRunId
@@ -84,6 +97,10 @@ export function InhabitedFindingsDocumentChrome(
       };
     },
   });
+  const trailLoadFailureMessage =
+    trailQuery.isError && trailQuery.data === undefined
+      ? toApiLoadFailure(trailQuery.error).message
+      : null;
 
   if (presentation === null) {
     return null;
@@ -113,6 +130,7 @@ export function InhabitedFindingsDocumentChrome(
           drafts={identityQuery.data.drafts}
           currentDraftId={identityQuery.data.currentDraftId}
           latestReviewId={identityQuery.data.latestReviewId}
+          draftLeaseHeldByOther={draftWorkLease.heldByOther}
         />
       ) : null}
 
@@ -139,6 +157,15 @@ export function InhabitedFindingsDocumentChrome(
         />
       ) : null}
 
+      {trailLoadFailureMessage !== null ? (
+        <p
+          role="alert"
+          className={cn("m-0 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.helper)}
+          data-testid="inhabited-findings-transparency-trail-error"
+        >
+          {trailLoadFailureMessage}
+        </p>
+      ) : null}
       {trailQuery.data !== undefined ? (
         <div data-testid="inhabited-findings-transparency-trail">
           <TransparencyTrailPanel
