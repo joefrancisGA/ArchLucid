@@ -9407,6 +9407,7 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: agent-runtime-safety
+2026-12-07 batch-50 hunt #22 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #20 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #18 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 **Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
