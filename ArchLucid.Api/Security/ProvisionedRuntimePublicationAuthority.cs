@@ -95,7 +95,7 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
         }
         catch (Exception ex)
         {
-            // Unexpected faults must still journal a publish deny for forensics (fail-closed).
+            // Unexpected faults must still journal a publish deny for forensic analysis (fail-closed).
             logger.LogWarning(
                 ex,
                 "Runtime publication authority fault for tenant {TenantId}; journaling deny.",
@@ -106,11 +106,21 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
 
     private Guid TryConfiguredEvidenceRunId(RuntimeObservationRequest request)
     {
-        IConfigurationSection provision = RuntimeTelemetryProvisioning.Scope(config, request);
+        try
+        {
+            IConfigurationSection provision = RuntimeTelemetryProvisioning.Scope(config, request);
 
-        return Guid.TryParse(provision["EvidenceRunId"], out Guid runId) && runId != Guid.Empty
-            ? runId
-            : Guid.Empty;
+            return Guid.TryParse(provision["EvidenceRunId"], out Guid runId) && runId != Guid.Empty
+                ? runId
+                : Guid.Empty;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Deny journaling must still run when scope-key provisioning cannot be read.
+            logger.LogWarning(ex, "Could not read configured evidence run id for a publication deny journal.");
+
+            return Guid.Empty;
+        }
     }
 
     private async Task<bool> DenyPublishAsync(
