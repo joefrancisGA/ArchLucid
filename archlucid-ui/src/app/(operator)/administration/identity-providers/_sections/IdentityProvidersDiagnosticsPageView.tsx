@@ -25,7 +25,7 @@ import {
 import type { IdentityProvidersOverviewModel } from "@/lib/identity-providers-settings-types";
 import { canViewIdentityProviderTechnicalDiagnostics } from "@/lib/resolve-identity-providers-overview";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
-import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { OPERATOR_LAYOUT, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { components } from "@/lib/openapi-schemas";
 
 import { AuthTokenTestMappingCard } from "./AuthTokenTestMappingCard";
@@ -37,8 +37,10 @@ import { IdentityProvidersDiagnosticsBreadcrumb } from "./IdentityProvidersDiagn
 import { IdentityProvidersDiagnosticsBuyerChrome } from "./IdentityProvidersDiagnosticsBuyerChrome";
 import { IdentityProvidersSettingsShell } from "./IdentityProvidersSettingsShell";
 import {
+  DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_TEST_ID,
   DIAGNOSTICS_SETTINGS_PRIMARY_CONTENT_ID,
   DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL,
+  DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID,
   IDENTITY_PROVIDERS_DIAGNOSTICS_CUSTOMER_TOOLS_INTRO,
   IDENTITY_PROVIDERS_DIAGNOSTICS_CUSTOMER_TOOLS_ROLE_MAPPING_PREFIX,
   IDENTITY_PROVIDERS_DIAGNOSTICS_CUSTOMER_TOOLS_ROLE_MAPPING_SUFFIX,
@@ -271,20 +273,8 @@ export function IdentityProvidersDiagnosticsPageView(
     }
   }, [setProtocolDetailsOpen, showProtocolDetails]);
 
-  return (
-    <IdentityProvidersSettingsShell
-      pageTitle={IDENTITY_PROVIDERS_DIAGNOSTICS_PAGE_TITLE}
-      pageSubtitle={identityProvidersDiagnosticsPageSubtitle(buyerPolishedShell)}
-      overview={props.model.overview}
-      statusBadgeReady={props.model.dataLoaded}
-      refreshing={props.model.refreshing}
-      lastRefreshedAt={props.model.lastRefreshedAt}
-      diagnosticsDataUnavailable={props.model.diagnosticsDataUnavailable}
-      headerBreadcrumb={buyerPolishedShell ? <IdentityProvidersDiagnosticsBreadcrumb /> : undefined}
-      primaryContentId={buyerPolishedShell ? DIAGNOSTICS_SETTINGS_PRIMARY_CONTENT_ID : undefined}
-      skipLinkLabel={buyerPolishedShell ? DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL : undefined}
-      onRefresh={() => void props.model.refresh()}
-    >
+  const diagnosticsWorkspaceBody = (
+    <>
       {buyerPolishedShell ? (
         <IdentityProvidersDiagnosticsBuyerChrome />
       ) : (
@@ -407,6 +397,38 @@ export function IdentityProvidersDiagnosticsPageView(
             </p>
           </div>
         </details>
+      )}
+    </>
+  );
+
+  return (
+    <IdentityProvidersSettingsShell
+      pageTitle={IDENTITY_PROVIDERS_DIAGNOSTICS_PAGE_TITLE}
+      pageSubtitle={identityProvidersDiagnosticsPageSubtitle(buyerPolishedShell)}
+      overview={props.model.overview}
+      statusBadgeReady={props.model.dataLoaded}
+      refreshing={props.model.refreshing}
+      lastRefreshedAt={props.model.lastRefreshedAt}
+      diagnosticsDataUnavailable={props.model.diagnosticsDataUnavailable}
+      headerBreadcrumb={buyerPolishedShell ? <IdentityProvidersDiagnosticsBreadcrumb /> : undefined}
+      primaryContentId={buyerPolishedShell ? DIAGNOSTICS_SETTINGS_PRIMARY_CONTENT_ID : undefined}
+      skipTargetId={buyerPolishedShell ? DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID : undefined}
+      skipLinkLabel={buyerPolishedShell ? DIAGNOSTICS_SETTINGS_SKIP_LINK_LABEL : undefined}
+      onRefresh={() => void props.model.refresh()}
+    >
+      {buyerPolishedShell ? (
+        <div
+          id={DIAGNOSTICS_SETTINGS_SKIP_TARGET_ID}
+          data-testid={DIAGNOSTICS_SETTINGS_FIRST_VIEWPORT_TEST_ID}
+          className={cn(
+            "scroll-mt-24 border-b border-neutral-200 pb-6 dark:border-neutral-800",
+            OPERATOR_LAYOUT.sectionStack,
+          )}
+        >
+          {diagnosticsWorkspaceBody}
+        </div>
+      ) : (
+        diagnosticsWorkspaceBody
       )}
     </IdentityProvidersSettingsShell>
   );

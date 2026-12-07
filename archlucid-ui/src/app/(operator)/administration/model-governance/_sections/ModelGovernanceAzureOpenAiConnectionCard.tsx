@@ -73,16 +73,24 @@ export function ModelGovernanceAzureOpenAiConnectionCard() {
   }, [load]);
 
   async function saveConnection() {
+    if (loadState.status !== "ready") {
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setProbeMessage(null);
+
+    const isEnabled = loadState.connection.isConfigured
+      ? loadState.connection.isEnabled
+      : true;
 
     const payload: TenantAzureOpenAiConnectionUpsertRequest = {
       endpoint,
       authMode: "ApiKey",
       apiKeyKeyVaultSecretName: secretName,
       deploymentsJson,
-      isEnabled: true,
+      isEnabled,
       label: label.trim().length > 0 ? label.trim() : undefined,
       apiKey: apiKey.trim().length > 0 ? apiKey.trim() : undefined,
     };
@@ -124,6 +132,12 @@ export function ModelGovernanceAzureOpenAiConnectionCard() {
         mergeRegistrationScopeForProxy({ method: "POST" }),
       );
 
+      if (!response.ok) {
+        setError("Connection probe failed.");
+
+        return;
+      }
+
       const body = (await response.json()) as TenantAzureOpenAiConnectionProbeResponse;
       setProbeMessage(body.message);
       await load();
@@ -161,6 +175,7 @@ export function ModelGovernanceAzureOpenAiConnectionCard() {
   }
 
   const connection = loadState.connection;
+  const canSave = endpoint.trim().length > 0 && secretName.trim().length > 0;
 
   return (
     <Card data-testid="model-governance-azure-openai-connection-card">
@@ -234,7 +249,7 @@ export function ModelGovernanceAzureOpenAiConnectionCard() {
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={saving} onClick={() => void saveConnection()}>
+          <Button type="button" size="sm" disabled={saving || !canSave} onClick={() => void saveConnection()}>
             Save connection
           </Button>
           <Button type="button" size="sm" variant="outline" disabled={probing || !connection.isConfigured} onClick={() => void probeConnection()}>

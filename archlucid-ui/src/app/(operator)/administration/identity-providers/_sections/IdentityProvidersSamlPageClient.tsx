@@ -57,6 +57,7 @@ export function IdentityProvidersSamlPageClient(): React.JSX.Element {
                 ) : null}
                 <SamlSpConfigurationForm onDirtyChange={setHasUnsavedSamlEdits} />
                 <AuthTokenTestMappingCard
+                  buyerDescriptionVariant="saml"
                   unsavedEditsNotice={
                     hasUnsavedSamlEdits ? IDENTITY_PROVIDERS_SAML_TEST_MAPPING_UNSAVED_NOTICE : null
                   }

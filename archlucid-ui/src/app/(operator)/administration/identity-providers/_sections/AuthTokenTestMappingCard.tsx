@@ -12,6 +12,7 @@ import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
   IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_DESCRIPTION,
   IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_TITLE,
+  IDENTITY_PROVIDERS_TEST_MAPPING_CARD_DESCRIPTION,
 } from "@/lib/identity-providers-settings-copy";
 import type { components } from "@/lib/openapi-schemas";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
@@ -25,9 +26,14 @@ type AdminTokenClaimsDiagnosticResponse = components["schemas"]["AdminTokenClaim
 export function AuthTokenTestMappingCard(
   props: {
     readonly showTechnicalDetails?: boolean;
+    readonly buyerDescriptionVariant?: "generic" | "saml";
     readonly unsavedEditsNotice?: string | null;
   } = {},
 ): React.JSX.Element {
+  const buyerDescription =
+    props.buyerDescriptionVariant === "saml"
+      ? IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_DESCRIPTION
+      : IDENTITY_PROVIDERS_TEST_MAPPING_CARD_DESCRIPTION;
   const [bearerToken, setBearerToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AdminTokenClaimsDiagnosticResponse | null>(null);
@@ -91,7 +97,7 @@ export function AuthTokenTestMappingCard(
         <CardDescription>
           {props.showTechnicalDetails === true
             ? "Paste a sample JWT from your IdP (payload only — signature is not validated). ArchLucid evaluates claim mappings and returns resolved roles without changing tenant configuration."
-            : IDENTITY_PROVIDERS_SAML_TEST_MAPPING_CARD_DESCRIPTION}
+            : buyerDescription}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
