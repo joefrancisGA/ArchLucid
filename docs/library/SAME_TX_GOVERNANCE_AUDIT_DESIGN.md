@@ -89,11 +89,8 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `SecurityAssetAssertionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
-<<<<<<< HEAD
 - Unit: `OperationalSecurityExceptionServiceSameTxAuditTests` — create/revoke/expiry-processed co-commit ordering + rollback on audit failure when SQL UoW is available
-=======
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
->>>>>>> origin/master
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
