@@ -22,13 +22,13 @@
 | 6 | SN-SELF-06–08 | — | — | **Already on trunk**; no PR (only #9837 adds SN-SELF-05 anchors) |
 | 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 checker + false-positive fix |
 | 8 | IDH ratchet | — | Timer dequeue | **Already on trunk** (owner-forest legibility mock in `infra-diagrams-layout.mock.spec.ts` + `ui-playwright-infra-diagrams-layout`); no PR |
-| 12 | CW-QQ reload | `cursor/e2e-cw-question-queue-reload-577a` | Timer dequeue | PR #9864 — post-reload Open/Answered filter assertions |
+| 12 | CW-QQ reload | `cursor/e2e-cw-question-queue-reload-577a` | Timer dequeue | PR #9864 — post-reload Open/Answered filter assertions (**merged**) |
+| 9 | IDG ratchet | `cursor/inventory-diagram-graphviz-ratchet-577a` | Timer dequeue | PR #9873 — Graphviz `fdp` owner-shape compact forest ratchet |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 9 | IDG ratchet | `inventory-diagram-graphviz-05-owner-shape-ratchet.md` | `inventory-diagram-graphviz-ratchet-577a` | After IDH or parallel if no conflict |
 | 10 | EL-3e | Doc next: expiry transition SQL replay | `evidence-lab-sql-expiry-577a` | Single test method |
 | 11 | EL-3f | Multi-snapshot corpus negative scope | `evidence-lab-sql-multi-snapshot-577a` | One negative test |
 | 13 | COG-watch | Run + fix `python3 scripts/ci/check_securenow_cognitive_load.py` on trunk | `sn-cog-checker-fix-577a` | Warn-only CI |
