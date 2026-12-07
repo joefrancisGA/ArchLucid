@@ -107,6 +107,24 @@ describe("review-detail-workspace-tabs", () => {
     expect(window.location.search).toBe("?reviewTab=overview");
   });
 
+  it("rewrites flat peer URLs onto the nested desk when setting findingId with architecture context", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/architecture/reviews/run-1?reviewTab=findings&muteFindingId=finding-mute",
+    );
+
+    writeReviewDetailFindingIdToUrl("finding-1", {
+      runId: "run-1",
+      architectureId: "architecture-identity-001",
+    });
+
+    expect(window.location.pathname).toBe("/architecture/architectures/architecture-identity-001/reviews/run-1");
+    expect(window.location.search).toContain("reviewTab=findings");
+    expect(window.location.search).toContain("findingId=finding-1");
+    expect(window.location.search).toContain("muteFindingId=finding-mute");
+  });
+
   it("clears legacy diagramFindingId when clearing finding selection", () => {
     window.history.replaceState(
       {},

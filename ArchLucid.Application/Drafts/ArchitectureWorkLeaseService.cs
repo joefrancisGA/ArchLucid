@@ -1,8 +1,14 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Drafts;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
+
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Drafts;
 
@@ -10,7 +16,10 @@ public sealed class ArchitectureWorkLeaseService(
     IDraftRequestRepository draftRepository,
     IArchitectureWorkLeaseRepository leaseRepository,
     IArchitectureWorkLeaseHolderResolver holderResolver,
-    IArchitectureShareAccessService shareAccessService) : IArchitectureWorkLeaseService
+    IArchitectureShareAccessService shareAccessService,
+    IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ILogger<ArchitectureWorkLeaseService> logger) : IArchitectureWorkLeaseService
 {
     private readonly IDraftRequestRepository _draftRepository =
         draftRepository ?? throw new ArgumentNullException(nameof(draftRepository));
@@ -23,6 +32,15 @@ public sealed class ArchitectureWorkLeaseService(
 
     private readonly IArchitectureShareAccessService _shareAccessService =
         shareAccessService ?? throw new ArgumentNullException(nameof(shareAccessService));
+
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<ArchitectureWorkLeaseService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task<ArchitectureWorkLeaseSnapshot?> TryGetActiveSnapshotAsync(
         ScopeContext scope,
@@ -120,7 +138,18 @@ public sealed class ArchitectureWorkLeaseService(
             existing,
             now);
 
-        await _leaseRepository.UpsertAsync(scope, record, cancellationToken);
+        await UpsertLeaseWithRequiredAuditAsync(
+            scope,
+            record,
+            actorId,
+            AuditEventTypes.ArchitectureWorkLeaseAcquired,
+            new
+            {
+                draftId,
+                architectureId = record.ArchitectureId,
+                holderUserId = record.HolderUserId,
+            },
+            cancellationToken);
 
         return new ArchitectureWorkLeaseAcquireResult
         {
@@ -174,7 +203,19 @@ public sealed class ArchitectureWorkLeaseService(
             existing?.HolderUserId == holderUserId.Value ? existing : null,
             now);
 
-        await _leaseRepository.UpsertAsync(scope, record, cancellationToken);
+        await UpsertLeaseWithRequiredAuditAsync(
+            scope,
+            record,
+            actorId,
+            AuditEventTypes.ArchitectureWorkLeaseStolen,
+            new
+            {
+                draftId,
+                architectureId = record.ArchitectureId,
+                holderUserId = record.HolderUserId,
+                previousHolderUserId,
+            },
+            cancellationToken);
 
         return new ArchitectureWorkLeaseStealResult
         {
@@ -303,6 +344,104 @@ public sealed class ArchitectureWorkLeaseService(
                 ? ArchitectureWorkLeaseReleaseStatus.Released
                 : ArchitectureWorkLeaseReleaseStatus.LeaseNotFound,
         };
+    }
+
+
+    private async Task UpsertLeaseWithRequiredAuditAsync(
+        ScopeContext scope,
+        ArchitectureWorkLeaseRecord record,
+        string actorId,
+        string eventType,
+        object payload,
+        CancellationToken cancellationToken)
+    {
+        string actor = actorId.Trim();
+        string operationLabel = $"{eventType}:{record.DraftId:N}";
+
+        AuditEvent auditEvent = new()
+        {
+            EventType = eventType,
+            ActorUserId = actor,
+            ActorUserName = actor,
+            ExplicitActor = true,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(payload),
+        };
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await _leaseRepository.UpsertAsync(
+                    scope,
+                    record,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+                    _logger,
+                    operationLabel,
+                    cancellationToken,
+                    auditEventTypeForMetrics: eventType);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Work-lease enlisted unit-of-work failed, and rollback also failed.");
+
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await _leaseRepository.UpsertAsync(scope, record, cancellationToken);
+            await unitOfWork.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            await RollbackOrAggregateAsync(
+                unitOfWork,
+                ex,
+                "Work-lease non-enlisted unit-of-work failed, and rollback also failed.");
+
+            throw;
+        }
+
+        // InMemory UoW cannot enlist durable audit; lease row already committed above.
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: eventType);
+    }
+
+    private static async Task RollbackOrAggregateAsync(
+        IArchLucidUnitOfWork unitOfWork,
+        Exception original,
+        string aggregateMessage)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackEx)
+        {
+            throw new AggregateException(aggregateMessage, original, rollbackEx);
+        }
     }
 
     private async Task<DraftRequestResponse?> LoadMutableDraftAsync(
