@@ -88,6 +88,11 @@ export function TeamsNotificationsIntegrationPageView(props: Props): React.React
   });
   const teamsMutateHintId = "teams-integration-mutate-disabled-hint";
   const teamsMutateReason = m.canMutate ? null : whyDisabledEnterpriseMutationControl();
+  const kvSecretDescribedByIds = ["kv-secret-helper", "kv-secret-security"];
+  if (m.secretValidation !== null && m.secretValidation.outcome === "invalid-name") {
+    kvSecretDescribedByIds.push("kv-secret-error");
+  }
+  const kvSecretDescribedBy = kvSecretDescribedByIds.join(" ");
 
   return (
     <OperatorPageContainer
@@ -205,7 +210,7 @@ export function TeamsNotificationsIntegrationPageView(props: Props): React.React
                     autoComplete="off"
                     placeholder="teams-governance-alerts-prod"
                     className="placeholder:text-al-text-placeholder"
-                    aria-describedby="kv-secret-helper kv-secret-security kv-secret-error"
+                    aria-describedby={kvSecretDescribedBy}
                   />
                   <p id="kv-secret-helper" className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
                     {TEAMS_INTEGRATION_SECRET_HELPER}

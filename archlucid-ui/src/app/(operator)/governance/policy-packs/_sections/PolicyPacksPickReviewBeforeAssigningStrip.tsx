@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { AskRunIdPicker } from "@/components/AskRunIdPicker";
 import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
@@ -18,21 +18,24 @@ export function PolicyPacksPickReviewBeforeAssigningStrip(
 ): React.JSX.Element {
   const workspaceRun = useWorkspaceActiveRun();
   const workspaceRunId = (workspaceRun?.activeRunId ?? "").trim();
-  const pickerValue =
-    props.selectedReviewId.trim().length > 0
-      ? props.selectedReviewId
-      : workspaceRunId.length > 0
-        ? workspaceRunId
-        : "";
+  const pickerValue = props.selectedReviewId.trim();
+  const workspaceAutoSelectConsumedRef = useRef(false);
 
   useEffect(() => {
     if (props.selectedReviewId.trim().length > 0) {
       return;
     }
 
-    if (workspaceRunId.length > 0) {
-      props.onSelectReview(workspaceRunId);
+    if (workspaceRunId.length === 0) {
+      return;
     }
+
+    if (workspaceAutoSelectConsumedRef.current) {
+      return;
+    }
+
+    workspaceAutoSelectConsumedRef.current = true;
+    props.onSelectReview(workspaceRunId);
   }, [props.onSelectReview, props.selectedReviewId, workspaceRunId]);
 
   return (

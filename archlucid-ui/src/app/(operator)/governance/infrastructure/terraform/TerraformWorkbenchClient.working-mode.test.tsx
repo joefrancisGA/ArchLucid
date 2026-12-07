@@ -124,7 +124,7 @@ describe("TerraformWorkbenchClient working mode", () => {
     expect(screen.getByTestId("infra-terraform-selection-announcer")).toHaveTextContent(
       GOVERNANCE_INFRASTRUCTURE_TERRAFORM_UNSCOPED_ANNOUNCEMENT,
     );
-    expect(screen.queryByTestId("infra-terraform-breadcrumb")).not.toBeInTheDocument();
+    expect(screen.getByTestId("infra-terraform-breadcrumb")).toBeInTheDocument();
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
     expect(screen.getByText("Alt+1")).toBeInTheDocument();
 

@@ -55,6 +55,14 @@ type Props = {
   readonly maxStageCount: number;
 };
 
+function overviewKpiValue(loadState: LoadState, data: TrialFunnelOperationalSummary | null, value: number): string {
+  if (loadState === "loading" && data === null) {
+    return "Loading…";
+  }
+
+  return String(value);
+}
+
 export function TrialFunnelOverviewSection(props: Props): ReactElement {
   const { data, loadState, maxStageCount } = props;
   const trialStarts = data?.signupAttempts30Days ?? 0;
@@ -78,23 +86,25 @@ export function TrialFunnelOverviewSection(props: Props): ReactElement {
             <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
               <p className={cn("m-0", OPERATOR_NAV_GROUP_LABEL)}>Active trials</p>
               <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.kpiValue)}>
-                {loadState === "loading" && !data ? "Loading…" : (data?.activeSelfServiceTrials ?? 0)}
+                {overviewKpiValue(loadState, data, data?.activeSelfServiceTrials ?? 0)}
               </p>
             </div>
             <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
               <p className={cn("m-0", OPERATOR_NAV_GROUP_LABEL)}>Trial starts</p>
-              <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.kpiValue)}>{trialStarts}</p>
+              <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.kpiValue)}>
+                {overviewKpiValue(loadState, data, trialStarts)}
+              </p>
             </div>
             <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
               <p className={cn("m-0", OPERATOR_NAV_GROUP_LABEL)}>First reviews finalized</p>
               <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.kpiValue)}>
-                {data?.firstCommittedReviews30Days ?? 0}
+                {overviewKpiValue(loadState, data, data?.firstCommittedReviews30Days ?? 0)}
               </p>
             </div>
             <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
               <p className={cn("m-0", OPERATOR_NAV_GROUP_LABEL)}>Converted</p>
               <p className={cn("m-0 mt-1 tabular-nums", OPERATOR_TYPOGRAPHY.kpiValue)}>
-                {data?.trialConversions30Days ?? 0}
+                {overviewKpiValue(loadState, data, data?.trialConversions30Days ?? 0)}
               </p>
               <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{TRIAL_FUNNEL_CONVERSION_NOTE}</p>
             </div>

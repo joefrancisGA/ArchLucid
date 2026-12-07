@@ -184,6 +184,7 @@ export function usePlatformBundledPolicyPacksState() {
 
       return true;
     } catch (cause) {
+      setRows([]);
       setLoadError(platformBundledPolicyPackListLoadFailureMessage(cause instanceof Error ? cause.message : String(cause)));
 
       return false;

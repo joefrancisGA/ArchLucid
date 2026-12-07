@@ -25,6 +25,42 @@ FND-061 remains closed at its delivered scope. The 51-action [FND-061 audit refr
 
 The combined [FND-061 evidence authorization workflow](../../.github/workflows/fnd061-evidence-authorization.yml) now includes `EvidenceContradictionCaseLinkControllerShareAccessTests`, engineering case-link query regressions, retention applier regressions, and `EvidenceContradictionRetentionWorkPlannerTests` alongside the existing cohort. Full merge-gate restoration for the original FND-061 named requirement remains owner-gated until hosted evidence review completes; this slice expands executable CI coverage only.
 
+## FND-061 workflow filter expansion — hosted closure (2026-12)
+
+| Change | PR | Master |
+| --- | --- | --- |
+| Value Report warm-cache DOCX regression added to the FND-061 `dotnet test` filter | [#9783](https://github.com/joefrancisGA/ArchLucid/pull/9783) | `90046eea` |
+| Contradiction retention mounted tests mock `Core.Persistence.Ports.IFindingsOrchestrator` (not the legacy compatibility interface) | [#9800](https://github.com/joefrancisGA/ArchLucid/pull/9800) | `001b008486` |
+| `IFindingsOrchestrator` alias disambiguation under `ArchLucid.Api.Tests` global usings | [#9812](https://github.com/joefrancisGA/ArchLucid/pull/9812), [#9819](https://github.com/joefrancisGA/ArchLucid/pull/9819) | `e922f3e703` |
+| Remove duplicate alias (CS1537) after the merges above | [#9821](https://github.com/joefrancisGA/ArchLucid/pull/9821) | `e31685e889` |
+
+**Hosted FND-061 (full filter, named console output):** workflow run [47724274211](https://github.com/joefrancisGA/ArchLucid/actions/runs/47724274211) on head `d69dff3af8` (same `EvidenceContradictionRetentionHttpTests` tree as master `e31685e889`). Job `FND-061 authorization-before-evidence` succeeded; logs include **Passed** for `ValueReportControllerIntegrationTests.Get_job_docx_only_returns_a_warm_cached_report_to_its_project` and all five `EvidenceContradictionRetentionHttpTests` theory variants (`exact`, `stale`, `wrong-run`, `wrong-artifact`, `same-receipt`). Earlier PR run [47721573358](https://github.com/joefrancisGA/ArchLucid/actions/runs/47721573358) (#9812) recorded the same named passes before the CS1537 dedupe.
+
+**Local Release check (master `e31685e889`):** `AuthorizationTests.proj` Release build, then `dotnet test` with the Value Report exact name plus `FullyQualifiedName~EvidenceContradictionRetentionHttpTests` — 6/6 passed; `DecisioningCompatibilityStubDiRegistrationGuardRegressionTests` — 5/5 passed.
+
+## FND-177 warm-cache HTTP cohort in FND-061 (2026-12)
+
+The FND-061 workflow filter now also runs existing controller regressions for:
+
+| Boundary | Test class | FND-061 selector |
+| --- | --- | --- |
+| Architecture identity detail (warm sealed manifest) | `ArchitectureIdentityWarmManifestShareAccessTests` | `FullyQualifiedName~ArchitectureIdentityWarmManifestShareAccessTests` |
+| Aggregate run explanation (warm summary cache) | `ExplanationControllerShareAccessTests` | `FullyQualifiedName~ExplanationControllerShareAccessTests` |
+
+These reuse shipped tests only (no new product behavior). **Hosted FND-061:** workflow run [47728498240](https://github.com/joefrancisGA/ArchLucid/actions/runs/47728498240) on [#9838](https://github.com/joefrancisGA/ArchLucid/pull/9838) (`a0533d4102` on `master`) — job `FND-061 authorization-before-evidence` succeeded; logs include **Passed** for `Revoked_reader_cannot_hydrate_identity_or_access_the_warm_manifest` and all `ExplanationControllerShareAccessTests` cases (17/17 in the focused local filter; full FND-061 cohort 595+ tests).
+
+## FND-177 finalized findings CSV cohort in FND-061
+
+The FND-061 **Application.Tests** filter now includes [RunFindingsQueryServiceExportTests](../../ArchLucid.Application.Tests/Runs/Query/RunFindingsQueryServiceExportTests.cs) (`FullyQualifiedName~RunFindingsQueryServiceExportTests`). The wrong-project / seal-mismatch theory and the uncommitted-run **409** guard reuse existing regressions only; hosted HTTP and SQL are outside this cohort.
+
+| Boundary | Test class | FND-061 selector |
+| --- | --- | --- |
+| Finalized findings CSV (scoped export) | `RunFindingsQueryServiceExportTests` | `FullyQualifiedName~RunFindingsQueryServiceExportTests` |
+
+**Local Release check (`master` `3e75bf8d54`, #9871/#9874 on trunk):** `AuthorizationTests.proj` Release build, then the full FND-061 **Application.Tests** filter — **124/124 passed**, including **4/4** for `RunFindingsQueryServiceExportTests` (`Scoped_committed_snapshot_is_exported_only_for_the_exact_run` theory cases and `ExportRunFindingsCsvAsync_returns_conflict_when_run_not_committed`).
+
+**Hosted FND-061 (findings CSV filter):** [#9874](https://github.com/joefrancisGA/ArchLucid/pull/9874) run [47741169970](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) ended **cancelled** (runner backlog). [#9871](https://github.com/joefrancisGA/ArchLucid/pull/9871) run [47738176921](https://github.com/joefrancisGA/ArchLucid/actions/runs/47738176921) remained **queued** at last check. A green hosted job on current `master` should still show **Passed** for all four export cases inside `FND-061 authorization-before-evidence`. Owner **workflow_dispatch** on `master` from Actions when the queue drains (cloud-agent tokens cannot dispatch).
+
 ## Aggregate run explanation warm-cache verification
 
 [ExplanationControllerShareAccessTests](../../ArchLucid.Api.Tests/ExplanationControllerShareAccessTests.cs)
@@ -59,3 +95,26 @@ hash conflict returns 409 without invoking the case-link query, and that `AdminA
 selects the engineering-case reader flag passed into the application query. Wrong-project withholding on
 `EvidenceContradictionEngineeringCaseLinkQuery` remains in application tests; this class covers the HTTP
 controller boundary only.
+
+## FND-177 census closeout slice (2026-12)
+
+Engineering closeout for the remaining census rows in
+[FND177_EVIDENCE_READ_COVERAGE_CENSUS.md](FND177_EVIDENCE_READ_COVERAGE_CENSUS.md):
+
+| Boundary | First-pass disposition | Remaining evidence |
+| --- | --- | --- |
+| Findings list + CSV export (HTTP share denial) | `RunQueryControllerTests` denies restricted share for `list-findings` and `export-csv` before findings query or audit. Application export scope binding remains in `RunFindingsQueryServiceExportTests`. | Hosted HTTP and live share revocation are outside the controller unit cohort. |
+| Azure / AWS / GCP inventory package download | Controller out-of-scope package IDs return 404 with no audit. Payload SQL binds tenant, workspace, project, provider (cloud) and package ID before selecting bytes (`AzureExtractorPackageRepositoryCore`, `CloudInventoryExtractorPackageRepositoryCore`). | Focused local Release harness; no hosted SQL Server proof in this slice. |
+| Redis graph projection invalidation | Subscriber evicts a scope-keyed projection cache entry only; poison JSON is ignored; foreign-project keys differ. | Does not hydrate evidence; Redis trust perimeter is infrastructure, not an operator share gate. |
+| Stripe / ITSM inbound webhooks | Censused as signature/secret actor paths with ledger or correlation tenant binding; not architecture-share evidence readers. | Existing billing/ITSM suites remain outside the FND-061 share filter unless a hydration bypass is confirmed. |
+| Warm catalog replenish + migration retrieval drainer | System-plane catalog provisioning (no evidence hydration). Migration drainer reuses `RetrievalIndexingOutboxAuthorizationTests`. | Owner merge-gate restoration still required after hosted FND-061 review. |
+
+The FND-061 workflow filter now also selects `AzureExtractorPackageDownloadAuthorizationTests`,
+`CloudInventoryExtractorPackageDownloadAuthorizationTests`,
+`AzureExtractorPackageDownloadSqlShapeTests`, the Cloud inventory download SQL shape method,
+`GraphProjectionCacheInvalidationEvictionKeyTests`, and the serializer poison-JSON case.
+
+**Local Release check (`master` `3e75bf8d54`, post [#9879](https://github.com/joefrancisGA/ArchLucid/pull/9879)):** `AuthorizationTests.proj` Release build, then the FND-061 **Persistence**, **Api**, **KnowledgeGraph**, and **Application** filters aligned with [fnd061-evidence-authorization.yml](../../.github/workflows/fnd061-evidence-authorization.yml) — **27/27** Persistence (package SQL shape + draft warm bypass + existing cohort), **6/6** Api package-download authorization, **6/6** KnowledgeGraph warm projection + Redis invalidation serializer/eviction, **124/124** Application (includes findings export **4/4**). Scoped to in-memory/unit cohorts; no hosted SQL Server, Redis, or live share revocation.
+
+**Hosted FND-061 (expanded census filter):** [#9879](https://github.com/joefrancisGA/ArchLucid/pull/9879) PR run [47742916784](https://github.com/joefrancisGA/ArchLucid/actions/runs/47742916784) was **queued** at merge (same runner backlog as [#9874](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) **cancelled**). Warm-cache and retention slices remain pinned on earlier green runs ([47728498240](https://github.com/joefrancisGA/ArchLucid/actions/runs/47728498240), [47724274211](https://github.com/joefrancisGA/ArchLucid/actions/runs/47724274211)). Pin package-download and invalidation **Passed** lines here after the first green full-filter job on current `master`.
+

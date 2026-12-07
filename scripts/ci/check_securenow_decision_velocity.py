@@ -27,6 +27,49 @@ FORBIDDEN = (
     "automatically fix azure",
 )
 
+def _contains_forbidden_dollar(text: str) -> bool:
+    """Reject currency-style `$`; allow TS template placeholders like `${pathId}`."""
+    stripped = text
+    while "${" in stripped:
+        start = stripped.find("${")
+        end = stripped.find("}", start)
+        if end == -1:
+            break
+        stripped = stripped[:start] + stripped[end + 1 :]
+    return "$" in stripped
+
+
+def _strip_markdown_emphasis(cell: str) -> str:
+    return cell.replace("**", "").strip()
+
+
+def _validate_decision_cycle_table(decision_cycle_log: str, errors: list[str]) -> None:
+    header_seen = False
+    for line in decision_cycle_log.splitlines():
+        if not line.startswith("|"):
+            continue
+        if "---" in line:
+            header_seen = True
+            continue
+        if not header_seen:
+            continue
+
+        cells = [_strip_markdown_emphasis(part) for part in line.split("|")[1:-1]]
+        if len(cells) < 7:
+            continue
+
+        qualify_started, close_recorded, stall_step, outcome = cells[2], cells[3], cells[4], cells[5]
+        for label, value in (
+            ("Qualify started (UTC)", qualify_started),
+            ("Close recorded (UTC)", close_recorded),
+            ("Stall step", stall_step),
+            ("Outcome", outcome),
+        ):
+            if value != "BLANK":
+                errors.append(
+                    f"{DECISION_CYCLE_LOG}: row {cells[0]!r} must keep {label} as BLANK; found {value!r}"
+                )
+
 
 def _read(root: Path, relative: Path, errors: list[str]) -> str:
     path = root / relative
@@ -71,10 +114,11 @@ def validate(root: Path = ROOT) -> list[str]:
         ):
             if token not in decision_cycle_log:
                 errors.append(f"{DECISION_CYCLE_LOG}: missing {token!r}")
-        if "$" in decision_cycle_log:
+        if _contains_forbidden_dollar(decision_cycle_log):
             errors.append(f"{DECISION_CYCLE_LOG}: contains '$'")
         if "- [x]" in decision_cycle_log.lower():
             errors.append(f"{DECISION_CYCLE_LOG}: contains a selected outcome")
+        _validate_decision_cycle_table(decision_cycle_log, errors)
     if one_pager:
         for token in (
             "Qualify",
@@ -137,7 +181,7 @@ def validate(root: Path = ROOT) -> list[str]:
         for phrase in FORBIDDEN:
             if phrase in lowered:
                 errors.append(f"{relative}: contains forbidden phrase {phrase!r}")
-        if "$" in text:
+        if _contains_forbidden_dollar(text):
             errors.append(f"{relative}: contains '$'")
 
     return errors

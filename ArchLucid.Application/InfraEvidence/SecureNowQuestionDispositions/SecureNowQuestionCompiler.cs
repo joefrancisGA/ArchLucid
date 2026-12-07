@@ -222,6 +222,12 @@ public sealed class SecureNowQuestionCompiler
             };
         }
 
+        if (question.Source == SecureNowQuestionSource.PolicyPack
+            && question.Status == SecureNowQuestionDispositionStatus.Ignored)
+        {
+            return;
+        }
+
         question = ApplyIdentity(question, resourcesById, preferredResourceType);
         questions.Add(question);
     }

@@ -41,7 +41,7 @@ public sealed class HistoricalProductDefectRegistryTests
         Guid id = Guid.NewGuid();
         await registry.CreateDraftAsync(
             id, HistoricalLineage.ComponentKind.Component, "shared", ["1.0.0"], [], Severity.Critical, "1.0.1", Digest, CancellationToken.None);
-        HistoricalProductDefectCampaignAuthority authority = new(store, Actor());
+        HistoricalProductDefectCampaignAuthority authority = new(store, Actor(), new InMemoryAssessmentCorrectionSupersessionStore());
         ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         Assert.Null(await authority.AuthorizeAsync(project, id, CancellationToken.None));
         await registry.AddImageAsync(id, ImageBinding(), CancellationToken.None);
@@ -62,7 +62,8 @@ public sealed class HistoricalProductDefectRegistryTests
         bool criticalExposure,
         bool customerDecisionAffected)
     {
-        HistoricalProductDefectCampaignAuthority authority = new(new InMemoryHistoricalProductDefectStore(), Actor());
+        HistoricalProductDefectCampaignAuthority authority = new(
+            new InMemoryHistoricalProductDefectStore(), Actor(), new InMemoryAssessmentCorrectionSupersessionStore());
         ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         Defect defect = new(
             Guid.NewGuid(),
@@ -82,7 +83,8 @@ public sealed class HistoricalProductDefectRegistryTests
     [Fact]
     public async Task Authority_does_not_retain_corrected_output_until_retention_authority_exists()
     {
-        HistoricalProductDefectCampaignAuthority authority = new(new InMemoryHistoricalProductDefectStore(), Actor());
+        HistoricalProductDefectCampaignAuthority authority = new(
+            new InMemoryHistoricalProductDefectStore(), Actor(), new InMemoryAssessmentCorrectionSupersessionStore());
         ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         Guid? retained = await authority.RetainCorrectedOutputAsync(
             project, null!, null!, null!, null!, Digest, CancellationToken.None);

@@ -8,14 +8,15 @@ namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
 internal static class InventoryReachabilityPathGraph
 {
-    private static readonly HashSet<string> TraversableEdgeTypes =
-    [
-        GraphEdgeTypes.Exposes,
-        GraphEdgeTypes.RoutesTo,
-        GraphEdgeTypes.ConnectsTo,
-        GraphEdgeTypes.DependsOn,
-        GraphEdgeTypes.Contains,
-    ];
+    // Relationship types may be persisted with catalog casing (EXPOSES) or legacy lowercase (exposes).
+    private static readonly Dictionary<string, string> CanonicalTraversableEdgeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [GraphEdgeTypes.Exposes] = GraphEdgeTypes.Exposes,
+        [GraphEdgeTypes.RoutesTo] = GraphEdgeTypes.RoutesTo,
+        [GraphEdgeTypes.ConnectsTo] = GraphEdgeTypes.ConnectsTo,
+        [GraphEdgeTypes.DependsOn] = GraphEdgeTypes.DependsOn,
+        [GraphEdgeTypes.Contains] = GraphEdgeTypes.Contains,
+    };
 
     public static InventoryReachabilityPathGraphSnapshot Build(
         AzureInventorySnapshotDetailReadModel snapshot,
@@ -102,7 +103,7 @@ internal static class InventoryReachabilityPathGraph
 
         foreach (AzureInventoryResourceRelationshipReadModel relationship in snapshot.Relationships)
         {
-            if (!TraversableEdgeTypes.Contains(relationship.RelationshipType))
+            if (!CanonicalTraversableEdgeTypes.TryGetValue(relationship.RelationshipType, out string? edgeType))
             {
                 continue;
             }
@@ -115,7 +116,7 @@ internal static class InventoryReachabilityPathGraph
                 continue;
             }
 
-            if (relationship.RelationshipType == GraphEdgeTypes.RoutesTo)
+            if (edgeType == GraphEdgeTypes.RoutesTo)
             {
                 subnetsWithNsgAllowRule.Add(relationship.FromAzureResourceId);
             }
@@ -126,7 +127,7 @@ internal static class InventoryReachabilityPathGraph
                 {
                     FromNodeId = relationship.FromAzureResourceId,
                     ToNodeId = relationship.ToAzureResourceId,
-                    EdgeType = relationship.RelationshipType,
+                    EdgeType = edgeType,
                     ProvenanceKind = relationship.ProvenanceKind,
                     InferenceSource = relationship.InferenceSource,
                     RoleName = null,

@@ -41,6 +41,41 @@ public sealed class ManifestFinalizationServiceTests
     private const string VerifiedManifestHash =
         "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789";
 
+    [Fact]
+    public async Task FinalizeAsync_throws_ConflictException_on_scope_mismatch_before_unit_of_work_created()
+    {
+        Guid runId = Guid.NewGuid();
+        ScopeContext callerScope = new()
+        {
+            TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+        };
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(p => p.GetCurrentScope()).Returns(callerScope);
+        Mock<IRunRepository> runs = new();
+        runs.Setup(r => r.GetByIdAsync(callerScope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord
+            {
+                RunId = runId,
+                TenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                WorkspaceId = callerScope.WorkspaceId,
+                ScopeProjectId = callerScope.ProjectId,
+            });
+        Mock<IArchLucidUnitOfWorkFactory> unitFactory = new(MockBehavior.Strict);
+        ManifestFinalizationRequest request = CreateMinimalRequest(runId, Guid.NewGuid());
+
+        ManifestFinalizationService sut = CreateSut(
+            scopeProvider: scopeProvider.Object,
+            runRepository: runs.Object,
+            unitOfWorkFactory: unitFactory.Object);
+
+        Func<Task> act = () => sut.FinalizeAsync(request, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ConflictException>().WithMessage("*Finalize*");
+        unitFactory.Verify(f => f.CreateAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

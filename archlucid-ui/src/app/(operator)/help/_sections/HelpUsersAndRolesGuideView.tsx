@@ -243,41 +243,32 @@ export function HelpUsersAndRolesGuideView(props: HelpUsersAndRolesGuideViewProp
 
         <div className={contentGridClass}>
           <div className={cn(HELP_PAGE_LAYOUT.contentColumn, "space-y-6")}>
-            <section className="space-y-3" aria-labelledby="users-and-roles-how-access-works-heading">
+            <section className="space-y-3" aria-labelledby="how-access-works">
               <HelpSectionHeading id="how-access-works">{USERS_AND_ROLES_HOW_ACCESS_WORKS_HEADING}</HelpSectionHeading>
-              <p
-                id="users-and-roles-how-access-works-heading"
-                className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
-              >
+              <p className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
                 {usersAndRolesHowAccessWorksBody(productLineId)}
               </p>
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-role-overview-heading">
+            <section className="space-y-3" aria-labelledby="role-overview">
               <HelpSectionHeading id="role-overview">{USERS_AND_ROLES_ROLE_OVERVIEW_HEADING}</HelpSectionHeading>
               <RoleOverviewTable roles={roleOverview} />
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-capability-matrix-heading">
+            <section className="space-y-3" aria-labelledby="capability-matrix">
               <HelpSectionHeading id="capability-matrix">{USERS_AND_ROLES_CAPABILITY_MATRIX_HEADING}</HelpSectionHeading>
               {!buyerPolishedShell ? (
                 <UsersAndRolesHelpEvidenceOrientationStrip productLineId={productLineId} />
               ) : null}
-              <p
-                id="users-and-roles-capability-matrix-heading"
-                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-              >
+              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
                 {USERS_AND_ROLES_CAPABILITY_MATRIX_CAPTION}
               </p>
               <CapabilityMatrixTable roles={roleOverview} capabilityRows={capabilityRows} />
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-workspace-access-heading">
+            <section className="space-y-3" aria-labelledby="workspace-access">
               <HelpSectionHeading id="workspace-access">{USERS_AND_ROLES_WORKSPACE_ACCESS_HEADING}</HelpSectionHeading>
-              <p
-                id="users-and-roles-workspace-access-heading"
-                className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
-              >
+              <p className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
                 {USERS_AND_ROLES_WORKSPACE_ACCESS_BODY}{" "}
                 <Link href={USERS_AND_ROLES_SCOPE_GUIDE_HREF} className={OPERATOR_BODY_INLINE_LINK_CLASS}>
                   {USERS_AND_ROLES_SCOPE_GUIDE_LINK_LABEL}
@@ -286,22 +277,18 @@ export function HelpUsersAndRolesGuideView(props: HelpUsersAndRolesGuideViewProp
               </p>
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-review-participation-heading">
+            <section className="space-y-3" aria-labelledby="review-participation">
               <HelpSectionHeading id="review-participation">
                 {usersAndRolesReviewParticipationHeading(productLineId)}
               </HelpSectionHeading>
-              <p
-                id="users-and-roles-review-participation-heading"
-                className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
-              >
+              <p className={cn("m-0 max-w-prose text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
                 {usersAndRolesReviewParticipationBody(productLineId)}
               </p>
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-managing-access-heading">
+            <section className="space-y-3" aria-labelledby="managing-access">
               <HelpSectionHeading id="managing-access">{USERS_AND_ROLES_MANAGING_ACCESS_HEADING}</HelpSectionHeading>
               <ol
-                id="users-and-roles-managing-access-heading"
                 className={cn("m-0 max-w-prose list-decimal space-y-2 pl-5 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
               >
                 {USERS_AND_ROLES_MANAGING_ACCESS_STEPS.map((step) => (
@@ -310,10 +297,9 @@ export function HelpUsersAndRolesGuideView(props: HelpUsersAndRolesGuideViewProp
               </ol>
             </section>
 
-            <section className="space-y-3" aria-labelledby="users-and-roles-security-guidance-heading">
+            <section className="space-y-3" aria-labelledby="security-guidance">
               <HelpSectionHeading id="security-guidance">{USERS_AND_ROLES_SECURITY_GUIDANCE_HEADING}</HelpSectionHeading>
               <ul
-                id="users-and-roles-security-guidance-heading"
                 className={cn("m-0 max-w-prose list-disc space-y-2 pl-5 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
               >
                 {USERS_AND_ROLES_SECURITY_GUIDANCE_ITEMS.map((item) => (
@@ -327,7 +313,7 @@ export function HelpUsersAndRolesGuideView(props: HelpUsersAndRolesGuideViewProp
               </p>
             </section>
 
-            <section className="space-y-4" aria-labelledby="users-and-roles-faq-heading">
+            <section className="space-y-4" aria-labelledby="common-questions">
               <HelpSectionHeading id="common-questions">{USERS_AND_ROLES_FAQ_HEADING}</HelpSectionHeading>
               <div className="space-y-4">
                 {faqItems.map((item) => (

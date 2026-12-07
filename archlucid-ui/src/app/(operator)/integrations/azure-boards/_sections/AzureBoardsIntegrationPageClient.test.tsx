@@ -40,6 +40,7 @@ vi.mock("@/lib/api/itsm-outbound-api", () => ({
 
 import { AzureBoardsIntegrationPageClient } from "./AzureBoardsIntegrationPageClient";
 import {
+  AZURE_BOARDS_ACTION_REFRESHING,
   AZURE_BOARDS_BANNED_UI_PATTERNS,
   AZURE_BOARDS_PAGE_SUBTITLE,
   AZURE_BOARDS_PAGE_TITLE,
@@ -105,6 +106,18 @@ describe("AzureBoardsIntegrationPageClient", () => {
       }),
     );
     mockTestConnection.mockResolvedValue({ ok: true, summary: "Connection check succeeded." });
+  });
+
+  it("does not show header refreshing chrome on initial load", () => {
+    mockFetchAzureSettings.mockImplementation(() => new Promise(() => undefined));
+    mockFetchConnection.mockImplementation(() => new Promise(() => undefined));
+    mockFetchItsmHealth.mockImplementation(() => new Promise(() => undefined));
+
+    render(<AzureBoardsIntegrationPageClient />);
+
+    expect(screen.getByTestId("azure-boards-last-refreshed")).not.toHaveTextContent(
+      AZURE_BOARDS_ACTION_REFRESHING,
+    );
   });
 
   it("renders customer-facing header without banned API terminology", async () => {

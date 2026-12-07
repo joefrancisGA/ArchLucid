@@ -1,4 +1,6 @@
-﻿using ArchLucid.Persistence.Connections;
+﻿using System.Reflection;
+
+using ArchLucid.Persistence.Connections;
 
 using ArchLucid.TestSupport;
 
@@ -78,5 +80,35 @@ public sealed class SqlTransientDetectorTests
     public void IsTransient_Exception_ReturnsFalse_ForNonTransientChain()
     {
         SqlTransientDetector.IsTransient(new InvalidOperationException("outer", new FormatException())).Should().BeFalse();
+    }
+
+    [SkippableFact]
+    public void IsTransient_Exception_WalksFullChain_WhenOuterSqlIsNonTransientAndInnerIsDeadlock()
+    {
+        SqlException inner = SqlExceptionTestFactory.Create(1205);
+        SqlException outer = SqlExceptionTestFactory.Create(50000);
+        SetInnerException(outer, inner);
+
+        SqlTransientDetector.IsTransient(outer).Should().BeTrue();
+    }
+
+    [SkippableFact]
+    public void IsTransient_Exception_WalksFullChain_WhenOuterSqlIsNonTransientAndInnerIsTimeout()
+    {
+        SqlException inner = SqlExceptionTestFactory.Create(-2);
+        SqlException outer = SqlExceptionTestFactory.Create(547);
+        SetInnerException(outer, inner);
+
+        SqlTransientDetector.IsTransient(outer).Should().BeTrue();
+    }
+
+    private static void SetInnerException(Exception outer, Exception inner)
+    {
+        FieldInfo? field = typeof(Exception).GetField(
+            "_innerException",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        field.Should().NotBeNull();
+        field!.SetValue(outer, inner);
     }
 }
