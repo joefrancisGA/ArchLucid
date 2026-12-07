@@ -37,6 +37,21 @@ describe("CopyForAiAssistantButton", () => {
     vi.useRealTimers();
   });
 
+  it("renders null when the run is not bound to a sealed manifest version", () => {
+    const { container } = render(
+      <CopyForAiAssistantButton
+        {...defaultProps}
+        manifestSummary={{
+          manifestId: "m-42",
+          status: "Draft",
+          runId: "run-42",
+        }}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders null when goldenManifestJson is not usable", () => {
     const { container } = render(
       <CopyForAiAssistantButton {...defaultProps} goldenManifestJson={{ demo: true }} />,

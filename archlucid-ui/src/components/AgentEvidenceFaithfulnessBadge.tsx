@@ -29,7 +29,10 @@ export function AgentEvidenceFaithfulnessBadge(props: { ratio: unknown }) {
         OPERATOR_TYPOGRAPHY.helper,
       )}
     >
-      <span className="whitespace-nowrap">{pres.tierLabel}</span>
+      <span className="whitespace-nowrap">
+        {pres.tierLabel}
+        <span className="font-normal opacity-80"> · Heuristic</span>
+      </span>
       <span className={cn("font-mono opacity-90", OPERATOR_TYPOGRAPHY.helper)}>({pres.formattedRatio})</span>
       <FieldHelpTooltip label="Evidence grounding" hint={hint} />
     </span>

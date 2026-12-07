@@ -86,12 +86,11 @@ export function EstimatedLlmCostBarChart(props: EstimatedLlmCostBarChartProps): 
           <div
             key={point.bucketUtc}
             className="flex min-h-[144px] min-w-0 flex-1 flex-col items-center justify-end gap-1"
-            tabIndex={0}
-            aria-label={barAriaLabel}
           >
             <div
               className="w-full max-w-[2rem] rounded-t bg-teal-700/90 dark:bg-teal-500/90"
               style={{ height: barPx }}
+              aria-label={barAriaLabel}
             />
             <span className={cn("truncate text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.badge)}>
               {formatBucketLabel(point.bucketUtc)}

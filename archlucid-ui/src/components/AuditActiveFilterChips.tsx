@@ -34,6 +34,7 @@ export function AuditActiveFilterChips(props: AuditActiveFilterChipsProps): Reac
           variant="outline"
           size="sm"
           className="h-7 gap-1"
+          aria-label={`Remove filter: ${chip.label}`}
           onClick={() => {
             onClearChip(chip.id);
           }}
