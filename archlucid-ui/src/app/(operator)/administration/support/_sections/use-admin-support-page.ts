@@ -1,14 +1,31 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 
 import { useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
 import { isShowSystemAdministrationNavEnabled } from "@/lib/features";
 import { AUTHORITY_RANK } from "@/lib/nav-authority";
-import { readOperatorScopeFromStorage } from "@/lib/operator/operator-scope-storage";
+import {
+  ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT,
+  readOperatorScopeFromStorage,
+} from "@/lib/operator/operator-scope-storage";
 import { useSupportBundleDownload } from "@/lib/use-support-bundle-download";
 
 import type { AdminSupportPageServerLoad } from "./load-admin-support-page-data";
+
+function readWorkspaceLabelFromOperatorScope(): string | null {
+  const scope = readOperatorScopeFromStorage();
+
+  if (scope === null) {
+    return null;
+  }
+
+  if (scope.workspaceLabel.trim().length > 0) {
+    return scope.workspaceLabel.trim();
+  }
+
+  return scope.workspaceId;
+}
 
 export type UseAdminSupportPageModel = {
   readonly downloading: boolean;
@@ -30,18 +47,19 @@ export function useAdminSupportPage(loaded: AdminSupportPageServerLoad): UseAdmi
   const canGenerateBundle = callerAuthorityRank >= AUTHORITY_RANK.ExecuteAuthority;
   const showInternalDiagnostics = isShowSystemAdministrationNavEnabled();
 
-  const workspaceLabel = useMemo(() => {
-    const scope = readOperatorScopeFromStorage();
+  const [workspaceLabel, setWorkspaceLabel] = useState<string | null>(() => readWorkspaceLabelFromOperatorScope());
 
-    if (scope === null) {
-      return null;
-    }
+  useEffect(() => {
+    const syncWorkspaceLabel = () => {
+      setWorkspaceLabel(readWorkspaceLabelFromOperatorScope());
+    };
 
-    if (scope.workspaceLabel.trim().length > 0) {
-      return scope.workspaceLabel.trim();
-    }
+    syncWorkspaceLabel();
+    window.addEventListener(ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT, syncWorkspaceLabel);
 
-    return scope.workspaceId;
+    return () => {
+      window.removeEventListener(ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT, syncWorkspaceLabel);
+    };
   }, []);
 
   return {

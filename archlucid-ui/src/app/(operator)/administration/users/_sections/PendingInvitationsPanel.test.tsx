@@ -155,6 +155,70 @@ describe("PendingInvitationsPanel (SSU P0)", () => {
     expect(await screen.findByText("done@example.com")).toBeInTheDocument();
   });
 
+  it("clears revokeInviteId deep links for non-pending invitations", async () => {
+    const revokedId = "33333333-3333-3333-3333-333333333333";
+
+    vi.mocked(fetchAdminUserInvitations).mockResolvedValue([
+      {
+        id: "11111111-1111-1111-1111-111111111111",
+        email: "pending@example.com",
+        appRole: "Reader",
+        status: "Pending",
+        tenantName: "Acme",
+        workspaceId: "22222222-2222-2222-2222-222222222222",
+        invitedByActorId: "admin-actor",
+        message: null,
+        createdUtc: "2026-07-15T00:00:00Z",
+        expiresUtc: "2026-07-29T00:00:00Z",
+      },
+      {
+        id: revokedId,
+        email: "done@example.com",
+        appRole: "Reader",
+        status: "Revoked",
+        tenantName: "Acme",
+        workspaceId: "22222222-2222-2222-2222-222222222222",
+        invitedByActorId: "admin-actor",
+        message: null,
+        createdUtc: "2026-07-10T00:00:00Z",
+        expiresUtc: "2026-07-24T00:00:00Z",
+      },
+    ]);
+
+    window.history.replaceState(null, "", `/administration/users?revokeInviteId=${revokedId}`);
+    render(<PendingInvitationsPanel refreshKey={0} />);
+
+    await screen.findByText("pending@example.com");
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain("revokeInviteId");
+  });
+
+  it("opens the revoke dialog from revokeInviteId when the invitation is pending", async () => {
+    const pendingId = "11111111-1111-1111-1111-111111111111";
+
+    vi.mocked(fetchAdminUserInvitations).mockResolvedValue([
+      {
+        id: pendingId,
+        email: "pending@example.com",
+        appRole: "Reader",
+        status: "Pending",
+        tenantName: "Acme",
+        workspaceId: "22222222-2222-2222-2222-222222222222",
+        invitedByActorId: "admin-actor",
+        message: null,
+        createdUtc: "2026-07-15T00:00:00Z",
+        expiresUtc: "2026-07-29T00:00:00Z",
+      },
+    ]);
+
+    window.history.replaceState(null, "", `/administration/users?revokeInviteId=${pendingId}`);
+    render(<PendingInvitationsPanel refreshKey={0} />);
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Revoke invitation" })).toBeInTheDocument();
+  });
+
   it("renders audit trail footnote when empty presentation is suppressed", async () => {
     vi.mocked(fetchAdminUserInvitations).mockResolvedValue([]);
 

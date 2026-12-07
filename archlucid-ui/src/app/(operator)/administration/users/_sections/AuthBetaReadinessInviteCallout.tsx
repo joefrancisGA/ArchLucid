@@ -12,7 +12,6 @@ import {
 import { proxyJsonGet } from "@/lib/proxy-json-client";
 import { cn } from "@/lib/utils";
 
-const IDENTITY_PROVIDERS_SETTINGS_PATH = "/administration/identity-providers";
 const IDENTITY_PROVIDERS_DIAGNOSTICS_PATH = "/administration/identity-providers/diagnostics";
 
 type AuthBetaReadinessInviteCalloutProps = {
@@ -24,7 +23,7 @@ type AuthBetaReadinessInviteCalloutProps = {
 export function AuthBetaReadinessInviteCallout(
   props: AuthBetaReadinessInviteCalloutProps = {},
 ): React.ReactElement | null {
-  const diagnosticsHref = props.diagnosticsHref ?? IDENTITY_PROVIDERS_SETTINGS_PATH;
+  const diagnosticsHref = props.diagnosticsHref ?? IDENTITY_PROVIDERS_DIAGNOSTICS_PATH;
   const [config, setConfig] = useState<AdminAuthConfigurationDiagnosticsResponse | null>(null);
   const [loaded, setLoaded] = useState(false);
 
