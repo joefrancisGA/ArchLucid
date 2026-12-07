@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–22 summary)
+## Agent batch lanes (10–24 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -19,6 +19,8 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **20** | `cursor/fnd-assurance-batch20-2916` | Deep-link popup snapshotId, mock `runId` option, distinct unverified guard, diagrams snapshot pin |
 | **21** | `cursor/fnd-assurance-batch21-2916` | Diagrams coverage pin, impacts shell positive E2E, contradiction-review CI, materiality/joint oracles, deliverables export |
 | **22** | `cursor/fnd-assurance-batch22-2916` | Oracle schema guards, linked-run coverage, Path inspect href pins, Overview correction strip E2E |
+| **23** | `cursor/fnd-assurance-batch23-2916` | (parallel) Joint/chain/materiality pins, FND-118 Python, remediation-factory — merge with 24 or land via #10057 |
+| **24** | `cursor/fnd-assurance-batch24-2916` | FND-119–122 optional/PR smoke wiring, remediation-factory + governance download mocks, oracle expansions |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -54,7 +56,10 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | **FND-116** | `tests/assurance/fnd116/conflict-gate-cases.json` | `Fnd116CrossProductConflictGateHarnessTests` | — |
 | **FND-111 Preview** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` | `scripts/tests/test_notice_preview_parity.py` |
 | **FND-111 PreviewDistinct** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` | `scripts/tests/test_notice_preview_distinct_parity.py` |
-| **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | — |
+| **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | `scripts/tests/test_fnd118_scoped_absence_oracle.py` |
+| **FND-119 continuity** | `tests/assurance/fnd119/continuity-oracle-cases.json` | `Fnd119ContinuityOracleHarnessTests` | `scripts/tests/test_fnd119_continuity_oracle_smoke.py` |
+| **FND-120 policy** | `tests/assurance/fnd120/policy-evaluator-oracle-cases.json` | `Fnd120PolicyOracleHarnessTests` | `scripts/tests/test_fnd120_policy_oracle_smoke.py` |
+| **FND-121 uncertainty** | `tests/assurance/fnd121/uncertainty-oracle-cases.json` | `Fnd121UncertaintyOracleHarnessTests` | `scripts/tests/test_fnd121_uncertainty_oracle_smoke.py` |
 | **FND-109 campaign assess** | `tests/assurance/fnd109/materiality-assessment-oracle-cases.json` | `HistoricalCorrectionMaterialityAssessmentOracleHarnessTests` | `scripts/tests/test_evaluate_materiality_assessment.py` |
 | **FND-109/110/111 chain** | `tests/assurance/fnd109_110_111/correction-chain-oracle-cases.json` | `HistoricalCorrectionChainOracleHarnessTests` | `scripts/tests/test_correction_chain_oracle.py` |
 | **FND-109/111 joint** | `tests/assurance/fnd109_111/joint-materiality-notice-mini.json` | — | `scripts/tests/test_fnd109_111_materiality_notice_joint.py` |

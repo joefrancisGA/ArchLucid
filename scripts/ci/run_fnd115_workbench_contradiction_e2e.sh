@@ -8,6 +8,7 @@ UI="${ROOT}/archlucid-ui"
 #       | @fnd115-diagram-reconcile | @fnd115-engineering-case-deep-link
 #       | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
 #       | @fnd115-contradiction-review
+#       | @fnd115-remediation-factory-attack-path
 # Diagram-reconcile + deep-link specs pin engineering impacts href query (snapshotId / runId / findingId).
 TAG="${1:-@fnd115-architecture-hub}"
 
