@@ -6,6 +6,7 @@ import { HelpRepeatReviewLoopPageHeader } from "@/app/(operator)/help/_sections/
 import { HelpRepeatReviewLoopSourcesOrientationStrip } from "@/app/(operator)/help/_sections/HelpRepeatReviewLoopSourcesOrientationStrip";
 import { HelpRepeatReviewLoopWorkflowStepper } from "@/app/(operator)/help/_sections/HelpRepeatReviewLoopWorkflowStepper";
 import { HelpTopicHashScroll } from "@/app/(operator)/help/HelpTopicHashScroll";
+import { HelpTopicJobMatrixRow } from "@/components/help/HelpTopicJobMatrixRow";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { MermaidDiagram } from "@/components/help/MermaidDiagram";
 import { RepeatReviewLoopHelpClaimDisciplineStrip } from "@/components/help/RepeatReviewLoopHelpClaimDisciplineStrip";
@@ -107,18 +108,12 @@ function RepeatReviewLoopJobMatrixSection(): React.ReactElement {
       <ul className={cn("m-0 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
         {REPEAT_REVIEW_LOOP_HELP_JOB_MATRIX.map((row) => (
           <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-            {row.isCurrent === true ? (
-              <span
-                className="shrink-0 font-medium text-al-text-primary"
-                data-testid="help-repeat-review-loop-job-matrix-current"
-              >
-                {row.label}
-              </span>
-            ) : (
-              <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={row.href ?? "#"}>
-                {row.label}
-              </Link>
-            )}
+            <HelpTopicJobMatrixRow
+              label={row.label}
+              href={row.href}
+              isCurrent={row.isCurrent}
+              currentTestId="help-repeat-review-loop-job-matrix-current"
+            />
             <span className="text-al-text-secondary">{row.when}</span>
           </li>
         ))}

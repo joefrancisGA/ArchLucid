@@ -20,4 +20,21 @@ describe("PolicyPacksPickReviewBeforeAssigningStrip", () => {
     expect(screen.getByTestId("policy-packs-pick-review-before-assigning-strip")).toBeInTheDocument();
     expect(screen.getByText("Pick a review before assigning")).toBeInTheDocument();
   });
+
+  it("auto-selects workspace run once and does not re-inject after clear", () => {
+    const onSelectReview = vi.fn();
+    const { rerender } = render(
+      <PolicyPacksPickReviewBeforeAssigningStrip selectedReviewId="" onSelectReview={onSelectReview} />,
+    );
+
+    expect(onSelectReview).toHaveBeenCalledTimes(1);
+    expect(onSelectReview).toHaveBeenCalledWith("run-pack-1");
+
+    rerender(
+      <PolicyPacksPickReviewBeforeAssigningStrip selectedReviewId="" onSelectReview={onSelectReview} />,
+    );
+
+    expect(onSelectReview).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("");
+  });
 });

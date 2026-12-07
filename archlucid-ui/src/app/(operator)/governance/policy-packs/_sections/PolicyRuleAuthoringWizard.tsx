@@ -274,6 +274,10 @@ export function PolicyRuleAuthoringWizard(props: PolicyRuleAuthoringWizardProps)
     bundledPublishBlocked,
   });
 
+  const authoringBlocked = authoringErrors.length > 0;
+  const parsedDocumentForSimulate = authoringBlocked ? null : simulateState.parsedDocumentForSimulate;
+  const publishDisabled = simulateState.publishDisabled || authoringBlocked;
+
   useEffect(() => {
     const trimmed = (scopedReviewId ?? "").trim();
 
@@ -400,7 +404,7 @@ export function PolicyRuleAuthoringWizard(props: PolicyRuleAuthoringWizardProps)
           onBlockOnCriticalChange={simulateState.setBlockOnCritical}
           loadRecentRuns={simulateState.loadRecentRuns}
           runSimulation={simulateState.runSimulation}
-          parsedDocumentForSimulate={simulateState.parsedDocumentForSimulate}
+          parsedDocumentForSimulate={parsedDocumentForSimulate}
           scopedReviewId={scopedReviewId}
           onPickReview={onPickReview}
         />
@@ -422,9 +426,9 @@ export function PolicyRuleAuthoringWizard(props: PolicyRuleAuthoringWizardProps)
         onPublish={onPublish}
         allowPublishWithoutTest={simulateState.allowPublishWithoutTest}
         onAllowPublishWithoutTestChange={simulateState.setAllowPublishWithoutTest}
-        parsedDocumentForSimulate={simulateState.parsedDocumentForSimulate}
+        parsedDocumentForSimulate={parsedDocumentForSimulate}
         canPublishAfterTest={simulateState.canPublishAfterTest}
-        publishDisabled={simulateState.publishDisabled}
+        publishDisabled={publishDisabled}
       />
     </section>
   );

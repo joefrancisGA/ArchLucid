@@ -17,7 +17,11 @@ import {
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { extractHelpMarkdownHeadings } from "@/lib/help/help-markdown-headings";
 import { prepareHelpMarkdownForPresentation } from "@/lib/help/help-markdown-presentation";
-import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+import {
+  HELP_PAGE_LAYOUT,
+  HELP_PAGE_MIN_TOC_HEADINGS,
+  resolveHelpPageContentGridClass,
+} from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import { PILOT_GUIDE_HELP_CLAIM_DISCIPLINE } from "@/lib/pilot-guide-help-evidence-copy";
 import {
@@ -52,6 +56,8 @@ export function HelpPilotGuideView(props: HelpPilotGuideViewProps): React.ReactE
     helpTopicSlug: entry.slug,
   });
   const headings = extractHelpMarkdownHeadings(preparedMarkdown);
+  const showSectionNav = headings.length >= HELP_PAGE_MIN_TOC_HEADINGS;
+  const contentGridClass = resolveHelpPageContentGridClass(showSectionNav ? headings.length : 0);
   const readingBodyClass = cn("m-0 max-w-3xl leading-relaxed", HELP_PAGE_LAYOUT.readingBody);
 
   return (
@@ -129,7 +135,7 @@ export function HelpPilotGuideView(props: HelpPilotGuideViewProps): React.ReactE
           </p>
         </div>
 
-        <div className={HELP_PAGE_LAYOUT.contentGrid}>
+        <div className={contentGridClass}>
           <div className={cn("min-w-0 space-y-6", "max-w-[42rem] lg:max-w-none")}>
             <div className={HELP_PAGE_LAYOUT.contentColumn} data-testid="help-pilot-guide-content">
               <MarketingAccessibilityMarkdownFragment
@@ -143,7 +149,7 @@ export function HelpPilotGuideView(props: HelpPilotGuideViewProps): React.ReactE
             </div>
           </div>
 
-          <HelpTopicTableOfContents headings={headings} enableScrollSpy />
+          {showSectionNav ? <HelpTopicTableOfContents headings={headings} enableScrollSpy /> : null}
         </div>
 
         <div data-testid="help-pilot-guide-orientation-bottom">

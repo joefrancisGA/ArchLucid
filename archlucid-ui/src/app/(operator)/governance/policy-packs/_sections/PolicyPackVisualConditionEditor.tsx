@@ -32,6 +32,184 @@ const OPERATOR_OPTIONS: VisualPredicateOperator[] = [
   "categoryIn",
 ];
 
+function updateGroupChildren(
+  node: VisualConditionNode,
+  path: number[],
+  updater: (children: VisualConditionNode[]) => VisualConditionNode[],
+): VisualConditionNode {
+  if (node.type !== "group") {
+    return node;
+  }
+
+  if (path.length === 0) {
+    return { ...node, children: updater(node.children) };
+  }
+
+  const [index, ...rest] = path;
+  const nextChildren = node.children.map((child, childIndex) =>
+    childIndex === index ? updateGroupChildren(child, rest, updater) : child,
+  );
+
+  return { ...node, children: nextChildren };
+}
+
+function replaceNodeAtPath(
+  root: VisualConditionNode,
+  path: readonly number[],
+  replacement: VisualConditionNode,
+): VisualConditionNode {
+  if (path.length === 0) {
+    return replacement;
+  }
+
+  const [index, ...rest] = path;
+
+  return updateGroupChildren(root, [], (children) =>
+    children.map((child, childIndex) => {
+      if (childIndex !== index) {
+        return child;
+      }
+
+      return rest.length === 0 ? replacement : replaceNodeAtPath(child, rest, replacement);
+    }),
+  );
+}
+
+function pathKey(path: readonly number[]): string {
+  return path.length === 0 ? "root" : path.join("-");
+}
+
+type VisualConditionNodeEditorProps = {
+  readonly node: VisualConditionNode;
+  readonly path: readonly number[];
+  readonly canMutatePacks: boolean;
+  readonly root: VisualConditionNode;
+  readonly onRootChange: (nextRoot: VisualConditionNode) => void;
+};
+
+function VisualConditionNodeEditor(props: VisualConditionNodeEditorProps): React.ReactElement | null {
+  const { node, path, canMutatePacks, root, onRootChange } = props;
+
+  if (node.type === "group") {
+    return (
+      <div
+        className={cn("space-y-2 rounded border border-border p-3", path.length > 0 && "ml-2 border-dashed")}
+        data-testid={`visual-condition-group-${pathKey(path)}`}
+      >
+        <label className={cn("flex items-center gap-2 text-muted-foreground", OPERATOR_TYPOGRAPHY.helper)}>
+          Group combinator
+          <select
+            className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
+            value={node.combinator}
+            disabled={!canMutatePacks}
+            onChange={(event) => {
+              const combinator = event.target.value === "or" ? "or" : "and";
+              onRootChange(replaceNodeAtPath(root, path, { ...node, combinator }));
+            }}
+          >
+            <option value="and">and</option>
+            <option value="or">or</option>
+          </select>
+        </label>
+        {node.children.length === 0 ? (
+          <p className={cn("text-muted-foreground", OPERATOR_TYPOGRAPHY.helper)}>Empty group — add conditions at the root.</p>
+        ) : (
+          node.children.map((child, index) => (
+            <VisualConditionNodeEditor
+              key={pathKey([...path, index])}
+              node={child}
+              path={[...path, index]}
+              canMutatePacks={canMutatePacks}
+              root={root}
+              onRootChange={onRootChange}
+            />
+          ))
+        )}
+      </div>
+    );
+  }
+
+  const leaf = node;
+
+  return (
+    <div
+      key={pathKey(path)}
+      className="grid gap-2 rounded border border-border p-3 sm:grid-cols-3"
+      data-testid={`visual-condition-leaf-${pathKey(path)}`}
+    >
+      <select
+        className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
+        value={leaf.field}
+        disabled={!canMutatePacks}
+        onChange={(event) => {
+          const field = event.target.value as VisualConditionField;
+          onRootChange(replaceNodeAtPath(root, path, { ...leaf, field }));
+        }}
+      >
+        {FIELD_OPTIONS.map((field) => (
+          <option key={field} value={field}>
+            {field}
+          </option>
+        ))}
+      </select>
+      <select
+        className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
+        value={leaf.operator}
+        disabled={!canMutatePacks}
+        onChange={(event) => {
+          const operator = event.target.value as VisualPredicateOperator;
+          onRootChange(replaceNodeAtPath(root, path, { ...leaf, operator }));
+        }}
+      >
+        {OPERATOR_OPTIONS.map((operator) => (
+          <option key={operator} value={operator}>
+            {operator}
+          </option>
+        ))}
+      </select>
+      {leaf.operator === "severityAtLeast" ? (
+        <select
+          className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
+          value={leaf.value}
+          disabled={!canMutatePacks}
+          onChange={(event) => {
+            onRootChange(replaceNodeAtPath(root, path, { ...leaf, value: event.target.value }));
+          }}
+        >
+          {VISUAL_SEVERITY_OPTIONS.map((severity) => (
+            <option key={severity} value={severity}>
+              {severity}
+            </option>
+          ))}
+        </select>
+      ) : leaf.operator === "categoryIn" ? (
+        <select
+          className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
+          value={leaf.value}
+          disabled={!canMutatePacks}
+          onChange={(event) => {
+            onRootChange(replaceNodeAtPath(root, path, { ...leaf, value: event.target.value }));
+          }}
+        >
+          {VISUAL_CATEGORY_OPTIONS.map((category) => (
+            <option key={category} value={category}>
+              {category}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <Input
+          value={leaf.value}
+          disabled={!canMutatePacks}
+          onChange={(event) => {
+            onRootChange(replaceNodeAtPath(root, path, { ...leaf, value: event.target.value }));
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export type PolicyPackVisualConditionEditorProps = {
   readonly canMutatePacks: boolean;
   readonly builderState: VisualBuilderState;
@@ -42,6 +220,13 @@ export type PolicyPackVisualConditionEditorProps = {
 
 export function PolicyPackVisualConditionEditor(props: PolicyPackVisualConditionEditorProps): React.ReactElement {
   const { canMutatePacks, builderState, syncFromBuilder, onAddLeafCondition, onAddGroupCondition } = props;
+
+  const onRootChange = (nextRoot: VisualConditionNode) => {
+    syncFromBuilder({
+      ...builderState,
+      root: nextRoot.type === "group" ? nextRoot : builderState.root,
+    });
+  };
 
   return (
     <div className="space-y-3 lg:col-span-6">
@@ -60,109 +245,16 @@ export function PolicyPackVisualConditionEditor(props: PolicyPackVisualCondition
       ) : null}
 
       {builderState.root.type === "group"
-        ? builderState.root.children.map((child, index) =>
-            child.type === "leaf" ? (
-              <div key={`leaf-${index}`} className="grid gap-2 rounded border border-border p-3 sm:grid-cols-3">
-                <select
-                  className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
-                  value={child.field}
-                  disabled={!canMutatePacks}
-                  onChange={(event) => {
-                    const field = event.target.value as VisualConditionField;
-                    const nextChildren = builderState.root.type === "group" ? [...builderState.root.children] : [];
-                    nextChildren[index] = { ...child, field };
-                    syncFromBuilder({
-                      ...builderState,
-                      root: { type: "group", combinator: "and", children: nextChildren },
-                    });
-                  }}
-                >
-                  {FIELD_OPTIONS.map((field) => (
-                    <option key={field} value={field}>
-                      {field}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
-                  value={child.operator}
-                  disabled={!canMutatePacks}
-                  onChange={(event) => {
-                    const operator = event.target.value as VisualPredicateOperator;
-                    const nextChildren = builderState.root.type === "group" ? [...builderState.root.children] : [];
-                    nextChildren[index] = { ...child, operator };
-                    syncFromBuilder({
-                      ...builderState,
-                      root: { type: "group", combinator: "and", children: nextChildren },
-                    });
-                  }}
-                >
-                  {OPERATOR_OPTIONS.map((operator) => (
-                    <option key={operator} value={operator}>
-                      {operator}
-                    </option>
-                  ))}
-                </select>
-                {child.operator === "severityAtLeast" ? (
-                  <select
-                    className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
-                    value={child.value}
-                    disabled={!canMutatePacks}
-                    onChange={(event) => {
-                      const nextChildren =
-                        builderState.root.type === "group" ? [...builderState.root.children] : [];
-                      nextChildren[index] = { ...child, value: event.target.value };
-                      syncFromBuilder({
-                        ...builderState,
-                        root: { type: "group", combinator: "and", children: nextChildren },
-                      });
-                    }}
-                  >
-                    {VISUAL_SEVERITY_OPTIONS.map((severity) => (
-                      <option key={severity} value={severity}>
-                        {severity}
-                      </option>
-                    ))}
-                  </select>
-                ) : child.operator === "categoryIn" ? (
-                  <select
-                    className={cn("rounded border border-input bg-background px-2 py-1", OPERATOR_TYPOGRAPHY.body)}
-                    value={child.value}
-                    disabled={!canMutatePacks}
-                    onChange={(event) => {
-                      const nextChildren =
-                        builderState.root.type === "group" ? [...builderState.root.children] : [];
-                      nextChildren[index] = { ...child, value: event.target.value };
-                      syncFromBuilder({
-                        ...builderState,
-                        root: { type: "group", combinator: "and", children: nextChildren },
-                      });
-                    }}
-                  >
-                    {VISUAL_CATEGORY_OPTIONS.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    value={child.value}
-                    disabled={!canMutatePacks}
-                    onChange={(event) => {
-                      const nextChildren =
-                        builderState.root.type === "group" ? [...builderState.root.children] : [];
-                      nextChildren[index] = { ...child, value: event.target.value };
-                      syncFromBuilder({
-                        ...builderState,
-                        root: { type: "group", combinator: "and", children: nextChildren },
-                      });
-                    }}
-                  />
-                )}
-              </div>
-            ) : null,
-          )
+        ? builderState.root.children.map((child, index) => (
+            <VisualConditionNodeEditor
+              key={pathKey([index])}
+              node={child}
+              path={[index]}
+              canMutatePacks={canMutatePacks}
+              root={builderState.root}
+              onRootChange={onRootChange}
+            />
+          ))
         : null}
 
       <label className={cn("block text-muted-foreground", OPERATOR_NAV_GROUP_LABEL)}>
