@@ -9777,6 +9777,7 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 ---
 
 ## Zone: ui-auth-proxy
+2026-12-07 batch-50 hunt #47 (seed, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #46 (seed, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #45 (thorough, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
