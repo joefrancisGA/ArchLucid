@@ -117,7 +117,8 @@ public sealed class CachingCustomRoleRepository(ICustomRoleRepository inner, IHo
 
         await _inner.AssignAsync(assignment, cancellationToken, connection, transaction);
 
-        if (assignment.TenantId != Guid.Empty)
+        bool callerOwnsTransaction = connection is not null && transaction is not null;
+        if (!callerOwnsTransaction && assignment.TenantId != Guid.Empty)
         {
             await HotPathCacheEviction.InvalidateCustomRoleTenantAsync(
                 _hotPathReadCache,
