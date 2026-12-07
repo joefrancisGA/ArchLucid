@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assertNoValueImportFromModule,
   expectSourceContains,
   expectSourceNotContains,
   readPackageSource,
@@ -11,6 +12,39 @@ import {
 import { SOURCE_SCAN_TARGETS, resolveSourceScanTargetPath } from "./source-scan-targets";
 
 describe("source-scan harness", () => {
+  it("flags double-quoted and single-quoted value imports from a deferred module", () => {
+    const modulePath = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import Bridge from "${modulePath}";`,
+        modulePath,
+      ),
+    ).toThrow();
+
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import { Bridge } from '${modulePath}';`,
+        modulePath,
+      ),
+    ).toThrow();
+
+    expect(() =>
+      assertNoValueImportFromModule(`import "${modulePath}";`, modulePath),
+    ).toThrow();
+  });
+
+  it("allows import type of a deferred module", () => {
+    const modulePath = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import type { RunDetailPresenterElicitationBridgeProps } from "${modulePath}";`,
+        modulePath,
+      ),
+    ).not.toThrow();
+  });
+
   it("resolves registered targets under the package root", () => {
     const absolute = resolveSourceScanTargetPath("run-detail-page-view");
 

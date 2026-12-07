@@ -91,33 +91,37 @@ function escapeRegExpLiteral(value: string): string {
 }
 
 /**
- * Bans runtime value imports of `binding` from `modulePath`.
- * Allows `import type` / type-only named imports; rejects default, named, namespace,
- * and default+named / default+namespace forms (PP-01 / PP-02 import guards).
+ * Bans any non-`import type` static import of `modulePath` (PP-01 / PP-02 First Load guards).
+ * Allows `import type … from "…"`. Rejects default/named/namespace/side-effect imports and
+ * aliased defaults — anything that can pull the module into the runtime graph.
+ * Quote style: open/close must match via backreference (`"`…`"` or `'…'`).
  */
-export function assertNoValueImportOfBinding(
-  source: string,
-  binding: string,
-  modulePath: string,
-): void {
-  const escapedBinding = escapeRegExpLiteral(binding);
+export function assertNoValueImportFromModule(source: string, modulePath: string): void {
   const escapedModule = escapeRegExpLiteral(modulePath);
 
   expectSourceNotMatches(
     source,
-    new RegExp(
-      String.raw`import\s+(?!type\b)(?:\{[^}]*\b${escapedBinding}\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+['"]${escapedModule}['']`,
-    ),
-    `value import of ${binding}`,
+    new RegExp(String.raw`import\s+(?!type\b)[^;]*?\s+from\s+(['"])${escapedModule}\1`),
+    `value import from ${modulePath}`,
   );
 
   expectSourceNotMatches(
     source,
-    new RegExp(
-      String.raw`import\s+${escapedBinding}\s*(?:,\s*(?:\{[^}]*\}|\*\s+as\s+\w+)\s*)?from\s+['"]${escapedModule}['']`,
-    ),
-    `default value import of ${binding}`,
+    new RegExp(String.raw`import\s+(['"])${escapedModule}\1`),
+    `side-effect import of ${modulePath}`,
   );
+}
+
+/**
+ * Binding-aware wrapper for deferred-chunk guards; bans the whole module path because any
+ * value import of that module defeats First Load deferral (binding name is documentation only).
+ */
+export function assertNoValueImportOfBinding(
+  source: string,
+  _binding: string,
+  modulePath: string,
+): void {
+  assertNoValueImportFromModule(source, modulePath);
 }
 
 /**
