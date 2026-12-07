@@ -1,8 +1,12 @@
-> **Scope:** Historical slices through **FND-124**; active Cursor engineering starts at **FND-127+** ([ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md)). **FND-126** engineering is closed — see [FND126_ENGINEERING_CLOSEOUT.md](FND126_ENGINEERING_CLOSEOUT.md); staging → **G-ASSURANCE-38**. Not a merge authorization or production enablement plan.
+> **Scope:** Historical follow-up notes for items **FND-086**–**FND-126** that are **closed on the engineering backlog** (2026-12-07). Active Cursor engineering picks start at **FND-127+** in [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md). Owner/staging remainder lives in [GTM_BACKLOG.md](../go-to-market/GTM_BACKLOG.md) (**G-ASSURANCE-22**–**38**, **G-OPS-18**–**28**) with pointers in each `FND*_ENGINEERING_CLOSEOUT.md`. Not a merge authorization or production enablement plan.
 
 # Critical queue — follow-up slices (items 1–6) — archive
 
-## 1. FND-086 — incremental equivalence (row stays open)
+**Policy (2026-12-07):** Do not keep FND rows open when no Cursor-deliverable engineering remains. Sections 1–6 below are **archive** for shipped agent slices; **do not** reopen those FND IDs for owner-only work.
+
+**Current engineering head:** **FND-127** longitudinal posture/temporal spine through **FND-184** (and High test-governance **FND-167**–**FND-172**). See [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) for optional agent catalog.
+
+## 1. FND-086 — incremental equivalence (**closed** → **G-OPS-18**, closeout)
 
 | Follow-up | Owner | Engineering slice | Done when |
 | --- | --- | --- | --- |
@@ -10,7 +14,7 @@
 | **1b. Coalesced journal + versioned coordinator** | Agent | `Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` | **Done** — `neighborhood_recompute` + hop parity |
 | **1c. Removal / whole-scope matrix** | Agent | Doc + `Relationship_added_without_cloud_resource_id_requires_whole_scope` | **Done** — [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
 | **1d. Release cohort rehearsal** | Owner + **G-OPS-18** | Enable `EnableDependencyAwareAnalysisReuse` in isolated pilot; pin Worker equivalence TRX from [pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) | Published run URL + SHA on release evidence; not agent-only |
-| **1e. Row closure** | Owner | Close FND-086 only after **1b–1d** evidence or explicit deferral to GTM | Backlog row removed with assurance link |
+| **1e. Row closure** | Owner | Close FND-086 only after **1b–1d** evidence or explicit deferral to GTM | **Done** — [FND086_ENGINEERING_CLOSEOUT.md](FND086_ENGINEERING_CLOSEOUT.md); pilot → **G-OPS-18** |
 
 ## 2. FND-108 — selective historical revalidation
 
