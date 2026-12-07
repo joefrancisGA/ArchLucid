@@ -87,6 +87,8 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) route completion through the same `RecordAsync` path (export types `analysis-report-docx-async` / `analysis-report-consulting-docx-async`) so metadata + Required audit share the SQL UoW.
 
+`ArchitectureRestrictToSharesEnabled` / `Disabled` co-commit on both the live PATCH path (`ArchitectureShareService.PatchRestrictToSharesAsync`) and the alternate `ArchitectureRestrictToSharesService.SetAsync` entry when the unit of work can enlist.
+
 `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`).
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
