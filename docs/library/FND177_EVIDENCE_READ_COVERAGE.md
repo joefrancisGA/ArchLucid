@@ -57,9 +57,9 @@ The FND-061 **Application.Tests** filter now includes [RunFindingsQueryServiceEx
 | --- | --- | --- |
 | Finalized findings CSV (scoped export) | `RunFindingsQueryServiceExportTests` | `FullyQualifiedName~RunFindingsQueryServiceExportTests` |
 
-**Local Release check (`master` `9981a75`, #9871):** `AuthorizationTests.proj` Release build, then the full FND-061 **Application.Tests** filter above — cohort includes **4/4 passed** for `Scoped_committed_snapshot_is_exported_only_for_the_exact_run` (3 theory cases) and `ExportRunFindingsCsvAsync_returns_conflict_when_run_not_committed`.
+**Local Release check (`master` `3e75bf8d54`, #9871/#9874 on trunk):** `AuthorizationTests.proj` Release build, then the full FND-061 **Application.Tests** filter — **124/124 passed**, including **4/4** for `RunFindingsQueryServiceExportTests` (`Scoped_committed_snapshot_is_exported_only_for_the_exact_run` theory cases and `ExportRunFindingsCsvAsync_returns_conflict_when_run_not_committed`).
 
-**Hosted FND-061:** workflow run [47741169970](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) on [#9874](https://github.com/joefrancisGA/ArchLucid/pull/9874) (closure PR; exercises the same filter as `master` `9981a75`). The [#9871](https://github.com/joefrancisGA/ArchLucid/pull/9871) PR run [47738176921](https://github.com/joefrancisGA/ArchLucid/actions/runs/47738176921) was still runner-queued at merge time. When either run completes green, logs should show **Passed** for all four `RunFindingsQueryServiceExportTests` cases inside the full FND-061 job `FND-061 authorization-before-evidence`. Re-run or **workflow_dispatch** on `master` from Actions if the queue delays closure.
+**Hosted FND-061 (findings CSV filter):** [#9874](https://github.com/joefrancisGA/ArchLucid/pull/9874) run [47741169970](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) ended **cancelled** (runner backlog). [#9871](https://github.com/joefrancisGA/ArchLucid/pull/9871) run [47738176921](https://github.com/joefrancisGA/ArchLucid/actions/runs/47738176921) remained **queued** at last check. A green hosted job on current `master` should still show **Passed** for all four export cases inside `FND-061 authorization-before-evidence`. Owner **workflow_dispatch** on `master` from Actions when the queue drains (cloud-agent tokens cannot dispatch).
 
 ## Aggregate run explanation warm-cache verification
 
@@ -113,4 +113,8 @@ The FND-061 workflow filter now also selects `AzureExtractorPackageDownloadAutho
 `CloudInventoryExtractorPackageDownloadAuthorizationTests`,
 `AzureExtractorPackageDownloadSqlShapeTests`, the Cloud inventory download SQL shape method,
 `GraphProjectionCacheInvalidationEvictionKeyTests`, and the serializer poison-JSON case.
+
+**Local Release check (`master` `3e75bf8d54`, post [#9879](https://github.com/joefrancisGA/ArchLucid/pull/9879)):** `AuthorizationTests.proj` Release build, then the FND-061 **Persistence**, **Api**, **KnowledgeGraph**, and **Application** filters aligned with [fnd061-evidence-authorization.yml](../../.github/workflows/fnd061-evidence-authorization.yml) — **27/27** Persistence (package SQL shape + draft warm bypass + existing cohort), **6/6** Api package-download authorization, **6/6** KnowledgeGraph warm projection + Redis invalidation serializer/eviction, **124/124** Application (includes findings export **4/4**). Scoped to in-memory/unit cohorts; no hosted SQL Server, Redis, or live share revocation.
+
+**Hosted FND-061 (expanded census filter):** [#9879](https://github.com/joefrancisGA/ArchLucid/pull/9879) PR run [47742916784](https://github.com/joefrancisGA/ArchLucid/actions/runs/47742916784) was **queued** at merge (same runner backlog as [#9874](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) **cancelled**). Warm-cache and retention slices remain pinned on earlier green runs ([47728498240](https://github.com/joefrancisGA/ArchLucid/actions/runs/47728498240), [47724274211](https://github.com/joefrancisGA/ArchLucid/actions/runs/47724274211)). Pin package-download and invalidation **Passed** lines here after the first green full-filter job on current `master`.
 
