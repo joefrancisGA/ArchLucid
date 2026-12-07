@@ -6,7 +6,9 @@
 
 | Artifact | Role |
 | --- | --- |
-| `tests/assurance/fnd121/uncertainty-oracle-cases.json` | Three authored cases: conjunctive mandatory + search interrupt; correlated outage under per-service critical limits; downtime upper bound infeasibility |
+| `tests/assurance/fnd121/uncertainty-oracle-cases.json` | Six authored cases: search interrupt, policy limits, joint-gap insufficient evidence, freeze/staged rollout, compensating mitigator, downtime infeasibility |
+| `tests/assurance/fnd121/SQL_PAIRING.md` | Maps each oracle `id` to `Fnd121UncertaintyOracleHarnessTests` and mounted HTTP workbench tests |
+| `scripts/tests/test_fnd121_uncertainty_oracle_smoke.py` | JSON schema + pairing-doc presence guard |
 | `Fnd121UncertaintyOracleHarnessTests` | Loads all cases and asserts verdict, recommendation, bindings, and exclusions |
 | `.github/workflows/fnd121-offline-assurance.yml` | PR gate: oracle harness + selected policy-tamper and pin-waiver unit tests |
 | `RemediationPortfolioUncertaintyTests` | Broader behavioral regression (correlated failures, freezes, compensators, exhaustive oracles) |
