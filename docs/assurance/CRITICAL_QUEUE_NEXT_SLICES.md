@@ -132,6 +132,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B11-9** | Optional smoke path triggers | `pr-optional-agent-slices-smoke.yml` | FND-110 mock E2E paths listed |
 | **B11-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B11 rows documented |
 
+## Batch 12 lane (agent-owned) — `cursor/fnd-assurance-batch12-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B12-1** | Narrow FND-110 Api HTTP in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Single JSON contract test only |
+| **B12-2** | Engineering impacts shell E2E | `@fnd115-engineering-impacts-shell` | No return link without `snapshotId` |
+| **B12-3** | Hub/drift snapshot pin tests | Resource hub + drift vitest | `snapshotId` forwarded to contradiction report |
+| **B12-4** | Signed-records wire contract | `SignedRecordsListClient.http-wire-contract.test.tsx` | Shared `FND110_API_WIRE` golden |
+| **B12-5** | FND-116 cases smoke hardening | `test_fnd116_conflict_gate_cases_smoke.py` | Duplicate id + kind enum guard |
+| **B12-6** | FND-115 script catalog tag | `run_fnd115_workbench_contradiction_e2e.sh` + manual catalog | Deep-link + impacts-shell tags documented |
+| **B12-7** | Governance tab exports + coherence | `RunDetailGovernanceTabComposition` + vitest | Same FND-116 block line as other tabs |
+| **B12-8** | Chain negative scope case | `correction-chain-oracle-cases.json` | `scopeVerified: false` → review-required |
+| **B12-9** | Impacts shell vitest | `EngineeringCoverageGapImpactsShellClient.test.tsx` | Return href only with snapshot pin |
+| **B12-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B12 rows documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

@@ -19,6 +19,8 @@ on:
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/*OracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionChainOracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd118ScopedAbsenceOracleHarnessTests.cs'
+      - 'ArchLucid.Api.Tests/Operator/Fnd110AssessmentCorrectionPinHttpIntegrationTests.cs'
+      - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
       - '.github/workflows/pr-fnd110-mock-activity-export.yml'
       - 'archlucid-ui/e2e/fnd110-assessment-correction-activity-export.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd110-sealed-manifest-assessment-correction.mock.spec.ts'

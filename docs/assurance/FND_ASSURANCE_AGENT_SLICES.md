@@ -19,6 +19,7 @@ From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
 ```bash
 bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
 # other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
+# | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell
 ```
 
 ## JSON oracles
@@ -47,7 +48,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 
 | Workflow | Scope |
 | --- | --- |
-| `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet) |
+| `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet + narrow FND-110 Api test) |
 | `pr-fnd115-architecture-hub-contradiction.yml` | FND-115 workbench contradiction mocks (hub, diagrams, drift, diagram-reconcile) |
 | `fnd118-offline-assurance.yml` | FND-118 scoped-absence + DNS HTTP synthetic |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
