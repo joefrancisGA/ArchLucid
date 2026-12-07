@@ -1,0 +1,26 @@
+name: FND-110 live supersession catalog
+
+# Ops discovery only: prints disposable-SQL + curl template commands (no credentials, no SQL run).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Print FND-110 live proof commands
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Emit live supersession template (placeholder values)
+        run: python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py
+
+      - name: Pointer to manual slice catalog
+        run: |
+          echo "Manual catalog slice: fnd-110-live-supersession-disposable-sql"
+          echo "Docs: docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md"
+          echo "Disposable SQL gate: .github/workflows/pr-focused-api-sql.yml (when persistence/API paths change)"

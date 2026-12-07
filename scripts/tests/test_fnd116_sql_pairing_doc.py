@@ -39,9 +39,16 @@ class Fnd116SqlPairingDocTests(unittest.TestCase):
 
     def test_commit_output_row_names_application_harness_method(self) -> None:
         text = PAIRING.read_text(encoding="utf-8")
+        focused = FOCUSED_SQL_CASES.read_text(encoding="utf-8")
         self.assertIn("commit-output-integrity-conflict-gate", text)
         self.assertIn("Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled", text)
         self.assertIn("PreSealFindingConflictSqlIntegrationTests", text)
+        self.assertIn("Fnd116CommitOutputIntegritySqlIntegrationTests", text)
+        self.assertIn("Fnd116CommitOutputIntegritySqlIntegrationTests", focused)
+        self.assertIn(
+            "Fnd116CommitOutputIntegritySqlIntegrationTests.Commit_blocking_merge_engine_failure_maps_evidence_conflict_on_finalize",
+            focused,
+        )
 
 
 if __name__ == "__main__":

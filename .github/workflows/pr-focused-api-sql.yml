@@ -14,7 +14,9 @@ on:
       - 'scripts/ci/tests/test_run_focused_api_sql.py'
       - 'ArchLucid.Api.Tests/AuthorityPipelineCommittedInventorySqlIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/Fnd116StorageConflictSqlIntegrationTests.cs'
+      - 'ArchLucid.Api.Tests/Fnd116CommitOutputIntegritySqlIntegrationTests.cs'
       - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
+      - 'ArchLucid.Api.Tests/Fnd134TemporalFindingsSqlIntegrationTests.cs'
       - 'ArchLucid.Application.Tests/Findings/Fnd116EvidenceConflictAdjudicationTests.cs'
       - 'ArchLucid.Application.Tests/Runs/Orchestration/Fnd116CommitConflictGateTests.cs'
       - 'ArchLucid.Api.Tests/PreSealFindingConflictSqlIntegrationTests.cs'
@@ -93,7 +95,7 @@ jobs:
           if grep -Eq '(^|/)EvidenceBoundFindingDeduplication(Tests)?\.cs$' <<<"$paths"; then
             echo "dedup=true" >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '(^|/)Fnd116(StorageConflictSqlIntegrationTests|EvidenceConflictAdjudicationTests|CommitConflictGateTests)\.cs$' <<<"$paths"; then
+          if grep -Eq '(^|/)Fnd116(StorageConflictSqlIntegrationTests|CommitOutputIntegritySqlIntegrationTests|EvidenceConflictAdjudicationTests|CommitConflictGateTests)\.cs$' <<<"$paths"; then
             echo "fnd116=true" >> "$GITHUB_OUTPUT"
           fi
           if grep -Fxq 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs' <<<"$paths"; then
@@ -249,6 +251,7 @@ jobs:
         run: >-
           exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/focused-api-sql-fnd116"
           --case ArchLucid.Api.Tests.Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal
+          --case ArchLucid.Api.Tests.Fnd116CommitOutputIntegritySqlIntegrationTests.Commit_blocking_merge_engine_failure_maps_evidence_conflict_on_finalize
 
       - name: Attach FND-116 harness oracle summary to job (evidence)
         if: steps.finding_checks.outputs.fnd116 == 'true'
@@ -262,7 +265,7 @@ jobs:
           echo '```';
           echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd116EvidenceConflictAdjudicationTests|FullyQualifiedName~Fnd116CommitConflictGateTests|FullyQualifiedName~Fnd116StorageCaptureCoverageTests'";
           echo '```';
-          echo "Portable oracle case \`commit-output-integrity-conflict-gate\` pairs with \`Fnd116CommitConflictGateTests\` (see tests/assurance/fnd116/SQL_PAIRING.md).";
+          echo "Portable oracle \`commit-output-integrity-conflict-gate\`: Application \`Fnd116CommitConflictGateTests\` + Api SQL \`Fnd116CommitOutputIntegritySqlIntegrationTests\` (see tests/assurance/fnd116/SQL_PAIRING.md).";
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify signed continuity and pinned safety policy through the coverage route

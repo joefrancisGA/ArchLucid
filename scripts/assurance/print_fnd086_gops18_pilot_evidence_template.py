@@ -26,6 +26,19 @@ def main() -> int:
         default="<pr-securenow-restart-rehearsal GitHub Actions run URL>",
     )
     parser.add_argument("--commit-sha", default="<full git sha>")
+    parser.add_argument("--pilot-start-utc", default="<ISO-8601 UTC start>")
+    parser.add_argument("--pilot-end-utc", default="<ISO-8601 UTC end>")
+    parser.add_argument(
+        "--rehearsal-passed",
+        default="pending",
+        choices=("yes", "no", "pending"),
+    )
+    parser.add_argument("--owner-signoff", default="<owner name or role>")
+    parser.add_argument(
+        "--blockers-observed",
+        default="none",
+        help="Free text or 'none'",
+    )
     args = parser.parse_args()
 
     body = textwrap.dedent(
@@ -47,6 +60,17 @@ def main() -> int:
               --case scripts/assurance/regression-evidence/fnd086-new-path.json \\
               --case-sha256 ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843
         - Rollout authorized: false (shadow/fixture only until owner signs separate decision)
+
+        Post-rehearsal owner checklist (G-OPS-18 — fill after live pilot)
+        ---------------------------------------------------------------
+        - Pilot window (UTC): {args.pilot_start_utc} → {args.pilot_end_utc}
+        - Rehearsal passed: {args.rehearsal_passed}
+        - Owner sign-off: {args.owner_signoff}
+        - Blockers observed: {args.blockers_observed}
+        - Control-change shadow (attach when pilot used incremental reuse):
+            python3 scripts/assurance/verify_incremental_equivalence.py \\
+              --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json \\
+              --case-sha256 7c81dcaea7d0a95055f16c83c9386e165fdfe25738cd96c963c316cbdfbe1134
 
         Canonical doc: docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md
         """,
