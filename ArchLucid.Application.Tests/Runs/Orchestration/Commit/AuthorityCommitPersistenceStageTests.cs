@@ -298,6 +298,49 @@ public sealed class AuthorityCommitPersistenceStageTests
             FindingsSnapshotId = Guid.NewGuid(),
         };
 
+    [Fact]
+    public async Task FinalizeAndCompleteAsync_rejects_whitespace_actor_identity()
+    {
+        Guid runGuid = Guid.Parse("ffffffffffffffffffffdddddddddddd");
+        string runId = runGuid.ToString("N");
+        ManifestDocument persistedManifest = CreatePersistedManifest(runGuid);
+        AuthorityCommitDecisionMaterializationResult materialization = CreateMaterialization(runGuid, persistedManifest);
+        AuthorityCommitPersistenceStage sut = CreateSut(
+            Mock.Of<IManifestFinalizationService>(),
+            Mock.Of<IBaselineMutationAuditService>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<IUserWorkspaceModeReader>());
+        ArchitectureRun run = new() { RunId = runId, RequestId = "req-1", Status = ArchitectureRunStatus.ReadyForCommit };
+        ReadyForCommitRun ready = new(new RunId(runGuid));
+
+        Func<Task> missingDisplay = () => sut.FinalizeAndCompleteAsync(
+            run,
+            runId,
+            runGuid,
+            CreateRunRecord(runGuid),
+            new ArchitectureRequest { RequestId = "req-1" },
+            " ",
+            "jwt:tenant:oid",
+            ready,
+            materialization,
+            CancellationToken.None);
+
+        Func<Task> missingId = () => sut.FinalizeAndCompleteAsync(
+            run,
+            runId,
+            runGuid,
+            CreateRunRecord(runGuid),
+            new ArchitectureRequest { RequestId = "req-1" },
+            "display",
+            " ",
+            ready,
+            materialization,
+            CancellationToken.None);
+
+        await missingDisplay.Should().ThrowAsync<ArgumentException>();
+        await missingId.Should().ThrowAsync<ArgumentException>();
+    }
+
     private static ManifestDocument CreatePersistedManifest(Guid runGuid) =>
         new()
         {

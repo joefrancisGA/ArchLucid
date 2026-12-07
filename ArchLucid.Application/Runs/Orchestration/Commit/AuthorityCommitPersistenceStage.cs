@@ -144,7 +144,7 @@ public sealed class AuthorityCommitPersistenceStage(
                     RunId = runGuid,
                     ExpectedFindingsSnapshotId = runRecord.FindingsSnapshotId!.Value,
                     ExpectedArtifactBundleId = runRecord.ArtifactBundleId,
-                    ActorUserId = actorDisplayName,
+                    ActorUserId = actorId,
                     ActorUserName = actorDisplayName,
                     CorrelationId = null,
                     ManifestModel = materialization.ManifestModel,
@@ -243,7 +243,7 @@ public sealed class AuthorityCommitPersistenceStage(
             {
                 AuditEvent requestReleased = commitScope.CreateAuditEvent(
                     AuditEventTypes.RequestReleased,
-                    actorDisplayName,
+                    actorId,
                     actorDisplayName,
                     JsonSerializer.Serialize(
                         new
