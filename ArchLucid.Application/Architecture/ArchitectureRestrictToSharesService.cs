@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Persistence.Ports;
@@ -85,31 +87,20 @@ public sealed class ArchitectureRestrictToSharesService(
         {
             try
             {
-                // Identity update first: if the architecture disappeared after the pre-check, return NotFound
-                // without inserting a bootstrap admin share (and still within the same UoW for SQL).
-                bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
-                    scope,
-                    architectureId,
-                    restrictToShares,
-                    cancellationToken,
-                    unitOfWork.Connection,
-                    unitOfWork.Transaction);
-
-                if (!updated)
-                {
-                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
-                    return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
-                }
-
-                if (autoAdminShare is not null)
-                {
-                    await _shareRepository.UpsertAsync(
+                ArchitectureRestrictToSharesSetResult? notFound =
+                    await ApplyIdentityAndOptionalShareAsync(
                         scope,
+                        architectureId,
+                        restrictToShares,
                         autoAdminShare,
                         cancellationToken,
                         unitOfWork.Connection,
-                        unitOfWork.Transaction);
-                }
+                        unitOfWork.Transaction,
+                        unitOfWork,
+                        operationLabel);
+
+                if (notFound is not null)
+                    return notFound;
 
                 await _auditSupport.LogRestrictToSharesChangedInUnitOfWorkAsync(
                     scope,
@@ -130,22 +121,20 @@ public sealed class ArchitectureRestrictToSharesService(
         {
             try
             {
-                bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
-                    scope,
-                    architectureId,
-                    restrictToShares,
-                    cancellationToken);
+                ArchitectureRestrictToSharesSetResult? notFound =
+                    await ApplyIdentityAndOptionalShareAsync(
+                        scope,
+                        architectureId,
+                        restrictToShares,
+                        autoAdminShare,
+                        cancellationToken,
+                        connection: null,
+                        transaction: null,
+                        unitOfWork,
+                        operationLabel);
 
-                if (!updated)
-                {
-                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
-                    return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
-                }
-
-                if (autoAdminShare is not null)
-                {
-                    await _shareRepository.UpsertAsync(scope, autoAdminShare, cancellationToken);
-                }
+                if (notFound is not null)
+                    return notFound;
 
                 // Restrict mutation already applied on the InMemory path; do not let request cancellation
                 // abort CommitAsync and skip the Required audit that follows.
@@ -174,6 +163,46 @@ public sealed class ArchitectureRestrictToSharesService(
             });
     }
 
+    private async Task<ArchitectureRestrictToSharesSetResult?> ApplyIdentityAndOptionalShareAsync(
+        ScopeContext scope,
+        Guid architectureId,
+        bool restrictToShares,
+        ArchitectureShareRecord? autoAdminShare,
+        CancellationToken cancellationToken,
+        IDbConnection? connection,
+        IDbTransaction? transaction,
+        IArchLucidUnitOfWork unitOfWork,
+        string operationLabel)
+    {
+        // Identity update first: if the architecture disappeared after the pre-check, return NotFound
+        // without inserting a bootstrap admin share.
+        bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
+            scope,
+            architectureId,
+            restrictToShares,
+            cancellationToken,
+            connection,
+            transaction);
+
+        if (!updated)
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
+        }
+
+        if (autoAdminShare is not null)
+        {
+            await _shareRepository.UpsertAsync(
+                scope,
+                autoAdminShare,
+                cancellationToken,
+                connection,
+                transaction);
+        }
+
+        return null;
+    }
+
     private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
     {
         try
@@ -184,7 +213,7 @@ public sealed class ArchitectureRestrictToSharesService(
         {
             _logger.LogWarning(
                 rollbackError,
-                "Architecture restrict-to-shares {Operation} rollback failed; propagating the original failure.",
+                "Architecture restrict-to-shares {Operation} rollback failed; continuing with the failure outcome.",
                 operationLabel);
         }
     }
