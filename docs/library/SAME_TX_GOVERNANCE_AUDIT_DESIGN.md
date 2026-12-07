@@ -61,4 +61,4 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 
 ## Residual dual-write
 
-Operator disposition remains sequential until a later **TB-956** wave 2 slice (or lands via a sibling PR). Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to residual paths.
+Operator disposition and risk-waiver create/revoke/renew co-commit land as **TB-956** wave 2 sibling slices (this PR covers waiver create/revoke/renew; disposition is a separate overnight PR). Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
