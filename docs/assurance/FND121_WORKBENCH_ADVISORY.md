@@ -12,4 +12,6 @@ The workbench rebuilds the scoped graph from its existing evidence repositories 
 
 ## Hosted staging acceptance
 
+Owner tracking: **G-ASSURANCE-22** (engineering **FND-121** closed 2026-12-07). See [FND121_FND122_ENGINEERING_CLOSEOUT.md](FND121_FND122_ENGINEERING_CLOSEOUT.md).
+
 Use an approved test slot, a pinned build SHA, a dedicated project, and a delegated QA identity granted by the signed review. Confirm the slot's deployed SHA, then read `GET /v1/infra-evidence/remediation-factory/summary` and open the corresponding workbench. The staged alternative and discovery gap must both be visible, with `authorizesExecution: false`. Remove the test envelope, repeat the read, and assert insufficient evidence with no staged alternative. Retain the build SHA, correlation IDs, and redacted status fields. Do not retain token, key, or signed payload contents.
