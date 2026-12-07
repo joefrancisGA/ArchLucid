@@ -153,6 +153,16 @@ describe("AuditPageView buyer-polished shell (AUD)", () => {
     expect(results.compareDocumentPosition(orientation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("hides Open review package in the header until a review is scoped", () => {
+    const { rerender } = render(<AuditPageView {...buildProps({ runId: "" })} />);
+
+    expect(screen.queryByTestId("audit-header-open-review-button")).toBeNull();
+
+    rerender(<AuditPageView {...buildProps({ runId: "live-review-id" })} />);
+
+    expect(screen.getByTestId("audit-header-open-review-button")).toBeInTheDocument();
+  });
+
   it("uses buyer subtitle in the header without a duplicate intro paragraph", () => {
     render(<AuditPageView {...buildProps()} />);
 

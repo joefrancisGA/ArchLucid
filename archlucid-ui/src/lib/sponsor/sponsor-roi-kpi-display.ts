@@ -13,10 +13,22 @@ export type SponsorKpiCountPresentation = {
 
 export function presentSponsorKpiCount(
   value: number | undefined,
-  options: { readonly loading: boolean; readonly suppressZeroFootnote?: boolean },
+  options: {
+    readonly loading: boolean;
+    readonly suppressZeroFootnote?: boolean;
+    readonly unavailable?: boolean;
+  },
 ): SponsorKpiCountPresentation {
   if (options.loading) {
     return { display: "…", state: "loading", footnote: null };
+  }
+
+  if (options.unavailable === true) {
+    return {
+      display: "Unavailable",
+      state: "missing",
+      footnote: "Governance counts could not be loaded.",
+    };
   }
 
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {

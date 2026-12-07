@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { comparePickerFootnote } from "@/app/(operator)/insights/compare-two-reviews/_sections/compare-page-helpers";
 import { useCompareFinalizedRunAvailability } from "@/app/(operator)/insights/compare-two-reviews/_sections/useCompareFinalizedRunAvailability";
 import { useArchitectureIdentityQuery } from "@/hooks/use-architecture-identity-query";
 import { resolveArchitectureCompareSiblingDefaults } from "@/lib/architecture/resolve-architecture-compare-defaults";
@@ -12,13 +11,11 @@ import {
   readCompareRunIdsFromSearchParams,
 } from "@/lib/compare-url-query-params";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
-import { canonicalizeDemoRunId } from "@/lib/demo-run-canonical";
 import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator/operator-static-demo";
 import {
   SHOWCASE_STATIC_DEMO_LATER_COMPARE_RUN_ID,
   SHOWCASE_STATIC_DEMO_PRIOR_COMPARE_RUN_ID,
 } from "@/lib/showcase-static-demo";
-import type { RunSummary } from "@/types/authority";
 
 export function useCompareFormRunSelection(options: {
   readonly syncSelectionToUrlRef: RefObject<(priorRunId: string, laterRunId: string) => void>;
@@ -28,8 +25,6 @@ export function useCompareFormRunSelection(options: {
   const initialUrlPair = readCompareRunIdsFromSearchParams(searchParams);
   const [leftRunId, setLeftRunId] = useState(initialUrlPair.prior);
   const [rightRunId, setRightRunId] = useState(initialUrlPair.later);
-  const [leftPickedSummary, setLeftPickedSummary] = useState<RunSummary | null>(null);
-  const [rightPickedSummary, setRightPickedSummary] = useState<RunSummary | null>(null);
 
   const handleLeftRunIdChange = useCallback(
     (runId: string) => {
@@ -47,40 +42,10 @@ export function useCompareFormRunSelection(options: {
     [leftRunId, syncSelectionToUrlRef],
   );
 
-  useEffect(() => {
-    setLeftPickedSummary((prev) => {
-      if (prev === null) {
-        return null;
-      }
-
-      if (canonicalizeDemoRunId(prev.runId).toLowerCase() !== canonicalizeDemoRunId(leftRunId.trim()).toLowerCase()) {
-        return null;
-      }
-
-      return prev;
-    });
-  }, [leftRunId]);
-
-  useEffect(() => {
-    setRightPickedSummary((prev) => {
-      if (prev === null) {
-        return null;
-      }
-
-      if (canonicalizeDemoRunId(prev.runId).toLowerCase() !== canonicalizeDemoRunId(rightRunId.trim()).toLowerCase()) {
-        return null;
-      }
-
-      return prev;
-    });
-  }, [rightRunId]);
-
   const evalChrome = useProductionEvalChrome();
   const leftTrim = leftRunId.trim();
   const rightTrim = rightRunId.trim();
   const sameCanonicalRunIdsBlocked = compareRunIdsAreSameAfterDemoCanonicalization(leftTrim, rightTrim);
-  const leftFootnote = comparePickerFootnote(leftTrim, leftPickedSummary);
-  const rightFootnote = comparePickerFootnote(rightTrim, rightPickedSummary);
   const isDemoClaimsIntakeComparePair =
     evalChrome &&
     isStaticDemoPayloadFallbackEnabled() &&
@@ -163,17 +128,11 @@ export function useCompareFormRunSelection(options: {
     rightRunId,
     setLeftRunId,
     setRightRunId,
-    leftPickedSummary,
-    rightPickedSummary,
-    setLeftPickedSummary,
-    setRightPickedSummary,
     handleLeftRunIdChange,
     handleRightRunIdChange,
     leftTrim,
     rightTrim,
     sameCanonicalRunIdsBlocked,
-    leftFootnote,
-    rightFootnote,
     isDemoClaimsIntakeComparePair,
     buyerPolished,
     finalizedCount,

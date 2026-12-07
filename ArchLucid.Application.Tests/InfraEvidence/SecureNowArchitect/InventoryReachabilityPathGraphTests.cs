@@ -1,5 +1,6 @@
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.KnowledgeGraph;
 
 namespace ArchLucid.Application.Tests.InfraEvidence.SecureNowArchitect;
 
@@ -68,5 +69,48 @@ public sealed class InventoryReachabilityPathGraphTests
                 });
             }
         }
+    }
+
+    [Fact]
+    public void Build_includes_persisted_lowercase_exposes_edges()
+    {
+        const string publicIp = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip";
+        const string target = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = new AzureInventorySnapshotRecord(),
+            Resources =
+            [
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = publicIp,
+                    ResourceType = "Microsoft.Network/publicIPAddresses",
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = target,
+                    ResourceType = "Microsoft.Compute/virtualMachines",
+                },
+            ],
+            Relationships =
+            [
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = publicIp,
+                    ToAzureResourceId = target,
+                    RelationshipType = "exposes",
+                    InferenceSource = GraphEdgeInferenceSources.InventoryPublicIp,
+                },
+            ],
+        };
+
+        InventoryReachabilityPathGraphSnapshot graph = InventoryReachabilityPathGraph.Build(snapshot);
+
+        Assert.True(graph.OutgoingEdges.TryGetValue(publicIp, out List<PrivilegePathEdge>? edges));
+        PrivilegePathEdge hop = Assert.Single(edges);
+        Assert.Equal(target, hop.ToNodeId);
+        Assert.Equal(GraphEdgeTypes.Exposes, hop.EdgeType);
     }
 }
