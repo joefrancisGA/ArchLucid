@@ -156,7 +156,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
 
         (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job) =
             BuildVersionedCoordinator(snapshots.Object, diff, dependencies, checkpoints.Object, clock, journal, runner,
-                privilege, toxic);
+                privilege, toxic, Id(80), Id(81));
 
         await coordinator.ResumeJobAsync(job, CancellationToken.None);
 
@@ -175,7 +175,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         toxic.VerifyAll();
     }
 
-    private static SecureNowAnalysisRecoveryJob BuildVersionedJob(FakeTimeProvider clock)
+    private static SecureNowAnalysisRecoveryJob BuildVersionedJob(FakeTimeProvider clock, Guid targetSnapshotId)
     {
         var policy = new AnalysisStageExecutionOptions
         {
@@ -195,7 +195,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             TenantId = Scope.TenantId,
             WorkspaceId = Scope.WorkspaceId,
             ProjectId = Scope.ProjectId,
-            SnapshotId = Id(81),
+            SnapshotId = targetSnapshotId,
             SubscriptionId = Subscription,
             FullRecompute = false,
             InputVersion = admission.InputVersion,
@@ -213,7 +213,9 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         IInventoryChangeJournal journal,
         ISecureNowArchitectNeighborhoodRunner runner,
         Mock<IPrivilegePathEngine> privilege,
-        Mock<IToxicCombinationEngine> toxic)
+        Mock<IToxicCombinationEngine> toxic,
+        Guid priorSnapshotId,
+        Guid targetSnapshotId)
     {
         var policy = new AnalysisStageExecutionOptions
         {
@@ -222,7 +224,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             SecureNowReuseMaxAgeHours = 24,
             RecoveryMaxAttempts = 3,
         };
-        var job = BuildVersionedJob(clock);
+        var job = BuildVersionedJob(clock, targetSnapshotId);
         var jobs = new Mock<ISecureNowAnalysisRecoveryJobs>(MockBehavior.Strict);
         jobs.Setup(j => j.TryGetAsync(ProjectScopeKey.From(Scope), job.SnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(job);
@@ -232,29 +234,30 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             jobs.Object, checkpoints, OptionsMonitor(policy), clock, NullLogger<SecureNowAnalysisDurableRecovery>.Instance);
 
         var diffService = new Mock<IAzureInventoryDiffService>(MockBehavior.Strict);
-        diffService.Setup(service => service.ComputeAndPersistDiffAsync(It.IsAny<ScopeContext>(), Id(80), Id(81), It.IsAny<CancellationToken>()))
+        diffService.Setup(service => service.ComputeAndPersistDiffAsync(
+                It.IsAny<ScopeContext>(), priorSnapshotId, targetSnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(diff);
         var reachability = new Mock<IIntendedReachabilityEngine>(MockBehavior.Strict);
-        reachability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>(),
+        reachability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>(),
                 It.IsAny<SecureNowArchitectEngineRunScope?>(), It.IsAny<PrivilegePathEngineOptions?>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var capability = new Mock<ICapabilityToFlowEngine>(MockBehavior.Strict);
-        capability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>()))
+        capability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var shared = new Mock<ISharedControlBlastRadiusEngine>(MockBehavior.Strict);
-        shared.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>()))
+        shared.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var drift = new Mock<IFourRealityDriftEngine>(MockBehavior.Strict);
-        drift.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>()))
+        drift.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var ranking = new Mock<IPathRankingEngine>(MockBehavior.Strict);
-        ranking.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>()))
+        ranking.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new PathRankingEngineResult { Succeeded = true });
         var cuts = new Mock<ICutPointAnalysisEngine>(MockBehavior.Strict);
-        cuts.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), Id(81), Actor, It.IsAny<CancellationToken>()))
+        cuts.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new CutPointAnalysisEngineResult { Succeeded = true });
         var routing = new Mock<ISecurityEvidencePathRoutingSyncService>(MockBehavior.Strict);
-        routing.Setup(service => service.SyncSnapshotAsync(It.IsAny<ScopeContext>(), Id(81), It.IsAny<CancellationToken>()))
+        routing.Setup(service => service.SyncSnapshotAsync(It.IsAny<ScopeContext>(), targetSnapshotId, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         AzureInventorySnapshotPostMaterializeCoordinator coordinator = new(
