@@ -382,14 +382,18 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
 
         public Task UpdateAsync(
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 

@@ -5,6 +5,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
 
@@ -12,12 +13,29 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.InfraEvidence.OperationalSecurityFindings;
 
+/// <summary>
+///     Co-commits operational security finding ingest mutates with Required ingest/dedupe audit (INV-003 / TB-956).
+/// </summary>
 public sealed class OperationalSecurityFindingIngestService(
     IOperationalSecurityFindingRepository repository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperationalSecurityFindingIngestService> logger,
     ISecurityCrosswalkService? crosswalk = null) : IOperationalSecurityFindingIngestService
 {
+    private readonly IOperationalSecurityFindingRepository _repository =
+        repository ?? throw new ArgumentNullException(nameof(repository));
+
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<OperationalSecurityFindingIngestService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
+
+    private readonly ISecurityCrosswalkService? _crosswalk = crosswalk;
     public async Task<OperationalSecurityFindingBatchIngestResult> IngestBatchAsync(
         ScopeContext scope,
         IReadOnlyList<OperationalSecurityFindingIngestItem> items,
@@ -94,7 +112,7 @@ public sealed class OperationalSecurityFindingIngestService(
         }
 
         OperationalSecurityFindingRecord? finding =
-            await repository.TryGetByIdInScopeAsync(
+            await _repository.TryGetByIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 findingId,
                 cancellationToken);
@@ -109,10 +127,10 @@ public sealed class OperationalSecurityFindingIngestService(
         }
 
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata =
-            await repository.ListMetadataByFindingAsync(scope.TenantId, findingId, cancellationToken);
+            await _repository.ListMetadataByFindingAsync(scope.TenantId, findingId, cancellationToken);
 
         IReadOnlyList<OperationalSecurityFindingObservationRecord> observations =
-            await repository.ListObservationsByFindingAsync(scope.TenantId, findingId, cancellationToken);
+            await _repository.ListObservationsByFindingAsync(scope.TenantId, findingId, cancellationToken);
 
         return new OperationalSecurityFindingDetailResult
         {
@@ -211,7 +229,7 @@ public sealed class OperationalSecurityFindingIngestService(
                 advisory = advisory with { AdvisoryId = alias.CveId };
             }
 
-            OperationalSecurityFindingRecord? existing = await repository.TryGetByNaturalKeyInScopeAsync(
+            OperationalSecurityFindingRecord? existing = await _repository.TryGetByNaturalKeyInScopeAsync(
                 scope.ToProjectScopeKey(),
                 item.Provider,
                 item.SourceSystem.Trim(),
@@ -265,15 +283,35 @@ public sealed class OperationalSecurityFindingIngestService(
                 IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata =
                     BuildMetadata(findingId, scope.TenantId, item.Metadata);
 
-                await repository.InsertAsync(finding, metadata, observation, cancellationToken);
-
-                await LogAuditAsync(
+                AuditEvent ingestAudit = BuildAuditEvent(
                     scope,
                     actorId,
                     AuditEventTypes.OperationalSecurityFindingIngested,
                     findingId,
-                    item,
-                    cancellationToken);
+                    item);
+                string ingestLabel = $"{AuditEventTypes.OperationalSecurityFindingIngested}:{findingId:N}";
+
+                await CommitScopedMutateWithRequiredAuditAsync(
+                    ingestLabel,
+                    ingestAudit,
+                    cancellationToken,
+                    async (unitOfWork, ct) =>
+                    {
+                        if (unitOfWork.SupportsExternalTransaction)
+                        {
+                            await _repository.InsertAsync(
+                                finding,
+                                metadata,
+                                observation,
+                                ct,
+                                unitOfWork.Connection,
+                                unitOfWork.Transaction);
+                        }
+                        else
+                        {
+                            await _repository.InsertAsync(finding, metadata, observation, ct);
+                        }
+                    });
 
                 return new OperationalSecurityFindingIngestItemResult
                 {
@@ -284,7 +322,7 @@ public sealed class OperationalSecurityFindingIngestService(
             }
 
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> currentMetadata =
-                await repository.ListMetadataByFindingInScopeAsync(
+                await _repository.ListMetadataByFindingInScopeAsync(
                     scope.ToProjectScopeKey(), existing.FindingId, cancellationToken);
             OperationalSecurityFindingMetadataRecord? currentAdvisoryRow = currentMetadata
                 .FirstOrDefault(row => AdvisoryRemediationEvidence.IsMetadataKey(row.MetadataKey));
@@ -315,7 +353,7 @@ public sealed class OperationalSecurityFindingIngestService(
 
                 if (newSource)
                 {
-                    await repository.AppendAdvisorySourceInScopeAsync(
+                    await _repository.AppendAdvisorySourceInScopeAsync(
                         scope.ToProjectScopeKey(), existing.FindingId, provenance.Key, provenance.Value!, cancellationToken);
                 }
 
@@ -360,25 +398,53 @@ public sealed class OperationalSecurityFindingIngestService(
                     lastObservedUtc: observedUtc,
                     updatedUtc: alias is null ? observedUtc : existing.UpdatedUtc);
 
-                await repository.UpdateInScopeAsync(
-                    scope.ToProjectScopeKey(),
-                    ToMutation(touchRecord) with
-                    {
-                        ExpectedPayloadHashSha256 = advisory is null ? null : existing.PayloadHashSha256,
-                        ExpectedStatus = advisory is null ? null : existing.Status,
-                    },
-                    newSource ? BuildMetadata(existing.FindingId, scope.TenantId,
-                        new Dictionary<string, string?> { [provenance.Key] = provenance.Value }).Select(ToMutation).ToList() : [],
-                    observation: null,
-                    cancellationToken);
+                ProjectScopeKey scopeKey = scope.ToProjectScopeKey();
+                OperationalSecurityFindingMutation touchMutation = ToMutation(touchRecord) with
+                {
+                    ExpectedPayloadHashSha256 = advisory is null ? null : existing.PayloadHashSha256,
+                    ExpectedStatus = advisory is null ? null : existing.Status,
+                };
+                IReadOnlyList<OperationalSecurityFindingMetadataMutation> touchMetadata = newSource
+                    ? BuildMetadata(existing.FindingId, scope.TenantId,
+                        new Dictionary<string, string?> { [provenance.Key] = provenance.Value }).Select(ToMutation).ToList()
+                    : [];
 
-                await LogAuditAsync(
+                AuditEvent dedupeAudit = BuildAuditEvent(
                     scope,
                     actorId,
                     AuditEventTypes.OperationalSecurityFindingDeduplicated,
                     existing.FindingId,
-                    item,
-                    cancellationToken);
+                    item);
+                string dedupeLabel =
+                    $"{AuditEventTypes.OperationalSecurityFindingDeduplicated}:{existing.FindingId:N}";
+
+                await CommitScopedMutateWithRequiredAuditAsync(
+                    dedupeLabel,
+                    dedupeAudit,
+                    cancellationToken,
+                    async (unitOfWork, ct) =>
+                    {
+                        if (unitOfWork.SupportsExternalTransaction)
+                        {
+                            await _repository.UpdateInScopeAsync(
+                                scopeKey,
+                                touchMutation,
+                                touchMetadata,
+                                observation: null,
+                                ct,
+                                unitOfWork.Connection,
+                                unitOfWork.Transaction);
+                        }
+                        else
+                        {
+                            await _repository.UpdateInScopeAsync(
+                                scopeKey,
+                                touchMutation,
+                                touchMetadata,
+                                observation: null,
+                                ct);
+                        }
+                    });
 
                 return new OperationalSecurityFindingIngestItemResult
                 {
@@ -429,24 +495,51 @@ public sealed class OperationalSecurityFindingIngestService(
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadataRows =
                 BuildMetadata(existing.FindingId, scope.TenantId, item.Metadata);
 
-            await repository.UpdateInScopeAsync(
-                scope.ToProjectScopeKey(),
-                ToMutation(updatedFinding) with
-                {
-                    ExpectedPayloadHashSha256 = advisory is null ? null : existing.PayloadHashSha256,
-                    ExpectedStatus = advisory is null ? null : existing.Status,
-                },
-                metadataRows.Select(ToMutation).ToList(),
-                ToMutation(observationRecord),
-                cancellationToken);
+            ProjectScopeKey updateScopeKey = scope.ToProjectScopeKey();
+            OperationalSecurityFindingMutation updateMutation = ToMutation(updatedFinding) with
+            {
+                ExpectedPayloadHashSha256 = advisory is null ? null : existing.PayloadHashSha256,
+                ExpectedStatus = advisory is null ? null : existing.Status,
+            };
+            IReadOnlyList<OperationalSecurityFindingMetadataMutation> updateMetadata =
+                metadataRows.Select(ToMutation).ToList();
+            OperationalSecurityFindingObservationMutation updateObservation = ToMutation(observationRecord);
 
-            await LogAuditAsync(
+            AuditEvent revisionAudit = BuildAuditEvent(
                 scope,
                 actorId,
                 AuditEventTypes.OperationalSecurityFindingIngested,
                 existing.FindingId,
-                item,
-                cancellationToken);
+                item);
+            string revisionLabel = $"{AuditEventTypes.OperationalSecurityFindingIngested}:{existing.FindingId:N}";
+
+            await CommitScopedMutateWithRequiredAuditAsync(
+                revisionLabel,
+                revisionAudit,
+                cancellationToken,
+                async (unitOfWork, ct) =>
+                {
+                    if (unitOfWork.SupportsExternalTransaction)
+                    {
+                        await _repository.UpdateInScopeAsync(
+                            updateScopeKey,
+                            updateMutation,
+                            updateMetadata,
+                            updateObservation,
+                            ct,
+                            unitOfWork.Connection,
+                            unitOfWork.Transaction);
+                    }
+                    else
+                    {
+                        await _repository.UpdateInScopeAsync(
+                            updateScopeKey,
+                            updateMutation,
+                            updateMetadata,
+                            updateObservation,
+                            ct);
+                    }
+                });
 
             return new OperationalSecurityFindingIngestItemResult
             {
@@ -457,7 +550,7 @@ public sealed class OperationalSecurityFindingIngestService(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarningWithExceptionAndTwoSanitizedUserStrings(
+            _logger.LogWarningWithExceptionAndTwoSanitizedUserStrings(
                 ex,
                 "Operational security finding ingest failed for SourceSystem={SourceSystem} SourceFindingId={SourceFindingId}.",
                 item.SourceSystem,
@@ -475,11 +568,11 @@ public sealed class OperationalSecurityFindingIngestService(
     private async Task<string?> ResolveAdvisoryControlAsync(
         Guid tenantId, AdvisoryAliasInput alias, CancellationToken cancellationToken)
     {
-        if (crosswalk is null || string.IsNullOrWhiteSpace(alias.DefenderRecommendationId)
+        if (_crosswalk is null || string.IsNullOrWhiteSpace(alias.DefenderRecommendationId)
             || string.IsNullOrWhiteSpace(alias.CrosswalkVersion))
             return null;
 
-        SecurityCrosswalkResolveResult result = await crosswalk.ResolveEvaluationMappingsAsync(
+        SecurityCrosswalkResolveResult result = await _crosswalk.ResolveEvaluationMappingsAsync(
             tenantId, SecurityCrosswalkEndpointKind.DefenderRecommendation,
             alias.DefenderRecommendationId.Trim(), alias.CrosswalkVersion.Trim(), cancellationToken);
         string[] controls = result.EvaluationEligibleMappings
@@ -710,33 +803,107 @@ public sealed class OperationalSecurityFindingIngestService(
             })
             .ToList();
 
-    private async Task LogAuditAsync(
+    private async Task CommitScopedMutateWithRequiredAuditAsync(
+        string operationLabel,
+        AuditEvent auditEvent,
+        CancellationToken cancellationToken,
+        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync)
+    {
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await mutateAsync(unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await mutateAsync(unitOfWork, cancellationToken);
+            // InMemory / non-enlisted UoW: commit must not be skipped when the caller cancels (INV-003 post-commit Required audit).
+            await unitOfWork.CommitAsync(CancellationToken.None);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            throw;
+        }
+
+        // Required audit after commit on InMemory path; do not pass caller cancellation (INV-003).
+        await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+    }
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Operational security finding ingest {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private static AuditEvent BuildAuditEvent(
         ScopeContext scope,
         string actorId,
         string eventType,
         Guid findingId,
-        OperationalSecurityFindingIngestItem item,
-        CancellationToken cancellationToken)
-    {
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = eventType,
-                ActorUserId = actorId,
-                ActorUserName = actorId,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(
-                    new
-                    {
-                        findingId,
-                        provider = item.Provider.ToString(),
-                        sourceSystem = item.SourceSystem.Trim(),
-                        sourceFindingId = item.SourceFindingId.Trim(),
-                    },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
-    }
+        OperationalSecurityFindingIngestItem item) =>
+        new()
+        {
+            EventType = eventType,
+            ActorUserId = actorId,
+            ActorUserName = actorId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(
+                new
+                {
+                    findingId,
+                    provider = item.Provider.ToString(),
+                    sourceSystem = item.SourceSystem.Trim(),
+                    sourceFindingId = item.SourceFindingId.Trim(),
+                },
+                AuditJsonSerializationOptions.Instance),
+        };
 }
