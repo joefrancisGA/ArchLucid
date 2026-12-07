@@ -23,6 +23,8 @@ Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122
 | `Fnd122RemediationInstanceTimingAdvisoryHttpTests` | Instance detail HTTP projects spool readiness |
 | `SignedReviewedOperationalPlanSourceTests` + `pr-operational-plan-review.yml` | Advisory approval + disposable SQL |
 | `.github/workflows/fnd122-offline-assurance.yml` | PR gate for rollback honesty + mounted timing |
+| `.github/workflows/pr-operational-plan-review.yml` | Signed plan approval + disposable SQL on FND-122 paths |
+| `fnd-assurance-manual-slice-catalog.yml` → `fnd-122-operational-plan-review-workflow` | Operator dispatch commands (no secrets) |
 
 ## Local regression
 

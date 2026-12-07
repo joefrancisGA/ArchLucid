@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch27-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch28-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,10 +89,10 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **Merge assurance tail** — **#10059** / **#10062** merged; land **batch 26+27** via **#10066** close-out PR or **`cursor/fnd-assurance-batch27-2916`** (includes cherry-picked batch 26).
-2. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal; agent doc/shadow legs in batch 26+ optional runner.
-3. **FND-116** — Api.Tests SQL twin for `commit-output-integrity-conflict-gate` when staging budget allows.
-4. **FND-110** — optional live supersession proof (`FND110_LIVE_SUPERSESSION_PROOF.md`); UI export mounts agent-closed.
+1. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal (`print_fnd086_gops18_pilot_evidence_template.py`); agent shadow legs on trunk.
+2. **FND-116** — dedicated Api.Tests SQL twin for `commit-output-integrity-conflict-gate` (adjunct PreSeal row documented in batch 28).
+3. **FND-110** — optional live supersession proof on disposable SQL (`FND110_LIVE_SUPERSESSION_PROOF.md` + Persistence store tests).
+4. **FND-122** — production custodian activation / live rehearsal (row open); offline harness agent-closed.
 5. **FND-108** — agent **2c** after **G-OPS-21** (paused).
 
 **Paused / owner-only**
@@ -362,6 +362,21 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B27-8** | PR workflow paths | `pr-optional-agent-slices-smoke.yml` | New test paths listed |
 | **B27-9** | Cherry-pick batch 26 | Same branch as 27 | Trunk receives 26 if #10066 stuck |
 | **B27-10** | Index + banner **10–27** | Slice tables + optional runner | Batch 27 documented |
+
+## Batch 28 lane (agent-owned) — `cursor/fnd-assurance-batch28-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B28-1** | FND-086 dual shadow | Full optional runner (new-path + control-change SHA) | Both pinned shadows in runner |
+| **B28-2** | FND-116 SQL adjunct | `SQL_PAIRING.md` PreSeal row + doc test | Commit oracle linked to focused SQL |
+| **B28-3** | FND-116 job summary | `pr-focused-api-sql.yml` step summary | Commit-gate filter echoed in summary |
+| **B28-4** | FND-110 SQL template | `print_fnd110` Persistence.Tests line | Supersession proof checklist |
+| **B28-5** | FND-115 drift/diagrams `findingId` | Vitest + `@fnd115-diagrams-workbench` | Href pins finding |
+| **B28-6** | FND-122 ops discoverability | Manual catalog + index workflows | `pr-operational-plan-review` documented |
+| **B28-7** | Merge playbook | `FND_ASSURANCE_AGENT_SLICES.md` | Stack/unstack guidance |
+| **B28-8** | Queue refresh | **Next agentable** post-#10069 | Trunk merge hygiene closed |
+| **B28-9** | SQL pairing tests | `test_fnd116_sql_pairing_doc.py` | PreSeal in focused cases |
+| **B28-10** | Index + banner **10–28** | Slice tables + optional runner | Batch 28 documented |
 
 ## Suggested order for the next agent batch
 

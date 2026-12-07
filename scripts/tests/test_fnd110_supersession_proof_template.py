@@ -22,6 +22,7 @@ class Fnd110SupersessionProofTemplateTests(unittest.TestCase):
         self.assertIn("curl -sS -G", output)
         self.assertIn("assessment-corrections", output)
         self.assertIn("Fnd116CommitConflictGateTests", output)
+        self.assertIn("SqlAssessmentCorrectionSupersessionStoreTests", output)
         self.assertIn("originalDescriptorSha256", output)
         self.assertIn("f0011000-0000-4000-8000-000000000099", output)
 

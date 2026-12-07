@@ -18,5 +18,6 @@ describe("DriftSnapshotEvidenceCoverage engineering impacts shell href", () => {
 
     expect(href).toContain(`snapshotId=${encodeURIComponent(driftSnapshotId)}`);
     expect(href).toContain(`runId=${encodeURIComponent(linkedRunId)}`);
+    expect(href).toContain(`findingId=${encodeURIComponent("fnd115-drift-conflict")}`);
   });
 });

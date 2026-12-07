@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–27 summary)
+## Agent batch lanes (10–28 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -24,12 +24,21 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **25** | `cursor/fnd-assurance-batch25-2916` | Preview oracle smoke, schema guards, batch-23 pin catch-up, FND-119/120 PR dotnet, queue refresh |
 | **26** | `cursor/fnd-assurance-batch26-2916` | FND-086 G-OPS-18 template + doc smoke, pinned shadow leg, FND-116 pairing clarity |
 | **27** | `cursor/fnd-assurance-batch27-2916` | Control-change shadow, commit conflict gate dotnet, index ratchet, FND-121 PR smoke |
+| **28** | `cursor/fnd-assurance-batch28-2916` | FND-086 dual shadow runner, FND-116 SQL adjunct pairing, merge playbook, FND-122 ops discoverability |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
-### Assurance PR stack (merge order hint)
+### Assurance PR merge playbook (2026-12-07)
 
-When GitHub accepts parent head branches, merge or rebase **bottom-up**: batch **10 → 11 → … → 17** (`cursor/fnd-assurance-batch{N}-2916`), or restack children onto `master` after integration. Forge stack parents (`stack_on`) may not match git bases when parent branches were missing at PR creation—verify each PR base before merge.
+1. Prefer **one PR → `master`** when GitHub stacked merges block the CLI (`gh pr merge` returns async-stack error).
+2. **Unstack** children with GitHub stack UI or `update_pr` `clear_stack: true` on the top PR (dissolves the whole stack).
+3. Merge **bottom** open PRs to `master` first; if the child base branch was deleted, **`git merge origin/master`** on the child branch (no force-push — branch rules may forbid it) then merge or open a replacement PR.
+4. Close superseded parallel PRs (**#10057**, **#10066**) once trunk contains the same pins.
+5. After trunk moves, refresh **Current head** + batch lane table in [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+
+### Assurance PR stack (legacy hint)
+
+When stacks work, merge or rebase **bottom-up** (`cursor/fnd-assurance-batch{N}-2916`). Verify each PR **base** matches the parent's head before merge.
 
 ## One-shot shell runner (no SQL)
 
@@ -94,7 +103,9 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `fnd122-offline-assurance.yml` | FND-122 rollback honesty oracle + mounted timing advisory HTTP |
 | `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |
-| `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing |
+| `pr-focused-api-sql.yml` | Disposable SQL including FND-116 storage conflict pairing; job summary cites commit-gate dotnet filter |
+| `pr-operational-plan-review.yml` | FND-122 signed operational plan approval + disposable SQL |
+| `fnd122-offline-assurance.yml` | FND-122 rollback honesty + mounted timing advisory |
 
 ## Manual catalog (workflow_dispatch)
 
