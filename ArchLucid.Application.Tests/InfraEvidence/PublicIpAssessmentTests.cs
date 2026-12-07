@@ -177,6 +177,124 @@ public sealed class PublicIpAssessmentTests
     }
 
     [Fact]
+    public void Scale_set_nic_public_ip_cites_subnet_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/kubernetes", PublicIpType);
+        AzureInventoryResourceRecord nic = Resource(
+            "networkInterfaces/placeholder",
+            "Microsoft.Compute/virtualMachineScaleSets/virtualMachines/networkInterfaces",
+            azureResourceId: "/subscriptions/sub/resourceGroups/MC_rg/providers/Microsoft.Compute/virtualMachineScaleSets/aks/virtualMachines/0/networkInterfaces/aks-nic");
+        AzureInventoryResourceRecord subnet = Resource("virtualNetworks/aks-vnet/subnets/aks-subnet", "Microsoft.Network/virtualNetworks/subnets");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/aks-subnet", NsgType);
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 4),
+            Resources = [pip, nic, subnet, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.1.2.3"),
+                Property(subnet, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships =
+            [
+                Attachment(pip, nic),
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = nic.AzureResourceId,
+                    ToAzureResourceId = subnet.AzureResourceId,
+                    RelationshipType = GraphEdgeTypes.ConnectsTo,
+                    InferenceSource = GraphEdgeInferenceSources.InventoryNicSubnet,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+            ],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("attached", item.AttachmentStatus);
+        Assert.Equal(nic.AzureResourceId, item.AttachedResourceId);
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+        Assert.Contains(new PublicIpAssessmentEvidence(nsg.ResourceRowId, "inboundDenyRulePresent", "ObservedFact"), item.Evidence);
+    }
+
+    [Fact]
+    public void Scale_set_nic_public_ip_cites_direct_nsg_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/aks", PublicIpType);
+        AzureInventoryResourceRecord nic = Resource(
+            "networkInterfaces/aks",
+            "Microsoft.Compute/virtualMachineScaleSets/virtualMachines/networkInterfaces",
+            azureResourceId: "/subscriptions/sub/resourceGroups/MC_rg/providers/Microsoft.Compute/virtualMachineScaleSets/aks/virtualMachines/0/networkInterfaces/aks-nic");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/aks-nic", NsgType);
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 3),
+            Resources = [pip, nic, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.1.2.4"),
+                Property(nic, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships = [Attachment(pip, nic)],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+        Assert.Contains(new PublicIpAssessmentEvidence(nsg.ResourceRowId, "inboundDenyRulePresent", "ObservedFact"), item.Evidence);
+    }
+
+    [Fact]
+    public void Load_balancer_public_ip_attachment_recorded_from_ip_configuration_property()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/lb", PublicIpType);
+        AzureInventoryResourceRecord loadBalancer = Resource("loadBalancers/internal", "Microsoft.Network/loadBalancers");
+        string frontendConfig =
+            loadBalancer.AzureResourceId + "/frontendIPConfigurations/frontend";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 2),
+            Resources = [pip, loadBalancer],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.2.2.2"),
+                Property(pip, "ipConfiguration.id", frontendConfig),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("attached", item.AttachmentStatus);
+        Assert.Equal(loadBalancer.AzureResourceId, item.AttachedResourceId);
+    }
+
+    [Fact]
+    public void Nat_gateway_public_ip_attachment_recorded_from_nat_gateway_property()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/nat", PublicIpType);
+        AzureInventoryResourceRecord nat = Resource("natGateways/egress", "Microsoft.Network/natGateways");
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 2),
+            Resources = [pip, nat],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.3.3.3"),
+                Property(pip, "natGateway.id", nat.AzureResourceId),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("attached", item.AttachmentStatus);
+        Assert.Equal(nat.AzureResourceId, item.AttachedResourceId);
+    }
+
+    [Fact]
     public async Task Only_the_minimal_snapshot_slice_is_read_and_premium_and_foreign_data_are_excluded()
     {
         AzureInventoryResourceRecord pip = Resource("publicIPAddresses/a", PublicIpType);
@@ -293,12 +411,12 @@ public sealed class PublicIpAssessmentTests
         CapturedUtc = new DateTime(2026, 11, 26, 12, 0, 0, DateTimeKind.Utc),
     };
 
-    private AzureInventoryResourceRecord Resource(string suffix, string type, Guid? tenant = null) => new()
+    private AzureInventoryResourceRecord Resource(string suffix, string type, Guid? tenant = null, string? azureResourceId = null) => new()
     {
         ResourceRowId = Guid.NewGuid(),
         TenantId = tenant ?? _scope.TenantId,
         SnapshotId = _snapshotId,
-        AzureResourceId = Root + suffix,
+        AzureResourceId = azureResourceId ?? Root + suffix,
         ResourceType = type,
         SourceEvidenceReference = "raw-source-sentinel",
     };

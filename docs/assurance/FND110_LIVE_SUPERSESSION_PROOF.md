@@ -52,4 +52,4 @@ Tagged mock spec `@fnd110-activity-export` on `playwright.mock.config.ts` — Ac
 
 ## 5. Authority conflict coupling (G-OPS-18 / FND-116)
 
-Before claiming pilot closure alongside incremental reuse, run the FND-116 JSON oracle per [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) and [tests/assurance/fnd116/SQL_PAIRING.md](../../tests/assurance/fnd116/SQL_PAIRING.md).
+Before claiming pilot closure alongside incremental reuse, run the FND-116 JSON oracle per [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) and [tests/assurance/fnd116/SQL_PAIRING.md](../../tests/assurance/fnd116/SQL_PAIRING.md). For the owner evidence block, use `python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py` (guarded in optional agent slices).

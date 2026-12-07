@@ -3,7 +3,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { FND115_HUB_CLOUD_RESOURCE_ID, FND115_RUN_ID } from "./fixtures/fnd115-contradiction-review";
+import { FND115_FINDING_ID, FND115_HUB_CLOUD_RESOURCE_ID, FND115_RUN_ID } from "./fixtures/fnd115-contradiction-review";
 import {
   FND115_ARCHITECTURE_SNAPSHOT_ID,
   registerFnd115ArchitectureHubRoutes,
@@ -35,4 +35,5 @@ test("Resource hub diagram tab surfaces FND-115 contradiction and engineering ca
   expect(impactsHref).toContain("/governance/infrastructure/engineering-coverage-impacts");
   expect(impactsHref).toContain(`runId=${FND115_RUN_ID}`);
   expect(impactsHref).toContain(`snapshotId=${snapshotId}`);
+  expect(impactsHref).toContain(`findingId=${FND115_FINDING_ID}`);
 });

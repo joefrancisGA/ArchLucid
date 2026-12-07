@@ -7,12 +7,29 @@ public static class PostureLedger
 {
     public const int MaxObservations = 512;
     public const int MaxSupports = 16_384;
-    public const int Format = 1;
+    public const int FormatLegacy = 1;
+    public const int FormatCurrent = 2;
+    public const string IntendedExposureScenarioId = "securenow.intended-reachability";
 
-    public sealed record Exposure(Guid AssetId, Guid[] PathIds);
+    public sealed record Exposure(
+        Guid AssetId,
+        Guid[] PathIds,
+        string ScenarioId = "",
+        string? SeverityBand = null,
+        string? CriticalityMethodId = null,
+        string? CriticalityValue = null);
 
-    public sealed record Observation(Guid CaptureId, Guid SubscriptionId, DateTime EffectiveUtc,
-        string ProjectionSha256, string EvidenceSha256, bool Complete, Exposure[] Exposures);
+    public sealed record Observation(
+        Guid CaptureId,
+        Guid SubscriptionId,
+        DateTime EffectiveUtc,
+        string ProjectionSha256,
+        string EvidenceSha256,
+        bool Complete,
+        Exposure[] Exposures,
+        int Format = FormatLegacy,
+        PostureProjectionComponents? Comparison = null,
+        PostureCaptureBinding? Binding = null);
 
     public sealed record Accepted(Guid DesignationId, DateTime AcceptedUtc, Observation Observation);
 
@@ -29,7 +46,8 @@ public static class PostureLedger
             !IsSha256(observation.EvidenceSha256) || observation.Exposures.Length > MaxSupports)
             throw new ArgumentException("The observation must bind a scoped capture and versioned evidence.");
 
-        var groups = new Dictionary<Guid, HashSet<Guid>>();
+        DemandValid(observation);
+        var groups = new Dictionary<(Guid AssetId, string ScenarioId), ExposureAggregate>();
         var owned = new Dictionary<Guid, Guid>();
         int total = 0;
         foreach (Exposure exposure in observation.Exposures)
@@ -38,24 +56,88 @@ public static class PostureLedger
                 exposure.PathIds.Length > MaxSupports - total)
                 throw new ArgumentException("An exposure must have scoped asset and bounded path support.");
 
-            total += exposure.PathIds.Length;
-            if (!groups.TryGetValue(exposure.AssetId, out HashSet<Guid>? paths))
-                groups.Add(exposure.AssetId, paths = []);
+            string scenario = ResolveScenarioId(observation.Format, exposure.ScenarioId);
+            if (exposure.CriticalityMethodId is null != exposure.CriticalityValue is null
+                || exposure.CriticalityMethodId is { Length: > 128 }
+                || exposure.CriticalityValue is { Length: > 128 })
+                throw new ArgumentException("Asset criticality must bind a versioned method and value together.");
 
+            var key = (exposure.AssetId, scenario);
+            if (!groups.TryGetValue(key, out ExposureAggregate? group))
+                groups.Add(key, group = new ExposureAggregate(exposure.SeverityBand, exposure.CriticalityMethodId, exposure.CriticalityValue));
+
+            group.Merge(exposure.SeverityBand, exposure.CriticalityMethodId, exposure.CriticalityValue);
+            total += exposure.PathIds.Length;
             foreach (Guid path in exposure.PathIds)
             {
                 if (path == Guid.Empty || (owned.TryGetValue(path, out Guid asset) && asset != exposure.AssetId))
                     throw new ArgumentException("A path must bind one exact exposure asset.");
                 owned[path] = exposure.AssetId;
-                paths.Add(path);
+                group.Paths.Add(path);
             }
         }
 
         return observation with
         {
-            Exposures = groups.OrderBy(group => group.Key)
-                .Select(group => new Exposure(group.Key, group.Value.Order().ToArray())).ToArray(),
+            Exposures = groups.OrderBy(group => group.Key.AssetId).ThenBy(group => group.Key.ScenarioId, StringComparer.Ordinal)
+                .Select(group => new Exposure(group.Key.AssetId, group.Value.Paths.Order().ToArray(), group.Key.ScenarioId,
+                    group.Value.SeverityBand, group.Value.CriticalityMethodId, group.Value.CriticalityValue)).ToArray(),
         };
+    }
+
+    internal static string ResolveScenarioId(int format, string scenarioId)
+    {
+        if (!string.IsNullOrWhiteSpace(scenarioId))
+            return scenarioId;
+
+        if (format == FormatCurrent)
+            throw new ArgumentException("Format 2 observations must bind a scenario identity per exposure.");
+
+        return IntendedExposureScenarioId;
+    }
+
+    private static void DemandValid(Observation observation)
+    {
+        if (observation.Format == FormatCurrent)
+        {
+            if (observation.Comparison is null || observation.Binding is null)
+                throw new ArgumentException("Format 2 observations must bind comparison axes and capture pins.");
+
+            observation.Comparison.DemandValid();
+            observation.Binding.DemandValid();
+
+            string digest = PostureObservationProjection.Digest(observation.Comparison, observation.Binding, observation.Format);
+            if (!string.Equals(digest, observation.ProjectionSha256, StringComparison.Ordinal))
+                throw new ArgumentException("The projection digest must match the bound comparison and capture pins.");
+        }
+        else if (observation.Format != FormatLegacy)
+            throw new ArgumentException("The posture observation format is not supported.");
+    }
+
+    private sealed class ExposureAggregate(string? severityBand, string? criticalityMethodId, string? criticalityValue)
+    {
+        internal string? SeverityBand { get; private set; } = severityBand;
+        internal string? CriticalityMethodId { get; private set; } = criticalityMethodId;
+        internal string? CriticalityValue { get; private set; } = criticalityValue;
+        internal HashSet<Guid> Paths { get; } = [];
+
+        internal void Merge(string? severityBand, string? criticalityMethodId, string? criticalityValue)
+        {
+            if (SeverityBand is null)
+                SeverityBand = severityBand;
+            else if (severityBand is not null && !string.Equals(SeverityBand, severityBand, StringComparison.Ordinal))
+                throw new ArgumentException("Conflicting severity bands bind the same exposure group.");
+
+            if (CriticalityMethodId is null && CriticalityValue is null)
+            {
+                CriticalityMethodId = criticalityMethodId;
+                CriticalityValue = criticalityValue;
+                return;
+            }
+
+            if (CriticalityMethodId != criticalityMethodId || CriticalityValue != criticalityValue)
+                throw new ArgumentException("Conflicting criticality bindings share the same exposure group.");
+        }
     }
 }
 

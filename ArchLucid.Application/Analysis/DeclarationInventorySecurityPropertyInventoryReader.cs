@@ -73,9 +73,17 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.StorageEncrypted
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && TryReadNestedAzureEncryptionBlobEnabled(properties, out string? nestedBlobEncryptionEnabled))
+            && TryReadNestedAzureEncryptionServiceEnabled(properties, "blob", out string? nestedBlobEncryptionEnabled))
         {
             value = nestedBlobEncryptionEnabled;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.StorageEncrypted
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && TryReadNestedAzureEncryptionServiceEnabled(properties, "file", out string? nestedFileEncryptionEnabled))
+        {
+            value = nestedFileEncryptionEnabled;
             return true;
         }
 
@@ -84,6 +92,14 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && IsAzureStorageAccount(inventoryRow))
         {
             // Book ch. 6 defines this default for storage accounts, not for other ARM resource types.
+            value = "Enabled";
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureKeyVault(inventoryRow))
+        {
             value = "Enabled";
             return true;
         }
@@ -98,6 +114,14 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
 
         return string.Equals(resourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAzureKeyVault(JsonElement inventoryRow)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+
+        return string.Equals(resourceType, "Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static bool IsUncontradictableAzurePublicNetworkAccessInventoryValue(string? inventoryValue) =>
@@ -239,7 +263,8 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         return TryReadPropertyIgnoreCase(dbInstance, fieldName, out value);
     }
 
-    private static bool TryReadNestedAzureEncryptionBlobEnabled(JsonElement properties, out string? value)
+    private static bool TryReadNestedAzureEncryptionServiceEnabled(
+        JsonElement properties, string serviceName, out string? value)
     {
         value = null;
 
@@ -258,13 +283,13 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return false;
         }
 
-        if (!TryGetPropertyIgnoreCase(services, "blob", out JsonElement blob)
-            || blob.ValueKind is not JsonValueKind.Object)
+        if (!TryGetPropertyIgnoreCase(services, serviceName, out JsonElement service)
+            || service.ValueKind is not JsonValueKind.Object)
         {
             return false;
         }
 
-        return TryReadPropertyIgnoreCase(blob, "enabled", out value);
+        return TryReadPropertyIgnoreCase(service, "enabled", out value);
     }
 
     private static bool TryReadNestedGcpIpConfigurationField(

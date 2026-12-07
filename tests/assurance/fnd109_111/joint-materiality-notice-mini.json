@@ -38,6 +38,15 @@
       "expectPending": true,
       "expectNotice": "review-required",
       "expectPreview": "review-required"
+    },
+    {
+      "findingId": "severe",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Warning",
+      "obligation": "RecordedRequired",
+      "expectPending": false,
+      "expectNotice": "notice-required",
+      "expectPreview": "notice-required"
     }
   ]
 }

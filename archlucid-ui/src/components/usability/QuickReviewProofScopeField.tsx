@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Label } from "@/components/ui/label";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { ARCHITECTURE_STRUCTURE_BUYER_LABEL } from "@/lib/usability/canonical-product-terms";
 
@@ -76,9 +75,6 @@ export function QuickReviewProofScopeField(props: QuickReviewProofScopeFieldProp
           );
         })}
       </div>
-      <Label className="sr-only" htmlFor="quick-review-proof-scope-hidden">
-        Proof scope selection
-      </Label>
     </fieldset>
   );
 }

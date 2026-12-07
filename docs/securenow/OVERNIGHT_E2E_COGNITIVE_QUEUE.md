@@ -11,25 +11,33 @@
 
 ## Active (in flight)
 
-_None._
+| # | ID | Branch | Notes |
+| --- | --- | --- | --- |
+| — | — | — | *None on `master`; see Open PR below.* |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
-| 38 | Housekeeping | See timer PR — `FND_PR_10008_SUPERSEDED.md`; **close #10008 in GitHub UI** |
-| 36 | Aspects-0022/0023 | #10046, #10051 |
-| 37 | EL-3k | #10058 |
-| 35 | FND-closeout-doc | #10060 |
-| 3a–3k | EL SQL replay | **Trunk** |
+| 41 | EL-3l | #10075 |
+| 38 | Housekeeping | #10067 + `FND_PR_10008_SUPERSEDED.md` |
+| 36–37, 35, 3a–3k | Prior slices | See prior merges |
+
+## Open PR (awaiting CI / merge)
+
+| # | ID | PR | Branch |
+| --- | --- | --- | --- |
+| 42 | EL-3m | #10078 | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` |
+| 43 | EL-6b | #10095 | `cursor/evidence-lab-full-coordinator-foreign-577a` |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 41 | EL-3l | `EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` multi-subscription dismiss counts | `evidence-lab-sql-multi-sub-dismiss-counts-577a` | Timer-sized SQL replay slice |
+| 43 | EL-6b | `docs/securenow/EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-full-coordinator-foreign-577a` | Foreign-scope negative on full coordinator replay |
 | 39 | EL-CLI | Disposable SQL catalog CLI | `evidence-lab-sql-cli-577a` | **Owner authorization** required |
 | 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| 44 | EL-6c | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-coordinator-search-coverage-577a` | Foreign-scope search-coverage ratchet (after **#43**) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 

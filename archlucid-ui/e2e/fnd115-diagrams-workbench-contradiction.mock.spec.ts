@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 import { elevenVnetPeerGridRenderResponse } from "./fixtures/infra-diagrams-mermaid";
-import { FND115_RUN_ID } from "./fixtures/fnd115-contradiction-review";
+import { FND115_FINDING_ID, FND115_RUN_ID } from "./fixtures/fnd115-contradiction-review";
 import {
   FND115_ARCHITECTURE_SNAPSHOT_ID,
   fixtureFnd115DiagramMermaidResourceCoverage,
@@ -85,4 +85,5 @@ test("Diagrams workbench surfaces FND-115 contradiction when runId and snapshot 
   expect(impactsHref).toContain("/governance/infrastructure/engineering-coverage-impacts");
   expect(impactsHref).toContain(`runId=${FND115_RUN_ID}`);
   expect(impactsHref).toContain(`snapshotId=${snapshotId}`);
+  expect(impactsHref).toContain(`findingId=${FND115_FINDING_ID}`);
 });
