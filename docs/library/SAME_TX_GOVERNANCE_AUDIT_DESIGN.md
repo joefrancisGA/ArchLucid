@@ -34,12 +34,13 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Submit | `GovernanceApprovalRequests` create | `GovernanceApprovalSubmitted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
+| Authority manifest finalize (SQL) | `sp_FinalizeManifest` / finalize procedure + supersede | `Run.CommitCompleted` (+ lifecycle transition) | Yes (SQL UoW) — **TB-956** wave; `ManifestFinalizationService` |
 
 ## Out of scope (unchanged)
 
 - Risk waiver create/revoke (**TB-956** wave 2)
 - Informational audit (**TB-001**) — remains best-effort `TryLogAsync`
-- Baseline mutation audit rows — informational companion; recorded after successful UoW commit
+- Baseline `Architecture.RunCompleted` log channel — still informational; durable `Run.CommitCompleted` echo co-commits on SQL finalize
 
 ## ADR 0083 reference
 

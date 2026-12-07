@@ -115,11 +115,18 @@ public sealed partial class ManifestFinalizationService
             scope.ProjectId, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
+        await PersistCommitCompletedEchoAsync(request, persisted, uow, enlistBeforeCommit: false, cancellationToken);
+
         IReadOnlyList<Guid> supersededManifestIds =
             await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, null, null, cancellationToken);
 
         await EmitManifestSupersededAuditsAsync(scope, request, supersededManifestIds, persisted.ManifestId, cancellationToken);
 
-        return new ManifestFinalizationResult(persisted.ManifestId, false, request.Contract.Metadata.ManifestVersion, persisted);
+        return new ManifestFinalizationResult(
+            persisted.ManifestId,
+            false,
+            request.Contract.Metadata.ManifestVersion,
+            persisted,
+            CommitCompletedEchoCoCommitted: true);
     }
 }
