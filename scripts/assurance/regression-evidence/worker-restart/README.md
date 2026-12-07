@@ -54,3 +54,5 @@ bash scripts/ci/run_disposable_api_sql_smoke.sh /tmp/new-full-worker-result \
 This is local hosted process recovery in the synthetic single-catalog
 topology. It does not connect to Azure, validate staging rollback, or claim
 coverage of versioned-graph replay.
+
+Owner operational receipt for **FND-075** / **G-OPS-02**: [G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md](../../../../docs/runbooks/G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md).

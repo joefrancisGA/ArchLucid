@@ -1,0 +1,85 @@
+# G-OPS-02 — SecureNow process restart and duplicate-delivery receipt (FND-075 remainder).
+# PR-focused rehearsal: pr-securenow-restart-rehearsal.yml (path-scoped on pull_request).
+# Use this workflow to pin evidence on master or a release SHA without opening a product PR.
+name: G-OPS-02 — SecureNow worker restart rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: Git ref (branch, tag, or SHA) to checkout and test
+        required: true
+        default: master
+      run_sql_repository_rehearsal:
+        description: Run two-process SQL admission rehearsal (no ArchLucid.Worker host)
+        type: boolean
+        default: true
+      run_full_worker_cases:
+        description: Run actual ArchLucid.Worker disposable SQL integration cases
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: g-ops-02-securenow-worker-restart
+  cancel-in-progress: false
+
+jobs:
+  sql-repository-rehearsal:
+    name: SQL admission hard-stop rehearsal
+    if: inputs.run_sql_repository_rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.git_ref }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build rehearsal project
+        run: >-
+          dotnet build scripts/assurance/regression-evidence/worker-restart/SecureNowRestartRehearsal.csproj
+          --configuration Release -p:TreatWarningsAsErrors=true
+      - name: Run bounded disposable SQL rehearsal
+        run: exec bash scripts/ci/run_bounded_restart_sql_rehearsal.sh
+
+  full-worker-restart:
+    name: Actual ArchLucid.Worker restart cases
+    if: inputs.run_full_worker_cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.git_ref }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build integration fixture and Worker
+        run: |
+          dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+          dotnet build ArchLucid.Worker/ArchLucid.Worker.csproj -c Release -p:TreatWarningsAsErrors=true \
+            --output "$RUNNER_TEMP/full-worker-rehearsal-build"
+      - name: Verify FND-075/FND-076 Worker restart and reuse cases
+        env:
+          ARCHLUCID_FULL_WORKER_REHEARSAL_DLL: ${{ runner.temp }}/full-worker-rehearsal-build/ArchLucid.Worker.dll
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/g-ops-02-full-worker-sql"
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_keeps_required_failure_unsealed_and_publishes_complete_control_once
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_from_a_durable_secure_now_checkpoint
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_restarts_and_reuses_verified_secure_now_paths
+          --case ArchLucid.Api.Tests.SecureNowFullWorkerRestartSqlIntegrationTests.Actual_worker_checks_negative_reuse_against_independent_full_captures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: g-ops-02-full-worker-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/g-ops-02-full-worker-sql/summary.json
+            ${{ runner.temp }}/g-ops-02-full-worker-sql/**/console.log
+          retention-days: 30
+          if-no-files-found: ignore
