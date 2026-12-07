@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
+import { EvidenceContradictionEngineeringCaseLink } from "@/components/findings/EvidenceContradictionEngineeringCaseLink";
 import { EvidenceContradictionReviewMount } from "@/components/findings/EvidenceContradictionReviewMount";
 import { getRunDetail } from "@/lib/api";
 import {
@@ -9,10 +10,11 @@ import {
   matchesSelectedCoverageArtifact,
   type ResourceAnalysisCoverageDetail,
 } from "@/lib/analysis-coverage";
-import { selectScopedEvidenceContradictionReviews } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
+import {
+  selectScopedEvidenceContradictionChecklistRows,
+  type ScopedEvidenceContradictionChecklistRow,
+} from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import { resolveFindingsSnapshotInsightDensityView } from "@/lib/findings/findings-snapshot-insight-density";
-import type { EvidenceContradictionReview } from "@/lib/findings/evidence-contradiction-review";
-
 export type InfraDiagramUnresolvedContradictionReportProps = {
   readonly runId: string;
   readonly snapshotId: string;
@@ -40,7 +42,7 @@ export function InfraDiagramUnresolvedContradictionReport(
 }
 
 function ScopedContradictionReport({ runId }: { readonly runId: string }): ReactElement | null {
-  const [reviews, setReviews] = useState<readonly EvidenceContradictionReview[]>([]);
+  const [rows, setRows] = useState<readonly ScopedEvidenceContradictionChecklistRow[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,14 +53,14 @@ function ScopedContradictionReport({ runId }: { readonly runId: string }): React
           return;
         }
 
-        const projected = selectScopedEvidenceContradictionReviews(
+        const projected = selectScopedEvidenceContradictionChecklistRows(
           resolveFindingsSnapshotInsightDensityView(envelope.data).checklistCoverage,
         );
-        setReviews(projected);
+        setRows(projected);
       })
       .catch(() => {
         if (!cancelled) {
-          setReviews([]);
+          setRows([]);
         }
       });
 
@@ -67,18 +69,23 @@ function ScopedContradictionReport({ runId }: { readonly runId: string }): React
     };
   }, [runId]);
 
-  if (reviews.length === 0) {
+  if (rows.length === 0) {
     return null;
   }
 
   return (
     <div className="space-y-2" data-testid="infra-diagram-unresolved-contradiction-report">
-      {reviews.map((review, index) => (
-        <EvidenceContradictionReviewMount
-          key={`${review.observations[0]?.evidenceReference ?? index}:${index}`}
-          review={review}
-          testId={`infra-diagram-evidence-contradiction-review-${index}`}
-        />
+      {rows.map((row, index) => (
+        <div key={`${row.findingId}:${index}`}>
+          <EvidenceContradictionReviewMount
+            review={row.review}
+            testId={`infra-diagram-evidence-contradiction-review-${index}`}
+          />
+          <EvidenceContradictionEngineeringCaseLink
+            runId={runId}
+            findingId={row.findingId}
+          />
+        </div>
       ))}
     </div>
   );

@@ -45,6 +45,30 @@
         "includesEvidenceConflictReason": true,
         "evaluateState": "incomplete"
       }
+    },
+    {
+      "id": "sealed-historical-replay-conflict",
+      "fixture": { "kind": "sealedHistoricalReplayConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "hasCommitBlockingFailures": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete",
+        "evaluateFreshness": "historical"
+      }
+    },
+    {
+      "id": "resolved-historical-merge-stays-clear",
+      "fixture": { "kind": "resolvedAcceptPrimaryMerge" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": false,
+        "hasCommitBlockingFailures": false,
+        "canAssertAbsence": true,
+        "includesEvidenceConflictReason": false,
+        "evaluateState": "complete",
+        "evaluateFreshness": "historical"
+      }
     }
   ]
 }

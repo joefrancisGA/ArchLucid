@@ -43,6 +43,16 @@ public sealed class Fnd116CrossProductConflictGateHarnessTests
                 expectedIncludesReason,
                 coverage.ReasonCodes.Contains(AuthorityAnalysisCoverage.EvidenceConflictReasonCode));
 
+            if (expect.TryGetProperty("hasCommitBlockingFailures", out JsonElement commitBlockedExpect))
+            {
+                Assert.Equal(commitBlockedExpect.GetBoolean(), AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+            }
+
+            if (expect.TryGetProperty("evaluateFreshness", out JsonElement freshnessExpect))
+            {
+                Assert.Equal(freshnessExpect.GetString(), coverage.Freshness);
+            }
+
             Assert.True(
                 expectedUnresolved || !expectedIncludesReason,
                 $"Case '{id}' cannot clear the merge channel while still advertising {AuthorityAnalysisCoverage.EvidenceConflictReasonCode}.");
@@ -58,6 +68,7 @@ public sealed class Fnd116CrossProductConflictGateHarnessTests
             "architectureFindingMergeConflict" => BuildArchitectureFindingMergeConflictSnapshot(),
             "resolvedAcceptPrimaryMerge" => BuildResolvedAcceptPrimaryMergeSnapshot(),
             "storageResourceCoverageConflict" => BuildStorageResourceCoverageConflictSnapshot(),
+            "sealedHistoricalReplayConflict" => BuildSealedHistoricalReplayConflictSnapshot(),
             var kind => throw new InvalidOperationException($"Unknown FND-116 fixture kind '{kind}'."),
         };
 
@@ -123,6 +134,24 @@ public sealed class Fnd116CrossProductConflictGateHarnessTests
                         [AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty] =
                             nameof(FindingMergeConflictResolutionAction.AcceptPrimary),
                     },
+                },
+            ],
+        };
+
+    private static FindingsSnapshot BuildSealedHistoricalReplayConflictSnapshot() =>
+        new()
+        {
+            CreatedUtc = HistoricalAsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings =
+            [
+                new Finding
+                {
+                    FindingId = "arch-merge-conflict",
+                    FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType,
+                    Category = "Security",
+                    Severity = FindingSeverity.Critical,
+                    HumanReviewStatus = FindingHumanReviewStatus.Approved,
                 },
             ],
         };

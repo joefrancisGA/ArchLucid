@@ -61,12 +61,27 @@
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
 | **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial→expanded** — drift, diagrams, reviews, resource hub, remediation-factory attack-path, and SecureNow **path inspect** panel mount shared report when `runId` / `linkedRunId` present |
-| **FND-116** | Cross-product conflict regression harness | Agent | **Partial** — `Fnd116CrossProductConflictHarnessTests` + `Fnd116CrossProductConflictGateHarnessTests` (`tests/assurance/fnd116/conflict-gate-cases.json`) pin shared `unresolved_evidence_conflict` hold; remaining: sealed historical replay + mounted API/UI export scenarios |
+| **FND-116** | Cross-product conflict regression harness | Agent | **Expanded** — JSON oracle adds sealed historical replay + commit-block predicates; `Fnd116MountedExportConflictGateTests` + UI `fnd116-mounted-export-negative-controls` pin mounted export posture while conflict remains |
 | **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
 
 **Next engineering pick:** **FND-116** harness remainder, then **FND-115** bind/evidence + export regression (scoped UI; no new backend).
 
 ---
+
+## Re-rank note (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
+
+Agentable remainder for **FND-115 / FND-116 / FND-110 Activity export** landed on this branch:
+
+- **FND-116:** sealed historical replay oracle rows + commit/export negative gate tests (API/UI).
+- **FND-115:** engineering case link + finding-bound mounts on infra diagram report; resource-hub hop links carry `runId`.
+- **FND-110:** Activity tab section nav + in-tab correction export affordance (same pin/export helpers as deliverables row).
+- **CI:** PR workflow `pr-securenow-mock-path-inspect.yml` runs `@sn-fixture-path-inspect` on SecureNow standalone mock build.
+
+**Next top agentable slices (ranked)**
+
+1. **FND-111 4d** — wire adjudication gate on notice-required consumers (preview API already gates).
+2. **FND-115** — optional Playwright extension for path-inspect contradiction + case-link on standalone SecureNow mock (beyond fixture discipline spec).
+3. **FND-116** — optional SQL integration pairing for historical replay rows when disposable staging returns.
 
 ## Re-rank note (2026-12-07) — `cursor/release-agent-all-ten-2916`
 

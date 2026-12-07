@@ -164,6 +164,8 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
             manifestId={m.manifestId}
             assessmentId={assessmentCorrectionPin.assessmentId}
             descriptorSha256={assessmentCorrectionPin.descriptorSha256}
+            runId={m.routeRunId}
+            tabbedWorkspace={ownedByAnotherTab}
           />
         </GovernanceModePresentationGate>
       ) : null}
