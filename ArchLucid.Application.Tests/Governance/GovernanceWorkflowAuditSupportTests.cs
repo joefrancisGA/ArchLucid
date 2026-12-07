@@ -569,9 +569,13 @@ public sealed class GovernanceWorkflowAuditSupportTests
             scopeProvider.Object,
             NullLogger<GovernanceWorkflowAuditSupport>.Instance);
 
-        Action act = () => support.StampGovernanceScope(new GovernanceApprovalRequest());
+        Action actRequest = () => support.StampGovernanceScope(new GovernanceApprovalRequest());
+        Action actRecord = () => support.StampGovernanceScope(new GovernancePromotionRecord());
+        Action actActivation = () => support.StampGovernanceScope(new GovernanceEnvironmentActivation());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+        actRequest.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+        actRecord.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+        actActivation.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
     }
 
     [Fact]
