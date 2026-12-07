@@ -86,6 +86,7 @@ test("Engineering case impacts opens authorized proxy with run/finding pin @fnd1
   await caseRequest;
 
   const link = page.getByRole("link", { name: "Open engineering case impacts" });
+  await expect(link).toBeVisible({ timeout: 30_000 });
   const href = await link.getAttribute("href");
   expect(href).toContain("/governance/infrastructure/engineering-coverage-impacts");
   expect(href).toContain(`runId=${FND115_RUN_ID}`);
@@ -94,6 +95,7 @@ test("Engineering case impacts opens authorized proxy with run/finding pin @fnd1
 
   const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
   await expect(popup.getByTestId("engineering-coverage-impacts-shell")).toBeVisible({ timeout: 60_000 });
+  await expect(popup).toHaveURL(new RegExp(`snapshotId=${snapshotId}`));
   await popup.getByTestId("engineering-impacts-return-diagram-reconcile").click();
   await expect(popup).toHaveURL(new RegExp(`diagram-reconcile.*runId=${FND115_RUN_ID}`));
 });

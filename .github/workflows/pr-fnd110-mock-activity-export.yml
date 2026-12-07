@@ -12,6 +12,7 @@ on:
       - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusStrip.tsx'
       - 'archlucid-ui/src/components/governance/AssessmentCorrectionStatusPanel.tsx'
       - 'archlucid-ui/src/lib/historical-revalidation/assessment-correction-status-run-detail.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListTable.tsx'
 
 permissions:
   contents: read
