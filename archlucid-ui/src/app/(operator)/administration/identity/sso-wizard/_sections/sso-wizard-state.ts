@@ -58,10 +58,6 @@ export function applySsoWizardIdpPreset(
 }
 
 export function ssoWizardHasUnsavedChanges(state: SsoWizardState, step: number): boolean {
-  if (step > 0) {
-    return true;
-  }
-
   if (state.idpPresetId !== null) {
     return true;
   }

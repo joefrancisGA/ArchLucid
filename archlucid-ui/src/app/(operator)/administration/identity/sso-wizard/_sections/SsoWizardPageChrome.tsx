@@ -200,9 +200,10 @@ export function SsoWizardPageChrome({
       ) : null}
 
       {existingConfigLoadError !== null ? (
-        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} role="status">
-          {existingConfigLoadError}
-        </p>
+        <OperatorMutationInlineError
+          message={existingConfigLoadError}
+          testId="sso-wizard-existing-config-load-error"
+        />
       ) : null}
 
       {existingConfigSummary !== null ? (
