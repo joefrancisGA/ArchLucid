@@ -4,6 +4,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -201,9 +202,12 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.SaveAsync(run, ct, connection, transaction);
 
-        await EvictCachedRunAsync(ScopeForRun(run), run.RunId, transaction is null ? CancellationToken.None : ct);
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
+            await EvictCachedRunAsync(ScopeForRun(run), run.RunId, CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -213,11 +217,16 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.UpdateAsync(run, ct, connection, transaction);
 
-        ScopeContext scope = ScopeForRun(run);
-        await HotPathCacheEviction.RemoveRunAsync(_hotPathReadCache, scope, run.RunId, CancellationToken.None);
-        await HotPathCacheEviction.InvalidateRunListScopeAsync(_hotPathReadCache, scope, CancellationToken.None);
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
+        {
+            ScopeContext scope = ScopeForRun(run);
+            await HotPathCacheEviction.RemoveRunAsync(_hotPathReadCache, scope, run.RunId, CancellationToken.None);
+            await HotPathCacheEviction.InvalidateRunListScopeAsync(_hotPathReadCache, scope, CancellationToken.None);
+        }
     }
 
     /// <inheritdoc />
@@ -230,6 +239,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.MarkAuthorityPipelineCommittedAsync(
             scope,
             runId,
@@ -239,7 +249,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             connection,
             transaction);
 
-        if (transaction is null)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
     }
 
@@ -258,8 +269,11 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         bool updated = await _inner.TrySetOperatorGovernanceDispositionAsync(
             scope,
             runId,
@@ -267,9 +281,12 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             rationale,
             actorUserId,
             occurredUtc,
-            ct);
+            ct,
+            connection,
+            transaction);
 
-        if (updated)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (updated && (connection is null || transaction is null))
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
 
         return updated;
