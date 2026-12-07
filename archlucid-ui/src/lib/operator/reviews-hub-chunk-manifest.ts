@@ -58,4 +58,18 @@ export const REVIEWS_HUB_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] =
     modulePath: "@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient",
     exportName: "ReviewsHubDisclosuresClient",
   },
+  {
+    id: "reviews-hub-resume-drafts",
+    label: "Loading resume drafts",
+    variant: "panel",
+    modulePath: "@/app/(operator)/architecture/reviews/_sections/ReviewsHubResumeDrafts",
+    exportName: "ReviewsHubResumeDrafts",
+  },
+  {
+    id: "reviews-hub-sealed-review-buyer-path",
+    label: "Loading sealed-review buyer path",
+    variant: "compact",
+    modulePath: "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto",
+    exportName: "ArchLucidSealedReviewBuyerPathAuto",
+  },
 ] as const;

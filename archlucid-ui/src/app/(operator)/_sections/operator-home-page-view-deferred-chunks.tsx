@@ -52,3 +52,9 @@ export const OperatorHomeGateDeferred = createDeferredComponentFromManifest("ope
   loadingClassName: "min-h-[12rem]",
   loadingTestId: "operator-home-gate-deferred-chunk-loading",
 });
+
+/** Guided→Working graduation offer — conditional below primary cockpit. */
+export const WorkspaceModeGuidedWorkingOfferHostDeferred = createDeferredComponentFromManifest(
+  "operator-home-guided-working-offer",
+  { suppressLoading: true },
+);

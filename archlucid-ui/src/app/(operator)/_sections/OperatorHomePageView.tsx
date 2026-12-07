@@ -15,7 +15,6 @@ import { useOperatorAttentionSummary } from "@/hooks/use-operator-attention-summ
 import {
   OperatorHomeRunsPanel,
 } from "@/components/operator-home/OperatorHomeDeferredPanels";
-import { WorkspaceModeGuidedWorkingOfferHost } from "@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorHomeBuyerChrome } from "@/components/operator-home/OperatorHomeBuyerChrome";
 import {
@@ -45,6 +44,7 @@ import {
   OperatorHomeGateDeferred,
   OperatorHomeStickinessCockpitDeferred,
   PilotCommandCenterCardDeferred,
+  WorkspaceModeGuidedWorkingOfferHostDeferred,
 } from "./operator-home-page-view-deferred-chunks";
 import { OperatorHomePageHeader } from "./OperatorHomePageHeader";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
@@ -306,7 +306,7 @@ function OperatorHomePageBody(props: {
       initialHasOverviewReviewRows={overviewPhaseSignals.hasOverviewReviewRows}
       initialOpenFindingsCount={workspaceMetrics.openFindings}
     >
-      <WorkspaceModeGuidedWorkingOfferHost />
+      <WorkspaceModeGuidedWorkingOfferHostDeferred />
       {props.buyerPolishedShell ? (
         <>
           <div

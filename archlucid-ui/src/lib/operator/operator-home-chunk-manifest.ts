@@ -107,4 +107,11 @@ export const OPERATOR_HOME_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[]
     modulePath: "@/components/dev-testing/DevTestingQuickSwitchPanel",
     exportName: "DevTestingQuickSwitchPanel",
   },
+  {
+    id: "operator-home-guided-working-offer",
+    label: "Loading guided working offer",
+    variant: "panel",
+    modulePath: "@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost",
+    exportName: "WorkspaceModeGuidedWorkingOfferHost",
+  },
 ] as const;

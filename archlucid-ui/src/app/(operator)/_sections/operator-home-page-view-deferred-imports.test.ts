@@ -36,6 +36,7 @@ const bannedStaticImports = [
   '@/components/cto-demo/CtoDemoSponsorLandingRedirect"',
   '@/components/operator-home/BuyerPolishedHomeHeroSection"',
   '@/components/operator-home/OperatorHomeGate"',
+  '@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost"',
 ] as const;
 
 describe("operator home deferred imports (TB-2145)", () => {
@@ -51,6 +52,7 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(homePageViewSource).toContain("BuyerPolishedHomeHeroSectionDeferred");
     expect(homePageViewSource).not.toContain("DevTestingQuickSwitchPanelDeferred");
     expect(homePageViewSource).toContain("OperatorHomeGateDeferred");
+    expect(homePageViewSource).toContain("WorkspaceModeGuidedWorkingOfferHostDeferred");
   });
 
   it("defers the CTO demo redirect without pulling the shared dashboard wrapper module", () => {
@@ -81,6 +83,10 @@ describe("operator home deferred imports (TB-2145)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/dev-testing/DevTestingQuickSwitchPanel")');
     expect(manifestLoaderSource).toContain('import("@/components/operator-home/OperatorHomeGate")');
     expect(manifestLoaderSource).toContain('import("@/components/cto-demo/CtoDemoSponsorLandingRedirect")');
+    expect(manifestLoaderSource).toContain(
+      'import("@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost")',
+    );
+    expect(deferredSource).toContain("operator-home-guided-working-offer");
     expect(deferredSource).not.toContain("operator-home-cto-demo-sponsor-landing");
   });
 

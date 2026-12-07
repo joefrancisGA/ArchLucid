@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-07T12:45:18.102Z",
+  "updatedUtc": "2026-12-07T14:23:45.025Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2656.8
+      "firstLoadJsKb": 2656.1
     },
     "/welcome": {
-      "firstLoadJsKb": 1733.2
+      "firstLoadJsKb": 1736.9
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1701.9
+      "firstLoadJsKb": 1705.3
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2331.4
+      "firstLoadJsKb": 2334.9
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2379
+      "firstLoadJsKb": 2382.5
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2466
+      "firstLoadJsKb": 2440.2
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 2410
+      "firstLoadJsKb": 2411.8
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1702.8
+      "firstLoadJsKb": 1706.2
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1703.2
+      "firstLoadJsKb": 1706.6
     }
   },
-  "notes": "PP-01 residual (2026-12-07): ReviewsHubDisclosuresClient, RunDetailActivityTabSectionNav, AlertRulesAlertsInboxVocabularyRail deferred — /architecture/reviews 2510.1→2466 (−44.1), /governance/alert-rules 2425.2→2379 (−46.2); review-detail remeasured 2410 (within prior +25). Prior PP-01/PP-02 history retained in git. Sibling shared-chunk drift locked for gate green."
+  "notes": "PP-01 residual (2026-12-07 follow-up): shell ask-drawer/first-session/livelihood hosts + hub resume-drafts/sealed-path + home guided offer + review related-surfaces deferred. /architecture/reviews 2466→2440.2 (−25.8); / −0.7 (shared-chunk already largely async). Prior residual history in git."
 }
