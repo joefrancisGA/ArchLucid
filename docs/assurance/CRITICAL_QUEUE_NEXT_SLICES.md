@@ -237,6 +237,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B18-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–18 called out |
 | **B18-10** | Index + FND-115 script tags | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) + `run_fnd115_workbench_contradiction_e2e.sh` | Batch 18 + create-home tag |
 
+## Batch 19 lane (agent-owned) — `cursor/fnd-assurance-batch19-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B19-1** | Diagram-reconcile impacts href | `@fnd115-diagram-reconcile` | `snapshotId` on engineering impacts query |
+| **B19-2** | Create-home engineering routes helper | `registerFnd115CreateHomeEngineeringRoutes` | DRY create-home Playwright stubs |
+| **B19-3** | Chain unresolved unverified | `correction-chain-oracle-cases.json` | `review-required` bucket |
+| **B19-4** | Notice Inconclusive + RecordedRequired | `notice-preview-parity-cases.json` | `notice-required` when obligation recorded |
+| **B19-5** | Hub engineering-case hook vitest | `ResourceHubSnapshotEvidenceContradiction.engineering-case-hook.test.tsx` | Hook receives `snapshotId` |
+| **B19-6** | Diagram-reconcile coverage pin | `DiagramReconcileWorkbenchClient.fnd115-contradiction-report-pin.test.tsx` | `coverage.evidenceArtifactId` |
+| **B19-7** | Sealed list open by test id | `signed-record-open-{runId}` + list-detail E2E | Table CTA pin, not link name only |
+| **B19-8** | Manual catalog optional runner | `fnd-assurance-manual-slice-catalog.yml` | Batches 10–18 note on full runner |
+| **B19-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–19 |
+| **B19-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 19 documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

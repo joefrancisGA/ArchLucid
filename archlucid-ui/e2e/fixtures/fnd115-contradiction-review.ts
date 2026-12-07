@@ -104,6 +104,43 @@ export function fixtureFnd115PathInspectAttackPathReport(snapshotId = SECURENOW_
   };
 }
 
+/** Engineering-case-link + impacts API stubs for create-home (does not override run detail). */
+export async function registerFnd115CreateHomeEngineeringRoutes(
+  page: Page,
+  runId: string = FND115_CREATE_HOME_RUN_ID,
+): Promise<void> {
+  const engineeringCaseEndpoint =
+    `/api/proxy/v1/runs/${runId}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
+
+  await page.route(`**${engineeringCaseEndpoint}**`, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({
+      json: {
+        reviewCaseId: FND115_CASE_ID,
+        engineeringImpactsPath: FND115_IMPACTS_PATH,
+      },
+    });
+  });
+
+  await page.route(`**${FND115_IMPACTS_PATH}**`, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({
+      json: {
+        caseId: FND115_CASE_ID,
+        impactsHref: `/governance/infrastructure/engineering?caseId=${FND115_CASE_ID}`,
+      },
+    });
+  });
+}
+
 export async function registerFnd115ContradictionMockRoutes(page: Page): Promise<void> {
   const runDetail = fixtureFnd115ContradictionRun();
 

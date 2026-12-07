@@ -98,7 +98,11 @@ vi.mock("@/lib/use-nav-surface", () => ({
 }));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
-  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => {
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+    readonly coverage: { evidenceArtifactId: string };
+  }) => {
     reportProps(props);
     return <div data-testid="diagram-reconcile-contradiction-report-pin" />;
   },
@@ -186,8 +190,13 @@ describe("DiagramReconcileWorkbenchClient InfraDiagramUnresolvedContradictionRep
     });
 
     expect(reportProps).toHaveBeenCalled();
-    const props = reportProps.mock.calls.at(-1)?.[0] as { runId: string; snapshotId: string };
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      runId: string;
+      snapshotId: string;
+      coverage: { evidenceArtifactId: string };
+    };
     expect(props.runId).toBe(runId);
     expect(props.snapshotId).toBe(snapshotId);
+    expect(props.coverage.evidenceArtifactId).toBe(snapshotId);
   });
 });
