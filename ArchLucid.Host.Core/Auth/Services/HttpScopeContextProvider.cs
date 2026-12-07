@@ -21,9 +21,10 @@ public sealed class HttpScopeContextProvider(IHttpContextAccessor httpContextAcc
 
     /// <inheritdoc />
     /// <remarks>
-    /// Order per dimension: <see cref="AmbientScopeContext.CurrentOverride"/> (background jobs), then JWT claims
-    /// <c>tenant_id</c> / <c>workspace_id</c> / <c>project_id</c> when they parse as GUIDs, then <c>x-*-id</c> headers,
-    /// else <see cref="ScopeIds"/> defaults. Claims win over headers so callers cannot override token-bound scope via headers (IDOR mitigation).
+    /// Order per dimension: <see cref="AmbientScopeContext.CurrentOverride"/> (background jobs), then the first
+    /// JWT claim among <c>tenant_id</c> / <c>workspace_id</c> / <c>project_id</c> that parses as a GUID, then
+    /// <c>x-*-id</c> headers, else <see cref="ScopeIds"/> defaults. Claims win over headers so callers cannot
+    /// override token-bound scope via headers (IDOR mitigation).
     /// </remarks>
     public ScopeResolution ResolveCurrentScope()
     {
@@ -75,10 +76,19 @@ public sealed class HttpScopeContextProvider(IHttpContextAccessor httpContextAcc
         string headerName,
         Guid defaultId)
     {
-        string? claimValue = user?.FindFirst(claimType)?.Value;
+        // Prefer the first claim value that parses as a GUID so a non-GUID multi-value claim
+        // (e.g. division label) does not hide a later token-bound tenant GUID.
+        if (user is not null)
+        {
+            foreach (Claim claim in user.FindAll(claimType))
+            {
+                if (string.IsNullOrWhiteSpace(claim.Value))
+                    continue;
 
-        if (!string.IsNullOrWhiteSpace(claimValue) && Guid.TryParse(claimValue, out Guid fromClaim))
-            return new ScopeDimensionResolution(fromClaim, ScopeSource.Claim);
+                if (Guid.TryParse(claim.Value.Trim(), out Guid fromClaim))
+                    return new ScopeDimensionResolution(fromClaim, ScopeSource.Claim);
+            }
+        }
 
         if (headers is null || !headers.TryGetValue(headerName, out StringValues headerRaw))
             return new ScopeDimensionResolution(defaultId, ScopeSource.Default);
