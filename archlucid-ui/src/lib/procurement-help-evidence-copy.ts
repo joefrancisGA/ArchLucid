@@ -32,6 +32,8 @@ export const PROCUREMENT_HELP_CUSTOM_POLICY_PACK_QUOTE_HREF =
 export const PROCUREMENT_HELP_LEAD =
   "Buyer-safe answers for InfoSec questionnaires, resilience reviews, and enterprise procurement.";
 
+export const PROCUREMENT_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover" as const;
+
 export const PROCUREMENT_HELP_CLAIM_DISCIPLINE =
   "This Procurement FAQ helps buyers and architects with common security questions — help orientation only. It is not a CPA-issued SOC 2 report, a published third-party pen-test report, or an audit export from your workspace. Open Assurance status, Trust Center, or Security & Trust when you need live assurance pages or NDA request paths.";
 

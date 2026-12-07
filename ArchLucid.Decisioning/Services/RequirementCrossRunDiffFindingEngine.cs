@@ -75,9 +75,9 @@ public sealed class RequirementCrossRunDiffFindingEngine(
                 Payload = new RequirementCoverageFindingPayload
                 {
                     RequirementNodeCount = diff.CurrentRequirementNames.Count,
-                    CoveredRequirementCount = diff.CurrentRequirementNames.Count - diff.AddedRequirementNames.Count,
-                    UncoveredRequirementCount = diff.AddedRequirementNames.Count,
-                    UncoveredRequirements = diff.AddedRequirementNames
+                    CoveredRequirementCount = diff.CurrentRequirementNames.Count,
+                    UncoveredRequirementCount = 0,
+                    UncoveredRequirements = []
                 },
                 Trace = new ExplainabilityTrace
                 {

@@ -1,10 +1,13 @@
 import type { ProvenanceSection } from "@/components/provenance/ProvenanceSectionNav";
+import { RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 
 export type BuildRunDetailActivityTabSectionsArgs = {
   readonly buyerPolishedArtifactTable: boolean;
   readonly authorityChainLabel?: string;
   /** When set, includes TB-2200 post-finalize package changes anchor. */
   readonly hasManifestId?: boolean;
+  /** When true, includes FND-110 correction-status anchor on Activity. */
+  readonly showAssessmentCorrectionStatus?: boolean;
   /** When false, omits the failure-details anchor (Do this next owns recovery). */
   readonly showFailureDetails?: boolean;
 };
@@ -20,6 +23,13 @@ export function buildRunDetailActivityTabSections(
 
   if (args.hasManifestId === true) {
     sections.push({ id: "package-changes-since-finalize", label: "What changed since finalize" });
+  }
+
+  if (args.showAssessmentCorrectionStatus === true) {
+    sections.push({
+      id: RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID,
+      label: "Assessment correction status",
+    });
   }
 
   const authorityChainLabel = args.authorityChainLabel?.trim() ?? "";

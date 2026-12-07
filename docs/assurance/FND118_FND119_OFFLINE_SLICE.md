@@ -16,6 +16,10 @@ Offline continuity assurance for redundant shared network attachments (survive o
 - `OperationalContinuitySimulationTests.Redundant_shared_network_attachments_survive_one_subnet_loss_but_not_both`
 - `SignedOperationalContinuitySourceTests` variants `shared-network-survives` and `shared-network-both-removed`
 
+## FND-119 — continuity JSON oracle (2026-12-07)
+
+`tests/assurance/fnd119/continuity-oracle-cases.json` and `continuity-preview-oracle-cases.json` pin simulation outcomes (redundant paths, cycles, missing receipts, honesty limits) and preview reader behavior (scope mismatch preserves coverage; valid scenario appends modeled continuity) through `Fnd119ContinuityOracleHarnessTests`. PR workflow: `.github/workflows/fnd119-offline-assurance.yml`. Agent closeout: [FND119_ENGINEERING_CLOSEOUT.md](FND119_ENGINEERING_CLOSEOUT.md).
+
 ## FND-118 — scoped-absence JSON oracle (2026-12-07)
 
 `tests/assurance/fnd118/scoped-absence-oracle-cases.json` pins trusted absent checks, missing receipts, scope mismatch, and conflicting edge observations through `Fnd118ScopedAbsenceOracleHarnessTests`. PR workflow: `.github/workflows/fnd118-offline-assurance.yml`. Agent closeout: [FND118_ENGINEERING_CLOSEOUT.md](FND118_ENGINEERING_CLOSEOUT.md).
@@ -25,7 +29,7 @@ Offline continuity assurance for redundant shared network attachments (survive o
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-  --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests|FullyQualifiedName~OperationalDependencyCoverageCompletenessHonestyTests|FullyQualifiedName~Redundant_shared_network_attachments'
+  --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests|FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~OperationalDependencyCoverageCompletenessHonestyTests|FullyQualifiedName~Redundant_shared_network_attachments'
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~SignedOperationalContinuitySourceTests|FullyQualifiedName~OperationalDnsCoverageHttpTests'
 ```

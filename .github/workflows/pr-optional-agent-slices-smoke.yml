@@ -1,0 +1,39 @@
+name: Optional agent slices smoke
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-optional-agent-slices-smoke.yml'
+      - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
+      - 'scripts/ci/run_optional_agent_slices.sh'
+      - 'scripts/assurance/**'
+      - 'scripts/tests/test_evaluate_materiality_assessment.py'
+      - 'scripts/tests/test_evaluate_correction_notice_adjudication.py'
+      - 'scripts/tests/test_print_fnd116_harness_evidence.py'
+      - 'scripts/tests/test_fnd116_sql_pairing_doc.py'
+      - 'tests/assurance/**'
+      - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/*OracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionChainOracleHarnessTests.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  optional-slices-smoke:
+    name: Fast optional assurance slices
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Application.Tests
+        run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+
+      - name: PR smoke (Python + scoped dotnet)
+        run: bash scripts/ci/run_optional_agent_slices_pr_smoke.sh

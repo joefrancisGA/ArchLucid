@@ -37,6 +37,7 @@ import { resolveReviewUrlStatePathname } from "@/lib/architecture/review-url-sta
 export type ExportTerraformAdvisoryButtonProps = {
   runId: string;
   readonly manifestVersion?: string | null;
+  readonly deliverablesExportBlockedReason?: string | null;
 };
 
 /** Run detail action: downloads advisory Terraform placeholder ZIP via API (disclaimer gate). */
@@ -54,6 +55,9 @@ export function ExportTerraformAdvisoryButton(props: ExportTerraformAdvisoryButt
     runId,
     manifestVersion,
   });
+  const deliverablesBlockedReason = props.deliverablesExportBlockedReason?.trim() ?? "";
+  const exportBlockedReason =
+    deliverablesBlockedReason.length > 0 ? deliverablesBlockedReason : sealedManifestBlockedReason;
 
   const syncTerraformExportConfirmToUrl = useCallback(
     (confirmOpen: boolean) => {
@@ -78,7 +82,7 @@ export function ExportTerraformAdvisoryButton(props: ExportTerraformAdvisoryButt
   );
 
   const runDownload = useCallback(async () => {
-    if (sealedManifestBlockedReason !== null) {
+    if (exportBlockedReason !== null) {
       return;
     }
 
@@ -96,7 +100,7 @@ export function ExportTerraformAdvisoryButton(props: ExportTerraformAdvisoryButt
     } finally {
       setBusy(false);
     }
-  }, [runId, sealedManifestBlockedReason]);
+  }, [exportBlockedReason, runId]);
 
   return (
     <>
@@ -106,21 +110,22 @@ export function ExportTerraformAdvisoryButton(props: ExportTerraformAdvisoryButt
           variant="outline"
           size="sm"
           data-testid="export-terraform-advisory-button"
-          disabled={sealedManifestBlockedReason !== null}
+          disabled={exportBlockedReason !== null}
           onClick={() => setOpen(true)}
         >
           Export to Terraform
         </Button>
-        {sealedManifestBlockedReason !== null ? (
+        {exportBlockedReason !== null ? (
           <>
             <p
               role="alert"
               className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="export-terraform-advisory-blocked-reason"
             >
-              {sealedManifestBlockedReason}
+              {exportBlockedReason}
             </p>
-            {runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
+            {deliverablesBlockedReason.length === 0
+              && runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
               <RunDetailDeliverablesBlockedPrerequisiteLine
                 packageSealed={false}
                 testIdSuffix="terraform-advisory"

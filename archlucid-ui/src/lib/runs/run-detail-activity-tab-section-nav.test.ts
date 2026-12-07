@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 import { buildRunDetailActivityTabSections } from "@/lib/runs/run-detail-activity-tab-section-nav";
 
 describe("buildRunDetailActivityTabSections", () => {
@@ -48,6 +49,16 @@ describe("buildRunDetailActivityTabSections", () => {
       "review-failure-details",
       "records-and-diagnostics",
     ]);
+  });
+
+  it("includes assessment correction status when sealed manifest pin is shown", () => {
+    const sections = buildRunDetailActivityTabSections({
+      buyerPolishedArtifactTable: true,
+      hasManifestId: true,
+      showAssessmentCorrectionStatus: true,
+    });
+
+    expect(sections.map((section) => section.id)).toContain(RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID);
   });
 
   it("omits failure-details anchor when Do this next owns recovery", () => {

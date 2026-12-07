@@ -71,4 +71,7 @@ export const BUYER_RUNS_DASHBOARD_VIEW_ALL_REVIEW_PACKAGES_CTA = BUYER_RUNS_DASH
 export const BUYER_RUNS_DASHBOARD_NO_APPROVED_PACKAGES =
   "No finalized reviews match this filter yet.";
 
+export const BUYER_RUNS_DASHBOARD_NO_UNDER_MONITORING_PACKAGES =
+  "No reviews under active monitoring match this filter yet.";
+
 export const BUYER_RUNS_DASHBOARD_OPEN_ALL_REVIEWS_CTA = "Open all reviews";

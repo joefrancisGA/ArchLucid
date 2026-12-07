@@ -9,6 +9,7 @@ import { buildRunDetailActivityTabSections } from "@/lib/runs/run-detail-activit
 
 export type RunDetailActivityTabSectionNavProps = {
   readonly hasManifestId?: boolean;
+  readonly showAssessmentCorrectionStatus?: boolean;
   readonly showFailureDetails?: boolean;
   readonly placement: "inline-top" | "sidebar";
 };
@@ -23,6 +24,7 @@ export function RunDetailActivityTabSectionNav(
     buyerPolishedArtifactTable,
     authorityChainLabel: isGovernanceModeEnabled ? vocabulary.authorityChainLabel : "",
     hasManifestId: props.hasManifestId,
+    showAssessmentCorrectionStatus: props.showAssessmentCorrectionStatus,
     showFailureDetails: props.showFailureDetails,
   });
 

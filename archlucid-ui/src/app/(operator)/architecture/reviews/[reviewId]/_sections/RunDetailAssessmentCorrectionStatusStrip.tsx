@@ -7,11 +7,14 @@ import {
 } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 
 import { RunDetailAssessmentCorrectionStatusHonestyStrip } from "./RunDetailAssessmentCorrectionStatusHonestyStrip";
+import { RunDetailAssessmentCorrectionStatusArtifactsAffordance } from "./RunDetailAssessmentCorrectionStatusArtifactsAffordance";
 
 export type RunDetailAssessmentCorrectionStatusStripProps = {
   readonly manifestId: string | null;
   readonly assessmentId?: string | null;
   readonly descriptorSha256?: string | null;
+  readonly runId?: string | null;
+  readonly tabbedWorkspace?: boolean;
 };
 
 export function RunDetailAssessmentCorrectionStatusStrip(
@@ -39,6 +42,14 @@ export function RunDetailAssessmentCorrectionStatusStrip(
           initialOriginalDescriptorSha256={trimmedDescriptor}
           autoLoad
         />
+        {props.tabbedWorkspace === true && typeof props.runId === "string" && props.runId.trim().length > 0 ? (
+          <RunDetailAssessmentCorrectionStatusArtifactsAffordance
+            runId={props.runId.trim()}
+            assessmentId={trimmedAssessmentId}
+            descriptorSha256={trimmedDescriptor}
+            tabbedWorkspace
+          />
+        ) : null}
       </div>
     );
   }

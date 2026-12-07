@@ -775,6 +775,7 @@ public sealed class IntendedReachabilityEngineTests
         OperationalSecurityFindingIngestService ingestService = new(
             findingRepository,
             auditService.Object,
+            new ArchLucid.Persistence.Transactions.InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         return new IntendedReachabilityEngine(
@@ -955,7 +956,9 @@ public sealed class IntendedReachabilityEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             return Task.CompletedTask;
@@ -965,7 +968,9 @@ public sealed class IntendedReachabilityEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 }

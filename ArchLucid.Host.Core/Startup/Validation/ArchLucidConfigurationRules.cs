@@ -89,6 +89,8 @@ public static class ArchLucidConfigurationRules
             ProductionSafetyRules.CollectAzureDevOpsArchLucidApiKeyKeyVaultReference(configuration, errors);
             ProductionSafetyRules.CollectIntegrationEventsServiceBusConnectionStringKeyVaultReference(configuration, errors);
             ContainerJobsOffloadRules.Collect(configuration, environment, hostingRole, errors);
+            AuthenticationRules.CollectProductionAuthModes(configuration, errors);
+            AuthenticationRules.CollectProductionApiKeyScopeBinding(configuration, errors);
 
             return errors;
         }

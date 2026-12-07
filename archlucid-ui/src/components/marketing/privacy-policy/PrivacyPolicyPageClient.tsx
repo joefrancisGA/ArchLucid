@@ -147,7 +147,13 @@ export function PrivacyPolicyPageClient(props: PrivacyPolicyPageClientProps): Re
                 type="button"
                 className={PRIVACY_POLICY_LAYOUT.utilityButton}
                 onClick={() => void handleCopyLink()}
-                aria-label="Copy link to privacy policy"
+                aria-label={
+                  copyState === "copied"
+                    ? "Link copied"
+                    : copyState === "failed"
+                      ? "Copy failed"
+                      : "Copy link to privacy policy"
+                }
               >
                 {copyState === "copied" ? "Link copied" : copyState === "failed" ? "Copy failed" : "Copy link"}
               </button>

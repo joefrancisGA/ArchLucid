@@ -1,4 +1,8 @@
-import { ROI_SUMMARY_HELP_CLAIM_DISCIPLINE } from "@/lib/roi-summary-help-evidence-copy";
+import {
+  ROI_SUMMARY_HELP_CLAIM_DISCIPLINE,
+  ROI_SUMMARY_HELP_CLAIM_DISCIPLINE_HEADING,
+  ROI_SUMMARY_HELP_CLAIM_HEADING_ID,
+} from "@/lib/roi-summary-help-evidence-copy";
 import { DESIGN_TOKENS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -8,8 +12,15 @@ export function RoiSummaryHelpClaimDisciplineStrip(): React.JSX.Element {
     <aside
       className={cn(DESIGN_TOKENS.callout.info, "p-3")}
       data-testid="help-roi-summary-claim-discipline-strip"
+      aria-labelledby={ROI_SUMMARY_HELP_CLAIM_HEADING_ID}
     >
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{ROI_SUMMARY_HELP_CLAIM_DISCIPLINE}</p>
+      <h2
+        id={ROI_SUMMARY_HELP_CLAIM_HEADING_ID}
+        className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}
+      >
+        {ROI_SUMMARY_HELP_CLAIM_DISCIPLINE_HEADING}
+      </h2>
+      <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{ROI_SUMMARY_HELP_CLAIM_DISCIPLINE}</p>
     </aside>
   );
 }

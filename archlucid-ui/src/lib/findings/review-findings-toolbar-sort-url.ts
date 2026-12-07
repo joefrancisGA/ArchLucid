@@ -40,3 +40,20 @@ export function reviewFindingsToolbarSortHrefFromSearch(
     },
   });
 }
+
+/** Persists toolbar sort in the address bar without a Next.js soft navigation. */
+export function writeReviewFindingsToolbarSortToUrl(sort: RunDetailFindingsSortKind): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+
+  if (sort === DEFAULT_REVIEW_FINDINGS_TOOLBAR_SORT) {
+    url.searchParams.delete(REVIEW_FINDINGS_TOOLBAR_SORT_PARAM);
+  } else {
+    url.searchParams.set(REVIEW_FINDINGS_TOOLBAR_SORT_PARAM, sort);
+  }
+
+  window.history.replaceState(null, "", url.toString());
+}

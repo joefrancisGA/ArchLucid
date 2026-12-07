@@ -1,7 +1,13 @@
+import type { Page } from "@playwright/test";
+
 import { FIXTURE_PROJECT_ID } from "./ids";
 import { fixtureRunDetail } from "./run-detail";
+import {
+  SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID,
+} from "./securenow-fixture-path-inspect";
 
 export const FND115_RUN_ID = "f0011500-0000-4000-8000-000000000001";
+export const FND115_HUB_CLOUD_RESOURCE_ID = "33333333-3333-3333-3333-333333333333";
 export const FND115_FINDING_ID = "fnd115-storage-contradiction";
 export const FND115_CASE_ID = "f0011500-0000-4000-8000-000000000002";
 export const FND115_IMPACTS_PATH = `/v1/internal/engineering/coverage-gaps/${FND115_CASE_ID}/impacts`;
@@ -39,4 +45,82 @@ export function fixtureFnd115ContradictionRun() {
       }],
     },
   };
+}
+
+/** Attack-path report payload Path inspect uses before hydrating FND-115 contradiction rows. */
+export function fixtureFnd115PathInspectAttackPathReport(snapshotId = SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID) {
+  return {
+    succeeded: true,
+    snapshotId,
+    vulnerableAttackPaths: [],
+    unevaluatedGroups: [],
+    analysisCoverage: {
+      state: "incomplete",
+      reasonCodes: ["unresolved_evidence_conflict"],
+      resourceCoverage: {
+        schema: 1,
+        state: "incomplete",
+        evidenceArtifactId: snapshotId,
+        counts: {},
+        omittedRows: 0,
+        rows: [
+          {
+            resourceId: "res-storage",
+            resourceName: "storage",
+            resourceType: "Microsoft.Storage/storageAccounts",
+            dimension: "AllowBlobPublicAccess",
+            state: "inconclusive",
+            reason: "unresolved_evidence_conflict",
+            findingCount: null,
+            engine: null,
+            engineRevision: null,
+          },
+        ],
+      },
+    },
+  };
+}
+
+export async function registerFnd115ContradictionMockRoutes(page: Page): Promise<void> {
+  const runDetail = fixtureFnd115ContradictionRun();
+
+  await page.route(`**/api/proxy/v1/runs/${FND115_RUN_ID}**`, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({ json: runDetail });
+  });
+
+  await page.route(
+    `**/api/proxy/v1/runs/${FND115_RUN_ID}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link**`,
+    async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.fallback();
+        return;
+      }
+
+      await route.fulfill({
+        json: {
+          reviewCaseId: FND115_CASE_ID,
+          engineeringImpactsPath: FND115_IMPACTS_PATH,
+        },
+      });
+    },
+  );
+
+  await page.route(`**${FND115_IMPACTS_PATH}**`, async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({
+      json: {
+        caseId: FND115_CASE_ID,
+        impactsHref: `/governance/infrastructure/engineering?caseId=${FND115_CASE_ID}`,
+      },
+    });
+  });
 }
