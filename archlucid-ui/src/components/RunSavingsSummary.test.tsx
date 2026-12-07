@@ -20,6 +20,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: true,
       complete: null,
+      loadFailed: false,
       reload: vi.fn(),
     });
 
@@ -34,6 +35,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: false,
+      loadFailed: false,
       reload: vi.fn(),
     });
 
@@ -47,6 +49,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: null,
+      loadFailed: false,
       reload: vi.fn(),
     });
 
@@ -60,6 +63,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: true,
+      loadFailed: false,
       reload: vi.fn(),
     });
 

@@ -29,11 +29,14 @@ export function usePilotRoiBaselineCompleteness(
 ): {
   loading: boolean;
   complete: boolean | null;
+  /** True when `/v1/tenant/baseline` failed after a fetch attempt (not unsigned skip). */
+  loadFailed: boolean;
   reload: () => void;
 } {
   const enabled = options.enabled !== false;
   const [loading, setLoading] = useState(enabled);
   const [complete, setComplete] = useState<boolean | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   // Vitest tears down jsdom before late /v1/tenant/baseline rejections settle — skip setState then.
   const mountedRef = useRef(true);
 
@@ -50,6 +53,7 @@ export function usePilotRoiBaselineCompleteness(
       if (mountedRef.current) {
         setComplete(true);
         setLoading(false);
+        setLoadFailed(false);
       }
 
       return;
@@ -59,6 +63,7 @@ export function usePilotRoiBaselineCompleteness(
       if (mountedRef.current) {
         setComplete(null);
         setLoading(false);
+        setLoadFailed(false);
       }
 
       return;
@@ -66,6 +71,7 @@ export function usePilotRoiBaselineCompleteness(
 
     if (mountedRef.current) {
       setLoading(true);
+      setLoadFailed(false);
     }
 
     try {
@@ -81,9 +87,11 @@ export function usePilotRoiBaselineCompleteness(
           manualPrepHoursPerReview: baselineJson.manualPrepHoursPerReview,
         }),
       );
+      setLoadFailed(false);
     } catch {
       if (mountedRef.current) {
         setComplete(null);
+        setLoadFailed(true);
       }
     } finally {
       if (mountedRef.current) {
@@ -100,5 +108,5 @@ export function usePilotRoiBaselineCompleteness(
     void reload();
   }, [enabled, reload]);
 
-  return { loading, complete, reload };
+  return { loading, complete, loadFailed, reload };
 }
