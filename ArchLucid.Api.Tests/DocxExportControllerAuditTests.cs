@@ -147,20 +147,19 @@ public sealed class DocxExportControllerAuditTests
         runExportAudit.Verify(
             s => s.RecordAsync(
                 runId.ToString("N"),
-                "architecture-package-docx",
-                "docx",
+                RunExportTypeNames.ArchitecturePackageDocx,
+                RunExportTypeNames.FormatDocx,
                 "x.docx",
                 null,
                 null,
                 false,
-                "architecture-package-sync",
+                RunExportTypeNames.ResolutionArchitecturePackageSync,
                 "v12",
                 It.Is<PersistedAnalysisExportRequest>(r =>
                     r.CompareRunId == null
                     && r.IncludeManifestCompare == false),
                 It.Is<string>(notes =>
-                    notes.Contains($"byteCount={payload.Length}", StringComparison.Ordinal)
-                    && notes.Contains($"manifestId={manifestId:N}", StringComparison.Ordinal)),
+                    notes == $"byteCount={payload.Length}"),
                 true,
                 It.IsAny<CancellationToken>()),
             Times.Once);

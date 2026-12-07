@@ -281,22 +281,23 @@ public sealed partial class DocxExportController(
                 ct);
 
             // Co-commit RunExportRecords + Required ArchitectureDocxExportGenerated (INV-003 / TB-956).
+            // notes follows the async DOCX convention (byteCount only); manifestVersion is the structured column.
             await _runExportAuditService.RecordAsync(
                 runId.ToString("N"),
-                "architecture-package-docx",
-                "docx",
+                RunExportTypeNames.ArchitecturePackageDocx,
+                RunExportTypeNames.FormatDocx,
                 result.FileName,
                 templateProfile: null,
                 templateProfileDisplayName: null,
                 wasAutoSelected: false,
-                resolutionReason: "architecture-package-sync",
+                resolutionReason: RunExportTypeNames.ResolutionArchitecturePackageSync,
                 manifestVersion: manifest.Metadata.Version,
                 analysisRequest: new PersistedAnalysisExportRequest
                 {
                     CompareRunId = compareWithRunId?.ToString("N"),
                     IncludeManifestCompare = compareWithRunId is not null,
                 },
-                notes: $"byteCount={result.Content.Length};manifestId={manifest.ManifestId:N}",
+                notes: $"byteCount={result.Content.Length}",
                 emitArchitectureDocxExportGeneratedAudit: true,
                 ct);
 

@@ -51,7 +51,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         runExportAudit
             .Setup(s => s.RecordAsync(
                 runId,
-                "analysis-report-docx-async",
+                RunExportTypeNames.AnalysisReportDocxAsync,
                 "docx",
                 "out.docx",
                 null,
@@ -84,7 +84,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         runExportAudit.Verify(
             s => s.RecordAsync(
                 runId,
-                "analysis-report-docx-async",
+                RunExportTypeNames.AnalysisReportDocxAsync,
                 "docx",
                 "out.docx",
                 null,
