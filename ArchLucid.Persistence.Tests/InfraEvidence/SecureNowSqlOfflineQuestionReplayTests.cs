@@ -635,6 +635,39 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Subject;
         secondPackAfter.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
         secondPackAfter.AnswerCode.Should().BeNull();
+
+        ScopeContext foreignTenant = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+        };
+        ScopeContext foreignProject = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = Guid.NewGuid(),
+        };
+
+        (await dispositions.TryGetByIdentityAsync(
+                foreignTenant.TenantId,
+                firstSubscriptionId,
+                firstSubscriptionId,
+                SubscriptionOwnershipQuestionKey,
+                CancellationToken.None))
+            .Should()
+            .BeNull("answered pack disposition rows must not cross tenant boundaries");
+
+        (await service.ListQuestionsAsync(foreignTenant, firstSnapshotId))
+            .Should()
+            .BeEmpty("a foreign tenant cannot compile the answered subscription queue");
+        (await service.ListQuestionsAsync(foreignTenant, secondSnapshotId))
+            .Should()
+            .BeEmpty("a foreign tenant cannot compile the sibling subscription queue");
+
+        (await service.ListQuestionsAsync(foreignProject, secondSnapshotId))
+            .Should()
+            .BeEmpty("a foreign project cannot compile the open second-subscription queue");
     }
 
     [SkippableFact]

@@ -13,7 +13,7 @@
 
 | # | ID | Branch | Agent / owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| 27 | SN-LIFT-13 | `cursor/sn-lift-13-diagram-question-next-577a` | Timer dequeue | PR #10053 — diagram question empty copy + cognitive ratchet |
+| 33 | EL-3j | `cursor/evidence-lab-sql-multi-sub-authz-577a` | merge-everything dequeue | `EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` increment 3j |
 
 ## Completed (merged / trunk)
 
@@ -22,17 +22,17 @@
 | 1–24 | Overnight EL / E2E / COG slices | #9828–#9959, #9962 |
 | 25 | SN-LIFT-05 | #9964 (**merged**) |
 | 26 | SN-LIFT-06 | **Trunk** — `check_securenow_accessibility.py` + unit tests |
-| 28–20 | SN-LIFT-14–20 | **Trunk** — score-lift slices verified on master (collection check link, Azure lead, duty split, etc.) |
+| 27 | SN-LIFT-13 | #10053 (**merged**) |
+| 28–20 | SN-LIFT-14–20 | **Trunk** |
 | — | SN-LIFT-01–12 | **Trunk** |
+| 3a–3i | EL SQL replay | **Trunk** — through identical-package replay |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 31 | SN-LIFT-21+ | `securenow-score-lift-00-index.md` | — | **Parked** — lifts 01–20 shipped; extend index before new rows |
-| 32 | EL-coordinator | `EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` post-materialize coordinator | `evidence-lab-sql-coordinator-577a` | Owner-sized; do not dequeue without authorization |
-
-_Empty for timer slices — merge **#10053** before starting another parallel branch._
+| 32 | EL-coordinator | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-sql-coordinator-577a` | Full post-materialize coordinator — owner authorization |
+| 34 | FND-stack | `fnd-assurance-batch18`–`22` | stacked PRs | Merge bottom-up via GitHub stack merge (CI **UNSTABLE** on #10045) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
@@ -41,11 +41,9 @@ See `scripts/agent/overnight-dequeue-prompt.txt`.
 ## Local commands (reference)
 
 ```bash
-python3 scripts/ci/check_securenow_cognitive_load.py
-python3 -m unittest scripts.ci.test_check_securenow_cognitive_load
-python3 scripts/ci/check_securenow_accessibility.py
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
+  --filter 'FullyQualifiedName~Sql_multi_subscription_pack_answer'
 
-cd archlucid-ui
-npx vitest run src/lib/product-line/securenow-question-queue-empty-copy.test.ts
-npx vitest run src/components/infra-evidence/SecureNowQuestionQueue.test.tsx -t "names the next action when the snapshot has no diagram questions"
+python3 scripts/ci/check_securenow_cognitive_load.py
 ```
