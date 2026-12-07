@@ -91,7 +91,7 @@ public static class AuthorityCommittedChainDurableAudit
         if (!unitOfWork.SupportsExternalTransaction)
         {
             throw new InvalidOperationException(
-                "LogRequiredInUnitOfWorkAsync requires a unit of work that SupportsExternalTransaction; use LogRequiredAsync for InMemory or non-enlistable scopes.");
+                $"{nameof(LogRequiredInUnitOfWorkAsync)} requires a unit of work with {nameof(IArchLucidUnitOfWork.SupportsExternalTransaction)} (got {unitOfWork.GetType().FullName}); use {nameof(LogRequiredAsync)} for non-enlistable scopes.");
         }
 
         AuditEvent auditEvent = BuildAuditEvent(
