@@ -832,7 +832,11 @@ export function RunDetailArtifactsExportsSection(
                   manifestVersion={sealedManifestVersion}
                   deliverablesExportBlockedReason={deliverablesExportBlockedReason}
                 />
-                <ExportTerraformAdvisoryButton runId={runId} manifestVersion={sealedManifestVersion} />
+                <ExportTerraformAdvisoryButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
               </div>
             )}
             {buyerPolishedArtifactTable ? null : (

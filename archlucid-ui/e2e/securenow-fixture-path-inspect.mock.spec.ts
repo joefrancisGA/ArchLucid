@@ -51,6 +51,7 @@ test("SecureNow fixture-path-01 Path inspect shows synthetic discipline @sn-fixt
   }
 
   await expect(panel).toContainText(SECURENOW_SAMPLE_FIXTURE_CUT_POINT);
+  await expect(page.getByTestId("infra-diagram-evidence-contradiction-review-0")).toHaveCount(0);
 });
 
 test("SecureNow Path inspect with runId deep link surfaces contradiction review and engineering case @sn-fixture-path-inspect", async ({

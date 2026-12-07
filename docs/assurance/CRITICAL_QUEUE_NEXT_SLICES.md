@@ -77,7 +77,7 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 | Area | Evidence |
 | --- | --- |
 | **FND-116** | JSON oracle (incl. `commit-output-integrity-conflict-gate`); mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
-| **FND-115** | Contradiction mounts; hub + diagrams + drift mocks; parity vitest; `@fnd115-architecture-hub` / `@fnd115-diagrams-workbench` / `@fnd115-drift-workbench` (CI matrix) |
+| **FND-115** | Hub / diagrams / drift / diagram-reconcile mocks + parity vitest; finding inspect + remediation path inspect covered in tests |
 | **FND-110** | `Fnd110AssessmentCorrectionPinHttpIntegrationTests` + run-detail / Activity export; [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` |
 | **FND-109** | [FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md](FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md) (5c hookpoints doc) |
 | **UI** | `GoldenManifestExportMenu.behavior.test.tsx` pins deliverables `exportBlockedReason` wiring |

@@ -1,0 +1,33 @@
+name: FND-110 supersession proof template (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-fnd110-supersession-proof-template.yml'
+      - 'scripts/assurance/print_fnd110_live_supersession_proof_template.py'
+      - 'docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd110-supersession-template-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fnd110-proof-template:
+    name: FND-110 ops curl template smoke
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: print_fnd110_live_supersession_proof_template.py emits curl placeholders
+        run: |
+          set -euo pipefail
+          out="$(python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id test-run)"
+          echo "$out" | grep -q 'curl -sS -G'
+          echo "$out" | grep -q 'assessment-corrections'
+          echo "$out" | grep -q 'originalDescriptorSha256'

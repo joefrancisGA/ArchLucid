@@ -88,7 +88,9 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 
 Oracle ↔ SQL pairing when disposable API SQL is available: `tests/assurance/fnd116/SQL_PAIRING.md` and workflow `pr-focused-api-sql.yml`.
 
-After Gate 1 produces a sealed run, optional **FND-110** supersession pin proof: [FND110_LIVE_SUPERSESSION_PROOF.md](../assurance/FND110_LIVE_SUPERSESSION_PROOF.md).
+After Gate 1 produces a sealed run, optional **FND-110** supersession pin proof: [FND110_LIVE_SUPERSESSION_PROOF.md](../assurance/FND110_LIVE_SUPERSESSION_PROOF.md). Ops curl placeholders (no secrets): `python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py`.
+
+**Optional agent slices (no SQL):** FND-115 workbench contradiction mocks run in CI workflow `pr-fnd115-architecture-hub-contradiction.yml` (hub / diagrams / drift / diagram-reconcile matrix). Not part of default `release-smoke.ps1` unless you add `-RunPlaywright` with a targeted grep.
 
 **Access-path witness without local SQL:** rely on CI **`private-beta-access-on-push.yml`** (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 

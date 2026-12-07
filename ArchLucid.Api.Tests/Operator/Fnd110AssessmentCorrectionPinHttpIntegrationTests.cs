@@ -91,6 +91,32 @@ public sealed class Fnd110AssessmentCorrectionPinHttpIntegrationTests : IAsyncLi
     }
 
     [Fact]
+    public async Task GetStatus_returns_unverified_when_coverage_complete_is_false()
+    {
+        Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000013");
+        await SeedApprovedSuccessorAsync(
+            originalAssessmentId,
+            supersessionId: Guid.Parse("cccccccc-dddd-eeee-ffff-000000000013"),
+            correctedAssessmentId: Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+            approvalId: Guid.Parse("dddddddd-eeee-ffff-0000-111111111113"),
+            recordedAt: new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
+
+        using HttpClient client = _factory.CreateClient();
+        string path =
+            $"/v1/operator/assessment-corrections/{originalAssessmentId:D}?originalDescriptorSha256={DescriptorSha256}&coverageComplete=false";
+
+        using HttpResponseMessage response = await SendGetAsync(client, MintReaderToken(), path);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        AssessmentCorrectionStatusProjection.View? view =
+            await response.Content.ReadFromJsonAsync<AssessmentCorrectionStatusProjection.View>(ApiJson);
+
+        view!.State.Should().Be(AssessmentCorrectionStatusProjection.DisplayState.Unverified);
+        view.AuthoritativeAssessmentId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetStatus_returns_unverified_when_descriptor_digest_is_invalid()
     {
         Guid originalAssessmentId = Guid.Parse("f0011000-0000-4000-8000-000000000011");

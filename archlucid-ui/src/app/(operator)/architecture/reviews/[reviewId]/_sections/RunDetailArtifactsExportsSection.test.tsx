@@ -108,6 +108,15 @@ vi.mock("@/components/ReviewBoardWhitelabelConsultingExportButton", () => ({
   ),
 }));
 
+vi.mock("@/components/ExportTerraformAdvisoryButton", () => ({
+  ExportTerraformAdvisoryButton: (props: { deliverablesExportBlockedReason?: string | null }) => (
+    <div
+      data-testid="terraform-advisory-export-stub"
+      data-deliverables-blocked={props.deliverablesExportBlockedReason ?? ""}
+    />
+  ),
+}));
+
 vi.mock("@/components/runs/RunScopedAuditExportButton", () => ({
   RunScopedAuditExportButton: ({ runId }: { runId: string }) => (
     <div data-testid="run-scoped-audit-export" data-run-id={runId} />
@@ -587,9 +596,40 @@ describe("RunDetailArtifactsExportsSection", () => {
       "data-deliverables-blocked",
       expect.stringMatching(/unresolved evidence conflict/i),
     );
+    expect(screen.getByTestId("terraform-advisory-export-stub")).toHaveAttribute(
+      "data-deliverables-blocked",
+      expect.stringMatching(/unresolved evidence conflict/i),
+    );
 
     expect(screen.getByRole("button", { name: "Download review export (ZIP)" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Download architecture review report (DOCX)" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Download bundle (ZIP)" })).toBeDisabled();
+  });
+
+  it("blocks buyer-polished evidence bundle when unresolved evidence conflict is present", () => {
+    searchParamsMock.mockReturnValue(new URLSearchParams("runDeliverablesOpen=1"));
+
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+        analysisCoverage={{
+          reasonCodes: ["unresolved_evidence_conflict"],
+          evidenceArtifactId: "snap-1",
+        }}
+      />,
+    );
+
+    const blockedReason = /unresolved evidence conflict must be adjudicated before deliverables export/i;
+    expect(screen.getByTestId("run-detail-evidence-bundle-export-blocked-reason")).toHaveTextContent(blockedReason);
+    expect(screen.getByRole("button", { name: "Download evidence bundle" })).toBeDisabled();
   });
 });

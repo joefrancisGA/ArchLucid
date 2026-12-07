@@ -56,7 +56,8 @@
         "includesEvidenceConflictReason": true,
         "evaluateState": "incomplete",
         "evaluateFreshness": "historical"
-      }
+      },
+      "notes": "Align with G-OPS-18 pilot evidence — docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md (copy-paste evidence block) when attaching FND-116 harness output"
     },
     {
       "id": "resolved-historical-merge-stays-clear",

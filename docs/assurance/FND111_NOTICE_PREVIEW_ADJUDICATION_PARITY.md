@@ -10,5 +10,7 @@ Engineering does **not** send live customer notices. This table pins where **`Hu
 | **Python mirror** | `scripts/assurance/evaluate_correction_notice.py` — `preview_distinct` / `obligation_for` | `human_adjudication_pending=True` forces non–`notice-required` obligation (matches C#). |
 | **Unit regressions** | `HistoricalCorrectionNoticePreviewTests`, `HistoricalFindingMaterialityTests` | Assert adjudication pending suppresses notice-required. |
 | **Coordinator guard** | `Fnd111NoLiveCustomerNoticeDeliveryGuardTests` | Scans `HistoricalRevalidation` for live delivery tokens; `Assess` allowed only under HistoricalRevalidation. |
+| **Finding inspect UI** | `SecurityEvidencePathInspectPanel.test.tsx` | `linkedRunId` mounts FND-115 contradiction stub when snapshot coverage is verified. |
+| **Python regression** | `scripts/tests/test_evaluate_correction_notice_adjudication.py` | Pins `human_adjudication_pending` → `review-required`. |
 
 **Owner-only (not agent):** authorized notification infra (**FND-111 4c**), live adjudication UI (**FND-109 5d**).

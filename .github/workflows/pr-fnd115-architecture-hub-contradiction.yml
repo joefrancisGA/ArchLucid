@@ -8,6 +8,8 @@ on:
       - 'archlucid-ui/e2e/fnd115-architecture-resource-hub-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd115-drift-workbench-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-diagram-reconcile-contradiction.mock.spec.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx'
       - 'archlucid-ui/e2e/fixtures/fnd115-architecture-infra-mock-routes.ts'
       - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
       - 'archlucid-ui/e2e/helpers/securenow-mock-e2e-harness.ts'
@@ -39,6 +41,8 @@ jobs:
             grep: "@fnd115-diagrams-workbench"
           - label: "@fnd115-drift-workbench (mock)"
             grep: "@fnd115-drift-workbench"
+          - label: "@fnd115-diagram-reconcile (mock)"
+            grep: "@fnd115-diagram-reconcile"
     defaults:
       run:
         working-directory: archlucid-ui
