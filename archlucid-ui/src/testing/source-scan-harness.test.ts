@@ -94,6 +94,18 @@ describe("source-scan harness", () => {
     ).toThrow();
   });
 
+  it("parses .jsx sources as JSX rather than TSX", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+
+    expect(() =>
+      assertNoValueImportFromModule(
+        `export function View() { return <section />; }\nimport { Client } from "${modulePath}";`,
+        modulePath,
+        { fileName: "AlertsInboxContent.jsx" },
+      ),
+    ).toThrow();
+  });
+
   it("flags no-substitution template module specifiers", () => {
     const modulePath = "@/components/reviews/RunDetailPresenterElicitationBridge";
 

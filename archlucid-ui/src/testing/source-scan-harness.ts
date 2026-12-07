@@ -182,8 +182,16 @@ function scriptKindForScan(options: RuntimeImportScanOptions): ts.ScriptKind {
 
   const fileName = options.fileName ?? "";
 
-  if (fileName.endsWith(".tsx") || fileName.endsWith(".jsx")) {
+  if (fileName.endsWith(".tsx")) {
     return ts.ScriptKind.TSX;
+  }
+
+  if (fileName.endsWith(".jsx")) {
+    return ts.ScriptKind.JSX;
+  }
+
+  if (fileName.endsWith(".js") || fileName.endsWith(".cjs") || fileName.endsWith(".mjs")) {
+    return ts.ScriptKind.JS;
   }
 
   return ts.ScriptKind.TS;
@@ -197,7 +205,7 @@ function scriptKindForScan(options: RuntimeImportScanOptions): ts.ScriptKind {
 export type RuntimeImportScanOptions = {
   /** Overrides extension inference. */
   readonly scriptKind?: ts.ScriptKind;
-  /** Used to pick TS vs TSX when `scriptKind` is omitted (`.tsx` / `.jsx` → TSX). */
+  /** Used to pick script kind when omitted (`.tsx`→TSX, `.jsx`→JSX, `.js`→JS, else TS). */
   readonly fileName?: string;
 };
 
