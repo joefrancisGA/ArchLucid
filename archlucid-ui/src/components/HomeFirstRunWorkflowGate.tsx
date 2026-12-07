@@ -1,6 +1,9 @@
 "use client";
 
+import { CorePilotReviewStatusUnavailable } from "@/components/CorePilotReviewStatusUnavailable";
 import { OperatorFirstRunWorkflowPanel } from "@/components/operator/OperatorFirstRunWorkflowPanel";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { cn } from "@/lib/utils";
 import { SamplePackageShortcutsCard } from "@/components/operator-home/SamplePackageShortcutsCard";
 import { useCorePilotCommitContextQuery } from "@/hooks/use-core-pilot-commit-context-query";
 import type { CorePilotCommitContext } from "@/lib/core-pilot-commit-context";
@@ -50,10 +53,6 @@ export function HomeFirstRunWorkflowGate() {
       return null;
     }
 
-    if (commitContextQuery.isError) {
-      return emptyCommitContext;
-    }
-
     return commitContextQuery.data ?? emptyCommitContext;
   })();
 
@@ -65,8 +64,25 @@ export function HomeFirstRunWorkflowGate() {
     return <SamplePackageShortcutsCard />;
   }
 
+  if (needsCommitProbe && commitContextQuery.isError) {
+    return (
+      <div data-testid="home-first-run-commit-probe-error">
+        <CorePilotReviewStatusUnavailable />
+      </div>
+    );
+  }
+
   if (commitCtx === null) {
-    return <div className="min-h-[100px] w-full" aria-hidden />;
+    return (
+      <div
+        className={cn("min-h-[100px] w-full text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="home-first-run-commit-probe-loading"
+        role="status"
+        aria-busy="true"
+      >
+        Loading first-run guidance…
+      </div>
+    );
   }
 
   if (commitCtx.hasCommittedManifest && !exploreCompletedOutput) {

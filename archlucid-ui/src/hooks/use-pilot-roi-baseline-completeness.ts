@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiGet } from "@/lib/api/http";
+import { toApiLoadFailure, type ApiLoadFailureState } from "@/lib/api-load-failure";
 import { AUTH_MODE } from "@/lib/auth-config";
 import { isNextPublicDemoMode } from "@/lib/demo-ui-env";
 import { isJwtAuthMode } from "@/lib/oidc/config";
@@ -29,11 +30,13 @@ export function usePilotRoiBaselineCompleteness(
 ): {
   loading: boolean;
   complete: boolean | null;
+  loadFailure: ApiLoadFailureState | null;
   reload: () => void;
 } {
   const enabled = options.enabled !== false;
   const [loading, setLoading] = useState(enabled);
   const [complete, setComplete] = useState<boolean | null>(null);
+  const [loadFailure, setLoadFailure] = useState<ApiLoadFailureState | null>(null);
   // Vitest tears down jsdom before late /v1/tenant/baseline rejections settle — skip setState then.
   const mountedRef = useRef(true);
 
@@ -49,6 +52,7 @@ export function usePilotRoiBaselineCompleteness(
     if (isNextPublicDemoMode()) {
       if (mountedRef.current) {
         setComplete(true);
+        setLoadFailure(null);
         setLoading(false);
       }
 
@@ -58,6 +62,7 @@ export function usePilotRoiBaselineCompleteness(
     if (AUTH_MODE !== "development-bypass" && isJwtAuthMode() && !isLikelySignedIn()) {
       if (mountedRef.current) {
         setComplete(null);
+        setLoadFailure(null);
         setLoading(false);
       }
 
@@ -66,6 +71,7 @@ export function usePilotRoiBaselineCompleteness(
 
     if (mountedRef.current) {
       setLoading(true);
+      setLoadFailure(null);
     }
 
     try {
@@ -75,15 +81,17 @@ export function usePilotRoiBaselineCompleteness(
         return;
       }
 
+      setLoadFailure(null);
       setComplete(
         isPilotRoiBaselineComplete({
           baselineReviewCycleHours: baselineJson.baselineReviewCycleHours,
           manualPrepHoursPerReview: baselineJson.manualPrepHoursPerReview,
         }),
       );
-    } catch {
+    } catch (error: unknown) {
       if (mountedRef.current) {
         setComplete(null);
+        setLoadFailure(toApiLoadFailure(error));
       }
     } finally {
       if (mountedRef.current) {
@@ -100,5 +108,5 @@ export function usePilotRoiBaselineCompleteness(
     void reload();
   }, [enabled, reload]);
 
-  return { loading, complete, reload };
+  return { loading, complete, loadFailure, reload };
 }
