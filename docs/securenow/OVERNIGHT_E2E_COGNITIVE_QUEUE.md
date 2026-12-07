@@ -11,28 +11,29 @@
 
 ## Active (in flight)
 
-| # | ID | Branch | Agent / owner | Acceptance |
-| --- | --- | --- | --- | --- |
-| 33 | EL-3j | `cursor/evidence-lab-sql-multi-sub-authz-577a` | merge-everything dequeue | `EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` increment 3j |
+_None — dequeue next queued row after rebasing stale PR heads onto current `master`._
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
 | 1–24 | Overnight EL / E2E / COG slices | #9828–#9959, #9962 |
-| 25 | SN-LIFT-05 | #9964 (**merged**) |
-| 26 | SN-LIFT-06 | **Trunk** — `check_securenow_accessibility.py` + unit tests |
-| 27 | SN-LIFT-13 | #10053 (**merged**) |
+| 25 | SN-LIFT-05 | #9964 |
+| 26 | SN-LIFT-06 | **Trunk** |
+| 27 | SN-LIFT-13 | #10053 |
 | 28–20 | SN-LIFT-14–20 | **Trunk** |
+| 33 | EL-3j | #10055 — multi-subscription negative authorization |
+| 34 | FND-stack | #10045–#10054 (**merged** via stack async merge) |
 | — | SN-LIFT-01–12 | **Trunk** |
-| 3a–3i | EL SQL replay | **Trunk** — through identical-package replay |
+| 3a–3j | EL SQL replay | **Trunk** |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 32 | EL-coordinator | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-sql-coordinator-577a` | Full post-materialize coordinator — owner authorization |
-| 34 | FND-stack | `fnd-assurance-batch18`–`22` | stacked PRs | Merge bottom-up via GitHub stack merge (CI **UNSTABLE** on #10045) |
+| 32 | EL-coordinator | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-sql-coordinator-577a` | Owner authorization — not a timer-sized slice |
+| 35 | FND-closeout | #10008 `cursor/fnd121-122-123-closeout-3bdc` | — | Rebase + CI; **DIRTY** vs current master |
+| 36 | Aspects | #10046 / #10051 governance batches | — | Rebase + CI |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
@@ -43,7 +44,7 @@ See `scripts/agent/overnight-dequeue-prompt.txt`.
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
-  --filter 'FullyQualifiedName~Sql_multi_subscription_pack_answer'
+  --filter 'FullyQualifiedName~SecureNowSqlOfflineQuestionReplayTests'
 
 python3 scripts/ci/check_securenow_cognitive_load.py
 ```
