@@ -3,6 +3,11 @@ namespace ArchLucid.Core.Analysis.HistoricalRevalidation;
 /// <summary>
 /// Append-only supersession metadata for a sealed assessment (FND-110). Never mutates the original record.
 /// </summary>
+/// <remarks>
+/// For architecture Authority packages, <see cref="OriginalAssessmentId"/> is the architecture run id
+/// (<c>Run.RunId</c>). Run-detail UI binds that same Guid into
+/// <c>GET /v1/operator/assessment-corrections/{originalAssessmentId}</c>. Do not invent a second assessment GUID.
+/// </remarks>
 public sealed class AssessmentCorrectionSupersession
 {
     public required Guid SupersessionId
@@ -11,6 +16,9 @@ public sealed class AssessmentCorrectionSupersession
         init;
     }
 
+    /// <summary>
+    /// Sealed original assessment identity. Architecture product: equals the architecture run id.
+    /// </summary>
     public required Guid OriginalAssessmentId
     {
         get;

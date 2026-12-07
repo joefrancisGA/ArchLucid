@@ -11,7 +11,7 @@ export const FIRST_LOGIN_WORKSPACE_HELP_TITLE = "Your workspace after sign-in" a
 export const FIRST_LOGIN_WORKSPACE_HELP_TOPIC_LABEL = "First login workspace" as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_PAGE_SUBTITLE =
-  "Default is your live tenant workspace — Training and NOT LIVE DATA banners mean sample scope, not sponsor proof." as const;
+  "Live tenant by default. Training / NOT LIVE DATA = sample scope, never sponsor proof." as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_CLAIM_DISCIPLINE =
   "Training and Customer Intake Demo are evaluation scope — not sealed-record proof or live tenant authority." as const;
@@ -19,7 +19,7 @@ export const FIRST_LOGIN_WORKSPACE_HELP_CLAIM_DISCIPLINE =
 export const FIRST_LOGIN_WORKSPACE_HELP_CLAIM_HEADING_ID = "help-first-login-workspace-claim-discipline" as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_OVERVIEW =
-  "After sign-in, ArchLucid opens your live tenant workspace by default. Training is an optional walkthrough on sample data — it is not the same control as Record or Practice." as const;
+  "Sign-in lands on your live tenant workspace. Training is optional sample data — separate from Record and Practice on live scope." as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_INVITE_SECTION =
   "If an admin invited you, you join the workspace they assigned. You land on that live workspace — not the Customer Intake Demo sample — unless you explicitly choose Training on first login." as const;
