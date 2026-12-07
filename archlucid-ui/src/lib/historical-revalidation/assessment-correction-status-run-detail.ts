@@ -11,6 +11,28 @@ export const RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID =
 /** When set on run detail, auto-loaded panel downloads status export once ready (FND-110 3d). */
 export const RUN_DETAIL_ASSESSMENT_CORRECTION_EXPORT_PARAM = "assessmentCorrectionExport" as const;
 
+/** FND-110 3c — architecture run detail binds OriginalAssessmentId to the route run id and sealed manifest hash. */
+export function resolveRunDetailAssessmentCorrectionPin(input: {
+  readonly routeRunId: string;
+  readonly assessmentId?: string | null;
+  readonly descriptorSha256?: string | null;
+  readonly manifestHashForUi?: string | null;
+  readonly manifestHashFallback?: string | null;
+}): { readonly assessmentId: string; readonly descriptorSha256: string | null } {
+  const assessmentId =
+    typeof input.assessmentId === "string" && input.assessmentId.trim().length > 0
+      ? input.assessmentId.trim()
+      : input.routeRunId.trim();
+
+  const descriptorSha256 =
+    (typeof input.descriptorSha256 === "string" ? input.descriptorSha256.trim().toLowerCase() : "")
+    || (typeof input.manifestHashForUi === "string" ? input.manifestHashForUi.trim().toLowerCase() : "")
+    || (typeof input.manifestHashFallback === "string" ? input.manifestHashFallback.trim().toLowerCase() : "")
+    || null;
+
+  return { assessmentId, descriptorSha256 };
+}
+
 export function sealedAssessmentCorrectionPinReady(
   assessmentId: string | null | undefined,
   descriptorSha256: string | null | undefined,

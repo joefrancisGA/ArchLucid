@@ -462,14 +462,14 @@ describe("RunDetailArtifactsExportsSection", () => {
     expect(showErrorMock).not.toHaveBeenCalled();
   });
 
-  it("shows assessment correction export affordance when sealed pins validate", () => {
+  it("shows assessment correction export affordance when sealed pins validate (tabbed deliverables)", () => {
     const descriptorSha256 = "b".repeat(64);
     const assessmentId = "22222222-2222-2222-2222-222222222222";
 
     render(
       <RunDetailArtifactsExportsSection
         manifestId="manifest-1"
-        runId="run-1"
+        runId={assessmentId}
         buyerPolishedArtifactTable
         artifacts={[]}
         artifactsFailure={null}
@@ -492,5 +492,36 @@ describe("RunDetailArtifactsExportsSection", () => {
       "href",
       expect.stringContaining("assessmentCorrectionExport=1"),
     );
+  });
+
+  it("defaults assessment pin to run id and manifest hash on legacy deliverables layout (FND-110 3d)", () => {
+    const descriptorSha256 = "b".repeat(64);
+    const runId = "22222222-2222-2222-2222-222222222222";
+    const dispatchSpy = vi.spyOn(window, "dispatchEvent");
+
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId={runId}
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={{ ...manifestSummary, manifestHash: descriptorSha256 }}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+      />,
+    );
+
+    expect(screen.getByTestId("run-detail-assessment-correction-export-affordance")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("run-detail-assessment-correction-export-trigger"));
+
+    expect(dispatchSpy).toHaveBeenCalled();
+    const event = dispatchSpy.mock.calls[0]?.[0];
+    expect(event).toBeInstanceOf(Event);
+    expect((event as Event).type).toBe("archlucid:assessment-correction-status-download-request");
+
+    dispatchSpy.mockRestore();
   });
 });

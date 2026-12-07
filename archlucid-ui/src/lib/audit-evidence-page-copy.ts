@@ -142,6 +142,17 @@ export const AUDIT_EVIDENCE_CONTROL_LINEAGE_BREADCRUMB_LABEL = AUDIT_EVIDENCE_CO
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_PAGE_LEAD =
   "One snapshot, one control: trace requirements, evaluation, and linked evidence in read-only form — not a sealed audit export." as const;
 
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_START_HERE_CARD_TITLE = "Start here" as const;
+
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_START_HERE_HELPER =
+  "Confirm attestation status, expand the chain of custody when procurement needs detail, then open resource inventory or audit trail for broader context." as const;
+
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_OVERVIEW =
+  "Status, evaluation context, and the expandable chain below cover one control in this snapshot — not a sealed workspace export." as const;
+
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_FIRST_VIEWPORT_TEST_ID =
+  "audit-evidence-control-lineage-first-viewport" as const;
+
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_CLAIM_DISCIPLINE =
   "Deterministic linkage only — not an AI determination. Missing evidence links mean attestation support cannot be recorded downstream." as const;
 

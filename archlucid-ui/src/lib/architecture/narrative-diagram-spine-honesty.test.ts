@@ -159,7 +159,9 @@ describe("first-review spine honesty (P-05, P-13)", () => {
     expect(FIRST_REVIEW_SPINE_CLASSIFICATION_COUNTS_NOT_STORED).toBe(
       "Classification counts were not stored for this review — counts stay hidden until a findings snapshot exists.",
     );
-    expect(FIRST_REVIEW_SPINE_DISPOSITIONS_NOT_STORED).toBe("Dispositions were not stored.");
+    expect(FIRST_REVIEW_SPINE_DISPOSITIONS_NOT_STORED).toBe(
+      "Disposition counts were not stored for this review — counts stay hidden until findings carry stored dispositions.",
+    );
   });
 
   it("shows stored Feasible gate kind instead of Proceed tier (P-03)", () => {

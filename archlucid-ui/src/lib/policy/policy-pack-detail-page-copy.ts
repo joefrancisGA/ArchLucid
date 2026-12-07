@@ -11,6 +11,8 @@ export const POLICY_PACK_DETAIL_PAGE_LEAD =
 export const POLICY_PACK_DETAIL_BUYER_START_HERE_HELPER =
   "Scan rules below, then return to the pack library or open findings when you apply this pack to a review.";
 
+export const POLICY_PACK_DETAIL_START_HERE_CARD_TITLE = "Start here" as const;
+
 export const POLICY_PACK_DETAIL_LOAD_ERROR =
   "Could not load this policy pack for the workspace. Try again in a moment." as const;
 

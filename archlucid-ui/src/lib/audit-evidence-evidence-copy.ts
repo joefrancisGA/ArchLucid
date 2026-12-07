@@ -1,3 +1,4 @@
+import { hubSecondaryFollowUpsIntro } from "@/lib/evidence-orientation/hub-secondary-follow-ups";
 import { inAppHelpHref } from "@/lib/product-documentation-registry";
 import type { EvidenceSourceLinkWithWhen } from "@/lib/evidence-surface-copy";
 import { GOVERNANCE_AUDIT_PATH } from "@/lib/governance/governance-route-paths";
@@ -8,8 +9,11 @@ import type { ProductLineId } from "@/lib/product-line/product-line-id";
 export const AUDIT_EVIDENCE_SOURCES_INTRO =
   "Use audit trail activity and infrastructure inventory when you need context before opening a control lineage.";
 
-export const AUDIT_EVIDENCE_CONTROL_LINEAGE_SOURCES_INTRO =
-  "Use these surfaces when procurement asks for context beyond this control chain, or when IDs need verification.";
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_FOLLOW_UPS_TITLE = "Where to go next";
+
+export const AUDIT_EVIDENCE_CONTROL_LINEAGE_SOURCES_INTRO = hubSecondaryFollowUpsIntro(
+  "this control chain turns into inventory context, audit trail, or assurance posture",
+);
 
 /** Operator Sources for audit evidence lookup (GOU). */
 export const AUDIT_EVIDENCE_SOURCES: readonly EvidenceSourceLinkWithWhen[] = [

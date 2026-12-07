@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   RUN_DETAIL_ASSESSMENT_CORRECTION_EXPORT_PARAM,
   RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID,
+  resolveRunDetailAssessmentCorrectionPin,
   runDetailAssessmentCorrectionStatusExportHref,
   runDetailAssessmentCorrectionStatusSectionHref,
   sealedAssessmentCorrectionPinReady,
@@ -32,5 +33,26 @@ describe("assessment-correction-status-run-detail", () => {
     const href = runDetailAssessmentCorrectionStatusExportHref(RUN_ID, { tabbedWorkspace: true });
     expect(href).toContain(`${RUN_DETAIL_ASSESSMENT_CORRECTION_EXPORT_PARAM}=1`);
     expect(href).toContain("reviewTab=activity");
+  });
+
+  it("binds run-detail pins to route run id and sealed manifest hash (FND-110 3c)", () => {
+    expect(
+      resolveRunDetailAssessmentCorrectionPin({
+        routeRunId: RUN_ID,
+        manifestHashForUi: DESCRIPTOR,
+      }),
+    ).toEqual({ assessmentId: RUN_ID, descriptorSha256: DESCRIPTOR });
+
+    expect(
+      resolveRunDetailAssessmentCorrectionPin({
+        routeRunId: RUN_ID,
+        assessmentId: "  22222222-2222-2222-2222-222222222222  ",
+        descriptorSha256: DESCRIPTOR,
+        manifestHashFallback: "c".repeat(64),
+      }),
+    ).toEqual({
+      assessmentId: "22222222-2222-2222-2222-222222222222",
+      descriptorSha256: DESCRIPTOR,
+    });
   });
 });

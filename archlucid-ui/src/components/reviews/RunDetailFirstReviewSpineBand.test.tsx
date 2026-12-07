@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/use-operator-scope-query-key", () => ({
@@ -201,6 +201,23 @@ describe("RunDetailFirstReviewSpineBand", () => {
     );
     expect(screen.getByTestId("review-open-gate")).toHaveTextContent(FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED);
     expect(screen.queryByTestId("review-cognitive-load-primary")).not.toBeInTheDocument();
+  });
+
+  it("links review provenance inside spine detail disclosure", () => {
+    render(
+      <RunDetailFirstReviewSpineBand
+        runId="run-abc"
+        architectureId="architecture-identity-001"
+        summary={baseSummary({})}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Spine detail (counts, dispositions, policy, provenance)"));
+
+    expect(screen.getByTestId("run-detail-first-review-spine-provenance-link")).toHaveAttribute(
+      "href",
+      "/architecture/architectures/architecture-identity-001/reviews/run-abc/provenance",
+    );
   });
 
   it("withholds open gate links when review navigation input is missing", () => {

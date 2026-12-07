@@ -195,7 +195,8 @@ export const FIRST_REVIEW_SPINE_FINDINGS_SNAPSHOT_NOT_STORED =
 export const FIRST_REVIEW_SPINE_CLASSIFICATION_COUNTS_NOT_STORED =
   "Classification counts were not stored for this review — counts stay hidden until a findings snapshot exists." as const;
 
-export const FIRST_REVIEW_SPINE_DISPOSITIONS_NOT_STORED = "Dispositions were not stored." as const;
+export const FIRST_REVIEW_SPINE_DISPOSITIONS_NOT_STORED =
+  "Disposition counts were not stored for this review — counts stay hidden until findings carry stored dispositions." as const;
 
 export const FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED = "Open gate was not stored." as const;
 
