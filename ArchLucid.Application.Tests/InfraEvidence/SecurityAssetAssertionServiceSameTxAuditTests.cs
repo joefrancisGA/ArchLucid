@@ -127,13 +127,169 @@ public sealed class SecurityAssetAssertionServiceSameTxAuditTests
         unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
     }
 
+    [Fact]
+    public async Task RenewAsync_WhenSqlUnitOfWorkAvailable_CoCommitsRenewalAndRequiredAudit()
+    {
+        Guid assertionId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        DateTime utcNow = DateTime.UtcNow;
+
+        Mock<ISecurityAssetAssertionRepository> repository = new();
+        repository
+            .Setup(r => r.TryGetByIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                assertionId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateActiveAssertion(assertionId, utcNow));
+
+        (SecurityAssetAssertionService sut, Mock<ISecurityAssetAssertionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, List<string> order) =
+            CreateSqlSut(repository: repository);
+
+        repo
+            .Setup(r => r.UpdateRenewalInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityAssetAssertionRenewalMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("renew"))
+            .Returns(Task.CompletedTask);
+
+        SecurityAssetAssertionRenewResult result = await sut.RenewAsync(
+            Scope,
+            assertionId,
+            CreateValidRenewRequest(utcNow));
+
+        result.Succeeded.Should().BeTrue();
+        order.Should().Equal("renew", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RenewAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        Guid assertionId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        DateTime utcNow = DateTime.UtcNow;
+
+        Mock<ISecurityAssetAssertionRepository> repository = new();
+        repository
+            .Setup(r => r.TryGetByIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                assertionId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateActiveAssertion(assertionId, utcNow));
+
+        (SecurityAssetAssertionService sut, Mock<ISecurityAssetAssertionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, _) =
+            CreateSqlSut(repository: repository, failAudit: true);
+
+        repo
+            .Setup(r => r.UpdateRenewalInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityAssetAssertionRenewalMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Returns(Task.CompletedTask);
+
+        Func<Task> act = () => sut.RenewAsync(Scope, assertionId, CreateValidRenewRequest(utcNow));
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task SweepExpiredAsync_WhenSqlUnitOfWorkAvailable_CoCommitsExpiryProcessedAndRequiredAudit()
+    {
+        Guid assertionId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityAssetAssertionRecord expired = CreateExpiredAssertion(assertionId, utcNow);
+
+        Mock<ISecurityAssetAssertionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([expired]);
+
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findings = new();
+        findings
+            .Setup(f => f.ListByCloudResourceIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                CloudResourceId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        (SecurityAssetAssertionService sut, Mock<ISecurityAssetAssertionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, List<string> order) =
+            CreateSqlSut(repository: repository, findingRepository: findings);
+
+        repo
+            .Setup(r => r.MarkExpiryProcessedInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityAssetAssertionExpiryProcessedMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("mark-expiry-processed"))
+            .Returns(Task.CompletedTask);
+
+        SecurityAssetAssertionExpirySweepResult result = await sut.SweepExpiredAsync(Scope);
+
+        result.ExpiredCount.Should().Be(1);
+        order.Should().Equal("mark-expiry-processed", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SweepExpiredAsync_WhenSqlRequiredExpiryProcessedAuditFails_RollsBackWithoutCommit()
+    {
+        Guid assertionId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityAssetAssertionRecord expired = CreateExpiredAssertion(assertionId, utcNow);
+
+        Mock<ISecurityAssetAssertionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([expired]);
+
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findings = new();
+        findings
+            .Setup(f => f.ListByCloudResourceIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                CloudResourceId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        (SecurityAssetAssertionService sut, Mock<ISecurityAssetAssertionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, _) =
+            CreateSqlSut(repository: repository, failAudit: true, findingRepository: findings);
+
+        repo
+            .Setup(r => r.MarkExpiryProcessedInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityAssetAssertionExpiryProcessedMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Returns(Task.CompletedTask);
+
+        Func<Task> act = () => sut.SweepExpiredAsync(Scope);
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
     private static (
         SecurityAssetAssertionService Sut,
         Mock<ISecurityAssetAssertionRepository> Repository,
         Mock<IArchLucidUnitOfWork> UnitOfWork,
         List<string> Order) CreateSqlSut(
         bool failAudit = false,
-        Mock<ISecurityAssetAssertionRepository>? repository = null)
+        Mock<ISecurityAssetAssertionRepository>? repository = null,
+        Mock<IProjectScopedOperationalSecurityFindingRepository>? findingRepository = null)
     {
         IDbConnection connection = Mock.Of<IDbConnection>();
         Mock<IDbTransaction> transaction = new();
@@ -188,15 +344,62 @@ public sealed class SecurityAssetAssertionServiceSameTxAuditTests
                 .Returns(Task.CompletedTask);
         }
 
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findings =
+            findingRepository ?? new Mock<IProjectScopedOperationalSecurityFindingRepository>();
+
         SecurityAssetAssertionService sut = new(
             repo.Object,
-            Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(),
+            findings.Object,
             audit.Object,
             factory.Object,
             NullLogger<SecurityAssetAssertionService>.Instance);
 
         return (sut, repo, unitOfWork, order);
     }
+
+    private static SecurityAssetAssertionRecord CreateActiveAssertion(Guid assertionId, DateTime utcNow) =>
+        new()
+        {
+            AssertionId = assertionId,
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+            CloudResourceId = CloudResourceId,
+            Rationale = new string('x', FindingDispositionValidation.MinimumRationaleLength),
+            ExpirationUtc = utcNow.AddDays(30),
+            Status = SecurityAssetAssertionStatus.Active,
+            RequestedByActorKey = "requester@test",
+            ApprovedByActorKey = "approver@test",
+            PayloadHashSha256 = [1],
+            CreatedUtc = utcNow,
+            UpdatedUtc = utcNow,
+        };
+
+    private static SecurityAssetAssertionRecord CreateExpiredAssertion(Guid assertionId, DateTime utcNow) =>
+        new()
+        {
+            AssertionId = assertionId,
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+            CloudResourceId = CloudResourceId,
+            Rationale = new string('x', FindingDispositionValidation.MinimumRationaleLength),
+            ExpirationUtc = utcNow.AddMinutes(-10),
+            Status = SecurityAssetAssertionStatus.Expired,
+            RequestedByActorKey = "requester@test",
+            ApprovedByActorKey = "approver@test",
+            PayloadHashSha256 = [1],
+            CreatedUtc = utcNow.AddDays(-40),
+            UpdatedUtc = utcNow,
+        };
+
+    private static SecurityAssetAssertionRenewRequest CreateValidRenewRequest(DateTime utcNow) =>
+        new()
+        {
+            ExpirationUtc = utcNow.AddDays(60),
+            RenewedByActorKey = "renewer@test",
+            ApprovedByActorKey = "approver@test",
+        };
 
     private static SecurityAssetAssertionCreateRequest CreateValidCreateRequest()
     {

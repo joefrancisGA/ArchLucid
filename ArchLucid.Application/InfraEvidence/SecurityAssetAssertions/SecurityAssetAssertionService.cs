@@ -464,7 +464,7 @@ public sealed class SecurityAssetAssertionService(
         CancellationToken cancellationToken,
         Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync)
     {
-        _ = scope;
+        string scopedOperationLabel = $"{operationLabel}@tenant:{scope.TenantId:N}";
 
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
@@ -473,12 +473,12 @@ public sealed class SecurityAssetAssertionService(
             try
             {
                 await mutateAsync(unitOfWork, cancellationToken);
-                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, scopedOperationLabel, unitOfWork, cancellationToken);
                 await unitOfWork.CommitAsync(cancellationToken);
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, scopedOperationLabel);
                 throw;
             }
 
@@ -492,11 +492,11 @@ public sealed class SecurityAssetAssertionService(
         }
         catch
         {
-            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            await TryRollbackAfterFailureAsync(unitOfWork, scopedOperationLabel);
             throw;
         }
 
-        await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+        await LogRequiredAsync(auditEvent, scopedOperationLabel, CancellationToken.None);
     }
 
     private Task LogRequiredAsync(
