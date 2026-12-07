@@ -29,6 +29,22 @@ evidence. Its offline verifier is diagnostic only and does not modify this lock.
 
 `expectedCommittedManifestSha256` carries the **canonical Simulator-path** committed-manifest **content** SHA-256 (lowercase hex) for each cohort row — see `GoldenManifestFingerprint.ComputeContentSha256Hex`. Nightly drift compares fresh simulator runs to these values when the repository variable `ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED` is `true`.
 
+### Authority contract (scheduled, beside this lock)
+
+`cohort-authority-contract` on `golden-cohort-nightly` runs the existing `AuthorityGoldenCohortEvidenceTests` through `scripts/ci/run_disposable_api_sql_smoke.sh`. It leaves `cohort.json` and the November Simulator lock unchanged. The job summary artifact is `golden-cohort-authority-contract`.
+
+| Check | What a pass means |
+| --- | --- |
+| Pinned App Service and Azure SQL | Both resource ids appear on the sealed coverage rows. Removing the database leaves no SQL row and no finding that cites that database. |
+| Optional inventory missing | The named Azure inventory check is held. The snapshot does not invent that engine's finding. |
+| Policy requires inventory | Create fails before a manifest is sealed. |
+| Typed inventory zip | The sealed findings snapshot contains one cited storage-baseline finding. |
+| Golden brief with no inventory | The committed manifest carries the requested target platforms. No azure-extractor evidence pin is present. |
+
+`cohort-simulator-drift` still compares fresh runs with the November lock. While Authority output differs from that lock, that job stays red. The red result is the cutover signal.
+
+After two scheduled successes of `cohort-authority-contract` on the same product behavior, an owner can open a new baseline file. That decision uses a fresh `ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCK_APPROVED` ack and a follow-up PR that names the product change. The December drift actuals stay diagnostic.
+
 ### Locked baseline (Simulator) — 2026-11-02
 
 | Field | Value |
