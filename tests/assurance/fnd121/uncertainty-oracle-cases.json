@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "FND-121 independently authored uncertainty oracle for conjunctive outage, mandatory closure, and search interruption.",
+  "description": "FND-121 independently authored uncertainty oracles replayed against OptimizeUnderUncertainty.",
   "cases": [
     {
       "id": "conjunctive-mandatory-search-interrupted",
@@ -39,6 +39,112 @@
               "toSeconds": 120,
               "triggerActionIds": ["A", "B"],
               "basisId": "joint-outage-envelope"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mandatory-joint-evidence-insufficient",
+      "expect": {
+        "verdict": "InsufficientEvidence",
+        "authorizesExecution": false,
+        "recommendedActionIds": [],
+        "searchComplete": true
+      },
+      "planning": {
+        "mandatoryActionIds": ["A", "B"],
+        "disruptionLimit": 10
+      },
+      "rollout": {
+        "id": "full",
+        "kind": "Full",
+        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "scenario": {
+          "id": "uncertain-shared",
+          "reviewId": "independent-oracle-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": ["A", "B"],
+              "basisId": "stage-evidence"
+            }
+          ],
+          "gaps": [
+            {
+              "actionIds": ["A", "B"],
+              "requiredDiscovery": "verify-shared-failover"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shared-failover-gap-advises-partial-plan",
+      "expect": {
+        "verdict": "FeasibleWithinModeledBounds",
+        "authorizesExecution": false,
+        "recommendedActionIds": ["A"],
+        "searchComplete": true
+      },
+      "planning": {
+        "mandatoryActionIds": [],
+        "disruptionLimit": 10
+      },
+      "rollout": {
+        "id": "full",
+        "kind": "Full",
+        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "scenario": {
+          "id": "uncertain-shared",
+          "reviewId": "independent-oracle-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": ["A", "B"],
+              "basisId": "stage-evidence"
+            }
+          ],
+          "gaps": [
+            {
+              "actionIds": ["A", "B"],
+              "requiredDiscovery": "verify-shared-failover"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "search-work-limit-interrupted",
+      "expect": {
+        "verdict": "SearchInterrupted",
+        "authorizesExecution": false,
+        "recommendedActionIds": [],
+        "searchComplete": false
+      },
+      "planning": {
+        "mandatoryActionIds": [],
+        "disruptionLimit": 10,
+        "tighterDisruptionLimit": 1,
+        "searchMaxNodes": 1,
+        "searchMaxBaselineEvaluations": 1,
+        "searchMaxSeconds": 1
+      },
+      "rollout": {
+        "id": "full",
+        "kind": "Full",
+        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "scenario": {
+          "id": "simple-shared",
+          "reviewId": "independent-oracle-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": ["A", "B"],
+              "basisId": "stage-evidence"
             }
           ]
         }

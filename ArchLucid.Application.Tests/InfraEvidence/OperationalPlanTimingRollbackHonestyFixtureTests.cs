@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 
+using ArchLucid.Core.Scoping;
+
 using static ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingReadiness;
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
 using static ArchLucid.Application.Tests.InfraEvidence.OperationalPlanTestFixture;
@@ -47,6 +49,20 @@ public sealed class OperationalPlanTimingRollbackHonestyFixtureTests
                 Assert.False(review.TimingAndRollbackReady);
                 Assert.True(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
                     true, review.TimingAndRollbackReady));
+            }
+
+            if (id == "signed-rehearsal-supplies-execution-readiness")
+            {
+                Dossier dossier = Build();
+                var step = dossier.Plan.Stages[0].Steps[0];
+                ProjectScopeKey project = dossier.Plan.Scope.Project;
+                var scope = new ActionScope(project, step.InstanceId, step.ResourceId, step.PatternVersionId);
+                var approved = new ApprovedWindow(scope, Guid.NewGuid(), Now.AddMinutes(-30), Now.AddHours(2));
+                var rehearsal = new RollbackReceipt(scope, Guid.NewGuid(), Now.AddMinutes(-10), Now.AddHours(1));
+                Review review = Evaluate(scope, "Apply during the approved window.", Now, approved, rehearsal);
+                Assert.True(review.TimingAndRollbackReady);
+                Assert.False(OperationalPlanTimingRollbackHonesty.RecoveryReceiptEstablishedButExecutionNotReady(
+                    dossierRecoveryEstablished, review.TimingAndRollbackReady));
             }
         }
     }

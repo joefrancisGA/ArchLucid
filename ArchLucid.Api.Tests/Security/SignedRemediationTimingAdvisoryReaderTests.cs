@@ -89,7 +89,7 @@ public sealed class SignedRemediationTimingAdvisoryReaderTests
         Assert.Equal(Recommendation, result.Recommendation);
     }
 
-    private sealed class Fixture : IDisposable
+    internal sealed class Fixture : IDisposable
     {
         private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("rollback-rehearsal-");
         private readonly ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -101,6 +101,8 @@ public sealed class SignedRemediationTimingAdvisoryReaderTests
         private readonly SignedRemediationTimingAdvisoryReader reader;
         internal TestClock Clock { get; } = new();
         internal IConfiguration Configuration { get; }
+        internal ProjectScopeKey Project => project;
+        internal SignedRemediationTimingAdvisoryReader Reader => reader;
         internal string ScopeKey => $"Scopes:{project.TenantId:N}:{project.WorkspaceId:N}:{project.ProjectId:N}";
         internal string PublicKey => Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo());
 
@@ -165,7 +167,7 @@ public sealed class SignedRemediationTimingAdvisoryReaderTests
         }
     }
 
-    private sealed class TestClock : TimeProvider
+    internal sealed class TestClock : TimeProvider
     {
         internal DateTimeOffset UtcNow { get; set; } = Now;
         public override DateTimeOffset GetUtcNow() => UtcNow;

@@ -8,8 +8,10 @@ on:
       - 'tests/assurance/fnd122/**'
       - 'ArchLucid.Application/InfraEvidence/**/OperationalPlanTimingRollbackHonesty*'
       - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/**'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioUncertaintyTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd121UncertaintyOracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanTimingRollbackHonestyFixtureTests.cs'
+      - 'ArchLucid.Api.Tests/Security/RemediationInstanceTimingAdvisoryMountTests.cs'
+      - 'ArchLucid.Api/Security/SignedRemediationTimingAdvisoryReader.cs'
       - 'docs/assurance/FND121_FND122_OFFLINE_ASSURANCE.md'
   workflow_dispatch:
 permissions:
@@ -17,7 +19,7 @@ permissions:
 jobs:
   fnd121-fnd122-offline:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -26,4 +28,8 @@ jobs:
       - name: FND-121 uncertainty oracle and FND-122 rollback honesty controls
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter "FullyQualifiedName~RemediationPortfolioUncertaintyTests.Pinned_oracle|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests"
+          --filter "FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests"
+      - name: FND-122 mounted rollback rehearsal on instance detail
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter FullyQualifiedName~RemediationInstanceTimingAdvisoryMountTests
