@@ -1,4 +1,4 @@
-> **Scope:** Contributor assurance for scoped SecureNow capture reuse and a synthetic paired recomputation harness. This is not a live rollout approval or a claim of production engine equivalence.
+> **Scope:** Contributor assurance for scoped SecureNow capture reuse and a synthetic paired recomputation harness. This is not a live rollout approval or a claim of production engine equivalence. **Engineering row closed:** [FND086 engineering closeout](FND086_ENGINEERING_CLOSEOUT.md); isolated pilot proof → **G-OPS-18** only.
 
 # FND-086 negative dependencies and incremental recomputation
 
