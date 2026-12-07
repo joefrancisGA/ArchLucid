@@ -209,20 +209,58 @@ export type RuntimeImportScanOptions = {
   readonly fileName?: string;
 };
 
+function createSourceFileForImportScan(
+  sourceText: string,
+  options: RuntimeImportScanOptions,
+): ts.SourceFile {
+  const scriptKind = scriptKindForScan(options);
+  const fileName =
+    options.fileName ??
+    (scriptKind === ts.ScriptKind.TSX
+      ? "deferred-import-guard.tsx"
+      : scriptKind === ts.ScriptKind.JSX
+        ? "deferred-import-guard.jsx"
+        : scriptKind === ts.ScriptKind.JS
+          ? "deferred-import-guard.js"
+          : "deferred-import-guard.ts");
+
+  return ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, false, scriptKind);
+}
+
+function formatFirstParseDiagnostic(sourceFile: ts.SourceFile): string {
+  const diagnostic = sourceFile.parseDiagnostics[0];
+
+  if (diagnostic === undefined) {
+    return "unknown parse error";
+  }
+
+  const { line, character } = sourceFile.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
+  const message = ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n");
+
+  return `${sourceFile.fileName}:${line + 1}:${character + 1}: ${message}`;
+}
+
+/** Fail closed: unparseable sources must not silently clear the deferral guard. */
+export function assertSourceParsesForImportScan(
+  sourceText: string,
+  options: RuntimeImportScanOptions = {},
+): ts.SourceFile {
+  const sourceFile = createSourceFileForImportScan(sourceText, options);
+
+  expect(
+    sourceFile.parseDiagnostics,
+    `import-guard source must parse (${formatFirstParseDiagnostic(sourceFile)})`,
+  ).toEqual([]);
+
+  return sourceFile;
+}
+
 export function sourceHasRuntimeImportFromModule(
   sourceText: string,
   modulePath: string,
   options: RuntimeImportScanOptions = {},
 ): boolean {
-  const scriptKind = scriptKindForScan(options);
-  const fileName = options.fileName ?? (scriptKind === ts.ScriptKind.TSX ? "deferred-import-guard.tsx" : "deferred-import-guard.ts");
-  const sourceFile = ts.createSourceFile(
-    fileName,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    false,
-    scriptKind,
-  );
+  const sourceFile = assertSourceParsesForImportScan(sourceText, options);
   let found = false;
 
   const visit = (node: ts.Node): void => {
@@ -265,6 +303,7 @@ export function sourceHasRuntimeImportFromModule(
 /**
  * Bans static runtime imports of `modulePath` (PP-01 / PP-02 First Load guards).
  * Parsed with the TypeScript compiler so whitespace, comments, and quote style cannot bypass it.
+ * Unparseable sources fail the assertion (fail closed).
  */
 export function assertNoValueImportFromModule(
   source: string,

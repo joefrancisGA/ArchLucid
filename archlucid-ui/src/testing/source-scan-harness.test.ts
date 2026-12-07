@@ -94,6 +94,14 @@ describe("source-scan harness", () => {
     ).toThrow();
   });
 
+  it("fails closed when the scanned source does not parse", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+
+    expect(() =>
+      assertNoValueImportFromModule("import { Client from \"" + modulePath + "\";", modulePath),
+    ).toThrow(/import-guard source must parse/);
+  });
+
   it("parses .jsx sources as JSX rather than TSX", () => {
     const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
 
