@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
 import {
   type ReviewDetailTabId,
@@ -27,8 +27,13 @@ export type ReviewDetailWorkspaceTabProviderProps = {
 export function ReviewDetailWorkspaceTabProvider(
   props: ReviewDetailWorkspaceTabProviderProps,
 ): React.JSX.Element {
+  const value = useMemo(
+    (): ReviewDetailWorkspaceTabContextValue => ({ navigateTab: props.navigateTab }),
+    [props.navigateTab],
+  );
+
   return (
-    <ReviewDetailWorkspaceTabContext.Provider value={{ navigateTab: props.navigateTab }}>
+    <ReviewDetailWorkspaceTabContext.Provider value={value}>
       {props.children}
     </ReviewDetailWorkspaceTabContext.Provider>
   );
