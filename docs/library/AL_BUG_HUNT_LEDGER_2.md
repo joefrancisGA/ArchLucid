@@ -9471,6 +9471,10 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: tenant-data-export
+2026-12-07 seed hunt #2 (hit): no rotation (`shouldRotate: false`; prior hit same day). **proven** `AuthorityRunIdentifier.TryParse` did not trim route values so padded valid N-format run ids failed the export controller gate while `runId.Trim()` downstream expected success. Trim at shared parse boundary; regression `TryParse_accepts_padded_n_format_run_id`. Private beta: padded run export URLs no longer 404 before sealed read.
+
+- [x] (proven) `AuthorityRunIdentifier.TryParse` — padded route run id — **hit 2026-12-07 seed hunt #2:** trim in TryParse; regression above.
+
 2026-12-07 seed hunt (seed→hit): no rotation (`shouldRotate: false`). Promoted pass from seed read — **proven** `ExportBundleCareerPostureResolver.TryParseJsonBoolean` skipped non-decimal integer strings such as `0x1`/`0X1` on `is_sample_run`, letting career-complete deltas bypass the sample workspace export block. Hex-prefix integer parse before synonym fall-through; regression `ResolveFromDeltasJson_blocks_when_is_sample_run_string_is_hex_one`. Cheap-disproof closed dry #994 `+2` monitor (**valid-no-repro:** signed decimal branch blocks). Reseeded five pass monitors. Scoped **2/2** hex regression + export posture family. Private beta: Invited operators cannot export career-complete proof packets from sample workspaces when deltas use hex-encoded sample flags.
 
 - [x] (proven) `TryParseJsonBoolean` — hex `0x1` on `is_sample_run` — **hit 2026-12-07 seed hunt:** hex parse branch; regression above.
