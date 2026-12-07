@@ -1,6 +1,7 @@
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Conversation;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Conversation;
@@ -69,7 +70,7 @@ public sealed class FindingAskConversationPersistService(
             runId,
             threadId);
 
-        string operationLabel = $"FindingAskConversationPersisted:{findingId}";
+        string operationLabel = $"FindingAskConversationPersisted:{LogSanitizer.Sanitize(findingId)}";
 
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 

@@ -44,6 +44,15 @@ public interface IConversationThreadRepository
     Task<int> ArchiveThreadsLastUpdatedBeforeAsync(DateTimeOffset cutoffUtc, CancellationToken ct);
 
     /// <summary>Advances <see cref="ConversationThread.LastUpdatedUtc" /> after a message append to an active thread.</summary>
+    /// <param name="threadId">Thread to touch.</param>
+    /// <param name="updatedUtc">New <see cref="ConversationThread.LastUpdatedUtc" /> value.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <param name="connection">
+    ///     Optional unit-of-work connection; omit together with <paramref name="transaction" /> for owned-connection writes.
+    /// </param>
+    /// <param name="transaction">
+    ///     Optional unit-of-work transaction; must be supplied with <paramref name="connection" /> and belong to that connection.
+    /// </param>
     Task UpdateLastUpdatedAsync(
         Guid threadId,
         DateTime updatedUtc,
