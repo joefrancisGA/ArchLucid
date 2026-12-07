@@ -43,7 +43,8 @@ public sealed class DegradedFindingCoverageWorkingDeskPolicyArchitectureTests
         orchestrator.Should().Contain("RunFindingCoverageProjection.Build");
         orchestrator.Should().Contain("MapForFinalize");
         orchestrator.Should().Contain("degradedFindingCoverage");
-        orchestrator.Should().Contain("_actorContext.GetActorId()");
+        // Stable substring: enforce actor-id resolution without pinning field name formatting.
+        orchestrator.Should().Contain("GetActorId(");
     }
 
     [Fact]

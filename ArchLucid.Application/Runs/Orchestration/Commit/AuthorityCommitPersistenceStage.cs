@@ -203,6 +203,7 @@ public sealed class AuthorityCommitPersistenceStage(
                 _auditService,
                 _scopeContextProvider,
                 actorId,
+                actorDisplayName,
                 _logger,
                 runGuid,
                 contract.SystemName,

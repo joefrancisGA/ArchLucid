@@ -224,6 +224,7 @@ public sealed class ReplayRunCommitStage(
         await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
             _auditService,
             _scopeContextProvider,
+            _actorContext.GetActorId(),
             _actorContext.GetActor(),
             _logger,
             replayGuid,
