@@ -38,7 +38,7 @@ export function ReviewFailureTechnicalMetadataDisclosure(
   const searchParams = useSearchParams();
   const searchParamOpen = searchParams.get(REVIEW_FAILURE_TECHNICAL_METADATA_OPEN_PARAM);
   const [open, setOpenState] = useState(() =>
-    parseReviewFailureTechnicalMetadataOpenFromSearch(null),
+    parseReviewFailureTechnicalMetadataOpenFromSearch(searchParamOpen),
   );
   const openRef = useRef(open);
   openRef.current = open;
