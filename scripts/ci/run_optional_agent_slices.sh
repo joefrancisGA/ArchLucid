@@ -25,4 +25,11 @@ echo "== FND-118 scoped-absence offline harness =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
 
-echo "Optional agent slices finished. See docs/library/RELEASE_SMOKE.md § Linux / Cloud Agent."
+echo "== FND-109 materiality assessment oracle =="
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~HistoricalCorrectionMaterialityAssessmentOracleHarnessTests'
+
+echo "== Assurance helper smoke (Python) =="
+python3 scripts/tests/test_print_fnd116_harness_evidence.py
+
+echo "Optional agent slices finished. See docs/assurance/FND_ASSURANCE_AGENT_SLICES.md and docs/library/RELEASE_SMOKE.md."
