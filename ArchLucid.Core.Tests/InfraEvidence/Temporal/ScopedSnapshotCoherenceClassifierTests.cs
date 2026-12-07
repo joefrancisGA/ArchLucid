@@ -22,6 +22,7 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
 
         var assessment = ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, sourceConsistencyGuaranteed: true, [left, right]);
         assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.Substantiated);
+        assessment.Reason.Should().Be(ScopedSnapshotCoherenceReasons.Substantiated);
         assessment.CommonEffectiveFromUtc.Should().Be(Start.AddMinutes(8));
         assessment.CommonEffectiveUntilUtc.Should().Be(Start.AddMinutes(22));
     }
@@ -34,7 +35,7 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
         var narrowWindow = new ScopedSnapshotCoherenceClassifier.ScopeCollectionWindow(Start, Start.AddMinutes(20));
         var assessment = ScopedSnapshotCoherenceClassifier.Classify(Scope, narrowWindow, true, [skewed]);
         assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.BoundedConditional);
-        assessment.Reason.Should().Be("bounded:collection-observation-skew");
+        assessment.Reason.Should().Be(ScopedSnapshotCoherenceReasons.CollectionObservationSkew);
     }
 
     [Fact]
@@ -42,7 +43,30 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
     {
         var incomplete = Contributor("incomplete", 0, 30, observedMinute: 10, completeness: false);
         ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, true, [incomplete]).Reason
-            .Should().Be("bounded:event-completeness-not-claimed");
+            .Should().Be(ScopedSnapshotCoherenceReasons.EventCompletenessNotClaimed);
+    }
+
+    [Fact]
+    public void Bounded_when_source_consistency_is_not_guaranteed()
+    {
+        TemporalObservation ready = Contributor("ready", 0, 30, observedMinute: 10, completeness: true);
+        ScopedSnapshotCoherenceAssessment assessment =
+            ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, sourceConsistencyGuaranteed: false, [ready]);
+
+        assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.BoundedConditional);
+        assessment.Reason.Should().Be(ScopedSnapshotCoherenceReasons.SourceConsistencyNotGuaranteed);
+    }
+
+    [Fact]
+    public void BoundedReason_fallback_when_completeness_and_source_are_claimed_without_skew()
+    {
+        TemporalObservation ready = Contributor("ready", 0, 30, observedMinute: 10, completeness: true);
+
+        ScopedSnapshotCoherenceClassifier.BoundedReason(
+                collectionSkew: false,
+                sourceConsistencyGuaranteed: true,
+                [ready])
+            .Should().Be(ScopedSnapshotCoherenceReasons.ConditionalScopedSnapshot);
     }
 
     [Fact]
@@ -63,7 +87,7 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
             ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, true, [missingSubject]);
 
         assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.Unknown);
-        assessment.Reason.Should().Be("invalid-contributors");
+        assessment.Reason.Should().Be(ScopedSnapshotCoherenceReasons.InvalidContributors);
     }
 
     [Fact]

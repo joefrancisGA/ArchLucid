@@ -23,15 +23,15 @@ public static class ScopedSnapshotCoherenceClassifier
         if (collectionWindow.CollectionStartedUtc.Offset != TimeSpan.Zero ||
             collectionWindow.CollectionEndedUtc.Offset != TimeSpan.Zero ||
             collectionWindow.CollectionStartedUtc > collectionWindow.CollectionEndedUtc)
-            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], "invalid-collection-window");
+            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], ScopedSnapshotCoherenceReasons.InvalidCollectionWindow);
 
         if (contributors.Count is 0 or > TemporalEvidenceLimits.MaximumRequirements ||
             contributors.Any(o => o is null || o.Scope != scope || o.Subject is null))
-            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], "invalid-contributors");
+            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], ScopedSnapshotCoherenceReasons.InvalidContributors);
 
         var subjects = contributors.Select(o => o.Subject).ToArray();
         if (subjects.Distinct().Count() != subjects.Length)
-            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, subjects, "ambiguous-contributor-subjects");
+            return new(ScopedSnapshotCoherenceBand.Unknown, null, null, subjects, ScopedSnapshotCoherenceReasons.AmbiguousContributorSubjects);
 
         var intersection = TemporalEvidenceIntersection.Assess(scope, subjects, contributors);
         if (intersection.Status == TemporalIntersectionOutcome.Incompatible)
@@ -49,7 +49,7 @@ public static class ScopedSnapshotCoherenceClassifier
 
         if (substantiationReady && !collectionSkew)
             return new(ScopedSnapshotCoherenceBand.Substantiated, intersection.CommonFromUtc,
-                intersection.CommonUntilUtc, [], "substantiated-scoped-snapshot-coherence");
+                intersection.CommonUntilUtc, [], ScopedSnapshotCoherenceReasons.Substantiated);
 
         return new(ScopedSnapshotCoherenceBand.BoundedConditional, intersection.CommonFromUtc,
             intersection.CommonUntilUtc, [], BoundedReason(collectionSkew, sourceConsistencyGuaranteed, contributors));
@@ -65,17 +65,24 @@ public static class ScopedSnapshotCoherenceClassifier
         return observation.ObservedUtc < earliest || observation.ObservedUtc > latest;
     }
 
-    private static string BoundedReason(
+    /// <summary>
+    /// Selects the bounded reason token. The final fallback is retained for future guards that keep
+    /// a coherent intersection while still withholding full substantiation.
+    /// </summary>
+    internal static string BoundedReason(
         bool collectionSkew,
         bool sourceConsistencyGuaranteed,
         IReadOnlyList<TemporalObservation> contributors)
     {
         if (collectionSkew)
-            return "bounded:collection-observation-skew";
+            return ScopedSnapshotCoherenceReasons.CollectionObservationSkew;
+
         if (!sourceConsistencyGuaranteed)
-            return "bounded:source-consistency-not-guaranteed";
+            return ScopedSnapshotCoherenceReasons.SourceConsistencyNotGuaranteed;
+
         if (contributors.Any(o => !o.EventCompletenessClaimed))
-            return "bounded:event-completeness-not-claimed";
-        return "bounded:conditional-scoped-snapshot-coherence";
+            return ScopedSnapshotCoherenceReasons.EventCompletenessNotClaimed;
+
+        return ScopedSnapshotCoherenceReasons.ConditionalScopedSnapshot;
     }
 }
