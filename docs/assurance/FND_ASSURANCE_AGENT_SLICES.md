@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–20 summary)
+## Agent batch lanes (10–21 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **18** | `cursor/fnd-assurance-batch18-2916` | Diagrams href pin, dedicated create-home run id, distinct/chain oracle rows, hub coverage pin, sealed list export |
 | **19** | `cursor/fnd-assurance-batch19-2916` | Diagram-reconcile href pin, create-home route helper, hub hook vitest, sealed list `data-testid` |
 | **20** | `cursor/fnd-assurance-batch20-2916` | Deep-link popup snapshotId, mock `runId` option, distinct unverified guard, diagrams snapshot pin |
+| **21** | `cursor/fnd-assurance-batch21-2916` | Diagrams coverage pin, impacts shell positive E2E, contradiction-review CI, materiality/joint oracles, deliverables export |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -42,6 +43,7 @@ From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
 bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
 # other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
 # | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
+# | @fnd115-contradiction-review
 ```
 
 ## JSON oracles

@@ -34,6 +34,34 @@
       "expectMateriality": "VerifiedNoChange",
       "expectHumanAdjudicationPending": false,
       "expectNotice": "log-only"
+    },
+    {
+      "id": "inconclusive-without-comparable-coverage",
+      "tenantId": "11111111-1111-1111-1111-111111111213",
+      "workspaceId": "22222222-2222-2222-2222-222222222213",
+      "projectId": "33333333-3333-3333-3333-333333333213",
+      "original": [{ "findingId": "stable", "severity": "Info" }],
+      "corrected": [{ "findingId": "stable", "severity": "Info" }],
+      "hasComparableEvidenceCoverage": false,
+      "obligation": "RecordedNone",
+      "scopeVerified": true,
+      "expectMateriality": "Inconclusive",
+      "expectHumanAdjudicationPending": true,
+      "expectNotice": "review-required"
+    },
+    {
+      "id": "scope-unverified-material-change",
+      "tenantId": "11111111-1111-1111-1111-111111111214",
+      "workspaceId": "22222222-2222-2222-2222-222222222214",
+      "projectId": "33333333-3333-3333-3333-333333333214",
+      "original": [{ "findingId": "severe", "severity": "Info" }],
+      "corrected": [{ "findingId": "severe", "severity": "Critical" }],
+      "hasComparableEvidenceCoverage": true,
+      "obligation": "RecordedNone",
+      "scopeVerified": false,
+      "expectMateriality": "VerifiedMaterial",
+      "expectHumanAdjudicationPending": true,
+      "expectNotice": "review-required"
     }
   ]
 }
