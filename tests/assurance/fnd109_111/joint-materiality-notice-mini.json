@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "findingId": "severe",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Critical"
+    }
+  ]
+}

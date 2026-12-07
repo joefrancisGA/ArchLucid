@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""FND-116: conflict-gate-cases.json schema smoke + id union with print_fnd116_harness_evidence.py."""
+
+import json
+import subprocess
+import unittest
+from pathlib import Path
+
+
+CASES_PATH = Path("tests/assurance/fnd116/conflict-gate-cases.json")
+
+
+class Fnd116ConflictGateCasesSmokeTests(unittest.TestCase):
+    def test_schema_and_ids_match_print_harness(self) -> None:
+        document = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
+        self.assertIsInstance(document["cases"], list)
+        self.assertGreater(len(document["cases"]), 0)
+
+        ids: set[str] = set()
+
+        for case_row in document["cases"]:
+            case_id = case_row["id"]
+            self.assertIsInstance(case_id, str)
+            self.assertTrue(case_id.strip())
+            ids.add(case_id)
+            self.assertIn("fixture", case_row)
+            self.assertIn("expect", case_row)
+            self.assertIn("kind", case_row["fixture"])
+
+        completed = subprocess.run(
+            [
+                "python3",
+                "scripts/assurance/print_fnd116_harness_evidence.py",
+                "--cases",
+                str(CASES_PATH),
+                "--workflow-sha",
+                "smoke",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        for case_id in ids:
+            self.assertIn(case_id, completed.stdout)
+
+        self.assertEqual(len(ids), len(document["cases"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

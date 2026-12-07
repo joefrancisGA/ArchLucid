@@ -18,6 +18,7 @@ export type EvidenceContradictionReviewMountProps = {
   readonly review: EvidenceContradictionReview;
   readonly runId?: string;
   readonly findingId?: string;
+  readonly snapshotId?: string;
   readonly className?: string;
   readonly testId?: string;
 };
@@ -25,7 +26,11 @@ export type EvidenceContradictionReviewMountProps = {
 /** FND-115 — advisory competing observations; never a secure/insecure verdict. */
 export function EvidenceContradictionReviewMount(props: EvidenceContradictionReviewMountProps): ReactElement {
   const testId = props.testId ?? "evidence-contradiction-review-mount";
-  const { href: engineeringCaseHref } = useEvidenceContradictionEngineeringCaseLink(props.runId, props.findingId);
+  const { href: engineeringCaseHref } = useEvidenceContradictionEngineeringCaseLink(
+    props.runId,
+    props.findingId,
+    props.snapshotId,
+  );
 
   return (
     <aside

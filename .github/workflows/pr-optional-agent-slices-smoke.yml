@@ -12,9 +12,16 @@ on:
       - 'scripts/tests/test_evaluate_correction_notice_adjudication.py'
       - 'scripts/tests/test_print_fnd116_harness_evidence.py'
       - 'scripts/tests/test_fnd116_sql_pairing_doc.py'
+      - 'scripts/tests/test_correction_chain_oracle.py'
+      - 'scripts/tests/test_fnd109_111_materiality_notice_joint.py'
+      - 'scripts/tests/test_fnd116_conflict_gate_cases_smoke.py'
       - 'tests/assurance/**'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/*OracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/HistoricalCorrectionChainOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd118ScopedAbsenceOracleHarnessTests.cs'
+      - '.github/workflows/pr-fnd110-mock-activity-export.yml'
+      - 'archlucid-ui/e2e/fnd110-assessment-correction-activity-export.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd110-sealed-manifest-assessment-correction.mock.spec.ts'
 
 permissions:
   contents: read
