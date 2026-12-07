@@ -7,6 +7,7 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.InfraEvidence;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using DependencyNode = ArchLucid.Application.OperationalDependencies.OperationalDependencyNode;
 
@@ -108,7 +109,10 @@ public sealed class SignedOperationalContinuitySourceTests
             await File.WriteAllBytesAsync(path, bytes);
 
             var clock = new TestClock(now);
-            var source = new SignedOperationalContinuitySource(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), clock);
+            var source = new SignedOperationalContinuitySource(
+                new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
+                clock,
+                NullLogger<SignedOperationalContinuitySource>.Instance);
             var preview = new OperationalContinuityPreviewReader(source, clock);
             var result = await preview.AppendAsync(graph, request, assessment, CancellationToken.None);
             Assert.Same(assessment.Classes, result.Classes);
@@ -171,6 +175,93 @@ public sealed class SignedOperationalContinuitySourceTests
             }
 
             Assert.Equal(bytes, await File.ReadAllBytesAsync(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("signed-planning-facts")]
+    [InlineData("package-only-planning-facts")]
+    [InlineData("attestation-root-only-planning-facts")]
+    [InlineData("planning-facts-package-mismatch")]
+    [InlineData("planning-facts-malformed-window")]
+    public async Task Provisioned_continuity_rejects_or_applies_independently_signed_planning_facts(string variant)
+    {
+        DateTimeOffset now = new(2026, 12, 3, 12, 5, 0, TimeSpan.Zero);
+        var scope = new OperationalDependencyScope(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var snapshot = new OperationalDependencySnapshot(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "1",
+            now.AddMinutes(-4).UtcDateTime);
+        var graph = new OperationalDependencyGraph(scope, snapshot,
+            [new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical)],
+            []);
+        var request = OperationalDependencyCoverageRequest.TryCreate("orders", "staging", now.AddMinutes(-5), now, null)!;
+        var assessment = OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
+        var context = new OperationalContinuityContext(scope, snapshot, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
+        var receipt = new OperationalContinuityReceipt(context, now.AddMinutes(-2), now.AddMinutes(2), true,
+            [new("orders", OperationalAvailability.Available, "orders-observation")],
+            [new("orders", "requires-grant", [], true, false, false, "grant-only")], null);
+        var changes = new[] { new OperationalContinuityChange(OperationalContinuityChangeKind.IdentityGrant, "orders", "native-identity", "grant-only") };
+        var window = new OperationalPolicyWindow(now.AddHours(2), now.AddHours(4));
+        OperationalSafetyPlanningFacts facts = new(window, 60, 9999, OperationalRiskBand.Low, 2, true);
+        OperationalSafetyPlanningFacts mismatch = facts with { EstimatedDowntimeSeconds = 61 };
+        OperationalSafetyPlanningFacts malformed = facts with
+        {
+            ProposedWindow = new(now.AddHours(2).ToOffset(TimeSpan.FromHours(1)), now.AddHours(4)),
+        };
+        OperationalSafetyPlanningFacts? packageFacts = variant switch
+        {
+            "attestation-root-only-planning-facts" => null,
+            "planning-facts-package-mismatch" => mismatch,
+            _ => facts,
+        };
+        var package = new OperationalContinuityScenarioPackage(receipt, changes, packageFacts);
+        OperationalSafetyPlanningFacts? attestationFacts = variant switch
+        {
+            "package-only-planning-facts" => null,
+            "planning-facts-package-mismatch" => facts,
+            "planning-facts-malformed-window" => malformed,
+            _ => facts,
+        };
+
+        using ECDsa signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        string directory = Directory.CreateTempSubdirectory("fnd120-planning-facts-").FullName;
+        try
+        {
+            string section = SignedOperationalContinuitySource.Section;
+            string exact = $"Scopes:{scope.TenantId:N}:{scope.WorkspaceId:N}:{scope.ProjectId:N}";
+            var settings = new Dictionary<string, string?>
+            {
+                [$"{section}:Enabled"] = "true", [$"{section}:SpoolRoot"] = directory,
+                [$"{section}:{exact}:Enabled"] = "true",
+                [$"{section}:{exact}:KeyId"] = "continuity-stage",
+                [$"{section}:{exact}:PublicKeyBase64"] = Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()),
+            };
+            byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new OperationalContinuityAttestation(
+                SignedOperationalContinuitySource.Purpose, 1, now.AddMinutes(-1), package, attestationFacts));
+            byte[] signature = signer.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope("continuity-stage", payload, signature));
+            string folder = Path.Combine(directory, scope.TenantId.ToString("N"), scope.WorkspaceId.ToString("N"), scope.ProjectId.ToString("N"));
+            Directory.CreateDirectory(folder);
+            await File.WriteAllBytesAsync(Path.Combine(folder, snapshot.SnapshotId.ToString("N") + ".continuity.json"), bytes);
+
+            var clock = new TestClock(now);
+            var source = new SignedOperationalContinuitySource(
+                new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
+                clock,
+                NullLogger<SignedOperationalContinuitySource>.Instance);
+            var packageResult = await source.ReadAsync(context, CancellationToken.None);
+            if (variant is "signed-planning-facts" or "package-only-planning-facts"
+                or "attestation-root-only-planning-facts")
+            {
+                Assert.NotNull(packageResult);
+                Assert.Equal(facts, packageResult.PlanningFacts);
+                return;
+            }
+
+            Assert.Null(packageResult);
         }
         finally
         {

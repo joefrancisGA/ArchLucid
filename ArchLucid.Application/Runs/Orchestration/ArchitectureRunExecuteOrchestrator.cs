@@ -130,7 +130,7 @@ public sealed class ArchitectureRunExecuteOrchestrator(
         }
         catch (RunNotFoundException)
         {
-            await baselineMutationAudit.RecordAsync(AuditEventTypes.Baseline.Architecture.RunFailed, actor, runId, "Run not found.", cancellationToken);
+            await RecordRunNotFoundBaselineAuditAsync(actor, runId).ConfigureAwait(false);
             throw;
         }
     }
@@ -236,10 +236,11 @@ public sealed class ArchitectureRunExecuteOrchestrator(
         }
         catch (RunNotFoundException)
         {
-            await baselineMutationAudit.RecordAsync(AuditEventTypes.Baseline.Architecture.RunFailed, actor, runId, "Run not found.", cancellationToken);
+            await RecordRunNotFoundBaselineAuditAsync(actor, runId).ConfigureAwait(false);
             throw;
         }
     }
+
     private async Task<ExecuteRunResult> ExecuteSelectiveRunOwnedCoreAsync(
         string runId,
         string actor,
@@ -335,6 +336,17 @@ public sealed class ArchitectureRunExecuteOrchestrator(
                 $"Execute ownership lease was not acquired for run '{runGuid:D}' on this host instance.");
         }
     }
+
+    // Failure-envelope audit must not inherit a cancelled request token. BaselineMutationAuditService
+    // rethrows OperationCanceledException, which would hide RunNotFoundException and skip the durable
+    // RunFailed echo. Same independent-token contract as ReleaseAsync after owned execute.
+    private Task RecordRunNotFoundBaselineAuditAsync(string actor, string runId) =>
+        _baselineMutationAudit.RecordAsync(
+            AuditEventTypes.Baseline.Architecture.RunFailed,
+            actor,
+            runId,
+            "Run not found.",
+            CancellationToken.None);
 
     private async Task EnsureExecuteRunEligibleBeforeOwnershipAcquireAsync(string runId, CancellationToken cancellationToken)
     {

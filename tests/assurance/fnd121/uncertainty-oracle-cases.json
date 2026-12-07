@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-121 independently authored uncertainty oracle for conjunctive outage, mandatory closure, and search interruption.",
+  "cases": [
+    {
+      "id": "conjunctive-mandatory-search-interrupted",
+      "expect": {
+        "verdict": "SearchInterrupted",
+        "authorizesExecution": false,
+        "recommendedActionIds": [],
+        "searchComplete": false
+      },
+      "planning": {
+        "mandatoryActionIds": ["A", "B"],
+        "cancelBeforeSolve": true,
+        "disruptionLimit": 10
+      },
+      "rollout": {
+        "id": "joint",
+        "kind": "Full",
+        "stage": { "fromSeconds": 0, "toSeconds": 600, "actionIds": ["A", "B"] },
+        "scenario": {
+          "id": "conjunctive-world",
+          "reviewId": "independent-oracle-review",
+          "services": [
+            {
+              "stageId": "deploy",
+              "serviceId": "shared",
+              "reviewedActionIds": ["A", "B"],
+              "basisId": "stage-evidence",
+              "availability": 9999,
+              "rollback": true
+            }
+          ],
+          "outages": [
+            {
+              "serviceId": "shared",
+              "fromSeconds": 0,
+              "toSeconds": 120,
+              "triggerActionIds": ["A", "B"],
+              "basisId": "joint-outage-envelope"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
