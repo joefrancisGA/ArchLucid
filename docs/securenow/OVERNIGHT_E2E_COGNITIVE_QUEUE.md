@@ -13,7 +13,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI |
+| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI (PR #10098) |
 
 ## Completed (merged / trunk)
 
