@@ -635,6 +635,132 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
     }
 
     [SkippableFact]
+
+[SkippableFact]
+    public async Task Sql_identical_package_bytes_replayed_on_two_snapshots_match_question_queues()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        string subscriptionId = Guid.NewGuid().ToString("D");
+        const string resourceType = "Microsoft.Web/sites";
+        string armId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg-lab/providers/Microsoft.Web/sites/app-lab-replay";
+        byte[] zip = BuildZip(subscriptionId, armId, resourceType);
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        DateTime createdUtc = DateTime.UtcNow;
+
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureExtractorPackageRepository packages = new(factory);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        SqlCloudResourceIdentityDirectory identityDirectory = new(factory);
+        SqlSecureNowQuestionDispositionRepository dispositions = new(factory);
+
+        Mock<IAzureInventorySnapshotPostMaterializeCoordinator> noPathRunner = new();
+        noPathRunner.Setup(x => x.OnSnapshotMaterializedAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        AzureInventorySnapshotMaterializer materializer = new(
+            snapshots,
+            identityDirectory,
+            noPathRunner.Object,
+            NullLogger<AzureInventorySnapshotMaterializer>.Instance);
+
+        async Task<Guid> MaterializeSnapshotFromSharedZipAsync(string originalFileName)
+        {
+            Guid packageId = Guid.NewGuid();
+            Guid snapshotId = Guid.NewGuid();
+
+            await packages.InsertAsync(new AzureExtractorPackageRecord
+            {
+                PackageId = packageId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                CreatedUtc = createdUtc,
+                SchemaVersion = 2,
+                ScriptVersion = "securenow-offline-test",
+                CollectionTimestampUtc = createdUtc,
+                SubscriptionId = subscriptionId,
+                OriginalFileName = originalFileName,
+                ManifestJson = "{}",
+                PackageBytes = zip,
+            }, CancellationToken.None);
+
+            await snapshots.InsertHeaderAsync(new AzureInventorySnapshotRecord
+            {
+                SnapshotId = snapshotId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                PackageId = packageId,
+                SubscriptionId = subscriptionId,
+                CaptureStatus = AzureInventoryCaptureStatus.Pending,
+                CreatedUtc = createdUtc,
+                UpdatedUtc = createdUtc,
+            }, CancellationToken.None);
+
+            AzureInventorySnapshotMaterializeResult materializeResult =
+                await materializer.TryMaterializePackageAsync(
+                    scope,
+                    snapshotId,
+                    packageId,
+                    zip,
+                    AzureInventoryCaptureMethod.CustomerScript,
+                    "securenow-offline-test");
+
+            materializeResult.Succeeded.Should().BeTrue(materializeResult.ErrorMessage);
+
+            return snapshotId;
+        }
+
+        Guid firstSnapshotId = await MaterializeSnapshotFromSharedZipAsync("replay-pass-one.zip");
+        Guid secondSnapshotId = await MaterializeSnapshotFromSharedZipAsync("replay-pass-two.zip");
+
+        EffectiveGovernanceLoader governanceLoader =
+            await SeedSubscriptionOwnershipPolicyPackAsync(factory, scope, CancellationToken.None);
+        AzureInventorySnapshotGraphResolver graphResolver = new(snapshots);
+
+        SecureNowQuestionDispositionService service = new(
+            dispositions,
+            snapshots,
+            Mock.Of<IAuditService>(),
+            inferredConnectionRepository: null,
+            effectiveGovernanceLoader: governanceLoader,
+            graphResolver: graphResolver);
+
+        IReadOnlyList<SecureNowQuestionRecord> firstQueue =
+            await service.ListQuestionsAsync(scope, firstSnapshotId);
+        IReadOnlyList<SecureNowQuestionRecord> secondQueue =
+            await service.ListQuestionsAsync(scope, secondSnapshotId);
+
+        firstQueue.Should().NotBeEmpty();
+        secondQueue.Should().HaveCount(firstQueue.Count);
+
+        static IEnumerable<(string QuestionKey, string? ResourceId, string EvidenceFingerprint)> ProjectQuestionQueue(
+            IReadOnlyList<SecureNowQuestionRecord> questions) =>
+            questions
+                .OrderBy(question => question.QuestionKey, StringComparer.Ordinal)
+                .ThenBy(question => question.ResourceId ?? string.Empty, StringComparer.Ordinal)
+                .Select(question => (question.QuestionKey, (string?)question.ResourceId, question.EvidenceFingerprint));
+
+        IEnumerable<(string QuestionKey, string? ResourceId, string EvidenceFingerprint)> firstProjection =
+            ProjectQuestionQueue(firstQueue);
+        IEnumerable<(string QuestionKey, string? ResourceId, string EvidenceFingerprint)> secondProjection =
+            ProjectQuestionQueue(secondQueue);
+
+        secondProjection.Should().Equal(firstProjection);
+    }
+
+    [SkippableFact]
     public async Task Sql_policy_pack_elicitation_and_code_only_disposition_survive_sql_readback_and_reload()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
