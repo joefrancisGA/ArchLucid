@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,8 +36,6 @@ class EvidenceLabSqlCatalogTests(unittest.TestCase):
     def test_validate_template_writes_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "report.json"
-            import os
-
             os.environ[catalog_cli.ENV_TEMPLATE] = (
                 "Server=.;Database=ArchLucidPersistenceTests;Trusted_Connection=yes;"
             )
