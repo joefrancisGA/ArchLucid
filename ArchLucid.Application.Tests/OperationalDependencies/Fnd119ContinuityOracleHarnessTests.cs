@@ -27,17 +27,22 @@ public sealed class Fnd119ContinuityOracleHarnessTests
         {
             string id = caseRow.GetProperty("id").GetString()!;
             JsonElement expect = caseRow.GetProperty("expect");
-            ContinuityHarness harness = BuildHarness(caseRow.GetProperty("fixture"));
+            JsonElement fixtureElement = caseRow.GetProperty("fixture");
+            ContinuityHarness harness = BuildHarness(fixtureElement);
             IReadOnlyList<OperationalContinuityChange> actions = ResolveActions(
                 caseRow.GetProperty("actions"),
                 harness);
+
+            OperationalContinuityReceipt receipt = ApplyReceiptModifier(
+                harness.Receipt,
+                fixtureElement);
 
             object? result = OperationalContinuitySimulation.Evaluate(
                 harness.Graph,
                 harness.Request,
                 harness.Coverage,
                 actions,
-                harness.Receipt,
+                receipt,
                 Now);
 
             Assert.Equal(expect.GetProperty("resultKind").GetString(), result switch
@@ -47,6 +52,27 @@ public sealed class Fnd119ContinuityOracleHarnessTests
             });
 
             var continuity = Assert.IsType<OperationalContinuityResult>(result);
+
+            if (expect.TryGetProperty("status", out JsonElement statusElement))
+            {
+                Assert.Equal(statusElement.GetString(), (string)continuity.Status);
+            }
+
+            if (expect.TryGetProperty("modeledScopeComplete", out JsonElement completeElement))
+            {
+                Assert.Equal(completeElement.GetBoolean(), continuity.ModeledScopeComplete);
+            }
+
+            int scenarioCount = expect.TryGetProperty("scenarioCount", out JsonElement countElement)
+                ? countElement.GetInt32()
+                : 1;
+
+            if (scenarioCount == 0)
+            {
+                Assert.Empty(continuity.Scenarios);
+                continue;
+            }
+
             OperationalContinuityScenarioResult scenario = Assert.Single(
                 continuity.Scenarios,
                 row => row.Changes.Count == actions.Count);
@@ -56,8 +82,22 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                 scenario.Services,
                 row => row.Id == serviceId);
 
-            Assert.Equal(expect.GetProperty("serviceChange").GetString(), (string)service.Change);
+            if (expect.TryGetProperty("serviceChange", out JsonElement changeElement))
+            {
+                Assert.Equal(changeElement.GetString(), (string)service.Change);
+            }
+
+            if (expect.TryGetProperty("serviceAfter", out JsonElement afterElement))
+            {
+                Assert.Equal(afterElement.GetString(), (string)service.After);
+            }
+
             Assert.Equal(expect.GetProperty("minimumNewCriticalOutages").GetInt32(), scenario.MinimumNewCriticalOutages);
+
+            if (expect.TryGetProperty("maximumNewCriticalOutages", out JsonElement maximumElement))
+            {
+                Assert.Equal(maximumElement.GetInt32(), scenario.MaximumNewCriticalOutages);
+            }
 
             if (expect.TryGetProperty("reportContainsModeledOutage", out JsonElement containsOutage)
                 && containsOutage.GetBoolean())
@@ -65,6 +105,31 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                 Assert.Contains("new-modeled-outage", continuity.ReportMarkdown, StringComparison.Ordinal);
             }
         }
+    }
+
+    private static OperationalContinuityReceipt ApplyReceiptModifier(
+        OperationalContinuityReceipt receipt,
+        JsonElement fixture)
+    {
+        if (!fixture.TryGetProperty("receiptModifier", out JsonElement modifierElement))
+        {
+            return receipt;
+        }
+
+        return modifierElement.GetString() switch
+        {
+            "environment-mismatch" => receipt with
+            {
+                Context = receipt.Context with { Environment = "staging" },
+            },
+            "failover-not-exercised" => receipt with
+            {
+                Groups = receipt.Groups.Select((group, index) => index == 0
+                    ? group with { FailoverExercised = false }
+                    : group).ToArray(),
+            },
+            var modifier => throw new InvalidOperationException($"Unknown FND-119 receipt modifier '{modifier}'."),
+        };
     }
 
     private static IReadOnlyList<OperationalContinuityChange> ResolveActions(

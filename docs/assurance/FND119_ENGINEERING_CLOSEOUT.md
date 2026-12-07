@@ -6,7 +6,8 @@
 | --- | --- |
 | Continuity simulation (redundant network + combined identity/network) | `OperationalContinuitySimulationTests` |
 | Signed continuity preview consumer | `SignedOperationalContinuitySourceTests` (`shared-network-survives`, `shared-network-both-removed`, …) |
-| JSON continuity oracle | `tests/assurance/fnd119/continuity-oracle-cases.json` + `Fnd119ContinuityOracleHarnessTests` |
+| JSON continuity oracle | `tests/assurance/fnd119/continuity-oracle-cases.json` (six cases: survival/outage combos, scope mismatch, unexercised failover honesty) + `Fnd119ContinuityOracleHarnessTests` |
+| Api.Tests compile hygiene | `BackgroundJobWorkUnitExecutorScopeBindingTests` passes `IRunExportAuditService` so FND-119 workflow can run `SignedOperationalContinuitySourceTests` |
 | UI mock e2e (delivered) | `archlucid-ui/e2e/fnd119-continuity-preview.mock.spec.ts` |
 | PR assurance | `.github/workflows/fnd119-offline-assurance.yml` |
 
