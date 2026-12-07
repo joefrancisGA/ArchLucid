@@ -26,17 +26,15 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
 
         foreach (JsonElement caseRow in document.RootElement.GetProperty("cases").EnumerateArray())
         {
-            string id = caseRow.GetProperty("id").GetString()!;
             JsonElement expect = caseRow.GetProperty("expect");
             JsonElement planning = caseRow.GetProperty("planning");
-            JsonElement rollout = caseRow.GetProperty("rollout");
 
             long disruptionLimit = planning.GetProperty("disruptionLimit").GetInt64();
-            var f = FixtureForAB(disruptionLimit);
+            Fixture f = BuildFixture(caseRow, disruptionLimit);
             Service[] policies = ParsePolicies(caseRow, f);
-            Rollout full = ParseRollout(rollout);
+            Rollout[] rollouts = ParseRollouts(caseRow);
 
-            var baseRequest = Create(f, [full], policies: policies);
+            var baseRequest = Create(f, rollouts, policies: policies);
             var request = baseRequest with
             {
                 Planning = baseRequest.Planning with
@@ -65,6 +63,35 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
             Assert.Equal(expect.GetProperty("searchComplete").GetBoolean(), result.SearchComplete);
             Assert.Equal(expectedActionIds, result.Recommended?.Portfolio.Plan.SelectedActionIds ?? []);
 
+            if (expect.TryGetProperty("recommendedRolloutId", out JsonElement rolloutId))
+            {
+                Assert.Equal(rolloutId.GetString(), result.Recommended!.RolloutId);
+            }
+
+            if (expect.TryGetProperty("rolloutVerdicts", out JsonElement rolloutVerdicts))
+            {
+                foreach (JsonProperty pair in rolloutVerdicts.EnumerateObject())
+                {
+                    RolloutResult rolloutResult = Assert.Single(result.Rollouts, row => row.RolloutId == pair.Name);
+                    Assert.Equal(Enum.Parse<Verdict>(pair.Value.GetString()!), rolloutResult.Verdict);
+                }
+            }
+
+            if (expect.TryGetProperty("exclusionReasonOnRollout", out JsonElement exclusionByRollout))
+            {
+                foreach (JsonProperty pair in exclusionByRollout.EnumerateObject())
+                {
+                    RolloutResult rolloutResult = Assert.Single(result.Rollouts, row => row.RolloutId == pair.Name);
+                    Assert.Contains(rolloutResult.Exclusions, row => row.Reason == pair.Value.GetString());
+                }
+            }
+
+            if (expect.TryGetProperty("requiredDiscoveryReason", out JsonElement discoveryReason))
+            {
+                string reason = discoveryReason.GetString()!;
+                Assert.Contains(result.Rollouts.SelectMany(row => row.RequiredDiscovery), row => row.Reason == reason);
+            }
+
             if (expect.TryGetProperty("bindingPolicyReasons", out JsonElement bindingReasons))
             {
                 string[] reasons = bindingReasons.EnumerateArray().Select(x => x.GetString()!).ToArray();
@@ -78,9 +105,44 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
             if (expect.TryGetProperty("exclusionReason", out JsonElement exclusionReason))
             {
                 string reason = exclusionReason.GetString()!;
-                Assert.Contains(Assert.Single(result.Rollouts).Exclusions, row => row.Reason == reason);
+                Assert.Contains(result.Rollouts.SelectMany(row => row.Exclusions), row => row.Reason == reason);
             }
         }
+    }
+
+    private static Rollout[] ParseRollouts(JsonElement caseRow)
+    {
+        if (caseRow.TryGetProperty("rollouts", out JsonElement rollouts))
+        {
+            return rollouts.EnumerateArray().Select(ParseRollout).ToArray();
+        }
+
+        return [ParseRollout(caseRow.GetProperty("rollout"))];
+    }
+
+    private static Fixture BuildFixture(JsonElement caseRow, long disruptionLimit)
+    {
+        if (!caseRow.TryGetProperty("fixture", out JsonElement fixture) || fixture.ValueKind == JsonValueKind.Null)
+        {
+            return FixtureForAB(disruptionLimit);
+        }
+
+        ActionCase[] actions = fixture.GetProperty("actions").EnumerateArray()
+            .Select(row => new ActionCase(row.GetProperty("id").GetString()!))
+            .ToArray();
+        ScenarioCase[] scenarios = fixture.GetProperty("scenarios").EnumerateArray()
+            .Select(row => new ScenarioCase(
+                row.GetProperty("id").GetString()!,
+                row.GetProperty("points").GetInt64(),
+                row.GetProperty("covers").EnumerateArray()
+                    .Select(clause => clause.EnumerateArray().Select(cell => cell.GetString()!).ToArray())
+                    .ToArray()))
+            .ToArray();
+        string[] mandatory = fixture.TryGetProperty("mandatory", out JsonElement mandatoryElement)
+            ? mandatoryElement.EnumerateArray().Select(x => x.GetString()!).ToArray()
+            : [];
+
+        return new(actions, scenarios, mandatory: mandatory, disruption: disruptionLimit);
     }
 
     private static Service[] ParsePolicies(JsonElement caseRow, Fixture f)
@@ -100,7 +162,7 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
                 ReadOptionalInt(row, "maximumCriticalOutages"),
                 ReadOptionalInt(row, "minimumAvailabilityBasisPoints"),
                 ReadOptionalInt(row, "maximumDowntimeSeconds"),
-                null,
+                ReadOptionalWindows(row, "maintenanceWindows"),
                 ReadOptionalWindows(row, "changeFreezes"),
                 ReadOptionalEnum<OperationalRiskBand>(row, "maximumOperationalRisk"),
                 ReadOptionalInt(row, "minimumAvailableOperators"),
@@ -117,7 +179,6 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
     private static Rollout ParseRollout(JsonElement rollout)
     {
         JsonElement scenarioElement = rollout.GetProperty("scenario");
-        JsonElement stage = rollout.GetProperty("stage");
         Scenario world = new(
             scenarioElement.GetProperty("id").GetString()!,
             scenarioElement.GetProperty("reviewId").GetString()!,
@@ -125,17 +186,34 @@ public sealed class Fnd121UncertaintyOracleHarnessTests
             scenarioElement.TryGetProperty("outages", out JsonElement outages)
                 ? outages.EnumerateArray().Select(OracleOutageRow).ToArray()
                 : [],
-            []);
+            scenarioElement.TryGetProperty("gaps", out JsonElement gaps)
+                ? gaps.EnumerateArray().Select(OracleGapRow).ToArray()
+                : []);
+
+        IReadOnlyList<Stage> stages = rollout.TryGetProperty("stages", out JsonElement stagesElement)
+            ? stagesElement.EnumerateArray().Select(ParseStage).ToArray()
+            : [ParseStage(rollout.GetProperty("stage"))];
+
+        string[] required = rollout.TryGetProperty("requiredActionIds", out JsonElement requiredElement)
+            ? requiredElement.EnumerateArray().Select(x => x.GetString()!).ToArray()
+            : [];
 
         return new(
             rollout.GetProperty("id").GetString()!,
             Enum.Parse<RolloutKind>(rollout.GetProperty("kind").GetString()!, ignoreCase: true),
-            [new("deploy",
-                Window(stage.GetProperty("fromSeconds").GetInt32(), stage.GetProperty("toSeconds").GetInt32()),
-                stage.GetProperty("actionIds").EnumerateArray().Select(x => x.GetString()!).ToArray())],
-            [],
+            stages,
+            required,
             [world]);
     }
+
+    private static Stage ParseStage(JsonElement stage) => new(
+        stage.TryGetProperty("id", out JsonElement id) ? id.GetString()! : "deploy",
+        Window(stage.GetProperty("fromSeconds").GetInt32(), stage.GetProperty("toSeconds").GetInt32()),
+        stage.GetProperty("actionIds").EnumerateArray().Select(x => x.GetString()!).ToArray());
+
+    private static Gap OracleGapRow(JsonElement row) => new(
+        row.GetProperty("actionIds").EnumerateArray().Select(x => x.GetString()!).ToArray(),
+        row.GetProperty("reason").GetString()!);
 
     private static Fixture FixtureForAB(long disruption) => new([new("A"), new("B")],
         [new("first", 10, [["A"]]), new("second", 7, [["B"]])], disruption: disruption);

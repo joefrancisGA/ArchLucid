@@ -25,8 +25,14 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj && dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
+      - name: Oracle JSON schema smoke
+        run: python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
       - name: Uncertainty oracle and focused portfolio tests
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter "FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Capture_scope_policy_candidate_and_sensitivity_tampering_fail_closed|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Pinned_downtime_risk_staffing_and_rollback_limits_cannot_be_waived_by_plan_limits"
+          --filter "FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Capture_scope_policy_candidate_and_sensitivity_tampering_fail_closed|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Pinned_downtime_risk_staffing_and_rollback_limits_cannot_be_waived_by_plan_limits|FullyQualifiedName~RemediationPortfolioUncertaintyTests.A_freeze_allows_staged_rollout_and_evidence_is_required_for_intermediate_states|FullyQualifiedName~RemediationPortfolioUncertaintyTests.Compensator_must_be_selected_and_cannot_displace_a_mandatory_action_or_waive_rollback"
+      - name: Mounted reviewed-portfolio workbench (in-memory HTTP)
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~RemediationPortfolioWorkbenchHttpTests.Mounted_workbench_requires_the_current_signed_review_and_live_policy"
