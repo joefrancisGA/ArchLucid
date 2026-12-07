@@ -123,6 +123,7 @@ describe("buildInfraResourceHubTechnicalDisclosureScopedHref", () => {
 describe("ResourceHubClient", () => {
   beforeEach(() => {
     replace.mockClear();
+    push.mockClear();
     matchOperationalFinding.mockClear();
     createRemediationInstance.mockClear();
     fetchCachedInfraEvidenceResourceHub.mockImplementation(async (resourceId: string) =>
@@ -2007,7 +2008,9 @@ describe("ResourceHubClient", () => {
     fireEvent.keyDown(window, { key: "g" });
     fireEvent.keyDown(window, { key: "e" });
 
-    expect(push).toHaveBeenCalledWith(expect.stringContaining("workQueue=open-findings"));
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledWith(expect.stringContaining("workQueue=open-findings"));
+    });
   });
 
   it("preserves explorer workQueue on overview view all drift hub tab link", async () => {
