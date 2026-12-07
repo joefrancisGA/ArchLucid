@@ -95,6 +95,9 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.SecurityAssetAssertionExpired,
         AuditEventTypes.OperationalSecurityFindingIngested,
         AuditEventTypes.OperationalSecurityFindingDeduplicated,
+        AuditEventTypes.OperationalSecurityExceptionCreated,
+        AuditEventTypes.OperationalSecurityExceptionRevoked,
+        AuditEventTypes.OperationalSecurityExceptionExpired,
     ];
 
     /// <summary>
@@ -163,6 +166,9 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.SecurityAssetAssertionExpired),
         nameof(AuditEventTypes.OperationalSecurityFindingIngested),
         nameof(AuditEventTypes.OperationalSecurityFindingDeduplicated),
+        nameof(AuditEventTypes.OperationalSecurityExceptionCreated),
+        nameof(AuditEventTypes.OperationalSecurityExceptionRevoked),
+        nameof(AuditEventTypes.OperationalSecurityExceptionExpired),
     ];
 
     public static bool IsRequired(string? eventType)

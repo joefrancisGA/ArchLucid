@@ -78,8 +78,15 @@ public sealed class ProjectScopedOperationalSecurityFindingRepositoryAdapter(
         inner.TryCloseVerifiedAdvisoryInScopeAsync(scope, observedFinding, instanceId, verificationSnapshotId,
             snapshotCapturedUtc, verifiedUtc, cancellationToken);
 
-    public Task UpdateInScopeAsync(ProjectScopeKey scope, OperationalSecurityFindingMutation mutation, IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata, OperationalSecurityFindingObservationMutation? observation, CancellationToken cancellationToken = default) =>
-        inner.UpdateInScopeAsync(scope, mutation, metadata, observation, cancellationToken);
+    public Task UpdateInScopeAsync(
+        ProjectScopeKey scope,
+        OperationalSecurityFindingMutation mutation,
+        IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
+        OperationalSecurityFindingObservationMutation? observation,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null) =>
+        inner.UpdateInScopeAsync(scope, mutation, metadata, observation, cancellationToken, connection, transaction);
 }
 
 public sealed class ProjectScopedRemediationInstanceRepositoryAdapter(

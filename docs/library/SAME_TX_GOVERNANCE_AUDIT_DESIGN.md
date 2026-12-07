@@ -54,6 +54,9 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Asset assertion revoke | `dbo.SecurityAssetAssertions` status → Revoked | `SecurityAssetAssertionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
 | Asset assertion expiry processed | `dbo.SecurityAssetAssertions` `ExpiryProcessedUtc` | `SecurityAssetAssertionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `SecurityAssetAssertionService.SweepExpiredAsync` |
 | Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
+| Operational security exception create | `dbo.OperationalSecurityExceptions` insert (+ linked finding `Exception` status when `FindingId` set) | `OperationalSecurityExceptionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
+| Operational security exception revoke | `dbo.OperationalSecurityExceptions` status → Revoked (+ finding reopen when last active waiver ends) | `OperationalSecurityExceptionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
+| Operational security exception expiry processed | `dbo.OperationalSecurityExceptions` `ExpiryProcessedUtc` (+ finding reopen observation when applicable) | `OperationalSecurityExceptionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `OperationalSecurityExceptionService.SweepExpiredAsync` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 
@@ -86,7 +89,11 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `SecurityAssetAssertionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
+<<<<<<< HEAD
+- Unit: `OperationalSecurityExceptionServiceSameTxAuditTests` — create/revoke/expiry-processed co-commit ordering + rollback on audit failure when SQL UoW is available
+=======
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
+>>>>>>> origin/master
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
