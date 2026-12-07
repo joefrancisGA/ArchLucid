@@ -42,6 +42,7 @@ on:
           - fnd-110-live-supersession-disposable-sql
           - fnd-assurance-merge-hints
           - fnd-115-diagrams-workbench-mock
+          - fnd-115-list-playwright-tags
 
 permissions:
   contents: read
@@ -158,7 +159,7 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–31 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–32 (see finish-line banner in script)."
               ;;
             fnd-110-live-supersession-disposable-sql)
               echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"
@@ -170,7 +171,12 @@ jobs:
             fnd-assurance-merge-hints)
               echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh"
               echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json"
+              echo "See .github/workflows/fnd-assurance-merge-hints.yml (workflow_dispatch)"
               echo "python3 scripts/tests/test_fnd_assurance_merge_hints.py"
+              ;;
+            fnd-115-list-playwright-tags)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh --list-tags"
+              echo "python3 scripts/tests/test_fnd115_list_tags_ratchet.py"
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

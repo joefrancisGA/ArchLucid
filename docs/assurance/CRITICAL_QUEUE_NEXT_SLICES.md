@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch31-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch32-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -431,16 +431,26 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B31-9** | Close-out step | Trunk hygiene §5 | Post-merge PR cleanup |
 | **B31-10** | Index + banner **10–31** | Slice tables + optional runner | Batch 31 documented |
 
+## Batch 32 lane (agent-owned) — `cursor/fnd-assurance-batch32-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B32-1** | Queue + index batch 32 | `CRITICAL_QUEUE` + `FND_ASSURANCE_AGENT_SLICES` | Current head + lane table |
+| **B32-2** | FND-122 offline paths | `fnd122-offline-assurance.yml` | Guard scripts in `paths` + joint smoke in job |
+| **B32-3** | FND-122 schema dedupe | `test_fnd122_rollback_honesty_smoke.py` | Uses shared `assert_supported_schema` |
+| **B32-4** | FND-086 template pins | Pilot template smoke | new-path SHA in stdout |
+| **B32-5** | FND-115 `--list-tags` | `run_fnd115_workbench_contradiction_e2e.sh` | Ratchet vs PR matrix |
+| **B32-6** | PR smoke leg order doc | `FND_ASSURANCE_AGENT_SLICES.md` | Pre-push section |
+| **B32-7** | Merge hints workflow | `fnd-assurance-merge-hints.yml` | workflow_dispatch |
+| **B32-8** | PR optional path sweep | `test_optional_pr_smoke_paths_ratchet.py` | `scripts/tests/test_*.py` glob |
+| **B32-9** | FND-122 offline path ratchet | `test_fnd122_offline_assurance_workflow_paths_ratchet.py` | Workflow lists guards |
+| **B32-10** | Index + banner **10–32** | Optional runners | Batch 32 documented |
+
 ## Suggested order for the next agent batch
 
-**Owner / ops runway (preferred over new engineering batches):** G-OPS-18 pilot sign-off using batch 29 checklist; FND-110 live supersession on disposable staging (`fnd110-live-supersession-catalog.yml`); FND-122 custodian live rehearsal when directed.
+**Engineering (agent):** Pause large new FND harness mounts unless a backlog row explicitly reopens scope. Prefer targeted ratchets, workflow `paths`, and doc index updates.
 
-Agent hygiene only if engineering continues:
-
-1. **FND-086** owner pilot sign-off attachments (ops) using batch 29 checklist fields.
-2. **FND-110** staging execution of supersession curl + Persistence tests (ops).
-3. **FND-122** live custodian rehearsal when owner directs backlog row.
-4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
+**Do not schedule as Cursor engineering:** **FND-108** until **G-OPS-21**; assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92**; V1.1 assurance **G-REAL-05 / G-ASSURANCE-02**; **FND-111 4c** delivery infra.
 
 ## GTM gates (not engineering batches)
 

@@ -60,6 +60,9 @@ python3 scripts/tests/test_fnd122_operational_plan_workflow_paths_ratchet.py
 python3 scripts/tests/test_fnd110_live_catalog_workflow_smoke.py
 python3 scripts/tests/test_fnd115_playwright_matrix_catalog_ratchet.py
 python3 scripts/tests/test_focused_api_sql_cases_count_ratchet.py
+python3 scripts/tests/test_fnd122_offline_assurance_workflow_paths_ratchet.py
+python3 scripts/tests/test_fnd115_list_tags_ratchet.py
+python3 scripts/tests/test_optional_pr_smoke_paths_ratchet.py
 
 log_section "FND-116 commit conflict gate (Application.Tests)"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \

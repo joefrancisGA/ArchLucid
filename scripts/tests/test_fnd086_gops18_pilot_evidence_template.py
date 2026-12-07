@@ -27,6 +27,8 @@ class Fnd086Gops18PilotEvidenceTemplateTests(unittest.TestCase):
         self.assertIn("Post-rehearsal owner checklist", output)
         self.assertIn("Rehearsal passed:", output)
         self.assertIn("fnd086-control-change-recompute.json", output)
+        self.assertIn("fnd086-new-path.json", output)
+        self.assertIn("ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843", output)
 
 
 if __name__ == "__main__":
