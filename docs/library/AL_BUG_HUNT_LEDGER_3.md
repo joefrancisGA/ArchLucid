@@ -630,7 +630,7 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
 - **hunts:** 11
-- **bugs-found:** 7
+- **bugs-found:** 10
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-12-07
 - **last-bug:** 2026-12-07
