@@ -2108,6 +2108,7 @@
 ---
 
 ## Zone: security-analyzers
+2026-12-07 batch-50 hunt #21 (seed, dry): picker `security-analyzers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-11-17 seed hunt (seed→hit): no rotation (shouldRotate: false; post-catalog-reset re-read security-analyzers while picker showed **unseeded** with zero open candidates). Promoted switch-expression discard-arm LogAsync reachability gap — **proven** parity with hunt #873 switch-statement constant discriminant; regression `AL0003_reports_when_LogAsync_only_in_switch_expression_arm_never_selected_by_constant`. Reseeded five `(candidate)` rows below. Scoped filter **195/195** passed (`RunAnalyzers=false`, Release). Private beta: RC35 builds again flag mutating actions that hide `LogAsync` behind unreachable switch-expression discard arms.
 
