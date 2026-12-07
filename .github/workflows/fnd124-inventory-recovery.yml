@@ -20,6 +20,9 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeJournalTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryAdmissionRecoveryTests.cs'
       - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeReconciliationTests.cs'
+      - 'ArchLucid.Persistence/InfraEvidence/SqlInventoryChangeDeliveryCheckpointStore.cs'
+      - 'ArchLucid.Persistence/InfraEvidence/SqlScopedInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeDeliveryCheckpointTests.cs'
 
 permissions:
   contents: read
@@ -44,7 +47,7 @@ jobs:
       - name: Run normalized change journal tests
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests|FullyQualifiedName~InventoryChangeDeliveryCheckpointTests'
+          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests|FullyQualifiedName~InventoryChangeDeliveryCheckpointTests|FullyQualifiedName~SqlInventoryChangeDeliveryCheckpointTests'
           --results-directory "$RUNNER_TEMP/fnd124" --logger 'trx;LogFileName=journal.trx'
       - name: Start disposable SQL Server
         shell: bash

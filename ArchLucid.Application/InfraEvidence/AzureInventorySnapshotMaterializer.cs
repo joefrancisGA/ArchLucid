@@ -22,7 +22,8 @@ public sealed class AzureInventorySnapshotMaterializer(
     IAzureInventorySnapshotPostMaterializeCoordinator postMaterializeCoordinator,
     ILogger<AzureInventorySnapshotMaterializer> logger,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
-    IOptions<SecureNowArchitectNeighborhoodOptions>? neighborhoodOptions = null) : IAzureInventorySnapshotMaterializer
+    IOptions<SecureNowArchitectNeighborhoodOptions>? neighborhoodOptions = null,
+    IOptions<InventoryChangeDeliveryCheckpointOptions>? deliveryCheckpointOptions = null) : IAzureInventorySnapshotMaterializer
 {
     public async Task<AzureInventorySnapshotMaterializeResult> TryMaterializePackageAsync(
         ScopeContext scope,
@@ -332,12 +333,22 @@ public sealed class AzureInventorySnapshotMaterializer(
 
             SecureNowAnalysisRecoveryAdmission? recovery = durableRecovery?.PrepareAdmission(
                 neighborhoodOptions?.Value.FullRecompute == true);
+            InventoryChangeDeliveryCheckpointWrite? deliveryCheckpoint = null;
+            bool deliveryCheckpointEnabled = deliveryCheckpointOptions?.Value.Enabled == true;
+
+            if (deliveryCheckpointEnabled && contentHash.Length > 0)
+            {
+                deliveryCheckpoint = InventoryChangeDeliveryObservationFactory.ForMaterializedCapture(
+                    snapshotId, contentHash, status, subscriptionId, resources.Count);
+            }
+
             await snapshotRepository.MaterializeSnapshotAsync(
                 scope,
                 snapshotId,
                 new AzureInventorySnapshotMaterializeWriteRequest
                 {
                     AnalysisRecovery = recovery,
+                    DeliveryCheckpoint = deliveryCheckpoint,
                     CaptureStatus = status,
                     ResourceCount = resources.Count,
                     RelationshipCount = securityEdges.Relationships.Count,

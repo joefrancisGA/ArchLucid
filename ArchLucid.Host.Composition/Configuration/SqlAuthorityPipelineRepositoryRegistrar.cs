@@ -72,6 +72,7 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<SecureNowPostureTrend>();
         services.AddScoped<SecureNowPostureOverview>();
         services.AddScoped<ISecureNowAnalysisRecoveryJobs, SqlSecureNowAnalysisRecoveryJobs>();
+        services.AddScoped<SqlScopedInventoryChangeDeliveryCheckpoint>();
         services.AddScoped<SecureNowAnalysisDurableRecovery>();
         services.AddScoped<IAuthorityCommittedPipelineFinalizer, AuthorityCommittedPipelineFinalizer>();
         services.AddScoped<IAuthorityPipelineStagesExecutionDriver, InlineAuthorityPipelineStagesExecutionDriver>();

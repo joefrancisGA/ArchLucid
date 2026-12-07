@@ -45,7 +45,20 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IInventoryChangeJournal, InventoryChangeJournal>();
         services.Configure<InventoryChangeDeliveryCheckpointOptions>(
             configuration.GetSection(InventoryChangeDeliveryCheckpointOptions.SectionName));
-        services.AddScoped<IInventoryChangeDeliveryCheckpoint, UnconfiguredInventoryChangeDeliveryCheckpoint>();
+        services.AddScoped<UnconfiguredInventoryChangeDeliveryCheckpoint>();
+        services.AddScoped<IInventoryChangeDeliveryCheckpoint>(static provider =>
+        {
+            InventoryChangeDeliveryCheckpointOptions options =
+                provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<InventoryChangeDeliveryCheckpointOptions>>().Value;
+
+            if (!options.Enabled)
+                return provider.GetRequiredService<UnconfiguredInventoryChangeDeliveryCheckpoint>();
+
+            SqlScopedInventoryChangeDeliveryCheckpoint? sql =
+                provider.GetService<SqlScopedInventoryChangeDeliveryCheckpoint>();
+
+            return sql ?? provider.GetRequiredService<UnconfiguredInventoryChangeDeliveryCheckpoint>();
+        });
         services.AddScoped<IAdvisoryTerraformRepresentationService, AdvisoryTerraformRepresentationService>();
         services.AddScoped<IAzureInventoryBaselineService, AzureInventoryBaselineService>();
         services.AddScoped<IAzureInventoryDriftClassificationService, AzureInventoryDriftClassificationService>();
