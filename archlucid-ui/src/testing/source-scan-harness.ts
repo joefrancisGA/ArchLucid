@@ -86,6 +86,40 @@ export function expectSourceNotMatches(
   expect(source, `${label} should not match ${pattern}`).not.toMatch(pattern);
 }
 
+function escapeRegExpLiteral(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Bans runtime value imports of `binding` from `modulePath`.
+ * Allows `import type` / type-only named imports; rejects default, named, namespace,
+ * and default+named / default+namespace forms (PP-01 / PP-02 import guards).
+ */
+export function assertNoValueImportOfBinding(
+  source: string,
+  binding: string,
+  modulePath: string,
+): void {
+  const escapedBinding = escapeRegExpLiteral(binding);
+  const escapedModule = escapeRegExpLiteral(modulePath);
+
+  expectSourceNotMatches(
+    source,
+    new RegExp(
+      String.raw`import\s+(?!type\b)(?:\{[^}]*\b${escapedBinding}\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+['"]${escapedModule}['']`,
+    ),
+    `value import of ${binding}`,
+  );
+
+  expectSourceNotMatches(
+    source,
+    new RegExp(
+      String.raw`import\s+${escapedBinding}\s*(?:,\s*(?:\{[^}]*\}|\*\s+as\s+\w+)\s*)?from\s+['"]${escapedModule}['']`,
+    ),
+    `default value import of ${binding}`,
+  );
+}
+
 /**
  * Index of `needle` in `source`, failing clearly when missing.
  * Useful for order assertions without opaque `-1` comparisons.

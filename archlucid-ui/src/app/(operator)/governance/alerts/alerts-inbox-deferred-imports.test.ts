@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { readDeferredChunkImportLoaderSource } from "@/lib/operator/deferred-chunk-import-loader-source.test-helper";
+import { assertNoValueImportOfBinding } from "@/testing/source-scan-harness";
 
 const routeDir = dirname(fileURLToPath(import.meta.url));
 const componentsAlertsDir = join(routeDir, "..", "..", "..", "..", "components", "alerts");
@@ -29,13 +30,12 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
   });
 
   it("keeps interactive inbox client off AlertsInboxContent static import graph (PP-02)", () => {
-    // Type-only imports of props remain allowed; value imports of the client are not.
-    // Quote style: accept " or ' so formatter drift does not create a false-negative.
-    expect(contentSource).not.toMatch(
-      /import\s+(?!type\b)(?:\{[^}]*\bAlertsInboxInteractiveClient\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+['"]@\/components\/alerts\/AlertsInboxInteractiveClient['"]/,
-    );
-    expect(contentSource).not.toMatch(
-      /import\s+AlertsInboxInteractiveClient\s+from\s+['"]@\/components\/alerts\/AlertsInboxInteractiveClient['"]/,
+    // Type-only imports of props remain allowed; value imports of the client are not
+    // (including default+named / default+namespace forms).
+    assertNoValueImportOfBinding(
+      contentSource,
+      "AlertsInboxInteractiveClient",
+      "@/components/alerts/AlertsInboxInteractiveClient",
     );
 
     expect(contentSource).toContain("alerts-inbox-deferred-chunks");

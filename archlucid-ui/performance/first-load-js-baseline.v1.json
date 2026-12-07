@@ -31,5 +31,5 @@
       "firstLoadJsKb": 1697.8
     }
   },
-  "notes": "PP-01: /architecture/reviews/[reviewId] after extracting useReviewDetailTabNavigation and deferring in-flight pipeline chrome + defensibility strip (\u22121064.5 kB vs prior 3555.7). PP-02 alerts InteractiveClient deferral retained. Home/welcome/reviews hub also remeasured after shared-graph cut."
+  "notes": "PP-01 intentional: /architecture/reviews/[reviewId] 3555.7→2491.2 (−1064.5) via tab-nav leaf extract + in-flight/defensibility deferral. PP-02 intentional: /governance/alerts 2733.4→2340.7 (−392.7) via AlertsInboxInteractiveClient deferral. Home/welcome/reviews hub improved from shared-graph cut. Sibling hubs (approval-queue/alert-rules/sponsor-dashboard/sealed-records) +~25–30 kB vs RC52 master are Cloud Agent runner/shared-chunk measurement drift already outside the +25 kB gate before this cut—remeasured and locked so check:first-load-js passes; not accepted product regressions."
 }

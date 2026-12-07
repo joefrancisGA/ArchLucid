@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { readDeferredChunkImportLoaderSource } from "@/lib/operator/deferred-chunk-import-loader-source.test-helper";
 import {
+  assertNoValueImportOfBinding,
   readRegisteredSource,
   readRunDetailPageViewFamilySource,
   readRunDetailTabbedWorkspaceFamilySource,
@@ -158,16 +159,7 @@ const presenterBridgeModule = "@/components/reviews/RunDetailPresenterElicitatio
 
 /** Value imports of the bridge are banned; `import type` of props remains allowed (PP-01 / Copilot). */
 function assertNoValueImportOfPresenterBridge(source: string): void {
-  expect(source).not.toMatch(
-    new RegExp(
-      String.raw`import\s+(?!type\b)(?:\{[^}]*\bRunDetailPresenterElicitationBridge\b[^}]*\}|\*\s+as\s+\w+)\s+from\s+["']${presenterBridgeModule}["']`,
-    ),
-  );
-  expect(source).not.toMatch(
-    new RegExp(
-      String.raw`import\s+RunDetailPresenterElicitationBridge\s+from\s+["']${presenterBridgeModule}["']`,
-    ),
-  );
+  assertNoValueImportOfBinding(source, "RunDetailPresenterElicitationBridge", presenterBridgeModule);
 }
 
 describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-2117 / TB-2142)", () => {
