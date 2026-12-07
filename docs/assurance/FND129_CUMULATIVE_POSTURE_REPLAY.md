@@ -1,3 +1,5 @@
+> **Scope:** Advisory engineering assurance for independent cumulative posture and event-replay evidence; not customer data collection, production mutation, or promotion authorization.
+
 # FND-129 cumulative posture and event-replay assurance
 
 This offline, advisory suite follows the [synthetic-world independence convention](../library/SECURENOW_SYNTHETIC_AZURE_WORLDS.md) and reuses the [FND-078 JSON, hash and bounded local process infrastructure](FND078_PAIRED_ENGINE_EVALUATION.md). It does not collect customer data, contact a production service, send notices or authorize promotion.

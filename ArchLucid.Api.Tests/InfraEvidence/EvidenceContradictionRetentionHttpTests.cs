@@ -30,6 +30,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Moq;
 
+using IFindingsOrchestrator = ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator;
+
 namespace ArchLucid.Api.Tests.InfraEvidence;
 
 [Collection("ArchLucidEnvMutation")]
