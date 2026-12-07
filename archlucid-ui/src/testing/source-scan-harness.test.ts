@@ -45,6 +45,38 @@ describe("source-scan harness", () => {
     ).not.toThrow();
   });
 
+  it("flags compact and comment-trivia value imports", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+
+    expect(() =>
+      assertNoValueImportFromModule(`import{X}from"${modulePath}";`, modulePath),
+    ).toThrow();
+    expect(() => assertNoValueImportFromModule(`import"${modulePath}";`, modulePath)).toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import /*c*/ { X } from "${modulePath}";`,
+        modulePath,
+      ),
+    ).toThrow();
+  });
+
+  it("allows type-only named specifiers and rejects mixed type and value specifiers", () => {
+    const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
+
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import { type AlertsInboxInteractiveClientProps } from "${modulePath}";`,
+        modulePath,
+      ),
+    ).not.toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(
+        `import { type AlertsInboxInteractiveClientProps, AlertsInboxInteractiveClient } from "${modulePath}";`,
+        modulePath,
+      ),
+    ).toThrow();
+  });
+
   it("resolves registered targets under the package root", () => {
     const absolute = resolveSourceScanTargetPath("run-detail-page-view");
 

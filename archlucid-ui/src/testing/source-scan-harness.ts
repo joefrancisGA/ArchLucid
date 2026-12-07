@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { expect } from "vitest";
 
 import {
@@ -86,30 +87,111 @@ export function expectSourceNotMatches(
   expect(source, `${label} should not match ${pattern}`).not.toMatch(pattern);
 }
 
-function escapeRegExpLiteral(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function moduleSpecifierText(node: ts.ImportDeclaration | ts.ExportDeclaration): string | null {
+  const specifier = node.moduleSpecifier;
+
+  if (specifier === undefined || !ts.isStringLiteral(specifier)) {
+    return null;
+  }
+
+  return specifier.text;
+}
+
+function namedImportHasValueSpecifier(named: ts.NamedImports): boolean {
+  return named.elements.some((element) => element.isTypeOnly !== true);
+}
+
+/** True when an import declaration can pull the module into the runtime graph. */
+function importDeclarationPullsRuntime(node: ts.ImportDeclaration): boolean {
+  const clause = node.importClause;
+
+  if (clause === undefined) {
+    return true;
+  }
+
+  if (clause.isTypeOnly === true) {
+    return false;
+  }
+
+  if (clause.name !== undefined) {
+    return true;
+  }
+
+  const bindings = clause.namedBindings;
+
+  if (bindings === undefined) {
+    return false;
+  }
+
+  if (ts.isNamespaceImport(bindings)) {
+    return true;
+  }
+
+  return namedImportHasValueSpecifier(bindings);
+}
+
+/** True when a re-export can pull the module into the runtime graph. */
+function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
+  if (node.moduleSpecifier === undefined) {
+    return false;
+  }
+
+  return node.isTypeOnly !== true;
 }
 
 /**
- * Bans any non-`import type` static import of `modulePath` (PP-01 / PP-02 First Load guards).
- * Allows `import type … from "…"`. Rejects default/named/namespace/side-effect imports and
- * aliased defaults — anything that can pull the module into the runtime graph.
- * Quote style: open/close must match via backreference (`"`…`"` or `'…'`).
+ * True when source has a static runtime import or re-export of `modulePath`.
+ * `import type` and `import { type … }` (all specifiers type-only) stay allowed.
+ * Dynamic `import()` is ignored — that is the deferred-chunk path.
+ */
+export function sourceHasRuntimeImportFromModule(sourceText: string, modulePath: string): boolean {
+  const sourceFile = ts.createSourceFile(
+    "deferred-import-guard.tsx",
+    sourceText,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  let found = false;
+
+  const visit = (node: ts.Node): void => {
+    if (found) {
+      return;
+    }
+
+    if (ts.isImportDeclaration(node) && moduleSpecifierText(node) === modulePath) {
+      found = importDeclarationPullsRuntime(node);
+
+      if (found) {
+        return;
+      }
+    }
+
+    if (ts.isExportDeclaration(node) && moduleSpecifierText(node) === modulePath) {
+      found = exportDeclarationPullsRuntime(node);
+
+      if (found) {
+        return;
+      }
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+
+  return found;
+}
+
+/**
+ * Bans static runtime imports of `modulePath` (PP-01 / PP-02 First Load guards).
+ * Parsed with the TypeScript compiler so whitespace, comments, and quote style cannot bypass it.
  */
 export function assertNoValueImportFromModule(source: string, modulePath: string): void {
-  const escapedModule = escapeRegExpLiteral(modulePath);
-
-  expectSourceNotMatches(
-    source,
-    new RegExp(String.raw`import\s+(?!type\b)[^;]*?\s+from\s+(['"])${escapedModule}\1`),
-    `value import from ${modulePath}`,
-  );
-
-  expectSourceNotMatches(
-    source,
-    new RegExp(String.raw`import\s+(['"])${escapedModule}\1`),
-    `side-effect import of ${modulePath}`,
-  );
+  expect(
+    sourceHasRuntimeImportFromModule(source, modulePath),
+    `runtime import of ${modulePath} should be absent`,
+  ).toBe(false);
 }
 
 /**
