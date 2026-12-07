@@ -57,10 +57,17 @@ internal static class OperatorSavedViewRepositoryCore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(payloadJson);
 
-        return JsonSerializer.Deserialize<OperatorSavedViewPayload>(
-                   payloadJson,
-                   ContractJson.CamelCaseDeserializeCaseInsensitive)
-               ?? new OperatorSavedViewPayload();
+        try
+        {
+            return JsonSerializer.Deserialize<OperatorSavedViewPayload>(
+                       payloadJson,
+                       ContractJson.CamelCaseDeserializeCaseInsensitive)
+                   ?? throw new InvalidOperationException("Operator saved view payload JSON deserialized to null.");
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidOperationException("Operator saved view payload JSON is corrupt and cannot be deserialized.", ex);
+        }
     }
 
     public static OperatorSavedViewResponse MapToResponse(OperatorSavedViewStoredRow row, string currentUserId)

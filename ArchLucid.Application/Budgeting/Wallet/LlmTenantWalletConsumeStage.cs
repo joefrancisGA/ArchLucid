@@ -158,7 +158,7 @@ public sealed class LlmTenantWalletConsumeStage(
                 continue;
             }
 
-            if (result.Succeeded)
+            if (result.Succeeded || result.DuplicateCorrelation)
             {
                 RecordBalanceGauge(tenantId, result.BalanceAfterUsd);
 

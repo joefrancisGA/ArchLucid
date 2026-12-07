@@ -41,4 +41,9 @@ public interface ILlmTenantWalletRepository
     Task<bool> LedgerContainsPaymentIntentAsync(
         string stripePaymentIntentId,
         CancellationToken cancellationToken = default);
+
+    Task<decimal?> TryGetConsumeLedgerBalanceAfterAsync(
+        Guid tenantId,
+        Guid correlationId,
+        CancellationToken cancellationToken = default);
 }
