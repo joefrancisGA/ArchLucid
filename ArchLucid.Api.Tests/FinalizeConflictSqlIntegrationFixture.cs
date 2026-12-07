@@ -352,6 +352,34 @@ internal static class FinalizeConflictSqlIntegrationFixture
             cancellationToken);
     }
 
+    /// <summary>
+    ///     Portable oracle <c>commit-output-integrity-conflict-gate</c> — merge-engine failure with complete snapshot generation.
+    /// </summary>
+    internal static Task PinCommitBlockingMergeEngineFailureAsync(
+        ArchLucidApiFactory factory,
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        return PinFindingsSnapshotAsync(
+            factory,
+            runId,
+            snapshot =>
+            {
+                snapshot.GenerationStatus = FindingsSnapshotGenerationStatus.Complete;
+                snapshot.EngineFailures =
+                [
+                    new FindingEngineFailure
+                    {
+                        EngineType = "finding-merge-conflict",
+                        Category = "Cost",
+                        ExceptionType = "FindingMergeConflict",
+                        ErrorMessage = "Competing cost evidence.",
+                    },
+                ];
+            },
+            cancellationToken);
+    }
+
     internal static Task InjectDecisionGradeProvenanceViolationAsync(
         ArchLucidApiFactory factory,
         string runId,

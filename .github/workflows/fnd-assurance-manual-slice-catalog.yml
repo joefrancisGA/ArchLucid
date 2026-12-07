@@ -39,6 +39,8 @@ on:
           - fnd-119-continuity-preview-oracle-smoke
           - fnd-086-gops18-pilot-evidence-template
           - fnd-086-incremental-shadow-pinned-case
+          - fnd-110-live-supersession-disposable-sql
+          - fnd-assurance-merge-hints
 
 permissions:
   contents: read
@@ -146,7 +148,18 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–28 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–29 (see finish-line banner in script)."
+              ;;
+            fnd-110-live-supersession-disposable-sql)
+              echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"
+              echo "dotnet test ArchLucid.Persistence.Tests -c Release --filter 'FullyQualifiedName~SqlAssessmentCorrectionSupersessionStoreTests'"
+              echo "dotnet test ArchLucid.Api.Tests -c Release --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'"
+              echo "# Trigger disposable SQL: pr-focused-api-sql on branch + FND110_LIVE_SUPERSESSION_PROOF.md checklist"
+              echo "Docs: docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md"
+              ;;
+            fnd-assurance-merge-hints)
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh"
+              echo "python3 scripts/tests/test_fnd_assurance_merge_hints.py"
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

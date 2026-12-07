@@ -57,6 +57,13 @@ on:
       - '.github/workflows/pr-fnd110-mock-activity-export.yml'
       - 'archlucid-ui/e2e/fnd110-assessment-correction-activity-export.mock.spec.ts'
       - 'archlucid-ui/e2e/fnd110-sealed-manifest-assessment-correction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts'
+      - 'ArchLucid.Api.Tests/Fnd116CommitOutputIntegritySqlIntegrationTests.cs'
+      - 'scripts/tests/test_fnd118_119_120_oracle_schema_joint_guard.py'
+      - 'scripts/tests/test_fnd122_offline_discovery_meta_smoke.py'
+      - 'scripts/tests/test_optional_agent_slices_pr_smoke_parity.py'
+      - 'scripts/tests/test_fnd_assurance_merge_hints.py'
+      - 'scripts/assurance/print_fnd_assurance_merge_hints.sh'
 
 permissions:
   contents: read

@@ -67,6 +67,10 @@ python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
 
 python3 scripts/tests/test_assurance_batch_lane_index_ratchet.py
+python3 scripts/tests/test_fnd118_119_120_oracle_schema_joint_guard.py
+python3 scripts/tests/test_fnd122_offline_discovery_meta_smoke.py
+python3 scripts/tests/test_optional_agent_slices_pr_smoke_parity.py
+python3 scripts/tests/test_fnd_assurance_merge_hints.py
 
-echo "Optional agent slices finished (FND assurance agent batches 10–28 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
+echo "Optional agent slices finished (FND assurance agent batches 10–29 legs: FND-086 shadow/doc, materiality/chain/notice preview, FND-116 gate + SQL twin, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
 echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."
