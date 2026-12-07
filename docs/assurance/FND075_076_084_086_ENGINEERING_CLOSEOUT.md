@@ -9,7 +9,7 @@
 | **FND-075** | Checkpoint/lease/recovery protocol + flags | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)** (process restart), **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** (isolated enablement) |
 | **FND-076** | v2 fingerprints, reuse guards, migration 440 | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)**, **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** |
 | **FND-084** | **Shadow observation only** — **active backlog row closed** | **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only (staging shadow, enforcement decision, any new engineering batch) |
-| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI | Changed-inventory selective neighborhood reuse (equivalence-gated); see [FND-125 closeout](FND125_JOURNAL_WINDOW.md) for journal/coordinator scope |
+| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI, and versioned neighborhood recompute for a bounded journal delivery | Representative cohort evidence remains open. Whole-scope and failed neighborhood runs still use full recomputation. |
 
 ## What each item delivered in code
 
@@ -61,7 +61,7 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 ### Engineering follow-ons (pick explicitly — not implied shipped)
 
 - **FND-084 enforcement:** stop invalidation propagation on a **verified** consumer edge — **GTM [G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only; no agent implementation without owner authorization.
-- **FND-086 generalization:** neighborhood reuse for **changed** inventories (not only empty diff / schema-3 domain witnesses).
+- **FND-086 bounded delivery:** the versioned coordinator calls neighborhood recompute when the journal delivery is not whole-scope and the diff summary matches. Representative cohort evidence is still open.
 
 ### Owner / human / ops (cannot be completed in-repo alone)
 
