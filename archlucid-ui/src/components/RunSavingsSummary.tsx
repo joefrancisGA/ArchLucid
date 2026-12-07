@@ -57,17 +57,26 @@ export function RunSavingsSummary(props: RunSavingsSummaryProps): ReactElement {
   const badgeLabel = sourceBadgeLabel(props.model.sourceKind);
 
   return (
-    <section aria-label="Annualized savings opportunity" className="scroll-mt-24">
+    <section
+      aria-label="Annualized savings opportunity"
+      aria-busy={loading || undefined}
+      className="scroll-mt-24"
+    >
       <div className="rounded-md border border-neutral-200 bg-al-surface-raised px-4 py-3 dark:border-neutral-800">
         <p className={cn("m-0 mb-1", OPERATOR_NAV_GROUP_LABEL)}>
           Annualized savings opportunity
         </p>
         {loading ? (
-          <div
-            className="h-8 w-36 max-w-full animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
-            data-testid="run-savings-summary-loading"
-            aria-hidden="true"
-          />
+          <>
+            <p className="sr-only" role="status">
+              Loading savings estimate…
+            </p>
+            <div
+              className="h-8 w-36 max-w-full animate-pulse rounded bg-neutral-200 dark:bg-neutral-700"
+              data-testid="run-savings-summary-loading"
+              aria-hidden="true"
+            />
+          </>
         ) : suppressAmount ? (
           <div className="space-y-2" data-testid="run-savings-summary-not-quantified">
             <p className={cn("m-0 font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.body)}>
