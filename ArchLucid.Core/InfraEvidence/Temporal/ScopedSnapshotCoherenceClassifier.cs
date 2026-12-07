@@ -41,7 +41,8 @@ public static class ScopedSnapshotCoherenceClassifier
         if (intersection.Status == TemporalIntersectionOutcome.Unknown)
             return new(ScopedSnapshotCoherenceBand.Unknown, null, null, intersection.Unresolved, intersection.Reason);
 
-        bool collectionSkew = contributors.Any(ObservedOutsideDeclaredCollectionWindow);
+        // Skew is against the declared scope collection window, not each contributor's own capture interval.
+        bool collectionSkew = contributors.Any(o => ObservedOutsideDeclaredCollectionWindow(o, collectionWindow));
         bool substantiationReady = sourceConsistencyGuaranteed &&
             contributors.All(o => o.EventCompletenessClaimed &&
                 TemporalEvidenceIntersection.TryWindow(o, out _, out _));
@@ -54,11 +55,13 @@ public static class ScopedSnapshotCoherenceClassifier
             intersection.CommonUntilUtc, [], BoundedReason(collectionSkew, sourceConsistencyGuaranteed, contributors));
     }
 
-    private static bool ObservedOutsideDeclaredCollectionWindow(TemporalObservation observation)
+    private static bool ObservedOutsideDeclaredCollectionWindow(
+        TemporalObservation observation,
+        ScopeCollectionWindow collectionWindow)
     {
         TimeSpan tolerance = observation.ClockUncertainty;
-        DateTimeOffset earliest = observation.CollectionStartedUtc - tolerance;
-        DateTimeOffset latest = observation.CollectionEndedUtc + tolerance;
+        DateTimeOffset earliest = collectionWindow.CollectionStartedUtc - tolerance;
+        DateTimeOffset latest = collectionWindow.CollectionEndedUtc + tolerance;
         return observation.ObservedUtc < earliest || observation.ObservedUtc > latest;
     }
 

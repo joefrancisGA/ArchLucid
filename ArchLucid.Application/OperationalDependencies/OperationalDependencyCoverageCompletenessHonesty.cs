@@ -16,15 +16,15 @@ public static class OperationalDependencyCoverageCompletenessHonesty
         ArgumentNullException.ThrowIfNull(assessment);
         List<string> limitations = [OperationalDependencyCoverageLimitationCodes.GlobalDependencyCompletenessNotSupported];
         if (partialDiscovery)
-            limitations.Add("incomplete-discovery-reported-gaps");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.IncompleteDiscoveryReportedGaps);
         if (permissionGap)
-            limitations.Add("incomplete-discovery-reported-permissions");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.IncompleteDiscoveryReportedPermissions);
         if (unsupportedResources)
-            limitations.Add("incomplete-discovery-unsupported-resource-types");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.IncompleteDiscoveryUnsupportedResourceTypes);
         if (targetsTruncated)
-            limitations.Add("service-candidate-list-truncated");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.ServiceCandidateListTruncated);
         if (assessment.RelationshipsTruncated)
-            limitations.Add("relationship-list-truncated");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.RelationshipListTruncated);
 
         foreach (OperationalDependencyClassCoverage coverage in assessment.Classes)
         {
@@ -46,7 +46,7 @@ public static class OperationalDependencyCoverageCompletenessHonesty
                 or OperationalDependencyClassCoverageStatuses.Partial
                 or OperationalDependencyClassCoverageStatuses.Conflicting))
         {
-            limitations.Add("verified-relationships-do-not-imply-class-completeness");
+            limitations.Add(OperationalDependencyCoverageLimitationCodes.VerifiedRelationshipsDoNotImplyClassCompleteness);
         }
 
         bool serviceEnvironment = limitations.Count == 1

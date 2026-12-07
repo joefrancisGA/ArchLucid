@@ -27,13 +27,19 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
     }
 
     [Fact]
-    public void Bounded_when_collection_skew_or_missing_event_completeness_claim()
+    public void Bounded_when_observation_falls_outside_declared_scope_collection_window()
     {
-        var skewed = Contributor("skewed", 0, 30, observedMinute: 25, collectionEndMinute: 30);
+        // Observation minute 25 is inside the contributor's own capture interval but outside the declared scope window.
+        var skewed = Contributor("skewed", 0, 30, observedMinute: 25, collectionEndMinute: 30, completeness: true);
         var narrowWindow = new ScopedSnapshotCoherenceClassifier.ScopeCollectionWindow(Start, Start.AddMinutes(20));
-        ScopedSnapshotCoherenceClassifier.Classify(Scope, narrowWindow, true, [skewed]).Band
-            .Should().Be(ScopedSnapshotCoherenceBand.BoundedConditional);
+        var assessment = ScopedSnapshotCoherenceClassifier.Classify(Scope, narrowWindow, true, [skewed]);
+        assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.BoundedConditional);
+        assessment.Reason.Should().Be("bounded:collection-observation-skew");
+    }
 
+    [Fact]
+    public void Bounded_when_event_completeness_claim_is_missing()
+    {
         var incomplete = Contributor("incomplete", 0, 30, observedMinute: 10, completeness: false);
         ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, true, [incomplete]).Reason
             .Should().Be("bounded:event-completeness-not-claimed");
