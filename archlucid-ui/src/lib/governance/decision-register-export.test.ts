@@ -243,6 +243,55 @@ describe("decision-register-export (FC-79)", () => {
     expect(formatDecisionRegisterExportCsv(heldDecisions)).toContain(",finding-1,held\n");
   });
 
+  it("ignores whitespace-only held finding ids when building semantic context", () => {
+    const findings: QuickDecisionFinding[] = [
+      {
+        findingId: "   ",
+        title: "Orphan hold marker",
+        recommendation: "Ignore empty citation.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+        temporalConclusionHold: "unknown",
+      },
+      {
+        findingId: "finding-1",
+        title: "Private endpoints",
+        recommendation: "Adopt private endpoints.",
+        severityValue: 2,
+        findingOrder: 1,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+      },
+    ];
+    const context = {
+      runId: decisions[0].runId,
+      manifestId: decisions[0].manifestId,
+      findingsSnapshotId: "pinned-findings",
+      findings,
+    };
+    const document = buildDecisionRegisterExportDocument(
+      [{ ...decisions[0], temporallyHeldSupportingFindingIds: ["   "] }],
+      context,
+    );
+
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
+      "finding-1": "Supported",
+    });
+    expect(document.semanticSupportBandStamp?.supported).toBe(1);
+  });
+
   it("keeps a multiline rationale in one CSV cell without shifting later fields", () => {
     const csv = formatDecisionRegisterExportCsv([
       { ...decisions[0], rationale: "Reduce queue depth.\nRetain the fallback." },

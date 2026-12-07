@@ -116,9 +116,11 @@ function removeHeldFindingsFromSemanticContext(
   boundHeldIds: Iterable<string> = [],
 ): readonly QuickDecisionFinding[] {
   const findingKey = (finding: QuickDecisionFinding) => normalizeScopedId(finding.findingId);
+  // Whitespace-only finding ids normalize to "" and must not count as held keys.
   const heldIds = new Set(findings
     .filter(finding => normalizeTemporalConclusionHold(finding.temporalConclusionHold) !== null)
-    .map(findingKey));
+    .map(findingKey)
+    .filter(Boolean));
   for (const id of boundHeldIds) {
     const normalized = normalizeScopedId(id);
     if (normalized) {
