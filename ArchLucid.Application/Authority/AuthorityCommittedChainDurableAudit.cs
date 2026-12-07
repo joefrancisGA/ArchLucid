@@ -26,7 +26,8 @@ public static class AuthorityCommittedChainDurableAudit
     public static Task LogRequiredAsync(
         IAuditService auditService,
         IScopeContextProvider scopeProvider,
-        string actor,
+        string actorId,
+        string actorDisplayName,
         ILogger logger,
         Guid authorityRunId,
         string projectSlug,
@@ -37,7 +38,8 @@ public static class AuthorityCommittedChainDurableAudit
     {
         ArgumentNullException.ThrowIfNull(auditService);
         ArgumentNullException.ThrowIfNull(scopeProvider);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
         ArgumentNullException.ThrowIfNull(chainResult);
@@ -45,7 +47,8 @@ public static class AuthorityCommittedChainDurableAudit
 
         AuditEvent auditEvent = BuildAuditEvent(
             scopeProvider,
-            actor,
+            actorId,
+            actorDisplayName,
             authorityRunId,
             projectSlug,
             chainResult,
@@ -69,7 +72,8 @@ public static class AuthorityCommittedChainDurableAudit
     public static Task LogRequiredInUnitOfWorkAsync(
         IAuditService auditService,
         IScopeContextProvider scopeProvider,
-        string actor,
+        string actorId,
+        string actorDisplayName,
         ILogger logger,
         Guid authorityRunId,
         string projectSlug,
@@ -81,7 +85,8 @@ public static class AuthorityCommittedChainDurableAudit
     {
         ArgumentNullException.ThrowIfNull(auditService);
         ArgumentNullException.ThrowIfNull(scopeProvider);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
         ArgumentNullException.ThrowIfNull(chainResult);
@@ -96,7 +101,8 @@ public static class AuthorityCommittedChainDurableAudit
 
         AuditEvent auditEvent = BuildAuditEvent(
             scopeProvider,
-            actor,
+            actorId,
+            actorDisplayName,
             authorityRunId,
             projectSlug,
             chainResult,
@@ -137,10 +143,17 @@ public static class AuthorityCommittedChainDurableAudit
 
         try
         {
-            string actor = actorContext.GetActor();
+            string actorId = actorContext.GetActorId();
+            string actorDisplayName = actorContext.GetActor();
+
+            // Informational path stays quiet when identity is missing; Required overloads still fail closed.
+            if (string.IsNullOrWhiteSpace(actorId) || string.IsNullOrWhiteSpace(actorDisplayName))
+                return;
+
             AuditEvent auditEvent = BuildAuditEvent(
                 scopeProvider,
-                actor,
+                actorId,
+                actorDisplayName,
                 authorityRunId,
                 projectSlug,
                 chainResult,
@@ -174,7 +187,8 @@ public static class AuthorityCommittedChainDurableAudit
 
     private static AuditEvent BuildAuditEvent(
         IScopeContextProvider scopeProvider,
-        string actor,
+        string actorId,
+        string actorDisplayName,
         Guid authorityRunId,
         string projectSlug,
         AuthorityManifestPersistResult chainResult,
@@ -196,8 +210,8 @@ public static class AuthorityCommittedChainDurableAudit
         };
         AuditEvent auditEvent = scope.CreateAuditEvent(
             AuditEventTypes.AuthorityCommittedChainPersisted,
-            actor,
-            actor,
+            actorId,
+            actorDisplayName,
             JsonSerializer.Serialize(payload));
         // Preserve caller-supplied actor; AuditService enrichment would otherwise overwrite from HTTP claims.
         auditEvent.ExplicitActor = true;
