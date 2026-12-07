@@ -33,9 +33,7 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                 caseRow.GetProperty("actions"),
                 harness);
 
-            OperationalContinuityReceipt receipt = ApplyReceiptModifier(
-                harness.Receipt,
-                fixtureElement);
+            OperationalContinuityReceipt? receipt = ResolveReceipt(harness.Receipt, fixtureElement);
 
             object? result = OperationalContinuitySimulation.Evaluate(
                 harness.Graph,
@@ -87,6 +85,11 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                 Assert.Equal(changeElement.GetString(), (string)service.Change);
             }
 
+            if (expect.TryGetProperty("serviceBefore", out JsonElement beforeElement))
+            {
+                Assert.Equal(beforeElement.GetString(), (string)service.Before);
+            }
+
             if (expect.TryGetProperty("serviceAfter", out JsonElement afterElement))
             {
                 Assert.Equal(afterElement.GetString(), (string)service.After);
@@ -105,6 +108,61 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                 Assert.Contains("new-modeled-outage", continuity.ReportMarkdown, StringComparison.Ordinal);
             }
         }
+    }
+
+    [Fact]
+    public async Task Pinned_preview_oracle_preserves_coverage_or_appends_modeled_continuity()
+    {
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(FindPreviewFixture()));
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+
+        foreach (JsonElement caseRow in document.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            JsonElement fixtureElement = caseRow.GetProperty("fixture");
+            ContinuityHarness harness = BuildHarness(fixtureElement);
+            IReadOnlyList<OperationalContinuityChange> actions = ResolveActions(caseRow.GetProperty("actions"), harness);
+            OperationalContinuityReceipt receipt = ResolveReceipt(harness.Receipt, fixtureElement)!;
+            bool expectUnchanged = caseRow.GetProperty("expect").GetProperty("coverageUnchanged").GetBoolean();
+            RecipeSource source = new(
+                expectUnchanged
+                    ? new OperationalContinuityScenarioPackage(
+                        receipt with { Context = receipt.Context with { Environment = "staging" } },
+                        actions)
+                    : new OperationalContinuityScenarioPackage(receipt, actions));
+            OperationalContinuityPreviewReader reader = new(source, new FixedClock(Now));
+            OperationalDependencyCoverageAssessment baseline = harness.Coverage;
+
+            OperationalDependencyCoverageAssessment result = await reader.AppendAsync(
+                harness.Graph,
+                harness.Request,
+                baseline,
+                CancellationToken.None);
+
+            if (expectUnchanged)
+            {
+                Assert.Same(baseline, result);
+                continue;
+            }
+
+            Assert.Same(baseline.Classes, result.Classes);
+            Assert.Same(baseline.Relationships, result.Relationships);
+            JsonElement expect = caseRow.GetProperty("expect");
+            Assert.Contains(expect.GetProperty("reportContains").GetString()!, result.ReportMarkdown, StringComparison.Ordinal);
+            Assert.Contains(expect.GetProperty("diagramContains").GetString()!, result.DiagramMermaid, StringComparison.Ordinal);
+        }
+    }
+
+    private static OperationalContinuityReceipt? ResolveReceipt(
+        OperationalContinuityReceipt receipt,
+        JsonElement fixture)
+    {
+        if (fixture.TryGetProperty("receiptModifier", out JsonElement modifierElement)
+            && modifierElement.GetString() == "omit")
+        {
+            return null;
+        }
+
+        return ApplyReceiptModifier(receipt, fixture);
     }
 
     private static OperationalContinuityReceipt ApplyReceiptModifier(
@@ -128,6 +186,13 @@ public sealed class Fnd119ContinuityOracleHarnessTests
                     ? group with { FailoverExercised = false }
                     : group).ToArray(),
             },
+            "alternatives-incomplete" => receipt with
+            {
+                Groups = receipt.Groups.Select((group, index) => index == 0
+                    ? group with { AlternativesAccountedFor = false }
+                    : group).ToArray(),
+            },
+            "omit" => receipt,
             var modifier => throw new InvalidOperationException($"Unknown FND-119 receipt modifier '{modifier}'."),
         };
     }
@@ -149,6 +214,7 @@ public sealed class Fnd119ContinuityOracleHarnessTests
         {
             "redundantNetworkAttachments" => ContinuityHarness.RedundantNetworkAttachments(Now),
             "identityAndNetworkRoute" => ContinuityHarness.IdentityAndNetworkRoute(Now),
+            "checkoutServiceCycle" => ContinuityHarness.CheckoutServiceCycle(Now),
             var kind => throw new InvalidOperationException($"Unknown FND-119 fixture kind '{kind}'."),
         };
 
@@ -281,6 +347,65 @@ public sealed class Fnd119ContinuityOracleHarnessTests
             return new(graph, request, coverage, receipt, null, null, revoke, remove);
         }
 
+        public static ContinuityHarness CheckoutServiceCycle(DateTimeOffset now)
+        {
+            OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            OperationalDependencySnapshot source = new(
+                OperationalDependencySource.AzureInventory,
+                Guid.NewGuid(),
+                "1",
+                now.AddMinutes(-3).UtcDateTime);
+            const string identityEdge = "identity-edge";
+            const string networkEdge = "network-edge";
+            const string serviceEdge = "service-edge";
+            const string cycleEdge = "cycle";
+            OperationalContinuityChange remove = new(
+                OperationalContinuityChangeKind.SharedNetworkDependency, "orders", networkEdge, "link-private");
+            OperationalDependencyGraph graph = new(scope, source,
+            [
+                new("checkout", "Checkout", OperationalDependencyNodeKind.BusinessService, OperationalDependencyCriticality.Critical),
+                new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
+                new("workload-identity", "Workload identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard),
+                new("private-link", "Private link", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+            ],
+            [
+                Edge(source, "orders", "workload-identity", OperationalDependencyKind.Identity, identityEdge),
+                Edge(source, "orders", "private-link", OperationalDependencyKind.NetworkAttachment, networkEdge),
+                Edge(source, "checkout", "orders", OperationalDependencyKind.Service, serviceEdge),
+                Edge(source, "orders", "checkout", OperationalDependencyKind.Service, cycleEdge),
+            ]);
+            OperationalDependencyCoverageRequest request = OperationalDependencyCoverageRequest.TryCreate(
+                "checkout", "production", now.AddMinutes(-5), now, null)!;
+            OperationalDependencyCoverageAssessment coverage =
+                OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
+            OperationalContinuityContext context = new(
+                scope, source, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
+            OperationalContinuityReceipt receipt = new(
+                context,
+                now.AddMinutes(-2),
+                now.AddMinutes(2),
+                true,
+                graph.Nodes.Select(node => new OperationalContinuityNodeObservation(
+                    node.Id,
+                    OperationalAvailability.Available,
+                    "observed-" + node.Id)).ToArray(),
+                [
+                    new("orders", "data-route",
+                    [
+                        new(identityEdge, "orders", "workload-identity", OperationalContinuityChangeKind.IdentityGrant, "grant-accounts-read", false),
+                        new(networkEdge, "orders", "private-link", OperationalContinuityChangeKind.SharedNetworkDependency, remove.ControlId, false),
+                    ],
+                    true, true, true, "route-alternatives"),
+                    new("checkout", "service", [new(serviceEdge, "checkout", "orders", null, null, false)],
+                        true, false, false, "checkout-requires-orders"),
+                    new("orders", "cycle", [new(cycleEdge, "orders", "checkout", null, null, false)],
+                        true, false, false, "cycle-observation"),
+                ],
+                new OperationalContinuityObjective(1, 300, "objective-ticket"));
+
+            return new(graph, request, coverage, receipt, null, null, null, remove);
+        }
+
         private static OperationalDependencyEdge Edge(
             OperationalDependencySnapshot source,
             string from,
@@ -304,5 +429,36 @@ public sealed class Fnd119ContinuityOracleHarnessTests
         }
 
         throw new FileNotFoundException("FND-119 continuity oracle fixture is absent.");
+    }
+
+    private static string FindPreviewFixture()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string path = Path.Combine(dir.FullName, "tests", "assurance", "fnd119", "continuity-preview-oracle-cases.json");
+
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("FND-119 continuity preview oracle fixture is absent.");
+    }
+
+    private sealed class RecipeSource(OperationalContinuityScenarioPackage? package) : IOperationalContinuityEvidenceSource
+    {
+        public Task<OperationalContinuityScenarioPackage?> ReadAsync(
+            OperationalContinuityContext context,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(package);
+        }
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }

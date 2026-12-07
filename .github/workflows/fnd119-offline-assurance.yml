@@ -31,7 +31,7 @@ jobs:
       - name: Continuity oracle and simulation parity
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter "FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~OperationalContinuitySimulationTests.Redundant_shared_network_attachments|FullyQualifiedName~OperationalContinuitySimulationTests.Combined_changes_can_remove"
+          --filter "FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~OperationalContinuitySimulationTests.Redundant_shared_network_attachments|FullyQualifiedName~OperationalContinuitySimulationTests.Combined_changes_can_remove|FullyQualifiedName~OperationalContinuitySimulationTests.Cycle_without"
       - name: Signed continuity source (synthetic spool)
         run: >
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release

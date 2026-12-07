@@ -18,7 +18,7 @@ Offline continuity assurance for redundant shared network attachments (survive o
 
 ## FND-119 — continuity JSON oracle (2026-12-07)
 
-`tests/assurance/fnd119/continuity-oracle-cases.json` pins redundant subnet survival, dual-subnet outage, combined identity/network loss, single-grant survival, receipt scope mismatch (`insufficient-evidence`), and unexercised failover honesty through `Fnd119ContinuityOracleHarnessTests`. PR workflow: `.github/workflows/fnd119-offline-assurance.yml`. Agent closeout: [FND119_ENGINEERING_CLOSEOUT.md](FND119_ENGINEERING_CLOSEOUT.md).
+`tests/assurance/fnd119/continuity-oracle-cases.json` and `continuity-preview-oracle-cases.json` pin simulation outcomes (redundant paths, cycles, missing receipts, honesty limits) and preview reader behavior (scope mismatch preserves coverage; valid scenario appends modeled continuity) through `Fnd119ContinuityOracleHarnessTests`. PR workflow: `.github/workflows/fnd119-offline-assurance.yml`. Agent closeout: [FND119_ENGINEERING_CLOSEOUT.md](FND119_ENGINEERING_CLOSEOUT.md).
 
 ## FND-118 — scoped-absence JSON oracle (2026-12-07)
 
