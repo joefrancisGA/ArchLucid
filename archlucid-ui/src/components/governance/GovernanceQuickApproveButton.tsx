@@ -29,6 +29,7 @@ import {
   parseGovernanceQuickApproveIdFromSearch,
 } from "@/lib/governance/governance-quick-approve-confirm-url";
 import { GOVERNANCE_APPROVAL_QUEUE_PATH } from "@/lib/governance/governance-route-paths";
+import { GOVERNANCE_APPROVAL_LINEAGE_NO_DATA_COMPACT } from "@/lib/enterprise-compact-empty-state-presets-governance";
 import { BUYER_GOVERNANCE_QUICK_APPROVE_LABEL } from "@/lib/buyer/buyer-polish-copy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -189,7 +190,24 @@ export function GovernanceQuickApproveButton({
     return null;
   }
 
-  if (phase === "error" || (phase === "ready" && blockedBySeverity)) {
+  if (phase === "error") {
+    const lineageErrorMessage =
+      lineageQuery.blockedReason ??
+      lineageQuery.failure?.message ??
+      GOVERNANCE_APPROVAL_LINEAGE_NO_DATA_COMPACT.description;
+
+    return (
+      <p
+        role="alert"
+        className={cn("m-0 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.body)}
+        data-testid="governance-quick-approve-lineage-error"
+      >
+        {lineageErrorMessage}
+      </p>
+    );
+  }
+
+  if (phase === "ready" && blockedBySeverity) {
     return null;
   }
 

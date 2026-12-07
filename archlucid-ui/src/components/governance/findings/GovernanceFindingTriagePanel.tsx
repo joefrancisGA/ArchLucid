@@ -116,7 +116,14 @@ export function GovernanceFindingTriagePanel(props: GovernanceFindingTriagePanel
                 <ChevronRight className="h-4 w-4" aria-hidden />
               </Button>
             </div>
-            <span className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{positionLabel}</span>
+            <span
+              className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+              aria-live="polite"
+              aria-atomic="true"
+              data-testid="governance-finding-triage-position"
+            >
+              {positionLabel}
+            </span>
           </div>
 
           <div className="space-y-2">
