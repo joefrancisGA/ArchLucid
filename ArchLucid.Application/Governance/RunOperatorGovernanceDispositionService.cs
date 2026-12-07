@@ -131,7 +131,7 @@ public sealed class RunOperatorGovernanceDispositionService(
             {
                 try
                 {
-                    await unitOfWork.RollbackAsync(cancellationToken);
+                    await unitOfWork.RollbackAsync(CancellationToken.None);
                 }
                 catch (Exception rollbackEx)
                 {
@@ -179,7 +179,7 @@ public sealed class RunOperatorGovernanceDispositionService(
             {
                 try
                 {
-                    await unitOfWork.RollbackAsync(cancellationToken);
+                    await unitOfWork.RollbackAsync(CancellationToken.None);
                 }
                 catch (Exception rollbackEx)
                 {

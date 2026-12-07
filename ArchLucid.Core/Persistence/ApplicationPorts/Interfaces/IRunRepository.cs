@@ -316,7 +316,11 @@ public interface IRunRepository
         int batchSize,
         CancellationToken ct);
 
-    /// <summary>Sets TB-112 run-level operator governance disposition columns on <c>dbo.Runs</c>.</summary>
+    /// <summary>
+    ///     Sets TB-112 run-level operator governance disposition columns on <c>dbo.Runs</c>.
+    ///     Optional <paramref name="connection"/> / <paramref name="transaction"/> must be both null
+    ///     (owned connection) or both non-null (unit-of-work enlistment); mixed pairs are rejected.
+    /// </summary>
     Task<bool> TrySetOperatorGovernanceDispositionAsync(
         ScopeContext scope,
         Guid runId,

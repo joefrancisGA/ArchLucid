@@ -6,6 +6,7 @@ using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -323,7 +324,8 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
         ct.ThrowIfCancellationRequested();
-        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
         _ = connection;
         _ = transaction;
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);
