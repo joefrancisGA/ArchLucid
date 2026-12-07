@@ -183,12 +183,14 @@ export function HelpCloudConnectionsGuideView(
           </div>
         ) : null}
 
-        <p
-          className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
-          data-testid="help-cloud-connections-intro"
-        >
-          {cloudConnectionsHelpPageIntro(productLineId)}
-        </p>
+        {buyerPolishedShell ? null : (
+          <p
+            className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+            data-testid="help-cloud-connections-intro"
+          >
+            {cloudConnectionsHelpPageIntro(productLineId)}
+          </p>
+        )}
 
         <SponsorSendPathHonestyPanel testIdPrefix="help-cloud-connections" showSsoOptional={false} />
 

@@ -146,16 +146,17 @@ export function HelpSoc2SelfAssessmentGuideView(
             </h2>
             <ul className={cn("m-0 mt-2 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
               {SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX.map((row) => (
-                <HelpTopicJobMatrixRow
-                  key={row.label}
-                  label={row.label}
-                  when={row.when}
-                  href={row.href}
-                  isCurrent={row.isCurrent}
-                  currentTestId={
-                    row.isCurrent === true ? "help-soc2-self-assessment-job-matrix-current" : undefined
-                  }
-                />
+                <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+                  <HelpTopicJobMatrixRow
+                    label={row.label}
+                    href={row.href}
+                    isCurrent={row.isCurrent}
+                    currentTestId={
+                      row.isCurrent === true ? "help-soc2-self-assessment-job-matrix-current" : undefined
+                    }
+                  />
+                  <span className="text-al-text-secondary">{row.when}</span>
+                </li>
               ))}
             </ul>
           </section>

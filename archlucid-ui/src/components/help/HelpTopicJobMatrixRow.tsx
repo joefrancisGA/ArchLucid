@@ -4,39 +4,34 @@ import { StatusTag } from "@/components/ui/status-tag";
 import { OPERATOR_LINK } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
-export type HelpTopicJobMatrixRowProps = {
+export function HelpTopicJobMatrixRow(props: {
   readonly label: string;
-  readonly when: string;
   readonly href?: string;
   readonly isCurrent?: boolean;
   readonly currentTestId?: string;
-};
+}): React.ReactElement {
+  if (props.isCurrent === true) {
+    return (
+      <span className="flex shrink-0 flex-wrap items-center gap-2">
+        <span
+          className="font-medium text-al-text-primary"
+          aria-current="page"
+          data-testid={props.currentTestId}
+        >
+          {props.label}
+        </span>
+        <StatusTag kind="ready" label="Current guide" />
+      </span>
+    );
+  }
 
-/** Current row in a diligence help topic job matrix (aria-current + visible Current guide tag). */
-export function HelpTopicJobMatrixRow(props: HelpTopicJobMatrixRowProps): React.ReactElement {
-  const isCurrent = props.isCurrent === true;
+  if (props.href === undefined || props.href.length === 0) {
+    return <span className="shrink-0 font-medium text-al-text-primary">{props.label}</span>;
+  }
 
   return (
-    <li className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-      {isCurrent ? (
-        <span className="flex shrink-0 flex-wrap items-center gap-2">
-          <span
-            className="shrink-0 font-medium text-al-text-primary"
-            aria-current="page"
-            data-testid={props.currentTestId}
-          >
-            {props.label}
-          </span>
-          <StatusTag kind="ready" label="Current guide" />
-        </span>
-      ) : props.href !== undefined ? (
-        <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={props.href}>
-          {props.label}
-        </Link>
-      ) : (
-        <span className="shrink-0 font-medium text-al-text-primary">{props.label}</span>
-      )}
-      <span className="text-al-text-secondary">{props.when}</span>
-    </li>
+    <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={props.href}>
+      {props.label}
+    </Link>
   );
 }
