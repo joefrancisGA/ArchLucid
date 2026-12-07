@@ -58,8 +58,12 @@ export function HelpTopicSectionCopyLink(props: HelpTopicSectionCopyLinkProps): 
       className={cn("shrink-0 rounded-sm px-1.5 py-0.5", OPERATOR_LINK.optional, OPERATOR_TYPOGRAPHY.label)}
       aria-label={label}
       data-testid={`help-section-copy-link-${props.sectionId}`}
-      onClick={() => {
+      onClick={(event) => {
+        event.stopPropagation();
         void handleCopy();
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
       }}
     >
       {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy link"}

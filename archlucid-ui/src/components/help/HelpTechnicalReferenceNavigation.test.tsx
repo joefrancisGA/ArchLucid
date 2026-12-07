@@ -30,6 +30,10 @@ describe("HelpTechnicalReferenceNavigation", () => {
     expect(within(desktopNav).getByTestId("help-technical-reference-search-summary")).toHaveTextContent(
       "7 indexed entries",
     );
+    expect(within(desktopNav).getByTestId("help-technical-reference-search-summary")).toHaveAttribute(
+      "aria-live",
+      "polite",
+    );
     expect(within(desktopNav).getByTestId("help-technical-reference-group-running-the-cli")).toBeInTheDocument();
     expect(within(desktopNav).getByRole("link", { name: "Global `--json`" })).toHaveAttribute(
       "href",
