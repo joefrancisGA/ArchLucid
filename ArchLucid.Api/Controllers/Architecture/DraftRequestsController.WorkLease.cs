@@ -19,7 +19,7 @@ public sealed partial class DraftRequestsController
     [ProducesResponseType(typeof(ArchitectureWorkLeaseResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ArchitectureWorkLeaseConflictResponse), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: work-lease acquire logs DraftIntake.WorkLeaseAcquired via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseAcquired via DurableAuditLogRetry.LogOrThrowAsync.")]
     public async Task<IActionResult> AcquireDraftWorkLease(Guid draftId, CancellationToken cancellationToken)
     {
         ScopeContext scope = _scopeProvider.GetCurrentScope();
@@ -49,18 +49,6 @@ public sealed partial class DraftRequestsController
                     : $"Draft '{draftId}' work lease is held by {conflict.HolderActorOid} until {conflict.ExpiresUtc:O}.",
                 ProblemTypes.Conflict);
         }
-
-        await _auditService.LogAsync(
-            BuildDraftAuditEvent(
-                scope,
-                AuditEventTypes.ArchitectureWorkLeaseAcquired,
-                new
-                {
-                    draftId,
-                    architectureId = result.Response?.ArchitectureId,
-                    holderUserId = result.Response?.HolderUserId,
-                }),
-            cancellationToken);
 
         return Ok(result.Response);
     }
@@ -134,7 +122,7 @@ public sealed partial class DraftRequestsController
     [HttpPost("{draftId:guid}/work-lease/steal")]
     [ProducesResponseType(typeof(ArchitectureWorkLeaseResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [MutatingAuditExcluded("Audit: work-lease steal logs DraftIntake.WorkLeaseStolen via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseStolen via DurableAuditLogRetry.LogOrThrowAsync.")]
     public async Task<IActionResult> StealDraftWorkLease(Guid draftId, CancellationToken cancellationToken)
     {
         ScopeContext scope = _scopeProvider.GetCurrentScope();
@@ -153,19 +141,6 @@ public sealed partial class DraftRequestsController
         {
             return this.NotFoundProblem($"Draft '{draftId}' was not found.", ProblemTypes.ResourceNotFound);
         }
-
-        await _auditService.LogAsync(
-            BuildDraftAuditEvent(
-                scope,
-                AuditEventTypes.ArchitectureWorkLeaseStolen,
-                new
-                {
-                    draftId,
-                    architectureId = result.Response?.ArchitectureId,
-                    holderUserId = result.Response?.HolderUserId,
-                    previousHolderUserId = result.PreviousHolderUserId,
-                }),
-            cancellationToken);
 
         return Ok(result.Response);
     }
