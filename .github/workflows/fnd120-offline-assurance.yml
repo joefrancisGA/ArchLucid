@@ -10,7 +10,9 @@ on:
       - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
       - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
       - 'docs/assurance/FND120_OFFLINE_SLICE.md'
+      - 'docs/assurance/FND120_ENGINEERING_CLOSEOUT.md'
       - 'docs/architecture/FND120_GOVERNED_OPERATIONAL_SAFETY.md'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
   workflow_dispatch:
 permissions:
   contents: read

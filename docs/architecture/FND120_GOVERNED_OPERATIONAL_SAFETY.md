@@ -38,3 +38,7 @@ Focused policy tests exercise default/explicit zero, precedence, schedule confli
 The [corrected hosted run](https://github.com/joefrancisGA/ArchLucid/actions/runs/47306284917) built the API test project in Release and ran `Policy_overrides_require_admin_scope_revision_and_durable_audit` once on disposable SQL. Its TRX records one pass and zero skips. The mounted case covers authorized project and service settings, rejection of stale revisions and unauthorized changes, scope isolation, and the required durable audit. The [existing OpenAPI refresh](https://github.com/joefrancisGA/ArchLucid/actions/runs/47306333901) completed successfully following the build correction in [#9300](https://github.com/joefrancisGA/ArchLucid/pull/9300).
 
 This closes the mounted settings and audit slice. It is not a receipt for all policy outcomes with independent planning evidence. Unverified end-to-end constraint evaluation remains active, and this policy still cannot authorize an operational change.
+
+## Engineering closeout (2026-12-07)
+
+Delivered engineering scope — settings receipt, policy-evaluator JSON oracle, dual-product mounted policy appendix, and planning-facts attestation path — is recorded in [FND120 engineering closeout](../assurance/FND120_ENGINEERING_CLOSEOUT.md). The active **FND-120** technical backlog row was removed; operator admin UI for settings remains a separate product track.
