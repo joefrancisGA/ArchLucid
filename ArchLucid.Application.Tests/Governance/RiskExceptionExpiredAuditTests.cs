@@ -2,6 +2,7 @@ using ArchLucid.Application;
 using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 
@@ -20,6 +21,19 @@ public sealed class RiskExceptionExpiredAuditTests
     private static readonly Guid TenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static readonly Guid WorkspaceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static readonly Guid ProjectId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
+    }
 
     [Fact]
     public async Task ListActiveAsync_WhenExpiryAuditFails_ThrowsDurableAuditWriteFailedException()
@@ -56,6 +70,7 @@ public sealed class RiskExceptionExpiredAuditTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             NullLogger<RiskExceptionService>.Instance);
 
         Func<Task> act = () => sut.ListActiveAsync(TenantId, ProjectId, CancellationToken.None);
@@ -112,6 +127,7 @@ public sealed class RiskExceptionExpiredAuditTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             NullLogger<RiskExceptionService>.Instance);
 
         IReadOnlyList<RiskExceptionRecord> active =
