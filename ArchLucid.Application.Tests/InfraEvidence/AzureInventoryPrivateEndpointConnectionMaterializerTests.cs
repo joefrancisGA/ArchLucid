@@ -55,4 +55,50 @@ public sealed class AzureInventoryPrivateEndpointConnectionMaterializerTests
             && relationship.FromAzureResourceId.Equals(privateEndpointArmId, StringComparison.OrdinalIgnoreCase)
             && relationship.ToAzureResourceId.Equals(storageArmId, StringComparison.OrdinalIgnoreCase));
     }
+
+    [Fact]
+    public void Materialize_emits_private_endpoint_edge_for_key_vault_connections_json()
+    {
+        const string vaultArmId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv";
+        const string privateEndpointArmId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe-kv";
+        AzureExtractorExtendedResourceRow vault = new()
+        {
+            ResourceType = "Microsoft.KeyVault/vaults",
+            AzureResourceId = vaultArmId,
+            Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["privateEndpointConnections"] = $$"""
+                    [
+                      {
+                        "id": "{{vaultArmId}}/privateEndpointConnections/conn1",
+                        "properties": {
+                          "privateLinkServiceConnectionState": { "status": "Approved" },
+                          "privateEndpoint": { "id": "{{privateEndpointArmId}}" }
+                        }
+                      }
+                    ]
+                    """,
+            },
+        };
+
+        AzureInventorySecurityEdgeMaterializeResult materialized = AzureInventorySecurityEdgeMaterializer.Materialize(
+            [vault],
+            [],
+            [],
+            [],
+            [],
+            [],
+            federatedCredentialsFilePresent: false,
+            [],
+            entraGroupMembershipsFilePresent: false,
+            [],
+            effectiveNetworkControlsFilePresent: false);
+
+        materialized.Relationships.Should().ContainSingle(relationship =>
+            relationship.InferenceSource == GraphEdgeInferenceSources.InventoryPrivateEndpoint
+            && relationship.FromAzureResourceId.Equals(privateEndpointArmId, StringComparison.OrdinalIgnoreCase)
+            && relationship.ToAzureResourceId.Equals(vaultArmId, StringComparison.OrdinalIgnoreCase));
+    }
 }

@@ -324,6 +324,89 @@ public sealed class PublicIpAssessmentTests
     }
 
     [Fact]
+    public void Application_gateway_public_ip_cites_frontend_subnet_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/agw-fe", PublicIpType);
+        AzureInventoryResourceRecord gateway = Resource("applicationGateways/app", "Microsoft.Network/applicationGateways");
+        AzureInventoryResourceRecord subnet = Resource("virtualNetworks/app/subnets/agw", "Microsoft.Network/virtualNetworks/subnets");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/agw", NsgType);
+        string frontendConfig = gateway.AzureResourceId + "/frontendIPConfigurations/public";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 4),
+            Resources = [pip, gateway, subnet, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.6.6.6"),
+                Property(pip, "ipConfiguration.id", frontendConfig),
+                Property(gateway, "ipConfiguration.subnet.id", subnet.AzureResourceId),
+                Property(subnet, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+    }
+
+    [Fact]
+    public void Nat_gateway_public_ip_cites_associated_subnet_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/nat-fe", PublicIpType);
+        AzureInventoryResourceRecord nat = Resource("natGateways/egress", "Microsoft.Network/natGateways");
+        AzureInventoryResourceRecord subnet = Resource("virtualNetworks/app/subnets/egress", "Microsoft.Network/virtualNetworks/subnets");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/egress", NsgType);
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 4),
+            Resources = [pip, nat, subnet, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.7.7.7"),
+                Property(pip, "natGateway.id", nat.AzureResourceId),
+                Property(nat, "subnets", $$"""[ { "id": "{{subnet.AzureResourceId}}" } ]"""),
+                Property(subnet, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+    }
+
+    [Fact]
+    public void Azure_firewall_public_ip_cites_ip_configuration_subnet_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/fw", PublicIpType);
+        AzureInventoryResourceRecord firewall = Resource("azureFirewalls/hub", "Microsoft.Network/azureFirewalls");
+        AzureInventoryResourceRecord subnet = Resource("virtualNetworks/hub/subnets/AzureFirewallSubnet", "Microsoft.Network/virtualNetworks/subnets");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/fw", NsgType);
+        string ipConfig = firewall.AzureResourceId + "/ipConfigurations/configuration";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 4),
+            Resources = [pip, firewall, subnet, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.8.8.8"),
+                Property(pip, "ipConfiguration.id", ipConfig),
+                Property(firewall, "ipConfiguration.subnet.id[0]", subnet.AzureResourceId),
+                Property(subnet, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+    }
+
+    [Fact]
     public void Indexed_nic_public_ip_reference_records_nic_attachment_without_pip_ip_configuration()
     {
         AzureInventoryResourceRecord pip = Resource("publicIPAddresses/nic-index", PublicIpType);

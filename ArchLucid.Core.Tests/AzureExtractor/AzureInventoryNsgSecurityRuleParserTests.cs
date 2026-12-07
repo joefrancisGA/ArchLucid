@@ -41,6 +41,33 @@ public sealed class AzureInventoryNsgSecurityRuleParserTests
         rules[0].Access.Should().Be("Allow");
     }
 
+    [Fact]
+    public void Parse_reads_application_security_group_ids_from_security_rules_json()
+    {
+        const string sourceAsg =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/app";
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            ["securityRules"] =
+                $$"""
+                [
+                  {
+                    "properties": {
+                      "direction": "Inbound",
+                      "access": "Deny",
+                      "sourceApplicationSecurityGroups": [ { "id": "{{sourceAsg}}" } ]
+                    }
+                  }
+                ]
+                """,
+        };
+
+        IReadOnlyList<AzureInventoryNsgSecurityRule> rules = AzureInventoryNsgSecurityRuleParser.Parse(properties);
+
+        rules.Should().ContainSingle();
+        rules[0].SourceApplicationSecurityGroupArmIds.Should().ContainSingle().Which.Should().Be(sourceAsg);
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("42")]
