@@ -571,7 +571,7 @@ public sealed class GovernanceWorkflowAuditSupportTests
 
         Action act = () => support.StampGovernanceScope(new GovernanceApprovalRequest());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*non-empty ambient TenantId*");
+        act.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
     }
 
     [Fact]
