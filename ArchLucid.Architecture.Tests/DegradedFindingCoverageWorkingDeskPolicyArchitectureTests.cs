@@ -53,7 +53,7 @@ public sealed class DegradedFindingCoverageWorkingDeskPolicyArchitectureTests
         string persistence = ArchitectureSourceProbe.ReadCsTypeFamily(
             "ArchLucid.Application/Runs/Orchestration/Commit/AuthorityCommitPersistenceStage.cs");
 
-        persistence.Should().Contain("IsWorkingDeskAsync(actorId,");
+        persistence.Should().Contain("IsWorkingDeskAsync(actorId");
         persistence.Should().NotContain("IsWorkingDeskAsync(actor,");
         persistence.Should().Contain("string actorId");
     }

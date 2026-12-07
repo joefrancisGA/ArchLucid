@@ -88,6 +88,11 @@ public static class AuthorityCommittedChainDurableAudit
         {
             string actorId = actorContext.GetActorId();
             string actorDisplayName = actorContext.GetActor();
+
+            // Informational path stays quiet when identity is missing; Required overloads still fail closed.
+            if (string.IsNullOrWhiteSpace(actorId) || string.IsNullOrWhiteSpace(actorDisplayName))
+                return;
+
             AuditEvent auditEvent = BuildAuditEvent(
                 scopeProvider,
                 actorId,

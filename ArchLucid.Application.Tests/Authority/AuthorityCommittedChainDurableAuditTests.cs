@@ -129,6 +129,37 @@ public sealed class AuthorityCommittedChainDurableAuditTests
     }
 
     [Fact]
+    public async Task TryLogAsync_when_actor_identity_missing_skips_audit_without_throwing()
+    {
+        Mock<IAuditService> auditService = new(MockBehavior.Strict);
+        Mock<IActorContext> actorContext = new();
+        actorContext.Setup(a => a.GetActorId()).Returns("   ");
+        actorContext.Setup(a => a.GetActor()).Returns("demo-seed");
+
+        Func<Task> act = () => AuthorityCommittedChainDurableAudit.TryLogAsync(
+            auditService.Object,
+            Mock.Of<IScopeContextProvider>(),
+            actorContext.Object,
+            NullLogger.Instance,
+            Guid.NewGuid(),
+            "AlphaSys",
+            new AuthorityManifestPersistResult(
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid()),
+            "demo-seed",
+            richFindingsAndGraph: false,
+            CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        auditService.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public void FromManifestDocument_maps_chain_ids()
     {
         ManifestDocument manifest = new()
