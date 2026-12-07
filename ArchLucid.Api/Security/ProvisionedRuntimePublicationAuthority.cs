@@ -1,6 +1,9 @@
 using System.Security.Claims;
+
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Api.Security;
 
@@ -8,8 +11,12 @@ namespace ArchLucid.Api.Security;
 /// administrator-provisioned grant for the exact runtime scope. Read grants are not
 /// sufficient. The default trusted-worker identity provider denies all requests.</summary>
 internal sealed class ProvisionedRuntimePublicationAuthority(
-    IConfiguration config, ITrustedWorkerIdentity identities,
-    ICentralAuthorizationDecisions decisions, ICentralAuthorizationAudit audit, TimeProvider clock)
+    IConfiguration config,
+    ITrustedWorkerIdentity identities,
+    ICentralAuthorizationDecisions decisions,
+    ICentralAuthorizationAudit audit,
+    TimeProvider clock,
+    ILogger<ProvisionedRuntimePublicationAuthority> logger)
     : IRuntimeAttestationPublicationAuthority
 {
     public const string PublishAction = "runtime.telemetry.publish";
@@ -29,16 +36,16 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
             ClaimsPrincipal? principal = await identities.ResolveAsync(ct);
 
             if (principal?.Identity?.IsAuthenticated != true)
-                return await DenyPublishAsync(request, Guid.Empty, "worker_identity_unavailable", ct);
+                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "worker_identity_unavailable", ct);
 
             if (principal.Identity is not ClaimsIdentity identity)
-                return await DenyPublishAsync(request, Guid.Empty, "publication_subject_invalid", ct);
+                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_subject_invalid", ct);
 
             Claim[] subjects = identity.FindAll(ClaimTypes.NameIdentifier).ToArray();
 
             if (subjects.Length != 1 || string.IsNullOrWhiteSpace(subjects[0].Value) ||
                 string.IsNullOrWhiteSpace(subjects[0].Issuer))
-                return await DenyPublishAsync(request, Guid.Empty, "publication_subject_invalid", ct);
+                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_subject_invalid", ct);
 
             bool Grant(out Guid runId)
             {
@@ -52,7 +59,7 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
             }
 
             if (!Grant(out Guid run))
-                return await DenyPublishAsync(request, Guid.Empty, "publication_grant_missing", ct);
+                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_grant_missing", ct);
 
             // Existing central gate establishes current server-side run entitlement and audit.
             // The separate publication grant is mandatory in addition to that read decision.
@@ -86,11 +93,24 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Unexpected faults must still journal a publish deny for forensics (fail-closed).
-            return await DenyPublishAsync(request, Guid.Empty, "publication_authority_fault", ct);
+            logger.LogWarning(
+                ex,
+                "Runtime publication authority fault for tenant {TenantId}; journaling deny.",
+                request.TenantId);
+            return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_authority_fault", ct);
         }
+    }
+
+    private Guid TryConfiguredEvidenceRunId(RuntimeObservationRequest request)
+    {
+        IConfigurationSection provision = RuntimeTelemetryProvisioning.Scope(config, request);
+
+        return Guid.TryParse(provision["EvidenceRunId"], out Guid runId) && runId != Guid.Empty
+            ? runId
+            : Guid.Empty;
     }
 
     private async Task<bool> DenyPublishAsync(
@@ -119,9 +139,14 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Fail closed; deny audit failure must not become an allow.
+            logger.LogWarning(
+                ex,
+                "Failed to journal runtime publication deny ({Reason}) for tenant {TenantId}.",
+                reason,
+                request.TenantId);
         }
 
         return false;

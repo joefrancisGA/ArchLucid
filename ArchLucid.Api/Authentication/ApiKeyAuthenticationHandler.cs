@@ -66,7 +66,7 @@ public class ApiKeyAuthenticationHandler(
             if (!environment.IsDevelopment())
                 return Task.FromResult(
                     AuthenticateResult.Fail(
-                        "Authentication:ApiKey:DevelopmentBypassAll is only allowed in Development environments."));
+                        "Authentication:ApiKey:DevelopmentBypassAll is only allowed when ASP.NET environment is Development."));
 
             Claim[] bypassClaims = BuildSyntheticAdminClaims();
 

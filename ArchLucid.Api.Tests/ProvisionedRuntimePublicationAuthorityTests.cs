@@ -1,8 +1,13 @@
 using System.Security.Claims;
+
 using ArchLucid.Api.Security;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+
 using FluentAssertions;
+
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Moq;
 
 namespace ArchLucid.Api.Tests;
@@ -170,7 +175,7 @@ public sealed class ProvisionedRuntimePublicationAuthorityTests
                 !r.Allowed &&
                 r.Reason == "publication_authority_fault" &&
                 r.TenantId == TenantId &&
-                r.ResourceId == Guid.Empty),
+                r.ResourceId == RunId),
             It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         ProvisionedRuntimePublicationAuthority sut = CreateSut(
@@ -188,7 +193,13 @@ public sealed class ProvisionedRuntimePublicationAuthorityTests
         ITrustedWorkerIdentity identities,
         ICentralAuthorizationDecisions decisions,
         ICentralAuthorizationAudit audit) =>
-        new(config, identities, decisions, audit, TimeProvider.System);
+        new(
+            config,
+            identities,
+            decisions,
+            audit,
+            TimeProvider.System,
+            NullLogger<ProvisionedRuntimePublicationAuthority>.Instance);
 
     private static Mock<ITrustedWorkerIdentity> AuthenticatedWorker()
     {
