@@ -146,7 +146,7 @@ describe("decision-register-export (FC-79)", () => {
     },
   );
 
-  it("matches manifest context when run/manifest GUIDs differ only by casing (FND-134)", () => {
+  it("matches manifest context when run/manifest/snapshot IDs differ only by casing (FND-134)", () => {
     const findings: QuickDecisionFinding[] = [
       {
         findingId: "finding-1",
@@ -161,9 +161,9 @@ describe("decision-register-export (FC-79)", () => {
         classification: FINDING_CLASSIFICATION_DECISION_GRADE,
         semanticSupportBand: "Supported",
         semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
-        temporalConclusionHold: "incompatible",
       },
     ];
+    // All three scoped IDs must match after normalize; stamp is only set when matchesManifest is true.
     const document = buildDecisionRegisterExportDocument(decisions, {
       runId: decisions[0].runId.toUpperCase(),
       manifestId: decisions[0].manifestId.toUpperCase(),
@@ -171,8 +171,10 @@ describe("decision-register-export (FC-79)", () => {
       findings,
     });
 
-    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
-    expect(document.semanticSupportBandStamp).toBeUndefined();
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
+      "finding-1": "Supported",
+    });
+    expect(document.semanticSupportBandStamp?.supported).toBe(1);
   });
 
   it("does not match a manifest when scoped ids are only whitespace (FND-134)", () => {
