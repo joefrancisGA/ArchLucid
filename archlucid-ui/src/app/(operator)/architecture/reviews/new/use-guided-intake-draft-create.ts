@@ -223,12 +223,14 @@ export function useGuidedIntakeDraftCreate(options: Options) {
     });
   }, [core]);
 
-  const refreshQuestions = useCallback(async (id: string) => {
+  const refreshQuestions = useCallback(async (id: string): Promise<DraftElicitationQuestion[]> => {
     const questions = await getDraftQuestions(id);
     core.setAllQuestions(questions.selection.allQuestions);
     core.setRequiredMustQuestionKeys(questions.selection.requiredMustQuestionKeys);
     core.setPendingQuestions(questions.selection.pendingMustQuestions);
     core.setClarificationSelectionHydrated(true);
+
+    return questions.selection.pendingMustQuestions;
   }, [core]);
 
   const hydrateClarificationsFromDraft = useCallback(

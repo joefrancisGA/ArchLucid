@@ -86,6 +86,19 @@ class SecureNowDecisionVelocityTests(unittest.TestCase):
             errors = validate(root)
             self.assertTrue(any("SYNTHETIC FIXTURE" in error for error in errors))
 
+    def test_filled_synthetic_qualify_start_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_tree(root)
+            path = root / "docs/securenow/DECISION_CYCLE_LOG.md"
+            text = path.read_text(encoding="utf-8").replace(
+                "| **SYNTHETIC FIXTURE** | **SYNTHETIC FIXTURE** | **BLANK** |",
+                "| **SYNTHETIC FIXTURE** | **SYNTHETIC FIXTURE** | **2026-01-01T00:00:00Z** |",
+            )
+            path.write_text(text, encoding="utf-8")
+            errors = validate(root)
+            self.assertTrue(any("Qualify started (UTC)" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

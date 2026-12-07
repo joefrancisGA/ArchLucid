@@ -118,6 +118,17 @@ public sealed class SecureNowReassessmentJournalWindowTests
     }
 
     [Fact]
+    public async Task Relationship_added_without_cloud_resource_id_requires_whole_scope()
+    {
+        var changed = Diff(start, end, -1,
+            Change("edge") with { Kind = AzureInventoryChangeType.RelationshipAdded, CloudResourceId = null });
+        var result = await Read([changed], [changed.DiffId]);
+        Assert.Null(result.Rejection);
+        Assert.True(result.WholeScopeRequired);
+        Assert.Single(Assert.Single(result.Transitions).Changes);
+    }
+
+    [Fact]
     public async Task Local_changed_delivery_produces_a_changed_binding_without_whole_scope()
     {
         var changed = Diff(start, end, -1, Change("edge"));

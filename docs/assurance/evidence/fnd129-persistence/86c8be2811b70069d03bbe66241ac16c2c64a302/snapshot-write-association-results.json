@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd129-snapshot-writer-command-binding",
+  "repository": "joefrancisGA/ArchLucid",
+  "testedRevision": "86c8be2811b70069d03bbe66241ac16c2c64a302",
+  "mergeCommitContaining9792": "556e43afb49ecaa072db88cbdbb9c72abf0d3b66",
+  "executionHost": "cursor-cloud-agent-disposable-sql-vm",
+  "configuration": "Release",
+  "trxFile": "snapshot-write-association.trx",
+  "trxSha256": "0abd1db41a8a6efddca8773369677cf7abd9d108de99e78be34c44e812cef87a",
+  "executed": 5,
+  "passed": 5,
+  "failed": 0,
+  "skipped": 0,
+  "testClass": "ArchLucid.Persistence.Tests.InfraEvidence.SnapshotWriteAndAssociationQueryTests",
+  "cases": [
+    {
+      "name": "InsertHeader_preserves_supplied_completeness_warnings",
+      "testId": "797e9784-8161-8e57-54ba-526b8c23b212",
+      "executionId": "eb93d33b-72ad-47ff-a086-cfed1cd5fba3",
+      "outcome": "Passed",
+      "duration": "00:00:00.0088516"
+    },
+    {
+      "name": "InsertHeader_preserves_nullable_capture_parameter",
+      "fractionalTicks": null,
+      "testId": "484875b8-946c-1078-0370-98cddc944215",
+      "executionId": "188c8f64-7650-444e-b149-106bdae3dfba",
+      "outcome": "Passed",
+      "duration": "00:00:00.0000179"
+    },
+    {
+      "name": "InsertHeader_preserves_nullable_capture_parameter",
+      "fractionalTicks": 12003,
+      "testId": "eef1eaba-3443-9604-c7e2-399aa0636f44",
+      "executionId": "51cc778d-0d33-46fb-9dfe-c7523b76f1f7",
+      "outcome": "Passed",
+      "duration": "00:00:00.0002751"
+    },
+    {
+      "name": "InsertHeader_preserves_nullable_capture_parameter",
+      "fractionalTicks": 20007,
+      "testId": "5fd0d917-50a9-889c-07f7-32d9266fc22c",
+      "executionId": "339e25dc-0645-42f2-8f51-8c5807200043",
+      "outcome": "Passed",
+      "duration": "00:00:00.0021798"
+    },
+    {
+      "name": "Association_query_uses_one_typed_parameter_for_all_snapshot_ids",
+      "testId": "0a0c217a-98c7-f74f-2ec3-6b88bbbb09f4",
+      "executionId": "55c3ad67-4d05-4bf1-9959-7b84b786611c",
+      "outcome": "Passed",
+      "duration": "00:00:00.0110986"
+    }
+  ]
+}
