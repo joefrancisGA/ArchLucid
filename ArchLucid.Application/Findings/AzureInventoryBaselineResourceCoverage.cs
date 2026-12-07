@@ -17,7 +17,7 @@ namespace ArchLucid.Application.Findings;
 
 /// <summary>Captures coverage in the existing baseline classifier iteration, without re-running analysis.</summary>
 internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilityRegistry registry, Binding binding,
-    IReadOnlySet<string> activeRuleIds)
+    IReadOnlySet<string> activeRuleIds, EventGridEvidenceCompletenessPackageContext eventGridPackage)
 {
     private readonly Engine _engine = new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, CloudProvider.Azure,
         AzureInventoryBaselineAnalyticalCapability.ExtractorResourcesSchema,
@@ -29,16 +29,18 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
 
 
     private const string DataProtection = "data-protection";
+    private const string ApimCredentialPosture = "api-management-credential-posture";
 
     public static AzureInventoryBaselineResourceCoverage? TryCreate(AnalyticalCapabilityRegistry registry, ScopeContext scope,
-        Guid packageId, string resourcesJson, IReadOnlySet<string> activeRuleIds)
+        Guid packageId, string resourcesJson, IReadOnlySet<string> activeRuleIds,
+        EventGridEvidenceCompletenessPackageContext? eventGridPackage = null)
     {
         if (scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty || packageId == Guid.Empty)
             return null;
 
         var binding = new Binding(ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(scope), packageId),
             Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(resourcesJson))));
-        return new(registry, binding, activeRuleIds);
+        return new(registry, binding, activeRuleIds, eventGridPackage ?? EventGridEvidenceCompletenessPackageContext.Empty);
     }
 
     public void Record(JsonElement row, InventorySecurityBaselineFinding? finding)
@@ -64,19 +66,32 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         foreach (var rule in rules.Where(r => string.Equals(r.ResourceType, type, StringComparison.OrdinalIgnoreCase)))
         {
             Dictionary<string, bool> observations = new(StringComparer.Ordinal) { ["azure.scoped-inventory-resource"] = true };
+
+            if (rule.SecurityDimension == "event-grid-local-authentication")
+            {
+                RecordEventGridLocalAuthentication(identity, properties, finding, rule.SecurityDimension, observations);
+                continue;
+            }
+
             bool understood = rule.SecurityDimension switch
             {
                 DataProtection => ReadBlobAccess(properties) is not null,
-                "event-grid-local-authentication" => AzureInventorySecurityBaselineClassifier.EvaluateEventGridLocalAuthentication(properties)
-                    != AzureInventorySecurityBaselineClassifier.EventGridLocalAuthenticationPosture.InsufficientEvidence,
+                ApimCredentialPosture => AzureInventorySecurityBaselineClassifier.EvaluateApiManagementCredentialPosture(properties)
+                    != AzureInventorySecurityBaselineClassifier.ApimCredentialPosture.InsufficientEvidence,
                 _ => false,
             };
 
             if (understood)
             {
-                string evidence = rule.SecurityDimension == "data-protection"
-                    ? "azure.storage-blob-public-access-observed" : "azure.event-grid-local-auth-observed";
-                observations[evidence] = true;
+                string evidence = rule.SecurityDimension switch
+                {
+                    DataProtection => AzureInventoryBaselineAnalyticalCapability.StorageBlobObservationSource,
+                    ApimCredentialPosture => AzureInventoryBaselineAnalyticalCapability.ApimCredentialPostureObservationSource,
+                    _ => string.Empty,
+                };
+
+                if (evidence.Length > 0)
+                    observations[evidence] = true;
             }
 
             var observed = AzureInventoryBaselineAnalyticalCapability.WithEffectivePolicy(rule.SecurityDimension, activeRuleIds, observations);
@@ -85,6 +100,45 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
                 understood ? Execution.Completed : Execution.Partial,
                 understood ? finding is not null && finding.ControlFamily == rule.SecurityDimension ? 1 : 0 : null));
         }
+    }
+
+    private void RecordEventGridLocalAuthentication(string identity, JsonElement properties,
+        InventorySecurityBaselineFinding? finding, string dimension, Dictionary<string, bool> observations)
+    {
+        var posture = AzureInventorySecurityBaselineClassifier.EvaluateEventGridLocalAuthentication(properties);
+        bool localAuthUnderstood =
+            posture != AzureInventorySecurityBaselineClassifier.EventGridLocalAuthenticationPosture.InsufficientEvidence;
+
+        EventGridEvidenceCompletenessInput input = EventGridEvidenceCompletenessInputBuilder.BuildForPublisher(
+            identity,
+            posture,
+            eventGridPackage);
+        EventGridEvidenceCompletenessReview.Verdict verdict = EventGridEvidenceCompletenessReview.Evaluate(
+            input.LocalAuthentication,
+            input.SubscriptionCollectionStatus,
+            input.DestinationAuthenticationUnverified,
+            input.PublisherEnumerationDenied);
+
+        if (localAuthUnderstood)
+            observations[AzureInventoryBaselineAnalyticalCapability.EventGridLocalAuthObservationSource] = true;
+
+        if (verdict == EventGridEvidenceCompletenessReview.Verdict.SatisfiedForReviewedScope)
+            observations[AzureInventoryBaselineAnalyticalCapability.EventGridSubscriptionCollectionObservationSource] = true;
+
+        Execution execution = verdict switch
+        {
+            EventGridEvidenceCompletenessReview.Verdict.SatisfiedForReviewedScope => Execution.Completed,
+            EventGridEvidenceCompletenessReview.Verdict.LocalAuthenticationNonCompliant => Execution.Completed,
+            _ when localAuthUnderstood => Execution.Partial,
+            _ => Execution.Partial,
+        };
+
+        int? findingCount = !localAuthUnderstood
+            ? null
+            : finding is not null && finding.ControlFamily == dimension ? 1 : 0;
+
+        var observed = AzureInventoryBaselineAnalyticalCapability.WithEffectivePolicy(dimension, activeRuleIds, observations);
+        _receipts.Add(new(binding, _engine, identity, dimension, observed, execution, findingCount));
     }
 
     public bool IsDisputed(InventorySecurityBaselineFinding finding) =>
