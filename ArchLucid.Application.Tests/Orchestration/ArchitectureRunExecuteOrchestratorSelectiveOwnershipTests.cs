@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Agents.Evidence;
 using ArchLucid.Application.Common;
@@ -172,6 +174,100 @@ public sealed class ArchitectureRunExecuteOrchestratorSelectiveOwnershipTests
     }
 
     [Fact]
+    public async Task ExecuteSelectiveRunAsync_completes_all_forced_result_deletes_with_none_token_when_caller_cancels_after_first_delete()
+    {
+        Guid runGuid = Guid.Parse("34343434-3434-3434-3434-343434343434");
+        string runId = runGuid.ToString("N");
+        using CancellationTokenSource cts = new();
+        List<string> deletedTaskIds = [];
+        List<bool> deleteUsedNoneToken = [];
+
+        Mock<IRunExecuteOwnershipLeaseService> ownership = new();
+        ownership.SetupGet(s => s.IsEnabled).Returns(true);
+        ownership.Setup(s => s.IsLocallyHoldingExecuteOwnership(runGuid)).Returns(true);
+        ownership
+            .Setup(s => s.AcquireAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        ownership
+            .Setup(s => s.BeginRenewalScope(runGuid, It.IsAny<CancellationTokenSource>()))
+            .Returns(new RecordingRenewalScope());
+        ownership
+            .Setup(s => s.ReleaseAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IAgentTaskRepository> taskRepo = new();
+        taskRepo
+            .Setup(t => t.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AgentTask { RunId = runId, AgentType = AgentType.Cost, TaskId = "cost-task-partial-wipe" },
+                new AgentTask { RunId = runId, AgentType = AgentType.Compliance, TaskId = "compliance-task-partial-wipe" },
+            ]);
+
+        Mock<IAgentResultRepository> resultRepo = new();
+        resultRepo
+            .Setup(r => r.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>(), null, null))
+            .ReturnsAsync([]);
+        resultRepo
+            .Setup(r => r.DeleteForRunTaskAsync(
+                runId,
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()))
+            .Callback<string, string, CancellationToken, IDbConnection?, IDbTransaction?>((_, taskId, token, _, _) =>
+            {
+                token.ThrowIfCancellationRequested();
+                deletedTaskIds.Add(taskId);
+                deleteUsedNoneToken.Add(token == CancellationToken.None);
+
+                if (deletedTaskIds.Count == 1)
+                    cts.Cancel();
+            })
+            .Returns(Task.CompletedTask);
+
+        Mock<IAgentExecutor> executor = new();
+        executor
+            .Setup(e => e.ExecuteAsync(
+                It.IsAny<string>(),
+                It.IsAny<ArchitectureRequest>(),
+                It.IsAny<AgentEvidencePackage>(),
+                It.IsAny<IReadOnlyList<AgentTask>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        ArchitectureRunExecuteOrchestrator sut = CreateSut(
+            runId,
+            runGuid,
+            executor.Object,
+            resultRepo.Object,
+            ownership.Object,
+            taskRepo: taskRepo);
+
+        Func<Task> act = () => sut.ExecuteSelectiveRunAsync(
+            runId,
+            new SelectiveAgentExecuteRequest
+            {
+                AgentTypes = ["Cost", "Compliance"],
+                IncludeDependents = false,
+            },
+            cts.Token);
+
+        try
+        {
+            await act();
+        }
+        catch (Exception)
+        {
+            // Agent-loop persistence is not under test; the wipe must finish before that work.
+        }
+
+        deletedTaskIds.Should().Equal("cost-task-partial-wipe", "compliance-task-partial-wipe");
+        deleteUsedNoneToken.Should().OnlyContain(static usedNone => usedNone);
+        ownership.Verify(s => s.ReleaseAsync(runGuid, CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task ExecuteSelectiveRunAsync_when_agent_execute_cancelled_releases_lease_with_non_cancellable_token()
     {
         Guid runGuid = Guid.Parse("12121212-1212-1212-1212-121212121212");
@@ -225,6 +321,117 @@ public sealed class ArchitectureRunExecuteOrchestratorSelectiveOwnershipTests
         ownership.Verify(s => s.AcquireAsync(runGuid, cts.Token), Times.Once);
         ownership.Verify(s => s.ReleaseAsync(runGuid, It.IsAny<CancellationToken>()), Times.Once);
         releaseToken.Should().Be(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ExecuteSelectiveRunAsync_when_caller_cancelled_after_first_forced_task_delete_completes_remaining_wipe_and_demote_with_none_token()
+    {
+        Guid runGuid = Guid.Parse("71717171-7171-7171-7171-717171717171");
+        string runId = runGuid.ToString("N");
+        using CancellationTokenSource cts = new();
+        List<string> deletedTaskIds = [];
+        List<CancellationToken> deleteTokens = [];
+        CancellationToken? demoteUpdateToken = null;
+        string? demotedStatus = null;
+
+        RunRecord header = new()
+        {
+            RunId = runGuid,
+            TenantId = TestScope.TenantId,
+            WorkspaceId = TestScope.WorkspaceId,
+            ScopeProjectId = TestScope.ProjectId,
+            ProjectId = "default",
+            ArchitectureRequestId = "req-selective-ownership",
+            LegacyRunStatus = nameof(ArchitectureRunStatus.ReadyForCommit),
+            PinnedPolicyPackIdsJson = "[]",
+            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+        };
+
+        Mock<IRunExecuteOwnershipLeaseService> ownership = new();
+        ownership.SetupGet(s => s.IsEnabled).Returns(true);
+        ownership.Setup(s => s.IsLocallyHoldingExecuteOwnership(runGuid)).Returns(true);
+        ownership
+            .Setup(s => s.AcquireAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        ownership
+            .Setup(s => s.BeginRenewalScope(runGuid, It.IsAny<CancellationTokenSource>()))
+            .Returns(new RecordingRenewalScope());
+        ownership
+            .Setup(s => s.ReleaseAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IAgentTaskRepository> taskRepo = new();
+        taskRepo
+            .Setup(t => t.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AgentTask { RunId = runId, AgentType = AgentType.Cost, TaskId = "cost-task-ownership" },
+                new AgentTask { RunId = runId, AgentType = AgentType.Compliance, TaskId = "compliance-task-ownership" },
+            ]);
+
+        Mock<IAgentResultRepository> resultRepo = new();
+        resultRepo
+            .Setup(r => r.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>(), null, null))
+            .ReturnsAsync([]);
+        resultRepo
+            .Setup(r => r.DeleteForRunTaskAsync(runId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, string taskId, CancellationToken token, IDbConnection? __, IDbTransaction? ___) =>
+            {
+                // SQL and in-memory deletes honor the token before mutating. Abort after the first
+                // forced-task wipe must not strand the remaining selected results.
+                token.ThrowIfCancellationRequested();
+                deletedTaskIds.Add(taskId);
+                deleteTokens.Add(token);
+
+                if (deletedTaskIds.Count == 1)
+                    cts.Cancel();
+
+                return Task.CompletedTask;
+            });
+
+        Mock<IAgentExecutor> executor = new();
+
+        ArchitectureRunExecuteOrchestrator sut = CreateSut(
+            runId,
+            runGuid,
+            executor.Object,
+            resultRepo.Object,
+            ownership.Object,
+            header,
+            taskRepo: taskRepo,
+            configureRunRepo: runRepo =>
+            {
+                runRepo
+                    .Setup(r => r.GetByIdAsync(TestScope, runGuid, It.IsAny<CancellationToken>()))
+                    .Returns((ScopeContext _, Guid _, CancellationToken token) =>
+                    {
+                        token.ThrowIfCancellationRequested();
+                        return Task.FromResult<RunRecord?>(header);
+                    });
+                runRepo
+                    .Setup(r => r.UpdateAsync(It.IsAny<RunRecord>(), It.IsAny<CancellationToken>(), null, null))
+                    .Callback<RunRecord, CancellationToken, IDbConnection?, IDbTransaction?>(
+                        (record, token, _, _) =>
+                        {
+                            token.ThrowIfCancellationRequested();
+                            demoteUpdateToken = token;
+                            demotedStatus = record.LegacyRunStatus;
+                        })
+                    .Returns(Task.CompletedTask);
+            });
+
+        Func<Task> act = () => sut.ExecuteSelectiveRunAsync(
+            runId,
+            new SelectiveAgentExecuteRequest { AgentTypes = ["Cost", "Compliance"] },
+            cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+
+        deletedTaskIds.Should().Equal("cost-task-ownership", "compliance-task-ownership");
+        deleteTokens.Should().OnlyContain(token => token == CancellationToken.None);
+        demotedStatus.Should().Be(nameof(ArchitectureRunStatus.WaitingForResults));
+        demoteUpdateToken.Should().Be(CancellationToken.None);
+        ownership.Verify(s => s.ReleaseAsync(runGuid, CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -1106,6 +1313,138 @@ public sealed class ArchitectureRunExecuteOrchestratorSelectiveOwnershipTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task ExecuteSelectiveRunAsync_records_RunFailed_baseline_audit_with_none_token_when_caller_cancelled_after_run_deleted()
+    {
+        Guid runGuid = Guid.Parse("61616161-6161-6161-6161-616161616161");
+        string runId = runGuid.ToString("N");
+        int runLoadCount = 0;
+        using CancellationTokenSource cts = new();
+        cts.Cancel();
+
+        RunRecord header = new()
+        {
+            RunId = runGuid,
+            TenantId = TestScope.TenantId,
+            WorkspaceId = TestScope.WorkspaceId,
+            ScopeProjectId = TestScope.ProjectId,
+            ProjectId = "default",
+            ArchitectureRequestId = "req-selective-audit-cancel",
+            LegacyRunStatus = nameof(ArchitectureRunStatus.TasksGenerated),
+            PinnedPolicyPackIdsJson = "[]",
+            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+        };
+
+        Mock<IRunExecuteOwnershipLeaseService> ownership = new();
+        ownership.SetupGet(s => s.IsEnabled).Returns(true);
+        ownership.Setup(s => s.IsLocallyHoldingExecuteOwnership(runGuid)).Returns(true);
+        ownership
+            .Setup(s => s.AcquireAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        ownership
+            .Setup(s => s.BeginRenewalScope(runGuid, It.IsAny<CancellationTokenSource>()))
+            .Returns(new RecordingRenewalScope());
+        ownership
+            .Setup(s => s.ReleaseAsync(runGuid, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IRunRepository> runRepo = new();
+        runRepo
+            .Setup(r => r.GetByIdAsync(TestScope, runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                runLoadCount++;
+
+                return runLoadCount <= 5 ? header : null;
+            });
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+
+        Mock<IArchitectureRequestRepository> requestRepo = new();
+        requestRepo
+            .Setup(r => r.GetByIdAsync("req-selective-audit-cancel", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureRequest
+            {
+                RequestId = "req-selective-audit-cancel",
+                Description = new string('x', 12),
+                SystemName = "SelectiveAuditCancel",
+            });
+
+        Mock<IAgentTaskRepository> taskRepo = new();
+        taskRepo
+            .Setup(t => t.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AgentTask { RunId = runId, AgentType = AgentType.Cost, TaskId = "cost-task-audit-cancel" },
+            ]);
+
+        Mock<IRequestContentSafetyPrecheck> safety = new();
+        safety
+            .Setup(s => s.EvaluateAsync(It.IsAny<ArchitectureRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RequestContentSafetyResult { IsAllowed = true });
+
+        Mock<IActorContext> actor = new();
+        actor.Setup(a => a.GetActor()).Returns("selective-audit-cancel-test");
+
+        // Real BaselineMutationAuditService rethrows OperationCanceledException, which would
+        // hide RunNotFoundException and skip the durable RunFailed echo if the catch forwards
+        // the already-cancelled request token.
+        Mock<IBaselineMutationAuditService> baselineAudit = new();
+        baselineAudit
+            .Setup(a => a.RecordAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, string _, string _, string? _, CancellationToken token) =>
+            {
+                token.ThrowIfCancellationRequested();
+
+                return Task.CompletedTask;
+            });
+
+        ArchitectureRunExecuteOrchestrator sut = ArchitectureRunExecuteOrchestratorTestFactory.Create(
+            runRepo.Object,
+            scopeProvider.Object,
+            requestRepo.Object,
+            taskRepo.Object,
+            Mock.Of<IAgentExecutor>(),
+            new ArchitectureRunExecuteOrchestratorCreateArgs
+            {
+                AgentEvaluationService = Mock.Of<IAgentEvaluationService>(),
+                AgentResultRepository = Mock.Of<IAgentResultRepository>(),
+                ActorContext = actor.Object,
+                BaselineMutationAuditService = baselineAudit.Object,
+                PostExecuteHooks = ArchitectureRunExecuteOrchestratorTestFactory.CreatePostExecuteHooks(
+                    scopeContextProvider: scopeProvider.Object,
+                    runRepository: runRepo.Object),
+                RequestContentSafetyPrecheck = safety.Object,
+                AgentExecutionOptions = Options.Create(new AgentExecutionOptions()),
+                RunExecuteOwnershipLeaseService = ownership.Object,
+                Logger = NullLogger<ArchitectureRunExecuteOrchestrator>.Instance
+            });
+
+        Func<Task> act = () => sut.ExecuteSelectiveRunAsync(
+            runId,
+            new SelectiveAgentExecuteRequest { AgentTypes = ["Cost"] },
+            cts.Token);
+
+        await act.Should().ThrowAsync<RunNotFoundException>();
+
+        ownership.Verify(s => s.ReleaseAsync(runGuid, CancellationToken.None), Times.Once);
+        baselineAudit.Verify(
+            a => a.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunFailed,
+                "selective-audit-cancel-test",
+                runId,
+                "Run not found.",
+                CancellationToken.None),
+            Times.Once);
+    }
+
     private sealed class RecordingRenewalScope : IAsyncDisposable
     {
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -1119,7 +1458,8 @@ public sealed class ArchitectureRunExecuteOrchestratorSelectiveOwnershipTests
         IRunExecuteOwnershipLeaseService ownershipLeaseService,
         RunRecord? header = null,
         Action? onRunRecordLoad = null,
-        Mock<IAgentTaskRepository>? taskRepo = null)
+        Mock<IAgentTaskRepository>? taskRepo = null,
+        Action<Mock<IRunRepository>>? configureRunRepo = null)
     {
         header ??= new RunRecord
         {
@@ -1143,6 +1483,7 @@ public sealed class ArchitectureRunExecuteOrchestratorSelectiveOwnershipTests
 
                 return header;
             });
+        configureRunRepo?.Invoke(runRepo);
 
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);

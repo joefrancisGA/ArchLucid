@@ -5,6 +5,7 @@ import { ArchitectureDraftWorkLeaseBanner } from "@/components/architecture/Arch
 import {
   ARCHITECTURE_DRAFT_WORK_LEASE_HELD_BY_OTHER_TITLE,
   ARCHITECTURE_DRAFT_WORK_LEASE_LOST_TITLE,
+  ARCHITECTURE_DRAFT_WORK_LEASE_RECLAIM_ACTION,
   ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION,
 } from "@/lib/architecture/architecture-draft-work-lease-copy";
 
@@ -56,6 +57,10 @@ describe("ArchitectureDraftWorkLeaseBanner (LW-091)", () => {
     );
 
     expect(screen.getByText(ARCHITECTURE_DRAFT_WORK_LEASE_LOST_TITLE)).toBeTruthy();
+    expect(screen.getByTestId("architecture-draft-work-lease-steal-open")).toHaveTextContent(
+      ARCHITECTURE_DRAFT_WORK_LEASE_RECLAIM_ACTION,
+    );
+    expect(screen.queryByText(ARCHITECTURE_DRAFT_WORK_LEASE_STEAL_CONFIRM_ACTION)).toBeNull();
   });
 
   it("confirms steal without a don't-ask-again control", () => {

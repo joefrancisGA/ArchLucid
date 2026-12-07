@@ -1,6 +1,11 @@
+using System.Data;
+
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
+
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
@@ -11,27 +16,41 @@ public sealed partial class SqlRiskExceptionRepository
         Guid riskExceptionId,
         string revokedByUserId,
         DateTimeOffset revokedAtUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.RiskExceptions
                            SET Status = N'Revoked', RevokedAtUtc = @RevokedAtUtc, RevokedByUserId = @RevokedByUserId
                            WHERE TenantId = @TenantId AND RiskExceptionId = @RiskExceptionId AND Status = N'Active';
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            TenantId = tenantId,
+            RiskExceptionId = riskExceptionId,
+            RevokedAtUtc = revokedAtUtc.UtcDateTime,
+            RevokedByUserId = revokedByUserId,
+        };
 
-        await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    TenantId = tenantId,
-                    RiskExceptionId = riskExceptionId,
-                    RevokedAtUtc = revokedAtUtc.UtcDateTime,
-                    RevokedByUserId = revokedByUserId,
-                },
-                cancellationToken: cancellationToken));
+        int rows;
+
+        if (connection is not null)
+        {
+            rows = await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+        }
+        else
+        {
+            await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            rows = await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
+        }
+
+        if (rows == 0)
+            throw new InvalidOperationException("Risk exception was not found or is not active.");
     }
 
     public async Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(
@@ -80,8 +99,12 @@ public sealed partial class SqlRiskExceptionRepository
         string renewedByUserId,
         string? rationale,
         string? evidenceRef,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.RiskExceptions
                            SET ExpiresAtUtc = @ExpiresAtUtc,
@@ -95,21 +118,28 @@ public sealed partial class SqlRiskExceptionRepository
                              AND Status IN (N'Active', N'Expired');
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            TenantId = tenantId,
+            RiskExceptionId = riskExceptionId,
+            ExpiresAtUtc = expiresAtUtc.UtcDateTime,
+            Rationale = rationale,
+            EvidenceRef = evidenceRef,
+            RenewedByUserId = renewedByUserId,
+        };
 
-        int rows = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    TenantId = tenantId,
-                    RiskExceptionId = riskExceptionId,
-                    ExpiresAtUtc = expiresAtUtc.UtcDateTime,
-                    Rationale = rationale,
-                    EvidenceRef = evidenceRef,
-                    RenewedByUserId = renewedByUserId,
-                },
-                cancellationToken: cancellationToken));
+        int rows;
+
+        if (connection is not null)
+        {
+            rows = await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+        }
+        else
+        {
+            await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            rows = await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
+        }
 
         if (rows == 0)
             throw new InvalidOperationException("Risk exception was not found or cannot be renewed.");

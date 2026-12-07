@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { useReviewDetailTabNavigation } from "@/components/reviews/ReviewDetailWorkspace";
+import { useReviewDetailTabNavigation } from "@/components/reviews/use-review-detail-tab-navigation";
 
 describe("useReviewDetailTabNavigation", () => {
   it("clears findingId from the URL when tab context is absent and the destination is overview", () => {

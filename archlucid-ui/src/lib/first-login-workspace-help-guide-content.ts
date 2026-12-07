@@ -11,7 +11,7 @@ export const FIRST_LOGIN_WORKSPACE_HELP_TITLE = "Your workspace after sign-in" a
 export const FIRST_LOGIN_WORKSPACE_HELP_TOPIC_LABEL = "First login workspace" as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_PAGE_SUBTITLE =
-  "Live tenant workspace, Training on sample data, and Record vs Practice after sign-in." as const;
+  "Default is your live tenant workspace — Training and NOT LIVE DATA banners mean sample scope, not sponsor proof." as const;
 
 export const FIRST_LOGIN_WORKSPACE_HELP_CLAIM_DISCIPLINE =
   "Training and Customer Intake Demo are evaluation scope — not sealed-record proof or live tenant authority." as const;

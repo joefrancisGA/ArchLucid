@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data;
 
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
@@ -27,10 +28,16 @@ public sealed class InMemoryArchitectureInventoryBindingRepository : IArchitectu
                 : null);
     }
 
-    public Task UpsertAsync(ArchitectureInventoryBindingRecord record, CancellationToken cancellationToken = default)
+    public Task UpsertAsync(
+        ArchitectureInventoryBindingRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
 
         _byScopeAndArchitectureId[Key(record)] = Clone(record);
 
@@ -40,10 +47,14 @@ public sealed class InMemoryArchitectureInventoryBindingRepository : IArchitectu
     public Task<bool> TryDeleteByArchitectureIdAsync(
         ScopeContext scope,
         Guid architectureId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
 
         return Task.FromResult(_byScopeAndArchitectureId.TryRemove(Key(scope, architectureId), out _));
     }

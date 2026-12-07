@@ -41,6 +41,9 @@ internal static class GoldenCorpusEffectfulEngineFactory
         IOptions<OpenCommitmentFindingOptions> disabledOpenCommitment =
             Options.Create(new OpenCommitmentFindingOptions { Enabled = false });
 
+        IOptions<EntraPrivilegedMfaFindingOptions> disabledEntraPrivilegedMfa =
+            Options.Create(new EntraPrivilegedMfaFindingOptions { Enabled = false });
+
         IFindingReviewTrailRepository reviewTrailRepository = new NoOpFindingReviewTrailRepository();
         IRiskExceptionService riskExceptionService = Mock.Of<IRiskExceptionService>();
         IFindingInspectReadRepository findingInspectReadRepository = Mock.Of<IFindingInspectReadRepository>();
@@ -87,6 +90,13 @@ internal static class GoldenCorpusEffectfulEngineFactory
                 cloudPackageRepository,
                 timeProvider,
                 freshnessOptions),
+            new EntraPrivilegedMfaFindingEngine(
+                scopeContextProvider,
+                azurePackageRepository,
+                rulePackProvider,
+                timeProvider,
+                freshnessOptions,
+                disabledEntraPrivilegedMfa),
             new PortfolioRecurrenceFindingEngine(
                 scopeContextProvider,
                 disabledPortfolioRecurrence,
