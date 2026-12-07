@@ -126,6 +126,50 @@ public sealed class ScimUserRoleOverrideSameTxAuditTests
     }
 
     [Fact]
+    public async Task PatchAsync_WhenInMemoryCommitFailsAfterUserWrite_DoesNotCompensateSeat()
+    {
+        ScimUserRecord existing = User(active: false, role: ArchLucidRoles.Admin, ScimResolvedRoleOrigin.Manual);
+        Mock<IScimUserRepository> users = UsersReturning(existing);
+        Mock<ITenantRepository> tenants = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        Mock<IAuditService> audit = new();
+
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("commit failed"));
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        tenants
+            .Setup(t => t.TryIncrementEnterpriseScimSeatAsync(TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        users
+            .Setup(u => u.PatchAsync(
+                TenantId,
+                UserId,
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                It.IsAny<string?>(),
+                true,
+                ArchLucidRoles.Reader,
+                ScimResolvedRoleOrigin.ScimGroups,
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .Returns(Task.CompletedTask);
+
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        ScimUserService sut = CreateSut(users.Object, audit.Object, Factory(unitOfWork), tenants.Object);
+
+        await sut.PatchAsync(TenantId, UserId, ActivatePatch(), CancellationToken.None);
+
+        tenants.Verify(t => t.DecrementEnterpriseScimSeatAsync(TenantId, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task PatchAsync_WhenInMemoryAuditFailsAfterCommit_DoesNotCompensateSeat()
     {
         ScimUserRecord existing = User(active: false, role: ArchLucidRoles.Admin, ScimResolvedRoleOrigin.Manual);
@@ -169,9 +213,10 @@ public sealed class ScimUserRoleOverrideSameTxAuditTests
         Func<Task> act = () => sut.PatchAsync(TenantId, UserId, ActivatePatch(), CancellationToken.None);
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
         tenants.Verify(t => t.TryIncrementEnterpriseScimSeatAsync(TenantId, It.IsAny<CancellationToken>()), Times.Once);
+        tenants.Verify(t => t.DecrementEnterpriseScimSeatAsync(TenantId, It.IsAny<CancellationToken>()), Times.Never);
         tenants.Verify(t => t.DecrementEnterpriseScimSeatAsync(TenantId, It.IsAny<CancellationToken>()), Times.Never);
     }
 

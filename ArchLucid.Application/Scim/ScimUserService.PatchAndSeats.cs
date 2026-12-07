@@ -137,7 +137,7 @@ public sealed partial class ScimUserService
         Guid userId,
         bool emitRoleOverrideAudit,
         ScimUserRecord existing,
-        string? incomingGroupRole,
+        string? finalResolvedRole,
         Func<IDbConnection?, IDbTransaction?, CancellationToken, Task> write,
         CancellationToken ct)
     {
@@ -152,7 +152,7 @@ public sealed partial class ScimUserService
         {
             userId = existing.Id,
             fromRole = existing.ResolvedRole ?? string.Empty,
-            toRole = incomingGroupRole ?? string.Empty
+            toRole = finalResolvedRole ?? string.Empty
         });
         AuditEvent auditEvent = new()
         {
@@ -191,17 +191,8 @@ public sealed partial class ScimUserService
             return true;
         }
 
-        try
-        {
-            await write(null, null, ct);
-            await unitOfWork.CommitAsync(ct);
-        }
-        catch
-        {
-            await TryRollbackRoleOverrideAsync(unitOfWork, operationLabel);
-
-            throw;
-        }
+        // In-memory user writes apply immediately; do not tie seat compensation to empty UoW commit.
+        await write(null, null, ct);
 
         return false;
     }
@@ -221,13 +212,13 @@ public sealed partial class ScimUserService
         }
     }
 
-    private Task EmitRoleOverriddenAuditAsync(Guid tenantId, ScimUserRecord existing, string? incomingGroupRole, CancellationToken ct)
+    private Task EmitRoleOverriddenAuditAsync(Guid tenantId, ScimUserRecord existing, string? finalResolvedRole, CancellationToken ct)
     {
         string payload = JsonSerializer.Serialize(new
         {
             userId = existing.Id,
             fromRole = existing.ResolvedRole ?? string.Empty,
-            toRole = incomingGroupRole ?? string.Empty
+            toRole = finalResolvedRole ?? string.Empty
         });
         return LogRequiredAsync(tenantId, AuditEventTypes.RoleOverriddenByScim, payload, ct);
     }
