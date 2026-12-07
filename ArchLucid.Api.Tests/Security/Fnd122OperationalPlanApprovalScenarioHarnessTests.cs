@@ -18,7 +18,7 @@ public sealed class Fnd122OperationalPlanApprovalScenarioHarnessTests
         HashSet<string> catalogIds = document.RootElement.GetProperty("scenarios").EnumerateArray()
             .Select(row => row.GetProperty("id").GetString()!)
             .ToHashSet(StringComparer.Ordinal);
-        Assert.Equal(5, catalogIds.Count);
+        Assert.Equal(6, catalogIds.Count);
 
         MethodInfo approvalMethod = typeof(SignedReviewedOperationalPlanSourceTests).GetMethod(
             nameof(SignedReviewedOperationalPlanSourceTests.Approval_route_commits_only_a_current_independent_signed_review),

@@ -42,6 +42,14 @@
         "primaryBlocker": "independent-operational-reviewer-and-current-preflight-required",
         "persistsApprovalReceipt": false
       }
+    },
+    {
+      "id": "review-window-expired-at-approve",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "operational-plan-or-reviewer-not-authorized",
+        "persistsApprovalReceipt": false
+      }
     }
   ]
 }

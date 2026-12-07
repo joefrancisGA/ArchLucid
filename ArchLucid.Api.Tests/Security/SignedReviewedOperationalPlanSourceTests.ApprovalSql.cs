@@ -30,6 +30,7 @@ public sealed class Fnd122SignedApprovalSqlTests
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("current", instances, auditRows, SeedAsync);
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("withdrawn-after-audit", instances, auditRows, SeedAsync);
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("expired-after-audit", instances, auditRows, SeedAsync);
+        await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("expired-before-review", instances, auditRows, SeedAsync);
         await SignedReviewedOperationalPlanSourceTests.RunApprovalScenarioAsync("plan-owner", instances, auditRows, SeedAsync);
 
         Task SeedAsync(RemediationInstanceRecord row) => SeedSqlApprovalAsync(catalog.SqlConnectionString, row);

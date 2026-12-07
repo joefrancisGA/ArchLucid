@@ -10,6 +10,7 @@ CONTROLS_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-negative-contr
 EVALUATOR_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-evaluator-cases.json"
 PREFLIGHT_PATH = ROOT / "tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json"
 APPROVAL_PATH = ROOT / "tests/assurance/fnd122/operational-plan-approval-scenarios.json"
+HOST_DEFECTS_PATH = ROOT / "tests/assurance/fnd122/host-review-authority-defects.json"
 PAIRING_PATH = ROOT / "tests/assurance/fnd122/ASSURANCE_PAIRING.md"
 
 CONTROL_EXPECT_KEYS = {
@@ -88,6 +89,21 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
         pairing = PAIRING_PATH.read_text(encoding="utf-8")
         for scenario_id in ids:
             self.assertIn(f"`{scenario_id}`", pairing, msg=f"ASSURANCE_PAIRING.md missing approval '{scenario_id}'")
+
+
+    def test_host_review_authority_defect_catalog(self) -> None:
+        document = json.loads(HOST_DEFECTS_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
+        ids: set[str] = set()
+        for row in document["defects"]:
+            defect_id = row["id"]
+            self.assertNotIn(defect_id, ids)
+            ids.add(defect_id)
+        self.assertEqual(7, len(ids))
+
+        pairing = PAIRING_PATH.read_text(encoding="utf-8")
+        for defect_id in ids:
+            self.assertIn(f"`{defect_id}`", pairing, msg=f"ASSURANCE_PAIRING.md missing host defect '{defect_id}'")
 
 
 if __name__ == "__main__":

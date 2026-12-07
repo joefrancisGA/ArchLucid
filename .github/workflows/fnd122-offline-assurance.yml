@@ -16,6 +16,7 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122OperationalPlanPreflightOracleHarnessTests.cs'
       - 'ArchLucid.Api.Tests/Security/Fnd122OperationalPlanApprovalScenarioHarnessTests.cs'
+      - 'ArchLucid.Api.Tests/Security/Fnd122HostOperationalPlanReviewDefectHarnessTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationTimingReadinessTests.cs'
       - 'ArchLucid.Api/Security/SignedRemediationTimingAdvisoryReader.cs'
       - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
@@ -43,11 +44,15 @@ jobs:
       - name: Rollback honesty, preflight oracle, and evaluator oracle
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter "FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~Fnd122OperationalPlanPreflightOracleHarnessTests|FullyQualifiedName~OperationalPlanPreflightTests|FullyQualifiedName~RemediationTimingReadinessTests"
-      - name: Approval scenario catalog guard
+          --filter "FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests|FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~Fnd122OperationalPlanPreflightOracleHarnessTests|FullyQualifiedName~OperationalPlanPreflightTests|FullyQualifiedName~RemediationTimingReadinessTests|FullyQualifiedName~RemediationInstanceServiceTests.ApproveAsync_failed_atomic_commit"
+      - name: Approval and host-review catalog guards
         run: >
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
-          --filter "FullyQualifiedName~Fnd122OperationalPlanApprovalScenarioHarnessTests"
+          --filter "FullyQualifiedName~Fnd122OperationalPlanApprovalScenarioHarnessTests|FullyQualifiedName~Fnd122HostOperationalPlanReviewDefectHarnessTests"
+      - name: Mounted operational plan approval matrix (HTTP)
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~SignedReviewedOperationalPlanSourceTests.Approval_route_commits_only_a_current_independent_signed_review"
       - name: Signed rollback rehearsal reader
         run: >
           dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
