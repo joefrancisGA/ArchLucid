@@ -131,6 +131,7 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
         Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
         Mock<IAuditService> auditService = new();
         auditService
             .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()))
@@ -151,6 +152,61 @@ public sealed class AuthorityCommittedChainDurableAuditTests
 
         (await act.Should().ThrowAsync<DurableAuditWriteFailedException>())
             .Which.OperationLabel.Should().Contain("AuthorityCommittedChainPersisted");
+    }
+
+    [Fact]
+    public async Task LogRequiredInUnitOfWorkAsync_when_unit_of_work_not_enlistable_throws()
+    {
+        Guid runId = Guid.NewGuid();
+        AuthorityManifestPersistResult chain = CreateChain();
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        Mock<IAuditService> auditService = new();
+
+        Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
+            auditService.Object,
+            scopeProvider.Object,
+            "caller-actor",
+            NullLogger.Instance,
+            runId,
+            "AlphaSys",
+            chain,
+            "replay-commit",
+            richFindingsAndGraph: true,
+            unitOfWork.Object,
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*SupportsExternalTransaction*");
+        auditService.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<IArchLucidUnitOfWork>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task LogRequiredInUnitOfWorkAsync_when_projectSlug_blank_throws(string? projectSlug)
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
+
+        Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
+            Mock.Of<IAuditService>(),
+            Mock.Of<IScopeContextProvider>(),
+            "caller-actor",
+            NullLogger.Instance,
+            Guid.NewGuid(),
+            projectSlug!,
+            CreateChain(),
+            "replay-commit",
+            richFindingsAndGraph: true,
+            unitOfWork.Object,
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>();
     }
 
     [Fact]

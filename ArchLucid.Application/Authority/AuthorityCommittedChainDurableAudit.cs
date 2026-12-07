@@ -39,7 +39,7 @@ public static class AuthorityCommittedChainDurableAudit
         ArgumentNullException.ThrowIfNull(scopeProvider);
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(projectSlug);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
         ArgumentNullException.ThrowIfNull(chainResult);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
@@ -62,7 +62,9 @@ public static class AuthorityCommittedChainDurableAudit
 
     /// <summary>
     ///     Fail-closed Required audit enlisted on <paramref name="unitOfWork"/> so chain rows and the
-    ///     audit append commit or roll back together when <see cref="IArchLucidUnitOfWork.SupportsExternalTransaction"/>.
+    ///     audit append commit or roll back together. Requires
+    ///     <see cref="IArchLucidUnitOfWork.SupportsExternalTransaction"/>; callers without an enlistable
+    ///     UoW must use <see cref="LogRequiredAsync"/>.
     /// </summary>
     public static Task LogRequiredInUnitOfWorkAsync(
         IAuditService auditService,
@@ -81,10 +83,16 @@ public static class AuthorityCommittedChainDurableAudit
         ArgumentNullException.ThrowIfNull(scopeProvider);
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(projectSlug);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
         ArgumentNullException.ThrowIfNull(chainResult);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        if (!unitOfWork.SupportsExternalTransaction)
+        {
+            throw new InvalidOperationException(
+                "LogRequiredInUnitOfWorkAsync requires a unit of work that SupportsExternalTransaction; use LogRequiredAsync for InMemory or non-enlistable scopes.");
+        }
 
         AuditEvent auditEvent = BuildAuditEvent(
             scopeProvider,
