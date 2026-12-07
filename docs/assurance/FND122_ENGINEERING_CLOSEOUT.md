@@ -8,7 +8,7 @@
 | --- | --- |
 | Rollback honesty + evaluator oracles | `tests/assurance/fnd122/rollback-readiness-evaluator-cases.json` (seven cases), `Fnd122RollbackReadinessOracleHarnessTests` |
 | Plan preflight oracle | `operational-plan-preflight-oracle-cases.json` (five cases), `Fnd122OperationalPlanPreflightOracleHarnessTests` |
-| Approval scenario catalog | `operational-plan-approval-scenarios.json` (six scenarios), `Fnd122OperationalPlanApprovalScenarioHarnessTests` |
+| Approval scenario catalog | `operational-plan-approval-scenarios.json` (seven scenarios), `Fnd122OperationalPlanApprovalScenarioHarnessTests` |
 | Host review defect catalog | `host-review-authority-defects.json` (seven defects), `Fnd122HostOperationalPlanReviewDefectHarnessTests` |
 | Pairing + smoke | [ASSURANCE_PAIRING.md](../tests/assurance/fnd122/ASSURANCE_PAIRING.md), `scripts/tests/test_fnd122_rollback_honesty_smoke.py` |
 | Mounted HTTP | `Fnd122RemediationInstanceTimingAdvisoryHttpTests`, `SignedRemediationTimingAdvisoryReaderTests` |
@@ -20,10 +20,10 @@
 
 | Follow-up | Tracking |
 | --- | --- |
-| Production reviewed-plan + rollback-rehearsal custodian/spool | Owner operations — not engineering backlog implementation |
-| Live cloud rehearsal producer | **G-ASSURANCE-23** (GTM) when owner executes |
-| Emergency grant source on signed plans, broader approval-bypass matrix | Active **FND-122** product row only where mounted surfaces are still missing |
-| Operator UI for plan review | Deferred product/UI batch |
+| Production reviewed-plan + rollback-rehearsal custodian/spool | [**G-OPS-26**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) |
+| Staging walkthrough: preflight, approval, timing advisory, emergency paths | [**G-ASSURANCE-22**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) |
+| Live cloud rehearsal producer | [**G-ASSURANCE-23**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) |
+| Dedicated operator plan-review UI polish | Product/UI batch; staging evidence lives under **G-ASSURANCE-22** until shipped |
 
 ## Commands (local regression)
 

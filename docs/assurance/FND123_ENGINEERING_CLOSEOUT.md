@@ -18,7 +18,7 @@ Authoritative evidence: [FND123 operational impact assurance — verified offlin
 
 | Follow-up | Tracking |
 | --- | --- |
-| Authorized release handoff + post-change calibration | **G-ASSURANCE-24** (GTM); `promotionAuthorized` remains false |
+| Authorized release handoff + post-change calibration | [**G-ASSURANCE-24**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution); `promotionAuthorized` remains false |
 | Live graph discovery, mounted product workflow | Separate FND-117–122 integration rows |
 
 ## Commands (local regression)
