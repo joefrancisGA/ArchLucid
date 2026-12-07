@@ -110,6 +110,7 @@ describe("LlmBudgetApproachingLimitBanner", () => {
     expect(
       await screen.findByTestId("llm-budget-approaching-limit-banner"),
     ).toHaveTextContent(/Approaching monthly LLM budget limit/);
+    expect(screen.getByTestId("llm-budget-approaching-limit-banner")).toHaveAttribute("role", "status");
   });
 
   it("hides for the session after dismiss", async () => {

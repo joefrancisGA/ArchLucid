@@ -5947,6 +5947,7 @@ describe("wave74 filter url helpers", () => {
       platformBundledPolicyPackFileDisclosureHrefFromSearch("q=waf", "bundles/foo.json", "/internal/platform-bundled-policy-packs"),
     ).toBe("/internal/platform-bundled-policy-packs?q=waf&platformBundledPolicyPackFileKey=bundles%2Ffoo.json");
     expect(parseReportProblemSurfaceTechKeyFromSearch("reviews-hub-fatal")).toBe("reviews-hub-fatal");
+    expect(parseReportProblemSurfaceTechKeyFromSearch("not-a-real-surface")).toBe("");
     expect(
       reportProblemSurfaceTechDisclosureHrefFromSearch("", "reviews-hub-fatal", "/help/report-a-problem"),
     ).toBe("/help/report-a-problem?reportProblemSurfaceTechKey=reviews-hub-fatal");
