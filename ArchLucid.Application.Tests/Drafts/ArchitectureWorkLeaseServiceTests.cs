@@ -315,12 +315,16 @@ public sealed class ArchitectureWorkLeaseServiceTests
         Mock<IArchLucidUnitOfWorkFactory> factory = new();
         factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
 
+        Mock<IAuditService> audit = new();
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
         return new(
             _drafts.Object,
             _leases,
             _holderResolver.Object,
             _shareAccess.Object,
-            Mock.Of<IAuditService>(),
+            audit.Object,
             factory.Object,
             NullLogger<ArchitectureWorkLeaseService>.Instance);
     }

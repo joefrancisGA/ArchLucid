@@ -31,13 +31,15 @@ public sealed class EnlistedConnectionTransactionPairTests
     }
 
     [Fact]
-    public void RequireBothOrNeither_rejects_mismatched_nullability()
+    public void RequireBothOrNeither_rejects_mismatched_nullability_with_param_name()
     {
         Action missingTx = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(Mock.Of<IDbConnection>(), null);
         Action missingConn = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(null, Mock.Of<IDbTransaction>());
 
-        missingTx.Should().Throw<ArgumentException>().WithMessage("*both be provided*");
-        missingConn.Should().Throw<ArgumentException>().WithMessage("*both be provided*");
+        missingTx.Should().Throw<ArgumentException>()
+            .Where(ex => ex.ParamName == "transaction");
+        missingConn.Should().Throw<ArgumentException>()
+            .Where(ex => ex.ParamName == "connection");
     }
 
     [Fact]
@@ -49,6 +51,7 @@ public sealed class EnlistedConnectionTransactionPairTests
 
         Action act = () => EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction.Object);
 
-        act.Should().Throw<ArgumentException>().WithMessage("*belong to the provided connection*");
+        act.Should().Throw<ArgumentException>()
+            .Where(ex => ex.ParamName == "transaction");
     }
 }
