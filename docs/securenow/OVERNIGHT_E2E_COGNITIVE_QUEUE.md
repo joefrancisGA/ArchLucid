@@ -13,12 +13,13 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 41 | EL-3l | `cursor/evidence-lab-sql-multi-sub-dismiss-counts-577a` | Multi-subscription dismiss counts |
+| 42 | EL-3m | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` | Multi-subscription dismiss negative authz |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 41 | EL-3l | #10075 |
 | 38 | Housekeeping | #10067 + `FND_PR_10008_SUPERSEDED.md` |
 | 36–37, 35, 3a–3k | Prior slices | See prior merges |
 
