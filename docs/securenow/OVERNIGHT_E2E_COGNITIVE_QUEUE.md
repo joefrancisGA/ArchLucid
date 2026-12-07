@@ -13,11 +13,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-<<<<<<< HEAD
-| 42 | EL-3m | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` | Multi-subscription dismiss negative authz |
-=======
 | — | — | — | *None on `master`; see Open PR below.* |
->>>>>>> origin/master
 
 ## Completed (merged / trunk)
 
