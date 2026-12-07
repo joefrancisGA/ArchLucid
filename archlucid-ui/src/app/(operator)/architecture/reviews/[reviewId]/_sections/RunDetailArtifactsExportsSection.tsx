@@ -84,6 +84,8 @@ import { RUN_DETAIL_EVIDENCE_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from
 import { RUN_DETAIL_MANIFEST_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-manifest-bundle-export-finalize-not-load-failure-copy";
 import { RUN_DETAIL_ARCHITECTURE_REVIEW_DOCX_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-architecture-review-docx-export-finalize-not-load-failure-copy";
 
+import { RunDetailAssessmentCorrectionStatusArtifactsAffordance } from "./RunDetailAssessmentCorrectionStatusArtifactsAffordance";
+
 export type RunDetailArtifactsExportsSectionProps = {
   readonly manifestId: string;
   readonly runId: string;
@@ -108,6 +110,9 @@ export type RunDetailArtifactsExportsSectionProps = {
   readonly graphSnapshot?: unknown;
   readonly findingsSnapshot?: unknown;
   readonly contextSnapshot?: unknown;
+  /** Sealed assessment pin for FND-110 correction status export (defaults to runId + manifest hash). */
+  readonly assessmentCorrectionAssessmentId?: string | null;
+  readonly assessmentCorrectionDescriptorSha256?: string | null;
 };
 
 function resolveFeasibilityVerdict(
@@ -358,6 +363,12 @@ export function RunDetailArtifactsExportsSection(
   }, [collateralExportBlockedReason, manifestId, runId]);
 
   const exportUrlParams = new URLSearchParams(searchParams.toString());
+  const assessmentCorrectionAssessmentId = props.assessmentCorrectionAssessmentId ?? runId;
+  const assessmentCorrectionDescriptorSha256 =
+    props.assessmentCorrectionDescriptorSha256
+    ?? manifestSummaryForUi?.manifestHash
+    ?? manifestSummary?.manifestHash
+    ?? null;
 
   return (
     <section id="artifacts-exports" className="scroll-mt-24">
@@ -669,6 +680,14 @@ export function RunDetailArtifactsExportsSection(
                 </p>
                 <RunDetailDeliverablesBlockedExportFinalizeAndPartialHonesty />
               </>
+            ) : null}
+            {packageSealedForDeliverables ? (
+              <RunDetailAssessmentCorrectionStatusArtifactsAffordance
+                runId={runId}
+                assessmentId={assessmentCorrectionAssessmentId}
+                descriptorSha256={assessmentCorrectionDescriptorSha256}
+                tabbedWorkspace={buyerPolishedArtifactTable}
+              />
             ) : null}
             {buyerPolishedArtifactTable ? (
               <div className="flex flex-wrap items-center gap-3">

@@ -43,7 +43,7 @@ export const BUYER_ONBOARDING_PAGE_TITLE = "First review guide";
 export const FIRST_REVIEW_GUIDE_CONTEXTUAL_HELP_TRIGGER_LABEL = "First Review Guide";
 
 export const BUYER_ONBOARDING_PAGE_LEAD =
-  "Create, evaluate, and finalize your first evidence-backed architecture review.";
+  "Set up once, run your first evidence-backed review, and finalize when findings are ready.";
 
 export const FIRST_REVIEW_GUIDE_PROGRESS_SECTION_TITLE = "Your first review";
 

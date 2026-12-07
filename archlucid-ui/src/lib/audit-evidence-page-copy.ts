@@ -140,10 +140,10 @@ export const AUDIT_EVIDENCE_CONTROL_LINEAGE_SKIP_LINK_LABEL = "Skip to chain of 
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_BREADCRUMB_LABEL = AUDIT_EVIDENCE_CONTROL_LINEAGE_PAGE_TITLE;
 
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_PAGE_LEAD =
-  "Read-only chain of custody from audit control through requirements, evaluation, and collected evidence for one snapshot." as const;
+  "One snapshot, one control: trace requirements, evaluation, and linked evidence in read-only form — not a sealed audit export." as const;
 
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_CLAIM_DISCIPLINE =
-  "Deterministic linkage only — not an AI determination. Missing evidence links block downstream attestation from recording support." as const;
+  "Deterministic linkage only — not an AI determination. Missing evidence links mean attestation support cannot be recorded downstream." as const;
 
 export const AUDIT_EVIDENCE_CONTROL_LINEAGE_IDENTIFIERS_TITLE = "Route identifiers" as const;
 

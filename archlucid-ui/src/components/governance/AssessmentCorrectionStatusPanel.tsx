@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { triggerBrowserBlobDownload } from "@/lib/api/downloads-blob-trigger-browser";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
   fetchAssessmentCorrectionStatus,
@@ -13,8 +12,13 @@ import {
   isAssessmentCorrectionGuid,
 } from "@/lib/historical-revalidation/assessment-correction-status-api";
 import { assessmentCorrectionDisplayStateLabel } from "@/lib/historical-revalidation/assessment-correction-status-labels";
-import { formatAssessmentCorrectionStatusExport } from "@/lib/historical-revalidation/format-assessment-correction-status";
+import {
+  ASSESSMENT_CORRECTION_STATUS_DOWNLOAD_REQUEST_EVENT,
+  clearRunDetailAssessmentCorrectionExportParam,
+  readRunDetailAssessmentCorrectionExportRequested,
+} from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 import type { AssessmentCorrectionStatusView } from "@/lib/historical-revalidation/assessment-correction-status-types";
+import { triggerAssessmentCorrectionStatusExportDownload } from "@/lib/historical-revalidation/trigger-assessment-correction-status-export-download";
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { cn } from "@/lib/utils";
 
@@ -140,20 +144,40 @@ function ScopedAssessmentCorrectionStatusPanel(props: {
 
   useEffect(() => () => active.current?.abort(), []);
 
-  function downloadExport() {
+  const downloadExport = useCallback(() => {
     if (view === null || pinnedDescriptor.length === 0) {
       return;
     }
 
-    void triggerBrowserBlobDownload(
-      new Blob([formatAssessmentCorrectionStatusExport(pinnedDescriptor, view)], {
-        type: "text/plain;charset=utf-8",
-      }),
-      "assessment-correction-status.txt",
-    ).catch((error) => {
+    void triggerAssessmentCorrectionStatusExportDownload(pinnedDescriptor, view).catch((error) => {
       console.error("Failed to download assessment correction status export", error);
     });
-  }
+  }, [pinnedDescriptor, view]);
+
+  useEffect(() => {
+    function onDownloadRequest() {
+      downloadExport();
+    }
+
+    window.addEventListener(ASSESSMENT_CORRECTION_STATUS_DOWNLOAD_REQUEST_EVENT, onDownloadRequest);
+
+    return () => {
+      window.removeEventListener(ASSESSMENT_CORRECTION_STATUS_DOWNLOAD_REQUEST_EVENT, onDownloadRequest);
+    };
+  }, [downloadExport]);
+
+  useEffect(() => {
+    if (loadState !== "ready" || view === null || pinnedDescriptor.length === 0) {
+      return;
+    }
+
+    if (!readRunDetailAssessmentCorrectionExportRequested()) {
+      return;
+    }
+
+    clearRunDetailAssessmentCorrectionExportParam();
+    downloadExport();
+  }, [downloadExport, loadState, pinnedDescriptor, view]);
 
   const helperClass = cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body);
 
@@ -203,7 +227,13 @@ function ScopedAssessmentCorrectionStatusPanel(props: {
           {loadState === "ready" ? "Refresh correction status" : "Load correction status"}
         </Button>
         {view !== null ? (
-          <Button type="button" variant="outline" size="sm" onClick={downloadExport}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="assessment-correction-status-download"
+            onClick={downloadExport}
+          >
             Download status export
           </Button>
         ) : null}

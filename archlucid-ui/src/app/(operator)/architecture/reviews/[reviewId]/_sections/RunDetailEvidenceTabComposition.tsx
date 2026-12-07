@@ -49,6 +49,12 @@ export function composeRunDetailEvidenceTab(
         graphSnapshot={m.resolvedDetail.graphSnapshot}
         findingsSnapshot={m.resolvedDetail.findingsSnapshot}
         contextSnapshot={m.resolvedDetail.contextSnapshot}
+        assessmentCorrectionAssessmentId={m.routeRunId}
+        assessmentCorrectionDescriptorSha256={
+          m.manifestSummaryForUi?.manifestHash?.trim()
+          || m.manifestSummary?.manifestHash?.trim()
+          || null
+        }
         pagePrimaryOwnedElsewhere
       />
     ) : null;

@@ -30,7 +30,7 @@
 | **3a. SQL + read API + sealed-records panel** | Done | [FND109_110_111 correction slice](FND109_110_111_CORRECTION_CHAIN_SLICE.md) |
 | **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | `HistoricalCampaignSupersessionApprovalReader` + `HistoricalProductDefectCampaignAuthority` store read | **Done** |
 | **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Done (contract)** — UI bind ships `assessmentId={routeRunId}` + sealed `manifestHash`; `AssessmentCorrectionSupersession.OriginalAssessmentId` documented as architecture `Run.RunId`; projection test keys on that Guid. Live SQL staging proof remains optional ops. |
-| **3d. Export parity** | Agent | Align correction status export across workbench surfaces | **Partial** — auto-loaded run-detail panel reuses `formatAssessmentCorrectionStatusExport` download on the panel (same as sealed records). **Open:** dedicated export affordance on run-detail artifacts row only if product requires parity beyond the panel button. |
+| **3d. Export parity** | Agent | Align correction status export across workbench surfaces | **Done (UI)** — auto-loaded run-detail panel plus deliverables-row affordance (`RunDetailAssessmentCorrectionStatusArtifactsAffordance`) reuses panel download / `triggerAssessmentCorrectionStatusExportDownload` (no duplicate fetch; tabbed Activity deep-link with export param). |
 
 **Next engineering pick:** finish **3c** sealed-assessment pin on run detail API/UI contract, then any remaining **3d** surface parity.
 

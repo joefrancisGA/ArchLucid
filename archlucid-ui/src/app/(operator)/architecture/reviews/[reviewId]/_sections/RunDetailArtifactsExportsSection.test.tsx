@@ -461,4 +461,36 @@ describe("RunDetailArtifactsExportsSection", () => {
     await Promise.resolve();
     expect(showErrorMock).not.toHaveBeenCalled();
   });
+
+  it("shows assessment correction export affordance when sealed pins validate", () => {
+    const descriptorSha256 = "b".repeat(64);
+    const assessmentId = "22222222-2222-2222-2222-222222222222";
+
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={{ ...manifestSummary, manifestHash: descriptorSha256 }}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+        assessmentCorrectionAssessmentId={assessmentId}
+        assessmentCorrectionDescriptorSha256={descriptorSha256}
+      />,
+    );
+
+    expect(screen.getByTestId("run-detail-assessment-correction-export-affordance")).toBeInTheDocument();
+    expect(screen.getByTestId("run-detail-assessment-correction-export-link")).toHaveAttribute(
+      "href",
+      expect.stringContaining("reviewTab=activity"),
+    );
+    expect(screen.getByTestId("run-detail-assessment-correction-export-link")).toHaveAttribute(
+      "href",
+      expect.stringContaining("assessmentCorrectionExport=1"),
+    );
+  });
 });

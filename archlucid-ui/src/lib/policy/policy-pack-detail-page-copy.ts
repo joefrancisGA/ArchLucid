@@ -6,10 +6,10 @@ export const POLICY_PACK_DETAIL_CLAIM_HEADING = "What pack detail is not";
 
 /** Buyer-facing copy for `/governance/policy-packs/[id]` (GPI). */
 export const POLICY_PACK_DETAIL_PAGE_LEAD =
-  "Inspect published rules, versions, and workspace enablement for one policy pack — not a sealed audit export.";
+  "Rules, versions, and workspace enablement for this pack — configure reviews here; sealed audit exports live elsewhere.";
 
 export const POLICY_PACK_DETAIL_BUYER_START_HERE_HELPER =
-  "Review rules and controls below, then return to the pack library or open findings when applying this pack to a review.";
+  "Scan rules below, then return to the pack library or open findings when you apply this pack to a review.";
 
 export const POLICY_PACK_DETAIL_LOAD_ERROR =
   "Could not load this policy pack for the workspace. Try again in a moment." as const;
