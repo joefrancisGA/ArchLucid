@@ -30,6 +30,8 @@ describe("governance approval status filter", () => {
     expect(parseGovernanceApprovalStatusFilter("approved")).toBe("approved");
     expect(parseGovernanceApprovalStatusFilter("rejected")).toBe("rejected");
     expect(parseGovernanceApprovalStatusFilter("unknown")).toBeNull();
+    expect(parseGovernanceApprovalStatusFilter("in_review")).toBe("pending");
+    expect(parseGovernanceApprovalStatusFilter("in-review")).toBe("pending");
   });
 
   it("filters approval rows by normalized status", () => {

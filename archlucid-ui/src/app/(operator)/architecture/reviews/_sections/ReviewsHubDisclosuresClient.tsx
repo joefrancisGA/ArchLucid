@@ -44,7 +44,7 @@ const REVIEWS_HUB_ANALYTICS_STACK_CLASS = cn(
   "[&_[data-testid=before-after-delta-panel]]:max-w-none [&_[data-testid=before-after-delta-panel-top]]:max-w-none",
 );
 
-type ReviewsHubDisclosuresClientProps = {
+export type ReviewsHubDisclosuresClientProps = {
   readonly attentionSuppressKinds: readonly OperatorAttentionKindId[];
   readonly firstCommittedRunId: string | null;
 };

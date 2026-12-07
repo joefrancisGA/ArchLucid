@@ -264,6 +264,13 @@ export const RUN_DETAIL_CHUNK_MANIFEST_WORKSPACE: readonly DeferredChunkManifest
     exportName: "RunDetailTabbedSectionNav",
   },
   {
+    id: "run-detail-activity-tab-section-nav",
+    label: "Loading activity section navigation",
+    variant: "panel",
+    modulePath: "@/components/runs/RunDetailActivityTabSectionNav",
+    exportName: "RunDetailActivityTabSectionNav",
+  },
+  {
     id: "run-detail-buyer-mode-fallback-banner",
     label: "Loading buyer mode banner",
     variant: "panel",

@@ -506,6 +506,10 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-governance
 
+2026-12-07 thorough hunt #3 (hit): no rotation (`shouldRotate: false`). **proven** `parseAuditTrailRunIdFromSearch` used ASCII trim only while sibling audit readers strip invisible format characters, so ZWJ-padded `runId` deep links missed the run filter. Shared `normalizeGovernanceFilterSearchToken`; regression in `audit-trail-run-id-url.test.ts`. Private beta: pasted audit run-id parameters honor the visible run id.
+
+- [x] (proven) `parseAuditTrailRunIdFromSearch` — ZWJ-padded run id — **hit 2026-12-07 thorough hunt #3:** shared normalize helper; regression above.
+
 2026-12-07 thorough hunt #2 (hit): no rotation (`shouldRotate: false`). **proven** `parseAlertsInboxStatusFromSearch` treated lowercase `all` as unknown and defaulted to Open because the chip sentinel is `__all__`, not a case-fold of `All`. **proven** audit trail action/actor/q readers trimmed whitespace only so zero-width format characters from pasted IdP or email copy broke actor/action API filters. **valid-no-repro** mixed-case explicit `architectureId` vs draft run-id set — `buildGovernanceFindingsArchitectureRunIdSet` already lowercases parent keys; identity fetch uses the same trimmed scope id. **valid-no-repro** whitespace-only architecture scope href — regression `treats whitespace-only architecture id as all-architectures scope without dropping filters`. **invalid** `auditTrailClearFiltersHrefFromSearch` retaining unrelated query keys — audit clear mutate lists audit params only by design on `/governance/audit`. Regressions in `alerts-inbox-status-url.test.ts` and `audit-trail-filters-url.test.ts`. Scoped vitest **454/454** (`src/lib/governance`). Reseeded five pass-39 `(candidate)` monitors. Private beta: Invited operators using `?status=all` on alerts or pasted audit deep links with invisible format characters see all-statuses and the intended actor/action filters instead of defaulting to Open or empty API filters.
 
 - [x] (proven) `parseAlertsInboxStatusFromSearch` — lowercase `all` vs `__all__` chip — **hit 2026-12-07 thorough hunt #2:** map `all` → `__all__`; regression above.
@@ -513,9 +517,9 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (valid-no-repro) `scopedArchitectureIdFromQuery` — mixed-case architecture id vs draft registry — **cheap-disproof 2026-12-07 thorough hunt #2:** draft parent compare lowercases; scope id trimmed for identity query.
 - [x] (valid-no-repro) `governanceFindingsArchitectureScopeHrefFromSearch` — padded architecture id — **cheap-disproof 2026-12-07 thorough hunt #2:** existing whitespace-only → `all` regression.
 - [x] (invalid) `auditTrailClearFiltersHrefFromSearch` — stale alerts params on audit clear — **cheap-disproof 2026-12-07 thorough hunt #2:** mutate deletes audit keys only on audit path.
-- [ ] (candidate) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
+- [x] (proven) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
 - [ ] (candidate) `alertsInboxSeverityHrefFromSearch` — lowercase `all` severity sentinel — locus: severity parser; input: `?severity=all`; wrong outcome: falls back to all-severities default; reachability: shared alerts URL (monitor).
-- [ ] (candidate) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
+- [x] (proven) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
 - [ ] (candidate) `auditTrailActionHrefFromSearch` — writes ZWJ-padded action without normalizing — locus: action href writer; input: padded action chip; wrong outcome: non-canonical URL until re-read; reachability: audit filter chip toggle (monitor).
 - [ ] (candidate) `governanceFindingsNlFacetsHrefFromSearch` — doubled `title` facet separators — locus: NL facet writer; input: title with comma; wrong outcome: split facet tokens; reachability: findings NL facet chips (monitor).
 
@@ -629,8 +633,8 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** governance lib; findings URL helpers
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
-- **hunts:** 11
-- **bugs-found:** 10
+- **hunts:** 12
+- **bugs-found:** 11
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-12-07
 - **last-bug:** 2026-12-07
