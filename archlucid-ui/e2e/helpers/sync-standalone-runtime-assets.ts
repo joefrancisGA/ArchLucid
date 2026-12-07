@@ -5,17 +5,21 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export function syncStandaloneRuntimeAssets(projectRoot: string): string {
-  const standaloneRoot = path.join(projectRoot, ".next", "standalone");
+import { resolveNextDistDirName } from "./next-dist-dir";
+
+export function syncStandaloneRuntimeAssets(projectRoot: string, distDirName?: string): string {
+  const distDir = distDirName ?? resolveNextDistDirName();
+  const standaloneRoot = path.join(projectRoot, distDir, "standalone");
   const serverJs = path.join(standaloneRoot, "server.js");
 
   if (!fs.existsSync(serverJs)) {
     throw new Error(
-      `Missing ${serverJs}. Run "npm run build" first (next.config uses output: "standalone").`,
+      `Missing ${serverJs}. Run "npm run build" first with NEXT_DIST_DIR=${distDir} ` +
+        `(next.config uses output: "standalone").`,
     );
   }
 
-  const staticSrc = path.join(projectRoot, ".next", "static");
+  const staticSrc = path.join(projectRoot, distDir, "static");
   const staticDest = path.join(standaloneRoot, ".next", "static");
 
   if (!fs.existsSync(staticSrc)) {

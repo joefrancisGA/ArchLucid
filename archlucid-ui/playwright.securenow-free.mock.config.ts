@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { secureNowMockE2eWebServerEnv } from "./e2e/helpers/securenow-mock-e2e-harness";
+
+const secureNowMockEnv = secureNowMockE2eWebServerEnv();
 const port = process.env.MOCK_E2E_SECURENOW_PORT ?? "3004";
 const baseURL = `http://127.0.0.1:${port}`;
 const start = "node --import tsx e2e/start-e2e-with-mock.ts";
@@ -31,9 +34,9 @@ export default defineConfig({
     timeout: 30 * 60 * 1_000,
     env: {
       ...process.env,
+      ...secureNowMockEnv,
       PORT: port,
       TSX_TSCONFIG_PATH: "e2e/tsconfig.json",
-      NEXT_PUBLIC_ARCHLUCID_PRODUCT: "security",
       NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1",
       NEXT_PUBLIC_OPERATOR_EXPERIENCE: "operator",
       NEXT_PUBLIC_DEMO_MODE: "false",
