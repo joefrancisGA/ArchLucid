@@ -89,9 +89,13 @@ public sealed class DevelopmentCatalogResetService(
                 SqlCommandTimeouts.ExtendedSeconds);
 
             if (topology.Mode == SqlTopologyMode.SystemWithPerTenantCatalogs)
-                DatabaseMigrator.RunTenant(migrationConnectionString);
+            {
+                await DatabaseMigrator.RunTenant(migrationConnectionString, cancellationToken).ConfigureAwait(false);
+            }
             else
-                DatabaseMigrator.Run(migrationConnectionString);
+            {
+                await DatabaseMigrator.Run(migrationConnectionString, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         int configuredBootstrapTimeoutSeconds = _persistenceOptions.DefaultSqlCommandTimeoutSeconds;

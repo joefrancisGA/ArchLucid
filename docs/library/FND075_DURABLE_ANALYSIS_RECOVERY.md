@@ -20,3 +20,7 @@ Apply tenant migration 439 before enabling recovery. Upgrade all API and worker 
 Old runs and stage timeline rows are not backfilled as recovery claims. Keep the migration and active recovery enabled while draining admitted work. Do not downgrade an active worker onto the legacy executor for a partially checkpointed run. The rollback refuses to delete checkpoints or admissions. A deploy with a different engine build refuses to recompute unfinished work against the old input version. Operational replay should start a new analysis rather than clearing the stored evidence.
 
 Cross-run reuse and invalidation belong to FND-076. Customer-facing coverage and conclusion enforcement belong to FND-077.
+
+## G-OPS-02 process restart receipt
+
+After engineering closeout, operational proof that a real Worker survives hard-stop and redelivery lives on **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)**. Use the [G-OPS-02 runbook](../runbooks/G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md) and the **`g-ops-02-securenow-worker-restart`** workflow (or local commands) to retain pinned evidence. Enable flags on an isolated pilot only through **G-OPS-18** paired with that receipt.
