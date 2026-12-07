@@ -189,7 +189,11 @@ export function AlertRoutingDestinationList({
                     </p>
                   ) : null}
                   {attemptsError !== undefined ? (
-                    <div role="alert" className="mt-2" data-testid={`alert-routing-delivery-attempts-error-${subscriptionId}`}>
+                    <div
+                      role="alert"
+                      className="mt-2"
+                      data-testid={`alert-routing-delivery-attempts-error-${subscriptionId}`}
+                    >
                       <OperatorApiProblem
                         problem={attemptsError.problem}
                         fallbackMessage={attemptsError.message}

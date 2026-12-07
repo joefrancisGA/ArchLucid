@@ -118,6 +118,10 @@ export function useAlertRoutingList() {
     const subscription = items.find((row) => row.routingSubscriptionId === urlDisableRouteId);
 
     if (subscription === undefined) {
+      if (!loading) {
+        syncDisableRouteToUrl(null);
+      }
+
       return;
     }
 
@@ -130,7 +134,7 @@ export function useAlertRoutingList() {
       subscriptionName: subscription.name,
       channel: subscription.channelType === "SlackWebhook" ? "slack" : "webhook",
     });
-  }, [items, pendingDisable?.routingSubscriptionId, urlDisableRouteId]);
+  }, [items, loading, pendingDisable?.routingSubscriptionId, syncDisableRouteToUrl, urlDisableRouteId]);
 
   const pageLead = useMemo(() => {
     if (items.length === 0) {
