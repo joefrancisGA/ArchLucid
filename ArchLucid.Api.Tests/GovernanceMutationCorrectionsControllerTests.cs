@@ -83,6 +83,30 @@ public sealed class GovernanceMutationCorrectionsControllerTests
     }
 
     [Fact]
+    public async Task RecordGovernanceMutationCorrection_returns_bad_request_when_rationale_is_shorter_than_minimum()
+    {
+        Mock<IGovernanceMutationCorrectionService> mutationCorrections = new(MockBehavior.Strict);
+
+        GovernanceController sut = CreateController(mutationCorrections.Object);
+        sut.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        int belowMinimum = FindingDispositionValidation.MinimumRationaleLength - 1;
+        IActionResult result = await sut.RecordGovernanceMutationCorrection(
+            new RecordGovernanceMutationCorrectionRequest
+            {
+                MutationKind = GovernanceMutationCorrectionKinds.QuickApprove,
+                SubjectId = "apr-1",
+                RunId = Guid.NewGuid().ToString("D"),
+                Rationale = new string('x', belowMinimum),
+            },
+            CancellationToken.None);
+
+        ObjectResult badRequest = result.Should().BeOfType<ObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        mutationCorrections.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task RecordGovernanceMutationCorrection_returns_bad_request_when_rationale_exceeds_max_length()
     {
         Mock<IGovernanceMutationCorrectionService> mutationCorrections = new(MockBehavior.Strict);
