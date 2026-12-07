@@ -168,13 +168,25 @@ function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
  * `import type` and `import { type … }` (all specifiers type-only) stay allowed.
  * Dynamic `import()` is ignored — that is the deferred-chunk path.
  */
-export function sourceHasRuntimeImportFromModule(sourceText: string, modulePath: string): boolean {
+export type RuntimeImportScanOptions = {
+  /** Defaults to TS; use TSX only when the scanned source can contain JSX. */
+  readonly scriptKind?: ts.ScriptKind;
+};
+
+export function sourceHasRuntimeImportFromModule(
+  sourceText: string,
+  modulePath: string,
+  options: RuntimeImportScanOptions = {},
+): boolean {
+  const scriptKind = options.scriptKind ?? ts.ScriptKind.TS;
+  const fileName =
+    scriptKind === ts.ScriptKind.TSX ? "deferred-import-guard.tsx" : "deferred-import-guard.ts";
   const sourceFile = ts.createSourceFile(
-    "deferred-import-guard.tsx",
+    fileName,
     sourceText,
     ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
+    false,
+    scriptKind,
   );
   let found = false;
 
@@ -211,9 +223,13 @@ export function sourceHasRuntimeImportFromModule(sourceText: string, modulePath:
  * Bans static runtime imports of `modulePath` (PP-01 / PP-02 First Load guards).
  * Parsed with the TypeScript compiler so whitespace, comments, and quote style cannot bypass it.
  */
-export function assertNoValueImportFromModule(source: string, modulePath: string): void {
+export function assertNoValueImportFromModule(
+  source: string,
+  modulePath: string,
+  options: RuntimeImportScanOptions = {},
+): void {
   expect(
-    sourceHasRuntimeImportFromModule(source, modulePath),
+    sourceHasRuntimeImportFromModule(source, modulePath, options),
     `runtime import of ${modulePath} should be absent`,
   ).toBe(false);
 }
@@ -226,8 +242,9 @@ export function assertNoValueImportOfBinding(
   source: string,
   _binding: string,
   modulePath: string,
+  options: RuntimeImportScanOptions = {},
 ): void {
-  assertNoValueImportFromModule(source, modulePath);
+  assertNoValueImportFromModule(source, modulePath, options);
 }
 
 /**
