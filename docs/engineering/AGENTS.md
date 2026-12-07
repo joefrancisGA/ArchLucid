@@ -27,6 +27,7 @@ The **`pre-push`** hook runs the same OpenAPI v1 + buyer snapshot check as CI **
 ## Reduce context before deep reads
 
 - **Assessments / readiness passes:** **`docs/library/REPO_DIGEST.md`** (skim; regenerate with **`python scripts/repo_digest/build_repo_digest.py`**), **`docs/library/ASSESSMENT_INPUTS.md`** (workflow + rolling pass under **`docs/assessments/`**), `.cursor/rules/Assessment-Read-First.mdc`, and attach **`.cursor/rules/Assessment-Scope-V1_1.mdc`** (**`@Assessment-Scope-V1_1`**) for scoring rules (not always injected).
+- **FND-061 PR check trends:** **`docs/engineering/FND061_PR_CHECK_DIGEST.md`** — compile-first failure signatures after heavy merge windows (regenerate with `gh` per that doc).
 - **Session / token hygiene (always-loaded rule):** `.cursor/rules/Session-Hygiene.mdc` — use **`REPO_DIGEST`** for orientation, avoid repeating full-file reads already in-thread, batch with one preamble; suggest a **new chat** when context is enormous or you pivot subsystems.
 - **Agent execution (always-loaded):** `.cursor/rules/Agent-Execution-Policy.mdc` — parallel shells and Task subagents allowed on capable workstations; parent owns integration.
 - **Working-tree safety (always-loaded):** `.cursor/rules/Agent-Working-Tree-Safety.mdc` — check `scripts/agent/check-working-tree-path.ps1` before editing tracked files; Cursor hooks in `.cursor/hooks.json` block overwrites of session-baseline dirty paths.
