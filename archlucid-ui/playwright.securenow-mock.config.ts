@@ -33,6 +33,14 @@ export default defineConfig({
       timeout: 180_000,
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "chromium-securenow-cognitive-mock",
+      testDir: "e2e",
+      testMatch: ["securenow-*.mock.spec.ts"],
+      testIgnore: ["**/.next/**"],
+      timeout: 120_000,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: {
     command: mockWebServerCommand,
@@ -47,6 +55,7 @@ export default defineConfig({
       NEXT_PUBLIC_DEMO_MODE: "false",
       NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false",
       NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: "1",
+      NEXT_PUBLIC_ARCHLUCID_PRODUCT: "security",
       MOCK_AUTH_ME_ROLE: "Operator",
     },
   },

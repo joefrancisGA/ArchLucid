@@ -34,6 +34,8 @@ function normalizeRunIds(runIds: readonly string[]): string[] {
 export function useDevTestingQuickJumpSnapshot(runIds: readonly string[]): {
   readonly snapshot: DevTestingQuickJumpSnapshot;
   readonly loading: boolean;
+  readonly loadError: boolean;
+  readonly retry: () => void;
 } {
   const normalizedRunIds = useMemo(() => normalizeRunIds(runIds), [runIds]);
   const runIdsKey = useMemo(() => normalizedRunIds.join("|"), [normalizedRunIds]);
@@ -59,5 +61,9 @@ export function useDevTestingQuickJumpSnapshot(runIds: readonly string[]): {
   return {
     snapshot,
     loading: devEnabled && query.isPending,
+    loadError: devEnabled && query.isError,
+    retry: () => {
+      void query.refetch();
+    },
   };
 }

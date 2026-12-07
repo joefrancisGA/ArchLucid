@@ -20,6 +20,7 @@ export type EngineInsightNoveltyRatesFootnoteProps = {
 export function EngineInsightNoveltyRatesFootnote(props: EngineInsightNoveltyRatesFootnoteProps): ReactElement | null {
   const { isWorkingMode } = useWorkspaceMode();
   const [line, setLine] = useState<string | null>(null);
+  const [fetchFailed, setFetchFailed] = useState(false);
 
   useEffect(() => {
     if (!isWorkingMode) {
@@ -27,6 +28,7 @@ export function EngineInsightNoveltyRatesFootnote(props: EngineInsightNoveltyRat
     }
 
     let cancelled = false;
+    setFetchFailed(false);
     const toUtc = new Date();
     const fromUtc = new Date(toUtc.getTime() - 90 * 24 * 60 * 60 * 1000);
 
@@ -43,6 +45,7 @@ export function EngineInsightNoveltyRatesFootnote(props: EngineInsightNoveltyRat
       .catch(() => {
         if (!cancelled) {
           setLine(null);
+          setFetchFailed(true);
         }
       });
 
@@ -51,7 +54,23 @@ export function EngineInsightNoveltyRatesFootnote(props: EngineInsightNoveltyRat
     };
   }, [isWorkingMode]);
 
-  if (!isWorkingMode || line === null) {
+  if (!isWorkingMode) {
+    return null;
+  }
+
+  if (fetchFailed) {
+    return (
+      <p
+        className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, props.className)}
+        data-testid="engine-insight-novelty-rates-footnote-unavailable"
+        role="status"
+      >
+        Novelty rates are temporarily unavailable.
+      </p>
+    );
+  }
+
+  if (line === null) {
     return null;
   }
 

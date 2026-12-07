@@ -40,16 +40,44 @@ internal static class OperationalDependencyCoveragePresentation
         }
     }
 
-    internal static string Report(OperationalDependencyCoverageAssessment assessment)
+    internal static string Report(OperationalDependencyCoverageAssessment assessment, bool targetsTruncated = false,
+        OperationalDependencyDiscovery? discovery = null)
     {
-        StringBuilder text = new("# Operational dependency coverage\n\n");
+        OperationalDependencyCoverageCompletenessHonesty.Assessment honesty =
+            OperationalDependencyCoverageCompletenessHonesty.Classify(assessment, targetsTruncated, discovery);
+        StringBuilder text = new();
+        text.AppendLine("# Operational dependency coverage");
+        text.AppendLine();
         text.AppendLine($"Service: {Safe(assessment.ServiceLabel)} ({Safe(assessment.ServiceId)})");
         text.AppendLine($"Requested environment: {Safe(assessment.Environment)}");
-        text.AppendLine($"Observation window: {assessment.FromUtc:O} to {assessment.ToUtc:O}\n");
-        text.AppendLine("Recorded relationships and coverage are separate. An unobserved dependency is not absent.\n\n## Evidence sources\n");
+        text.AppendLine($"Observation window: {assessment.FromUtc:O} to {assessment.ToUtc:O}");
+        text.AppendLine();
+        text.AppendLine("Recorded relationships and coverage are separate. An unobserved dependency is not absent.");
+        text.AppendLine();
+        text.AppendLine("## Interpretation limits");
+        text.AppendLine();
+        // Prose covers the always-true global limit; skip reprinting that same machine code below.
+        text.AppendLine("- Global dependency completeness: not supported for any result in this view.");
+        text.AppendLine(honesty.MayInferServiceEnvironmentCompleteness
+            ? "- Service-environment completeness: established only for the scoped dependency classes and interval in this request."
+            : "- Service-environment completeness: not established. Recorded relationships and scoped-absence receipts do not imply full coverage.");
+        foreach (string code in honesty.LimitationCodes)
+        {
+            if (code == OperationalDependencyCoverageLimitationCodes.GlobalDependencyCompletenessNotSupported)
+                continue;
+
+            text.AppendLine($"- Limitation: {code}");
+        }
+
+        text.AppendLine();
+        text.AppendLine("## Evidence sources");
+        text.AppendLine();
         foreach (var source in assessment.Sources)
             text.AppendLine($"- {source.Source} / {source.SnapshotId:D} / {Safe(source.Version)} / {source.RecordedUtc:O}");
-        text.AppendLine("\n## Coverage by dependency class\n");
+
+        text.AppendLine();
+        text.AppendLine("## Coverage by dependency class");
+        text.AppendLine();
         foreach (var coverage in assessment.Classes)
         {
             text.AppendLine($"- **{coverage.DependencyClass}: {coverage.Status}.** Scoped absence: {(coverage.CanAssertScopedAbsence ? "recorded" : "not established")}.");
@@ -59,10 +87,16 @@ internal static class OperationalDependencyCoveragePresentation
                 text.AppendLine($"  - Check {check.SnapshotId:D} / {Safe(check.RecordId)} ({check.Provenance})");
             text.AppendLine($"  - Read-only verification: {coverage.ReadOnlyVerification}");
         }
-        text.AppendLine("\n## Recorded relationships\n");
+
+        text.AppendLine();
+        text.AppendLine("## Recorded relationships");
+        text.AppendLine();
         foreach (var edge in assessment.Relationships)
-            text.AppendLine($"- {Safe(edge.DependentLabel)} → {Safe(edge.DependencyLabel)} / {edge.DependencyClass} / {edge.Status} ({edge.Reason})\n"
-                + $"  - Evidence: {edge.Evidence.SnapshotId:D} / {Safe(edge.Evidence.RecordId)} / {Safe(edge.Evidence.NativeRelationship)} / {Safe(edge.Evidence.Provenance)} / {Safe(edge.Evidence.SourceRule)}");
+        {
+            text.AppendLine($"- {Safe(edge.DependentLabel)} → {Safe(edge.DependencyLabel)} / {edge.DependencyClass} / {edge.Status} ({edge.Reason})");
+            text.AppendLine($"  - Evidence: {edge.Evidence.SnapshotId:D} / {Safe(edge.Evidence.RecordId)} / {Safe(edge.Evidence.NativeRelationship)} / {Safe(edge.Evidence.Provenance)} / {Safe(edge.Evidence.SourceRule)}");
+        }
+
         if (assessment.Relationships.Count == 0)
             text.AppendLine("No relationships were recorded in this view. See coverage limits before interpreting the result.");
         if (assessment.RelationshipsTruncated)

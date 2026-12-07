@@ -33,9 +33,6 @@ public sealed class DraftIntakeReasoningService(
     private readonly IConversationThreadRepository _threadRepository =
         threadRepository ?? throw new ArgumentNullException(nameof(threadRepository));
 
-    private const string IntakeUserPromptStaticPrefix =
-        "Use ONLY the draft context JSON, conversation history, and latest message sections below.\n\n";
-
     private const string IntakeSystemPrompt =
         "You are an enterprise architecture intake assistant helping an expert operator shape vague " +
         "business intent into a designable request before any architecture run exists. " +
@@ -161,7 +158,7 @@ public sealed class DraftIntakeReasoningService(
         string historyText = BuildHistoryText(verifiedHistory);
         string contextJson = DraftIntakeReasoningContextBuilder.BuildContextJson(draft.Document);
         string userPrompt =
-            IntakeUserPromptStaticPrefix +
+            AskUserPromptStaticPrefix.IntakeUserPrefix +
             $"Draft context JSON:\n{contextJson}\n\nConversation history:\n{historyText}\n\nLatest message:\n{message}";
 
         string answer = await TryCompleteAnswerAsync(thread.ThreadId, userPrompt, cancellationToken);

@@ -4,7 +4,15 @@ import { OPERATOR_BODY_INLINE_LINK_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/desi
 
 import { Shield } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { cloneElement, isValidElement, useCallback, useState, type ReactElement, type SetStateAction } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactElement,
+  type SetStateAction,
+} from "react";
 
 import { HelpTopicMarkdownView } from "@/app/(operator)/help/HelpTopicMarkdownView";
 import { Button } from "@/components/ui/button";
@@ -60,6 +68,11 @@ export function CtoDemoHowItWorksTrigger(props: CtoDemoHowItWorksTriggerProps): 
     },
     [syncDataHandlingOpenToUrl],
   );
+
+  useEffect(() => {
+    setOpenState(parseCtoDemoDataHandlingOpenFromSearch(dataHandlingOpenParam));
+  }, [dataHandlingOpenParam]);
+
   const entry = getProductDocumentationEntry(DATA_HANDLING_SLUG);
 
   const defaultTrigger =

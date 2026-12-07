@@ -20,5 +20,6 @@ public interface IArchitectureInventoryBindingService
     Task<bool> TryDetachAsync(
         ScopeContext scope,
         Guid architectureId,
+        string detachedBy,
         CancellationToken cancellationToken = default);
 }

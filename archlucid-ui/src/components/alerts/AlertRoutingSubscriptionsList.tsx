@@ -4,13 +4,18 @@ import { cn } from "@/lib/utils";
 
 import { AlertRoutingContinueLastViewedRow } from "@/components/alerts/AlertRoutingContinueLastViewedRow";
 import { AlertRoutingDestinationList } from "@/components/alerts/AlertRoutingDestinationList";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { AlertRoutingContinueLastTarget } from "@/lib/resolve-continue-last-alert-routing-subscription";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import type { AlertRoutingDeliveryAttempt, AlertRoutingSubscription } from "@/types/alert-routing";
 
 export type AlertRoutingSubscriptionsListProps = {
   readonly items: readonly AlertRoutingSubscription[];
   readonly attemptsBySub: Record<string, AlertRoutingDeliveryAttempt[]>;
+  readonly attemptsLoadingSubId: string | null;
+  readonly attemptsErrorBySub: Record<string, ApiLoadFailureState>;
+  readonly attemptsLoadedSubIds: Record<string, true>;
   readonly canEditRouting: boolean;
   readonly testingId: string | null;
   readonly continueLastSubscription: AlertRoutingContinueLastTarget | null;
@@ -41,6 +46,9 @@ export function AlertRoutingSubscriptionsList(props: AlertRoutingSubscriptionsLi
       <AlertRoutingDestinationList
         items={props.items}
         attemptsBySub={props.attemptsBySub}
+        attemptsLoadingSubId={props.attemptsLoadingSubId}
+        attemptsErrorBySub={props.attemptsErrorBySub}
+        attemptsLoadedSubIds={props.attemptsLoadedSubIds}
         canMutateRouting={props.canEditRouting}
         testingId={props.testingId}
         onAddDestination={props.onAddDestination}

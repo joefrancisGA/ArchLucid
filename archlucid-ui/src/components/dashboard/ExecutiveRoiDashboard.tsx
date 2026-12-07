@@ -2,18 +2,7 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useEffect, useState } from "react";
-
-import { ApiV1Routes } from "@/lib/api-v1-routes";
 import { useSponsorRoiAggregatesQuery } from "@/hooks/use-roi-dashboard-queries";
-
-type SponsorRoiAggregates = {
-  timeSavedHours: number;
-  decisionsAutomated: number;
-  complianceRisksMitigated: number;
-};
-
-const ROI_PATH = `/api/proxy/${ApiV1Routes.analyticsRoi}`;
 
 function formatTimeSavedHours(hours: number): string {
   if (!Number.isFinite(hours)) {
@@ -86,7 +75,7 @@ export function SponsorRoiDashboard() {
         Sponsor ROI
       </h2>
       <p className={cn("mt-1 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
-        Aggregated impact from <span className="font-mono">GET /v1/analytics/roi</span>.
+        Tenant-wide impact metrics from completed reviews in this organization.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-md border border-neutral-100 bg-neutral-50/80 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">

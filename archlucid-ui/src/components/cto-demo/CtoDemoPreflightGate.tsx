@@ -7,9 +7,11 @@ import { CtoDemoAgendaPreviewCard } from "@/components/cto-demo/CtoDemoAgendaPre
 import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import {
+  BUYER_CTO_DEMO_ENVIRONMENT_UNAVAILABLE_MESSAGE,
   BUYER_CTO_DEMO_PREFLIGHT_BEGIN_CTA,
   BUYER_CTO_DEMO_PREFLIGHT_HEADING,
   BUYER_CTO_DEMO_READINESS_CHECKING_LABEL,
+  BUYER_CTO_DEMO_READINESS_REFRESH_CTA,
   BUYER_CTO_DEMO_READINESS_NOT_READY_LABEL,
   BUYER_CTO_DEMO_READINESS_READY_LABEL,
   BUYER_CTO_DEMO_READINESS_STATIC_LABEL,
@@ -26,7 +28,11 @@ export type CtoDemoPreflightGateProps = {
   readonly onAcknowledged: () => void;
 };
 
-function readinessLabel(result: BuyerCtoDemoReadinessResult | null): string {
+function readinessLabel(result: BuyerCtoDemoReadinessResult | null, checkFailed: boolean): string {
+  if (checkFailed) {
+    return BUYER_CTO_DEMO_READINESS_NOT_READY_LABEL;
+  }
+
   if (result === null) {
     return BUYER_CTO_DEMO_READINESS_CHECKING_LABEL;
   }
@@ -47,13 +53,18 @@ export function CtoDemoPreflightGate(props: CtoDemoPreflightGateProps): React.JS
   const { onAcknowledged } = props;
   const [result, setResult] = useState<BuyerCtoDemoReadinessResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [checkFailed, setCheckFailed] = useState(false);
 
   const runChecks = useCallback(async () => {
     setLoading(true);
+    setCheckFailed(false);
 
     try {
       const next = await evaluateBuyerCtoDemoReadiness();
       setResult(next);
+    } catch {
+      setResult(null);
+      setCheckFailed(true);
     } finally {
       setLoading(false);
     }
@@ -70,11 +81,34 @@ export function CtoDemoPreflightGate(props: CtoDemoPreflightGateProps): React.JS
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className={cn("m-0", OPERATOR_TYPOGRAPHY.cardTitle)}>{BUYER_CTO_DEMO_PREFLIGHT_HEADING}</h3>
         <StatusTag
-          kind={result === null ? "needs-attention" : buyerCtoDemoReadinessStatusKind(result.verdict)}
-          label={readinessLabel(result)}
+          kind={
+            checkFailed
+              ? "blocked"
+              : result === null
+                ? "needs-attention"
+                : buyerCtoDemoReadinessStatusKind(result.verdict)
+          }
+          label={readinessLabel(result, checkFailed)}
         />
       </div>
+      {checkFailed ? (
+        <p role="alert" className="m-0 text-sm text-red-700 dark:text-red-300" data-testid="cto-demo-preflight-check-error">
+          {BUYER_CTO_DEMO_ENVIRONMENT_UNAVAILABLE_MESSAGE}
+        </p>
+      ) : null}
       <CtoDemoAgendaPreviewCard />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={loading}
+        data-testid="cto-demo-preflight-rerun"
+        onClick={() => {
+          void runChecks();
+        }}
+      >
+        {BUYER_CTO_DEMO_READINESS_REFRESH_CTA}
+      </Button>
       <Button
         type="button"
         size="sm"

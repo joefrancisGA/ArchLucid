@@ -79,7 +79,7 @@ public sealed class RouteTenantScopeBindingFilterTests
     }
 
     [SkippableFact]
-    public async Task OnActionExecutionAsync_internal_path_skips_binding()
+    public async Task OnActionExecutionAsync_internal_path_without_opt_in_enforces_binding()
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope())
@@ -88,7 +88,35 @@ public sealed class RouteTenantScopeBindingFilterTests
         RouteTenantScopeBindingFilter sut = new(scopeProvider.Object);
         ActionExecutingContext executing = BuildExecutingContext(
             TenantA,
-            "/v1/internal/analytics/cross-tenant/daily/refresh");
+            "/v1/internal/architecture/replay/" + TenantA);
+        bool next = false;
+
+        await sut.OnActionExecutionAsync(
+            executing,
+            () =>
+            {
+                next = true;
+
+                return Task.FromResult(BuildExecutedContext(executing));
+            });
+
+        next.Should().BeFalse();
+        executing.Result.Should().BeOfType<StatusCodeResult>()
+            .Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+    }
+
+    [SkippableFact]
+    public async Task OnActionExecutionAsync_internal_path_with_allow_cross_tenant_skips_binding()
+    {
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope())
+            .Returns(new ScopeContext { TenantId = TenantB, WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() });
+
+        RouteTenantScopeBindingFilter sut = new(scopeProvider.Object);
+        ActionExecutingContext executing = BuildExecutingContext(
+            TenantA,
+            "/v1/internal/analytics/cross-tenant/daily/refresh",
+            new AllowCrossTenantRouteAttribute());
         bool next = false;
 
         await sut.OnActionExecutionAsync(
@@ -104,7 +132,7 @@ public sealed class RouteTenantScopeBindingFilterTests
     }
 
     [SkippableFact]
-    public async Task OnActionExecutionAsync_uppercase_internal_path_skips_binding_by_design()
+    public async Task OnActionExecutionAsync_uppercase_internal_path_without_opt_in_enforces_binding()
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope())
@@ -125,8 +153,9 @@ public sealed class RouteTenantScopeBindingFilterTests
                 return Task.FromResult(BuildExecutedContext(executing));
             });
 
-        next.Should().BeTrue(
-            "internal carve-out uses OrdinalIgnoreCase substring match by design for platform routes");
+        next.Should().BeFalse();
+        executing.Result.Should().BeOfType<StatusCodeResult>()
+            .Which.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
 
     [SkippableFact]

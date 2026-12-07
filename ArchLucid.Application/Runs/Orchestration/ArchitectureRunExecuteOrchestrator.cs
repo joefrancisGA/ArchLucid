@@ -254,15 +254,53 @@ public sealed class ArchitectureRunExecuteOrchestrator(
             await LoadScheduledTasksForExecuteAsync(scope, runId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<AgentTask> liveForcedTasks = ResolveLiveForcedTasksOrThrow(runId, liveScheduledTasks, request);
 
-        foreach (AgentTask task in liveForcedTasks)
-        {
-            await _resultRepository.DeleteForRunTaskAsync(runId, task.TaskId, cancellationToken).ConfigureAwait(false);
-        }
-
-        await _preExecuteStage.TryDemoteReadyForCommitBeforeSelectiveExecuteAsync(runId, currentRun.Status, cancellationToken).ConfigureAwait(false);
-        await _postExecuteHooks.LogSelectiveExecuteRequestedAsync(runId, actor, liveForcedTasks, request.IncludeDependents, cancellationToken).ConfigureAwait(false);
+        await CompleteSelectiveDestructivePrepAsync(
+            runId,
+            actor,
+            currentRun.Status,
+            liveForcedTasks,
+            request.IncludeDependents).ConfigureAwait(false);
 
         return await ExecuteRunCoreAsync(runId, actor, cancellationToken).ConfigureAwait(false);
+    }
+
+    // After the first forced-task result delete, aborting the request token cannot roll the
+    // remaining deletes, ReadyForCommit demotion, or selective-execute-requested audit back.
+    // INV-008 still forwards the caller token into ExecuteRunCoreAsync (LLM/HTTP).
+    private async Task CompleteSelectiveDestructivePrepAsync(
+        string runId,
+        string actor,
+        ArchitectureRunStatus currentStatus,
+        IReadOnlyList<AgentTask> liveForcedTasks,
+        bool includeDependents)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(runId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentNullException.ThrowIfNull(liveForcedTasks);
+
+        CancellationToken destructivePrepToken = CancellationToken.None;
+
+        await DeleteForcedTaskResultsAsync(runId, liveForcedTasks, destructivePrepToken).ConfigureAwait(false);
+        await _preExecuteStage
+            .TryDemoteReadyForCommitBeforeSelectiveExecuteAsync(runId, currentStatus, destructivePrepToken)
+            .ConfigureAwait(false);
+        await _postExecuteHooks
+            .LogSelectiveExecuteRequestedAsync(runId, actor, liveForcedTasks, includeDependents, destructivePrepToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task DeleteForcedTaskResultsAsync(
+        string runId,
+        IReadOnlyList<AgentTask> liveForcedTasks,
+        CancellationToken cancellationToken)
+    {
+        foreach (AgentTask task in liveForcedTasks)
+        {
+            if (task is null)
+                continue;
+
+            await _resultRepository.DeleteForRunTaskAsync(runId, task.TaskId, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task EnsureSelectiveForcedTasksStillResolvableAsync(

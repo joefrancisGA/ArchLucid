@@ -1,6 +1,8 @@
 using Cronos;
 
 namespace ArchLucid.Decisioning.Advisory.Scheduling;
+
+/// <summary>
 ///     UTC schedule interpreter for advisory scans and architecture review recurrence.
 /// </summary>
 /// <remarks>
