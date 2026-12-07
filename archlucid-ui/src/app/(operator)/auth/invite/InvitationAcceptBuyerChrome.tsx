@@ -14,6 +14,7 @@ import {
 import { AUTH_INVITE_CLAIM_DISCIPLINE } from "@/lib/auth-invite-evidence-copy";
 import { TRUST_CENTER_PUBLIC_LAYOUT } from "@/lib/trust-center-public-layout";
 
+import { InvitationAcceptBreadcrumb } from "./InvitationAcceptBreadcrumb";
 import { InvitationAcceptClaimOrientationStrip } from "./InvitationAcceptClaimOrientationStrip";
 
 type InvitationAcceptBuyerChromeProps = {
@@ -48,6 +49,9 @@ export function InvitationAcceptBuyerChrome({ children }: InvitationAcceptBuyerC
             )}
           >
             <div data-testid="auth-invite-orientation-top">
+              <div className="mb-4 text-left">
+                <InvitationAcceptBreadcrumb />
+              </div>
               <PageHeaderClaimDiscipline
                 text={AUTH_INVITE_CLAIM_DISCIPLINE}
                 testId="auth-invite-claim-discipline"

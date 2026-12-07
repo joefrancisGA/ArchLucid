@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import { presentCostEvidenceFreshness, presentSponsorKpiCount } from "@/lib/sponsor/sponsor-roi-kpi-display";
 
 describe("presentSponsorKpiCount", () => {
+  it("returns unavailable when governance load failed", () => {
+    const result = presentSponsorKpiCount(undefined, { loading: false, unavailable: true });
+
+    expect(result.display).toBe("Unavailable");
+    expect(result.footnote).toMatch(/could not be loaded/i);
+  });
+
   it("returns Not returned for missing values", () => {
     const result = presentSponsorKpiCount(undefined, { loading: false });
 

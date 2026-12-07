@@ -12,8 +12,17 @@ import {
 } from "@/lib/roi-summary-help-evidence-copy";
 import { cn } from "@/lib/utils";
 
+type HelpRoiSummaryClaimOrientationStripProps = {
+  /** Buyer shell renders {@link HelpRoiSummarySourcesOrientationStrip} instead. */
+  readonly includeSourcesFollowUps?: boolean;
+};
+
 /** Non-summing ROI + disposition + WK-21 literacy for `/help/roi-summary`. */
-export function HelpRoiSummaryClaimOrientationStrip(): React.JSX.Element {
+export function HelpRoiSummaryClaimOrientationStrip(
+  props: HelpRoiSummaryClaimOrientationStripProps = {},
+): React.JSX.Element {
+  const includeSourcesFollowUps = props.includeSourcesFollowUps ?? true;
+
   return (
     <>
       <p
@@ -29,13 +38,15 @@ export function HelpRoiSummaryClaimOrientationStrip(): React.JSX.Element {
         {FIRST_REVIEW_GUIDE_DISPOSITION_BEFORE_SPONSOR_COPY}
       </p>
       <PolicyPackInfluenceHonestyChip className="mb-3" />
-      <EvidenceOrientationClaimAndSourcesStrip
-        slug="help-roi-summary"
-        sourcesTestId="help-roi-summary-claim-sources"
-        sourcesTitle={ROI_SUMMARY_HELP_FOLLOW_UPS_TITLE}
-        sourcesIntro={ROI_SUMMARY_HELP_SOURCES_INTRO}
-        sources={ROI_SUMMARY_HELP_SOURCES}
-      />
+      {includeSourcesFollowUps ? (
+        <EvidenceOrientationClaimAndSourcesStrip
+          slug="help-roi-summary"
+          sourcesTestId="help-roi-summary-claim-sources"
+          sourcesTitle={ROI_SUMMARY_HELP_FOLLOW_UPS_TITLE}
+          sourcesIntro={ROI_SUMMARY_HELP_SOURCES_INTRO}
+          sources={ROI_SUMMARY_HELP_SOURCES}
+        />
+      ) : null}
     </>
   );
 }

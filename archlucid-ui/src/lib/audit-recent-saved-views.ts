@@ -66,3 +66,22 @@ export function clearAuditRecentSavedViews(): void {
     /* private mode */
   }
 }
+
+export function replaceAuditRecentSavedViews(entries: readonly AuditRecentSavedViewEntry[]): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const next = entries.slice(0, MAX_RECENT_SAVED_VIEWS);
+
+  try {
+    if (next.length === 0) {
+      window.localStorage.removeItem(AUDIT_RECENT_SAVED_VIEWS_STORAGE_KEY);
+      return;
+    }
+
+    window.localStorage.setItem(AUDIT_RECENT_SAVED_VIEWS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode */
+  }
+}

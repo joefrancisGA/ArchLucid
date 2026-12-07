@@ -8,6 +8,7 @@ import Link from "next/link";
 
 
 
+import { OperatorSectionLoadFailure } from "@/components/operator/OperatorSectionLoadFailure";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { useGovernanceDecisionsNeededSummaryQuery } from "@/hooks/use-governance-decisions-needed-summary-query";
@@ -83,35 +84,38 @@ export function SponsorDashboardPrimaryMetricsSection(
 
   const decisionsQuery = useGovernanceDecisionsNeededSummaryQuery({ enabled: !loading });
 
-
+  const governanceQueryFailed = !loading && decisionsQuery.isError;
 
   const decisionsNeededCount =
 
-    loading || decisionsQuery.isError ? null : decisionsQuery.data?.totalDecisionItems ?? null;
-
-
+    loading || governanceQueryFailed ? null : decisionsQuery.data?.totalDecisionItems ?? null;
 
   const staleRiskCount =
 
-    loading || decisionsQuery.isError
+    loading
 
       ? null
 
-      : summary?.staleArchitectureRiskCount ?? decisionsQuery.data?.staleRisks ?? null;
+      : governanceQueryFailed
 
+        ? (summary?.staleArchitectureRiskCount ?? null)
 
+        : summary?.staleArchitectureRiskCount ?? decisionsQuery.data?.staleRisks ?? null;
 
   const expiringWaiversCount =
 
-    loading || decisionsQuery.isError ? null : decisionsQuery.data?.waiversExpiringWithin14Days ?? null;
+    loading || governanceQueryFailed ? null : decisionsQuery.data?.waiversExpiringWithin14Days ?? null;
 
-
+  const decisionsNeededUnavailable = governanceQueryFailed;
+  const staleRisksUnavailable =
+    governanceQueryFailed && (typeof staleRiskCount !== "number" || !Number.isFinite(staleRiskCount));
+  const expiringWaiversUnavailable = governanceQueryFailed;
 
   const decisionsNeeded = presentSponsorKpiCount(
 
     loading ? undefined : decisionsNeededCount ?? undefined,
 
-    { loading, suppressZeroFootnote: true },
+    { loading, suppressZeroFootnote: true, unavailable: decisionsNeededUnavailable },
 
   );
 
@@ -121,13 +125,15 @@ export function SponsorDashboardPrimaryMetricsSection(
 
     suppressZeroFootnote: true,
 
+    unavailable: staleRisksUnavailable,
+
   });
 
   const expiringWaivers = presentSponsorKpiCount(
 
     loading ? undefined : expiringWaiversCount ?? undefined,
 
-    { loading, suppressZeroFootnote: true },
+    { loading, suppressZeroFootnote: true, unavailable: expiringWaiversUnavailable },
 
   );
 
@@ -198,8 +204,8 @@ export function SponsorDashboardPrimaryMetricsSection(
 
           </CardHeader>
 
-          <CardContent>
-            {loading || decisionsNeededCount === null ? (
+          <CardContent className="space-y-2">
+            {loading || decisionsNeededUnavailable || decisionsNeededCount === null ? (
               <p className={cn(OPERATOR_TYPOGRAPHY.executiveDashboardMetric)}>{decisionsNeeded.display}</p>
             ) : (
               <SelfDescribingMetricCount
@@ -208,6 +214,14 @@ export function SponsorDashboardPrimaryMetricsSection(
                 testId="sponsor-primary-decisions-needed-count"
               />
             )}
+            {governanceQueryFailed ? (
+              <OperatorSectionLoadFailure
+                message="Governance decision counts are unavailable right now."
+                onRetry={() => void decisionsQuery.refetch()}
+                retrying={decisionsQuery.isFetching}
+                testId="sponsor-primary-governance-metrics-load-failure"
+              />
+            ) : null}
           </CardContent>
 
         </Card>
@@ -236,7 +250,7 @@ export function SponsorDashboardPrimaryMetricsSection(
 
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-neutral-600 dark:text-neutral-400">{v.staleArchitectureRisksMetric.title}</span>
-              {loading || staleRiskCount === null ? (
+              {loading || staleRisksUnavailable || staleRiskCount === null ? (
                 <span className="shrink-0 tabular-nums">{staleRisks.display}</span>
               ) : (
                 <SelfDescribingMetricCount
@@ -248,7 +262,7 @@ export function SponsorDashboardPrimaryMetricsSection(
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-neutral-600 dark:text-neutral-400">{v.expiringWaiversMetric.title}</span>
-              {loading || expiringWaiversCount === null ? (
+              {loading || expiringWaiversUnavailable || expiringWaiversCount === null ? (
                 <span className="shrink-0 tabular-nums">{expiringWaivers.display}</span>
               ) : (
                 <SelfDescribingMetricCount

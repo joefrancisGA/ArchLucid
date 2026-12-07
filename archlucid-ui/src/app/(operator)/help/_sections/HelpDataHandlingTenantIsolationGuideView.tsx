@@ -98,10 +98,10 @@ export function HelpDataHandlingTenantIsolationGuideView(
         breadcrumb={<HelpTopicBreadcrumb topicTitle={DATA_HANDLING_TENANT_ISOLATION_HELP_BREADCRUMB_TOPIC_TITLE} />}
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
         actions={
-          <div className="flex flex-wrap items-center gap-2" data-testid="help-data-handling-tenant-isolation-header-actions">
+          <>
             {buyerPolishedShell ? null : <PageContextualHelpButton />}
             <HelpDataHandlingTenantIsolationHeaderActions entry={entry} />
-          </div>
+          </>
         }
       />
 

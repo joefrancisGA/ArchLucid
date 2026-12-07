@@ -35,6 +35,21 @@ describe("design-tokens-brand", () => {
     expect(document.documentElement.style.getPropertyValue(BRAND_CSS_VAR_NAMES.primary)).toBe("");
   });
 
+  it("applyTenantBrandCssVars can target a scoped element", () => {
+    const previewRoot = document.createElement("div");
+    document.body.appendChild(previewRoot);
+
+    applyTenantBrandCssVars({ primary: "#445566" }, previewRoot);
+
+    expect(previewRoot.style.getPropertyValue(BRAND_CSS_VAR_NAMES.primary)).toBe("#445566");
+    expect(document.documentElement.style.getPropertyValue(BRAND_CSS_VAR_NAMES.primary)).toBe("");
+
+    clearTenantBrandCssVars(previewRoot);
+    expect(previewRoot.style.getPropertyValue(BRAND_CSS_VAR_NAMES.primary)).toBe("");
+
+    previewRoot.remove();
+  });
+
   it("product defaults align with backend ProductBrandingDefaults", () => {
     expect(PRODUCT_BRAND_CSS_DEFAULTS.primary).toBe("#0f766e");
     expect(PRODUCT_BRAND_CSS_DEFAULTS.foreground).toBe("#171717");

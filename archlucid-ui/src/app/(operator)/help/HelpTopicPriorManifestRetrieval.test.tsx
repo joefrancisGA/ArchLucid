@@ -69,7 +69,10 @@ describe("HelpPriorManifestRetrievalGuideView", () => {
       PRIOR_MANIFEST_RETRIEVAL_HELP_PRIMARY_ACTIONS.openAsk.href,
     );
     expect(visible).not.toContain("prior manifest retrieval");
-    expect(screen.getByTestId("help-prior-manifest-retrieval-job-matrix-current")).toBeInTheDocument();
+    expect(screen.getByTestId("help-prior-manifest-retrieval-job-matrix-current")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.getByTestId("help-prior-manifest-retrieval-header-claim-discipline")).toHaveTextContent(
       PRIOR_MANIFEST_RETRIEVAL_HELP_CLAIM_DISCIPLINE,
     );
