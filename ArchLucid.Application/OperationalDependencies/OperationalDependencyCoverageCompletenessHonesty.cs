@@ -26,7 +26,9 @@ public static class OperationalDependencyCoverageCompletenessHonesty
         if (assessment.RelationshipsTruncated)
             limitations.Add(OperationalDependencyCoverageLimitationCodes.RelationshipListTruncated);
 
-        foreach (OperationalDependencyClassCoverage coverage in assessment.Classes)
+        // Class order is not a contract of the coverage assessment; emit limitation codes alphabetically.
+        foreach (OperationalDependencyClassCoverage coverage in assessment.Classes
+            .OrderBy(static coverage => coverage.DependencyClass, StringComparer.Ordinal))
         {
             if (coverage.Status is OperationalDependencyClassCoverageStatuses.Unknown
                 or OperationalDependencyClassCoverageStatuses.Conflicting

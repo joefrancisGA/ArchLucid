@@ -22,14 +22,22 @@ public static class SecureNowPostureDeterioration
             (accepted is not null && accepted.Observation.SubscriptionId != subscription))
             return Unavailable(Status.Unknown, "observation_history_unbounded_or_foreign", null, designation);
 
-        var ordered = history.Where(item => item.EffectiveUtc <= asOfUtc)
-            .GroupBy(item => item.EffectiveUtc).OrderByDescending(group => group.Key).ToArray();
-        if (ordered.Length == 0 || asOfUtc - ordered[0].Key > maxGap)
+        (DateTime EffectiveUtc, PostureLedger.Observation[] Rows)[] ordered = history
+            .Where(item => item.EffectiveUtc <= asOfUtc)
+            .GroupBy(item => item.EffectiveUtc)
+            .OrderByDescending(group => group.Key)
+            .Select(group => (group.Key, group.ToArray()))
+            .ToArray();
+
+        if (ordered.Length == 0 || asOfUtc - ordered[0].EffectiveUtc > maxGap)
             return Unavailable(Status.Unknown, "recent_observation_missing", null, designation);
-        if (ordered[0].Count() != 1)
+
+        PostureLedger.Observation[] latestRows = ordered[0].Rows;
+
+        if (latestRows.Length != 1)
             return Unavailable(Status.Unknown, "latest_observation_ambiguous", null, designation);
 
-        PostureLedger.Observation latest = ordered[0].Single();
+        PostureLedger.Observation latest = latestRows[0];
         if (!latest.Complete)
             return Unavailable(Status.Unknown, "latest_coverage_incomplete", latest.CaptureId, designation);
 
@@ -45,11 +53,11 @@ public static class SecureNowPostureDeterioration
             return Unavailable(Status.Unknown, "baseline_observation_ambiguous", latest.CaptureId, designation, count);
 
         var comparable = new List<PostureLedger.Observation> { latest };
-        foreach (var group in ordered.Skip(1))
+        foreach ((DateTime effectiveUtc, PostureLedger.Observation[] rows) in ordered.Skip(1))
         {
-            if (group.Count() != 1 || comparable[^1].EffectiveUtc - group.Key > maxGap)
+            if (rows.Length != 1 || comparable[^1].EffectiveUtc - effectiveUtc > maxGap)
                 break;
-            PostureLedger.Observation previous = group.Single();
+            PostureLedger.Observation previous = rows[0];
             if (!previous.Complete || previous.ProjectionSha256 != latest.ProjectionSha256)
                 break;
             comparable.Add(previous);

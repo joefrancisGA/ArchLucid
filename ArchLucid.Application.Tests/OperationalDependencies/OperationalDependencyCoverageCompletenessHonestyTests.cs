@@ -89,6 +89,28 @@ public sealed class OperationalDependencyCoverageCompletenessHonestyTests
         Assert.Contains("verified-relationships-do-not-imply-class-completeness", honesty.LimitationCodes);
     }
 
+    [Fact]
+    public void Class_limitation_codes_follow_dependency_class_order()
+    {
+        OperationalDependencyClassCoverage later = new(
+            "ZedClass", OperationalDependencyClassCoverageStatuses.Partial, false, [], "read-only", []);
+        OperationalDependencyClassCoverage earlier = new(
+            "AlphaClass", OperationalDependencyClassCoverageStatuses.Unknown, false, [], "read-only", []);
+        OperationalDependencyCoverageAssessment assessment = new(
+            1, "orders", "Orders", "prod", Start, End, [], [later, earlier], [], false, "", "");
+
+        OperationalDependencyCoverageCompletenessHonesty.Assessment honesty =
+            OperationalDependencyCoverageCompletenessHonesty.Classify(assessment, targetsTruncated: false);
+
+        Assert.Equal(
+            [
+                "global-dependency-completeness-not-supported",
+                "dependency-class-not-complete:AlphaClass",
+                "dependency-class-not-complete:ZedClass",
+            ],
+            honesty.LimitationCodes);
+    }
+
     private static OperationalDependencyGraph Graph(
         (string To, OperationalDependencyKind Kind, ProvenanceKind? Provenance)[] rows)
     {
