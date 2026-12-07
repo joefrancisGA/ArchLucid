@@ -1,3 +1,4 @@
+import { readAnalysisCoverage } from "@/lib/analysis-coverage";
 import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 
 import type { RunDetailPageModel } from "./run-detail-page-model";
@@ -57,6 +58,10 @@ export function composeRunDetailEvidenceTab(
         graphSnapshot={m.resolvedDetail.graphSnapshot}
         findingsSnapshot={m.resolvedDetail.findingsSnapshot}
         contextSnapshot={m.resolvedDetail.contextSnapshot}
+        analysisCoverage={
+          readAnalysisCoverage(m.resolvedDetail)
+          ?? readAnalysisCoverage(m.resolvedDetail.findingCoverageSummary)
+        }
         assessmentCorrectionAssessmentId={assessmentCorrectionPin.assessmentId}
         assessmentCorrectionDescriptorSha256={assessmentCorrectionPin.descriptorSha256}
         pagePrimaryOwnedElsewhere

@@ -228,6 +228,7 @@ function PathHopsTable(props: {
   readonly hops: ReadonlyArray<SecurityEvidencePathHop>;
   readonly weakestHopOrdinal: number | null;
   readonly snapshotId: string;
+  readonly linkedRunId?: string | null;
 }) {
   const internetHopOrdinal = props.hops.find(
     (hop) =>
@@ -314,6 +315,7 @@ function PathHopsTable(props: {
                     <Link
                       href={buildResourceHubOverviewHref(hop.cloudResourceId, {
                         snapshotId: props.snapshotId,
+                        runId: props.linkedRunId,
                       })}
                       className={OPERATOR_LINK.inline}
                       data-testid="security-evidence-path-hop-resource-evidence"
@@ -1263,6 +1265,7 @@ export function SecurityEvidencePathInspectPanel(props: {
               hops={pathQuery.data.hops}
               weakestHopOrdinal={pathQuery.data.weakestHopOrdinal}
               snapshotId={pathQuery.data.snapshotId}
+              linkedRunId={props.linkedRunId}
             />
           ) : (
             <p

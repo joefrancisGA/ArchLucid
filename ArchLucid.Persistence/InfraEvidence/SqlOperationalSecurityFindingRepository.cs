@@ -632,10 +632,16 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         if (ownsConnection)
             tx = conn.BeginTransaction();
 
-        await SqlAnalysisRecoveryFence.DemandAsync(conn, tx!, scope.TenantId, scope.WorkspaceId, scope.ProjectId, cancellationToken);
-
         try
         {
+            await SqlAnalysisRecoveryFence.DemandAsync(
+                conn,
+                tx!,
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                cancellationToken);
+
             const string updateSql = """
                                      UPDATE dbo.OperationalSecurityFindings
                                      SET CloudResourceId = @CloudResourceId,

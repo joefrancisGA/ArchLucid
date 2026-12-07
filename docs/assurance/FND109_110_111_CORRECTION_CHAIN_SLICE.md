@@ -29,5 +29,5 @@ Python parity for notice triage remains in `scripts/assurance/evaluate_correctio
 ## Remaining (not closed by this slice)
 
 - **FND-109:** Customer-specific criteria implementations beyond the conservative default, live adjudication workflow mounting, and production authority binding. Offline campaign orchestration: `HistoricalCorrectionMaterialityAssessment` (rollup + gate + notice preview).
-- **FND-110:** Automatic binding from sealed manifests and architecture run detail, live `IHistoricalCampaignAuthority` successor approval source, and cross-surface export parity beyond the sealed-records panel. SQL append + required audit shipped in migration **454**; read API at `GET /v1/operator/assessment-corrections/{originalAssessmentId}` (`AssessmentCorrectionStatusController`).
+- **FND-110:** Live SQL supersession proof on staging (ops) — [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md). UI **3c–3d** and SQL append + read API (migration **454**, `AssessmentCorrectionStatusController`) are shipped in engineering.
 - **FND-111:** Integration with authorized notification infrastructure, delivery tracking, and obligation records (no live notices from this slice).

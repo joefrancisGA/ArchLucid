@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 export type ConsultingDocxExportButtonProps = {
   runId: string;
   readonly manifestVersion?: string | null;
+  /** FND-116 deliverables authority hold (shared with golden manifest / ZIP exports). */
+  readonly deliverablesExportBlockedReason?: string | null;
 };
 
 /**
@@ -43,13 +45,16 @@ export function ConsultingDocxExportButton(props: ConsultingDocxExportButtonProp
     runId,
     manifestVersion,
   });
+  const deliverablesBlockedReason = props.deliverablesExportBlockedReason?.trim() ?? "";
+  const exportBlockedReason =
+    deliverablesBlockedReason.length > 0 ? deliverablesBlockedReason : sealedManifestBlockedReason;
 
   if (!principalHasPermission(currentPrincipal, CONSULTING_DOCX_EXPORT_PERMISSION)) {
     return null;
   }
 
   async function onExport(): Promise<void> {
-    if (sealedManifestBlockedReason !== null) {
+    if (exportBlockedReason !== null) {
       return;
     }
 
@@ -74,7 +79,7 @@ export function ConsultingDocxExportButton(props: ConsultingDocxExportButtonProp
         type="button"
         variant="outline"
         size="sm"
-        disabled={busy || sealedManifestBlockedReason !== null}
+        disabled={busy || exportBlockedReason !== null}
         aria-busy={busy}
         onClick={() => void onExport()}
         data-testid="consulting-docx-export-button"
@@ -83,16 +88,17 @@ export function ConsultingDocxExportButton(props: ConsultingDocxExportButtonProp
         {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : null}
         Export to DOCX
       </Button>
-      {sealedManifestBlockedReason !== null ? (
+      {exportBlockedReason !== null ? (
         <>
           <p
             role="alert"
             className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
             data-testid="consulting-docx-export-blocked-reason"
           >
-            {sealedManifestBlockedReason}
+            {exportBlockedReason}
           </p>
-          {runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
+          {deliverablesBlockedReason.length === 0
+            && runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
             <RunDetailDeliverablesBlockedPrerequisiteLine
               packageSealed={false}
               testIdSuffix="consulting-docx"

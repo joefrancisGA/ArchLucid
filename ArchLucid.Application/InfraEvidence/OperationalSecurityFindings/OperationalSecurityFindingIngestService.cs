@@ -831,6 +831,7 @@ public sealed class OperationalSecurityFindingIngestService(
         try
         {
             await mutateAsync(unitOfWork, cancellationToken);
+            // InMemory / non-enlisted UoW: commit must not be skipped when the caller cancels (INV-003 post-commit Required audit).
             await unitOfWork.CommitAsync(CancellationToken.None);
         }
         catch
@@ -839,6 +840,7 @@ public sealed class OperationalSecurityFindingIngestService(
             throw;
         }
 
+        // Required audit after commit on InMemory path; do not pass caller cancellation (INV-003).
         await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
     }
 
