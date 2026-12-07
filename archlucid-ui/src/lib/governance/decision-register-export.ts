@@ -148,12 +148,18 @@ function sameScopedId(left: string | null | undefined, right: string | null | un
 }
 
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
-  return Boolean(normalizeScopedId(context?.runId)
-    && normalizeScopedId(context?.manifestId)
-    && normalizeScopedId(context?.findingsSnapshotId)
-    && sameScopedId(decision.runId, context?.runId)
-    && sameScopedId(decision.manifestId, context?.manifestId)
-    && sameScopedId(decision.findingsSnapshotId, context?.findingsSnapshotId));
+  const contextRunId = normalizeScopedId(context?.runId);
+  const contextManifestId = normalizeScopedId(context?.manifestId);
+  const contextFindingsSnapshotId = normalizeScopedId(context?.findingsSnapshotId);
+
+  if (!contextRunId || !contextManifestId || !contextFindingsSnapshotId) {
+    return false;
+  }
+
+  // Context IDs are already normalized; sameScopedId still normalizes decision IDs once each.
+  return sameScopedId(decision.runId, contextRunId)
+    && sameScopedId(decision.manifestId, contextManifestId)
+    && sameScopedId(decision.findingsSnapshotId, contextFindingsSnapshotId);
 }
 
 export function mapDecisionRegisterExportRows(

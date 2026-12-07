@@ -7,6 +7,7 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.InfraEvidence;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using DependencyNode = ArchLucid.Application.OperationalDependencies.OperationalDependencyNode;
 
@@ -108,7 +109,10 @@ public sealed class SignedOperationalContinuitySourceTests
             await File.WriteAllBytesAsync(path, bytes);
 
             var clock = new TestClock(now);
-            var source = new SignedOperationalContinuitySource(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), clock);
+            var source = new SignedOperationalContinuitySource(
+                new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
+                clock,
+                NullLogger<SignedOperationalContinuitySource>.Instance);
             var preview = new OperationalContinuityPreviewReader(source, clock);
             var result = await preview.AppendAsync(graph, request, assessment, CancellationToken.None);
             Assert.Same(assessment.Classes, result.Classes);
@@ -244,7 +248,10 @@ public sealed class SignedOperationalContinuitySourceTests
             await File.WriteAllBytesAsync(Path.Combine(folder, snapshot.SnapshotId.ToString("N") + ".continuity.json"), bytes);
 
             var clock = new TestClock(now);
-            var source = new SignedOperationalContinuitySource(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), clock);
+            var source = new SignedOperationalContinuitySource(
+                new ConfigurationBuilder().AddInMemoryCollection(settings).Build(),
+                clock,
+                NullLogger<SignedOperationalContinuitySource>.Instance);
             var packageResult = await source.ReadAsync(context, CancellationToken.None);
             if (variant is "signed-planning-facts" or "package-only-planning-facts"
                 or "attestation-root-only-planning-facts")
