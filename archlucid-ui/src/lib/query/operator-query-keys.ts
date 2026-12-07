@@ -83,6 +83,10 @@ export const operatorQueryKeys = {
   governanceAssignedToMeFindingsCount: (scope: OperatorScopeQueryKey) =>
     ["operator", "governance", "findings-queue", "assigned-to-me-count", scope] as const,
   corePilotCommitContext: ["operator", "core-pilot", "commit-context"] as const,
+  corePilotCommitContextQueryKey: (seedRunIds: readonly string[] | null) =>
+    seedRunIds === null
+      ? operatorQueryKeys.corePilotCommitContext
+      : ([...operatorQueryKeys.corePilotCommitContext, { seedRunIds }] as const),
   corePilotTeamChecklist: ["operator", "tenant", "core-pilot-team-checklist"] as const,
   pilotRecentDeltas: (scope: OperatorScopeQueryKey, count: number) =>
     ["operator", "pilots", "recent-deltas", scope, { count }] as const,
