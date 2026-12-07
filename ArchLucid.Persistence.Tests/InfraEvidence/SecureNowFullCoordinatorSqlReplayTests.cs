@@ -14,6 +14,7 @@ using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -80,6 +81,7 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         OperationalSecurityFindingIngestService findingIngest = new(
             operationalFindings,
             audit.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         // All eight production security engines use real, SQL-backed path/finding
