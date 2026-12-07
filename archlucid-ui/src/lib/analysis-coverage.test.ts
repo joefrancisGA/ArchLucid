@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  analysisCoverageDetails, canAssertScopedAbsence, PARTIAL_INVENTORY_EVIDENCE_NOTICE,
-  presentAnalysisCoverage, readAnalysisCoverage,
+  analysisCoverageDetails,
+  canAssertScopedAbsence,
+  hasUnresolvedConflictRow,
+  PARTIAL_INVENTORY_EVIDENCE_NOTICE,
+  presentAnalysisCoverage,
+  readAnalysisCoverage,
+  UNRESOLVED_EVIDENCE_CONFLICT,
 } from "./analysis-coverage";
 
 describe("analysis coverage", () => {
@@ -11,6 +16,27 @@ describe("analysis coverage", () => {
     expect(canAssertScopedAbsence({ state: "complete", freshness: "stale", canAssertAbsence: true })).toBe(false);
     expect(canAssertScopedAbsence({ state: "incomplete", freshness: "historical", canAssertAbsence: true })).toBe(false);
     expect(presentAnalysisCoverage(undefined).label).toBe("Coverage unverified");
+  });
+
+  it("detects mounted resource coverage rows that carry the shared conflict reason", () => {
+    expect(hasUnresolvedConflictRow({
+      schema: 1,
+      state: "incomplete",
+      evidenceArtifactId: "artifact",
+      counts: {},
+      omittedRows: 0,
+      rows: [{
+        resourceId: "res-1",
+        resourceName: "storage",
+        resourceType: "Microsoft.Storage/storageAccounts",
+        dimension: "AllowBlobPublicAccess",
+        state: "inconclusive",
+        reason: UNRESOLVED_EVIDENCE_CONFLICT,
+        findingCount: null,
+        engine: null,
+        engineRevision: null,
+      }],
+    })).toBe(true);
   });
 
   it("does not let a favorable coverage flag override a recorded conflict", () => {

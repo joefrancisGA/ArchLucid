@@ -249,7 +249,7 @@ describe("ArchitectureFindingsDualPane", () => {
       <ArchitectureFindingsDualPane
         runId="run-dual"
         findings={[]}
-        scopedEvidenceContradictionReviews={[review]}
+        scopedEvidenceContradictionReviews={[{ findingId: "scoped-conflict", review }]}
         diagram={<div>Diagram</div>}
       />,
     );

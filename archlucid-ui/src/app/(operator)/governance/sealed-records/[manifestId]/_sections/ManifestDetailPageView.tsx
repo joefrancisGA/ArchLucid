@@ -62,6 +62,7 @@ import type { ManifestDetailPageSuccessModel } from "./manifest-detail-page-mode
 import { ManifestDetailOverviewCard } from "./ManifestDetailOverviewCard";
 import { ManifestDetailMonitoredRiskCard } from "./ManifestDetailMonitoredRiskCard";
 import { ManifestDetailDeliverablesCard } from "./ManifestDetailDeliverablesCard";
+import { ManifestDetailAssessmentCorrectionPanel } from "./ManifestDetailAssessmentCorrectionPanel";
 import { manifestDetailPageSubtitle } from "./manifest-detail-page-copy";
 
 type ManifestDetailPageViewProps = {
@@ -349,6 +350,10 @@ export function ManifestDetailPageView(props: ManifestDetailPageViewProps) {
           {deliverablesCard}
         </>
       )}
+
+      {buyerPolishedLayout !== true ? (
+        <ManifestDetailAssessmentCorrectionPanel runId={summary.runId} manifestHash={summary.manifestHash} />
+      ) : null}
 
       <ManifestDetailNextRecordFooterClient manifestId={manifestId} />
 
