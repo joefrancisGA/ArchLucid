@@ -77,6 +77,9 @@ export function useAlertRoutingList() {
   const [mutationFailure, setMutationFailure] = useState<ApiLoadFailureState | null>(null);
   const listFailure = routingQuery.failure ?? mutationFailure;
   const [attemptsBySub, setAttemptsBySub] = useState<Record<string, AlertRoutingDeliveryAttempt[]>>({});
+  const [attemptsLoadingSubId, setAttemptsLoadingSubId] = useState<string | null>(null);
+  const [attemptsErrorBySub, setAttemptsErrorBySub] = useState<Record<string, ApiLoadFailureState>>({});
+  const [attemptsLoadedSubIds, setAttemptsLoadedSubIds] = useState<Record<string, true>>({});
   const [pendingDisable, setPendingDisableState] = useState<AlertRoutingSubscriptionDisableTarget | null>(null);
   const [disableBusy, setDisableBusy] = useState(false);
   const [disableErrorMessage, setDisableErrorMessage] = useState<string | null>(null);
@@ -228,12 +231,26 @@ export function useAlertRoutingList() {
 
   async function loadAttempts(routingSubscriptionId: string) {
     writeAlertRoutingSubscriptionLastViewedId(routingSubscriptionId);
+    setAttemptsLoadingSubId(routingSubscriptionId);
+    setAttemptsErrorBySub((prev) => {
+      if (prev[routingSubscriptionId] === undefined) {
+        return prev;
+      }
+
+      const next = { ...prev };
+      delete next[routingSubscriptionId];
+      return next;
+    });
 
     try {
       const rows = await listAlertRoutingDeliveryAttempts(routingSubscriptionId, 30);
       setAttemptsBySub((prev) => ({ ...prev, [routingSubscriptionId]: rows }));
-    } catch {
-      /* ignore */
+      setAttemptsLoadedSubIds((prev) => ({ ...prev, [routingSubscriptionId]: true }));
+    } catch (error: unknown) {
+      const apiFailure = toApiLoadFailure(error);
+      setAttemptsErrorBySub((prev) => ({ ...prev, [routingSubscriptionId]: apiFailure }));
+    } finally {
+      setAttemptsLoadingSubId((current) => (current === routingSubscriptionId ? null : current));
     }
   }
 
@@ -269,6 +286,9 @@ export function useAlertRoutingList() {
     configProvenanceLabel,
     continueLastSubscription,
     attemptsBySub,
+    attemptsLoadingSubId,
+    attemptsErrorBySub,
+    attemptsLoadedSubIds,
     pendingDisable,
     disableBusy,
     disableErrorMessage,

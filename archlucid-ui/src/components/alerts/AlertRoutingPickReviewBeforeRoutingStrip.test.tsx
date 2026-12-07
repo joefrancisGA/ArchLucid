@@ -12,11 +12,13 @@ vi.mock("@/components/AskRunIdPicker", () => ({
 }));
 
 describe("AlertRoutingPickReviewBeforeRoutingStrip", () => {
-  it("renders review picker guidance", () => {
-    render(<AlertRoutingPickReviewBeforeRoutingStrip selectedReviewId="" onSelectReview={() => undefined} />);
+  it("renders review picker guidance without auto-selecting workspace into URL state", () => {
+    const onSelectReview = vi.fn();
+    render(<AlertRoutingPickReviewBeforeRoutingStrip selectedReviewId="" onSelectReview={onSelectReview} />);
 
     expect(screen.getByTestId("alert-routing-pick-review-before-routing-strip")).toBeInTheDocument();
     expect(screen.getByText(/Pick a review before routing alerts/)).toBeInTheDocument();
     expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("run-routing-1");
+    expect(onSelectReview).not.toHaveBeenCalled();
   });
 });
