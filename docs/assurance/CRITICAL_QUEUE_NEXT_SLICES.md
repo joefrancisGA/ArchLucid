@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch24-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch25-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,9 +89,10 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **FND-086 1d–1e** — neighborhood reuse pilot evidence when **G-OPS-18** row is executable in-repo (closure ties to pilot receipt).
-2. **FND-110** — owner live supersession proof on disposable SQL; any remaining correction-chain mounts in [FND109_110_111](FND109_110_111_CORRECTION_CHAIN_SLICE.md).
-3. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
+1. **Merge assurance stack** — land **#10059** (batch 24) then **batch 25**; close superseded **#10057** (batch 23) after reconciling duplicate pins.
+2. **FND-086** — docs/runbook-only slices that do not require **G-OPS-18** live pilot rehearsal.
+3. **FND-116** — extend `pr-focused-api-sql` / disposable SQL pairing when staging is available.
+4. **FND-110** — optional live supersession proof (`FND110_LIVE_SUPERSESSION_PROOF.md`); UI export mounts are agent-closed.
 
 **Paused / owner-only**
 
@@ -311,6 +312,23 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B24-8** | Governance tab download | `@fnd110-governance-correction-export` | Policies tab export filename + body pin |
 | **B24-9** | FND-110 / FND-115 CI matrix | `pr-fnd110-mock-activity-export`, `pr-fnd115-architecture-hub-contradiction` | New grep legs in matrix |
 | **B24-10** | Index + runner banner | Slice index + optional runner | Batch 24 documented; banner **10–24** |
+
+## Batch 25 lane (agent-owned) — `cursor/fnd-assurance-batch25-2916`
+
+Stack base: **`cursor/fnd-assurance-batch24-2916`** (merge **#10059** before **#10057** close-out).
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B25-1** | Merge hygiene doc | PR body + queue **Next agentable** | Prefer #10059 → batch 25; close #10057 |
+| **B25-2** | Batch-23 pin catch-up | Joint guard + materiality/chain JSON + hub/deep-link `findingId` | Pins on branch when 23 not merged |
+| **B25-3** | FND-119 preview smoke | `test_fnd119_continuity_preview_oracle_smoke.py` + optional runner | Preview JSON schema guarded |
+| **B25-4** | FND-119/120 schema guards | Continuity + policy Python smoke | Rejects `schemaVersion` 99 |
+| **B25-5** | FND-110 Evidence export tag | `@fnd110-evidence-correction-export` | Evidence tab download in CI matrix |
+| **B25-6** | Create-home popup `findingId` | `@fnd115-architecture-create-home` | Popup URL pins finding + snapshot |
+| **B25-7** | PR smoke FND-119/120 dotnet | `run_optional_agent_slices_pr_smoke.sh` | Harness legs in fast PR job |
+| **B25-8** | FND-122 discoverability | Manual catalog + `FND_ASSURANCE_AGENT_SLICES.md` | Links to offline + operational-plan workflows |
+| **B25-9** | Oracle expansions | Chain unresolved inconclusive + distinct mixed-input conflict | Python oracles green |
+| **B25-10** | Index + banner **10–25** | Slice tables + optional runner finish line | Batch 25 documented |
 
 ## Suggested order for the next agent batch
 

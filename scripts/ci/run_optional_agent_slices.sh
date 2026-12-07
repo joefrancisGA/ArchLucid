@@ -36,6 +36,7 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 
 echo "== FND-119 / FND-120 / FND-121 offline oracles =="
 python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
+python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py
 python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
 python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
@@ -54,5 +55,5 @@ python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
 
-echo "Optional agent slices finished (FND assurance agent batches 10–24 legs: materiality/chain/notice preview, FND-116 gate, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
+echo "Optional agent slices finished (FND assurance agent batches 10–25 legs: materiality/chain/notice preview, FND-116 gate, FND-110 HTTP pin, FND-118–122 offline harnesses + Python smoke, joint FND-109/111)."
 echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."

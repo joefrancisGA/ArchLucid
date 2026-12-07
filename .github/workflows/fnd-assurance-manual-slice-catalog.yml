@@ -33,6 +33,9 @@ on:
           - fnd-119-120-121-offline-oracles
           - fnd-115-remediation-factory-attack-path-mock
           - fnd-110-governance-correction-export-mock
+          - fnd-110-evidence-correction-export-mock
+          - fnd-122-offline-rollback-oracle
+          - fnd-119-continuity-preview-oracle-smoke
 
 permissions:
   contents: read
@@ -110,9 +113,21 @@ jobs:
             fnd-110-governance-correction-export-mock)
               echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-governance-correction-export'"
               ;;
+            fnd-110-evidence-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-evidence-correction-export'"
+              ;;
+            fnd-122-offline-rollback-oracle)
+              echo "python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests'"
+              echo "See .github/workflows/fnd122-offline-assurance.yml and pr-operational-plan-review.yml"
+              ;;
+            fnd-119-continuity-preview-oracle-smoke)
+              echo "python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests.Pinned_preview_oracle_preserves_coverage_or_appends_modeled_continuity'"
+              ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–24 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–25 (see finish-line banner in script)."
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

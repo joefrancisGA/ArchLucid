@@ -34,6 +34,8 @@ on:
       - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd122RollbackReadinessOracleHarnessTests.cs'
       - 'scripts/tests/test_fnd118_scoped_absence_oracle.py'
       - 'scripts/tests/test_fnd119_continuity_oracle_smoke.py'
+      - 'scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py'
+      - 'tests/assurance/fnd119/continuity-preview-oracle-cases.json'
       - 'scripts/tests/test_fnd120_policy_oracle_smoke.py'
       - 'scripts/tests/test_fnd121_uncertainty_oracle_smoke.py'
       - 'scripts/tests/test_fnd122_rollback_honesty_smoke.py'

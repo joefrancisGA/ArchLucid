@@ -59,4 +59,9 @@ test("Create-home review forwards graph snapshot into engineering impacts href @
   expect(href).toContain(`runId=${FND115_CREATE_HOME_RUN_ID}`);
   expect(href).toContain(`snapshotId=${snapshotId}`);
   expect(href).toContain(`findingId=${FND115_FINDING_ID}`);
+
+  const [popup] = await Promise.all([page.waitForEvent("popup"), link.click()]);
+  await expect(popup.getByTestId("engineering-coverage-impacts-shell")).toBeVisible({ timeout: 60_000 });
+  await expect(popup).toHaveURL(new RegExp(`findingId=${FND115_FINDING_ID}`));
+  await expect(popup).toHaveURL(new RegExp(`snapshotId=${snapshotId}`));
 });
