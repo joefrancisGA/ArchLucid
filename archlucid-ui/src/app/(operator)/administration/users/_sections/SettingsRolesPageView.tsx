@@ -170,8 +170,8 @@ export function SettingsRolesPageView(props: Props) {
     && directoryNoteReliableForAssignmentCounts(m.usersNote)
     && (canManageApiKeys ? directoryNoteReliableForAssignmentCounts(m.keysNote) : true);
   const userRows = useMemo(() => m.sortedRows.filter((r) => r.kind === "user"), [m.sortedRows]);
-  const filteredUserRows = useMemo(() => {
-    return userRows.filter((row) => {
+  const filteredMemberRows = useMemo(() => {
+    return m.sortedRows.filter((row) => {
       if (activeMemberRole !== null && row.role !== activeMemberRole) {
         return false;
       }
@@ -182,7 +182,7 @@ export function SettingsRolesPageView(props: Props) {
 
       return true;
     });
-  }, [activeMemberRole, activeMemberStatus, userRows]);
+  }, [activeMemberRole, activeMemberStatus, m.sortedRows]);
   const apiKeyRows = useMemo(() => m.sortedRows.filter((r) => r.kind === "api_key"), [m.sortedRows]);
   const continueLastPrincipal = useMemo(
     () => resolveContinueLastSettingsPrincipal(userRows),
@@ -374,15 +374,15 @@ export function SettingsRolesPageView(props: Props) {
       return "Members";
     }
 
-    if (directoryNoteReliableForAssignmentCounts(m.usersNote) && userRows.length === 0) {
-      return "Members (0)";
-    }
-
     if (isUsersNoteLoadFailure(m.usersNote)) {
       return "Members";
     }
 
-    return `Members (${userRows.length})`;
+    if (directoryNoteReliableForAssignmentCounts(m.usersNote) && filteredMemberRows.length === 0) {
+      return "Members (0)";
+    }
+
+    return `Members (${filteredMemberRows.length})`;
   })();
   const membersDirectorySourceTag =
     m.usersDirectorySource !== null ? (
@@ -551,7 +551,7 @@ export function SettingsRolesPageView(props: Props) {
 
         <SettingsRolesUsersTab
           model={m}
-          userRows={filteredUserRows}
+          userRows={filteredMemberRows}
           memberRoleFilter={activeMemberRole}
           memberStatusFilter={activeMemberStatus}
           membersFilterSearch={currentSearch}

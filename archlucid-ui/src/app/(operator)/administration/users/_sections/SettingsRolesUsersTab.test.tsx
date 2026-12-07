@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -96,5 +96,26 @@ describe("SettingsRolesUsersTab (TB-928)", () => {
     });
 
     expect(screen.queryByTestId("auth-beta-readiness-invite-callout")).toBeNull();
+  });
+
+  it("labels role filter chips with display labels and claim captions (ASPECTS-41496)", async () => {
+    proxyJsonGetMock.mockResolvedValueOnce({
+      operatorBaseUrlConfigured: true,
+      localTrialIdentityConfigured: true,
+    });
+
+    render(<SettingsRolesUsersTab {...baseProps} usersTabInviteFirstLayout={false} />);
+
+    await waitFor(() => {
+      expect(proxyJsonGetMock).toHaveBeenCalled();
+    });
+
+    const chips = screen.getByTestId("settings-roles-member-role-chips");
+    const operatorChip = within(chips).getByTestId("settings-roles-member-role-chip-Operator");
+
+    expect(operatorChip).toHaveTextContent("Architect");
+    expect(operatorChip).toHaveTextContent("Claim value: Operator");
+    expect(within(chips).queryByRole("link", { name: /^Operator$/ })).toBeNull();
+    expect(within(chips).getByRole("link", { name: "Admin" })).toBeInTheDocument();
   });
 });
