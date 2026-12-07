@@ -1,12 +1,20 @@
+using System.Data;
+
 using ArchLucid.Contracts.Governance;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
 public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
 {
-    public Task CreateAsync(RiskExceptionRecord record, CancellationToken cancellationToken = default)
+    public Task CreateAsync(
+        RiskExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
 
         return Task.CompletedTask;
     }
@@ -46,9 +54,13 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
         Guid riskExceptionId,
         string revokedByUserId,
         DateTimeOffset revokedAtUtc,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
 
         return Task.CompletedTask;
     }
@@ -70,9 +82,13 @@ public sealed class NoOpRiskExceptionRepository : IRiskExceptionRepository
         string renewedByUserId,
         string? rationale,
         string? evidenceRef,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
 
         return Task.CompletedTask;
     }
