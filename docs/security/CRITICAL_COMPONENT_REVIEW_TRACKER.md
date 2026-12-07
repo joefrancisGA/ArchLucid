@@ -23,7 +23,7 @@ Living register for **architecture-critical** surfaces that share the same revie
 
 ## Wave 1 verification (2026-12-07)
 
-Commands run on Cloud Agent (`master` tip after fetch):
+Commands run on Cloud Agent (default branch tip after fetch):
 
 ```bash
 dotnet test ArchLucid.Persistence.Tests --filter 'FullyQualifiedName~SqlCatalogRoutingGuardUnitTests'
