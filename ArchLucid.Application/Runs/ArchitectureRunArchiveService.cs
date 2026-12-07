@@ -13,7 +13,6 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Runs;
 
-/// <inheritdoc />
 /// <summary>
 ///     Co-commits unsealed run archive mutations with Required <see cref="AuditEventTypes.ArchitectureReviewArchived" /> audit (INV-003 / TB-956).
 /// </summary>
@@ -92,73 +91,82 @@ public sealed class ArchitectureRunArchiveService(
         };
 
         string operationLabel = $"ArchitectureReviewArchived:{runId:D}";
-        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
-        if (unitOfWork.SupportsExternalTransaction)
+        // Dispose the UoW before post-commit cache eviction so the connection/transaction wrappers
+        // do not outlive the commit boundary.
+        await using (IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken))
         {
-            try
+            if (unitOfWork.SupportsExternalTransaction)
             {
-                RunArchiveByIdsResult batch = await _runRepository
-                    .ArchiveUnsealedRunAsync(
-                        scope,
-                        runId,
-                        cancellationToken,
-                        unitOfWork.Connection,
-                        unitOfWork.Transaction)
-                    .ConfigureAwait(false);
+                try
+                {
+                    RunArchiveByIdsResult batch = await _runRepository
+                        .ArchiveUnsealedRunAsync(
+                            scope,
+                            runId,
+                            cancellationToken,
+                            unitOfWork.Connection,
+                            unitOfWork.Transaction)
+                        .ConfigureAwait(false);
 
-                if (batch.SucceededRunIds.Count == 0)
+                    if (batch.SucceededRunIds.Count == 0)
+                    {
+                        await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                        return await ResolveArchiveRaceOutcomeAsync(scope, runId, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    await DurableAuditLogRetry.LogOrThrowAsync(
+                        ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+                        _logger,
+                        operationLabel,
+                        cancellationToken,
+                        auditEventTypeForMetrics: AuditEventTypes.ArchitectureReviewArchived).ConfigureAwait(false);
+
+                    await unitOfWork.CommitAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch
                 {
                     await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                    throw;
+                }
+            }
+            else
+            {
+                RunArchiveByIdsResult inMemoryBatch = await _runRepository
+                    .ArchiveUnsealedRunAsync(scope, runId, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (inMemoryBatch.SucceededRunIds.Count == 0)
                     return await ResolveArchiveRaceOutcomeAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+
+                try
+                {
+                    // Archive mutation already applied on the InMemory path; do not let request cancellation
+                    // abort CommitAsync and skip the Required audit that follows.
+                    await unitOfWork.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+                }
+                catch
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                    throw;
                 }
 
+                // The archive has committed, so request cancellation must not skip its audit event.
+                // DurableAuditLogRetry already bounds attempts (default 3); CancellationToken.None only
+                // prevents client abort from orphaning the Required row after the mutation committed.
                 await DurableAuditLogRetry.LogOrThrowAsync(
-                    ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+                    ct => _auditService.LogAsync(auditEvent, ct),
                     _logger,
                     operationLabel,
-                    cancellationToken,
+                    CancellationToken.None,
                     auditEventTypeForMetrics: AuditEventTypes.ArchitectureReviewArchived).ConfigureAwait(false);
 
-                await unitOfWork.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return ArchitectureRunArchiveOutcome.Archived;
             }
-            catch
-            {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
-                throw;
-            }
-
-            await TryEvictCachedRunAfterCommitAsync(scope, runId);
-            return ArchitectureRunArchiveOutcome.Archived;
         }
 
-        RunArchiveByIdsResult inMemoryBatch = await _runRepository
-            .ArchiveUnsealedRunAsync(scope, runId, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (inMemoryBatch.SucceededRunIds.Count == 0)
-            return await ResolveArchiveRaceOutcomeAsync(scope, runId, cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            // Archive mutation already applied on the InMemory path; do not let request cancellation
-            // abort CommitAsync and skip the Required audit that follows.
-            await unitOfWork.CommitAsync(CancellationToken.None).ConfigureAwait(false);
-        }
-        catch
-        {
-            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
-            throw;
-        }
-
-        // The archive has committed, so request cancellation must not skip its audit event.
-        await DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
-            _logger,
-            operationLabel,
-            CancellationToken.None,
-            auditEventTypeForMetrics: AuditEventTypes.ArchitectureReviewArchived).ConfigureAwait(false);
-
+        await TryEvictCachedRunAfterCommitAsync(scope, runId);
         return ArchitectureRunArchiveOutcome.Archived;
     }
 
