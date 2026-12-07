@@ -54,7 +54,8 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
     [Theory]
     [InlineData("{\"publicNetworkAccess\":true}", "ManagementEndpointExposed")]
     [InlineData("{\"namedValues\":[{\"properties\":{\"value\":\"inline-secret\"}}]}", "InlineCredentialRisk")]
-    [InlineData("{\"publicNetworkAccess\":false,\"virtualNetworkType\":\"Internal\",\"identity\":{\"type\":\"SystemAssigned\"}}", "SatisfiedForReviewedScope")]
+    [InlineData("{\"publicNetworkAccess\":false,\"virtualNetworkType\":\"Internal\",\"identity\":{\"type\":\"SystemAssigned\"}}", "InsufficientEvidence")]
+    [InlineData("{\"publicNetworkAccess\":false,\"virtualNetworkType\":\"Internal\",\"identity\":{\"type\":\"SystemAssigned\"},\"namedValues\":[]}", "SatisfiedForReviewedScope")]
     [InlineData("{}", "InsufficientEvidence")]
     public void EvaluateApiManagementCredentialPosture_distinguishes_inline_and_exposure_without_reading_secrets(
         string propertiesJson, string expected)
@@ -78,7 +79,7 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
                   "virtualNetworkType": "Internal",
                   "identity": { "type": "SystemAssigned" },
                   "namedValues": [
-                    { "properties": { "value": "inline" } }
+                    { "name": "inline-issuer", "properties": { "value": "inline" } }
                   ]
                 }
               }
@@ -88,6 +89,53 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
         findings.Should().ContainSingle();
         findings[0].ControlFamily.Should().Be("api-management-credential-posture");
         findings[0].Message.Should().Contain("inline secrets");
+    }
+
+    [Fact]
+    public void CollectInlineNamedValueNames_returns_names_only_and_never_secret_values()
+    {
+        const string propertiesJson =
+            """
+            {
+              "namedValues": [
+                { "name": "issuer-token", "properties": { "value": "must-not-appear" } },
+                { "properties": { "displayName": "backup-key", "value": "also-hidden" } },
+                { "name": "kv-bound", "properties": { "keyVault": { "secretIdentifier": "https://vault/secrets/x" } } }
+              ]
+            }
+            """;
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(propertiesJson);
+        IReadOnlyList<string> names = AzureInventorySecurityBaselineClassifier.CollectInlineNamedValueNames(document.RootElement);
+
+        names.Should().Equal("issuer-token", "backup-key");
+        string serialized = System.Text.Json.JsonSerializer.Serialize(names);
+        serialized.Should().NotContain("must-not-appear");
+        serialized.Should().NotContain("also-hidden");
+    }
+
+    [Fact]
+    public void ClassifyFromResourcesJson_emits_insufficient_evidence_when_named_values_not_collected()
+    {
+        const string json =
+            """
+            [
+              {
+                "resourceType": "Microsoft.ApiManagement/service",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+                "properties": {
+                  "publicNetworkAccess": false,
+                  "virtualNetworkType": "Internal",
+                  "identity": { "type": "SystemAssigned" }
+                }
+              }
+            ]
+            """;
+        IReadOnlyList<InventorySecurityBaselineFinding> findings =
+            AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(json);
+
+        findings.Should().ContainSingle();
+        findings[0].ControlFamily.Should().Be("api-management-credential-posture");
+        findings[0].Message.Should().Contain("Insufficient evidence");
     }
 
     [Fact]
