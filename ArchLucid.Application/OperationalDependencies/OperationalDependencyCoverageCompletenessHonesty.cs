@@ -7,6 +7,12 @@ namespace ArchLucid.Application.OperationalDependencies;
 /// </summary>
 public static class OperationalDependencyCoverageCompletenessHonesty
 {
+    /// <param name="MayInferGlobalCompleteness">
+    /// Always <c>false</c>. Global completeness is never inferred from a scoped coverage assessment;
+    /// this is a guaranteed capability denial (paired with
+    /// <see cref="OperationalDependencyCoverageLimitationCodes.GlobalDependencyCompletenessNotSupported"/>),
+    /// not a computed outcome that varies by input.
+    /// </param>
     public sealed record Assessment(bool MayInferGlobalCompleteness, bool MayInferServiceEnvironmentCompleteness,
         IReadOnlyList<string> LimitationCodes);
 
@@ -59,7 +65,8 @@ public static class OperationalDependencyCoverageCompletenessHonesty
                 OperationalDependencyClassCoverageStatuses.ObservedWithinScope => true,
                 _ => false,
             });
-        return new Assessment(false, serviceEnvironment, limitations);
+        // Invariant: MayInferGlobalCompleteness is always false for this classifier.
+        return new Assessment(MayInferGlobalCompleteness: false, serviceEnvironment, limitations);
     }
 
     internal static Assessment Classify(OperationalDependencyCoverageAssessment assessment, bool targetsTruncated,

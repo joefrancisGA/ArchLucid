@@ -113,7 +113,7 @@ public sealed class Fnd129SecureNowPostureReplayTests
         var (trend, decision) = await replay.At(200);
         Assert.Null(trend.ExposureCount);
         Assert.Equal(Unknown, decision.State);
-        Assert.Equal("observation_history_unbounded_or_foreign", decision.Reason);
+        Assert.Equal("observation-history-unbounded-or-foreign", decision.Reason);
     }
 
     [Fact]

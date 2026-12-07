@@ -50,9 +50,9 @@ function withheldComparisonCopy(view: PostureView): string {
     return "The latest observation used a different assessment method. No change is shown.";
   }
   switch (view.reason) {
-    case "latest_coverage_incomplete": return "Coverage from the latest observation is incomplete.";
-    case "recent_observation_missing": return "No observation is recent enough to compare.";
-    case "accepted_baseline_unavailable": return "An accepted observation is needed before a change can be measured.";
+    case "latest-coverage-incomplete": return "Coverage from the latest observation is incomplete.";
+    case "recent-observation-missing": return "No observation is recent enough to compare.";
+    case "accepted-baseline-unavailable": return "An accepted observation is needed before a change can be measured.";
     default: return "The available evidence does not support a change count.";
   }
 }

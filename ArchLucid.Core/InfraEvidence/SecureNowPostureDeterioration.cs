@@ -20,7 +20,7 @@ public static class SecureNowPostureDeterioration
         Guid? designation = accepted?.DesignationId;
         if (history.Count >= PostureLedger.MaxObservations || history.Any(item => item.SubscriptionId != subscription) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscription))
-            return Unavailable(Status.Unknown, "observation_history_unbounded_or_foreign", null, designation);
+            return Unavailable(Status.Unknown, "observation-history-unbounded-or-foreign", null, designation);
 
         (DateTime EffectiveUtc, PostureLedger.Observation[] Rows)[] ordered = history
             .Where(item => item.EffectiveUtc <= asOfUtc)
@@ -30,27 +30,27 @@ public static class SecureNowPostureDeterioration
             .ToArray();
 
         if (ordered.Length == 0 || asOfUtc - ordered[0].EffectiveUtc > maxGap)
-            return Unavailable(Status.Unknown, "recent_observation_missing", null, designation);
+            return Unavailable(Status.Unknown, "recent-observation-missing", null, designation);
 
         PostureLedger.Observation[] latestRows = ordered[0].Rows;
 
         if (latestRows.Length != 1)
-            return Unavailable(Status.Unknown, "latest_observation_ambiguous", null, designation);
+            return Unavailable(Status.Unknown, "latest-observation-ambiguous", null, designation);
 
         PostureLedger.Observation latest = latestRows[0];
         if (!latest.Complete)
-            return Unavailable(Status.Unknown, "latest_coverage_incomplete", latest.CaptureId, designation);
+            return Unavailable(Status.Unknown, "latest-coverage-incomplete", latest.CaptureId, designation);
 
         int count = latest.Exposures.Length;
         if (accepted is null || accepted.AcceptedUtc > asOfUtc ||
             accepted.Observation.EffectiveUtc > latest.EffectiveUtc || !accepted.Observation.Complete)
-            return Unavailable(Status.Unknown, "accepted_baseline_unavailable", latest.CaptureId, designation, count);
+            return Unavailable(Status.Unknown, "accepted-baseline-unavailable", latest.CaptureId, designation, count);
 
         PostureLedger.Observation baseline = accepted.Observation;
         if (latest.ProjectionSha256 != baseline.ProjectionSha256)
-            return Unavailable(Status.Incomparable, "projection_changed", latest.CaptureId, designation, count);
+            return Unavailable(Status.Incomparable, "projection-changed", latest.CaptureId, designation, count);
         if (baseline.EffectiveUtc == latest.EffectiveUtc && baseline.CaptureId != latest.CaptureId)
-            return Unavailable(Status.Unknown, "baseline_observation_ambiguous", latest.CaptureId, designation, count);
+            return Unavailable(Status.Unknown, "baseline-observation-ambiguous", latest.CaptureId, designation, count);
 
         var comparable = new List<PostureLedger.Observation> { latest };
         foreach ((DateTime effectiveUtc, PostureLedger.Observation[] rows) in ordered.Skip(1))
@@ -78,7 +78,7 @@ public static class SecureNowPostureDeterioration
             item.EffectiveUtc >= baseline.EffectiveUtc && item.Exposures.Length > baseline.Exposures.Length).Last()
             .EffectiveUtc;
 
-        return new(Status.Known, hasWindow ? "comparable" : "window_coverage_unavailable", latest.CaptureId, designation,
+        return new(Status.Known, hasWindow ? "comparable" : "window-coverage-unavailable", latest.CaptureId, designation,
             count, delta, windowDelta, rate, observedSpan, newlyExposed);
     }
 

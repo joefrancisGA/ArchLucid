@@ -34,7 +34,7 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         ct.ThrowIfCancellationRequested();
         if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
-            return new("unknown", "observation_history_unbounded_or_foreign", null, null, null, null, false, []);
+            return new("unknown", "observation-history-unbounded-or-foreign", null, null, null, null, false, []);
 
         var validBaseline = accepted is not null && accepted.AcceptedUtc <= now &&
             accepted.Observation.EffectiveUtc <= accepted.AcceptedUtc && accepted.Observation.Complete ? accepted : null;
