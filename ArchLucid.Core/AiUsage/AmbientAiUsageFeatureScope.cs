@@ -4,7 +4,7 @@ public static class AmbientAiUsageFeatureScope
 {
     private static readonly AsyncLocal<AiUsageFeature?> CurrentFeature = new();
 
-    public static AiUsageFeature Current => CurrentFeature.Value ?? AiUsageFeature.ReviewAnalysis;
+    public static AiUsageFeature Current => CurrentFeature.Value ?? AiUsageFeature.Unspecified;
 
     public static IDisposable Push(AiUsageFeature feature)
     {
