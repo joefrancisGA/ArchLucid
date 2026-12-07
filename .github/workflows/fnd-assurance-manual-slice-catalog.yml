@@ -39,6 +39,9 @@ on:
           - fnd-119-continuity-preview-oracle-smoke
           - fnd-086-gops18-pilot-evidence-template
           - fnd-086-incremental-shadow-pinned-case
+          - fnd-110-live-supersession-disposable-sql
+          - fnd-assurance-merge-hints
+          - fnd-115-diagrams-workbench-mock
 
 permissions:
   contents: read
@@ -83,13 +86,22 @@ jobs:
               ;;
             fnd-115-workbench-contradiction-mocks)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-drift-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagram-reconcile'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-impacts-shell'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-create-home'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-remediation-factory-attack-path'"
               echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
               ;;
             fnd-115-contradiction-review-mock)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              ;;
+            fnd-115-diagrams-workbench-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "See archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts"
               ;;
             fnd-110-deliverables-correction-export-mock)
               echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-deliverables-correction-export'"
@@ -146,7 +158,19 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–28 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–31 (see finish-line banner in script)."
+              ;;
+            fnd-110-live-supersession-disposable-sql)
+              echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"
+              echo "dotnet test ArchLucid.Persistence.Tests -c Release --filter 'FullyQualifiedName~SqlAssessmentCorrectionSupersessionStoreTests'"
+              echo "dotnet test ArchLucid.Api.Tests -c Release --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'"
+              echo "# Trigger disposable SQL: pr-focused-api-sql on branch + FND110_LIVE_SUPERSESSION_PROOF.md checklist"
+              echo "Docs: docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md"
+              ;;
+            fnd-assurance-merge-hints)
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh"
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json"
+              echo "python3 scripts/tests/test_fnd_assurance_merge_hints.py"
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch28-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch31-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,10 +89,10 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal (`print_fnd086_gops18_pilot_evidence_template.py`); agent shadow legs on trunk.
-2. **FND-116** — dedicated Api.Tests SQL twin for `commit-output-integrity-conflict-gate` (adjunct PreSeal row documented in batch 28).
-3. **FND-110** — optional live supersession proof on disposable SQL (`FND110_LIVE_SUPERSESSION_PROOF.md` + Persistence store tests).
-4. **FND-122** — production custodian activation / live rehearsal (row open); offline harness agent-closed.
+1. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal (post-rehearsal checklist on `print_fnd086_gops18_pilot_evidence_template.py`); attach shadow TRX on sign-off.
+2. **FND-110** — execute live supersession proof on disposable staging (manual catalog `fnd-110-live-supersession-disposable-sql`); agent mounts closed.
+3. **FND-122** — production custodian activation / live rehearsal (row open); offline harness agent-closed.
+4. **FND-118** — owner live collection receipts (engineering oracle closed).
 5. **FND-108** — agent **2c** after **G-OPS-21** (paused).
 
 **Paused / owner-only**
@@ -378,11 +378,68 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B28-9** | SQL pairing tests | `test_fnd116_sql_pairing_doc.py` | PreSeal in focused cases |
 | **B28-10** | Index + banner **10–28** | Slice tables + optional runner | Batch 28 documented |
 
+## Batch 29 lane (agent-owned) — `cursor/fnd-assurance-batch29-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B29-1** | G-OPS-18 owner checklist | `print_fnd086_gops18_pilot_evidence_template.py` | Post-rehearsal placeholders + smoke |
+| **B29-2** | FND-116 commit-output SQL twin | `Fnd116CommitOutputIntegritySqlIntegrationTests` + focused cases | Oracle id ↔ disposable SQL |
+| **B29-3** | FND-110 live catalog | `fnd-110-live-supersession-disposable-sql` | Operator dispatch commands |
+| **B29-4** | FND-121 PR smoke parity | `test_optional_agent_slices_pr_smoke_parity.py` | 119/120/121 filters in both runners |
+| **B29-5** | FND-118–120 joint guard | `test_fnd118_119_120_oracle_schema_joint_guard.py` | Shared schemaVersion ratchet |
+| **B29-6** | FND-115 diagrams CI paths | `pr-optional-agent-slices-smoke.yml` | E2e-only diffs trigger smoke |
+| **B29-7** | FND-122 discovery meta-smoke | `test_fnd122_offline_discovery_meta_smoke.py` | Rollback + ops workflow linked |
+| **B29-8** | PR timing notes | `run_optional_agent_slices_pr_smoke.sh` summary | Soft budget in job summary |
+| **B29-9** | Merge hints script | `print_fnd_assurance_merge_hints.sh` | Read-only PR list + playbook |
+| **B29-10** | Index + banner **10–29** | Slice tables + optional runner | Batch 29 documented |
+
+## Batch 30 lane (agent-owned) — `cursor/fnd-assurance-batch30-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B30-1** | FND-121 schema joint guard | `fnd_offline_oracle_schema_guard.py` + fnd121 smoke | 118–121 shared helper |
+| **B30-2** | FND-116 SQL meta-smoke | `test_fnd116_disposable_sql_pairing_meta_smoke.py` | Both disposable cases in workflow |
+| **B30-3** | FND-086 SHA parity | `test_fnd086_gops18_template_shadow_sha_parity.py` | Template ↔ runner SHA |
+| **B30-4** | FND-115 diagrams catalog | `fnd-115-diagrams-workbench-mock` | Manual dispatch |
+| **B30-5** | FND-122 workflow path ratchet | `test_fnd122_operational_plan_workflow_paths_ratchet.py` | JSON ⊆ workflow glob |
+| **B30-6** | Full runner UTC stamps | `run_optional_agent_slices.sh` `log_section` | Step summary timestamps |
+| **B30-7** | Merge hints ratchet | `test_fnd_assurance_merge_hints.py` | `clear_stack` cited |
+| **B30-8** | FND-110 live catalog workflow | `fnd110-live-supersession-catalog.yml` | workflow_dispatch only |
+| **B30-9** | Trunk hygiene note | Merge playbook + this queue | Stale batch PR close guidance |
+| **B30-10** | Index + banner **10–30** | Slice tables + optional runner | Batch 30 documented |
+
+### Trunk hygiene after assurance batch merges
+
+1. Merge the lowest-numbered open assurance PR still based on `master` when pins are non-overlapping; otherwise cherry-pick missing commits onto one branch.
+2. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` and close superseded `cursor/fnd-assurance-batch*-2916` PRs once `master` contains the same harness pins.
+3. Set **Current head** to the next batch branch before starting implementation.
+4. Prefer one PR per batch to `master` — avoid deep GitHub stacks for agent batches.
+5. **Close-out:** After each merge, run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json` and close or comment on open PR numbers superseded by `master` (record in your release note or assurance thread).
+
+## Batch 31 lane (agent-owned) — `cursor/fnd-assurance-batch31-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B31-1** | FND-122 schema helper | `FND122_OFFLINE_ORACLE_PATHS` + joint guard | Five JSON fixtures guarded |
+| **B31-2** | FND-110 catalog smoke | `test_fnd110_live_catalog_workflow_smoke.py` | workflow_dispatch doc pointers |
+| **B31-3** | FND-086 new-path SHA | Extended template/runner parity test | `ef0bdc7…` in runner |
+| **B31-4** | PR smoke UTC stamps | `log_section` in PR smoke runner | Matches full runner |
+| **B31-5** | FND-115 matrix ratchet | Catalog ↔ `pr-fnd115` matrix | All nine tags in catalog |
+| **B31-6** | Focused SQL floor | `test_focused_api_sql_cases_count_ratchet.py` | ≥48 case lines |
+| **B31-7** | Merge hints `--json` | `print_fnd_assurance_merge_hints.sh` | Automation-friendly output |
+| **B31-8** | Owner runway doc | **Suggested order** below | No new product mounts |
+| **B31-9** | Close-out step | Trunk hygiene §5 | Post-merge PR cleanup |
+| **B31-10** | Index + banner **10–31** | Slice tables + optional runner | Batch 31 documented |
+
 ## Suggested order for the next agent batch
 
-1. **FND-116** commit-output SQL twin row in `focused-api-sql-cases.txt` when disposable SQL case is authored.
-2. **FND-110** optional live supersession execution on staging (ops), not new UI mounts.
-3. **FND-122** operational-plan workflow discoverability in UI runbooks (docs only).
+**Owner / ops runway (preferred over new engineering batches):** G-OPS-18 pilot sign-off using batch 29 checklist; FND-110 live supersession on disposable staging (`fnd110-live-supersession-catalog.yml`); FND-122 custodian live rehearsal when directed.
+
+Agent hygiene only if engineering continues:
+
+1. **FND-086** owner pilot sign-off attachments (ops) using batch 29 checklist fields.
+2. **FND-110** staging execution of supersession curl + Persistence tests (ops).
+3. **FND-122** live custodian rehearsal when owner directs backlog row.
 4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
 
 ## GTM gates (not engineering batches)
