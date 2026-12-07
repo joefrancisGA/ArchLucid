@@ -134,7 +134,7 @@ else {
     $checks.Add((Add-Check "terraform-container-apps: CD-owned image lifecycle (TB-657)" "WARN" "expected lifecycle.ignore_changes on container image in main.tf")) | Out-Null
 }
 
-if ($null -ne $caSecondary -or $caSecondary -match 'ignore_changes\s*=\s*\[[\s\S]*template\[0\]\.container\[0\]\.image') {
+if ($null -ne $caSecondary -and $caSecondary -match 'ignore_changes\s*=\s*\[[\s\S]*template\[0\]\.container\[0\]\.image') {
     $checks.Add((Add-Check "terraform-container-apps: secondary image lifecycle (TB-657)" "PASS" "secondary_region.tf ignores container image or file absent")) | Out-Null
 }
 else {
@@ -231,7 +231,7 @@ $checks.Add((Add-Check "terraform apply" "SKIPPED" "never run from this script")
 
 [string] $generatedUtc = [DateTime]::UtcNow.ToString("o")
 
-[ordered] $jsonDoc = [ordered]@{
+$jsonDoc = [ordered]@{
     schema = "archlucid.terraform-drift-preflight.v1"
     generatedUtc = $generatedUtc
     rollup = $rollup
