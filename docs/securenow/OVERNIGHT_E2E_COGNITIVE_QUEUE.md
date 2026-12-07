@@ -13,41 +13,24 @@
 
 | # | ID | Branch | Agent / owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| 25 | SN-LIFT-05 | `cursor/sn-lift-05-a11y-scope-577a` | Timer dequeue | `securenow-score-lift-05-a11y-scope-pages.md` — operator notes in a11y scope |
+| 27 | SN-LIFT-13 | `cursor/sn-lift-13-diagram-question-next-577a` | Follow-up dequeue | `securenow-score-lift-13-diagram-question-next.md` |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
-| 1 | EL-3d | #9839 (**merged**) |
-| 2 | SN-SELF-05 | #9837 (**merged**) |
-| 3 | E2E-QQ-FILTER | #9849 (**merged**) |
-| 4 | EL-3b/3c | #9828 (**merged**) |
-| 5 | SN-COG-04 | #9836 (**merged**) |
-| 6 | SN-SELF-06–08 | **Trunk** |
-| 7 | SN-DV-05–06 | #9848 (**merged**) |
-| 8 | IDH ratchet | **Trunk** |
-| 9 | IDG ratchet | #9873 (**merged**) |
-| 10 | EL-3e | #9881 (**merged**) |
-| 11 | EL-3f | #9898 (**merged**) |
-| 12 | CW-QQ reload | #9864 (**merged**) |
-| 13–19 | COG-watch | **Trunk** (`check_securenow_cognitive_load.py` + SN-COG-06 checker) |
-| 14 | A11y home | #9899 (**merged**) |
-| 15 | Frames | #9900 (**merged**) |
-| 16 | EL-3g | #9915 / CI fix #9962 (**merged**) |
-| 17 | EL-3h | #9930 (**merged**) |
-| 18 | EL-3i | #9940 (**merged**) |
-| 20 | A11y first-hour | #9945 (**merged**) |
-| 21 | A11y self-service | #9948 (**merged**) |
-| 22 | A11y pilot-decision | #9952 (**merged**) |
-| 23 | A11y compliance-notes | #9955 (**merged**) |
-| 24 | SN-COG-05 | #9959 (**merged**) |
+| 1–24 | Overnight EL / E2E / COG slices | See prior timer merges (#9828–#9959, #9962) |
+| 25 | SN-LIFT-05 | #9964 (**merged**) |
+| 26 | SN-LIFT-06 | **Trunk** — `check_securenow_accessibility.py` + unit tests |
+| — | SN-LIFT-07–12 | **Trunk** — score-lift copy/checker batches already shipped |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 26 | SN-LIFT-06 | `securenow-score-lift-06-a11y-checker.md` | `sn-lift-06-a11y-checker-577a` | After #25 |
+| 28 | SN-LIFT-14 | `securenow-score-lift-14-collection-stuck-link.md` | `sn-lift-14-collection-stuck-link-577a` | Customer self-sufficiency |
+| 29 | EL-next | `EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` — coordinator graph slice | `evidence-lab-sql-coordinator-577a` | Owner-sized; not dequeue without authorization |
+| 30 | SN-COG-06 | `securenow-cognitive-load-06-checker.md` | — | **Trunk** (checker + unittest); skip |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
@@ -65,17 +48,12 @@ Continue OVERNIGHT_E2E_COGNITIVE_QUEUE.md in joefrancisGA/ArchLucid.
 ## Local commands (reference)
 
 ```bash
-# Cognitive load contract
 python3 scripts/ci/check_securenow_cognitive_load.py
-
-# Accessibility scope contract
 python3 scripts/ci/check_securenow_accessibility.py
 
-# Infra diagrams layout (mock)
 cd archlucid-ui && MOCK_E2E_SKIP_NEXT_BUILD=1 MOCK_E2E_OPERATOR_PORT=3002 \
   npx playwright test -c playwright.operator-mock.config.ts --project=chromium-infra-diagrams-layout
 
-# SQL evidence lab
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
   --filter 'FullyQualifiedName~SecureNowSqlOfflineQuestionReplayTests'
