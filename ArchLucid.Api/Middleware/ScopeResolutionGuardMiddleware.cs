@@ -71,11 +71,9 @@ internal sealed class ScopeResolutionGuardMiddleware(
 
         Endpoint? endpoint = context.GetEndpoint();
 
-        // Platform / cross-tenant operators must opt in explicitly — path /internal/ alone is not enough (TB-304).
+        // Only AllowUnscopedRoute skips scope resolution. AllowCrossTenantRoute relaxes
+        // tenant-binding elsewhere and must not silently disable this guard (TB-304).
         if (endpoint?.Metadata.GetMetadata<AllowUnscopedRouteAttribute>() is not null)
-            return true;
-
-        if (endpoint?.Metadata.GetMetadata<AllowCrossTenantRouteAttribute>() is not null)
             return true;
 
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is not null)

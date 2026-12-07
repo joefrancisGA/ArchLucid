@@ -202,8 +202,9 @@ public sealed class ScopeResolutionGuardMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_staging_host_skips_internal_paths_with_allow_cross_tenant_metadata()
+    public async Task InvokeAsync_staging_host_does_not_skip_when_only_allow_cross_tenant_metadata()
     {
+        // AllowCrossTenantRoute relaxes tenant binding; it must not alone disable scope resolution.
         DefaultHttpContext context = CreateContext("/v1/internal/identity/recovery/grants");
         context.SetEndpoint(new Endpoint(
             _ => Task.CompletedTask,
@@ -222,7 +223,8 @@ public sealed class ScopeResolutionGuardMiddlewareTests
                 return Task.CompletedTask;
             });
 
-        nextCalled.Should().BeTrue();
+        nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
     }
 
     [Fact]
