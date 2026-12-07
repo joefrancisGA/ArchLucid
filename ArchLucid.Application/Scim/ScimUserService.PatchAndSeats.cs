@@ -4,7 +4,10 @@ using ArchLucid.Application.Scim.Patching;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Models;
+using System.Data;
+
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
@@ -58,11 +61,29 @@ public sealed partial class ScimUserService
             string? groupRole = await ResolveRoleAsync(tenantId, id, cancellationToken);
             ResolveRoleChoices choices = DecideResolvedRole(existing, manualFromPatch, groupRole);
 
-            if (choices.ShouldEmitManualOverriddenAudit)
-                await EmitRoleOverriddenAuditAsync(tenantId, existing, choices.FinalRole, cancellationToken);
-
-            await _users.PatchAsync(tenantId, id, externalId, userName, displayName, nextActive, choices.FinalRole, choices.FinalOrigin, cancellationToken);
+            bool roleOverrideAuditCoCommitted = await WriteUserWithRoleOverrideAuditAsync(
+                tenantId,
+                id,
+                choices.ShouldEmitManualOverriddenAudit,
+                existing,
+                choices.FinalRole,
+                (connection, transaction, ct) => _users.PatchAsync(
+                    tenantId,
+                    id,
+                    externalId,
+                    userName,
+                    displayName,
+                    nextActive,
+                    choices.FinalRole,
+                    choices.FinalOrigin,
+                    ct,
+                    connection,
+                    transaction),
+                cancellationToken);
             userRowUpdated = true;
+
+            if (choices.ShouldEmitManualOverriddenAudit && !roleOverrideAuditCoCommitted)
+                await EmitRoleOverriddenAuditAsync(tenantId, existing, choices.FinalRole, cancellationToken);
             await LogAsync(tenantId, AuditEventTypes.ScimUserUpdated, $"{{\"userId\":\"{id:D}\"}}", cancellationToken);
         }
         catch
@@ -104,13 +125,100 @@ public sealed partial class ScimUserService
         return new ResolveRoleChoices(groupMapped, ScimResolvedRoleOrigin.ScimGroups, fire);
     }
 
-    private Task EmitRoleOverriddenAuditAsync(Guid tenantId, ScimUserRecord existing, string? incomingGroupRole, CancellationToken ct)
+    /// <summary>
+    ///     Writes the user row. When a manual role is overridden, SQL enlists the Required audit
+    ///     before commit. In-memory commits the user row first and returns false so the caller
+    ///     can mark the row updated before the fail-closed audit (seat compensation must not
+    ///     undo a directory write that already stuck).
+    /// </summary>
+    /// <returns><see langword="true"/> when the Required audit was co-committed.</returns>
+    private async Task<bool> WriteUserWithRoleOverrideAuditAsync(
+        Guid tenantId,
+        Guid userId,
+        bool emitRoleOverrideAudit,
+        ScimUserRecord existing,
+        string? finalResolvedRole,
+        Func<IDbConnection?, IDbTransaction?, CancellationToken, Task> write,
+        CancellationToken ct)
+    {
+        if (!emitRoleOverrideAudit)
+        {
+            await write(null, null, ct);
+
+            return false;
+        }
+
+        string payload = JsonSerializer.Serialize(new
+        {
+            userId = existing.Id,
+            fromRole = existing.ResolvedRole ?? string.Empty,
+            toRole = finalResolvedRole ?? string.Empty
+        });
+        AuditEvent auditEvent = new()
+        {
+            EventType = AuditEventTypes.RoleOverriddenByScim,
+            ActorUserId = "scim",
+            ActorUserName = "SCIM provisioning",
+            TenantId = tenantId,
+            WorkspaceId = ScopeIds.DefaultWorkspace,
+            ProjectId = ScopeIds.DefaultProject,
+            DataJson = payload
+        };
+        string operationLabel = $"{AuditEventTypes.RoleOverriddenByScim}:{userId:N}";
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(ct);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await write(unitOfWork.Connection, unitOfWork.Transaction, ct);
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    token => _audit.LogAsync(auditEvent, unitOfWork, token),
+                    _logger,
+                    operationLabel,
+                    ct,
+                    auditEventTypeForMetrics: auditEvent.EventType);
+                await unitOfWork.CommitAsync(ct);
+            }
+            catch
+            {
+                await TryRollbackRoleOverrideAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+
+            return true;
+        }
+
+        // In-memory user writes apply immediately; do not tie seat compensation to empty UoW commit.
+        await write(null, null, ct);
+
+        return false;
+    }
+
+    private async Task TryRollbackRoleOverrideAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "SCIM role-override {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private Task EmitRoleOverriddenAuditAsync(Guid tenantId, ScimUserRecord existing, string? finalResolvedRole, CancellationToken ct)
     {
         string payload = JsonSerializer.Serialize(new
         {
             userId = existing.Id,
             fromRole = existing.ResolvedRole ?? string.Empty,
-            toRole = incomingGroupRole ?? string.Empty
+            toRole = finalResolvedRole ?? string.Empty
         });
         return LogRequiredAsync(tenantId, AuditEventTypes.RoleOverriddenByScim, payload, ct);
     }
