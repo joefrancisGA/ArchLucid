@@ -18,5 +18,6 @@ describe("ResourceHubSnapshotEvidenceContradiction engineering impacts shell hre
 
     expect(href).toContain(`snapshotId=${encodeURIComponent(hubSnapshotId)}`);
     expect(href).toContain(`runId=${encodeURIComponent(hubRunId)}`);
+    expect(href).toContain(`findingId=${encodeURIComponent("scoped-conflict")}`);
   });
 });

@@ -30,6 +30,8 @@ Run SQL pairing only after the focused workflow succeeds on the same commit. Ora
 | `storage-resource-coverage-conflict` | `Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal` |
 | `storage-capture-conflict-sql-oracle-twin` | Same SQL test (portable twin pin) |
 | `sealed-historical-replay-conflict` | Same SQL test (historical replay authority semantics) |
-| `commit-output-integrity-conflict-gate` | `Fnd116CommitConflictGateTests` (commit path); SQL when extended — document new row here |
+| `commit-output-integrity-conflict-gate` | `Fnd116CommitConflictGateTests` — `Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled` (Application.Tests, in-memory; SQL twin not in `focused-api-sql-cases.txt` yet) |
+
+**Commit-output note:** `Fnd116CommitConflictGateTests` runs in `ArchLucid.Application.Tests` (in-memory). It is **not** listed in `scripts/ci/focused-api-sql-cases.txt` today; disposable SQL proof for commit blocking remains the storage + historical replay rows above until an Api.Tests twin is added.
 
 Agent-only JSON harness does **not** substitute for SQL runs listed above. Attach workflow URL + SHA to release evidence when claiming FND-116 SQL pairing closure.

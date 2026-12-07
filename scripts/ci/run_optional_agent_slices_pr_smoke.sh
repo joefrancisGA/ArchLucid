@@ -32,9 +32,19 @@ python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
 python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
 python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py
 
-echo "== FND-119 / FND-120 offline harness (scoped dotnet) =="
+echo "== FND-086 pilot doc + template smoke =="
+python3 scripts/tests/test_fnd086_assurance_doc_smoke.py
+python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py
+python3 scripts/tests/test_fnd086_control_change_shadow_smoke.py
+python3 scripts/tests/test_assurance_batch_lane_index_ratchet.py
+
+echo "== FND-116 commit conflict gate (Application.Tests) =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-  --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests'
+  --filter 'FullyQualifiedName~Fnd116CommitConflictGateTests'
+
+echo "== FND-119 / FND-120 / FND-121 offline harness (scoped dotnet) =="
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests|FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests'
 
 echo "== FND-110 manifest wire contract (narrow Api HTTP) =="
 dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj

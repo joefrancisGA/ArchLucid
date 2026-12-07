@@ -36,6 +36,8 @@ on:
           - fnd-110-evidence-correction-export-mock
           - fnd-122-offline-rollback-oracle
           - fnd-119-continuity-preview-oracle-smoke
+          - fnd-086-gops18-pilot-evidence-template
+          - fnd-086-incremental-shadow-pinned-case
 
 permissions:
   contents: read
@@ -125,9 +127,18 @@ jobs:
               echo "python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py"
               echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests.Pinned_preview_oracle_preserves_coverage_or_appends_modeled_continuity'"
               ;;
+            fnd-086-gops18-pilot-evidence-template)
+              echo "python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py --pilot-scope '<scope>' --workflow-run-url '<url>' --commit-sha '<sha>'"
+              echo "python3 scripts/tests/test_fnd086_assurance_doc_smoke.py"
+              echo "python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py"
+              ;;
+            fnd-086-incremental-shadow-pinned-case)
+              echo "python3 scripts/assurance/verify_incremental_equivalence.py --case scripts/assurance/regression-evidence/fnd086-new-path.json --case-sha256 ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'"
+              ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–25 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–27 (see finish-line banner in script)."
               ;;
             fnd-116-sql-pairing-evidence-summary)
               echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"

@@ -8,6 +8,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PAIRING = REPO / "tests/assurance/fnd116/SQL_PAIRING.md"
 FOCUSED_SQL_CASES = REPO / "scripts/ci/focused-api-sql-cases.txt"
+FND086_DOC = REPO / "docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md"
 
 
 class Fnd116SqlPairingDocTests(unittest.TestCase):
@@ -26,6 +27,16 @@ class Fnd116SqlPairingDocTests(unittest.TestCase):
         self.assertTrue(FOCUSED_SQL_CASES.is_file())
         focused = FOCUSED_SQL_CASES.read_text(encoding="utf-8")
         self.assertIn("Fnd116StorageConflictSqlIntegrationTests", focused)
+
+    def test_fnd086_pilot_doc_crosslinks_pairing_and_focused_sql(self) -> None:
+        text = FND086_DOC.read_text(encoding="utf-8")
+        self.assertIn("tests/assurance/fnd116/SQL_PAIRING.md", text)
+        self.assertIn("pr-focused-api-sql", text)
+
+    def test_commit_output_row_names_application_harness_method(self) -> None:
+        text = PAIRING.read_text(encoding="utf-8")
+        self.assertIn("commit-output-integrity-conflict-gate", text)
+        self.assertIn("Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled", text)
 
 
 if __name__ == "__main__":
