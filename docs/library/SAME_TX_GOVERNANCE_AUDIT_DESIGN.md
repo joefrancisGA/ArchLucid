@@ -63,7 +63,7 @@ Contract: [`0083-promote-activate-submit-same-tx-audit.md`](../architecture/adrs
 
 ## In-memory / test path
 
-When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject, submit/promote/activate, and risk-waiver create/revoke/renew retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
+When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject, submit/promote/activate, risk-waiver create/renew/revoke, and asset-assertion create/renew/revoke/expiry retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
 
 ## Manifest finalize (legacy sequential)
 

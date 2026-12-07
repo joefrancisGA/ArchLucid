@@ -111,6 +111,7 @@ public sealed class SecurityAssetAssertionService(
             explicitActor: false);
 
         string operationLabel = $"{AuditEventTypes.SecurityAssetAssertionCreated}:{assertionId:N}";
+        string scopedOperationLabel = $"{operationLabel}@tenant:{scope.TenantId:N}";
 
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
@@ -124,12 +125,12 @@ public sealed class SecurityAssetAssertionService(
                     unitOfWork.Connection,
                     unitOfWork.Transaction);
 
-                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, scopedOperationLabel, unitOfWork, cancellationToken);
                 await unitOfWork.CommitAsync(cancellationToken);
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, scopedOperationLabel);
                 throw;
             }
         }
@@ -143,12 +144,12 @@ public sealed class SecurityAssetAssertionService(
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, scopedOperationLabel);
                 throw;
             }
 
             // Required audit after commit on InMemory path; do not pass caller cancellation (INV-003).
-            await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+            await LogRequiredAsync(auditEvent, scopedOperationLabel, CancellationToken.None);
         }
 
         return new SecurityAssetAssertionCreateResult
