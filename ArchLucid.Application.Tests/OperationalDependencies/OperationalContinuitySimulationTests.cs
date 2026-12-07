@@ -223,6 +223,20 @@ public sealed class OperationalContinuitySimulationTests
         Assert.Same(fixture.Coverage, await wrongReader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Malformed_planning_facts_do_not_enter_the_continuity_preview()
+    {
+        var fixture = new Fixture();
+        var malformed = new OperationalSafetyPlanningFacts(
+            ProposedWindow: new OperationalPolicyWindow(Now, Now));
+        var recipe = new PreviewSource(new OperationalContinuityScenarioPackage(fixture.Receipt, [Revoke], malformed));
+        var reader = new OperationalContinuityPreviewReader(recipe, new PreviewClock(Now));
+
+        var result = await reader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None);
+
+        Assert.Same(fixture.Coverage, result);
+    }
+
     private sealed class PreviewSource(OperationalContinuityScenarioPackage? package) : IOperationalContinuityEvidenceSource
     {
         public OperationalContinuityContext? LastContext { get; private set; }

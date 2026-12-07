@@ -63,6 +63,14 @@ class DecisionBoundaryRegressionTests(unittest.TestCase):
         self.assertEqual(("dependency-a", "dependency-b"), starved.dequeue_order)
         self.assertEqual("observed", starved.decision)
         self.assertEqual(2, starved.attempts)
+        self.assertEqual("present", starved.state)
+
+        first_hit = recollect_partial_refresh_timeline(
+            "project-one", ("dependency-a", "dependency-b"),
+            (("dependency-a", True),),
+            maximum=2,
+        )
+        self.assertEqual(QueueResult("observed", 1, ("dependency-a",), "present"), first_hit)
 
     def test_foreign_or_partial_observation_never_spends_its_value_as_proof(self):
         invalid = [Sample("project-other", "dependency", 8, 8, "present"),

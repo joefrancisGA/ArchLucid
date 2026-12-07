@@ -126,15 +126,17 @@ function removeHeldFindingsFromSemanticContext(
 
 /** GUID/context ids may differ only by casing across API and browser shells. */
 function sameScopedId(left: string | null | undefined, right: string | null | undefined): boolean {
-  if (!left || !right) {
+  const leftId = left?.trim() ?? "";
+  const rightId = right?.trim() ?? "";
+  if (!leftId || !rightId) {
     return false;
   }
 
-  return left.trim().toLowerCase() === right.trim().toLowerCase();
+  return leftId.toLowerCase() === rightId.toLowerCase();
 }
 
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
-  return Boolean(context?.runId && context.manifestId && context.findingsSnapshotId
+  return Boolean(context?.runId?.trim() && context.manifestId?.trim() && context.findingsSnapshotId?.trim()
     && sameScopedId(decision.runId, context.runId)
     && sameScopedId(decision.manifestId, context.manifestId)
     && sameScopedId(decision.findingsSnapshotId, context.findingsSnapshotId));

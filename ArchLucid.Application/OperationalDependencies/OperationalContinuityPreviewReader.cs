@@ -36,6 +36,11 @@ public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvi
         if (preview is null)
             return coverage;
 
+        // Signed sources already reject malformed facts; this keeps the same fail-closed rule for any other reader.
+        if (package.PlanningFacts is not null
+            && !OperationalSafetyPolicyRules.IsValidPlanningFacts(package.PlanningFacts))
+            return coverage;
+
         if (package.PlanningFacts is not null)
             preview = preview with { PlanningFacts = package.PlanningFacts };
 
