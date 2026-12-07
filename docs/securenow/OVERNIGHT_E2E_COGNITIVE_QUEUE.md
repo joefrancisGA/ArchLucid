@@ -26,16 +26,17 @@
 | 9 | IDG ratchet | `cursor/inventory-diagram-graphviz-ratchet-577a` | Timer dequeue | PR #9873 — Graphviz fdp owner-shape (**merged**) |
 | 10 | EL-3e | `cursor/evidence-lab-sql-expiry-577a` | Timer dequeue | PR #9881 — SQL answer expiry (**merged**) |
 | 11 | EL-3f | `cursor/evidence-lab-sql-multi-snapshot-577a` | Timer dequeue | PR #9898 — multi-snapshot negative scope (**merged**) |
-| 13 | COG-watch | — | Timer dequeue | **Trunk OK** (`b0d50f054f`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
+| 13 | COG-watch | — | Timer dequeue | **Superseded by #19** (`51c4509d5c`) |
 | 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — SecureNow home mock axe (**merged**) |
 | 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 RG frame ratchet (**merged**) |
 | 16 | EL-3g | `cursor/evidence-lab-sql-snapshot-counts-577a` | Timer dequeue | PR #9915 — multi-snapshot dismiss question counts (**open**) |
 | 17 | EL-3h | `cursor/evidence-lab-sql-multi-subscription-577a` | Timer dequeue | PR #9930 — multi-subscription pack isolation (**open**) |
-| 18 | EL-3i | `cursor/evidence-lab-sql-same-package-577a` | Timer dequeue | PR #9940 — identical package byte replay queues |
+| 18 | EL-3i | `cursor/evidence-lab-sql-same-package-577a` | Timer dequeue | PR #9940 — identical package byte replay queues (**open**) |
+| 19 | COG-watch | — | Timer dequeue | **Trunk OK** (`51c4509d5c`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 
 ## Queued (dequeue in order)
 
-_Empty — append Evidence Lab “Next increments” or COG-watch before the next timer._
+_Empty — append Evidence Lab “Next increments” or COG-watch while EL-3g–3i PRs are open._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
