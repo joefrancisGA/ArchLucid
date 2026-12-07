@@ -29,7 +29,22 @@ function loadedSummaryLine(snapshot: FirstPilotProofStatusSnapshot): string {
 
 /** Home strip: last local collect-first-pilot-proof verdict (static snapshot from CI/proof). */
 export function FirstPilotProofStatusStrip() {
-  const { data: snapshot } = useFirstPilotProofStatusSnapshotQuery();
+  const { data: snapshot, isPending } = useFirstPilotProofStatusSnapshotQuery();
+
+  if (isPending) {
+    return (
+      <div
+        className={cn("rounded-lg border border-neutral-200 bg-neutral-50/80 p-3 text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900/40 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}
+        data-testid="first-pilot-proof-status-strip"
+        role="status"
+        aria-busy="true"
+      >
+        <p className="m-0" data-testid="first-pilot-proof-status-strip-loading">
+          Loading proof status…
+        </p>
+      </div>
+    );
+  }
 
   if (snapshot === null || snapshot === undefined) {
     return (

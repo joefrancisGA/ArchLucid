@@ -29,10 +29,10 @@
 | --- | --- | --- |
 | **3a. SQL + read API + sealed-records panel** | Done | [FND109_110_111 correction slice](FND109_110_111_CORRECTION_CHAIN_SLICE.md) |
 | **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | `HistoricalCampaignSupersessionApprovalReader` + `HistoricalProductDefectCampaignAuthority` store read | **Done** |
-| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Open** — run detail lacks stable sealed-assessment pin in UI contract |
-| **3d. Export parity** | Agent | Align correction status export across workbench surfaces |
+| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Partial** — `RunDetailAssessmentCorrectionStatusStrip` mounts when `manifestId` is set; auto-loads `AssessmentCorrectionStatusPanel` when optional `assessmentId` + `descriptorSha256` props validate; honesty strip + sealed-records link when the pin is absent (no invented ids). **Open:** expose sealed-assessment pin on run detail / manifest UI contract so bind is automatic. |
+| **3d. Export parity** | Agent | Align correction status export across workbench surfaces | **Partial** — auto-loaded run-detail panel reuses `formatAssessmentCorrectionStatusExport` download on the panel (same as sealed records). **Open:** dedicated export affordance on run-detail artifacts row only if product requires parity beyond the panel button. |
 
-**Next engineering pick:** **3b** (unblocks **FND-108** correction chain reads).
+**Next engineering pick:** finish **3c** sealed-assessment pin on run detail API/UI contract, then any remaining **3d** surface parity.
 
 ## 4. FND-111 — customer notices
 
@@ -62,7 +62,7 @@
 | --- | --- | --- | --- |
 | **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial** — drift workbench mounts `InfraDiagramUnresolvedContradictionReport` when `runId` + coverage conflict; diagrams/reviews already wired |
 | **FND-116** | Cross-product conflict regression harness | Agent | Reuse SecureNow synthetic worlds + decision gates |
-| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
+| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
 
 **Next engineering pick:** **FND-115** UI mount (scoped panel, no new backend).
 
@@ -71,7 +71,7 @@
 ## Suggested order for the next agent batch
 
 1. Merge **#9872** (or successor PR on `cursor/fnd-086-109-next-slice-7751`) with **1a–1c**, **3b**, **4b/5b**, and drift **FND-115** slice.
-2. **3c** + **3d** after sealed-assessment auto-bind contract on run detail / manifest export.
+2. Close **3c** / **3d** remainder: sealed-assessment pin on run detail contract (auto-bind without honesty-only strip); optional artifacts-row export parity if required.
 3. Pause **FND-108** execution until **G-OPS-21** answers **2b**.
 4. **FND-086 1d–1e** and **FND-115** remainder — owner / G-OPS-18 and hub `runId` deep links from resource hub.
 

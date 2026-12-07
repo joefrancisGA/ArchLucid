@@ -17,6 +17,7 @@ import {
   ADVISORY_SCANS_DISPOSITION_DEFER,
   ADVISORY_SCANS_DISPOSITION_IMPLEMENTED,
   ADVISORY_SCANS_DISPOSITION_REJECT,
+  ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE,
   ADVISORY_SCANS_GENERATE_DISABLED_HINT,
 } from "@/lib/advisory-copy";
 import { buildAdvisoryScanSummary } from "@/lib/advisory-scan-summary";
@@ -113,6 +114,8 @@ export function useAdvisoryScansContent(props: AdvisoryScansContentProps = {}) {
     readonly recommendationId: string;
     readonly action: string;
   } | null>(null);
+  const [dispositionBusy, setDispositionBusy] = useState(false);
+  const [dispositionError, setDispositionError] = useState<string | null>(null);
   const syncDispositionConfirmToUrl = useCallback(
     (state: { readonly recommendationId: string; readonly action: string } | null) => {
       const urlAction = state === null ? null : advisoryScansDispositionToUrlAction(state.action);
@@ -146,9 +149,20 @@ export function useAdvisoryScansContent(props: AdvisoryScansContentProps = {}) {
   useEffect(() => {
     const recommendationId = parseAdvisoryScansDispRecIdFromSearch(dispRecIdParam);
     const action = parseAdvisoryScansDispActionFromSearch(dispActionParam);
+    const hasDispositionQueryParams =
+      (dispRecIdParam !== null && dispRecIdParam.trim().length > 0)
+      || (dispActionParam !== null && dispActionParam.trim().length > 0);
 
     if (recommendationId.length === 0 || action === null) {
-      setPendingDispositionState(null);
+      if (hasDispositionQueryParams) {
+        syncDispositionConfirmToUrl(null);
+        setDispositionError((current) =>
+          current === ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE
+            ? current
+            : ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE,
+        );
+        setPendingDispositionState(null);
+      }
 
       return;
     }
@@ -160,6 +174,14 @@ export function useAdvisoryScansContent(props: AdvisoryScansContentProps = {}) {
     const recommendation = recommendations.find((row) => row.recommendationId === recommendationId);
 
     if (recommendation === undefined) {
+      syncDispositionConfirmToUrl(null);
+      setPendingDispositionState(null);
+      setDispositionError((current) =>
+        current === ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE
+          ? current
+          : ADVISORY_SCANS_DISPOSITION_LINK_UNAVAILABLE,
+      );
+
       return;
     }
 
@@ -172,11 +194,17 @@ export function useAdvisoryScansContent(props: AdvisoryScansContentProps = {}) {
       return;
     }
 
+    setDispositionError(null);
     setPendingDispositionState({ recommendationId, action: apiAction });
-  }, [dispActionParam, dispRecIdParam, pendingDisposition?.action, pendingDisposition?.recommendationId, recommendations]);
+  }, [
+    dispActionParam,
+    dispRecIdParam,
+    pendingDisposition?.action,
+    pendingDisposition?.recommendationId,
+    recommendations,
+    syncDispositionConfirmToUrl,
+  ]);
 
-  const [dispositionBusy, setDispositionBusy] = useState(false);
-  const [dispositionError, setDispositionError] = useState<string | null>(null);
   const [lastImproveLoopEvidence, setLastImproveLoopEvidence] =
     useState<RecommendationImproveLoopEvidence | null>(null);
   const [projectLabel, setProjectLabel] = useState("Current project");

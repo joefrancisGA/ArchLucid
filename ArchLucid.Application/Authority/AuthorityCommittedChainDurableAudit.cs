@@ -6,24 +6,28 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Authority;
 
 /// <summary>
-///     Appends <see cref="AuditEventTypes.AuthorityCommittedChainPersisted"/> after the authority snapshot chain
-///     and golden manifest rows are committed (caller must invoke only after successful SQL persistence / UoW commit).
+///     Appends <see cref="AuditEventTypes.AuthorityCommittedChainPersisted"/> for authority snapshot chain
+///     and golden manifest persistence. Prefer <see cref="LogRequiredInUnitOfWorkAsync"/> so the audit row
+///     co-commits with the chain when the unit of work supports external transactions.
 /// </summary>
 public static class AuthorityCommittedChainDurableAudit
 {
     /// <summary>
     ///     Fail-closed Required audit for Working career finalize/commit (ADR 0075 / LP-10).
+    ///     Prefer the unit-of-work overload when a shared SQL transaction is available.
     /// </summary>
     public static Task LogRequiredAsync(
         IAuditService auditService,
         IScopeContextProvider scopeProvider,
-        string actor,
+        string actorId,
+        string actorDisplayName,
         ILogger logger,
         Guid authorityRunId,
         string projectSlug,
@@ -34,15 +38,17 @@ public static class AuthorityCommittedChainDurableAudit
     {
         ArgumentNullException.ThrowIfNull(auditService);
         ArgumentNullException.ThrowIfNull(scopeProvider);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
         ArgumentNullException.ThrowIfNull(logger);
-        ArgumentNullException.ThrowIfNull(projectSlug);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
         ArgumentNullException.ThrowIfNull(chainResult);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
         AuditEvent auditEvent = BuildAuditEvent(
             scopeProvider,
-            actor,
+            actorId,
+            actorDisplayName,
             authorityRunId,
             projectSlug,
             chainResult,
@@ -52,7 +58,61 @@ public static class AuthorityCommittedChainDurableAudit
         return DurableAuditLogRetry.LogOrThrowAsync(
             ct => auditService.LogAsync(auditEvent, ct),
             logger,
-            $"AuthorityCommittedChainPersisted:{LogSanitizer.Sanitize(source)}:{authorityRunId:N}",
+            OperationLabel(source, authorityRunId),
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.AuthorityCommittedChainPersisted);
+    }
+
+    /// <summary>
+    ///     Fail-closed Required audit enlisted on <paramref name="unitOfWork"/> so chain rows and the
+    ///     audit append commit or roll back together. Requires
+    ///     <see cref="IArchLucidUnitOfWork.SupportsExternalTransaction"/>; callers without an enlistable
+    ///     UoW must use <see cref="LogRequiredAsync"/>.
+    /// </summary>
+    public static Task LogRequiredInUnitOfWorkAsync(
+        IAuditService auditService,
+        IScopeContextProvider scopeProvider,
+        string actorId,
+        string actorDisplayName,
+        ILogger logger,
+        Guid authorityRunId,
+        string projectSlug,
+        AuthorityManifestPersistResult chainResult,
+        string source,
+        bool richFindingsAndGraph,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(auditService);
+        ArgumentNullException.ThrowIfNull(scopeProvider);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectSlug);
+        ArgumentNullException.ThrowIfNull(chainResult);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        if (!unitOfWork.SupportsExternalTransaction)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(LogRequiredInUnitOfWorkAsync)} requires a unit of work with {nameof(IArchLucidUnitOfWork.SupportsExternalTransaction)} (got {unitOfWork.GetType().FullName}); use {nameof(LogRequiredAsync)} for non-enlistable scopes.");
+        }
+
+        AuditEvent auditEvent = BuildAuditEvent(
+            scopeProvider,
+            actorId,
+            actorDisplayName,
+            authorityRunId,
+            projectSlug,
+            chainResult,
+            source,
+            richFindingsAndGraph);
+
+        return DurableAuditLogRetry.LogOrThrowAsync(
+            ct => auditService.LogAsync(auditEvent, unitOfWork, ct),
+            logger,
+            OperationLabel(source, authorityRunId),
             cancellationToken,
             auditEventTypeForMetrics: AuditEventTypes.AuthorityCommittedChainPersisted);
     }
@@ -83,10 +143,17 @@ public static class AuthorityCommittedChainDurableAudit
 
         try
         {
-            string actor = actorContext.GetActor();
+            string actorId = actorContext.GetActorId();
+            string actorDisplayName = actorContext.GetActor();
+
+            // Informational path stays quiet when identity is missing; Required overloads still fail closed.
+            if (string.IsNullOrWhiteSpace(actorId) || string.IsNullOrWhiteSpace(actorDisplayName))
+                return;
+
             AuditEvent auditEvent = BuildAuditEvent(
                 scopeProvider,
-                actor,
+                actorId,
+                actorDisplayName,
                 authorityRunId,
                 projectSlug,
                 chainResult,
@@ -115,9 +182,13 @@ public static class AuthorityCommittedChainDurableAudit
             manifest.DecisionTraceId,
             manifest.ManifestId);
 
+    private static string OperationLabel(string source, Guid authorityRunId) =>
+        $"AuthorityCommittedChainPersisted:{LogSanitizer.Sanitize(source)}:{authorityRunId:N}";
+
     private static AuditEvent BuildAuditEvent(
         IScopeContextProvider scopeProvider,
-        string actor,
+        string actorId,
+        string actorDisplayName,
         Guid authorityRunId,
         string projectSlug,
         AuthorityManifestPersistResult chainResult,
@@ -139,9 +210,11 @@ public static class AuthorityCommittedChainDurableAudit
         };
         AuditEvent auditEvent = scope.CreateAuditEvent(
             AuditEventTypes.AuthorityCommittedChainPersisted,
-            actor,
-            actor,
+            actorId,
+            actorDisplayName,
             JsonSerializer.Serialize(payload));
+        // Preserve caller-supplied actor; AuditService enrichment would otherwise overwrite from HTTP claims.
+        auditEvent.ExplicitActor = true;
         auditEvent.RunId = authorityRunId;
         auditEvent.ManifestId = chainResult.GoldenManifestId;
         auditEvent.CorrelationId = correlationId;

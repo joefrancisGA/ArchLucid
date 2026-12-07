@@ -427,7 +427,7 @@ public sealed class ScopeIdentityBindingValidatorTests
     }
 
     [SkippableFact]
-    public void ValidateHeaderOnlyScopeEscalation_skips_header_guard_for_unknown_authenticated_scheme()
+    public void ValidateHeaderOnlyScopeEscalation_rejects_tenant_header_without_claim_for_unknown_authenticated_scheme()
     {
         DefaultHttpContext http = new();
         http.User = new ClaimsPrincipal(new ClaimsIdentity(
@@ -438,7 +438,8 @@ public sealed class ScopeIdentityBindingValidatorTests
         ScopeIdentityBindingValidator.ScopeIdentityBindingResult result =
             ScopeIdentityBindingValidator.ValidateHeaderOnlyScopeEscalation(http.User, http.Request.Headers, "CustomIntegrationScheme");
 
-        result.IsValid.Should().BeTrue();
+        result.IsValid.Should().BeFalse();
+        result.FailureMessage.Should().Contain("x-tenant-id");
     }
 
     [Fact]
@@ -533,7 +534,7 @@ public sealed class ScopeIdentityBindingValidatorTests
     }
 
     [Fact]
-    public void ValidateHeaderOnlyScopeEscalation_skips_workspace_header_guard_for_jwt_auth_type()
+    public void ValidateHeaderOnlyScopeEscalation_rejects_workspace_header_without_claim_for_jwt_auth_type()
     {
         DefaultHttpContext http = new()
         {
@@ -546,8 +547,8 @@ public sealed class ScopeIdentityBindingValidatorTests
         ScopeIdentityBindingValidator.ScopeIdentityBindingResult result =
             ScopeIdentityBindingValidator.ValidateHeaderOnlyScopeEscalation(http.User, http.Request.Headers, "JWT");
 
-        result.IsValid.Should().BeTrue(
-            "JwtBearer registers AuthenticationType Bearer; JWT is not a production registered scheme for TB-072");
+        result.IsValid.Should().BeFalse();
+        result.FailureMessage.Should().Contain("x-workspace-id");
     }
 
     [Fact]
@@ -759,7 +760,7 @@ public sealed class ScopeIdentityBindingValidatorTests
     }
 
     [Fact]
-    public void ValidateHeaderOnlyScopeEscalation_skips_header_guard_for_negotiate_auth_type()
+    public void ValidateHeaderOnlyScopeEscalation_rejects_workspace_header_without_claim_for_negotiate_auth_type()
     {
         DefaultHttpContext http = new()
         {
@@ -772,7 +773,25 @@ public sealed class ScopeIdentityBindingValidatorTests
         ScopeIdentityBindingValidator.ScopeIdentityBindingResult result =
             ScopeIdentityBindingValidator.ValidateHeaderOnlyScopeEscalation(http.User, http.Request.Headers, "Negotiate");
 
-        result.IsValid.Should().BeTrue(
-            "Negotiate is not a registered production JwtBearer/ApiKey/ScimBearer/Saml2 scheme for TB-072 header-only escalation");
+        result.IsValid.Should().BeFalse();
+        result.FailureMessage.Should().Contain("x-workspace-id");
+    }
+
+    [Fact]
+    public void ValidateHeaderOnlyScopeEscalation_rejects_tenant_header_when_authentication_type_missing()
+    {
+        DefaultHttpContext http = new()
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.Name, "mystery-user")],
+                authenticationType: null))
+        };
+        http.Request.Headers["x-tenant-id"] = Guid.NewGuid().ToString("D");
+
+        ScopeIdentityBindingValidator.ScopeIdentityBindingResult result =
+            ScopeIdentityBindingValidator.ValidateHeaderOnlyScopeEscalation(http.User, http.Request.Headers, null);
+
+        result.IsValid.Should().BeFalse();
+        result.FailureMessage.Should().Contain("x-tenant-id");
     }
 }

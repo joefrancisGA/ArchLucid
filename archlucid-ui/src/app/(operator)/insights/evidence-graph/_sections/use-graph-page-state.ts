@@ -180,7 +180,7 @@ export function useGraphPageState(options: UseGraphPageStateOptions = {}) {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      const effectiveRunId = urlRunId.length === 0 ? "" : runId;
+      const effectiveRunId = runId.trim();
       const nextHref = graphRunIdHrefFromSearch(searchParams.toString(), effectiveRunId, pathname);
 
       if (`${window.location.pathname}${window.location.search}` !== nextHref) {

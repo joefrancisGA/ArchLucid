@@ -68,15 +68,23 @@ public sealed class DecisioningPackageCoverageBatchRc29Tests
     [Fact]
     public void ComplianceRulePackValidator_rejects_duplicate_rule_ids()
     {
+        ComplianceRule template = new()
+        {
+            RuleId = "dup",
+            ControlId = "CTL",
+            ControlName = "Control",
+            AppliesToCategory = "network",
+            RequiredNodeType = "SecurityBaseline",
+            RequiredEdgeType = "PROTECTS",
+            Severity = "Warning",
+            Description = "desc"
+        };
+
         ComplianceRulePack pack = new()
         {
             RulePackId = "pack-1",
             Version = "1.0",
-            Rules =
-            [
-                new ComplianceRule { RuleId = "dup" },
-                new ComplianceRule { RuleId = "dup" }
-            ]
+            Rules = [template, template]
         };
 
         ComplianceRulePackValidator validator = new();

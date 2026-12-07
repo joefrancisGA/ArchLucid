@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Api.ProblemDetails;
+using ArchLucid.Api.Security;
 using ArchLucid.Application;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Audit;
@@ -17,6 +18,8 @@ namespace ArchLucid.Api.Controllers.Internal;
 
 [ApiController]
 [Authorize(Policy = ArchLucidPolicies.PlatformIdentityRecoveryAuthority)]
+[AllowUnscopedRoute]
+[AllowCrossTenantRoute]
 [ApiVersion("1.0")]
 [Route("v{version:apiVersion}/internal/identity/recovery")]
 public sealed class PlatformIdentityRecoveryController(

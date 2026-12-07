@@ -3,9 +3,6 @@ using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Governance.PolicyPacks.Stages;
 using ArchLucid.Decisioning.Governance.Resolution;
 
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
 namespace ArchLucid.Decisioning.Governance.PolicyPacks;
 
 /// <summary>Composes <see cref="PolicyPackManagementService" /> stage handlers for tests and manual wiring.</summary>
@@ -17,12 +14,9 @@ public static class PolicyPackManagementServiceComposer
         IPolicyPackAssignmentRepository assignmentRepository,
         IPolicyPackChangeLogRepository changeLogRepository,
         IArchLucidUnitOfWorkFactory unitOfWorkFactory,
-        IPolicyPackResolverCacheInvalidator policyPackResolverCacheInvalidator,
-        ILogger<PolicyPackChangeLogAppender>? changeLogLogger = null)
+        IPolicyPackResolverCacheInvalidator policyPackResolverCacheInvalidator)
     {
-        PolicyPackChangeLogAppender changeLogAppender = new(
-            changeLogRepository,
-            changeLogLogger ?? NullLogger<PolicyPackChangeLogAppender>.Instance);
+        PolicyPackChangeLogAppender changeLogAppender = new(changeLogRepository);
 
         IPolicyPackCreateStage createStage = new PolicyPackCreateStage(
             packRepository,

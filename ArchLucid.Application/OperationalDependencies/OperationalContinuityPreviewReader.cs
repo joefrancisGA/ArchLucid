@@ -1,9 +1,12 @@
 using ArchLucid.Contracts.InfraEvidence;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace ArchLucid.Application.OperationalDependencies;
 
 public sealed record OperationalContinuityScenarioPackage(OperationalContinuityReceipt Receipt,
-    IReadOnlyList<OperationalContinuityChange> Changes);
+    IReadOnlyList<OperationalContinuityChange> Changes, OperationalSafetyPlanningFacts? PlanningFacts = null);
 
 /// <summary>Privileged host port. Scenarios and observations are not supplied by the HTTP request.</summary>
 public interface IOperationalContinuityEvidenceSource
@@ -12,9 +15,15 @@ public interface IOperationalContinuityEvidenceSource
 }
 
 /// <summary>Projects a separately provisioned scenario into the existing coverage artifacts.</summary>
-public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvidenceSource source, TimeProvider clock,
-    OperationalSafetyPolicySettings? safetySettings = null)
+public sealed class OperationalContinuityPreviewReader(
+    IOperationalContinuityEvidenceSource source,
+    TimeProvider clock,
+    OperationalSafetyPolicySettings? safetySettings = null,
+    ILogger<OperationalContinuityPreviewReader>? logger = null)
 {
+    private readonly ILogger<OperationalContinuityPreviewReader> _logger =
+        logger ?? NullLogger<OperationalContinuityPreviewReader>.Instance;
+
     public async Task<OperationalDependencyCoverageAssessment> AppendAsync(OperationalDependencyGraph graph,
         OperationalDependencyCoverageRequest request, OperationalDependencyCoverageAssessment coverage, CancellationToken ct)
     {
@@ -35,6 +44,24 @@ public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvi
             package.Receipt, clock.GetUtcNow(), ct);
         if (preview is null)
             return coverage;
+
+        // Signed sources already reject malformed facts; keep the same fail-closed rule for any other reader:
+        // invalid planning facts reject the entire continuity preview, not only the facts attachment.
+        if (package.PlanningFacts is not null
+            && !OperationalSafetyPolicyRules.IsValidPlanningFacts(package.PlanningFacts))
+        {
+            _logger.LogWarning(
+                "Rejecting operational continuity preview for tenant {TenantId} workspace {WorkspaceId} project {ProjectId} snapshot {SnapshotId} service {ServiceId}: planning-facts-invalid.",
+                graph.Scope.TenantId,
+                graph.Scope.WorkspaceId,
+                graph.Scope.ProjectId,
+                graph.Snapshot.SnapshotId,
+                request.ServiceId);
+            return coverage;
+        }
+
+        if (package.PlanningFacts is not null)
+            preview = preview with { PlanningFacts = package.PlanningFacts };
 
         const string header = "flowchart TD\n";
         string diagram = coverage.DiagramMermaid;

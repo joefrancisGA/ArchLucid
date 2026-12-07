@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MobileNavDrawer } from "@/components/MobileNavDrawer";
@@ -59,5 +59,21 @@ describe("MobileNavDrawer", () => {
     await waitFor(() => {
       expect(commitHrefIfChanged).not.toHaveBeenCalled();
     });
+  });
+
+  it("exposes aria-expanded and open/close labels on the menu trigger", async () => {
+    render(<MobileNavDrawer />);
+
+    const trigger = screen.getByTestId("mobile-nav-drawer-trigger");
+
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveAccessibleName("Open navigation menu");
+
+    fireEvent.click(trigger);
+
+    await waitFor(() => {
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+    });
+    expect(trigger).toHaveAccessibleName("Close navigation menu");
   });
 });
