@@ -33,7 +33,8 @@ export function ReviewPackageEvidenceDensityStrip(
         props.className,
       )}
       data-testid="review-package-evidence-density-strip"
-      role="status"
+      role="region"
+      aria-label="Evidence basis"
     >
       <span className={cn(OPERATOR_TYPOGRAPHY.helper, "font-medium text-al-text-secondary")}>Evidence basis</span>
       <dl className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
