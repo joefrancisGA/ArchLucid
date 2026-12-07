@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using ArchLucid.Core.InfraEvidence;
 
 using Microsoft.Data.Sqlite;
@@ -23,23 +21,26 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
         create.ExecuteNonQuery();
     }
 
-    public Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
+    public async Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
         IReadOnlyList<InventoryChangeDeliveryObservation> observations,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(observations);
         cancellationToken.ThrowIfCancellationRequested();
 
-        using SqliteTransaction transaction = _connection.BeginTransaction();
+        await using SqliteTransaction transaction =
+            (SqliteTransaction)await _connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> durable = LoadAppliedRows(transaction);
+            List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> durable =
+                await LoadAppliedRowsAsync(transaction, cancellationToken).ConfigureAwait(false);
             InventoryChangeDeliveryCheckpointApplyResult result =
                 InventoryChangeDeliveryCheckpointApplicator.Apply(durable, observations);
             Dictionary<string, InventoryChangeDeliveryObservation> observationsById = observations
                 .ToDictionary(o => o.ObservationId, StringComparer.Ordinal);
             foreach (string id in result.AppliedObservationIds)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 InventoryChangeDeliveryObservation observation = observationsById[id];
                 string canonical = InventoryChangeDeliveryCheckpointApplicator.CanonicalizeChange(observation.Change);
                 using SqliteCommand insert = _connection.CreateCommand();
@@ -48,15 +49,15 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
                 insert.Parameters.AddWithValue("@ordinal", observation.Ordinal);
                 insert.Parameters.AddWithValue("@id", observation.ObservationId);
                 insert.Parameters.AddWithValue("@payload", canonical);
-                insert.ExecuteNonQuery();
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            transaction.Commit();
-            return Task.FromResult(result);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return result;
         }
         catch
         {
-            transaction.Rollback();
+            await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
             throw;
         }
     }
@@ -77,14 +78,17 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
 
     public void Dispose() => _connection.Dispose();
 
-    private List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> LoadAppliedRows(SqliteTransaction transaction)
+    private static async Task<List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow>> LoadAppliedRowsAsync(
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken)
     {
-        using SqliteCommand command = _connection.CreateCommand();
+        using SqliteCommand command = transaction.Connection!.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "SELECT ordinal, observation_id, payload FROM applied ORDER BY ordinal";
-        using SqliteDataReader reader = command.ExecuteReader();
+        await using SqliteDataReader reader =
+            await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> rows = new();
-        while (reader.Read())
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             rows.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
         }

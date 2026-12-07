@@ -107,7 +107,7 @@ public sealed class EntraPrivilegedMfaFindingEngineTests
         Finding finding = findings.Should().ContainSingle().Subject;
         finding.Title.Should().Contain("insufficient export evidence");
         finding.Payload.Should().BeOfType<RequirementFindingPayload>()
-            .Which.RequirementText.Should().Contain("conditional-access-policies.json");
+            .Which.RequirementText.Should().Contain("conditional-access-policies.json (missing)");
     }
 
     [Fact]
@@ -122,9 +122,9 @@ public sealed class EntraPrivilegedMfaFindingEngineTests
         Finding finding = findings.Should().ContainSingle().Subject;
         finding.Title.Should().Contain("insufficient export evidence");
         finding.Payload.Should().BeOfType<RequirementFindingPayload>()
-            .Which.RequirementText.Should().Contain("conditional-access-policies.json");
+            .Which.RequirementText.Should().Contain("conditional-access-policies.json (unreadable or unparseable)");
         finding.Trace.DecisionsTaken.Should().ContainSingle()
-            .Which.Should().Contain("insufficient evidence");
+            .Which.Should().Contain("missing or unreadable");
     }
 
     [Fact]

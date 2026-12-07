@@ -91,22 +91,25 @@ public sealed class EntraPrivilegedMfaFindingEngine(
         EntraPrivilegedMfaPackageContext package =
             EntraPrivilegedMfaPackageContextLoader.Load(download.PackageBytes);
 
-        bool conditionalAccessPoliciesCollected = package.ConditionalAccessPoliciesCollected;
+        bool conditionalAccessPoliciesFilePresent = package.ConditionalAccessPoliciesCollected;
+        bool conditionalAccessPoliciesUsable = conditionalAccessPoliciesFilePresent;
+        bool conditionalAccessPoliciesUnparseable = false;
         bool phishingResistantRequired = false;
 
-        if (conditionalAccessPoliciesCollected)
+        if (conditionalAccessPoliciesFilePresent)
         {
             if (!EntraConditionalAccessPrivilegedMfaParser.TryRequiresPhishingResistantMfaForPrivileged(
                     package.ConditionalAccessPoliciesJson,
                     out phishingResistantRequired))
             {
-                conditionalAccessPoliciesCollected = false;
+                conditionalAccessPoliciesUsable = false;
+                conditionalAccessPoliciesUnparseable = true;
             }
         }
 
         EntraPrivilegedMfaEvidenceReview.Verdict verdict = EntraPrivilegedMfaEvidenceReview.Evaluate(
             package.DirectoryRoleAssignmentsCollected,
-            conditionalAccessPoliciesCollected,
+            conditionalAccessPoliciesUsable,
             phishingResistantRequired);
 
         if (verdict == EntraPrivilegedMfaEvidenceReview.Verdict.Compliant)
@@ -120,18 +123,31 @@ public sealed class EntraPrivilegedMfaFindingEngine(
 
         string? policyRuleId = DeclarationSignalPolicyGate.TryGetPolicyRuleId(PostureTheme, activeRuleIds);
 
-        return [BuildFinding(verdict, policyRuleId)];
+        return
+        [
+            BuildFinding(
+                verdict,
+                policyRuleId,
+                package.DirectoryRoleAssignmentsCollected,
+                conditionalAccessPoliciesFilePresent,
+                conditionalAccessPoliciesUnparseable),
+        ];
     }
 
     private static Finding BuildFinding(
         EntraPrivilegedMfaEvidenceReview.Verdict verdict,
-        string? policyRuleId)
+        string? policyRuleId,
+        bool directoryRoleAssignmentsCollected,
+        bool conditionalAccessPoliciesFilePresent,
+        bool conditionalAccessPoliciesUnparseable)
     {
         bool insufficient = verdict == EntraPrivilegedMfaEvidenceReview.Verdict.InsufficientEvidence;
 
         string requirementText = insufficient
-            ? "Entra privileged MFA posture cannot be reviewed: the scoped Azure extractor package is missing "
-              + "directory-role-assignments.json and/or conditional-access-policies.json. This is not evidence of compliance."
+            ? BuildInsufficientEvidenceRequirementText(
+                directoryRoleAssignmentsCollected,
+                conditionalAccessPoliciesFilePresent,
+                conditionalAccessPoliciesUnparseable)
             : "Enabled Conditional Access policies in the export do not require phishing-resistant MFA for privileged directory roles.";
 
         string title = insufficient
@@ -170,7 +186,7 @@ public sealed class EntraPrivilegedMfaFindingEngine(
                 DecisionsTaken =
                 [
                     insufficient
-                        ? "Held Entra privileged MFA posture at insufficient evidence — required export companions were absent."
+                        ? "Held Entra privileged MFA posture at insufficient evidence — required export companions were missing or unreadable."
                         : "Marked Entra privileged MFA posture non-compliant from Conditional Access export signals.",
                 ],
                 Notes =
@@ -180,5 +196,29 @@ public sealed class EntraPrivilegedMfaFindingEngine(
                 ],
             },
         };
+    }
+
+    private static string BuildInsufficientEvidenceRequirementText(
+        bool directoryRoleAssignmentsCollected,
+        bool conditionalAccessPoliciesFilePresent,
+        bool conditionalAccessPoliciesUnparseable)
+    {
+        List<string> gaps = [];
+
+        if (!directoryRoleAssignmentsCollected)
+            gaps.Add("directory-role-assignments.json (missing or unreadable)");
+
+        if (!conditionalAccessPoliciesFilePresent)
+            gaps.Add("conditional-access-policies.json (missing)");
+        else if (conditionalAccessPoliciesUnparseable)
+            gaps.Add("conditional-access-policies.json (unreadable or unparseable)");
+
+        string gapList = gaps.Count > 0
+            ? string.Join("; ", gaps)
+            : "required Entra export companions (missing or unreadable)";
+
+        return "Entra privileged MFA posture cannot be reviewed: the scoped Azure extractor package lacks readable "
+               + gapList
+               + ". This is not evidence of compliance.";
     }
 }
