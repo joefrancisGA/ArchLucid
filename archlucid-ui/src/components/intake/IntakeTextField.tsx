@@ -22,6 +22,8 @@ type IntakeTextFieldProps = {
 
 /** Single-line intake field with label, helper, and input in a consistent order. */
 export function IntakeTextField(props: IntakeTextFieldProps): React.JSX.Element {
+  const hintId = `${props.id}-hint`;
+
   return (
     <div className="space-y-2">
       <IntakeFieldLabel
@@ -30,7 +32,10 @@ export function IntakeTextField(props: IntakeTextFieldProps): React.JSX.Element 
         required={props.required}
         showRequirednessSuffix={props.showRequirednessSuffix}
       />
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-neutral-600 dark:text-neutral-400")}>
+      <p
+        id={hintId}
+        className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-neutral-600 dark:text-neutral-400")}
+      >
         {props.hint}
       </p>
       <Input
@@ -44,6 +49,7 @@ export function IntakeTextField(props: IntakeTextFieldProps): React.JSX.Element 
         data-testid={props.testId}
         aria-required={props.required}
         aria-invalid={props.invalid === true}
+        aria-describedby={hintId}
       />
     </div>
   );
