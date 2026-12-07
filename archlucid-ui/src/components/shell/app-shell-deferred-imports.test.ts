@@ -136,6 +136,7 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(manifestLoaderSource).toContain('import("@/components/ShellThemePreferencesAppearanceVocabularyRail")');
     expect(manifestLoaderSource).toContain('import("@/components/FrictionlessTrialBanner")');
     expect(manifestLoaderSource).toContain('import("@/components/shell/AppShellMainAffordances")');
+    expect(manifestLoaderSource).toContain('import("@/components/shell/AppShellMainAffordancesTeaching")');
     expect(manifestLoaderSource).toContain('import("@/components/OnboardingTour")');
     expect(manifestLoaderSource).toContain(
       'import("@/components/usability/RegistrationOnboardingTourAutoStart")',

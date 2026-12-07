@@ -199,6 +199,13 @@ export const APP_SHELL_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] = [
     exportName: "AppShellMainAffordances",
   },
   {
+    id: "app-shell-main-affordances-teaching",
+    label: "Loading teaching chrome",
+    variant: "compact",
+    modulePath: "@/components/shell/AppShellMainAffordancesTeaching",
+    exportName: "AppShellMainAffordancesTeaching",
+  },
+  {
     id: "app-shell-onboarding-tour",
     label: "Loading onboarding tour",
     variant: "compact",

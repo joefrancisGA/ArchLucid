@@ -10,9 +10,18 @@ const UI_ROOT = join(process.cwd());
 describe("operator home primary CTA composition (TB-1539)", () => {
   it("omits the cross-page Core Pilot strip and resume strip on operator home", () => {
     const source = readFileSync(join(UI_ROOT, "src/components/shell/AppShellMainAffordances.tsx"), "utf8");
+    const teachingSource = readFileSync(
+      join(UI_ROOT, "src/components/shell/AppShellMainAffordancesTeaching.tsx"),
+      "utf8",
+    );
 
     expect(source).toContain("isPersistentWorkspaceNextActionStripPath(pathname)");
-    expect(source).toContain("showPersistentWorkspaceNextActionStrip && teachingChromeVisible");
+    expect(source).toContain("showPersistentWorkspaceNextActionStrip={showPersistentWorkspaceNextActionStrip}");
+    expect(source).toContain("teachingChromeVisible={teachingChromeVisible}");
+    expect(teachingSource).toContain("if (!props.teachingChromeVisible)");
+    expect(teachingSource).toContain(
+      "props.showPersistentWorkspaceNextActionStrip ? <PersistentWorkspaceNextActionStrip />",
+    );
     expect(source).not.toContain("RecentReviewsResumeStrip");
     expect(isPersistentWorkspaceNextActionStripPath("/")).toBe(false);
   });
