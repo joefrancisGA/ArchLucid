@@ -145,7 +145,8 @@ public sealed class AzureInventoryPrivateEndpointDnsJoinIndex
         {
             foreach (string subnet in subnets)
             {
-                string? vnet = AzureInventorySubnetArmIdHelper.TryResolveVnetArmIdFromSubnetArmId(subnet);
+                string? vnet = AzureInventorySubnetArmIdHelper.TryResolveVnetArmIdFromSubnetArmId(
+                    ArmResourceIdNormalizer.Normalize(subnet));
                 if (string.IsNullOrWhiteSpace(vnet))
                     continue;
                 if (!computeToVnet.TryGetValue(compute, out HashSet<string>? vnets))

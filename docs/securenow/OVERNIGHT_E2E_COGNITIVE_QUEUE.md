@@ -13,7 +13,11 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
+<<<<<<< HEAD
 | 43 | EL-6b | `cursor/evidence-lab-full-coordinator-foreign-577a` | Full coordinator routing foreign-scope ratchet |
+=======
+| — | — | — | *None on `master`; see Open PR below.* |
+>>>>>>> origin/master
 
 ## Completed (merged / trunk)
 
@@ -28,6 +32,10 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 | 42 | EL-3m | #10078 | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` |
+<<<<<<< HEAD
+=======
+| 43 | EL-6b | #10095 | `cursor/evidence-lab-full-coordinator-foreign-577a` |
+>>>>>>> origin/master
 
 ## Queued (dequeue in order)
 
@@ -35,6 +43,7 @@
 | --- | --- | --- | --- | --- |
 | 39 | EL-CLI | Disposable SQL catalog CLI | `evidence-lab-sql-cli-577a` | **Owner authorization** required |
 | 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| 44 | EL-6c | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-coordinator-search-coverage-577a` | Foreign-scope search-coverage ratchet (after **#43**) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 

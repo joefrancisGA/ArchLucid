@@ -77,9 +77,7 @@ internal static class PublicIpAssessmentProjection
         if (address is not null)
             evidence.Add(Citation(publicIp, "ipAddress"));
 
-        string[] targetIds = GetEdges(graph, publicIp.AzureResourceId)
-            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
-            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+        string[] targetIds = ResolveAttachmentTargetIds(graph, publicIp, properties);
 
         // Attachment and public network controls describe stored configuration, not a live packet path.
         if (targetIds.Length == 1 && graph.ResourcesByArmId.TryGetValue(targetIds[0], out AzureInventoryResourceRecord? target)
@@ -180,6 +178,35 @@ internal static class PublicIpAssessmentProjection
             // A malformed JSON member is not evidence of an effective denial.
             return false;
         }
+    }
+
+    private static string[] ResolveAttachmentTargetIds(
+        InventoryReachabilityPathGraphSnapshot graph,
+        AzureInventoryResourceRecord publicIp,
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties)
+    {
+        string[] fromEdges = GetEdges(graph, publicIp.AzureResourceId)
+            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
+            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+
+        if (fromEdges.Length > 0)
+        {
+            return fromEdges;
+        }
+
+        HashSet<string> fromProperties = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[publicIp.ResourceRowId])
+        {
+            AzureInventoryPublicIpAttachmentParentResolver.TryCollectParentArmId(
+                row.PropertyKey, row.PropertyValue, row.IsRedacted, fromProperties);
+        }
+
+        return fromProperties
+            .Where(armId => graph.ResourcesByArmId.ContainsKey(armId))
+            .OrderBy(armId => armId, StringComparer.OrdinalIgnoreCase)
+            .Take(2)
+            .ToArray();
     }
 
     private static IEnumerable<PrivilegePathEdge> GetEdges(InventoryReachabilityPathGraphSnapshot graph, string id) =>
