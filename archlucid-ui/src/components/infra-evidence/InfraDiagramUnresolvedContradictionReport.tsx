@@ -38,10 +38,22 @@ export function InfraDiagramUnresolvedContradictionReport(
     return null;
   }
 
-  return <ScopedContradictionReport key={JSON.stringify([runId, snapshotId])} runId={runId} />;
+  return (
+    <ScopedContradictionReport
+      key={JSON.stringify([runId, snapshotId])}
+      runId={runId}
+      snapshotId={snapshotId}
+    />
+  );
 }
 
-function ScopedContradictionReport({ runId }: { readonly runId: string }): ReactElement | null {
+function ScopedContradictionReport({
+  runId,
+  snapshotId,
+}: {
+  readonly runId: string;
+  readonly snapshotId: string;
+}): ReactElement | null {
   const [reviews, setReviews] = useState<readonly ScopedEvidenceContradictionReviewItem[]>([]);
 
   useEffect(() => {
@@ -80,6 +92,7 @@ function ScopedContradictionReport({ runId }: { readonly runId: string }): React
           key={`${item.findingId}:${item.review.observations[0]?.evidenceReference ?? index}`}
           review={item.review}
           runId={runId}
+          snapshotId={snapshotId}
           findingId={item.findingId}
           testId={`infra-diagram-evidence-contradiction-review-${index}`}
         />

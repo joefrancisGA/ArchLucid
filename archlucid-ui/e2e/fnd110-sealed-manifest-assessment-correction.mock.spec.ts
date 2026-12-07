@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { FIXTURE_MANIFEST_ID } from "./fixtures/ids";
@@ -47,4 +49,12 @@ test("Sealed manifest detail auto-loads OriginalSealed assessment correction pan
 
   await expect(page.getByTestId("assessment-correction-status-result")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/Original sealed assessment remains authoritative/i)).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByTestId("assessment-correction-status-download").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("assessment-correction-status.txt");
+  const exportBody = await readFile(await download.path(), "utf8");
+  expect(exportBody).toContain("Original sealed assessment remains authoritative");
+  expect(exportBody.toLowerCase()).toContain("originalsealed");
 });

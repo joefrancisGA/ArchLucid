@@ -117,6 +117,21 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B10 Python guards).
 
+## Batch 11 lane (agent-owned) — `cursor/fnd-assurance-batch11-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B11-1** | Correction-chain Python leg | `test_correction_chain_oracle.py` | Chain JSON passes assess + `preview_distinct` |
+| **B11-2** | FND-118 in PR smoke dotnet | `run_optional_agent_slices_pr_smoke.sh` | `Fnd118ScopedAbsenceOracleHarnessTests` in job |
+| **B11-3** | Sealed-manifest export E2E | `@fnd110-sealed-manifest` | Download filename + blob pin |
+| **B11-4** | Manifest wire ↔ UI pin | `manifest-detail-http-wire-contract.test.tsx` | Api view maps to descriptor pin |
+| **B11-5** | FND-116 conflict-gate smoke | `test_fnd116_conflict_gate_cases_smoke.py` | Schema + id union with print harness |
+| **B11-6** | Engineering impacts return nav | `engineering-coverage-impacts` shell + `@fnd115-engineering-case-deep-link` | Return to diagram reconcile |
+| **B11-7** | Evidence tab FND-116 coherence | `run-detail-evidence-tab-fnd116-export-block-coherence.test.tsx` | Same block line as deliverables |
+| **B11-8** | FND-109/111 joint Python | `test_fnd109_111_materiality_notice_joint.py` | Pending adjudication blocks notice |
+| **B11-9** | Optional smoke path triggers | `pr-optional-agent-slices-smoke.yml` | FND-110 mock E2E paths listed |
+| **B11-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B11 rows documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
