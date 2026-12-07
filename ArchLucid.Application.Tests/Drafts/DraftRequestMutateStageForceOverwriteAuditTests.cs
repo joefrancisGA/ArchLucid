@@ -7,7 +7,9 @@ using ArchLucid.Application.Drafts.Stages;
 using ArchLucid.Contracts.Drafts;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -37,7 +39,7 @@ public sealed class DraftRequestMutateStageForceOverwriteAuditTests
             .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        DraftRequestMutateStage sut = CreateSut(repository, audit.Object);
+        DraftRequestMutateStage sut = CreateSut(repository, audit.Object, new InMemoryArchLucidUnitOfWorkFactory());
         DraftRequestResponse created = await CreateDraftAsync(repository);
         DateTime previousUpdatedUtc = created.UpdatedUtc;
 
@@ -64,6 +66,114 @@ public sealed class DraftRequestMutateStageForceOverwriteAuditTests
     }
 
     [Fact]
+    public async Task PatchAsync_force_overwrite_sql_uow_enlists_required_audit_before_commit()
+    {
+        IDraftRequestRepository repository = new InMemoryDraftRequestRepository();
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        bool committed = false;
+        System.Data.IDbConnection connection = Mock.Of<System.Data.IDbConnection>();
+        Mock<System.Data.IDbTransaction> transaction = new();
+        transaction.SetupGet(tx => tx.Connection).Returns(connection);
+
+        unitOfWork.SetupGet(work => work.SupportsExternalTransaction).Returns(true);
+        unitOfWork.SetupGet(work => work.Connection).Returns(connection);
+        unitOfWork.SetupGet(work => work.Transaction).Returns(transaction.Object);
+        unitOfWork
+            .Setup(work => work.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => committed = true)
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(work => work.DisposeAsync())
+            .Returns(ValueTask.CompletedTask);
+        unitOfWorkFactory
+            .Setup(factory => factory.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(unitOfWork.Object);
+
+        audit
+            .Setup(service => service.LogAsync(
+                It.IsAny<AuditEvent>(),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask)
+            .Callback(() => committed.Should().BeFalse("Required audit must enlist before CommitAsync"));
+
+        DraftRequestMutateStage sut = CreateSut(repository, audit.Object, unitOfWorkFactory.Object);
+        DraftRequestResponse created = await CreateDraftAsync(repository);
+
+        DraftRequestResponse? updated = await sut.PatchAsync(
+            Scope,
+            created.DraftId,
+            new PatchDraftRequest
+            {
+                SystemName = "Keep mine enlisted",
+                ForceOverwrite = true,
+            },
+            CancellationToken.None);
+
+        updated.Should().NotBeNull();
+        committed.Should().BeTrue();
+        audit.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(eventRecord =>
+                    eventRecord.EventType == AuditEventTypes.DraftIntakeForceOverwriteApplied),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        unitOfWork.Verify(work => work.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task PatchAsync_force_overwrite_rolls_back_when_required_audit_fails()
+    {
+        IDraftRequestRepository repository = new InMemoryDraftRequestRepository();
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        System.Data.IDbConnection connection = Mock.Of<System.Data.IDbConnection>();
+        Mock<System.Data.IDbTransaction> transaction = new();
+        transaction.SetupGet(tx => tx.Connection).Returns(connection);
+
+        unitOfWork.SetupGet(work => work.SupportsExternalTransaction).Returns(true);
+        unitOfWork.SetupGet(work => work.Connection).Returns(connection);
+        unitOfWork.SetupGet(work => work.Transaction).Returns(transaction.Object);
+        unitOfWork
+            .Setup(work => work.RollbackAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        unitOfWork
+            .Setup(work => work.DisposeAsync())
+            .Returns(ValueTask.CompletedTask);
+        unitOfWorkFactory
+            .Setup(factory => factory.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(unitOfWork.Object);
+
+        audit
+            .Setup(service => service.LogAsync(
+                It.IsAny<AuditEvent>(),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit store unavailable"));
+
+        DraftRequestMutateStage sut = CreateSut(repository, audit.Object, unitOfWorkFactory.Object);
+        DraftRequestResponse created = await CreateDraftAsync(repository);
+
+        Func<Task> act = () => sut.PatchAsync(
+            Scope,
+            created.DraftId,
+            new PatchDraftRequest
+            {
+                SystemName = "Keep mine fail closed",
+                ForceOverwrite = true,
+            },
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(work => work.RollbackAsync(CancellationToken.None), Times.AtLeastOnce);
+        unitOfWork.Verify(work => work.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task PatchAsync_matching_token_does_not_write_force_overwrite_audit()
     {
         IDraftRequestRepository repository = new InMemoryDraftRequestRepository();
@@ -72,7 +182,7 @@ public sealed class DraftRequestMutateStageForceOverwriteAuditTests
             .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        DraftRequestMutateStage sut = CreateSut(repository, audit.Object);
+        DraftRequestMutateStage sut = CreateSut(repository, audit.Object, new InMemoryArchLucidUnitOfWorkFactory());
         DraftRequestResponse created = await CreateDraftAsync(repository);
 
         DraftRequestResponse? updated = await sut.PatchAsync(
@@ -91,7 +201,10 @@ public sealed class DraftRequestMutateStageForceOverwriteAuditTests
             Times.Never);
     }
 
-    private static DraftRequestMutateStage CreateSut(IDraftRequestRepository repository, IAuditService audit)
+    private static DraftRequestMutateStage CreateSut(
+        IDraftRequestRepository repository,
+        IAuditService audit,
+        IArchLucidUnitOfWorkFactory unitOfWorkFactory)
     {
         Mock<IActorContext> actor = new();
         actor.Setup(context => context.GetActor()).Returns("operator@test");
@@ -106,7 +219,9 @@ public sealed class DraftRequestMutateStageForceOverwriteAuditTests
             new DraftForceOverwriteAuditSupport(
                 audit,
                 actor.Object,
-                NullLogger<DraftForceOverwriteAuditSupport>.Instance));
+                NullLogger<DraftForceOverwriteAuditSupport>.Instance),
+            unitOfWorkFactory,
+            NullLogger<DraftRequestMutateStage>.Instance);
     }
 
     private static Task<DraftRequestResponse> CreateDraftAsync(IDraftRequestRepository repository)

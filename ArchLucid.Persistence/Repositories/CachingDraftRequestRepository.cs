@@ -127,7 +127,10 @@ public sealed class CachingDraftRequestRepository(
         string? spawnedRunId,
         CancellationToken cancellationToken,
         Guid? spawnedArchitectureVersionId = null,
-        byte[]? spawnedDocumentContentHashSha256 = null)
+        byte[]? spawnedDocumentContentHashSha256 = null,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null,
+        DraftRequestResponse? resultSeed = null)
     {
         DraftRequestResponse? updated = await _inner.UpdateAsync(
             tenantId,
@@ -140,8 +143,12 @@ public sealed class CachingDraftRequestRepository(
             spawnedRunId,
             cancellationToken,
             spawnedArchitectureVersionId,
-            spawnedDocumentContentHashSha256);
+            spawnedDocumentContentHashSha256,
+            connection,
+            transaction,
+            resultSeed);
 
+        // Invalidate even when enlisted: draft cache is non-transactional; a miss is safer than a stale hit.
         if (updated is not null)
         {
             await InvalidateDraftAsync(tenantId, workspaceId, projectId, draftId);
