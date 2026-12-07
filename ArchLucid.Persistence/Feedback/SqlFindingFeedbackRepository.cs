@@ -1,7 +1,9 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Feedback;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -16,11 +18,14 @@ public sealed class SqlFindingFeedbackRepository(ISqlConnectionFactory connectio
         connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
 
     /// <inheritdoc />
-    public async Task InsertAsync(FindingFeedbackSubmission submission, CancellationToken cancellationToken = default)
+    public async Task InsertAsync(
+        FindingFeedbackSubmission submission,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ArgumentNullException.ThrowIfNull(submission);
-
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         const string sql = """
                            INSERT INTO dbo.FindingFeedback (
@@ -33,20 +38,27 @@ public sealed class SqlFindingFeedbackRepository(ISqlConnectionFactory connectio
                                @RunId, @FindingId, @Score, @Comment, SYSUTCDATETIME());
                            """;
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    FeedbackId = Guid.NewGuid(),
-                    submission.TenantId,
-                    submission.WorkspaceId,
-                    submission.ProjectId,
-                    submission.RunId,
-                    submission.FindingId,
-                    submission.Score,
-                    submission.Comment
-                },
-                cancellationToken: cancellationToken));
+        object args = new
+        {
+            FeedbackId = Guid.NewGuid(),
+            submission.TenantId,
+            submission.WorkspaceId,
+            submission.ProjectId,
+            submission.RunId,
+            submission.FindingId,
+            submission.Score,
+            submission.Comment
+        };
+
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+
+            return;
+        }
+
+        await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 }

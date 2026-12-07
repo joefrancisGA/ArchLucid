@@ -34,6 +34,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Submit | `GovernanceApprovalRequests` create | `GovernanceApprovalSubmitted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
+| Finding thumbs feedback | `dbo.FindingFeedback` insert | `FindingFeedbackRecorded` | Yes (SQL UoW) — **FindingFeedbackService** |
 
 ## Out of scope (unchanged)
 
@@ -51,7 +52,7 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 
 ## Verification
 
-- Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
+- Unit: `GovernanceWorkflowServiceSameTxAuditTests`, `FindingFeedbackServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate rows after co-commit ships
 
