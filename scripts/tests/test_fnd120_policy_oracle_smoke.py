@@ -9,10 +9,25 @@ from pathlib import Path
 CASES_PATH = Path("tests/assurance/fnd120/policy-evaluator-oracle-cases.json")
 
 
+def _assert_schema(document: object) -> None:
+    if not isinstance(document, dict):
+        raise AssertionError("document must be an object")
+    version = document.get("schemaVersion")
+    if version != 1:
+        raise AssertionError(f"unsupported schemaVersion {version!r}")
+
+
 class Fnd120PolicyOracleSmokeTests(unittest.TestCase):
+    def test_rejects_unsupported_schema_version(self) -> None:
+        document = json.loads(CASES_PATH.read_text(encoding="utf-8"))
+        document["schemaVersion"] = 99
+
+        with self.assertRaises(AssertionError):
+            _assert_schema(document)
+
     def test_schema_and_cases_match_harness(self) -> None:
         document = json.loads(CASES_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        _assert_schema(document)
         self.assertIn("anchorUtc", document)
         self.assertIn("defaultScope", document)
         self.assertIn("serviceId", document)

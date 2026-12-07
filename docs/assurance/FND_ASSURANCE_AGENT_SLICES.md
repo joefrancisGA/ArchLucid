@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–24 summary)
+## Agent batch lanes (10–25 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **22** | `cursor/fnd-assurance-batch22-2916` | Oracle schema guards, linked-run coverage, Path inspect href pins, Overview correction strip E2E |
 | **23** | `cursor/fnd-assurance-batch23-2916` | (parallel) Joint/chain/materiality pins, FND-118 Python, remediation-factory — merge with 24 or land via #10057 |
 | **24** | `cursor/fnd-assurance-batch24-2916` | FND-119–122 optional/PR smoke wiring, remediation-factory + governance download mocks, oracle expansions |
+| **25** | `cursor/fnd-assurance-batch25-2916` | Preview oracle smoke, schema guards, batch-23 pin catch-up, FND-119/120 PR dotnet, queue refresh |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -58,6 +59,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | **FND-111 PreviewDistinct** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` | `scripts/tests/test_notice_preview_distinct_parity.py` |
 | **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | `scripts/tests/test_fnd118_scoped_absence_oracle.py` |
 | **FND-119 continuity** | `tests/assurance/fnd119/continuity-oracle-cases.json` | `Fnd119ContinuityOracleHarnessTests` | `scripts/tests/test_fnd119_continuity_oracle_smoke.py` |
+| **FND-119 continuity preview** | `tests/assurance/fnd119/continuity-preview-oracle-cases.json` | `Fnd119ContinuityOracleHarnessTests` (preview fact) | `scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py` |
 | **FND-120 policy** | `tests/assurance/fnd120/policy-evaluator-oracle-cases.json` | `Fnd120PolicyOracleHarnessTests` | `scripts/tests/test_fnd120_policy_oracle_smoke.py` |
 | **FND-121 uncertainty** | `tests/assurance/fnd121/uncertainty-oracle-cases.json` | `Fnd121UncertaintyOracleHarnessTests` | `scripts/tests/test_fnd121_uncertainty_oracle_smoke.py` |
 | **FND-109 campaign assess** | `tests/assurance/fnd109/materiality-assessment-oracle-cases.json` | `HistoricalCorrectionMaterialityAssessmentOracleHarnessTests` | `scripts/tests/test_evaluate_materiality_assessment.py` |
@@ -82,6 +84,9 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet + narrow FND-110 Api test) |
 | `pr-fnd115-architecture-hub-contradiction.yml` | FND-115 workbench contradiction mocks (hub, diagrams, drift, diagram-reconcile) |
 | `fnd118-offline-assurance.yml` | FND-118 scoped-absence + DNS HTTP synthetic |
+| `fnd119-offline-assurance.yml` | FND-119 continuity + preview oracle + signed continuity source tests |
+| `fnd120-offline-assurance.yml` | FND-120 policy evaluator oracle |
+| `fnd121-offline-assurance.yml` | FND-121 uncertainty oracle + Python smoke |
 | `fnd122-offline-assurance.yml` | FND-122 rollback honesty oracle + mounted timing advisory HTTP |
 | `pr-operational-plan-review.yml` | FND-122 preflight + signed operational plan approval + disposable SQL |
 | `pr-fnd110-supersession-proof-template.yml` | FND-110 ops curl template smoke |

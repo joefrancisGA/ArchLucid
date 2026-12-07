@@ -61,7 +61,7 @@ test("FND-110 Activity tab loads assessment correction panel from export deep li
   expect(exportBody.toLowerCase()).toContain("originalsealed");
 });
 
-test("FND-110 Deliverables tab affordance downloads assessment correction status @fnd110-deliverables-correction-export", async ({
+test("FND-110 Evidence tab downloads assessment correction status @fnd110-evidence-correction-export @fnd110-deliverables-correction-export", async ({
   page,
 }) => {
   test.setTimeout(90_000);
