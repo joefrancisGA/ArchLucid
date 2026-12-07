@@ -32,7 +32,10 @@ import {
 import { buildFinalizeReadinessDeferredBlockMock } from "./fixtures/finalize-readiness-mock";
 import { toMockBuyerRunDetailSummary } from "./fixtures/buyer-run-detail-summary";
 import { createReviewRetryFixture } from "./fixtures/review-retry";
-import { FND115_RUN_ID, fixtureFnd115ContradictionRun } from "./fixtures/fnd115-contradiction-review";
+import {
+  FND115_RUN_ID,
+  fixtureFnd115ContradictionCreateHomeRunDetail,
+} from "./fixtures/fnd115-contradiction-review";
 import { getDemoSampleAuditTrailEvents } from "@/lib/demo-audit-sample-events";
 import { getShowcaseStaticDemoPayload } from "@/lib/showcase-static-demo";
 import type { RunDetail } from "@/types/authority";
@@ -58,7 +61,7 @@ function fixtureRunDetailForRunId(runId: string): RunDetail {
 
 function resolveRunDetailBodyForRunId(runId: string): RunDetail | null {
   if (runId === FND115_RUN_ID) {
-    return fixtureFnd115ContradictionRun();
+    return fixtureFnd115ContradictionCreateHomeRunDetail();
   }
 
   if (runId === FIXTURE_RUN_ID) {

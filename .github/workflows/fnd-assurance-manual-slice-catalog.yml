@@ -26,6 +26,7 @@ on:
           - fnd-115-workbench-contradiction-mocks
           - optional-agent-slices-script
           - fnd-116-sql-pairing-evidence-summary
+          - fnd-115-drift-engineering-href-vitest
 
 permissions:
   contents: read
@@ -71,7 +72,12 @@ jobs:
             fnd-115-workbench-contradiction-mocks)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-create-home'"
               echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
+              ;;
+            fnd-115-drift-engineering-href-vitest)
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx"
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.contradiction-snapshot.test.tsx"
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"

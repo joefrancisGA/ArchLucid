@@ -56,6 +56,14 @@
       "scopeVerified": true,
       "humanAdjudicationPending": true,
       "expect": "review-required"
+    },
+    {
+      "id": "adjudication-pending-recorded-required",
+      "materiality": "VerifiedNoChange",
+      "obligation": "RecordedRequired",
+      "scopeVerified": true,
+      "humanAdjudicationPending": true,
+      "expect": "review-required"
     }
   ]
 }

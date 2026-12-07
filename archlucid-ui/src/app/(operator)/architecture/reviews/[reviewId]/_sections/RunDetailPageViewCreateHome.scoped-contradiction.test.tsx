@@ -10,10 +10,12 @@ vi.mock("./run-detail-page-view-deferred-chunks", () => ({
   RunDetailArchitectureCreateWorkItemSectionDeferred: () => null,
   RunDetailArchitectureCreatedWorkspaceDeferred: (props: {
     readonly scopedEvidenceContradictionReviews?: readonly { findingId: string }[];
+    readonly evidenceGraphSnapshotId?: string | null;
   }) => (
     <div
       data-testid="create-home-architecture-workspace-stub"
       data-scoped-contradiction-count={props.scopedEvidenceContradictionReviews?.length ?? 0}
+      data-evidence-graph-snapshot-id={props.evidenceGraphSnapshotId ?? ""}
     />
   ),
   RunDetailArchitectureSponsorSharingPanelDeferred: () => null,
@@ -65,10 +67,12 @@ const basePresentation = {
   submittedArchitectureText: null,
 } as unknown as RunDetailPresentation;
 
+const graphSnapshotId = "44444444-4444-4444-4444-444444444444";
+
 function createHomeModel(): RunDetailPageModel {
   return {
     resolvedDetail: {
-      run: { runId: "run-create-home" },
+      run: { runId: "run-create-home", graphSnapshotId },
       findingsSnapshot: {
         checklistCoverage: [
           {
@@ -115,6 +119,10 @@ describe("RunDetailPageViewCreateHome scoped FND-115 contradiction", () => {
     expect(screen.getByTestId("create-home-architecture-workspace-stub")).toHaveAttribute(
       "data-scoped-contradiction-count",
       "1",
+    );
+    expect(screen.getByTestId("create-home-architecture-workspace-stub")).toHaveAttribute(
+      "data-evidence-graph-snapshot-id",
+      graphSnapshotId,
     );
   });
 });

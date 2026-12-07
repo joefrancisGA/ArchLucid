@@ -122,7 +122,8 @@ test("Sealed records list and manifest detail share assessment correction run pi
   });
 
   await page.goto("/governance/sealed-records");
-  await page.getByRole("link", { name: new RegExp(FIXTURE_MANIFEST_ID.slice(0, 8), "i") }).click();
+  await expect(page.getByTestId("signed-records-list-table")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("link", { name: "Open finalized record", exact: true }).click();
 
   await expect(page).toHaveURL(new RegExp(`/governance/sealed-records/${FIXTURE_MANIFEST_ID}`));
   await expect(page.getByTestId("assessment-correction-status-result")).toBeVisible({ timeout: 60_000 });

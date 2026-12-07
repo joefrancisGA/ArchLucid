@@ -192,6 +192,36 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B15-9** | Batch 10–15 index summary | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Table + runner cross-refs |
 | **B15-10** | Index linkage | This file | B15 lane documented |
 
+## Batch 16 lane (agent-owned) — `cursor/fnd-assurance-batch16-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B16-1** | Drift engineering shell href vitest | `DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx` | `snapshotId` on impacts shell query |
+| **B16-2** | Distinct oracle dedupe | `test_evaluate_correction_notice_adjudication.py` | JSON distinct parity only in `test_notice_preview_distinct_parity.py` |
+| **B16-3** | FND-116 schema version guard | `test_fnd116_conflict_gate_cases_smoke.py` | Rejects unsupported `schemaVersion` |
+| **B16-4** | Create-home graph snapshot pin | `RunDetailPageViewCreateHome.scoped-contradiction.test.tsx` | `evidenceGraphSnapshotId` threaded to workspace |
+| **B16-5** | Optional runner completion banner | `run_optional_agent_slices.sh` | Batches 10–16 legs called out in finish line |
+| **B16-6** | Chain VerifiedNoChange + RecordedRequired | `correction-chain-oracle-cases.json` | `notice-required` without adjudication |
+| **B16-7** | FND-115 workflow path filters | `pr-fnd115-architecture-hub-contradiction.yml` | Drift href + diagram-reconcile pin vitest paths |
+| **B16-8** | Sealed list Playwright hardening | `@fnd110-sealed-manifest-list-detail` | Table test id + **Open finalized record** link |
+| **B16-9** | Preview parity runner coverage | `run_optional_agent_slices.sh` | Notice preview + distinct Python legs in full runner |
+| **B16-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B16 rows documented |
+
+## Batch 17 lane (agent-owned) — `cursor/fnd-assurance-batch17-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B17-1** | Hub + drift engineering href Playwright | `@fnd115-architecture-hub`, `@fnd115-drift-workbench` | Impacts link query includes `snapshotId` |
+| **B17-2** | Create-home engineering impacts E2E | `@fnd115-architecture-create-home` | Create-home chrome + graph snapshot on impacts href |
+| **B17-3** | PR smoke chain JSON path filter | `pr-optional-agent-slices-smoke.yml` | Explicit `correction-chain-oracle-cases.json` path |
+| **B17-4** | Chain unverified no-change negative | `correction-chain-oracle-cases.json` | `VerifiedNoChange` + `scopeVerified: false` → `review-required` |
+| **B17-5** | Notice parity adjudication + RecordedRequired | `notice-preview-parity-cases.json` | Pending adjudication blocks `notice-required` |
+| **B17-6** | Drift infra report parity | `DriftSnapshotEvidenceCoverage.contradiction-snapshot.test.tsx` | `coverage.evidenceArtifactId` matches `snapshotId` |
+| **B17-7** | Manual catalog drift vitest slice | `fnd-assurance-manual-slice-catalog.yml` | `fnd-115-drift-engineering-href-vitest` option |
+| **B17-8** | FND-110 list-detail matrix leg | `pr-fnd110-mock-activity-export.yml` | `@fnd110-sealed-manifest-list-detail` job |
+| **B17-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–17 called out |
+| **B17-10** | Index + restack note | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 17 + assurance PR stack merge order |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

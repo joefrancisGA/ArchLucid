@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """FND-111: human_adjudication_pending blocks notice-required (Python mirror of C# preview)."""
 
-import json
 import sys
 import unittest
-from pathlib import Path
 
 sys.path.insert(0, "scripts/assurance")
 
@@ -15,20 +13,6 @@ from evaluate_correction_notice import (  # noqa: E402
     preview_distinct_notices,
     preview_notice,
 )
-
-DISTINCT_CASES_PATH = Path("tests/assurance/fnd111/notice-preview-distinct-parity-cases.json")
-
-MATERIALITY_BY_CASE_NAME = {
-    "VerifiedMaterial": Materiality.VERIFIED_MATERIAL,
-    "VerifiedNoChange": Materiality.VERIFIED_NO_CHANGE,
-    "Inconclusive": Materiality.INCONCLUSIVE,
-}
-
-OBLIGATION_BY_CASE_NAME = {
-    "RecordedNone": NoticeObligation.RECORDED_NONE,
-    "RecordedRequired": NoticeObligation.RECORDED_REQUIRED,
-    "Unresolved": NoticeObligation.UNRESOLVED,
-}
 
 
 class EvaluateCorrectionNoticeAdjudicationTests(unittest.TestCase):
@@ -55,34 +39,6 @@ class EvaluateCorrectionNoticeAdjudicationTests(unittest.TestCase):
         distinct = preview_distinct_notices(corrections)
         self.assertEqual(distinct[("tenant", "workspace", "project", "corr-1")], "review-required")
 
-
-    def test_json_oracle_matches_preview_distinct_notices(self) -> None:
-        document = json.loads(DISTINCT_CASES_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
-        for case_row in document["cases"]:
-            scope = (
-                case_row["tenantId"],
-                case_row["workspaceId"],
-                case_row["projectId"],
-            )
-            corrections = [
-                ReviewedCorrection(
-                    scope=scope,
-                    correction_id=case_row["correctionId"],
-                    materiality=MATERIALITY_BY_CASE_NAME[row["materiality"]],
-                    obligation=OBLIGATION_BY_CASE_NAME[row["obligation"]],
-                    scope_verified=row["scopeVerified"],
-                    human_adjudication_pending=row["humanAdjudicationPending"],
-                )
-                for row in case_row["corrections"]
-            ]
-            distinct = preview_distinct_notices(corrections)
-            key = (*scope, case_row["correctionId"])
-            self.assertEqual(
-                distinct[key],
-                case_row["expect"],
-                msg=f"Case {case_row['id']}",
-            )
 
 if __name__ == "__main__":
     unittest.main()
