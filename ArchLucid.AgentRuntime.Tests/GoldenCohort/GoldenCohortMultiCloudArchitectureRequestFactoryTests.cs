@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Costing;
 using ArchLucid.Core.GoldenCorpus;
 
@@ -58,6 +59,18 @@ public sealed class GoldenCohortMultiCloudArchitectureRequestFactoryTests
             .CloudProvider
             .Should()
             .Be(CloudProvider.Gcp);
+    }
+
+    [Fact]
+    public void BuildAwsServerlessIngestion_truncates_request_id_to_sixty_four_characters()
+    {
+        string suffix = new string('x', 80);
+
+        ArchitectureRequest request =
+            GoldenCohortMultiCloudArchitectureRequestFactory.BuildAwsServerlessIngestion(suffix);
+
+        request.RequestId.Should().HaveLength(64);
+        request.RequestId.Should().Be("golden-cohort-aws-serverless-" + suffix.ToLowerInvariant()[..35]);
     }
 }
 

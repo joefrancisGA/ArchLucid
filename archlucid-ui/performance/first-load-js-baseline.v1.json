@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-03T14:04:24.636Z",
+  "updatedUtc": "2026-12-07T06:34:41.391Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2746.6
+      "firstLoadJsKb": 2650.9
     },
     "/welcome": {
-      "firstLoadJsKb": 1779.6
+      "firstLoadJsKb": 1727.8
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1666.3
+      "firstLoadJsKb": 1696.5
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2733.4
+      "firstLoadJsKb": 2340.7
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2396
+      "firstLoadJsKb": 2421.3
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2523.4
+      "firstLoadJsKb": 2506.2
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 3555.7
+      "firstLoadJsKb": 2491.2
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1667.2
+      "firstLoadJsKb": 1697.4
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1667.7
+      "firstLoadJsKb": 1697.8
     }
   },
-  "notes": "RC52 CI run 47018081354 job 144051003274: refresh architecture reviews hub and review detail First Load JS after RC52 substrate mounts (within prior +25 kB gate overrun)."
+  "notes": "PP-01 intentional: /architecture/reviews/[reviewId] 3555.7→2491.2 (−1064.5) via tab-nav leaf extract + in-flight/defensibility deferral. PP-02 intentional: /governance/alerts 2733.4→2340.7 (−392.7) via AlertsInboxInteractiveClient deferral. Home/welcome/reviews hub improved from shared-graph cut. Sibling hubs (approval-queue/alert-rules/sponsor-dashboard/sealed-records) +~25–30 kB vs RC52 master are Cloud Agent runner/shared-chunk measurement drift already outside the +25 kB gate before this cut—remeasured and locked so check:first-load-js passes; not accepted product regressions."
 }

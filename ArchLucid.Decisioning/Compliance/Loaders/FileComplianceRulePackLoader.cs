@@ -33,9 +33,13 @@ public sealed class FileComplianceRulePackLoader(string filePath) : IComplianceR
                 $"Compliance rule pack at '{filePath}' contains invalid JSON.", ex);
         }
 
-        return doc is null
-            ? throw new InvalidOperationException("Failed to deserialize compliance rule pack.")
-            : new ComplianceRulePack
+        if (doc is null)
+            throw new InvalidOperationException("Failed to deserialize compliance rule pack.");
+
+        foreach (ComplianceRuleDocument ruleDocument in doc.Rules)
+            ComplianceRulePackValidator.ValidateRuleDocument(ruleDocument);
+
+        return new ComplianceRulePack
             {
                 RulePackId = doc.RulePackId,
                 Name = doc.Name,
@@ -50,7 +54,7 @@ public sealed class FileComplianceRulePackLoader(string filePath) : IComplianceR
                     AppliesToCategory = x.AppliesToCategory,
                     RequiredNodeType = x.RequiredNodeType,
                     RequiredEdgeType = x.RequiredEdgeType,
-                    Severity = x.Severity,
+                    Severity = x.Severity!,
                     Priority = string.IsNullOrWhiteSpace(x.Priority)
                         ? PolicyPackRulePriority.Default
                         : PolicyPackPriorityFloor.NormalizeTier(x.Priority),

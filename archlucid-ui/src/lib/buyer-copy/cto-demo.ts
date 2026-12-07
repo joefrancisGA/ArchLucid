@@ -42,6 +42,8 @@ export const BUYER_CTO_DEMO_READINESS_CHECKING_LABEL = "Checking demo readiness�
 
 export const BUYER_CTO_DEMO_PREPARING_LABEL = "Preparing demo…";
 
+export const BUYER_CTO_DEMO_LANDING_REDIRECT_STATUS = "Redirecting to demo…";
+
 export const BUYER_CTO_DEMO_START_FAILED_MESSAGE = "We could not start the demo right now. Please try again.";
 
 export const BUYER_CTO_DEMO_ENVIRONMENT_UNAVAILABLE_MESSAGE =

@@ -559,6 +559,64 @@ public sealed class GovernanceWorkflowAuditSupportTests
         document.RootElement.GetProperty("requestedByActorKey").GetString().Should().Be(actorKey);
     }
 
+    [Fact]
+    public void StampGovernanceScope_throws_when_ambient_tenant_is_empty()
+    {
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext());
+        GovernanceWorkflowAuditSupport support = new(
+            Mock.Of<IAuditService>(),
+            scopeProvider.Object,
+            NullLogger<GovernanceWorkflowAuditSupport>.Instance);
+
+        Action actRequest = () => support.StampGovernanceScope(new GovernanceApprovalRequest());
+        Action actRecord = () => support.StampGovernanceScope(new GovernancePromotionRecord());
+        Action actActivation = () => support.StampGovernanceScope(new GovernanceEnvironmentActivation());
+
+        actRequest.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+        actRecord.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+        actActivation.Should().Throw<InvalidOperationException>().WithMessage("*Ambient TenantId is empty*");
+    }
+
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_approval_request()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernanceApprovalRequest request = new();
+
+        support.StampGovernanceScope(request);
+
+        request.TenantId.Should().Be(Scope.TenantId);
+        request.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        request.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_promotion_record()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernancePromotionRecord record = new();
+
+        support.StampGovernanceScope(record);
+
+        record.TenantId.Should().Be(Scope.TenantId);
+        record.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        record.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_environment_activation()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernanceEnvironmentActivation activation = new();
+
+        support.StampGovernanceScope(activation);
+
+        activation.TenantId.Should().Be(Scope.TenantId);
+        activation.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        activation.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
     private static GovernanceWorkflowAuditSupport CreateSupport(IAuditService? auditService = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();

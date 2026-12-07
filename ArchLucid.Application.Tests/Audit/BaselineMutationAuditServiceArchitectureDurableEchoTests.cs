@@ -276,6 +276,35 @@ public sealed class BaselineMutationAuditServiceArchitectureDurableEchoTests
     }
 
     [SkippableFact]
+    public async Task RecordAsync_when_RunCompleted_scope_resolution_throws_propagates_as_DurableAuditWriteFailedException()
+    {
+        string runId = Guid.NewGuid().ToString("N");
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider
+            .Setup(s => s.GetCurrentScope())
+            .Throws(new InvalidOperationException("scope unavailable"));
+        Mock<IAuditService> auditService = new(MockBehavior.Strict);
+
+        BaselineMutationAuditService sut = new(
+            NullLogger<BaselineMutationAuditService>.Instance,
+            auditService.Object,
+            scopeProvider.Object);
+
+        Func<Task> act = () => sut.RecordAsync(
+            AuditEventTypes.Baseline.Architecture.RunCompleted,
+            "actor-c",
+            runId,
+            "ManifestVersion=v9; SystemName=CoSys; WarningCount=2; CommitPath=authority",
+            CancellationToken.None);
+
+        // LogOrThrowAsync wraps unexpected faults; BaselineMutationAuditService must not swallow them (ADR 0075).
+        (await act.Should().ThrowAsync<DurableAuditWriteFailedException>())
+            .Which.InnerException.Should().BeOfType<InvalidOperationException>()
+            .Which.Message.Should().Contain("scope unavailable");
+        auditService.VerifyNoOtherCalls();
+    }
+
+    [SkippableFact]
     public async Task RecordAsync_when_LogAsync_throws_completes_without_propagating()
     {
         string runId = Guid.NewGuid().ToString("N");

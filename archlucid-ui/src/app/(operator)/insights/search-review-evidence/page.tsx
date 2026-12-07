@@ -5,13 +5,14 @@ import { isBuyerPolishedOperatorShellEnv, isNextPublicDemoMode } from "@/lib/dem
 import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator/operator-static-demo";
 
 import { SearchPageClient } from "./_sections/SearchPageClient";
+import { SearchPageSkeleton } from "./_sections/SearchPageSkeleton";
 
 export default async function SearchPage() {
   const buyerShell = isBuyerPolishedOperatorShellEnv();
   const isDemo = isNextPublicDemoMode() || isStaticDemoPayloadFallbackEnabled();
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<SearchPageSkeleton />}>
       <WorkingPeerSearchRedirect />
       <SearchPageClient buyerShell={buyerShell} isDemo={isDemo} />
     </Suspense>

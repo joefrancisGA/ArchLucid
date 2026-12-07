@@ -213,12 +213,15 @@ public sealed class AuthorityCommitPersistenceStage(
                 cancellationToken);
         }
 
-        await _baselineMutationAudit.RecordAsync(
-            AuditEventTypes.Baseline.Architecture.RunCompleted,
-            actorDisplayName,
-            runId,
-            $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
-            cancellationToken);
+        if (!finalization.CommitCompletedEchoCoCommitted)
+        {
+            await _baselineMutationAudit.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunCompleted,
+                actorDisplayName,
+                runId,
+                $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
+                cancellationToken);
+        }
         ScopeContext commitScope = _scopeContextProvider.GetCurrentScope();
         DateTimeOffset committedUtc = TimeProvider.System.GetUtcNow();
         await _trialFunnelCommitHook.OnTrialTenantManifestCommittedAsync(commitScope.TenantId, committedUtc, cancellationToken);

@@ -2,6 +2,27 @@ import type { DeferredChunkManifestEntry } from "@/lib/operator/deferred-chunk-m
 
 export const RUN_DETAIL_CHUNK_MANIFEST_WORKSPACE: readonly DeferredChunkManifestEntry[] = [
   {
+    id: "run-detail-presenter-elicitation-bridge",
+    label: "Loading elicitation bridge",
+    variant: "section",
+    modulePath: "@/components/reviews/RunDetailPresenterElicitationBridge",
+    exportName: "RunDetailPresenterElicitationBridge",
+  },
+  {
+    id: "run-detail-in-flight-pipeline-chrome",
+    label: "Loading in-flight pipeline chrome",
+    variant: "section",
+    modulePath: "@/components/reviews/RunDetailInFlightPipelineChrome",
+    exportName: "RunDetailInFlightPipelineChrome",
+  },
+  {
+    id: "run-detail-defensibility-strip",
+    label: "Loading defensibility strip",
+    variant: "panel",
+    modulePath: "@/components/reviews/ReviewDefensibilityStrip",
+    exportName: "ReviewDefensibilityStrip",
+  },
+  {
     id: "run-detail-review-workspace-shell",
     label: "Loading review workspace",
     variant: "section",

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 
 using ArchLucid.Application.Alerts;
 using ArchLucid.Application.OperationalDependencies;
@@ -142,6 +143,79 @@ public sealed class GovernedMaintenanceShadowReviewTests
     }
 
     [Fact]
+    public void Offline_manifest_policy_pin_drift_classifier_matches_expected_pass_rows()
+    {
+        using JsonDocument manifest = ReadFnd133Manifest();
+        foreach (JsonElement row in manifest.RootElement.GetProperty("expectedPassRows").EnumerateArray())
+        {
+            string? stored = row.TryGetProperty("storedTicketPolicyPin", out var pin) && pin.ValueKind != JsonValueKind.Null
+                ? pin.GetString() : null;
+            Ticket? ticket = stored is null ? null : new("subject", Id(8), Id(10), stored, Id(11), Start, Start.AddMinutes(2));
+            var disposition = Enum.Parse<Disposition>(row.GetProperty("preview").GetString()!);
+            var effective = row.GetProperty("effectivePolicyPin").GetString()!;
+            var classification = GovernedMaintenanceShadowTicketBinding.Classify(effective, ticket, disposition);
+            JsonElement expect = row.GetProperty("expect");
+            Assert.Equal(expect.GetProperty("coalescingPreviewAuthorized").GetBoolean(), classification.CoalescingPreviewAuthorized);
+            Assert.Equal(expect.GetProperty("reason").GetString(), classification.Reason);
+        }
+    }
+
+    [Fact]
+    public void Policy_pin_classifier_rejects_blank_effective_pin_and_matches_canonical_case()
+    {
+        const string pin = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        Ticket ticket = new("subject", Id(8), Id(10), pin.ToUpperInvariant(), Id(11), Start, Start.AddMinutes(2));
+
+        GovernedMaintenanceShadowTicketBinding.Classification blank =
+            GovernedMaintenanceShadowTicketBinding.Classify("   ", null, Disposition.WouldCoalesce);
+        Assert.False(blank.CoalescingPreviewAuthorized);
+        Assert.Equal("effective-policy-pin-invalid", blank.Reason);
+
+        GovernedMaintenanceShadowTicketBinding.Classification cased = GovernedMaintenanceShadowTicketBinding.Classify(
+            "  " + pin.ToUpperInvariant() + "  ",
+            ticket,
+            Disposition.WouldCoalesce);
+        Assert.True(cased.CoalescingPreviewAuthorized);
+        Assert.Equal("stored-policy-pin-matches", cased.Reason);
+    }
+
+    [Fact]
+    public void Policy_pin_classifier_rejects_non_coalescing_preview_and_invalid_stored_pin()
+    {
+        const string pin = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+        GovernedMaintenanceShadowTicketBinding.Classification notCoalescing =
+            GovernedMaintenanceShadowTicketBinding.Classify(pin, null, Disposition.Reassess);
+        Assert.False(notCoalescing.CoalescingPreviewAuthorized);
+        Assert.Equal("preview-not-coalescing", notCoalescing.Reason);
+
+        Ticket badStored = new("subject", Id(8), Id(10), "not-a-pin", Id(11), Start, Start.AddMinutes(2));
+        GovernedMaintenanceShadowTicketBinding.Classification storedInvalid =
+            GovernedMaintenanceShadowTicketBinding.Classify(pin, badStored, Disposition.WouldCoalesce);
+        Assert.False(storedInvalid.CoalescingPreviewAuthorized);
+        Assert.Equal("stored-policy-pin-invalid", storedInvalid.Reason);
+    }
+
+    [Fact]
+    public async Task Policy_pin_drift_on_a_stored_ticket_reassesses_instead_of_authorizing_coalescing()
+    {
+        var f = new Fixture();
+        Assert.Equal(Disposition.WouldCoalesce, (await f.RunAsync()).Preview.State);
+
+        var revised = OperationalSafetyPolicyRules.Resolve(new(Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId), Notice.Service,
+            new(Id(17), new(CriticalService: false, MaintenanceWindows: [new(Start, Start.AddHours(2))])), null);
+        var approval = Assert.Single(f.Input.Approvals) with { PolicyPin = revised.Pin };
+        f.Input = f.Input with { Policy = revised, Approvals = [approval] };
+        var drifted = await f.RunAsync();
+        Assert.Equal(Disposition.Reassess, drifted.Preview.State);
+        Assert.Equal("stored-approval-binding-changed", drifted.Preview.Reason);
+        Assert.False(GovernedMaintenanceShadowTicketBinding.TreatCoalescingPreviewAsAuthorized(
+            revised.Pin,
+            new("subject", Id(8), Id(10), Policy().Pin, Id(11), Start, Start.AddMinutes(2)),
+            Disposition.WouldCoalesce));
+    }
+
+    [Fact]
     public async Task Foreign_scope_cannot_read_the_alert_or_write_an_audit_decision()
     {
         var f = new Fixture();
@@ -204,4 +278,7 @@ public sealed class GovernedMaintenanceShadowReviewTests
             MaintenanceCondition.VerifiedTransitional);
 
     private static Guid Id(int index) => new(index, 0, 0, new byte[8]);
+
+    private static JsonDocument ReadFnd133Manifest() =>
+        AssuranceFixtureReader.ReadJson("fnd133", "cohort-enrollment-manifest.json");
 }

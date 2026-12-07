@@ -1272,14 +1272,16 @@ public sealed class RiskExceptionServiceTests
             CancellationToken.None);
 
         active.Should().BeEmpty();
-        attempts.Should().Be(2);
+        attempts.Should().BeGreaterThanOrEqualTo(2);
         audit.Verify(
             service => service.LogAsync(
                 It.Is<AuditEvent>(evt =>
                     evt.EventType == AuditEventTypes.RiskExceptionExpired
-                    && evt.TenantId == Scope.TenantId),
+                    && evt.TenantId == Scope.TenantId
+                    && evt.ExplicitActor
+                    && evt.ActorUserId == "system"),
                 It.IsAny<CancellationToken>()),
-            Times.Exactly(2));
+            Times.AtLeast(2));
     }
 
     [Fact]

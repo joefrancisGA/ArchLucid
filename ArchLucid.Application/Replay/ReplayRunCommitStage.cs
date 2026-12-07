@@ -186,10 +186,13 @@ public sealed class ReplayRunCommitStage(
         AuthorityChainKeying chainKeying = new(manifestId, contextSnapshotId, graphSnapshotId, findingsSnapshotId, authorityDecisionTraceId);
         await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
         AuthorityManifestPersistResult chainPersisted;
+        string actorId = _actorContext.GetActorId();
+        string actorDisplayName = _actorContext.GetActor();
 
         try
         {
             if (uow.SupportsExternalTransaction)
+            {
                 chainPersisted = await _authorityCommittedManifestChainWriter.PersistCommittedChainAsync(
                     scope,
                     replayGuid,
@@ -201,7 +204,24 @@ public sealed class ReplayRunCommitStage(
                     cancellationToken,
                     uow.Connection,
                     uow.Transaction);
+
+                // Required audit (INV-003 / TB-953): co-commit with chain rows when SQL UoW can enlist.
+                await AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
+                    _auditService,
+                    _scopeContextProvider,
+                    actorId,
+                    actorDisplayName,
+                    _logger,
+                    replayGuid,
+                    request.SystemName,
+                    chainPersisted,
+                    "replay-commit",
+                    richFindingsAndGraph: true,
+                    uow,
+                    cancellationToken);
+            }
             else
+            {
                 chainPersisted = await _authorityCommittedManifestChainWriter.PersistCommittedChainAsync(
                     scope,
                     replayGuid,
@@ -211,6 +231,7 @@ public sealed class ReplayRunCommitStage(
                     TimeProvider.System.UtcNowDateTime(),
                     true,
                     cancellationToken);
+            }
 
             await uow.CommitAsync(cancellationToken);
         }
@@ -220,19 +241,23 @@ public sealed class ReplayRunCommitStage(
             throw;
         }
 
-        // Required audit (INV-003 / TB-953): fail closed after SQL commit — do not soft-swallow like demo seed.
-        await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
-            _auditService,
-            _scopeContextProvider,
-            _actorContext.GetActorId(),
-            _actorContext.GetActor(),
-            _logger,
-            replayGuid,
-            request.SystemName,
-            chainPersisted,
-            "replay-commit",
-            richFindingsAndGraph: true,
-            cancellationToken);
+        if (!uow.SupportsExternalTransaction)
+        {
+            // InMemory UoW cannot enlist durable audit; chain already committed above.
+            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
+            await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
+                _auditService,
+                _scopeContextProvider,
+                actorId,
+                actorDisplayName,
+                _logger,
+                replayGuid,
+                request.SystemName,
+                chainPersisted,
+                "replay-commit",
+                richFindingsAndGraph: true,
+                cancellationToken);
+        }
 
         return new ReplayRunResult
         {

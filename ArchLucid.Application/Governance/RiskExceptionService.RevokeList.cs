@@ -126,6 +126,7 @@ public sealed partial class RiskExceptionService
                 EventType = AuditEventTypes.RiskExceptionExpired,
                 ActorUserId = "system",
                 ActorUserName = "system",
+                ExplicitActor = true,
                 TenantId = record.TenantId,
                 WorkspaceId = record.WorkspaceId,
                 ProjectId = record.ProjectId,

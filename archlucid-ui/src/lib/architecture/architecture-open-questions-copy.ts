@@ -14,3 +14,8 @@ export const ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_EMPTY =
 
 export const ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_NOT_STORED =
   "Open questions were not stored." as const;
+
+export const ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_ERROR =
+  "Open questions could not be loaded." as const;
+
+export const ARCHITECTURE_IDENTITY_DESK_OPEN_QUESTIONS_RETRY_LABEL = "Retry" as const;
