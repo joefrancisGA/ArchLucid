@@ -39,7 +39,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append EL or A11y slices while open PRs land._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 23 | A11y slice | SecureNow compliance-notes mock axe | `e2e-a11y-securenow-compliance-notes-577a` | `/administration/securenow-compliance-notes` |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
