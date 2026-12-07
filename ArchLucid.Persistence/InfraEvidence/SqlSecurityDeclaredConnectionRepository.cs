@@ -397,7 +397,8 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
             if (affected > 1)
             {
                 throw new InvalidOperationException(
-                    "Scoped declared connection expiry mutation updated more than one record.");
+                    $"Scoped declared connection expiry mutation affected {affected} row(s) (expected 0 or 1). "
+                    + $"TenantId={scope.TenantId:N}, WorkspaceId={scope.WorkspaceId:N}, ProjectId={scope.ProjectId:N}, ConnectionId={mutation.ConnectionId:N}.");
             }
 
             return affected == 1;

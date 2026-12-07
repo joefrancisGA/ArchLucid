@@ -76,7 +76,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
-- Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/revoke co-commit ordering + rollback on audit failure when SQL UoW is available
+- Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
 - Contract: existing parallel transition tests unchanged
