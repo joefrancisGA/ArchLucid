@@ -96,7 +96,7 @@ export function HelpTeamsIntegrationGuideView(props: HelpTeamsIntegrationGuideVi
         navHref={TEAMS_INTEGRATION_HELP_CANONICAL_PATH}
         headingLevel="h1"
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
-        actions={<PageContextualHelpButton />}
+        actions={buyerPolishedShell ? undefined : <PageContextualHelpButton />}
       />
 
       <TeamsIntegrationHelpClaimDisciplineStrip />

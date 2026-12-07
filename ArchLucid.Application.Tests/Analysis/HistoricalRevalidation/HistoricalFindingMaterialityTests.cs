@@ -97,6 +97,86 @@ public sealed class HistoricalFindingMaterialityTests
             Assert.Single(HistoricalFindingComparisonReport.Build(Scope, [one], Scope, [one], false)).Change);
     }
 
+    [Fact]
+    public void Adjudication_gate_flags_inconclusive_and_high_severity_decision_changes()
+    {
+        static HistoricalFindingComparisonReport.Observation Make(string id, Action<Finding>? change = null)
+        {
+            Finding finding = NewFinding();
+            finding.FindingId = id;
+            change?.Invoke(finding);
+            return new(finding, "decision-1");
+        }
+
+        IReadOnlyList<HistoricalFindingComparisonReport.Row> rows = HistoricalFindingComparisonReport.Build(Scope,
+            [Make("severe"), Make("wording"), Make("missing")],
+            Scope,
+            [Make("severe", finding => finding.Severity = FindingSeverity.Error),
+                Make("wording", finding => finding.Title = "Reworded")],
+            hasComparableEvidenceCoverage: true);
+        Dictionary<string, (Finding Original, Finding Corrected)> pairs = rows
+            .Where(row => row.FindingId is not "missing")
+            .ToDictionary(
+                row => row.FindingId,
+                row =>
+                {
+                    Finding original = NewFinding();
+                    original.FindingId = row.FindingId;
+                    Finding corrected = NewFinding();
+                    corrected.FindingId = row.FindingId;
+                    if (row.FindingId == "severe")
+                        corrected.Severity = FindingSeverity.Error;
+                    if (row.FindingId == "wording")
+                        corrected.Title = "Reworded";
+                    return (original, corrected);
+                },
+                StringComparer.Ordinal);
+
+        HistoricalFindingMaterialityAdjudicationGate.Result gate = HistoricalFindingMaterialityAdjudicationGate.Evaluate(
+            Scope, rows, pairs, new DefaultHistoricalFindingMaterialityCriteria());
+
+        Assert.True(gate.RequiresHumanAdjudication);
+        Assert.Contains(gate.Pending, pending => pending.FindingId == "severe");
+        Assert.Contains(gate.Pending, pending => pending.FindingId == "missing");
+        Assert.DoesNotContain(gate.Pending, pending => pending.FindingId == "wording");
+    }
+
+    [Fact]
+    public void Campaign_assessment_combines_rollup_adjudication_and_notice_triage()
+    {
+        static HistoricalFindingComparisonReport.Observation Make(string id, Action<Finding>? change = null)
+        {
+            Finding finding = NewFinding();
+            finding.FindingId = id;
+            change?.Invoke(finding);
+            return new(finding, "decision-1");
+        }
+
+        HistoricalCorrectionMaterialityAssessment.Result assessment = HistoricalCorrectionMaterialityAssessment.Assess(
+            Scope,
+            [Make("stable"), Make("severe")],
+            [Make("stable"), Make("severe", finding => finding.Severity = FindingSeverity.Critical)],
+            true,
+            Core.Analysis.HistoricalRevalidation.HistoricalCorrectionNoticeObligation.RecordedNone,
+            true);
+
+        Assert.Equal(Core.Analysis.HistoricalRevalidation.HistoricalCorrectionMateriality.VerifiedMaterial, assessment.Materiality);
+        Assert.True(assessment.HumanAdjudicationPending);
+        Assert.Equal(DefaultHistoricalFindingMaterialityCriteria.Version, assessment.CriteriaVersion);
+        Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired, assessment.NoticePreviewRecommendation);
+    }
+
+    [Fact]
+    public void Notice_preview_requires_review_when_human_adjudication_is_pending()
+    {
+        Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired,
+            HistoricalCorrectionNoticePreview.Preview(
+                Core.Analysis.HistoricalRevalidation.HistoricalCorrectionMateriality.VerifiedNoChange,
+                Core.Analysis.HistoricalRevalidation.HistoricalCorrectionNoticeObligation.RecordedNone,
+                scopeVerified: true,
+                humanAdjudicationPending: true));
+    }
+
     private static Finding NewFinding() => new()
     {
         FindingId = "finding:test",

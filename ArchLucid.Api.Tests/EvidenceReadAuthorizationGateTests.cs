@@ -24,7 +24,7 @@ public sealed class EvidenceReadAuthorizationGateTests
             authenticated ? "test" : null));
 
     private static (EvidenceReadAuthorizationGate Gate, Mock<IAuthorizationService> Authorization,
-        Mock<IEvidenceEntitlementAuthority> Entitlements)
+        Mock<IEvidenceEntitlementAuthority> Entitlements, Mock<ICentralAuthorizationAudit> Audit)
         CreateGate(Guid? tenant = null, bool allowed = true)
     {
         Mock<IScopeContextProvider> scope = new();
@@ -46,13 +46,13 @@ public sealed class EvidenceReadAuthorizationGateTests
         audit.Setup(a => a.WriteAsync(
             It.IsAny<CentralAuthorizationAuditRecord>(),
             It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-        return (new EvidenceReadAuthorizationGate(new CentralAuthorizationDecisions(scope.Object, entitlements.Object, auth.Object, audit.Object, TimeProvider.System, new DenyUnconfiguredRemediationApproval())), auth, entitlements);
+        return (new EvidenceReadAuthorizationGate(new CentralAuthorizationDecisions(scope.Object, entitlements.Object, auth.Object, audit.Object, TimeProvider.System, new DenyUnconfiguredRemediationApproval())), auth, entitlements, audit);
     }
 
     [Fact]
     public async Task Authorized_scoped_read_is_allowed()
     {
-        var (gate, auth, _) = CreateGate();
+        var (gate, auth, _, _) = CreateGate();
         EvidenceReadDecision result = await gate.AuthorizeAsync(
             Principal(), Tenant, Workspace, Project, Evidence);
         result.Allowed.Should().BeTrue();
@@ -63,7 +63,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Foreign_tenant_is_denied_before_policy_evaluation()
     {
-        var (gate, auth, _) = CreateGate(Guid.NewGuid());
+        var (gate, auth, _, _) = CreateGate(Guid.NewGuid());
         EvidenceReadDecision result = await gate.AuthorizeAsync(
             Principal(), Tenant, Workspace, Project, Evidence);
         result.Allowed.Should().BeFalse();
@@ -73,7 +73,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Unauthenticated_principal_is_denied()
     {
-        var (gate, auth, _) = CreateGate();
+        var (gate, auth, _, _) = CreateGate();
         (await gate.AuthorizeAsync(Principal(false), Tenant, Workspace, Project, Evidence))
             .Allowed.Should().BeFalse();
         auth.VerifyNoOtherCalls();
@@ -82,7 +82,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Policy_denial_is_fail_closed()
     {
-        var (gate, _, _) = CreateGate(allowed: false);
+        var (gate, _, _, _) = CreateGate(allowed: false);
         (await gate.AuthorizeAsync(Principal(), Tenant, Workspace, Project, Evidence))
             .Allowed.Should().BeFalse();
     }
@@ -90,7 +90,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Unauthenticated_principal_is_denied_before_entitlement_check()
     {
-        var (gate, auth, entitlements) = CreateGate();
+        var (gate, auth, entitlements, _) = CreateGate();
         var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "operator")]);
         (await gate.AuthorizeAsync(new ClaimsPrincipal(identity), Tenant, Workspace, Project, Evidence))
             .Allowed.Should().BeFalse();
@@ -103,7 +103,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [InlineData("project")]
     public async Task Foreign_scope_is_denied_before_entitlement_lookup(string dimension)
     {
-        var (gate, auth, entitlements) = CreateGate();
+        var (gate, auth, entitlements, _) = CreateGate();
         EvidenceReadDecision result = await gate.AuthorizeAsync(Principal(), Tenant,
             dimension == "workspace" ? Guid.NewGuid() : Workspace,
             dimension == "project" ? Guid.NewGuid() : Project, Evidence);
@@ -115,7 +115,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Entitlement_lookup_failure_is_fail_closed_before_policy()
     {
-        var (gate, auth, entitlements) = CreateGate();
+        var (gate, auth, entitlements, _) = CreateGate();
         entitlements.Setup(e => e.HasCurrentReadEntitlementAsync(
             It.IsAny<ClaimsPrincipal>(), It.IsAny<EvidenceReadResource>(),
             It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("SQL unavailable"));
@@ -128,7 +128,7 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Entitlement_revocation_is_observed_on_next_read()
     {
-        var (gate, auth, entitlements) = CreateGate();
+        var (gate, auth, entitlements, _) = CreateGate();
         entitlements.SetupSequence(e => e.HasCurrentReadEntitlementAsync(
             It.IsAny<ClaimsPrincipal>(), It.IsAny<EvidenceReadResource>(),
             It.IsAny<CancellationToken>())).ReturnsAsync(true).ReturnsAsync(false);
@@ -141,9 +141,25 @@ public sealed class EvidenceReadAuthorizationGateTests
     [Fact]
     public async Task Empty_evidence_identifier_is_denied()
     {
-        var (gate, auth, _) = CreateGate();
+        var (gate, auth, _, _) = CreateGate();
         (await gate.AuthorizeAsync(Principal(), Tenant, Workspace, Project, Guid.Empty))
             .Allowed.Should().BeFalse();
         auth.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Audit_write_failure_is_fail_closed_as_audit_unavailable()
+    {
+        var (gate, _, _, audit) = CreateGate();
+        audit.Setup(a => a.WriteAsync(
+                It.IsAny<CentralAuthorizationAuditRecord>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("journal down"));
+
+        EvidenceReadDecision result =
+            await gate.AuthorizeAsync(Principal(), Tenant, Workspace, Project, Evidence);
+
+        result.Allowed.Should().BeFalse();
+        result.Reason.Should().Be("audit_unavailable");
     }
 }

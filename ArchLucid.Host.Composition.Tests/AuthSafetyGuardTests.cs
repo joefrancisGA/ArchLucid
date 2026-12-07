@@ -316,6 +316,49 @@ public sealed class AuthSafetyGuardTests
             .WithMessage(AuthSafetyGuard.AuthModeJwtOrApiKeyRequiredOutsideDevelopmentMessage);
     }
 
+    [Fact]
+    public void GuardAllDevelopmentBypasses_archlucid_environment_from_process_env_blocks_development_bypass()
+    {
+        const string envName = "ARCHLUCID_ENVIRONMENT";
+        string? prior = Environment.GetEnvironmentVariable(envName);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(envName, "Production");
+
+            IConfiguration configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["ArchLucidAuth:Mode"] = "DevelopmentBypass",
+                })
+                .Build();
+            IHostEnvironment environment = new StubHostEnvironment(Environments.Development);
+
+            Action act = () => AuthSafetyGuard.GuardAllDevelopmentBypasses(configuration, environment);
+
+            act.Should().Throw<InvalidOperationException>()
+                .WithMessage(AuthSafetyGuard.DevelopmentBypassOutsideDevelopmentMessage);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(envName, prior);
+        }
+    }
+
+    [Fact]
+    public void GuardAllDevelopmentBypasses_test_host_and_missing_mode_throws_auth_mode_required()
+    {
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>())
+            .Build();
+        IHostEnvironment environment = new StubHostEnvironment("Test");
+
+        Action act = () => AuthSafetyGuard.GuardAllDevelopmentBypasses(configuration, environment);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage(AuthSafetyGuard.AuthModeJwtOrApiKeyRequiredOutsideDevelopmentMessage);
+    }
+
     private sealed class WarningCaptureLogger : ILogger
     {
         private readonly List<string> _warnings;

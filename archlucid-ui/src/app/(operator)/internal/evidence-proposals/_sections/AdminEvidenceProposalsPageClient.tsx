@@ -115,6 +115,7 @@ export function AdminEvidenceProposalsPageClient() {
         <p className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>No pending evidence proposals.</p>
       ) : null}
 
+      {!loading ? (
       <ul className="m-0 list-none space-y-3 p-0">
         {rows.map((row) => (
           <li key={row.resultId}>
@@ -149,6 +150,7 @@ export function AdminEvidenceProposalsPageClient() {
           </li>
         ))}
       </ul>
+      ) : null}
     </OperatorPageContainer>
   );
 }

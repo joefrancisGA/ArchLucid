@@ -28,6 +28,43 @@ public sealed class DurableAuditLogRetryTests
     }
 
     [Fact]
+    public async Task TryLogAsync_rejects_non_positive_max_attempts()
+    {
+        Func<Task> act = () => DurableAuditLogRetry.TryLogAsync(
+            _ => Task.CompletedTask,
+            NullLogger.Instance,
+            "test-op",
+            CancellationToken.None,
+            0);
+
+        await act.Should().ThrowAsync<ArgumentOutOfRangeException>()
+            .WithParameterName("maxAttempts");
+    }
+
+    [Fact]
+    public async Task LogOrThrowAsync_propagates_cancellation_during_backoff()
+    {
+        using CancellationTokenSource cts = new();
+        int calls = 0;
+
+        Func<Task> act = () => DurableAuditLogRetry.LogOrThrowAsync(
+            _ =>
+            {
+                calls++;
+                cts.Cancel();
+
+                throw new InvalidOperationException("transient");
+            },
+            NullLogger.Instance,
+            "test-op",
+            cts.Token,
+            3);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        calls.Should().Be(1);
+    }
+
+    [Fact]
     public async Task TryLogAsync_succeeds_on_first_attempt_without_delay()
     {
         int calls = 0;

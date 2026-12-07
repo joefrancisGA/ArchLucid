@@ -3,6 +3,14 @@
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SponsorSendPathHonestyPanel } from "@/components/help/SponsorSendPathHonestyPanel";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { PilotOutcomesEmailPreview } from "./pilot-value-report-pilot-page-view-model";
@@ -16,32 +24,44 @@ type Props = {
 };
 
 export function PilotOutcomesEmailConfirmDialog(props: Props) {
-  if (!props.open || props.preview === null) {
+  if (props.preview === null) {
     return null;
   }
 
   const preview = props.preview;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="presentation"
-      data-testid="pilot-outcomes-email-dialog"
+    <Dialog
+      open={props.open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !props.busy) {
+          props.onClose();
+        }
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pilot-outcomes-email-dialog-title"
-        className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-4 shadow-lg dark:border-neutral-700 dark:bg-neutral-950"
+      <DialogContent
+        className="sm:max-w-lg"
+        data-testid="pilot-outcomes-email-dialog"
+        closeAriaLabel="Dismiss send sponsor briefing dialog"
+        onPointerDownOutside={(event) => {
+          if (props.busy) {
+            event.preventDefault();
+          }
+        }}
+        onEscapeKeyDown={(event) => {
+          if (props.busy) {
+            event.preventDefault();
+          }
+        }}
       >
-        <h2 id="pilot-outcomes-email-dialog-title" className={cn("mt-0", OPERATOR_TYPOGRAPHY.pageTitle)}>
-          Send sponsor briefing
-        </h2>
-        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
-          Review what will be included before opening your email client.
-        </p>
+        <DialogHeader>
+          <DialogTitle className={OPERATOR_TYPOGRAPHY.pageTitle}>Send sponsor briefing</DialogTitle>
+          <DialogDescription className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
+            Review what will be included before opening your email client.
+          </DialogDescription>
+        </DialogHeader>
 
-        <dl className={cn("mt-4 space-y-2", OPERATOR_TYPOGRAPHY.body)}>
+        <dl className={cn("space-y-2", OPERATOR_TYPOGRAPHY.body)}>
           <div>
             <dt className="text-al-text-secondary">Recipient</dt>
             <dd className="m-0">{preview.recipient}</dd>
@@ -71,20 +91,20 @@ export function PilotOutcomesEmailConfirmDialog(props: Props) {
         </dl>
 
         <SponsorSendPathHonestyPanel
-          className="mt-4"
+          className="mt-2"
           showSsoOptional={false}
           testIdPrefix="pilot-outcomes-email"
         />
 
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <DialogFooter className="mt-2 sm:justify-end">
           <Button type="button" variant="outline" onClick={props.onClose} disabled={props.busy}>
             Cancel
           </Button>
           <Button type="button" variant="default" onClick={() => void props.onConfirm()} disabled={props.busy}>
             {props.busy ? "Sending sponsor report…" : "Open email to send"}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

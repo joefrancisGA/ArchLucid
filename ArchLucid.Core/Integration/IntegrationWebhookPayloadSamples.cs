@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.User;
+using ArchLucid.Core.Billing;
+using ArchLucid.Core.Configuration;
 
 namespace ArchLucid.Core.Integration;
 
@@ -130,6 +132,9 @@ public static class IntegrationWebhookPayloadSamples
             IntegrationEventTypes.AdvisoryScanCompletedV1 => CreateAdvisoryScanCompleted(),
             IntegrationEventTypes.ComplianceDriftEscalatedV1 => CreateComplianceDriftEscalated(),
             IntegrationEventTypes.DataConsistencyCheckCompletedV1 => CreateDataConsistencyCheckCompleted(),
+            IntegrationEventTypes.SeatReservationReleasedV1 => CreateSeatReservationReleased(),
+            IntegrationEventTypes.TrialLifecycleEmailV1 => CreateTrialLifecycleEmail(),
+            IntegrationEventTypes.BillingMarketplaceWebhookReceivedV1 => CreateBillingMarketplaceWebhookReceived(),
             _ => throw new ArgumentException(
                 $"No synthetic payload is wired for event type '{resolvedEventType}'.",
                 nameof(resolvedEventType))
@@ -422,6 +427,60 @@ public static class IntegrationWebhookPayloadSamples
             orphanGoldenManifestCount = 0,
             orphanFindingsSnapshotCount = 0,
             completedUtc = TimeProvider.System.GetUtcNow().ToString("O")
+        };
+    }
+
+    private static object CreateSeatReservationReleased()
+    {
+        return new
+        {
+            schemaVersion = 1,
+            tenantId = Guid.NewGuid(),
+            workspaceId = Guid.NewGuid(),
+            projectId = Guid.NewGuid(),
+            reservationId = Guid.NewGuid(),
+            releasedUtc = TimeProvider.System.UtcNowDateTime(),
+            releaseReason = "expired"
+        };
+    }
+
+    private static object CreateTrialLifecycleEmail()
+    {
+        return new
+        {
+            schemaVersion = 1,
+            trigger = "midTrialDay7",
+            tenantId = Guid.NewGuid(),
+            workspaceId = Guid.NewGuid(),
+            projectId = Guid.NewGuid(),
+            runId = (Guid?)Guid.NewGuid(),
+            targetTier = (string?)null
+        };
+    }
+
+    private static object CreateBillingMarketplaceWebhookReceived()
+    {
+        MarketplaceWebhookReceivedIntegrationPayload payload = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+            ProviderDedupeKey = "sub|Subscribe|ABCD1234",
+            Action = "Subscribe",
+            SubscriptionId = "guid-from-marketplace",
+            BillingProvider = BillingProviderNames.AzureMarketplace
+        };
+
+        return new
+        {
+            schemaVersion = 1,
+            tenantId = payload.TenantId,
+            workspaceId = payload.WorkspaceId,
+            projectId = payload.ProjectId,
+            providerDedupeKey = payload.ProviderDedupeKey,
+            action = payload.Action,
+            subscriptionId = payload.SubscriptionId,
+            billingProvider = payload.BillingProvider
         };
     }
 }

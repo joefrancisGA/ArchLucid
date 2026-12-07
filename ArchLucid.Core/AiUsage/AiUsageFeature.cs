@@ -16,4 +16,7 @@ public enum AiUsageFeature
     ReportGeneration = 5,
 
     QuickScan = 6,
+
+    /// <summary>LLM usage when no ambient feature scope was pushed at the call site.</summary>
+    Unspecified = 7,
 }

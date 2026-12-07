@@ -119,18 +119,20 @@ export function AdminPlatformBundledPolicyPacksPageClient() {
         </p>
       ) : null}
 
-      <PlatformBundledPolicyPacksTableShell
-        rows={model.rows}
-        loading={model.loading}
-        updatingFile={model.updatingFile}
-        nameFilter={model.nameFilter}
-        setNameFilter={model.setNameFilter}
-        categoryFilter={model.categoryFilter}
-        setCategoryFilter={model.setCategoryFilter}
-        filteredRows={model.filteredRows}
-        hasActiveFilters={model.hasActiveFilters}
-        openActivationConfirm={model.openActivationConfirm}
-      />
+      {model.loadError === null ? (
+        <PlatformBundledPolicyPacksTableShell
+          rows={model.rows}
+          loading={model.loading}
+          updatingFile={model.updatingFile}
+          nameFilter={model.nameFilter}
+          setNameFilter={model.setNameFilter}
+          categoryFilter={model.categoryFilter}
+          setCategoryFilter={model.setCategoryFilter}
+          filteredRows={model.filteredRows}
+          hasActiveFilters={model.hasActiveFilters}
+          openActivationConfirm={model.openActivationConfirm}
+        />
+      ) : null}
 
       {model.pendingActivation !== null ? (
         <PlatformBundledPolicyPackActivationConfirmDialog

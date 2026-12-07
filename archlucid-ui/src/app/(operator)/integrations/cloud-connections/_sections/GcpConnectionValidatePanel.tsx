@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusTag } from "@/components/ui/status-tag";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { enterpriseMutationControlDisabledTitle } from "@/lib/enterprise-controls-context-copy";
@@ -30,9 +31,15 @@ export function GcpConnectionValidatePanel(): React.ReactElement {
 
   if (isLoading) {
     return (
-      <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="gcp-connection-validate-panel">
-        Loading saved connections…
-      </p>
+      <div
+        className="space-y-2"
+        data-testid="gcp-connection-validate-panel"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     );
   }
 
