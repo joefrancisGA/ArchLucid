@@ -1,6 +1,6 @@
 # FND-120 — engineering closeout (2026-12-07)
 
-**Status:** Engineering tracking **closed**. Policy remains **advisory**; it does not authorize operational change. Downstream consumers (**FND-121** portfolio optimizer, **FND-122** preflight gates) continue on the active backlog with their own assurance slices.
+**Status:** Engineering tracking **closed**. Policy remains **advisory**; it does not authorize operational change. **FND-121** portfolio uncertainty engineering is also closed ([FND121 engineering closeout](FND121_ENGINEERING_CLOSEOUT.md)); **FND-122** preflight gates remain on the active backlog.
 
 ## Verified engineering scope
 

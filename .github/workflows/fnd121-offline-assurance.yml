@@ -11,6 +11,10 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd121UncertaintyOracleHarnessTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioUncertaintyTests.cs'
       - 'docs/assurance/FND121_OFFLINE_SLICE.md'
+      - 'docs/assurance/FND121_ENGINEERING_CLOSEOUT.md'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
+      - 'scripts/tests/test_fnd121_uncertainty_oracle_smoke.py'
+      - 'ArchLucid.Api.Tests/InfraEvidence/RemediationPortfolioWorkbenchHttpTests.cs'
       - 'docs/assurance/FND121_WORKBENCH_ADVISORY.md'
       - 'docs/architecture/REMEDIATION_PORTFOLIO_OPTIMIZATION.md'
   workflow_dispatch:
