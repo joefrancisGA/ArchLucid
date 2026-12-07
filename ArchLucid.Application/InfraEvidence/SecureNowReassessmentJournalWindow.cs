@@ -55,13 +55,17 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(diffIds);
+
         if (source == Guid.Empty || source == target.SnapshotId || subscription == Guid.Empty ||
             maxAge <= TimeSpan.Zero || maxAge > TimeSpan.FromDays(30) ||
             maxCoalescingSpan <= TimeSpan.Zero || maxCoalescingSpan > maxAge)
             return Reject("invalid_journal_window");
+
         if (diffIds.Count is < 1 or > MaxChanges || diffIds.Contains(Guid.Empty))
             return Reject("journal_delivery_limit");
+
         Guid[] ids = diffIds.Distinct().ToArray();
+
         if (ids.Length > MaxDiffs)
             return Reject("journal_coalescing_limit");
 
@@ -73,17 +77,21 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         List<Transition> transitions = [];
         int total = 0;
         bool wide = false;
+
         foreach (Guid id in ids)
         {
             InventoryChangeJournalPage? first = await journal.ReadAsync(target.Project, id, 1, PageSize, ct);
+
             if (first is null || first.Scope.Project != target.Project || first.SubscriptionId != subscription ||
                 first.DiffId != id || first.PriorSnapshotId != previousCapture || !captures.Add(first.Scope.SnapshotId))
                 return Reject("journal_lineage_missing");
+
             if (!first.BothCapturesComplete || first.Order != InventoryChangeOrder.Ordered ||
                 first.SourceObservedUtc is not { } observed || observed > now || now - observed > maxAge ||
                 (previousTime is not null && observed <= previousTime) ||
                 (transitions.Count != 0 && observed - transitions[0].ObservedUtc > maxCoalescingSpan))
                 return Reject("journal_evidence_incomplete_or_stale");
+
             if (first.TotalCount < 0 || first.TotalCount > MaxChanges - total)
                 return Reject("journal_change_limit");
 
@@ -92,9 +100,11 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
             for (int page = 1; page <= pages; page++)
             {
                 var current = page == 1 ? first : await journal.ReadAsync(target.Project, id, page, PageSize, ct);
+
                 if (current is null || current with { Changes = first.Changes } != first ||
                     current.Changes.Count != Math.Min(PageSize, first.TotalCount - changes.Count))
                     return Reject("journal_page_incomplete_or_changed");
+
                 foreach (var change in current.Changes)
                 {
                     if (!deliveries.Add(change.DeduplicationKey))
