@@ -19,7 +19,7 @@ public sealed partial class DraftRequestsController
     [ProducesResponseType(typeof(ArchitectureWorkLeaseResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ArchitectureWorkLeaseConflictResponse), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseAcquired via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseAcquired via DurableAuditLogRetry.LogOrThrowAsync.")]
     public async Task<IActionResult> AcquireDraftWorkLease(Guid draftId, CancellationToken cancellationToken)
     {
         ScopeContext scope = _scopeProvider.GetCurrentScope();
@@ -122,7 +122,7 @@ public sealed partial class DraftRequestsController
     [HttpPost("{draftId:guid}/work-lease/steal")]
     [ProducesResponseType(typeof(ArchitectureWorkLeaseResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseStolen via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureWorkLeaseService co-commits DraftIntake.WorkLeaseStolen via DurableAuditLogRetry.LogOrThrowAsync.")]
     public async Task<IActionResult> StealDraftWorkLease(Guid draftId, CancellationToken cancellationToken)
     {
         ScopeContext scope = _scopeProvider.GetCurrentScope();

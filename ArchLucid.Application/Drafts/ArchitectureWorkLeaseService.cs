@@ -392,9 +392,13 @@ public sealed class ArchitectureWorkLeaseService(
 
                 await unitOfWork.CommitAsync(cancellationToken);
             }
-            catch
+            catch (Exception ex)
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await RollbackOrAggregateAsync(
+                    unitOfWork,
+                    ex,
+                    "Work-lease enlisted unit-of-work failed, and rollback also failed.");
+
                 throw;
             }
 
@@ -406,9 +410,13 @@ public sealed class ArchitectureWorkLeaseService(
             await _leaseRepository.UpsertAsync(scope, record, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
         }
-        catch
+        catch (Exception ex)
         {
-            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            await RollbackOrAggregateAsync(
+                unitOfWork,
+                ex,
+                "Work-lease non-enlisted unit-of-work failed, and rollback also failed.");
+
             throw;
         }
 
@@ -421,18 +429,18 @@ public sealed class ArchitectureWorkLeaseService(
             auditEventTypeForMetrics: eventType);
     }
 
-    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    private static async Task RollbackOrAggregateAsync(
+        IArchLucidUnitOfWork unitOfWork,
+        Exception original,
+        string aggregateMessage)
     {
         try
         {
             await unitOfWork.RollbackAsync(CancellationToken.None);
         }
-        catch (Exception rollbackError)
+        catch (Exception rollbackEx)
         {
-            _logger.LogWarning(
-                rollbackError,
-                "Work-lease {Operation} rollback failed; propagating the original failure.",
-                operationLabel);
+            throw new AggregateException(aggregateMessage, original, rollbackEx);
         }
     }
 
