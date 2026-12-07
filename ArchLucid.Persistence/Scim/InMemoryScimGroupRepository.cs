@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using System.Data;
 
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Scim;
 
@@ -68,9 +70,12 @@ public sealed class InMemoryScimGroupRepository : IScimGroupRepository
         Guid id,
         string externalId,
         string displayName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         _ = cancellationToken;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (!_byId.TryGetValue(id, out ScimGroupRecord? e) || e.TenantId != tenantId)
             return Task.CompletedTask;
@@ -90,9 +95,16 @@ public sealed class InMemoryScimGroupRepository : IScimGroupRepository
     }
 
     /// <inheritdoc />
-    public Task SetMembersAsync(Guid tenantId, Guid groupId, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken)
+    public Task SetMembersAsync(
+        Guid tenantId,
+        Guid groupId,
+        IReadOnlyList<Guid> userIds,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         _ = cancellationToken;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         foreach (KeyValuePair<(Guid TenantId, Guid UserId, Guid GroupId), byte> kv in _members.ToArray())
         {
