@@ -183,6 +183,7 @@ export function AdminItsmConnectorsPageClient(): React.ReactElement {
         </>
       )}
 
+      {!showLoadingSkeleton ? (
       <Card data-testid="admin-itsm-connectors-scope">
         <CardHeader>
           <CardTitle className={OPERATOR_TYPOGRAPHY.cardTitle}>{ITSM_CONNECTORS_PAGE_CONFIG_CARD_TITLE}</CardTitle>
@@ -223,6 +224,7 @@ export function AdminItsmConnectorsPageClient(): React.ReactElement {
           ) : null}
         </CardContent>
       </Card>
+      ) : null}
 
       <FindingCorrelationVocabularyDisambiguation testId="admin-itsm-correlation-vocabulary" />
     </OperatorPageContainer>
