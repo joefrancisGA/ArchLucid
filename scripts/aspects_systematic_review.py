@@ -90,9 +90,9 @@ def last_path_changes(repo: Path, head: str, tracked: set[str]) -> dict[str, dic
     """One Git history traversal for every eligible current path. Rename-aware
     first introduction is resolved separately only for files actually reviewed.
     """
-    # Combined merge diffs include merge-only changes without treating paths
-    # inherited unchanged from a parent as newly modified by the merge.
-    raw = git(repo, 'log', '-c', '-z', '--name-only', '--no-renames',
+    # -m is required so paths introduced only on merge commits still get a
+    # last-change timestamp; without it, oldest-first planning hard-fails.
+    raw = git(repo, 'log', '-m', '-z', '--name-only', '--no-renames',
               '--format=@@ASPECTS:%H:%cI', head)
     latest = {}
     commit = None
