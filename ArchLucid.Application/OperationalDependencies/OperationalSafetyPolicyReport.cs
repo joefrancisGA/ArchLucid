@@ -18,7 +18,8 @@ internal static class OperationalSafetyPolicyReport
 
         for (int i = 0; i < preview.Scenarios.Count; i++)
         {
-            var result = OperationalSafetyPolicyEvaluator.Evaluate(pinned, preview.Context, preview.Scenarios[i], preview.ModeledScopeComplete);
+            var result = OperationalSafetyPolicyEvaluator.Evaluate(pinned, preview.Context, preview.Scenarios[i],
+                preview.ModeledScopeComplete, preview.PlanningFacts);
             report.AppendLine($"\n### Scenario {i + 1} — {Label(result.Verdict)}");
             foreach (var rule in result.Rules)
             {

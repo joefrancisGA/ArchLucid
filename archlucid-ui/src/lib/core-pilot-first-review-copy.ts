@@ -17,15 +17,21 @@ export const CORE_PILOT_WORKFLOW_SUMMARY_LINE =
   "Attach evidence → Open the inventory diagram → Read findings → Ask one question → Export the sponsor briefing";
 
 /**
+ * One-line next action when the first-review spine has no open gate — keeps buyers on export, not chrome.
+ */
+export const CORE_PILOT_SPINE_CLEAR_NEXT_ACTION =
+  "Next: open Deliverables & exports on this review and download the sponsor briefing (Markdown or DOCX).";
+
+/**
  * Four plain steps for default first-session copy (no manifest / Operate jargon). Shown in collapsed diagnostics on Home
  * and aligned with {@link CORE_PILOT_WORKFLOW_SUMMARY_LINE}.
  */
 export const CORE_PILOT_FIRST_SESSION_GUIDANCE_BULLETS: readonly string[] = [
   "Start from New architecture review or the sample showcase — capture goals, constraints, and what you want reviewed.",
-  "Let the assessment finish on review detail before you finalize the architecture review.",
+  "Let the assessment finish on review detail before you finalize the architecture review — an empty findings list is not a finished package.",
   CLOUD_NEUTRAL_PRIMARY_COPY.corePilotFirstSessionInventoryBullet,
-  "Open the dashboard ROI summary and export audit CSV from Deliverables & exports for your proof packet.",
-  "Read findings and sponsor exports on review detail when you are ready to share internally.",
+  "Ask one question from Ask review questions, then export the sponsor briefing and audit CSV from Deliverables & exports.",
+  "Label Simulator vs Real before you forward any dollar figure — Simulator ROI is illustrative only.",
 ];
 
 /**

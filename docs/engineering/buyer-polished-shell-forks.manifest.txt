@@ -144,8 +144,10 @@ archlucid-ui/src/app/(operator)/governance/sealed-records/[manifestId]/artifacts
 archlucid-ui/src/app/(operator)/governance/sealed-records/[manifestId]/loading.tsx
 archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListClient.tsx
+archlucid-ui/src/app/(operator)/governance/sealed-records/loading.tsx
 archlucid-ui/src/app/(operator)/governance/setup/_sections/GovernanceSetupBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/setup/_sections/GovernanceSetupGuidePageView.tsx
+archlucid-ui/src/app/(operator)/governance/setup/loading.tsx
 archlucid-ui/src/app/(operator)/governance/standards-and-rules/_sections/StandardsRulesBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/standards-and-rules/_sections/use-governance-resolution-page.ts
 archlucid-ui/src/app/(operator)/help/HelpPageView.tsx

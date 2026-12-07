@@ -25,6 +25,8 @@ internal static class InventorySecurityBaselineFindingMapper
         FindingEvidenceRefs.TryAppendInventoryResourceId(evidenceRefs, gap.ResourceId);
         FindingEvidenceRefs.TryAppendPolicyRuleId(evidenceRefs, policyRuleId);
 
+        IReadOnlyList<string> recommendedActions = ApimIssuerRotationRecommendationBuilder.ForFinding(gap);
+
         return new Finding
         {
             FindingSchemaVersion = FindingsSchema.CurrentFindingVersion,
@@ -32,6 +34,7 @@ internal static class InventorySecurityBaselineFindingMapper
             Category = "Security",
             EngineType = engineType,
             Severity = FindingSeverity.Warning,
+            RecommendedActions = recommendedActions.Count == 0 ? [] : recommendedActions.ToList(),
             Title =
                 $"{cloudLabel} inventory security baseline gap: {ResolveResourceTypeLabel(gap.ResourceType)}",
             Rationale =

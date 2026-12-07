@@ -6,6 +6,13 @@ import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferre
 
 import type { AlertsInboxDialogsProps } from "@/components/alerts/AlertsInboxDialogs";
 import type { AlertsGovernanceContextPanelProps } from "@/components/alerts/AlertsGovernanceContextPanel";
+import type { AlertsInboxInteractiveClientProps } from "@/components/alerts/AlertsInboxInteractiveClient";
+
+/** Inbox controller + list — off route First Load JS (PP-02; mirrors findings queue deferral). */
+export const AlertsInboxInteractiveClientDeferred: ComponentType<AlertsInboxInteractiveClientProps> =
+  createDeferredComponentFromManifest("alerts-inbox-interactive-client", {
+    loadingTestId: "alerts-inbox-interactive-deferred-chunk-loading",
+  });
 
 /** Triage + action-loop dialogs — off inbox First Load JS (wave 11). */
 export const AlertsInboxDialogsDeferred: ComponentType<AlertsInboxDialogsProps> =
