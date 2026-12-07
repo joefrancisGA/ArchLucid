@@ -20,6 +20,7 @@ export function ApiValidationFieldErrorList(props: ApiValidationFieldErrorListPr
     <ul
       className="m-0 list-none space-y-2 p-0"
       data-testid={props.testId ?? "api-validation-field-errors"}
+      role="alert"
     >
       {props.fieldErrors.map((entry) => {
         const label = formatValidationFieldKey(entry.field);

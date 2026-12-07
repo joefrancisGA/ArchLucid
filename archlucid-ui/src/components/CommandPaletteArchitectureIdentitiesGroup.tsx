@@ -27,7 +27,31 @@ export function CommandPaletteArchitectureIdentitiesGroup(
     [listQuery.data?.items, search],
   );
 
-  if (!props.enabled || matches.length === 0) {
+  if (!props.enabled) {
+    return null;
+  }
+
+  if (listQuery.isPending) {
+    return (
+      <CommandGroup heading="Architectures">
+        <CommandItem disabled value="architecture identities loading" aria-disabled>
+          <span role="status">Loading architectures…</span>
+        </CommandItem>
+      </CommandGroup>
+    );
+  }
+
+  if (listQuery.isError) {
+    return (
+      <CommandGroup heading="Architectures">
+        <CommandItem disabled value="architecture identities load error" aria-disabled>
+          Could not load architectures. Open the architecture list and try again.
+        </CommandItem>
+      </CommandGroup>
+    );
+  }
+
+  if (matches.length === 0) {
     return null;
   }
 
