@@ -8,8 +8,11 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Drafts;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -54,7 +57,9 @@ public sealed class DraftRequestCrudServiceWorkspaceNameCollisionTests
                 guard.Object,
                 Mock.Of<IArchitectureIdentityService>(),
                 Mock.Of<IPresenterIntakeTrailSyncService>(),
-                DraftRequestServiceTestFactory.CreateSilentForceOverwriteAudit()),
+                DraftRequestServiceTestFactory.CreateSilentForceOverwriteAudit(),
+                new InMemoryArchLucidUnitOfWorkFactory(),
+                NullLogger<DraftRequestMutateStage>.Instance),
             new DraftRequestDeleteStage(repository, Mock.Of<IWorkOwnershipDeleteAuthorizationService>()));
 
         DraftRequestResponse created = await repository.CreateAsync(

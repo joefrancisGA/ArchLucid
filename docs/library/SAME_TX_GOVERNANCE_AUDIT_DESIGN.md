@@ -68,4 +68,5 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 
 ## Residual dual-write
 
+Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
