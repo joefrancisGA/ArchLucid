@@ -107,8 +107,13 @@ public sealed class ProjectScopedRemediationInstanceRepositoryAdapter(
         CancellationToken cancellationToken = default) =>
         inner.CommitVerificationInScopeAsync(scope, mutation, evidence, cancellationToken);
 
-    public Task UpdateInScopeAsync(ProjectScopeKey scope, RemediationInstanceMutation mutation, CancellationToken cancellationToken = default) =>
-        inner.UpdateInstanceInScopeAsync(scope, mutation, cancellationToken);
+    public Task UpdateInScopeAsync(
+        ProjectScopeKey scope,
+        RemediationInstanceMutation mutation,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null) =>
+        inner.UpdateInstanceInScopeAsync(scope, mutation, cancellationToken, connection, transaction);
 
     public Task<RemediationInstanceRecord?> TryGetByIdInScopeAsync(ProjectScopeKey scope, Guid instanceId, CancellationToken cancellationToken = default) =>
         inner.TryGetByIdInScopeAsync(scope, instanceId, cancellationToken);

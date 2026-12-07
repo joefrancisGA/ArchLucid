@@ -130,7 +130,9 @@ public interface IProjectScopedRemediationInstanceRepository
     Task UpdateInScopeAsync(
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null);
 
     Task<RemediationInstanceRecord?> TryGetByIdInScopeAsync(
         ProjectScopeKey scope,

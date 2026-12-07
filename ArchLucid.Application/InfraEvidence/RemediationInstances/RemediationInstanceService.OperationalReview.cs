@@ -47,12 +47,15 @@ public sealed partial class RemediationInstanceService
         if (attached is null || !RemediationInstancePreflightEvaluator.MatchesRecordedTarget(attached, step.ResourceId))
             return await DenyOperationalReviewAsync(scope, planId, instanceId, actorKey, "stored-instance-preflight-not-established", null, cancellationToken);
 
-        await WriteOperationalReviewAuditAsync(scope, planId, instanceId, actorKey, "binding-requested", binding.DossierSha256, null, cancellationToken);
         if (operationalReviewClock!.GetUtcNow() >= binding.ReviewBeforeUtc)
+        {
+            await WriteOperationalReviewAuditAsync(scope, planId, instanceId, actorKey, "binding-requested", binding.DossierSha256, null, cancellationToken);
             return await DenyOperationalReviewAsync(scope, planId, instanceId, actorKey, "operational-plan-review-window-expired", null, cancellationToken);
+        }
 
         var updated = ToMutation(instance) with { PreflightResultJson = attached, UpdatedUtc = operationalReviewClock.GetUtcNow().UtcDateTime };
-        await instanceRepository.UpdateInScopeAsync(scope.ToProjectScopeKey(), updated, cancellationToken);
+        await CommitOperationalBindingWithRequiredAuditAsync(
+            scope, planId, instanceId, actorKey, binding.DossierSha256, updated, cancellationToken);
         return Succeeded(instanceId, RemediationInstanceStatus.PreflightPassed);
     }
 
@@ -213,6 +216,62 @@ public sealed partial class RemediationInstanceService
     {
         await WriteOperationalReviewAuditAsync(scope, planId, instanceId, actorKey, reason, null, emergency, cancellationToken);
         return Blocked(reason);
+    }
+
+    private async Task CommitOperationalBindingWithRequiredAuditAsync(
+        ScopeContext scope,
+        Guid planId,
+        Guid instanceId,
+        string actorKey,
+        string dossierSha256,
+        RemediationInstanceMutation mutation,
+        CancellationToken cancellationToken)
+    {
+        AuditEvent auditEvent = BuildOperationalReviewAuditEvent(
+            scope, planId, instanceId, actorKey, "binding-requested", dossierSha256, null);
+        string operationLabel =
+            $"RemediationOperationalPlanReviewDecision:{LogSanitizer.Sanitize(instanceId.ToString("N"))}";
+        ProjectScopeKey project = scope.ToProjectScopeKey();
+
+        if (_unitOfWorkFactory is null)
+        {
+            await instanceRepository.UpdateInScopeAsync(project, mutation, cancellationToken);
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => auditService.LogAsync(auditEvent, ct),
+                operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
+            return;
+        }
+
+        await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+        if (uow.SupportsExternalTransaction)
+        {
+            try
+            {
+                await instanceRepository.UpdateInScopeAsync(
+                    project, mutation, cancellationToken, uow.Connection, uow.Transaction);
+                await auditService.LogAsync(auditEvent, uow, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                await uow.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await uow.RollbackAsync(cancellationToken);
+                throw;
+            }
+
+            return;
+        }
+
+        await instanceRepository.UpdateInScopeAsync(project, mutation, cancellationToken);
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => auditService.LogAsync(auditEvent, ct),
+            operationalReviewLogger ?? NullLogger<RemediationInstanceService>.Instance,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.RemediationOperationalPlanReviewDecision);
     }
 
     private async Task CommitOperationalApprovalWithRequiredAuditAsync(
