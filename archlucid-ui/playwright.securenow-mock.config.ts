@@ -1,10 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { secureNowMockE2eWebServerEnv } from "./e2e/helpers/securenow-mock-e2e-harness";
+
 /**
- * SecureNow product line mock E2E — full operator shell, security build (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`).
+ * SecureNow product line mock E2E — standalone Next build (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`,
+ * `NEXT_DIST_DIR=.next-security`). Set `MOCK_E2E_SECURENOW_COUPLED=1` only when reusing the
+ * Architecture dist with a SecureNow product-line cookie (legacy coupled host).
  *
  * Run: `npm run securenow-ui-rate:screenshots`
  */
+const secureNowMockEnv = secureNowMockE2eWebServerEnv();
 const mockE2eSkipNextBuild = process.env.MOCK_E2E_SKIP_NEXT_BUILD === "1";
 const mockWebServerCommand = mockE2eSkipNextBuild
   ? "npx tsx --tsconfig e2e/tsconfig.json e2e/start-e2e-with-mock.ts"
@@ -49,13 +54,13 @@ export default defineConfig({
     timeout: mockWebServerStartupTimeoutMs,
     env: {
       ...process.env,
+      ...secureNowMockEnv,
       PORT: mockE2ePort,
       NEXT_PUBLIC_SUPPRESS_ONBOARDING_TOUR: "1",
       NEXT_PUBLIC_OPERATOR_EXPERIENCE: "operator",
       NEXT_PUBLIC_DEMO_MODE: "false",
       NEXT_PUBLIC_DEMO_STATIC_OPERATOR: "false",
       NEXT_PUBLIC_E2E_ALLOW_DEMO_BLOCKED_ROUTES: "1",
-      NEXT_PUBLIC_ARCHLUCID_PRODUCT: "security",
       MOCK_AUTH_ME_ROLE: "Operator",
     },
   },

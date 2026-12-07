@@ -197,6 +197,7 @@ export function GovernanceFindingsQueueAssignedToMeShell(
         isAssignedToMe={props.isAssignedToMe}
         rows={props.rows}
         selectedFindingIds={props.selectedFindingIds}
+        scopedRunId={props.scopedRunId}
       />
       <GovernanceFindingsQueueOutcomeSection {...props} />
     </div>

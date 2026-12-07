@@ -365,7 +365,7 @@ export function FindingInspectView({
       </section>
 
       {showSecureNowPathInspect ? (
-        <SecurityEvidencePathInspectPanel findingId={decodedFindingId} />
+        <SecurityEvidencePathInspectPanel findingId={decodedFindingId} linkedRunId={runId} />
       ) : null}
 
       <section

@@ -33,4 +33,17 @@ describe("remediation-factory-metrics-presentation", () => {
     expect(buildRemediationFactoryExecutiveMetricTiles(below, true).find((tile) => tile.id === "risk-weighted-open")?.value).toBe("1.00");
     expect(buildRemediationFactoryExecutiveMetricTiles(age, true).find((tile) => tile.id === "avg-age")?.value).toBe("1.2");
   });
+
+  it("opens the open-findings tile on the product-line findings queue", () => {
+    const metrics = { openFindings: 4 } as RemediationFactoryMetrics;
+    const security = buildRemediationFactoryExecutiveMetricTiles(metrics, true, "security");
+    const architecture = buildRemediationFactoryExecutiveMetricTiles(metrics, true, "architecture");
+
+    expect(security.find((tile) => tile.id === "open-findings-queue")?.href).toBe(
+      "/compliance/findings?filter=open",
+    );
+    expect(architecture.find((tile) => tile.id === "open-findings-queue")?.href).toBe(
+      "/governance/findings?filter=open",
+    );
+  });
 });

@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using ArchLucid.Application.Authority;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Sample;
@@ -138,6 +137,12 @@ public sealed class AuthorityCommitPersistenceStage(
                     cancellationToken);
             }
 
+            // Working desk Required chain audit is owned by finalization (SQL same-TX / legacy post-commit).
+            // Working mode is keyed by canonical actor id (jwt oid), not display name — same as
+            // FinalizeReadinessService / career artifact gates (ADR 0075).
+            bool emitAuthorityCommittedChainRequiredAudit =
+                await _userWorkspaceModeReader.IsWorkingDeskAsync(actorId, cancellationToken);
+
             finalization = await _manifestFinalizationService.FinalizeAsync(
                 new ManifestFinalizationRequest
                 {
@@ -158,7 +163,8 @@ public sealed class AuthorityCommitPersistenceStage(
                     PreloadedArchitectureRequest = request,
                     PreloadedArtifactBundle = preloadedArtifactBundle,
                     SkipPersistingPipelineArtifacts = materialization.SkipPersistingPipelineArtifacts,
-                    ReadyForCommitHandle = readyForCommitRun
+                    ReadyForCommitHandle = readyForCommitRun,
+                    EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChainRequiredAudit
                 },
                 cancellationToken);
 
@@ -194,24 +200,6 @@ public sealed class AuthorityCommitPersistenceStage(
             finalization.PersistedManifest ?? throw new InvalidOperationException("Manifest finalization returned no persisted model.");
         Cm.GoldenManifest contract = materialization.Contract;
         DecisionTrace trace = materialization.Trace;
-
-        // Working mode is keyed by canonical actor id (jwt oid), not display name — same as
-        // FinalizeReadinessService / career artifact gates (ADR 0075).
-        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actorId, cancellationToken))
-        {
-            await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
-                _auditService,
-                _scopeContextProvider,
-                actorId,
-                actorDisplayName,
-                _logger,
-                runGuid,
-                contract.SystemName,
-                AuthorityCommittedChainDurableAudit.FromManifestDocument(persisted),
-                "authority-career-commit",
-                richFindingsAndGraph: true,
-                cancellationToken);
-        }
 
         if (!finalization.CommitCompletedEchoCoCommitted)
         {

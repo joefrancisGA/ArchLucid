@@ -3,7 +3,7 @@ import { FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED } from "@/lib/reviews/first-rev
 
 /** One sentence for the nouns a first session asks about. Not a second help rail. */
 export const REVIEW_COGNITIVE_LOAD_GLOSSARY_LINE =
-  "Evidence supports findings. Finalize locks the review record. The sponsor packet is what you send." as const;
+  "Evidence supports findings. Review provenance shows linkage for one run — not a full audit export. Finalize locks the review record. The sponsor packet is what you send." as const;
 
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_EVIDENCE =
   "Complete evidence, then finalize the review record." as const;

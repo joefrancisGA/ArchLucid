@@ -42,7 +42,8 @@ public sealed partial class EvidenceContradictionReporterTests
         });
 
         var folder = Directory.CreateTempSubdirectory("fnd115-staging-");
-        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        // Full Suite=Core parallel runs can starve local blob I/O; keep fail-closed cancellation but allow headroom.
+        using var budget = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         try
         {
             var owner = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "staging-reviewer")], "test"));

@@ -84,6 +84,7 @@ public sealed class ManifestFinalizationServiceSameTxAuditTests
 
         await sut.FinalizeLegacyAsync(scope, request, unitOfWork.Object, CancellationToken.None);
 
+        // Required ManifestFinalized co-commits before Commit; CommitCompleted echo is post-commit (no UoW enlist).
         order.Should().Equal("update", "audit", "outbox", "commit");
         audit.Verify(
             a => a.LogAsync(
@@ -91,7 +92,9 @@ public sealed class ManifestFinalizationServiceSameTxAuditTests
                 unitOfWork.Object,
                 It.IsAny<CancellationToken>()),
             Times.Once);
-        audit.Verify(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()), Times.Never);
+        audit.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 
     [Fact]
@@ -196,7 +199,13 @@ public sealed class ManifestFinalizationServiceSameTxAuditTests
 
         await sut.FinalizeAsync(request, CancellationToken.None);
 
-        order.Should().Equal("update", "outbox", "commit", "audit");
+        // InMemory: ManifestFinalized after commit, then CommitCompleted + lifecycle echo (2 more).
+        order.Should().Equal("update", "outbox", "commit", "audit", "audit", "audit");
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ManifestFinalized),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     private static (

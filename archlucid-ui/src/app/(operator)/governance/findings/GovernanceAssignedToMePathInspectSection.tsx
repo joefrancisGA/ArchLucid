@@ -39,7 +39,7 @@ import type { GovernanceFindingsQueueAssignedToMeShellProps } from "@/app/(opera
 export function GovernanceAssignedToMePathInspectSection(
   props: Pick<
     GovernanceFindingsQueueAssignedToMeShellProps,
-    "isAssignedToMe" | "rows" | "selectedFindingIds"
+    "isAssignedToMe" | "rows" | "selectedFindingIds" | "scopedRunId"
   >,
 ): React.JSX.Element | null {
   const { productLine } = useProductLine();
@@ -103,12 +103,13 @@ export function GovernanceAssignedToMePathInspectSection(
         />
       ) : null}
       <SecurityEvidencePathInspectPanel
-      findingId={pathInspectFindingId}
-      panelRef={pathInspectPanelRef}
-      selectPromptPreset={selectPromptPreset}
-      showFocusPathInspectShortcutHint
-      pathIdOverride={urlSecurityEvidencePathId.length > 0 ? urlSecurityEvidencePathId : undefined}
-    />
+        findingId={pathInspectFindingId}
+        panelRef={pathInspectPanelRef}
+        selectPromptPreset={selectPromptPreset}
+        showFocusPathInspectShortcutHint
+        pathIdOverride={urlSecurityEvidencePathId.length > 0 ? urlSecurityEvidencePathId : undefined}
+        linkedRunId={props.scopedRunId}
+      />
     </>
   );
 }

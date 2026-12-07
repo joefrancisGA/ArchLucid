@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-116 independently authored cross-product conflict gate oracle: SecureNow synthetic worlds, Architecture finding-merge rows, resolved merge receipts, and immutable storage resource coverage share the same authority hold semantics.",
+  "cases": [
+    {
+      "id": "securenow-synthetic-merge-conflict",
+      "fixture": {
+        "kind": "secureNowSynthetic",
+        "firstRationale": "Observed public route.",
+        "secondRationale": "Independent observation reports no public route."
+      },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
+    },
+    {
+      "id": "architecture-finding-merge-conflict",
+      "fixture": { "kind": "architectureFindingMergeConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
+    },
+    {
+      "id": "resolved-accept-primary-merge",
+      "fixture": { "kind": "resolvedAcceptPrimaryMerge" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": false,
+        "canAssertAbsence": true,
+        "includesEvidenceConflictReason": false,
+        "evaluateState": "complete"
+      }
+    },
+    {
+      "id": "storage-resource-coverage-conflict",
+      "fixture": { "kind": "storageResourceCoverageConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
+    },
+    {
+      "id": "historical-findings-snapshot-round-trip",
+      "fixture": { "kind": "historicalSnapshotRoundTrip" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
+    }
+  ]
+}

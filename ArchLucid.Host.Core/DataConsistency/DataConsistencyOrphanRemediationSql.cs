@@ -95,6 +95,11 @@ public static class DataConsistencyOrphanRemediationSql
                                                                            FROM dbo.Runs r
                                                                            WHERE r.RunId = g.RunId)
                                                                        ORDER BY g.CreatedUtc ASC
+                                                                   ),
+                                                                   deleted_edges AS (
+                                                                       DELETE e
+                                                                       FROM dbo.GraphSnapshotEdges AS e
+                                                                       INNER JOIN cte ON e.GraphSnapshotId = cte.GraphSnapshotId
                                                                    )
                                                                    UPDATE g
                                                                    SET g.IsDeleted = 1
