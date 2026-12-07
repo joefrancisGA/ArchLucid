@@ -53,8 +53,12 @@ public sealed class DenyUnconfiguredWorkerIdentity : ITrustedWorkerIdentity
 
 public sealed class WorkerAuthorizationAdapter(
     ITrustedWorkerIdentity identities,
-    ICentralAuthorizationDecisions decisions)
+    ICentralAuthorizationDecisions decisions,
+    ICentralAuthorizationAudit audit,
+    TimeProvider clock)
 {
+    public const string WorkerCallerKind = "trusted-worker";
+
     public async Task<CentralAuthorizationDecision> DecideAsync(
         CentralAuthorizationRequest request, CancellationToken cancellationToken = default)
     {
@@ -62,8 +66,11 @@ public sealed class WorkerAuthorizationAdapter(
         {
             ClaimsPrincipal? principal = await identities.ResolveAsync(cancellationToken)
                 .ConfigureAwait(false);
+
             if (principal?.Identity?.IsAuthenticated != true)
-                return CentralAuthorizationDecision.Deny("worker_identity_unavailable");
+                return await DenyAndAuditAsync(request, "worker_identity_unavailable", cancellationToken)
+                    .ConfigureAwait(false);
+
             return await decisions.DecideAsync(principal, request, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -73,7 +80,42 @@ public sealed class WorkerAuthorizationAdapter(
         }
         catch (Exception)
         {
-            return CentralAuthorizationDecision.Deny("worker_authorization_unavailable");
+            return await DenyAndAuditAsync(request, "worker_authorization_unavailable", cancellationToken)
+                .ConfigureAwait(false);
         }
+    }
+
+    private async Task<CentralAuthorizationDecision> DenyAndAuditAsync(
+        CentralAuthorizationRequest request,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await audit.WriteAsync(
+                    new CentralAuthorizationAuditRecord(
+                        Guid.NewGuid(),
+                        request.Action,
+                        request.TenantId,
+                        request.WorkspaceId,
+                        request.ProjectId,
+                        request.ResourceId,
+                        Allowed: false,
+                        reason,
+                        WorkerCallerKind,
+                        clock.GetUtcNow()),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return CentralAuthorizationDecision.Deny("audit_unavailable");
+        }
+
+        return CentralAuthorizationDecision.Deny(reason);
     }
 }
