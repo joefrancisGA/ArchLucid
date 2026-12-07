@@ -759,6 +759,7 @@ export function RunDetailArtifactsExportsSection(
                   findingsSnapshot={props.findingsSnapshot ?? null}
                   contextSnapshot={props.contextSnapshot ?? null}
                   usedStaticDemoRun={usedStaticDemoRun}
+                  exportBlockedReason={deliverablesExportBlockedReason}
                 />
               </div>
             ) : (
@@ -776,6 +777,7 @@ export function RunDetailArtifactsExportsSection(
                   findingsSnapshot={props.findingsSnapshot ?? null}
                   contextSnapshot={props.contextSnapshot ?? null}
                   usedStaticDemoRun={usedStaticDemoRun}
+                  exportBlockedReason={deliverablesExportBlockedReason}
                 />
                 <div className="flex max-w-[14rem] flex-col gap-1">
                   {deliverablesExportBlockedReason !== null ? (

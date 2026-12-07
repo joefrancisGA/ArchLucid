@@ -1,0 +1,56 @@
+name: FND-115 architecture hub contradiction (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-fnd115-architecture-hub-contradiction.yml'
+      - 'archlucid-ui/e2e/fnd115-architecture-resource-hub-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
+      - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.tsx'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd115-architecture-hub-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fnd115-architecture-hub:
+    name: "@fnd115-architecture-hub (mock)"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Run tagged FND-115 architecture resource hub mock spec
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.mock.config.ts \
+            --project=chromium \
+            --grep @fnd115-architecture-hub
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd115-architecture-hub-playwright-report
+          path: archlucid-ui/playwright-report
+          if-no-files-found: warn

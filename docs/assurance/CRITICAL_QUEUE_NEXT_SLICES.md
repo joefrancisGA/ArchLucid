@@ -68,62 +68,35 @@
 
 ---
 
-## Re-rank note (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
+## Current head (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
 
-Agentable remainder for **FND-115 / FND-116 / FND-110 Activity export** landed on this branch:
+Consolidated status after FND-116/115/110/111 engineering slices on this branch (not merge authorization).
 
-- **FND-116:** sealed historical replay oracle rows + commit/export negative gate tests (API/UI).
-- **FND-115:** engineering case link + finding-bound mounts on infra diagram report; resource-hub hop links carry `runId`.
-- **FND-110:** Activity tab section nav + in-tab correction export affordance (same pin/export helpers as deliverables row).
-- **CI:** PR workflow `pr-securenow-mock-path-inspect.yml` runs `@sn-fixture-path-inspect` on SecureNow standalone mock build.
+**Shipped**
 
-## Re-rank note (2026-12-07) — second batch on `cursor/fnd116-115-sn-ci-2916`
+| Area | Evidence |
+| --- | --- |
+| **FND-116** | JSON oracle + sealed historical replay + mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
+| **FND-115** | Contradiction report mounts; SecureNow `@sn-fixture-path-inspect`; architecture hub `@fnd115-architecture-hub` |
+| **FND-110** | Run-detail pins + Activity export; ops checklist [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` PR workflow |
+| **FND-111** | **4d** adjudication gate; **4c** guard tests (no live delivery tokens in HistoricalRevalidation) |
+| **FND-086 / G-OPS-18** | Pilot evidence attachment bullets in [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
+| **CI** | `pr-securenow-mock-path-inspect.yml`, `pr-fnd110-mock-activity-export.yml`, `pr-fnd115-architecture-hub-contradiction.yml` |
 
-**Shipped (this batch; item 9 workflow_dispatch/path-filter broadening explicitly skipped per owner)**
+**Next agentable (ranked)**
 
-- **FND-111 4d:** `HumanAdjudicationPending` in `PreviewDistinct` grouping + Python `preview_distinct_notices` + regressions.
-- **FND-115:** SecureNow mock Playwright — `runId` deep link, contradiction review mount, engineering case + hop resource evidence link.
-- **FND-116:** `tests/assurance/fnd116/SQL_PAIRING.md` oracle ↔ SQL pairing doc.
-- **FND-110:** mock Playwright Activity tab `assessmentCorrectionExport=1` deep link (`@fnd110-activity-export`).
-- **Export honesty:** deliverables blocked when `unresolved_evidence_conflict` + UI/unit tests.
-- **G-OPS-18 / FND-086:** cross-link from incremental equivalence doc to FND-116 oracle (pilot checklist alignment).
+1. **FND-110** — owner executes live supersession proof checklist on disposable SQL.
+2. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
+3. **FND-115** — diagram workbench mount parity audit (resource hub + path inspect done).
 
-**Next top agentable slices (ranked)**
+**Paused / owner-only**
 
-1. **FND-116** — extend SQL pairing when disposable staging adds new oracle rows.
-2. **FND-110** — live SQL supersession proof for assessment correction pins (ops; UI slices closed).
-3. **FND-115** — live disposable-storage preflight (**G-OPS-20**) before claiming staging contradiction mounts.
+- **FND-108** **2b–2d** until **G-OPS-21** — see [FND108_HOST_ADAPTER_SLICE.md](FND108_HOST_ADAPTER_SLICE.md).
+- **FND-086** **1d–1e** — **G-OPS-18** pilot + row closure.
+- **FND-111 4c** delivery infra; **FND-109 5c–5d**; **FND-118** live collection.
+- **G-OPS-20** — disposable storage-version preflight (human Azure); **not** an engineering batch.
 
-## Re-rank note (2026-12-07) — `cursor/release-agent-all-ten-2916`
-
-Agentable Critical-queue items for **FND-110 / FND-115 / FND-116** are largely emptying after this batch; re-rank below is slice order only (not merge authorization, production enablement, or assessment scores).
-
-**Shipped this batch**
-
-- **FND-110:** run-detail `runId` supersession contract (**3c**); deliverables-row correction-status export parity (**3d**).
-- **FND-115:** additional workbench mounts (remediation-factory attack-path, SecureNow path inspect panel).
-- **FND-116:** cross-product conflict gate JSON oracle harness alongside existing merge harness.
-- **Smoke:** finalization-owned chain audit / shared audit attribute alignment (trust-spine compile hygiene).
-
-**Next top agentable slices (ranked)**
-
-1. **FND-116** — sealed historical replay + mounted API/UI export negative controls on top of pinned gate oracle.
-2. **FND-115** — bind alternative-level evidence + authorized case link on mounted surfaces; resource-hub `runId` deep links ([FND115](FND115_UNRESOLVED_CONTRADICTION_REVIEW.md) mounted audit remainder).
-3. **FND-111 4d** — block notice-required paths when `HumanAdjudicationPending` (preview API already gates; wire consumers).
-
-**Paused / owner-only (not agent batches)**
-
-- **FND-108** **2b–2d** until **G-OPS-21** / **G-OPS-15** retention authority (**2c** resumes after **2b**).
-- **FND-086** **1d–1e** — **G-OPS-18** pilot rehearsal + row closure.
-- **FND-109 5c–5d**, **FND-111 4c**, **FND-118** live collection — governance / owner.
-- **G-OPS-20** — FND-115 disposable storage-version preflight (human Azure operator); does not unblock UI mounts but gates staging pilot honesty.
-
-## Suggested order for the next agent batch
-
-1. **FND-116** remainder (historical replay + export/mount scenarios) on pinned oracle fixtures.
-2. **FND-115** remainder — evidence/case bind on mounted report + focused export/browser regressions where in-repo harness exists.
-3. **FND-111 4d** after **FND-116** if notice consumers are in scope; else defer to owner notice infra (**4c**).
-4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
+Do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering work.
 
 ## GTM gates (not engineering batches)
 
