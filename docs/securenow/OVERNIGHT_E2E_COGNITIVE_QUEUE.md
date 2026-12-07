@@ -34,13 +34,12 @@
 | 18 | EL-3i | `cursor/evidence-lab-sql-same-package-577a` | Timer dequeue | PR #9940 — identical package byte replay queues (**open**) |
 | 19 | COG-watch | — | Timer dequeue | **Trunk OK** (`51c4509d5c`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 | 20 | A11y slice | `cursor/e2e-a11y-securenow-first-hour-577a` | Timer dequeue | PR #9945 — SecureNow first-hour mock axe (**open**) |
-| 21 | A11y slice | `cursor/e2e-a11y-securenow-self-service-577a` | Timer dequeue | PR #9948 — SecureNow self-service mock axe |
+| 21 | A11y slice | `cursor/e2e-a11y-securenow-self-service-577a` | Timer dequeue | PR #9948 — SecureNow self-service mock axe (**open**) |
+| 22 | A11y slice | `cursor/e2e-a11y-securenow-pilot-decision-577a` | Timer dequeue | PR #9952 — SecureNow pilot-decision mock axe |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 22 | A11y slice | SecureNow pilot-decision mock axe | `e2e-a11y-securenow-pilot-decision-577a` | `/administration/securenow-pilot-decision` |
+_Empty — append EL or A11y slices while open PRs land._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
