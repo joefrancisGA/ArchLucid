@@ -104,7 +104,7 @@ export function fixtureFnd115PathInspectAttackPathReport(snapshotId = SECURENOW_
   };
 }
 
-async function registerFnd115EngineeringCaseRoutes(page: Page, runId: string): Promise<void> {
+export async function registerFnd115EngineeringCaseRoutes(page: Page, runId: string): Promise<void> {
   const engineeringCaseEndpoint =
     `/api/proxy/v1/runs/${runId}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
 

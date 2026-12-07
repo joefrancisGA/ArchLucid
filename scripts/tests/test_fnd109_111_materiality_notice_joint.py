@@ -30,9 +30,9 @@ class Fnd109Fnd111JointMaterialityNoticeTests(unittest.TestCase):
             materiality, pending, notice, _ = assess_campaign(
                 original=[FindingObservation(row["findingId"], row["originalSeverity"])],
                 corrected=[FindingObservation(row["findingId"], row["correctedSeverity"])],
-                has_comparable_evidence_coverage=True,
+                has_comparable_evidence_coverage=row.get("hasComparableEvidenceCoverage", True),
                 obligation=obligation,
-                scope_verified=True,
+                scope_verified=row.get("scopeVerified", True),
             )
 
             self.assertEqual(row["expectPending"], pending, msg=row["findingId"])

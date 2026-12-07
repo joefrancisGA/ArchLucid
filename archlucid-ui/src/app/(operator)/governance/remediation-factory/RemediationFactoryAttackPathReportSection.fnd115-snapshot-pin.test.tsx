@@ -1,25 +1,37 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RemediationFactoryAttackPathReportSection } from "./RemediationFactoryAttackPathReportSection";
+
+const { reportProps } = vi.hoisted(() => ({
+  reportProps: vi.fn(),
+}));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
   InfraDiagramUnresolvedContradictionReport: (props: {
     readonly runId: string;
     readonly snapshotId: string;
-  }) => (
-    <div
-      data-testid="attack-path-fnd115-contradiction-stub"
-      data-run-id={props.runId}
-      data-snapshot-id={props.snapshotId}
-    />
-  ),
+    readonly coverage: { evidenceArtifactId?: string } | null | undefined;
+  }) => {
+    reportProps(props);
+    return (
+      <div
+        data-testid="attack-path-fnd115-contradiction-stub"
+        data-run-id={props.runId}
+        data-snapshot-id={props.snapshotId}
+      />
+    );
+  },
 }));
 
 const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const linkedRunId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 
 describe("RemediationFactoryAttackPathReportSection FND-115 snapshot pin", () => {
+  beforeEach(() => {
+    reportProps.mockReset();
+  });
+
   it("forwards snapshotId and linkedRunId into the contradiction report stub", () => {
     render(
       <RemediationFactoryAttackPathReportSection
@@ -69,5 +81,10 @@ describe("RemediationFactoryAttackPathReportSection FND-115 snapshot pin", () =>
     const stub = screen.getByTestId("attack-path-fnd115-contradiction-stub");
     expect(stub).toHaveAttribute("data-run-id", linkedRunId);
     expect(stub).toHaveAttribute("data-snapshot-id", snapshotId);
+
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      coverage: { evidenceArtifactId?: string } | null | undefined;
+    };
+    expect(props.coverage?.evidenceArtifactId).toBe(snapshotId);
   });
 });

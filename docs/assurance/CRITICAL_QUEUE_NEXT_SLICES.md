@@ -267,6 +267,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B20-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–20 |
 | **B20-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 20 documented |
 
+## Batch 21 lane (agent-owned) — `cursor/fnd-assurance-batch21-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B21-1** | Diagrams workbench coverage pin | `DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx` | `waitFor` on `coverage.evidenceArtifactId` |
+| **B21-2** | Engineering impacts positive snapshot E2E | `@fnd115-engineering-impacts-shell` | Return link visible with `snapshotId` |
+| **B21-3** | Contradiction review CI matrix | `@fnd115-contradiction-review` | PR workflow matrix + path filters |
+| **B21-4** | Attack-path + path-inspect coverage | FND-115 snapshot vitest siblings | `coverage.evidenceArtifactId` forwarded |
+| **B21-5** | Materiality oracle expansion | `materiality-assessment-oracle-cases.json` | Inconclusive + scope-unverified rows |
+| **B21-6** | Joint mini inconclusive row | `joint-materiality-notice-mini.json` | `hasComparableEvidenceCoverage: false` |
+| **B21-7** | Notice preview schema guard | `test_notice_preview_parity.py` | Rejects unsupported `schemaVersion` |
+| **B21-8** | FND-110 deliverables export E2E | `@fnd110-deliverables-correction-export` | Evidence tab affordance download |
+| **B21-9** | FND-115 vitest path filters | `pr-fnd115-architecture-hub-contradiction.yml` | Diagrams/attack-path/path-inspect pins |
+| **B21-10** | Fixture export + index | `registerFnd115EngineeringCaseRoutes` + slice index | Batch 21 documented; runner banner 10–21 |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
