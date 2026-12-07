@@ -17,6 +17,15 @@ describe("infra-evidence-drift-filter-url", () => {
     expect(href).toContain(`${DRIFT_WORKBENCH_RUN_ID_PARAM}=run-from-hub`);
   });
 
+  it("carries explicit patch runId when search params omit run context", () => {
+    const href = driftWorkbenchHrefFromSearch(new URLSearchParams(), {
+      snapshotId: "22222222-2222-2222-2222-222222222222",
+      runId: "run-linked-for-fnd115",
+    });
+
+    expect(href).toContain(`${DRIFT_WORKBENCH_RUN_ID_PARAM}=run-linked-for-fnd115`);
+  });
+
   it("prefers explicit drift runId param over hub alias", () => {
     const searchParams = new URLSearchParams();
     searchParams.set(RESOURCE_HUB_RUN_ID_PARAM, "run-from-hub");

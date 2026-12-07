@@ -7,6 +7,7 @@ import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferre
 import type { AlertsInboxDialogsProps } from "@/components/alerts/AlertsInboxDialogs";
 import type { AlertsGovernanceContextPanelProps } from "@/components/alerts/AlertsGovernanceContextPanel";
 import type { AlertsInboxInteractiveClientProps } from "@/components/alerts/AlertsInboxInteractiveClient";
+import type { AlertsInboxNextReviewFooterClientProps } from "@/components/alerts/AlertsInboxNextReviewFooterClient";
 
 /** Inbox controller + list — off route First Load JS (PP-02; mirrors findings queue deferral). */
 export const AlertsInboxInteractiveClientDeferred: ComponentType<AlertsInboxInteractiveClientProps> =
@@ -28,3 +29,15 @@ export const AlertsHubBuyerChromeDeferred = createDeferredComponentFromManifest(
   "alerts-hub-buyer-chrome",
   { suppressLoading: true },
 );
+
+/** Full-shell vocabulary rails — secondary to triage list first paint. */
+export const AlertsInboxVocabularyRailsDeferred = createDeferredComponentFromManifest(
+  "alerts-inbox-vocabulary-rails",
+  { suppressLoading: true },
+);
+
+/** Next-review wayfinding footer — after scoped triage chrome. */
+export const AlertsInboxNextReviewFooterClientDeferred: ComponentType<AlertsInboxNextReviewFooterClientProps> =
+  createDeferredComponentFromManifest("alerts-inbox-next-review-footer", {
+    suppressLoading: true,
+  }) as ComponentType<AlertsInboxNextReviewFooterClientProps>;

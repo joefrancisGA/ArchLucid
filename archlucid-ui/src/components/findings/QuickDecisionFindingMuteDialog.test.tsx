@@ -90,7 +90,9 @@ describe("QuickDecisionFindingMuteDialog", () => {
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "accepted risk" } });
     fireEvent.click(screen.getByRole("button", { name: "Mute finding" }));
 
-    expect(await screen.findByText("Mute rejected by policy")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+
+    expect(alert).toHaveTextContent("Mute rejected by policy");
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(refreshMock).not.toHaveBeenCalled();
   });

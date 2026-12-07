@@ -30,4 +30,18 @@ export const ALERTS_INBOX_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] 
     modulePath: "@/app/(operator)/governance/alerts/AlertsHubBuyerChrome",
     exportName: "AlertsHubBuyerChrome",
   },
+  {
+    id: "alerts-inbox-vocabulary-rails",
+    label: "Loading alerts vocabulary rails",
+    variant: "compact",
+    modulePath: "@/components/alerts/AlertsInboxVocabularyRails",
+    exportName: "AlertsInboxVocabularyRails",
+  },
+  {
+    id: "alerts-inbox-next-review-footer",
+    label: "Loading next-review footer",
+    variant: "compact",
+    modulePath: "@/components/alerts/AlertsInboxNextReviewFooterClient",
+    exportName: "AlertsInboxNextReviewFooterClient",
+  },
 ] as const;

@@ -13,6 +13,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 /// <summary>
@@ -220,6 +222,7 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
         return new OperationalSecurityFindingIngestService(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
     }
 

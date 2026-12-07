@@ -22,6 +22,11 @@ export const POLICY_PACK_DELTA_DEMO_HELP_PAGE_SUBTITLE =
 export const POLICY_PACK_DELTA_DEMO_HELP_OVERVIEW =
   "Use this script when a prospect asks why policy packs matter. Show the same architecture package under a looser then stricter enforcement posture, prove the delta with dry-run/simulation, then open the audit trail. Buyers evaluating day-to-day approval should use Approval and Alerts help instead.";
 
+export const POLICY_PACK_DELTA_DEMO_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide is not" as const;
+
+export const POLICY_PACK_DELTA_DEMO_HELP_CLAIM_HEADING_ID =
+  "help-policy-pack-delta-demo-claim-discipline-heading" as const;
+
 export const POLICY_PACK_DELTA_DEMO_HELP_CLAIM_DISCIPLINE =
   "Dry-run and simulation output is architecture-review approval evidence, not certification.";
 

@@ -23,7 +23,7 @@ export function ItsmNativeCreateReadinessProvider(props: { readonly children: Re
       const resolved = await resolveItsmNativeCreateReadiness();
 
       if (!cancelled) {
-        setReadiness(resolved);
+        setReadiness({ ...resolved, resolved: true });
       }
     })();
 

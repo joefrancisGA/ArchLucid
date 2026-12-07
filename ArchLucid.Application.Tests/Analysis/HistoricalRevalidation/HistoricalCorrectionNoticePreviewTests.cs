@@ -68,14 +68,32 @@ public sealed class HistoricalCorrectionNoticePreviewTests
     [Fact]
     public void PreviewDistinct_blocks_notice_required_when_human_adjudication_is_pending()
     {
-        HistoricalCorrectionNoticePreview.ReviewedCorrection correction = new(
+        HistoricalCorrectionNoticePreview.ReviewedCorrection pending = new(
             Scope,
             "corr-1",
             HistoricalCorrectionMateriality.VerifiedMaterial,
             HistoricalCorrectionNoticeObligation.RecordedNone,
             ScopeVerified: true,
             HumanAdjudicationPending: true);
-        IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([correction]);
+
+        IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([pending]);
+
         Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired, distinct.Values.Single());
+    }
+
+    [Theory]
+    [InlineData(true, HistoricalCorrectionNoticePreview.ReviewRequired)]
+    [InlineData(false, HistoricalCorrectionNoticePreview.NoticeRequired)]
+    public void Preview_blocks_notice_required_while_human_adjudication_is_pending(
+        bool humanAdjudicationPending,
+        string expected)
+    {
+        Assert.Equal(
+            expected,
+            HistoricalCorrectionNoticePreview.Preview(
+                HistoricalCorrectionMateriality.VerifiedMaterial,
+                HistoricalCorrectionNoticeObligation.RecordedNone,
+                scopeVerified: true,
+                humanAdjudicationPending));
     }
 }

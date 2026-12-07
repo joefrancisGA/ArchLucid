@@ -47,16 +47,15 @@ public sealed class TopologySecurityDriftFindingEngine(
 
         GraphSnapshot? priorGraph = await TryLoadPriorGraphAsync(analysisContext, ct).ConfigureAwait(false);
 
-        if (priorGraph is null)
-        {
-            HeldCheckLedger.TryRecord(analysisContext, EngineType, HeldCheckInputCode.PriorRunSnapshot);
-
-            return [];
-        }
-
         CrossRunDiffFindingPriorGuard.EnsurePriorPresentOrThrow(analysisContext, EngineType);
         CrossRunDiffFindingPriorGuard.EnsurePriorGraphLoadedOrThrow(analysisContext, priorGraph, EngineType);
         CrossRunDiffFindingPriorGuard.EnsurePriorGraphPinFingerprintsMatchOrThrow(analysisContext, priorGraph, EngineType);
+
+        if (priorGraph is null)
+        {
+            throw new InvalidOperationException(
+                $"Cross-run engine '{EngineType}' requires prior graph snapshot '{priorGraphId:D}' but it could not be loaded.");
+        }
 
         IReadOnlyList<TopologySecurityDelta> deltas = TopologySecurityDeltaAnalyzer.Analyze(graphSnapshot, priorGraph);
 

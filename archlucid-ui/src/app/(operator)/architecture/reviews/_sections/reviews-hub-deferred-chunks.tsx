@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 
 import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferred-chunk-from-manifest";
 
+import type { ArchLucidSealedReviewBuyerPathAutoProps } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
 import type { RunsIndexBeforeAfterPanelProps } from "@/components/runs/RunsIndexBeforeAfterPanel";
 import type { RunsListClientProps } from "@/app/(operator)/architecture/reviews/RunsListClient";
 import type { RunSummary } from "@/types/authority";
@@ -63,3 +64,33 @@ export const ReviewsHubDisclosuresClientDeferred: ComponentType<ReviewsHubDisclo
   createDeferredComponentFromManifest("reviews-hub-disclosures", {
     suppressLoading: true,
   }) as ComponentType<ReviewsHubDisclosuresClientProps>;
+
+/** Draft resume rail — hidden for common single-draft hubs; hydrate after inventory. */
+export const ReviewsHubResumeDraftsDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-resume-drafts",
+  { suppressLoading: true },
+);
+
+/** Product-line sealed-review teaching strip — not required for inventory first paint. */
+export const ArchLucidSealedReviewBuyerPathAutoDeferred: ComponentType<ArchLucidSealedReviewBuyerPathAutoProps> =
+  createDeferredComponentFromManifest("reviews-hub-sealed-review-buyer-path", {
+    suppressLoading: true,
+  }) as ComponentType<ArchLucidSealedReviewBuyerPathAutoProps>;
+
+/** Delta proof strip — often null until query ready; keep off hub First Load JS. */
+export const RunsListProofHeadlineDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-proof-headline",
+  { suppressLoading: true },
+);
+
+/** Continue-in-flight strip — enhancement after inventory, not title LCP. */
+export const ReviewsHubContinueReviewStripDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-continue-review-strip",
+  { suppressLoading: true },
+);
+
+/** Working-mode open-gate teaching strip — secondary to inventory. */
+export const OperatorHomeWorkingOpenGateStripDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-working-open-gate-strip",
+  { suppressLoading: true },
+);

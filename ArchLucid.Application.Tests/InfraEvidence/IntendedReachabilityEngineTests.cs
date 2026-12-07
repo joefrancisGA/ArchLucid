@@ -775,6 +775,7 @@ public sealed class IntendedReachabilityEngineTests
         OperationalSecurityFindingIngestService ingestService = new(
             findingRepository,
             auditService.Object,
+            new ArchLucid.Persistence.Transactions.InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         return new IntendedReachabilityEngine(

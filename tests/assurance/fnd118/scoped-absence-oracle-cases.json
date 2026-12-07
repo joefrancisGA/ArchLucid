@@ -37,6 +37,24 @@
         "canAssertScopedAbsence": false,
         "includesReason": "contradictory-observations"
       }
+    },
+    {
+      "id": "securenow-offline-replay-trusted-absence",
+      "fixture": { "kind": "secureNowOfflineReplayAbsentCheck", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "no-dependency-observed",
+        "canAssertScopedAbsence": true,
+        "reportContainsScopedAbsenceRecorded": true
+      }
+    },
+    {
+      "id": "securenow-offline-replay-missing-receipt",
+      "fixture": { "kind": "secureNowOfflineReplayNoChecks", "dependencyClass": "DnsConfiguration" },
+      "expect": {
+        "classStatus": "unknown",
+        "canAssertScopedAbsence": false,
+        "reportContainsScopedAbsenceRecorded": false
+      }
     }
   ]
 }

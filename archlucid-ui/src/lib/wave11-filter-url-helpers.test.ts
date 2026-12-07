@@ -5534,7 +5534,7 @@ describe("wave70 filter url helpers", () => {
     } = await import("@/lib/help/caiq-sig-evidence-segment-disclosure-url");
     const {
       helpMermaidDiagramSourceDisclosureHrefFromSearch,
-      parseHelpMermaidDiagramSourceOpenFromSearch,
+      parseHelpMermaidDiagramSourceKeyMatchesSearch,
     } = await import("@/lib/help/help-mermaid-diagram-source-disclosure-url");
     const {
       helpTopicTocMobileDisclosureHrefFromSearch,
@@ -5569,19 +5569,22 @@ describe("wave70 filter url helpers", () => {
     expect(helpTechnicalReferenceMobileDisclosureHrefFromSearch("tab=overview", true, "/help/technical-reference")).toBe(
       "/help/technical-reference?tab=overview&helpTechnicalReferenceMobileOpen=1",
     );
-    expect(parseHelpAzureRoleDetailsKeyFromSearch("contributor")).toBe("contributor");
-    expect(helpAzureRoleDetailsDisclosureHrefFromSearch("", "contributor", "/help/azure-cloud-connection")).toBe(
-      "/help/azure-cloud-connection?helpAzureRoleDetailsKey=contributor",
+    expect(parseHelpAzureRoleDetailsKeyFromSearch("Reader")).toBe("Reader");
+    expect(parseHelpAzureRoleDetailsKeyFromSearch("contributor")).toBe("");
+    expect(helpAzureRoleDetailsDisclosureHrefFromSearch("", "Reader", "/help/azure-cloud-connection")).toBe(
+      "/help/azure-cloud-connection?helpAzureRoleDetailsKey=Reader",
     );
     expect(parseCaiqSigEvidenceSegmentKeyFromSearch("caiq-sig-evidence-gap-0")).toBe("caiq-sig-evidence-gap-0");
     const caiqSigEvidenceSegmentKey = "caiq-sig-evidence-gap-0";
     expect(
       caiqSigEvidenceSegmentDisclosureHrefFromSearch("tab=responses", caiqSigEvidenceSegmentKey, "/help/caiq-sig"),
     ).toBe(`/help/caiq-sig?tab=responses&caiqSigEvidenceSegmentKey=${caiqSigEvidenceSegmentKey}`);
-    expect(parseHelpMermaidDiagramSourceOpenFromSearch("1")).toBe(true);
-    expect(helpMermaidDiagramSourceDisclosureHrefFromSearch("", true, "/help/topics/architecture")).toBe(
-      "/help/topics/architecture?helpMermaidDiagramSourceOpen=1",
-    );
+    const mermaidDiagramSourceKey = "help-mermaid-flow-1";
+    expect(parseHelpMermaidDiagramSourceKeyMatchesSearch(mermaidDiagramSourceKey, mermaidDiagramSourceKey)).toBe(true);
+    expect(parseHelpMermaidDiagramSourceKeyMatchesSearch("other-diagram", mermaidDiagramSourceKey)).toBe(false);
+    expect(
+      helpMermaidDiagramSourceDisclosureHrefFromSearch("", true, "/help/topics/architecture", mermaidDiagramSourceKey),
+    ).toBe(`/help/topics/architecture?helpMermaidDiagramSourceKey=${mermaidDiagramSourceKey}`);
     expect(parseHelpTopicTocMobileOpenFromSearch("true")).toBe(true);
     expect(helpTopicTocMobileDisclosureHrefFromSearch("topic=overview", true, "/help/topics/architecture")).toBe(
       "/help/topics/architecture?topic=overview&helpTopicTocMobileOpen=1",
@@ -5944,6 +5947,7 @@ describe("wave74 filter url helpers", () => {
       platformBundledPolicyPackFileDisclosureHrefFromSearch("q=waf", "bundles/foo.json", "/internal/platform-bundled-policy-packs"),
     ).toBe("/internal/platform-bundled-policy-packs?q=waf&platformBundledPolicyPackFileKey=bundles%2Ffoo.json");
     expect(parseReportProblemSurfaceTechKeyFromSearch("reviews-hub-fatal")).toBe("reviews-hub-fatal");
+    expect(parseReportProblemSurfaceTechKeyFromSearch("not-a-real-surface")).toBe("");
     expect(
       reportProblemSurfaceTechDisclosureHrefFromSearch("", "reviews-hub-fatal", "/help/report-a-problem"),
     ).toBe("/help/report-a-problem?reportProblemSurfaceTechKey=reviews-hub-fatal");

@@ -276,4 +276,27 @@ public sealed class IntegrationEventServiceBusApplicationPropertiesTests
         result.Should().NotBeNull();
         result![IntegrationEventServiceBusApplicationProperties.DeduplicationKeyPropertyName].Should().Be(expected);
     }
+
+    [Fact]
+    public void TryReadHandlerDispatchStartIndex_returns_zero_when_property_absent()
+    {
+        IntegrationEventServiceBusApplicationProperties.TryReadHandlerDispatchStartIndex(
+                new Dictionary<string, object>(StringComparer.Ordinal))
+            .Should()
+            .Be(0);
+    }
+
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(2L, 2)]
+    [InlineData("3", 3)]
+    public void TryReadHandlerDispatchStartIndex_parses_supported_property_shapes(object raw, int expected)
+    {
+        Dictionary<string, object> properties = new(StringComparer.Ordinal)
+        {
+            [IntegrationEventServiceBusApplicationProperties.HandlerDispatchStartIndexPropertyName] = raw,
+        };
+
+        IntegrationEventServiceBusApplicationProperties.TryReadHandlerDispatchStartIndex(properties).Should().Be(expected);
+    }
 }

@@ -14,6 +14,8 @@ export type ItsmNativeCreateReadiness = {
   defaultPathReady: boolean;
   health: ItsmIntegrationHealthResponse | null;
   azureBoardsReady: boolean;
+  /** False until the first {@link resolveItsmNativeCreateReadiness} probe completes for this shell session. */
+  resolved: boolean;
 };
 
 export const INITIAL_ITSM_NATIVE_CREATE_READINESS: ItsmNativeCreateReadiness = {
@@ -21,6 +23,7 @@ export const INITIAL_ITSM_NATIVE_CREATE_READINESS: ItsmNativeCreateReadiness = {
   defaultPathReady: false,
   health: null,
   azureBoardsReady: false,
+  resolved: false,
 };
 
 type ItsmReadinessProbes = {
@@ -83,6 +86,7 @@ function readinessFromHealth(
     defaultPathReady,
     health,
     azureBoardsReady,
+    resolved: true,
   };
 }
 
@@ -92,6 +96,7 @@ function closedItsmNativeCreateReadiness(): ItsmNativeCreateReadiness {
     defaultPathReady: false,
     health: null,
     azureBoardsReady: false,
+    resolved: true,
   };
 }
 

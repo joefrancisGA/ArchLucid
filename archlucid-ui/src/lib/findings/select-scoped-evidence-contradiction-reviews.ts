@@ -6,6 +6,8 @@ export type ScopedEvidenceContradictionReviewItem = {
   readonly review: EvidenceContradictionReview;
 };
 
+export type ScopedEvidenceContradictionChecklistRow = ScopedEvidenceContradictionReviewItem;
+
 /** Checklist rows that carry a validated FND-115 review projection. */
 export function selectScopedEvidenceContradictionReviews(
   items: readonly ChecklistCoverageItem[],
@@ -19,4 +21,11 @@ export function selectScopedEvidenceContradictionReviews(
   }
 
   return reviews;
+}
+
+/** Alias for infra/path mounts that name checklist rows explicitly. */
+export function selectScopedEvidenceContradictionChecklistRows(
+  items: readonly ChecklistCoverageItem[],
+): readonly ScopedEvidenceContradictionChecklistRow[] {
+  return selectScopedEvidenceContradictionReviews(items);
 }

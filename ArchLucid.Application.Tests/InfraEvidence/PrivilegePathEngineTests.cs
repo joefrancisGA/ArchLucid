@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
@@ -617,6 +619,7 @@ public sealed class PrivilegePathEngineTests
         return new OperationalSecurityFindingIngestService(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
     }
 

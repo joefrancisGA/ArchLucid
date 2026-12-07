@@ -26,6 +26,28 @@ public static class IntegrationEventServiceBusApplicationProperties
     /// </summary>
     public const string DeduplicationKeyPropertyName = "deduplication_key";
 
+    /// <summary>
+    ///     Peek-lock redelivery cursor for multi-handler Service Bus dispatch (0-based index of the next handler to run).
+    /// </summary>
+    public const string HandlerDispatchStartIndexPropertyName = "integration_handler_dispatch_start_index";
+
+    /// <summary>Reads the next handler index stamped on a redelivered integration message, or 0 when absent.</summary>
+    public static int TryReadHandlerDispatchStartIndex(IReadOnlyDictionary<string, object> applicationProperties)
+    {
+        ArgumentNullException.ThrowIfNull(applicationProperties);
+
+        if (!applicationProperties.TryGetValue(HandlerDispatchStartIndexPropertyName, out object? raw))
+            return 0;
+
+        return raw switch
+        {
+            int i when i >= 0 => i,
+            long l when l >= 0 && l <= int.MaxValue => (int)l,
+            string s when int.TryParse(s, out int parsed) && parsed >= 0 => parsed,
+            _ => 0,
+        };
+    }
+
     /// <summary>Resolves optional application properties from the UTF-8 JSON payload for outbox drain or direct publish.</summary>
     public static IReadOnlyDictionary<string, object>? TryResolveForPublish(string eventType,
         ReadOnlyMemory<byte> payloadUtf8)

@@ -4,6 +4,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -33,6 +34,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -73,6 +75,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext scopeA = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -104,6 +107,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext firstScope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -135,6 +139,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext sourceScope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -166,7 +171,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
 
         OperationalSecurityFindingBatchIngestResult result = await sut.IngestBatchAsync(
@@ -190,7 +198,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
 
         OperationalSecurityFindingBatchIngestResult initial = await sut.IngestBatchAsync(scope,
@@ -240,6 +251,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -269,6 +281,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -294,6 +307,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
 
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
@@ -334,7 +348,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
         DateTime first = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
@@ -361,7 +378,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
         DateTime first = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         Guid other = Guid.NewGuid();
@@ -406,8 +426,12 @@ public sealed class OperationalSecurityFindingIngestServiceTests
                 SecurityCrosswalkEndpointKind.DefenderRecommendation, "defender-recommendation", "2026.1",
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SecurityCrosswalkResolveResult { EvaluationEligibleMappings = mappings });
-        OperationalSecurityFindingIngestService sut = new(repository, Mock.Of<IAuditService>(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance, crosswalk.Object);
+        OperationalSecurityFindingIngestService sut = new(
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance,
+            crosswalk.Object);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
         DateTime first = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         (await sut.IngestBatchAsync(scope, [CreateAliasedAdvisory("msrc", "MSRC-111", first)], "service@test"))
@@ -428,7 +452,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
         OperationalSecurityFindingIngestItem first = CreateAliasedAdvisory(
             "msrc", "MSRC-111", new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
@@ -448,7 +475,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
 
         OperationalSecurityFindingBatchIngestResult result = await sut.IngestBatchAsync(scope,
@@ -469,7 +499,10 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     {
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
-            repository, Mock.Of<IAuditService>(), NullLogger<OperationalSecurityFindingIngestService>.Instance);
+            repository,
+            Mock.Of<IAuditService>(),
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
         ScopeContext scope = new() { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId };
         DateTime first = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         Guid pathId = Guid.NewGuid();

@@ -40,6 +40,17 @@ describe("GovernanceQuickApproveButton", () => {
     vi.clearAllMocks();
   });
 
+  it("surfaces lineage load failures instead of hiding quick approve", async () => {
+    getApprovalRequestLineage.mockRejectedValue(new Error("Lineage unavailable"));
+
+    render(<GovernanceQuickApproveButton {...defaultProps} onApproved={vi.fn()} />);
+
+    expect(await screen.findByTestId("governance-quick-approve-lineage-error")).toHaveTextContent(
+      "Lineage unavailable",
+    );
+    expect(screen.queryByTestId("governance-quick-approve")).not.toBeInTheDocument();
+  });
+
   it("hides control when lineage reports Critical / Error severities", async () => {
     getApprovalRequestLineage.mockResolvedValue({
       topFindings: [{ severity: "Critical" }],

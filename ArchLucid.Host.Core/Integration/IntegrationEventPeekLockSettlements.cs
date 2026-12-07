@@ -7,8 +7,11 @@ internal readonly struct ProcessMessageEventArgsSettlement(ProcessMessageEventAr
     public Task CompleteAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken) =>
         args.CompleteMessageAsync(message, cancellationToken);
 
-    public Task AbandonAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken) =>
-        args.AbandonMessageAsync(message, cancellationToken: cancellationToken);
+    public Task AbandonAsync(
+        ServiceBusReceivedMessage message,
+        CancellationToken cancellationToken,
+        IDictionary<string, object>? propertiesToModify = null) =>
+        args.AbandonMessageAsync(message, propertiesToModify, cancellationToken);
 
     public Task DeadLetterAsync(
         ServiceBusReceivedMessage message,
@@ -23,8 +26,11 @@ internal readonly struct ServiceBusReceiverSettlement(ServiceBusReceiver receive
     public Task CompleteAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken) =>
         receiver.CompleteMessageAsync(message, cancellationToken);
 
-    public Task AbandonAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken) =>
-        receiver.AbandonMessageAsync(message, cancellationToken: cancellationToken);
+    public Task AbandonAsync(
+        ServiceBusReceivedMessage message,
+        CancellationToken cancellationToken,
+        IDictionary<string, object>? propertiesToModify = null) =>
+        receiver.AbandonMessageAsync(message, propertiesToModify, cancellationToken);
 
     public Task DeadLetterAsync(
         ServiceBusReceivedMessage message,

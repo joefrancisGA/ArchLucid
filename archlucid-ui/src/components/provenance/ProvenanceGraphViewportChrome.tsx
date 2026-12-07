@@ -32,7 +32,7 @@ export function ProvenanceGraphViewportControls(props: ProvenanceGraphViewportCh
         variant="outline"
         size="icon"
         className="h-8 w-8 bg-white/95 dark:bg-neutral-950/95"
-        aria-label="Zoom in (Ctrl + scroll)"
+        aria-label="Zoom in"
         onClick={() => props.onZoomBy(PROVENANCE_GRAPH_ZOOM_STEP)}
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function ProvenanceGraphViewportControls(props: ProvenanceGraphViewportCh
         variant="outline"
         size="icon"
         className="h-8 w-8 bg-white/95 dark:bg-neutral-950/95"
-        aria-label="Zoom out (Ctrl + scroll)"
+        aria-label="Zoom out"
         onClick={() => props.onZoomBy(1 / PROVENANCE_GRAPH_ZOOM_STEP)}
       >
         <Minus className="h-4 w-4" aria-hidden="true" />
