@@ -162,9 +162,9 @@ export function useGraphPageBuyerShell(input: UseGraphPageBuyerShellInput) {
   );
 
   const showLoadFailureAlert =
-    !reviewsListLoadError &&
     loadFailure !== null &&
     effectiveGraph === null &&
+    (graphLoadRequested || runId.trim().length > 0) &&
     (!buyerPolishedShell || graphLoadRequested);
 
   return {
