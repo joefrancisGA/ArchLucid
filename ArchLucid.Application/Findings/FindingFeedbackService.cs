@@ -1,6 +1,7 @@
 using ArchLucid.Application.Common;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Feedback;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
@@ -60,7 +61,7 @@ public sealed class FindingFeedbackService(
             classification,
             submission.Comment);
 
-        string operationLabel = $"FindingFeedbackRecorded:{submission.FindingId}";
+        string operationLabel = $"FindingFeedbackRecorded:{LogSanitizer.Sanitize(submission.FindingId)}";
 
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
