@@ -41,9 +41,9 @@
 | **4a. Offline notice triage** | Done | `HistoricalCorrectionNoticePreview` |
 | **4b. Campaign assessment hook** | Agent | `HistoricalCorrectionMaterialityAssessment` (public API; coordinator wiring deferred) | **Done** offline |
 | **4c. Authorized notification infra** | Owner / platform | Delivery tracking, obligation records, tenant dedupe — **no live notices** from engineering slices |
-| **4d. Materiality + adjudication gate before send** | Agent after **4b** | Block `notice-required` when `HumanAdjudicationPending` (already in preview API) |
+| **4d. Materiality + adjudication gate before send** | Agent after **4b** | Block `notice-required` when `HumanAdjudicationPending` (wired in `Preview` / `PreviewDistinct` + Python mirror + regressions) | **Done** |
 
-**Next engineering pick:** **4d** — wire adjudication gate before any send path (after offline **4b**).
+**Next engineering pick:** **4c** — authorized notification infra (owner); engineering does not send live notices.
 
 ## 5. FND-109 — materiality (remainder)
 
@@ -77,11 +77,22 @@ Agentable remainder for **FND-115 / FND-116 / FND-110 Activity export** landed o
 - **FND-110:** Activity tab section nav + in-tab correction export affordance (same pin/export helpers as deliverables row).
 - **CI:** PR workflow `pr-securenow-mock-path-inspect.yml` runs `@sn-fixture-path-inspect` on SecureNow standalone mock build.
 
+## Re-rank note (2026-12-07) — second batch on `cursor/fnd116-115-sn-ci-2916`
+
+**Shipped (this batch; item 9 workflow_dispatch/path-filter broadening explicitly skipped per owner)**
+
+- **FND-111 4d:** `HumanAdjudicationPending` in `PreviewDistinct` grouping + Python `preview_distinct_notices` + regressions.
+- **FND-115:** SecureNow mock Playwright — `runId` deep link, contradiction review mount, engineering case + hop resource evidence link.
+- **FND-116:** `tests/assurance/fnd116/SQL_PAIRING.md` oracle ↔ SQL pairing doc.
+- **FND-110:** mock Playwright Activity tab `assessmentCorrectionExport=1` deep link (`@fnd110-activity-export`).
+- **Export honesty:** deliverables blocked when `unresolved_evidence_conflict` + UI/unit tests.
+- **G-OPS-18 / FND-086:** cross-link from incremental equivalence doc to FND-116 oracle (pilot checklist alignment).
+
 **Next top agentable slices (ranked)**
 
-1. **FND-111 4d** — wire adjudication gate on notice-required consumers (preview API already gates).
-2. **FND-115** — optional Playwright extension for path-inspect contradiction + case-link on standalone SecureNow mock (beyond fixture discipline spec).
-3. **FND-116** — optional SQL integration pairing for historical replay rows when disposable staging returns.
+1. **FND-116** — extend SQL pairing when disposable staging adds new oracle rows.
+2. **FND-110** — live SQL supersession proof for assessment correction pins (ops; UI slices closed).
+3. **FND-115** — live disposable-storage preflight (**G-OPS-20**) before claiming staging contradiction mounts.
 
 ## Re-rank note (2026-12-07) — `cursor/release-agent-all-ten-2916`
 

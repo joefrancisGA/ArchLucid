@@ -15,7 +15,8 @@ public static class HistoricalCorrectionNoticePreview
         string CorrectionId,
         HistoricalCorrectionMateriality Materiality,
         HistoricalCorrectionNoticeObligation Obligation,
-        bool ScopeVerified);
+        bool ScopeVerified,
+        bool HumanAdjudicationPending = false);
 
     /// <summary>Returns a recommendation. Only reviewed inputs may establish a required notice.</summary>
     public static string Preview(
@@ -49,7 +50,7 @@ public static class HistoricalCorrectionNoticePreview
     public static IReadOnlyDictionary<string, string> PreviewDistinct(IReadOnlyList<ReviewedCorrection> corrections)
     {
         ArgumentNullException.ThrowIfNull(corrections);
-        Dictionary<string, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation)>> grouped =
+        Dictionary<string, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation, bool HumanAdjudicationPending)>> grouped =
             new(StringComparer.Ordinal);
 
         foreach (ReviewedCorrection correction in corrections)
@@ -63,17 +64,17 @@ public static class HistoricalCorrectionNoticePreview
                     nameof(corrections));
 
             string key = $"{correction.Scope.TenantId:D}|{correction.Scope.WorkspaceId:D}|{correction.Scope.ProjectId:D}|{correction.CorrectionId.Trim()}";
-            if (!grouped.TryGetValue(key, out HashSet<(HistoricalCorrectionMateriality, HistoricalCorrectionNoticeObligation)>? inputs))
+            if (!grouped.TryGetValue(key, out HashSet<(HistoricalCorrectionMateriality, HistoricalCorrectionNoticeObligation, bool)>? inputs))
             {
                 inputs = [];
                 grouped[key] = inputs;
             }
 
-            inputs.Add((correction.Materiality, correction.Obligation));
+            inputs.Add((correction.Materiality, correction.Obligation, correction.HumanAdjudicationPending));
         }
 
         Dictionary<string, string> result = new(StringComparer.Ordinal);
-        foreach ((string key, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation)> inputs) in
+        foreach ((string key, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation, bool HumanAdjudicationPending)> inputs) in
                  grouped.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             if (inputs.Count != 1)
@@ -82,8 +83,8 @@ public static class HistoricalCorrectionNoticePreview
                 continue;
             }
 
-            (HistoricalCorrectionMateriality materiality, HistoricalCorrectionNoticeObligation obligation) = inputs.First();
-            result[key] = Preview(materiality, obligation, scopeVerified: true);
+            (HistoricalCorrectionMateriality materiality, HistoricalCorrectionNoticeObligation obligation, bool humanAdjudicationPending) = inputs.First();
+            result[key] = Preview(materiality, obligation, scopeVerified: true, humanAdjudicationPending);
         }
 
         return result;

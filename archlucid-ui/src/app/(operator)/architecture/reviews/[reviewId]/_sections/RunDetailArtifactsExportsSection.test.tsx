@@ -524,4 +524,32 @@ describe("RunDetailArtifactsExportsSection", () => {
 
     dispatchSpy.mockRestore();
   });
+
+  it("blocks deliverables export when analysis coverage reports unresolved evidence conflict", () => {
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-1"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+        analysisCoverage={{
+          reasonCodes: ["unresolved_evidence_conflict"],
+          evidenceArtifactId: "snap-1",
+        }}
+      />,
+    );
+
+    const blockedReason = /unresolved evidence conflict must be adjudicated before deliverables export/i;
+    expect(screen.getByTestId("run-detail-docx-export-blocked-reason")).toHaveTextContent(blockedReason);
+    expect(screen.getByTestId("run-detail-review-export-blocked-reason")).toHaveTextContent(blockedReason);
+
+    expect(screen.getByRole("button", { name: "Download review export (ZIP)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Download architecture review report (DOCX)" })).toBeDisabled();
+  });
 });

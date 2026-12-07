@@ -78,6 +78,16 @@ pwsh -NoProfile -File scripts/release-smoke.ps1
 bash scripts/ci/run_push_corset_dotnet.sh
 ```
 
+**FND-116 conflict gate (no SQL — agent / pre-push spot check):**
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests|FullyQualifiedName~Fnd116MountedExportConflictGateTests'
+```
+
+Oracle ↔ SQL pairing when disposable API SQL is available: `tests/assurance/fnd116/SQL_PAIRING.md` and workflow `pr-focused-api-sql.yml`.
+
 **Access-path witness without local SQL:** rely on CI **`private-beta-access-on-push.yml`** (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 
 Attach success artifacts to RC per [`docs/runbooks/GATE_1_SHIP_GATE_EVIDENCE.md`](../runbooks/GATE_1_SHIP_GATE_EVIDENCE.md).

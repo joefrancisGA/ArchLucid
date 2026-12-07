@@ -17,9 +17,9 @@ class NoticeObligation(Enum):
 
 
 def preview_notice(materiality: Materiality, obligation: NoticeObligation, *,
-                   scope_verified: bool) -> str:
+                   scope_verified: bool, human_adjudication_pending: bool = False) -> str:
     """Return a recommendation. Only reviewed inputs may establish a required notice."""
-    if scope_verified is not True:
+    if scope_verified is not True or human_adjudication_pending is True:
         return "review-required"
     if obligation is NoticeObligation.RECORDED_REQUIRED:
         return "notice-required"
@@ -39,6 +39,7 @@ class ReviewedCorrection:
     materiality: Materiality
     obligation: NoticeObligation
     scope_verified: bool
+    human_adjudication_pending: bool = False
 
 
 def preview_distinct_notices(corrections):
@@ -50,9 +51,18 @@ def preview_distinct_notices(corrections):
                 or not isinstance(correction.correction_id, str) or not correction.correction_id.strip()):
             raise ValueError("Each correction requires an independently verified exact scope and identity")
         key = (*correction.scope, correction.correction_id)
-        result.setdefault(key, set()).add((correction.materiality, correction.obligation))
-    return {
-        key: preview_notice(*next(iter(inputs)), scope_verified=True)
-        if len(inputs) == 1 else "review-required"
-        for key, inputs in sorted(result.items())
-    }
+        result.setdefault(key, set()).add(
+            (correction.materiality, correction.obligation, correction.human_adjudication_pending))
+    distinct: dict[tuple[str, ...], str] = {}
+    for key, inputs in sorted(result.items()):
+        if len(inputs) != 1:
+            distinct[key] = "review-required"
+            continue
+        materiality, obligation, human_adjudication_pending = next(iter(inputs))
+        distinct[key] = preview_notice(
+            materiality,
+            obligation,
+            scope_verified=True,
+            human_adjudication_pending=human_adjudication_pending,
+        )
+    return distinct

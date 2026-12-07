@@ -8,6 +8,12 @@ import { SECURENOW_PATH_INSPECT_PANEL_TITLE } from "@/lib/product-line/securenow
 import { SECURENOW_SYNTHETIC_FIXTURE_DISCIPLINE } from "@/lib/product-line/securenow-synthetic-fixture-discipline";
 
 import {
+  FND115_RUN_ID,
+  fixtureFnd115PathInspectAttackPathReport,
+  registerFnd115ContradictionMockRoutes,
+} from "./fixtures/fnd115-contradiction-review";
+import {
+  registerSecureNowFixturePathInspectFnd115ReportRoute,
   registerSecureNowFixturePathInspectRoutes,
   SECURENOW_FIXTURE_PATH_INSPECT_PATH_ID,
 } from "./fixtures/securenow-fixture-path-inspect";
@@ -45,4 +51,34 @@ test("SecureNow fixture-path-01 Path inspect shows synthetic discipline @sn-fixt
   }
 
   await expect(panel).toContainText(SECURENOW_SAMPLE_FIXTURE_CUT_POINT);
+});
+
+test("SecureNow Path inspect with runId deep link surfaces contradiction review and engineering case @sn-fixture-path-inspect", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+
+  await prepareSecureNowMockOperatorPage(page, baseURL!);
+  await prepareSecureNowMockOperatorShellForNavigation(page);
+  await registerSecureNowFixturePathInspectRoutes(page);
+  await registerSecureNowFixturePathInspectFnd115ReportRoute(page, fixtureFnd115PathInspectAttackPathReport());
+  await registerFnd115ContradictionMockRoutes(page);
+
+  await page.goto(
+    secureNowRemediationFactoryPathInspectHref(SECURENOW_FIXTURE_PATH_INSPECT_PATH_ID, { runId: FND115_RUN_ID }),
+    { waitUntil: "domcontentloaded" },
+  );
+  await waitForSecureNowMockOperatorShellReady(page);
+
+  const panel = page.getByTestId("security-evidence-path-inspect-panel");
+  await expect(panel).toBeVisible({ timeout: 60_000 });
+
+  await expect(page.getByTestId("infra-diagram-evidence-contradiction-review-0")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Ask an authorized reviewer to compare both scoped receipts.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open engineering case impacts" })).toBeVisible();
+
+  const resourceEvidenceLink = panel.getByTestId("security-evidence-path-hop-resource-evidence");
+  await expect(resourceEvidenceLink).toBeVisible();
+  await expect(resourceEvidenceLink).toHaveAttribute("href", new RegExp(`runId=${FND115_RUN_ID}`));
 });
