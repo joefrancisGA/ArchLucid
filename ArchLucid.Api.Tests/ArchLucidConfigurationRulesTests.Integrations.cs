@@ -110,6 +110,31 @@ public sealed partial class ArchLucidConfigurationRulesTests
     }
 
     [SkippableFact]
+    public void CollectErrors_WhenStagingLikeApiAndCosmosEmulatorEndpoint_contains_error()
+    {
+        Dictionary<string, string?> data = new()
+        {
+            ["ArchLucid:StorageProvider"] = "Sql",
+            ["ArchLucidAuth:Mode"] = "JwtBearer",
+            ["ArchLucidAuth:Authority"] = "https://login.example.com",
+            ["ConnectionStrings:ArchLucid"] =
+                "Server=.;Database=x;Trusted_Connection=True;TrustServerCertificate=True",
+            ["Cors:AllowedOrigins:0"] = "https://ops.example.com",
+            ["WebhookDelivery:UseHttpClient"] = "false",
+            ["CosmosDb:AgentTracesEnabled"] = "true",
+            ["CosmosDb:ConnectionString"] = "AccountEndpoint=https://127.0.0.1:8081/;AccountKey=dummy"
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+        Mock<IWebHostEnvironment> env = new();
+        env.Setup(e => e.EnvironmentName).Returns(Environments.Staging);
+
+        IReadOnlyList<string> errors = ArchLucidConfigurationRules.CollectErrors(configuration, env.Object);
+
+        errors.Should().Contain(e => e.Contains("Cosmos Emulator", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [SkippableFact]
     public void CollectErrors_WhenProductionApiAndAcsEmailWithoutEndpoint_contains_error()
     {
         Dictionary<string, string?> data = new()
