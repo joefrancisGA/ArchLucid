@@ -189,7 +189,7 @@
 - **aliases:** persistence infra evidence repositories
 - **paths:** ArchLucid.Persistence/InfraEvidence/
 - **test-filter:** FullyQualifiedName~InfraEvidence
-- **hunts:** 2
+- **hunts:** 3
 - **bugs-found:** 2
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-12-07
@@ -17778,6 +17778,8 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 
 ## Zone: core-authority-runs
 
+2026-12-07 thorough hunt #2 (dry): cheap-disproof pass-40 monitors — **valid-no-repro** Failed+golden manifest ordering (terminal precedes committed branch), **invalid** archived `MatchesRun` (`ArchivedUtc` guard by design). Scoped **37/37** RunAuthority. Private beta: n/a.
+
 2026-12-07 thorough hunt (dry): no rotation (`shouldRotate: false`). Cheap-disproof closed five pass-39 `(candidate)` rows — **valid-no-repro** `CommittedRunEvidenceBinding.MatchesManifest` null run snapshot vs `Guid.Empty` manifest anchors (`GetValueOrDefault` parity for nullable FK columns), **invalid** `IsCommittedWithGoldenManifest` numeric ordinal `"5"` (SQL `CK_Runs_LegacyRunStatus` enum-name allowlist; regression `ResolveFromRunHeader_numeric_ordinal_committed_with_golden_manifest_returns_in_progress_not_complete_for_in_memory_rows`), **valid-no-repro** padded terminal `Failed` (`TryParseStatus` trims before terminal branch), **invalid** `RunExecuteOwnershipReconciliationService` ReadyForCommit lease gap (reconcilable set includes ReadyForCommit by design; monitor only), **valid-no-repro** em-space before dead-letter JSON (`IsDeadLettered_classifies_pipeline_dead_letter_after_leading_unicode_whitespace_before_open_brace` documents #1203 gate). Reseeded five pass-40 `(candidate)` monitors. Scoped **37/37** `FullyQualifiedName~RunAuthority`. Private beta: n/a.
 
 - [x] (valid-no-repro) `CommittedRunEvidenceBinding.MatchesManifest` — null snapshot vs empty manifest graph id — **cheap-disproof 2026-12-07 thorough hunt:** nullable FK `GetValueOrDefault` pairing is intentional.
@@ -17849,7 +17851,7 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 - **test-filter:** FullyQualifiedName~RunAuthority
 - **hunts:** 2
 - **bugs-found:** 1
-- **consecutive-dry-hunts:** 1
+- **consecutive-dry-hunts:** 2
 - **last-hunt:** 2026-12-07
 - **last-bug:** 2026-12-07
 - **related-pd-tb:** none
