@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { DemoWorkspaceCapabilityUnavailablePanel } from "@/components/DemoWorkspaceCapabilityUnavailablePanel";
 import { RefreshButton } from "@/components/ui/refresh-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   EnterpriseTable,
   EnterpriseTableBody,
@@ -41,6 +42,7 @@ type Props = {
 
 export function AdminConfigurationPageView(props: Props) {
   const m = props.model;
+  const catalogBusy = m.loadState === "loading" || m.loadState === "idle";
 
   if (m.isDemo) {
     return (
@@ -201,7 +203,32 @@ export function AdminConfigurationPageView(props: Props) {
         </p>
       ) : null}
 
-      {m.rowsBySection.map(({ section, items }) => {
+      {catalogBusy ? (
+        <div
+          className="space-y-4"
+          aria-busy="true"
+          aria-live="polite"
+          data-testid="admin-configuration-catalog-loading"
+        >
+          <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>Loading configuration catalog…</p>
+          {["catalog-a", "catalog-b"].map((skeletonKey) => {
+            return (
+              <Card key={skeletonKey}>
+                <CardHeader>
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-3 w-64" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-40 w-full" />
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {m.loadState === "ok"
+        ? m.rowsBySection.map(({ section, items }) => {
         return (
           <Card key={section}>
             <CardHeader>
@@ -248,7 +275,8 @@ export function AdminConfigurationPageView(props: Props) {
             </CardContent>
           </Card>
         );
-      })}
+          })
+        : null}
     </OperatorPageContainer>
   );
 }
