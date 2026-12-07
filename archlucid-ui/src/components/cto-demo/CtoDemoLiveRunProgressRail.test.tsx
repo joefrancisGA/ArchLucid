@@ -48,6 +48,41 @@ describe("CtoDemoLiveRunProgressRail", () => {
     );
   });
 
+  it("starts only one live create request during Strict Mode effect replay", async () => {
+    getRunStageTimeline.mockResolvedValue([]);
+    getRunSummary.mockResolvedValue({ hasGoldenManifest: true });
+
+    render(
+      <CtoDemoLiveRunProgressRail payload={{ description: "demo brief", executionMode: "Simulator" }} />,
+      { reactStrictMode: true },
+    );
+
+    expect(await screen.findByRole("link", { name: "Review ready — view it" })).toBeInTheDocument();
+    expect(createArchitectureRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for both status requests before polling again, even if one fails first", async () => {
+    let resolveTimeline!: (rows: []) => void;
+    const pending = new Promise<[]>((resolve) => { resolveTimeline = resolve; });
+    getRunStageTimeline.mockReturnValueOnce(pending).mockResolvedValue([]);
+    getRunSummary.mockRejectedValueOnce(new Error("summary unavailable"))
+      .mockResolvedValue({ hasGoldenManifest: true });
+
+    render(<CtoDemoLiveRunProgressRail payload={{ description: "demo brief", executionMode: "Simulator" }} />);
+    await waitFor(() => expect(getRunSummary).toHaveBeenCalledTimes(1));
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+    expect(getRunSummary).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveTimeline([]);
+      await pending;
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(getRunSummary).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("link", { name: "Review ready — view it" })).toBeInTheDocument();
+  });
+
   it("surfaces stalled polling with retry instead of looping forever", async () => {
     render(
       <CtoDemoLiveRunProgressRail

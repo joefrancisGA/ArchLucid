@@ -116,6 +116,12 @@ describe("ArchitectureFindingsDualPane", () => {
       "Linked component: Claims API",
     );
     expect(onHighlightedNodeIdChange).toHaveBeenCalledWith("claims_api");
+    expect(screen.getByTestId("architecture-findings-dual-pane-spotlight")).toHaveTextContent(
+      "This finding cites Claims API on the diagram.",
+    );
+    expect(screen.getByTestId("architecture-findings-dual-pane-spotlight")).toHaveTextContent(
+      "Harden Claims API authentication",
+    );
     expect(screen.getByRole("link", { name: "Open findings tab" })).toHaveAttribute(
       "href",
       expect.stringContaining("reviewTab=findings"),
@@ -228,6 +234,31 @@ describe("ArchitectureFindingsDualPane", () => {
       "aria-pressed",
       "false",
     );
+  });
+
+  it("mounts FND-115 contradiction review beside the diagram without implying exposure", () => {
+    const review = {
+      observations: [
+        { value: "true", source: "capture-a", evidenceReference: "receipt-a", provenance: "ObservedFact" },
+        { value: "false", source: "capture-b", evidenceReference: "receipt-b", provenance: "ObservedFact" },
+      ],
+      nextStep: "Ask an authorized reviewer to compare both receipts.",
+    };
+
+    render(
+      <ArchitectureFindingsDualPane
+        runId="run-dual"
+        findings={[]}
+        scopedEvidenceContradictionReviews={[review]}
+        diagram={<div>Diagram</div>}
+      />,
+    );
+
+    const mount = screen.getByTestId("architecture-findings-dual-pane-contradiction-0");
+
+    expect(mount).toHaveTextContent("Unresolved evidence conflict");
+    expect(mount).toHaveTextContent("Neither exposure nor absence of exposure is established.");
+    expect(mount).toHaveTextContent("Ask an authorized reviewer to compare both receipts.");
   });
 
   it("shows empty findings copy when the list is empty", () => {

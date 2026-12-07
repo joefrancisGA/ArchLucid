@@ -19,7 +19,9 @@ public sealed partial class SqlAzureInventorySnapshotRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        if (string.IsNullOrWhiteSpace(subscriptionId))
+        string? normalizedSubscriptionId = AzureInventoryOptionalSubscriptionFilter.Normalize(subscriptionId);
+
+        if (normalizedSubscriptionId is null)
             return null;
 
         const string sql = """
@@ -54,7 +56,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                         scope.TenantId,
                         scope.WorkspaceId,
                         scope.ProjectId,
-                        SubscriptionId = subscriptionId,
+                        SubscriptionId = normalizedSubscriptionId,
                         NewerSnapshotId = newerSnapshotId,
                         SucceededStatus = (int)AzureInventoryCaptureStatus.Succeeded,
                         PartialStatus = (int)AzureInventoryCaptureStatus.Partial,

@@ -43,6 +43,10 @@ export function ReviewLabelTokenInput({
   const [draft, setDraft] = useState("");
 
   function onDraftKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+      return;
+    }
+
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
       commitToken(draft, labels, onChange);

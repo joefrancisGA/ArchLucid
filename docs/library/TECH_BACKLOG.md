@@ -11,18 +11,14 @@ Regenerate after opening or closing summary-table rows:
 
 | Architectural quality | Open |
 | --- | ---: |
-| Reliability | 1 |
-| AI/Agent readiness | 1 |
 | Architectural integrity | 1 |
-| Cutting-edge AI | 2 |
+| Cutting-edge AI | 1 |
 | Interoperability | 1 |
 | Performance | 1 |
-| Cost-effectiveness | 3 |
-| Differentiability | 1 |
 | Security | 2 |
-| **Total (unique open)** | **13** |
+| **Total (unique open)** | **6** |
 
-**By priority band:** P0 **0** | P1 **1** | P2 **4** | P3 **8**.
+**By priority band:** P0 **0** | P1 **1** | P2 **1** | P3 **4**.
 
 <!-- tech-backlog-open-by-category:end -->
 
@@ -283,7 +279,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 
 **TB-1338 ? TB-1342** were added 2026-07-26 from an **owner review of Enterprise onboarding** at `/help/enterprise-onboarding` (scored ~51/100; traffic **HEX**). Findings: generic `HelpTopicMarkdownView` over `HOSTED_ENTERPRISE_ONBOARDING_CHECKLIST.md` with no specialty checklist chrome or primary Configure SSO CTA; **Quick links** + **Onboarding hub** duplicate the same eight destinations; Tenant provisioning exposes ArchLucid-internal CRM/GUID/DataRegion; Advanced SAML dumps eng CLI (`archlucid auth sso-preflight`) and appsettings; JwtBearer / ClaimMappingJson / Evidence-tier jargon in primary tables; Validate first review ? `/help/pilot-guide` instead of `core-pilot`; registry vs help-center title + buyer/admin tier drift. Complements open **TB-1253**/**TB-1326**/**TB-1335**. **TB-1338** (P1) specialty checklist + SSO CTA. **TB-1339** (P0) internal/CLI purge. **TB-1340** (P1) hub dedupe. **TB-1341** (P1) title/tier honesty. **TB-1342** (P1) core-pilot + settings CTAs. No new GTM IDs.
 
-**TB-1343 ? TB-1344** were added 2026-07-26 from the owner / PA question: extend **WHAT_NOT_TO_PROMISE** into buyer UI/copy (highest-risk pages + honesty CI). Gaps: (1) page ? claim-class over-promise matrix, (2) CI against WNTP-forbidden phrases / billing-checkout theater on buyer surfaces. **TB-1343** (P1) matrix. **TB-1344** (P1) honesty CI. GTM: **M-239**/**M-240**. Complements Done **TB-134** / open **TB-1112**/**TB-1144**/**TB-1166**/**TB-1279**/**TB-1294**. (IDs skip **TB-1338**?**TB-1342** enterprise-onboarding HEX.)
+**TB-1343 ? TB-1344** were added 2026-07-26 from the owner / PA question: extend **WHAT_NOT_TO_PROMISE** into buyer UI/copy (highest-risk pages + honesty CI). Gaps: (1) page ? claim-class over-promise matrix, (2) CI against WNTP-forbidden phrases / billing-checkout theater on buyer surfaces. **TB-1343** (P1) matrix. **TB-1344** (P1) honesty CI. GTM: **M-239**/**M-240**. Complements Done **TB-134** / Done **TB-1166** / open **TB-1112**/**TB-1144**/**TB-1279**/**TB-1294**. (IDs skip **TB-1338**?**TB-1342** enterprise-onboarding HEX.)
 
 **TB-1345 ? TB-1349** were added 2026-07-26 from an **owner review of Evaluator workbook** at `/help/evaluator-workbook` (scored ~42/100; traffic **HEE**). Findings: `/demo/explain` conversion CTA deep-links here as buyer ?See what you need first,? but help-center tier is **`internal`** while registry `audience: buyer` and `contentKind: product-help` (no Admin gate); generic `HelpTopicMarkdownView` over `EVALUATOR_WORKBOOK.md` with Print/PDF and no primary Start CTA; Administrator details dump `collect-first-pilot-proof.ps1` / `ArchLucid.Cli try --sponsor-packet`; Depth section links repo `.md` (`BUYER_FIRST_30_MINUTES.md`, `SECOND_RUN.md`, `FIRST_PILOT_*` runbooks) plus external get-started; prerequisites say **Tier-1** ZIP; stop rules say **PilotStrict**; primary path also lists `first-pilot-path` / `pilot-guide` twins vs **core-pilot**. Complements open **TB-1253**/**TB-1326**/**TB-1335**/**TB-1319**. **TB-1345** (P1) specialty guide + Start CTA. **TB-1346** (P0) CLI/runbook/jargon purge. **TB-1347** (P1) tier/audience honesty. **TB-1348** (P1) session CTA + core-pilot canonicalize. **TB-1349** (P1) Depth collapse / in-app-only links. No new GTM IDs.
 
@@ -1372,7 +1368,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-2110 | **Done** (2026-08-13) ? Two-tier engine selection ? workspace allowed set + per-review picker + selection provenance at run create; see ## TB-2110 below | Adoption friction P1 ? **V1.1** | M |
 | TB-2106 | **Done** (2026-08-13) ? Engine identity as first-class run provenance ? `ModelAliasId` + eval snapshot on `EngineProvenanceJson` + replay diff; see ## TB-2106 below | Traceability P1 ? **V1.1**; ADR 0065 D5? | M |
 | TB-2107 | **Done** (2026-08-14) ? Per-engine tokenizer + USD rate profiles on catalog rows; budget guard + `LlmCostEstimator` read from catalog; see ## TB-2107 below | Cost-effectiveness P2 ? **V1.1**; ADR 0065 D6 | M |
-| TB-2108 | First non-Azure ArchLucid-managed engine adapter ? `LlmProviderType` activation in `DefaultLlmProviderFactory` for one admitted engine; see ## TB-2108 below | Cost-effectiveness P3 ? **V2**; ADR 0065 D1?; gated on **TB-2103**?**TB-2107** and **TB-872** | XL |
+| TB-2108 | **Done** (2026-12-04) ? owner go/defer ? **G-OPS-07** in `GTM_BACKLOG.md`; XL adapter requires new TB after go; see ## TB-2108 below | Cost-effectiveness P3 ? **V2**; ADR 0065 D1 | XL |
 | TB-2109 | **Done** (2026-08-13) ? Non-Azure engine data-boundary gate: `ExternalSubprocessorDisclosureComplete` offerability gate + buyer subprocessors/trust copy + workspace acknowledgment API; see ## TB-2109 below | Compliance readiness P1 ? **V1.1** | M |
 | TB-2096 | **Done** ? Keep only middle golden-journey step pills ? remove prev/next arrows + Review lifecycle hero; see ## TB-2096 below | Adoption friction P0 ? **V1**; owner ask 2026-08-07; Evidence graph spine | S |
 | TB-2097 | **Done** ? Rename golden-journey step pill ?Evidence trail? ? ?Evidence graph?; see ## TB-2097 below | Adoption friction P0 ? **V1**; owner ask 2026-08-07; aligns BUYER_SURFACE_VOCABULARY | S |
@@ -1948,7 +1944,7 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 | TB-883 | **Done** (2026-08-24; engineering tracking closed 2026-11-30) — Graph-RAG ablation tooling, worked example, and tests shipped. Pilot-evidence reassessment moved to [G-REAL-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). | AI/Agent readiness P2 — **V1** | M |
 | TB-884 | ~~Policy-pack attribution signal ? read-side `% of findings attributable to assigned policy-pack rules` over `RulesApplied` + pack rule sets; CI/script summary~~ **Done 2026-08-24** ? `PolicyPackAttributionSignalCalculator` + `scripts/ci/policy_pack_attribution_signal.py`; eval-corpus fixtures; see `## TB-884` below | Differentiability P2 ? **V1** | M |
 | TB-885 | **Done** (2026-09-07, DX-18) — Policy-pack compounding-evidence ledger — dry-run older vs newer pack versions against same historical run; JSON+MD ledger of incremental catches; see `## TB-885` below | Differentiability P2 ? **V1** | L |
-| TB-886 | Surface tamper-evident manifest-verify endpoint in buyer-facing material ? demo/script for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307); ADR 0040 application-layer hash lineage (not WORM); see `## TB-886` below | Differentiability P3 ? **V1** (docs); **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3); low-cost enough for pilot packet if owner wants sooner | S |
+| TB-886 | **Done** (2026-12-04) — buyer verify demo for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307); ADR 0040 application-layer hash lineage, not WORM; [`EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md) | Differentiability P3 — **V1** (docs) | S |
 | TB-686 | **Done** (2026-08-17) â€” structure-aware retrieval chunking behind `Retrieval:Chunking:Strategy=Semantic`; `StructureAwareTextChunker` + fingerprint wiring; default Simple pending TB-595 ablation lift; see `## TB-686` below | Cutting-edge AI P2 ? **V1**; owner promoted from V2 2026-07-19; IR ~98% so ship gated behind TB-595 ablation; found during AI quality/cost/speed review 2026-07-07 | L |
 | TB-560 | ~~Dynamic-import `CommandPalette` from operator shell top bar ??? defer `cmdk` + ~617-line palette chunk until shortcut/open; `next/dynamic({ ssr: false })` + loading placeholder~~ ? **Done** (2026-07-03) | Performance P1 ? **V1.1** | S |
 | TB-561 | ~~Dynamic-import `FindingEvidenceGraph` ??? defer `reactflow` + CSS from shell bundle; `next/dynamic({ ssr: false })` + skeleton~~ ? **Done** (2026-07-01) | Performance P1 ? **V1.1** | S |
@@ -2453,15 +2449,15 @@ All **P0** **V1**: visible-boundary button contract + design-system rule (**TB-2
 |----|-------|----------------|------|
 | TB-398 | Full enterprise ITSM connector ? OAuth flows, field-mapping UI, custom workflow mapping, bidirectional status sync, tenant connector onboarding wizard | Interoperability P3 ? **V2**; explicitly out of V1/V1.1 scope unless owner promotes | L |
 | TB-687 | **Done** (2026-12-04) — `PromptVariantAbHarness` recommendations from TB-683 stats (owner approval required); see ## TB-687 below | AI/Agent readiness P2 ? **V2** | M |
-| TB-688 | Per-tier model-generation refresh cadence ??? evaluate newer Azure OpenAI deployments per Economy/Standard/Premium tier against golden cohort; config-only swap when quality/cost improves; see `## TB-688` below | AI/Agent readiness P2 ? **V2**; depends on **TB-683**; found during AI quality/cost/speed review 2026-07-07 | S |
-| TB-690 | Fine-tuning activation gate ??? promote `DisabledFineTuningJobOrchestrator` only when **TB-683** corpus is stable, DPA signed, and **GoldenCohortFineTuningPromotionGate** passes; see `## TB-690` below | Cutting-edge AI P2 ? **V2**; infrastructure **TB-594** shipped; found during AI quality/cost/speed review 2026-07-07 | L |
+| TB-688 | **Done** (2026-12-04) ? live tier comparison + owner sign-off ? **G-OPS-05** in `GTM_BACKLOG.md`; see `## TB-688` below | AI/Agent readiness P2 ? **V2**; runbook `MODEL_TIER_REFRESH.md` | S |
+| TB-690 | **Done** (2026-12-04) ? fine-tuning activation readiness ? **G-OPS-06** in `GTM_BACKLOG.md`; see `## TB-690` below | Cutting-edge AI P2 ? **V2**; **TB-594** dormant | L |
 | TB-873 | Generic OpenAI-compatible endpoint adapter (second BYO path) ? **GATED: structured-output capability probe + per-alias faithfulness-harness pass artifact** (ADR 0060 Accepted; both gates **retained** but now expressed through ADR 0065 D3/D4, and the item is **promoted from V2 to the V1.1/V2 boundary** by ADR 0065 D7); one adapter for customer-hosted OpenAI-compatible gateways / open-weight servers; hosted third-party endpoints require audited workspace-admin regulated-evidence acknowledgment; see `## TB-873` below | Cutting-edge AI P3 ? **V2**; remaining gates per ADR 0060 D4; depends on **TB-872**; go-path of closed **TB-689** | XL |
 | TB-904 | ~~Storage account security + redundancy baseline~~ **Done** (2026-07-20) ? TLS 1.2 + HTTPS-only explicit; `public_network_access_enabled` default false; `environment_tier = production` requires GRS+; `BACKUP_AND_DR.md` reconciled; partial TB-903 gate on this root; see `## TB-904` below | Trustworthiness P1 ? **V2**; WAF Security + Reliability pillars 2026-07-20 | S |
-| TB-910 | Cross-stack FinOps tagging convention ? extend Container Apps `Application`/`Environment`/`CostCenter` tag merge to all Terraform roots; optional tag-policy check; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
-| TB-911 | Reserved capacity / savings plan applicability assessment (assessment-only) ? evaluate steady-state floor (API min replicas ? 2, Redis, SQL) against reservation options once real usage exists; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; needs production usage data first | S |
+| TB-910 | **Done** (2026-12-04) — cross-stack FinOps tagging via `archlucid-finops-tags` module + CI guard script; see `## TB-910` below | Cost-effectiveness P2 ? **V2**; WAF Cost pillar 2026-07-20 | M |
+| TB-911 | **Done** (2026-12-04) ? owner/finops assessment transferred to **G-OPS-16** in `GTM_BACKLOG.md`; see `## TB-911` below | Cost-effectiveness P3 ? **V2**; WAF Cost pillar 2026-07-20; not engineering backlog | S |
 | TB-912 | ~~Retire `imports-brownfield-dev.tf` ? verify imported resources fully converged in state, remove the import file, document state ownership; see `## TB-912` below~~ ? **Done** (2026-07-21) | Deployability P1 ? **V2**; file deleted; `infra/terraform-container-apps/README.md` brownfield import policy | S |
 | TB-913 | **Done** (2026-12-04) — Scheduled `terraform-drift.yml` plan-only workflow + drift issues; see ## TB-913 below | Deployability P2 ? **V2** | M |
-| TB-914 | Production chaos decision gate (assessment-only) ? owner decision on production-safe fault injection vs documented staging-only posture; see `## TB-914` below | Reliability P3 ? **V2**; WAF Operational Excellence pillar 2026-07-20; PENDING_QUESTIONS #34 | S |
+| TB-914 | **Done** (2026-12-04) — staging-only production chaos posture; PENDING_QUESTIONS #34 resolved; see `## TB-914` below | Reliability P3 ? **V2** | S |
 | TB-916 | **Done** (2026-12-04) — Search replica/partition checks + `PLATFORM_CAPACITY_PLAN.md`; see ## TB-916 below | Performance P2 ? **V2** | M |
 | TB-917 | Cosmos indexing policy + partition-skew monitoring ? explicit `indexing_policy` on containers, documented RU budget per partition key, RU-consumption skew alert; see `## TB-917` below | Performance P3 ? **V2**; WAF Performance pillar 2026-07-20; Cosmos optional/off for pilots | M |
 | TB-918 | **Done** (2026-12-04) — ACR `georeplication` wired behind `enable_geo_replication` + Premium validation; see ## TB-918 below | Code hygiene P3 ? **V2** | XS |
@@ -19948,24 +19944,17 @@ Closed 2026-07-07: unit tests for `PagingParameters`, `ReplayArtifactResponseFac
 
 **Window:** V2 ??? deployment config + eval gate.
 
-**Why:** Deployment names are config-only (`AgentModelTierOptions`, `Llm:Deployments:Reasoning/Fast`). Newer Azure OpenAI model generations may improve quality/cost per tier but require live validation.
+**Status:** **Done** (2026-12-04) ? **owner execution transferred to GTM** [**G-OPS-05**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). Engineering runbook exists; live comparison, artifact, and any production deployment swap are **not** coding-agent backlog.
 
-**Approach:**
+**Why:** Deployment names are config-only; newer Azure OpenAI generations need golden-cohort validation before swap.
 
-1. Quarterly (or on Azure GA notice) run golden cohort at candidate deployment vs incumbent per tier.
-2. Document swap recommendation in `artifacts/model-tier-refresh/{date}/`.
-3. Swap requires **TB-683** green trend + owner sign-off; no hardcoded model names in code.
+**Canonical execution:** **G-OPS-05** per [`docs/runbooks/MODEL_TIER_REFRESH.md`](../runbooks/MODEL_TIER_REFRESH.md) ? requires **TB-683** green trend + owner sign-off for production change.
 
-**Acceptance:**
+**Engineering residual:** Config-only swap via tfvars/settings when owner approves; no new TB unless runbook or harness gaps are found.
 
-- Runbook `docs/runbooks/MODEL_TIER_REFRESH.md` with checklist.
-- One completed comparison artifact checked in or linked from CI.
+**Refs:** **TB-683**, **TB-179**, **G-OPS-05**.
 
-**Affected files:** `docs/runbooks/MODEL_TIER_REFRESH.md`, `scripts/ci/` eval wrapper, `AgentModelTierOptions` sample configs.
-
-**Refs:** **TB-683**, **TB-179**.
-
-**Size estimate:** S.
+**Size estimate:** S (owner hands-on on GTM backlog).
 
 ---
 
@@ -19999,24 +19988,15 @@ Closed 2026-07-07: unit tests for `PagingParameters`, `ReplayArtifactResponseFac
 
 **Window:** V2 ??? online fine-tuning; infrastructure **TB-594** already shipped dormant.
 
-**Why:** `DisabledFineTuningJobOrchestrator` defaults off. Fine-tuning without stable eval corpus and DPA risks model drift and compliance exposure. **GoldenCohortFineTuningPromotionGate** exists but should not run until measurement and consent gates pass.
+**Status:** **Done** (2026-12-04) ? **owner readiness review transferred to GTM** [**G-OPS-06**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). Keep fine-tuning **off** until **G-OPS-06** checklist is satisfied and owner authorizes activation; a follow-up **engineering TB** only if implementation wiring is still required after go.
 
-**Approach:**
+**Why:** Fine-tuning without stable eval corpus, consent, and DPA risks drift and compliance exposure.
 
-1. Define activation checklist: **TB-683** stable 4 weeks, tenant `FineTuning.ManifestConsent` policy, signed DPA addendum, minimum accepted-manifest corpus size.
-2. Wire promoted deployment into `TieredAgentCompletionRouter` only after gate pass.
-3. Monitor golden cohort weekly post-promotion; auto-rollback hook to prior deployment on floor breach.
+**Canonical execution:** **G-OPS-06** ? checklist in row ties to [`MANIFEST_FINE_TUNING_ADDENDUM.md`](../go-to-market/MANIFEST_FINE_TUNING_ADDENDUM.md), **TB-683**, `GoldenCohortFineTuningPromotionGate`.
 
-**Acceptance:**
+**Refs:** **TB-594**, ADR 0056, **G-OPS-06**.
 
-- Checklist doc linked from `MANIFEST_FINE_TUNING_ADDENDUM.md`.
-- No production fine-tuned deployment without gate artifact on file.
-
-**Affected files:** `DisabledFineTuningJobOrchestrator.cs`, `GoldenCohortFineTuningPromotionGate.cs`, `docs/go-to-market/MANIFEST_FINE_TUNING_ADDENDUM.md`, ADR 0056.
-
-**Refs:** **TB-594**, **RAG-V2-003**, **TB-683**.
-
-**Size estimate:** L.
+**Size estimate:** L (owner sign-off on GTM; implementation only after explicit go).
 
 ---
 
@@ -23735,9 +23715,11 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 ## TB-886 ? Surface tamper-evident manifest-verify in buyer-facing material (P3)
 
-**Window:** V1 (docs) ? **Hold for reassessment** (`LATEST_GPT55.md` ?17 Tier 3). Low-cost enough to fold into G-REAL-06 pilot packet if owner wants sooner. Not Cursor-shippable while held unless owner promotes.
+**Status:** **Done** (2026-12-04). Owner promoted the hold. Buyer demo: [`EXPORT_VERIFICATION_WALKTHROUGH.md`](../go-to-market/EXPORT_VERIFICATION_WALKTHROUGH.md). Request uses the shipped route and `RunExportLineageVerificationResponse` fields. Talk track states application-layer hash lineage, not WORM or PKI. Cross-links from `FIRST_PILOT_EVIDENCE_BUNDLE.md`, the procurement falsification script (corrected off `/v1/authority/...`), and `DIFFERENTIATION_PROOF_PACKET.md`. Verifier and export hash format unchanged. Proof-collector script left unchanged (no new plumbing).
 
-**Why:** `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307, ADR 0040) ships Match/Mismatch/NotAttested, but only `FIRST_PILOT_EVIDENCE_BUNDLE.md` mentions it ? no buyer-facing demo/pitch/proof-packet call-to-action for a technical evaluator.
+**Window:** V1 (docs). Previously **Hold for reassessment** (`LATEST_GPT55.md` §17 Tier 3) until the owner asked to implement it.
+
+**Why:** `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307, ADR 0040) already shipped Match/Mismatch/NotAttested. Before this row closed, buyer pitch and proof-packet material did not give a technical evaluator a runnable verify demo or an explicit not-WORM talk track.
 
 **Approach:**
 
@@ -24349,19 +24331,21 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Cost Optimization pillar 2026-07-20.
 
-**Why:** The `Application`/`Environment`/`CostCenter` FinOps tag merge exists only in `terraform-container-apps` locals; Redis, Cosmos, SQL, storage, ACR, and monitoring roots use generic `tags` maps without the convention, so cost showback cannot slice consistently across the workload.
+**Status:** **Done** (2026-12-04).
 
-**Approach:**
+**Why:** The `Application`/`Environment`/`CostCenter` FinOps tag merge existed only in `terraform-container-apps` locals; other hosted roots used generic `tags` maps, so cost showback could not slice consistently across the workload.
 
-1. Extract the FinOps tag-merge local into a documented convention (shared snippet or a tiny local module if **TB-655** consolidation lands first).
-2. Apply to every Terraform root's resources that accept tags.
-3. Optional: add a CI grep/check that every root defines the standard tag locals.
+**Shipped (2026-12-04):**
 
-**Acceptance:** All roots emit `Application` + `Environment` (+ `CostCenter` when set) on taggable resources; one `terraform plan` per root confirms no unintended replacements (tags are update-in-place).
+1. **`infra/modules/archlucid-finops-tags`** — shared merge: `Application = ArchLucid`, caller `tags`, optional `Environment` / `CostCenter` from `finops_environment` / `finops_cost_center`.
+2. Module wired in hosted workload roots including **container-apps**, **redis**, **cosmos**, **storage**, **acr**, **keyvault**, **monitoring**, **servicebus**, **sql-failover**, **edge**, **private**, **dev-vm-idle-shutdown** (see `module "finops_tags"` in each `main.tf`).
+3. **`scripts/ci/assert_terraform_finops_tags.py`** — documents exempt roots (pilot, foundation, entra, per-tenant templates, etc.); hosted roots must reference the module or explicit `Application` merge.
 
-**Affected files:** All `infra/terraform-*/` roots, `deploy/hosted-prod-terraform/`.
+**Acceptance met:** Standard FinOps keys on taggable resources in covered roots; tags are update-in-place on plan.
 
-**Refs:** `infra/terraform-container-apps/main.tf` `finops_*` locals; **TB-655**.
+**Follow-up (not blocking closure):** Wire the assert script into push/PR CI if not already; set `finops_environment` / `finops_cost_center` in live tfvars so Azure Cost Management filters match intent. Pairs **TB-909** budgets and **G-OPS-16** reservation assessment.
+
+**Refs:** `infra/modules/archlucid-finops-tags/README.md`; **TB-655** (optional future root consolidation).
 
 **Size estimate:** M.
 
@@ -24371,21 +24355,17 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Cost Optimization pillar 2026-07-20. **Assessment-only; do not purchase or implement in this item.**
 
-**Why:** The workload has a permanent baseline (API `min_replicas ? 2`, Redis Standard, SQL serverless floor) but no evaluation of reservations/savings plans exists. At current pilot scale this is likely premature ? the assessment should say so with numbers rather than leaving the question unexamined.
+**Status:** **Done** (2026-12-04) ? **transferred to GTM backlog** [**G-OPS-16**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). FinOps reservation/savings-plan assessment is **owner/founder execution**, not engineering backlog. Do not re-open as a Cursor engineering row.
 
-**Approach:**
+**Why (historical):** The workload has a permanent baseline (API `min_replicas ? 2`, Redis Standard, SQL serverless floor) but WAF Cost Optimization expected either a reservation decision or a documented deferral with numbers.
 
-1. After ?60 days of production usage data exists, pull actual monthly spend per service.
-2. Evaluate: Azure savings plan for compute (covers Container Apps dedicated only ? consumption plan is not reservable; state this), SQL reserved capacity (serverless is not reservable ? state this), Redis reserved capacity.
-3. Produce a one-page recommendation with break-even math and a revisit trigger (e.g. monthly spend threshold).
+**Canonical execution:** **G-OPS-16** ? after ~60 days of hosted production usage (or earlier explicit deferral memo), owner produces a one-page applicability/break-even assessment; purchase follow-up, if any, is a separate engineering TB.
 
-**Acceptance:** Dated assessment doc exists with per-service applicability, break-even, and an owner decision or explicit deferral.
+**Engineering already shipped (attribution only):** **TB-910** FinOps tagging; **TB-909** subscription rollup/anomaly budgets; per-RG consumption budgets in Terraform roots.
 
-**Affected files:** `.local/owner/` or `docs/architecture/` assessment doc (new).
+**Refs:** [`REVIEW_VOLUME_100X_FAILURE_ORDER_AND_OPTION_PRESERVING_CAPACITY_CONTRACT.md`](REVIEW_VOLUME_100X_FAILURE_ORDER_AND_OPTION_PRESERVING_CAPACITY_CONTRACT.md) (forbids purchase without usage); **G-OPS-16**.
 
-**Refs:** WAF review 2026-07-20; blocked on real usage data ? do not pick up before production traffic exists.
-
-**Size estimate:** S.
+**Size estimate:** S (owner hands-on, on GTM backlog).
 
 ---
 
@@ -24442,21 +24422,13 @@ Private-beta access-path P0: prove tenant scope cannot be steered by forged x-te
 
 **Window:** V2 ? WAF Operational Excellence pillar 2026-07-20. **Assessment-only; do not inject faults in production in this item.**
 
-**Why:** Chaos/fault injection (Simmy) runs in staging only; `PENDING_QUESTIONS #34` records that production chaos has never been decided. WAF OE guidance expects either production-safe fault injection or an explicit documented decision not to.
+**Status:** **Done** (2026-12-04).
 
-**Approach:**
+**Decision:** **(b) Staging-only** — no production Simmy / game-day fault injection; production destabilization is out of scope. Owner confirmed 2026-12-04; aligns with standing **2026-04-22** "production never" posture. Recorded on **PENDING_QUESTIONS #34** (*Resolved 2026-12-04 (TB-914 ? production chaos staging-only)*). Reopen production chaos only via **explicit ADR** (see [`GAME_DAY_CHAOS_QUARTERLY.md`](../runbooks/GAME_DAY_CHAOS_QUARTERLY.md)).
 
-1. Assess which Simmy fault classes would be production-safe behind existing guards (circuit breakers, budget guards, tenant isolation) vs categorically unsafe.
-2. Recommend one of: (a) scoped production chaos on synthetic-tenant traffic only, (b) staging-only posture with documented rationale, (c) defer with trigger.
-3. Present to owner; record the decision against PENDING_QUESTIONS #34.
+**Acceptance met:** Item #34 has owner decision with rationale; no follow-up production-implementation TB.
 
-**Acceptance:** PENDING_QUESTIONS #34 has an owner decision with rationale; if (a), a follow-up implementation TB is opened.
-
-**Affected files:** `docs/library/PENDING_QUESTIONS.md` (or equivalent), possibly new ADR.
-
-**Refs:** `simmy-chaos-scheduled.yml`, ADR 0053.
-
-**Size estimate:** S.
+**Refs:** `simmy-chaos-scheduled.yml`, ADR 0053, **TB-945** (deterministic failure-mode CI ? not prod Simmy).
 
 ---
 
@@ -33498,7 +33470,7 @@ Operators must read three intros before reaching the Trust Center link list.
    - **Fail-first under sustained Real review volume:** (1) **LLM quota** ? hard (TPM/RPM, 429?fallback?breaker, tenant $ budget); (2) **agent orchestration latency** ? soft/SLA (admit?complete, authority/worker outbox lag); (3) **SQL manifest storage** ? slow burn (LOB IO, list p95, DB growth) ? not first if hot paths stay projected (**TB-929**/**TB-930**).
    - **Contrast launch-load (**TB-1032**):** marketing burst = HTTP-first; 100? completed reviews = LLM-first on Real execute.
    - **Cheapest change now that keeps all three open:** publish a **triple SLI ledger** + **TPM/concurrency-aware admission checklist** (reuse/extend **TB-947**, bulkhead, budget reserve, outbox age metrics in `SCALE_THRESHOLD_RUNBOOK.md`) so later choices remain: TPM/SKU uplift, worker/async scale, or measured **TB-932** blob offload ? without rewriting the authority spine.
-   - **Do not do now (option-closing):** unmeasured blob rewrite, Durable Functions as first force (**TB-1311**), reserved-capacity purchase without usage (**TB-911**), ?scale API replicas to fix LLM.?
+   - **Do not do now (option-closing):** unmeasured blob rewrite, Durable Functions as first force (**TB-1311**), reserved-capacity purchase without usage (**G-OPS-16**; was **TB-911**), ?scale API replicas to fix LLM.?
 2. Cross-link **TB-1032**/**TB-915**/**TB-947**/**TB-932**/**TB-939**/**TB-975**/**TB-1311**, GTM **M-237**/**M-238** / **M-182**.
 3. Name CI anchors for **TB-1337**.
 
@@ -33701,7 +33673,7 @@ Operators must read three intros before reaching the Trust Center link list.
    - **Row ? surface ? risk ? owner** table for all 9 GTM do-not-promise topics.
    - **Highest buyer-risk (ranked):** (1) assurance ? `/trust`, `/administration/settings/security-trust`, `/help/procurement` (SOC 2 / 3P pen test); (2) commerce ? `/pricing`, `/administration/settings/billing`, billing help (`billing-help-guide-content.ts` checkout/invoice theater while Marketplace/self-serve deferred); (3) demo funnel ? `/welcome`, `/see-it`, `/why`, `/live-demo` (universe/time/ROI); (4) cost ? AI usage / fleet COGS (invoice-accurate forbid); (5) connectors ? refresh stale ?native Jira/Teams GA in V1? forbid row vs `V1_SCOPE` ?2.13??2.15 + fix `RunDetailDeferredScopeNotice` underclaim + empty-config overclaim (**TB-599**/page P0s).
    - Pin: do not reopen Done **TB-135**/**TB-136**; CPA/3P stay **G-REAL-05** / **G-ASSURANCE-02**.
-2. Cross-link Done **TB-134**, open **TB-1112**/**TB-1144**/**TB-1166**/**TB-1279**/**TB-1294**/**M-138**/**M-190**/**M-196**, GTM **M-239**/**M-240**.
+2. Cross-link Done **TB-134**, Done **TB-1166**, open **TB-1112**/**TB-1144**/**TB-1279**/**TB-1294**/**M-138**/**M-190**/**M-196**, GTM **M-239**/**M-240**.
 3. Name CI anchors for **TB-1344** (extend phrase scan into buyer UI + billing-checkout theater).
 
 **Acceptance:** Contract published; GTM can cite top risk pages + WNTP row owners without inventing new assurance/commerce claims.
@@ -33729,7 +33701,7 @@ Operators must read three intros before reaching the Trust Center link list.
 **Approach:**
 
 1. Extend `check_proof_summary_promise_language.py` (or sibling) to fail (or buyer-surface-strict) on `archlucid-ui` marketing/help/billing copy paths listed in **TB-1343**.
-2. Fail billing-help / pricing stubs that imply live Marketplace or always-available Stripe checkout without quote/order-form / not-configured honesty (`G-COMMERCE-*` / **TB-1166**).
+2. Fail billing-help / pricing stubs that imply live Marketplace or always-available Stripe checkout without quote/order-form / not-configured honesty (`G-COMMERCE-*`; catalog ladder Done **TB-1166**).
 3. Fail ?SOC 2 certified? / ?pen test complete? / ?guaranteed savings? / ?invoice-accurate? without negation in buyer UI.
 4. Fail `RunDetailDeferredScopeNotice` (and peers) that still claim first-party Jira/Teams are V1.1-only after `V1_SCOPE` GA promotion ? coordinate **TB-599**.
 5. Pair **M-239**; Verification points at `PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise`, `billing-help-guide-content.ts`, trust-center buyer body, pricing CTAs.
@@ -38281,7 +38253,7 @@ Operators must read three intros before reaching the Trust Center link list.
 
 **Source:** Owner / PA question 2026-07-27: *Can a departing tenant export their architecture packages and evidence in a format that remains verifiable offline ? manifest hashes checkable without ArchLucid running? If not, what is the honest portability claim?*
 
-**Problem:** Done **TB-307** / ADR 0040 shipped `export-manifest.json` + live `/export/verify`, but buyers hear signed/portable/verifiable as **full offline ManifestHash lineage after offboard**. Reality: per-file SHA-256 is offline; ManifestHash?audit recompute needs live `RunExportLineageVerifier` (+ canonical `ManifestHashService`, not raw file SHA). After hard purge, verify API for that tenant is gone unless receipts were saved. Art. 20 ZIP/DOCX/CSV ? lineage-complete. Open **TB-886** / **TB-1156** touch adjacent slices without a fused departing-tenant portability pin.
+**Problem:** Done **TB-307** / ADR 0040 shipped `export-manifest.json` + live `/export/verify`, but buyers hear signed/portable/verifiable as **full offline ManifestHash lineage after offboard**. Reality: per-file SHA-256 is offline; ManifestHash?audit recompute needs live `RunExportLineageVerifier` (+ canonical `ManifestHashService`, not raw file SHA). After hard purge, verify API for that tenant is gone unless receipts were saved. Art. 20 ZIP/DOCX/CSV ? lineage-complete. **TB-886** (buyer demo, closed 2026-12-04) / **TB-1156** touch adjacent slices; this row is the fused departing-tenant portability pin.
 
 **Approach:**
 
@@ -46959,6 +46931,8 @@ Operators must read three intros before reaching the Trust Center link list.
 
 **Peers:** **TB-2030** **Done** (2026-08-08). Peer welcome UX **TB-1294**?**TB-1298** (copy ? not reopened).
 
+**Beta evidence:** Residual module-level `/welcome` + `check:first-load-js` receipt on a selected candidate is owner-tracked as GTM **G-QA-10** (removed from `ACTIVE_TECHNICAL_BACKLOG.md` release readiness 2026-12-05); this row stays **Done** for the engineering implementation.
+
 **Size estimate:** M.
 
 ---
@@ -49524,41 +49498,19 @@ while the four counters go through `countValue`, which ignores it (line ~58).
 
 ## TB-2108 ? First non-Azure ArchLucid-managed engine adapter (P3)
 
-**Window:** V2 ? ADR 0065 D1. **GATED** on **TB-2103**?**TB-2107**, **TB-2109**, and **TB-872**. Do not start before those land.
+**Window:** V2 ? ADR 0065 D1.
 
-**Status:** Not started.
+**Status:** **Done** (2026-12-04) ? **owner go/defer decision transferred to GTM** [**G-OPS-07**](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution). The **XL adapter implementation** in this row is **not** authorized until owner records **go** on **G-OPS-07** and opens a **new engineering TB** for the adapter slice. Prerequisites **TB-2103**?**TB-2107**, **TB-2109** are shipped; **TB-872** / **G-OPS-03** and customer-managed **TB-873** sequence still apply.
 
-**Priority:** P3.
+**Why:** Engine diversity requires catalog, probes, provenance, cost profiles, and data-boundary controls before a managed non-Azure adapter.
 
-**Source:** ADR 0065 D1 (supersedes ADR 0060 D1).
+**Preserved spec (for a future implementation TB):** One `IAgentCompletionClient` adapter; activate one `LlmProviderType` in `DefaultLlmProviderFactory`; ADR 0065 D12 same-family fallback; cache keys include engine identity; **TB-2104**/**TB-2109** gates before tenant visibility.
 
-**Why:** This is the row that actually delivers engine diversity, and it is deliberately **last**: it is only safe once the catalog, the capability ladder, the admission gate, engine provenance, per-engine cost profiles, and the data-boundary gate exist. Sequencing it first would be building the risky part before the controls that bound it.
+**Canonical execution now:** **G-OPS-07** ? evidence-based go/defer only; no live traffic or adapter work through this closed row.
 
-**Approach:**
+**Refs:** ADR 0065, **TB-873**, **G-OPS-03**, **G-OPS-07**.
 
-1. Choose the target engine on evidence, not preference: capability fit for the weakest task minimum (**TB-2104**), whether it can be reached **inside the existing Azure boundary** (materially cheaper on the ADR 0065 D11 / **TB-2109** gate than a direct vendor API), and measured evaluation results where available (**TB-2105**). Record the choice and the reasoning.
-2. One `IAgentCompletionClient` adapter; activate its `LlmProviderType` in `DefaultLlmProviderFactory` (replacing the current `NotSupportedException` for that type only).
-3. Prompt re-tuning per engine family as needed; expect a narrower approved task set than the incumbent initially and record which task types failed admission rather than loosening floors.
-4. Resilience parity: circuit breaking, caching (cache key **must** include engine identity), context-length guard, content safety, accounting decorators all apply unchanged.
-5. Fallback stays within the same engine family per ADR 0065 D12 ? no cross-engine failover.
-
-**Acceptance:**
-
-- Engine passes the **TB-2104** capability probe for every task type it is offered for; task types below its level are not offered.
-- Evaluation evidence is attached where measured and explicitly `NotEvaluated` where not (**TB-2105**) ? evidence is **not** a precondition for availability.
-- No `if (provider == ?)` branch outside the adapter and the factory.
-- Cache keys include engine identity (test).
-- Data-boundary gate (**TB-2109**) satisfied before first tenant-visible availability.
-
-**Affected files:** new adapter in `ArchLucid.AgentRuntime`, `DefaultLlmProviderFactory.cs`, `LlmProviderDescriptor.cs` (activate the relevant factory method), caching key derivation, catalog seed row.
-
-**Depends on:** **TB-2103**, **TB-2104**, **TB-2105**, **TB-2106**, **TB-2107**, **TB-2109**, **TB-872**.
-
-**Out of scope:** Embeddings on any non-Azure engine (ADR 0065 D8 ? index binding); more than one new engine in this row.
-
-**Refs:** ADR 0065 (D1, D8, D12), ADR 0020, ADR 0060 (D1, superseded), **TB-193**, **TB-873**.
-
-**Size estimate:** XL.
+**Size estimate:** XL (implementation deferred to owner-authorized follow-up TB).
 
 ---
 
@@ -52233,11 +52185,9 @@ If the brief is short, `buildEvidenceBackedIntakeBrief` writes boilerplate from 
 
 **Size estimate:** S.
 
-## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **Done** (2026-12-04)
+## TB-2400 — Second HTTP host compile check (OP-07) (P2) — **Open**
 
-**Status:** **Done** (2026-12-04) — `build/compile-checks/secure-now/` (`SecureNow.Api.csproj`, `SecureNow.CompileFacades`) proves a facade-only web host compiles; `scripts/ci/check_tb2400_secure_now_compile_boundary.sh` + `.github/workflows/tb2400-secure-now-compile-boundary.yml` fail CI on `AddAuthorityCapability` / `Application.Runs` references. No second production Container App, Worker, or SQL catalog.
-
-**Ship:** V1.1 compile proof only. Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Prerequisites Done: **OP-01**–**OP-06**.
+**Ship:** V1.1. Details: [`TECH_BACKLOG_TB2400_INDEX.md`](TECH_BACKLOG_TB2400_INDEX.md). Prerequisites Done: **OP-01**–**OP-06** (capability map, ratchet, product-line signal, route gate, composition facades, worker map).
 
 ## TB-2401 — Product-line catalog / DDL split (OP-08) (P2) — **Done** (2026-12-04)
 

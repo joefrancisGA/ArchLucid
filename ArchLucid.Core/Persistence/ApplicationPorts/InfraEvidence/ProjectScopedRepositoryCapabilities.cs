@@ -1,4 +1,6 @@
 using ArchLucid.Contracts.Common;
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -115,7 +117,9 @@ public interface IProjectScopedRemediationInstanceRepository
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
         RemediationEvidenceRecord evidence,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task CommitVerificationInScopeAsync(
         ProjectScopeKey scope,

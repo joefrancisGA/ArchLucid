@@ -8,16 +8,19 @@ on:
       - 'ArchLucid.Application/Analysis/SecureNowDependencyReceipt.cs'
       - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowRelationshipRemovalShadow.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
       - 'ArchLucid.Application.Tests/Analysis/SecureNowDependencyInputsTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/AnalysisDependencyGraphTests.cs'
       - 'ArchLucid.Application.Tests/Analysis/AuthorityRecoveryPipelineTests.cs'
       - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitect*Tests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitectProductReachabilityShadowTests.*.cs'
       - 'docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md'
       - 'scripts/assurance/verify_incremental_equivalence.py'
       - 'scripts/assurance/paired_engine_evaluation.py'
       - 'scripts/assurance/regression-evidence/fnd086-new-path.json'
+      - 'scripts/assurance/regression-evidence/fnd086-control-change-recompute.json'
       - 'scripts/ci/tests/test_incremental_equivalence.py'
       - 'scripts/ci/tests/test_paired_engine_evaluation.py'
       - 'tests/golden-corpus/agent-output-reference-cases.json'
@@ -78,16 +81,40 @@ jobs:
           if not total or total != executed or executed != passed:
               raise SystemExit(f"total={total}, executed={executed}, passed={passed}")
           prefix = "ArchLucid.Application.Tests.InfraEvidence.SecureNowArchitectProductReachabilityShadowTests."
-          expected = sorted([
-              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run", "Passed"),
+          expected = [
+              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(existingReachability: False)", "Passed"),
+              (prefix + "Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(existingReachability: True)", "Passed"),
               (prefix + "An_actual_empty_witness_is_reusable_only_with_complete_unchanged_evidence", "Passed"),
               (prefix + "Coalesced_changes_find_a_new_path_even_though_either_change_alone_has_no_path", "Passed"),
               (prefix + "Missing_predecessor_lineage_cannot_authorize_reuse_for_a_complete_capture", "Passed"),
-          ])
+          ]
           observed = sorted((row.get("testName"), row.get("outcome"))
                             for row in trx.findall(".//{*}UnitTestResult")
                             if row.get("testName", "").startswith(prefix))
-          if observed != expected:
+          # The journal-backed extension renames the existing removal proof. Require exactly one revision of it.
+          removal_names = {
+              prefix + "Removed_relationship_invalidates_only_the_lost_reachability_like_an_independent_full_run",
+              prefix + "Journaled_relationship_removal_denies_unchanged_reuse_and_matches_independent_full_run",
+          }
+          removal_cases = [name for name, _ in observed if name in removal_names]
+          if len(removal_cases) != 1:
+              raise SystemExit(f"Expected exactly one executed relationship removal proof; observed {removal_cases}")
+          expected.append((removal_cases[0], "Passed"))
+          for variation, outcome, reason in [
+              ("exact", "equivalent", "intended_reachability_and_linked_findings"),
+              ("changed-finding", "mismatch", "finding_projection_mismatch"),
+              ("missing-actual", "mismatch", "path_or_hop_evidence_mismatch"),
+              ("missing-predecessor", "inconclusive", "predecessor_receipt_unverified"),
+              ("missing-affected-finding", "inconclusive", "prior_finding_or_evidence_unverified"),
+              ("foreign-journal", "inconclusive", "exact_journal_receipt_unverified"),
+              ("changed-full-evidence", "inconclusive", "full_path_receipt_changed"),
+              ("wrong-target", "inconclusive", "target_binding_or_size"),
+              ("coordinator-mismatch", "mismatch", "finding_projection_mismatch"),
+              ("coordinator-unavailable", "inconclusive", "shadow_unavailable"),
+          ]:
+              name = prefix + "Versioned_removal_shadow_compares_only_read_only_exact_receipts"
+              expected.append((name + f'(variation: "{variation}", outcome: "{outcome}", reason: "{reason}")', "Passed"))
+          if observed != sorted(expected):
               raise SystemExit(f"Expected exactly the named product reachability shadow cases passing; observed {observed}")
           print(f"{passed} tests passed")
           PY

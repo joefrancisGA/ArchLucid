@@ -12,7 +12,15 @@ Explain deterministic two-snapshot behavior: removing a standing Contributor rol
 
 ## Point at
 
-The test `Contributor_role_assignment_removal_removes_probable_privilege_paths_between_snapshots` and the before/after snapshot construction with and without the Contributor assignment.
+In `Contributor_role_assignment_removal_removes_probable_privilege_paths_between_snapshots`, compare the synthetic snapshot with the standing Contributor assignment against the snapshot without it.
+
+## Expected result
+
+The before snapshot produces one or more paths, all labeled **Probable**. The after snapshot produces zero. The fixture does not report any **Critical** or **High confidence** paths removed.
+
+## When to stop
+
+If the source or test result is unavailable, record the limitation. A **source only** review is not a test pass, and the live Compare captures screen is not a substitute for this unit fixture.
 
 ## Do not say
 

@@ -39,9 +39,7 @@ public sealed partial class ArchitecturesController(
     IActorContext actorContext,
     IArchitectureIdentityService architectureIdentityService,
     IArchitectureInventoryBindingService architectureInventoryBindingService,
-    ArchitectureInventoryBindingAuditSupport architectureInventoryBindingAuditSupport,
     IArchitectureShareService architectureShareService,
-    ArchitectureShareAuditSupport architectureShareAuditSupport,
     IArchitectureShareAccessGate architectureShareAccessGate,
     IArchitectureSealDeltaService architectureSealDeltaService,
     IAuditService auditService,
@@ -81,14 +79,8 @@ public sealed partial class ArchitecturesController(
     private readonly IArchitectureInventoryBindingService _architectureInventoryBindingService =
         architectureInventoryBindingService ?? throw new ArgumentNullException(nameof(architectureInventoryBindingService));
 
-    private readonly ArchitectureInventoryBindingAuditSupport _architectureInventoryBindingAuditSupport =
-        architectureInventoryBindingAuditSupport ?? throw new ArgumentNullException(nameof(architectureInventoryBindingAuditSupport));
-
     private readonly IArchitectureShareService _architectureShareService =
         architectureShareService ?? throw new ArgumentNullException(nameof(architectureShareService));
-
-    private readonly ArchitectureShareAuditSupport _architectureShareAuditSupport =
-        architectureShareAuditSupport ?? throw new ArgumentNullException(nameof(architectureShareAuditSupport));
 
     private readonly IArchitectureShareAccessGate _architectureShareAccessGate =
         architectureShareAccessGate ?? throw new ArgumentNullException(nameof(architectureShareAccessGate));

@@ -23,6 +23,9 @@ public sealed class ArchitectureDecisionRegisterEntry
         init;
     }
 
+    /// <summary>The immutable findings snapshot referenced by this historical decision's manifest.</summary>
+    public Guid? FindingsSnapshotId { get; init; }
+
     public string Category
     {
         get;
@@ -78,5 +81,14 @@ public sealed class ArchitectureDecisionRegisterEntry
     {
         get => supportingFindingIds;
         init => supportingFindingIds = ContractCollectionDefaults.CoalesceReadOnly(value);
+    }
+
+    private IReadOnlyList<string> temporallyHeldSupportingFindingIds = [];
+
+    /// <summary>Cited findings with a temporal hold in this decision's sealed manifest snapshot. An empty list does not verify timing.</summary>
+    public IReadOnlyList<string> TemporallyHeldSupportingFindingIds
+    {
+        get => temporallyHeldSupportingFindingIds;
+        init => temporallyHeldSupportingFindingIds = ContractCollectionDefaults.CoalesceReadOnly(value);
     }
 }

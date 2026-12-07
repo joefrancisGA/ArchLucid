@@ -72,6 +72,7 @@ public static class DeclarationInventoryContradictionAnalyzer
                 if (!DeclarationInventorySecurityPropertyInventoryReader.TryReadInventoryValue(
                         cloudProvider,
                         inventoryProperties,
+                        inventoryRow,
                         logicalName,
                         out string? inventoryValue)
                     || string.IsNullOrWhiteSpace(inventoryValue))

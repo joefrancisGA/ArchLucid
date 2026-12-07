@@ -11,6 +11,7 @@ All 22 requirements are **UNKNOWN** for execution evidence until an operator or 
 
 - Planning catalog: `docs/securenow/beta_requirements_test_catalog.json`
 - Execution matrix: `docs/securenow/BETA_EVIDENCE_MATRIX.json` (**schema_version: 2**)
+- M-318 preparation: [candidate test queue, historical receipts, and owner handoff](BETA_EVIDENCE_HANDOFF_M318.md). This does not change execution status.
 - Hardening audit: `docs/securenow/BETA_HARDENING_AUDIT.md`
 - Witness checklist: `docs/securenow/BETA_WITNESS_CHECKLIST.md`
 - Fixture smoke route: `docs/securenow/BETA_FIXTURE_SMOKE_ROUTE.md`

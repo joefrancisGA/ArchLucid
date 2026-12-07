@@ -90,7 +90,7 @@ export function formatCtoDemoRecapMarkdown(payload: CtoDemoRecapPayload): string
     `**Risk posture:** ${payload.riskPosture}`,
     `**Estimated annualized value:** ${savingsLine}`,
     "**Evidence status:** Illustrative simulator output from the ArchLucid showcase; not a customer-specific attestation.",
-    `**Time to first architecture package:** ~${payload.firstValueMinutes} minutes`,
+    `**Time to first architecture review:** ~${payload.firstValueMinutes} minutes`,
     `**Review:** ${payload.reviewPackageUrl}`,
     `**Snapshot (read-only, permanent):** ${payload.snapshotUrl.length > 0 ? payload.snapshotUrl : payload.reviewPackageUrl}`,
     `**Sponsor report:** ${getShowcaseSponsorHref()}`,

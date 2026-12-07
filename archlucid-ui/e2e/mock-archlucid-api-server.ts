@@ -31,6 +31,8 @@ import {
 } from "./fixtures/index";
 import { buildFinalizeReadinessDeferredBlockMock } from "./fixtures/finalize-readiness-mock";
 import { toMockBuyerRunDetailSummary } from "./fixtures/buyer-run-detail-summary";
+import { createReviewRetryFixture } from "./fixtures/review-retry";
+import { FND115_RUN_ID, fixtureFnd115ContradictionRun } from "./fixtures/fnd115-contradiction-review";
 import { getDemoSampleAuditTrailEvents } from "@/lib/demo-audit-sample-events";
 import { getShowcaseStaticDemoPayload } from "@/lib/showcase-static-demo";
 import type { RunDetail } from "@/types/authority";
@@ -55,6 +57,10 @@ function fixtureRunDetailForRunId(runId: string): RunDetail {
 }
 
 function resolveRunDetailBodyForRunId(runId: string): RunDetail | null {
+  if (runId === FND115_RUN_ID) {
+    return fixtureFnd115ContradictionRun();
+  }
+
   if (runId === FIXTURE_RUN_ID) {
     return fixtureRunDetail();
   }
@@ -213,6 +219,7 @@ function jsonCriticalPageBundleForRunId(runId: string): unknown | null {
  */
 export function startMockArchlucidApiServer(port: number): Promise<{ stop: () => Promise<void> }> {
   const host = "127.0.0.1";
+  const reviewRetry = createReviewRetryFixture(fixturePreFinalizeRunDetail().run);
 
   const server = http.createServer((req, res) => {
     void (async () => {
@@ -270,6 +277,10 @@ export function startMockArchlucidApiServer(port: number): Promise<{ stop: () =>
       }
 
       const pathname = decodeURIComponent(u.pathname);
+
+      if (reviewRetry(req.method, pathname, res, sendJson)) {
+        return;
+      }
 
       if (req.method === "GET" && pathname === "/v1/public/demo/sample-run") {
         sendJson(res, 404, { detail: "Not available in E2E mock" });

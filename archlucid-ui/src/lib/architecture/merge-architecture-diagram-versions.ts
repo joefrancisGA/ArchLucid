@@ -134,3 +134,41 @@ export function mergeArchitectureDiagramVersions(input: {
     conflicts,
   };
 }
+
+/** Applies explicit operator choices for label conflicts (default merge keeps user labels). */
+export function applyIncomingLabelResolutionsToMergedModel(
+  merged: ArchitectureDiagramModel,
+  conflicts: readonly ArchitectureDiagramMergeConflict[],
+  takeIncomingConflictIds: readonly string[],
+): ArchitectureDiagramModel {
+  if (takeIncomingConflictIds.length === 0 || conflicts.length === 0) {
+    return merged;
+  }
+
+  const takeIncoming = new Set(takeIncomingConflictIds);
+  const incomingLabelById = new Map(
+    conflicts
+      .filter((conflict) => takeIncoming.has(conflict.id))
+      .map((conflict) => [conflict.id, conflict.incomingLabel] as const),
+  );
+
+  if (incomingLabelById.size === 0) {
+    return merged;
+  }
+
+  return {
+    ...merged,
+    nodes: merged.nodes.map((node) => {
+      const incomingLabel = incomingLabelById.get(node.id);
+
+      if (incomingLabel === undefined) {
+        return node;
+      }
+
+      return {
+        ...node,
+        label: incomingLabel,
+      };
+    }),
+  };
+}

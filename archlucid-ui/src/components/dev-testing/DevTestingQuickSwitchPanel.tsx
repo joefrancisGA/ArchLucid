@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 
 import {
   DEV_QUICK_SWITCH_PANEL_TOGGLE_SHORTCUT,
+  DEV_QUICK_SWITCH_PANEL_VISIBILITY_EVENT,
   setDevQuickSwitchPanelVisibility,
   useDevQuickSwitchPanelVisibility,
 } from "@/lib/dev-quick-switch-panel-visibility";
@@ -131,7 +132,12 @@ export function DevTestingQuickSwitchPanel(props: DevTestingQuickSwitchPanelProp
   const [shellOverride, setShellOverride] = useState<DevShellExperienceOverride | null>(null);
   const [roleOverride, setRoleOverride] = useState<DevRoleOverride | null>(null);
   const [agentExecutionOverride, setAgentExecutionOverride] = useState<DevAgentExecutionModeOverride | null>(null);
-  const { snapshot: quickJumpSnapshot, loading: quickJumpLoading } = useDevTestingQuickJumpSnapshot(runIds);
+  const {
+    snapshot: quickJumpSnapshot,
+    loading: quickJumpLoading,
+    loadError: quickJumpLoadError,
+    retry: retryQuickJumpSnapshot,
+  } = useDevTestingQuickJumpSnapshot(runIds);
 
   const syncPanelOpenToUrl = useCallback(
     (open: boolean) => {
@@ -151,6 +157,32 @@ export function DevTestingQuickSwitchPanel(props: DevTestingQuickSwitchPanelProp
       setDevQuickSwitchPanelVisibility(false);
     }
   }, [devTestingQuickSwitchOpenParam]);
+
+  useEffect(() => {
+    if (!isDevTestingOverridesEnabled()) {
+      return;
+    }
+
+    const onVisibilityChanged = (event: Event): void => {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== "object" || event.detail === null) {
+        return;
+      }
+
+      const detail = event.detail as { hidden?: unknown };
+
+      if (typeof detail.hidden !== "boolean") {
+        return;
+      }
+
+      syncPanelOpenToUrl(!detail.hidden);
+    };
+
+    window.addEventListener(DEV_QUICK_SWITCH_PANEL_VISIBILITY_EVENT, onVisibilityChanged);
+
+    return () => {
+      window.removeEventListener(DEV_QUICK_SWITCH_PANEL_VISIBILITY_EVENT, onVisibilityChanged);
+    };
+  }, [syncPanelOpenToUrl]);
 
   useEffect(() => {
     setShellOverride(readDevShellExperienceOverrideFromDocument());
@@ -289,7 +321,12 @@ export function DevTestingQuickSwitchPanel(props: DevTestingQuickSwitchPanelProp
             </FilterChipGroup>
           </div>
 
-          <DevTestingQuickJumpLinks snapshot={quickJumpSnapshot} loading={quickJumpLoading} />
+          <DevTestingQuickJumpLinks
+            snapshot={quickJumpSnapshot}
+            loading={quickJumpLoading}
+            loadError={quickJumpLoadError}
+            onRetry={retryQuickJumpSnapshot}
+          />
 
           <DevTestingResetDatabaseButton />
         </div>

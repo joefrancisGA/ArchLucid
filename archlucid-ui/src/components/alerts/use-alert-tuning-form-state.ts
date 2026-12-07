@@ -7,6 +7,7 @@ import { recommendAlertThreshold } from "@/lib/api";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure, uiFailureFromMessage } from "@/lib/api-load-failure";
 import { resolveAlertSimulationRunProjectSlug } from "@/lib/alert-simulation-form";
+import { parseAlertTuningCandidateThresholds } from "@/lib/alert-tuning-candidate-thresholds";
 import {
   alertTuningFormDraftHrefFromSearch,
   parseAlertTuningKindFromSearch,
@@ -135,10 +136,7 @@ export function useAlertTuningFormState() {
   async function recommend() {
     setFailure(null);
     setResult(null);
-    const thresholds = candidateThresholdsStr
-      .split(",")
-      .map((x) => Number(x.trim()))
-      .filter((x) => !Number.isNaN(x));
+    const thresholds = parseAlertTuningCandidateThresholds(candidateThresholdsStr);
 
     if (thresholds.length === 0) {
       setFailure(uiFailureFromMessage("Enter at least one numeric candidate threshold (comma-separated)."));

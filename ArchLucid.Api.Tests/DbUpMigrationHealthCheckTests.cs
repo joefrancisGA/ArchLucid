@@ -5,6 +5,7 @@ using ArchLucid.Persistence.Connections;
 
 using FluentAssertions;
 
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
@@ -50,6 +51,89 @@ public sealed class DbUpMigrationHealthCheckTests
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Description.Should().Contain("probe failed");
+    }
+
+    [Fact]
+    public async Task CheckHealthAsync_precanceled_token_does_not_open_sql_connection()
+    {
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        Mock<ISqlConnectionFactory> connectionFactory = new(MockBehavior.Strict);
+        DbUpMigrationHealthCheck check = new(
+            Options.Create(new ArchLucidOptions { StorageProvider = "Sql" }),
+            connectionFactory.Object);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            check.CheckHealthAsync(new HealthCheckContext(), cancellation.Token));
+
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        connectionFactory.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CheckHealthAsync_does_not_query_when_connection_arrives_after_cancellation()
+    {
+        using CancellationTokenSource cancellation = new();
+        Mock<ISqlConnectionFactory> connectionFactory = new(MockBehavior.Strict);
+        // An unopened connection can never satisfy the probe: cancellation must win before reading its journal.
+        connectionFactory.Setup(factory => factory.CreateOpenConnectionAsync(cancellation.Token))
+            .ReturnsAsync(() =>
+            {
+                cancellation.Cancel();
+                return new SqlConnection();
+            });
+        DbUpMigrationHealthCheck check = new(
+            Options.Create(new ArchLucidOptions { StorageProvider = "Sql" }),
+            connectionFactory.Object);
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            check.CheckHealthAsync(new HealthCheckContext(), cancellation.Token));
+
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        connectionFactory.Verify(factory => factory.CreateOpenConnectionAsync(cancellation.Token), Times.Once);
+    }
+
+    [Fact]
+    public async Task CheckHealthAsync_provider_cancellation_without_request_cancellation_is_unhealthy()
+    {
+        Mock<ISqlConnectionFactory> connectionFactory = new(MockBehavior.Strict);
+        OperationCanceledException providerError = new("Provider operation canceled independently.");
+        connectionFactory.Setup(factory => factory.CreateOpenConnectionAsync(CancellationToken.None))
+            .ThrowsAsync(providerError);
+        DbUpMigrationHealthCheck check = new(
+            Options.Create(new ArchLucidOptions { StorageProvider = "Sql" }),
+            connectionFactory.Object);
+
+        HealthCheckResult result = await check.CheckHealthAsync(new HealthCheckContext(), CancellationToken.None);
+
+        Assert.Equal(HealthStatus.Unhealthy, result.Status);
+        Assert.Same(providerError, result.Exception);
+    }
+
+    [Fact]
+    public async Task Health_check_service_propagates_canceled_sql_probe()
+    {
+        using CancellationTokenSource cancellation = new();
+        Mock<ISqlConnectionFactory> connectionFactory = new(MockBehavior.Strict);
+        connectionFactory.Setup(factory => factory.CreateOpenConnectionAsync(cancellation.Token))
+            .Returns(() =>
+            {
+                cancellation.Cancel();
+                return Task.FromCanceled<SqlConnection>(cancellation.Token);
+            });
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.Configure<ArchLucidOptions>(options => options.StorageProvider = "Sql");
+        services.AddSingleton(connectionFactory.Object);
+        services.AddHealthChecks()
+            .AddCheck<DbUpMigrationHealthCheck>("dbup_migrations", tags: [ReadinessTags.Ready]);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        HealthCheckService healthChecks = provider.GetRequiredService<HealthCheckService>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            healthChecks.CheckHealthAsync(cancellation.Token));
+
+        connectionFactory.Verify(factory => factory.CreateOpenConnectionAsync(cancellation.Token), Times.Once);
     }
 
     [Fact]

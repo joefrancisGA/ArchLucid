@@ -144,10 +144,7 @@ export function SponsorWorkspaceHealthDashboard({
         )}
         data-testid="sponsor-workspace-health-session-scope"
         open={sponsorWorkspaceHealthSessionScopeOpen}
-        onToggle={(event) => {
-          event.preventDefault();
-          setSponsorWorkspaceHealthSessionScopeOpen(!sponsorWorkspaceHealthSessionScopeOpen);
-        }}
+        onToggle={(event) => setSponsorWorkspaceHealthSessionScopeOpen(event.currentTarget.open)}
       >
         <summary className="cursor-pointer font-semibold text-al-text-primary dark:text-neutral-100">
           {SPONSOR_WORKSPACE_HEALTH_SESSION_SCOPE_SUMMARY}

@@ -300,7 +300,7 @@ describe("HelpCorePilotGuideView", () => {
     expect(screen.queryByTestId("core-pilot-step-4-cta")).toBeNull();
   });
 
-  it("falls back to the gate note when context fetch fails", () => {
+  it("shows unknown-context placeholders when context fetch fails", () => {
     if (entry === undefined) {
       throw new Error("Expected first-architecture-review documentation entry.");
     }
@@ -312,8 +312,11 @@ describe("HelpCorePilotGuideView", () => {
     expect(screen.getByTestId("core-pilot-workflow-context-error")).toHaveTextContent(
       /Couldn't check workspace status/i,
     );
-    expect(screen.getByTestId("core-pilot-workflow-gate-note")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start a review first" })).toHaveAttribute("href", "/architecture/reviews/new");
+    expect(screen.getByTestId("core-pilot-step-2-pending")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByTestId("core-pilot-workflow-gate-note")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Start a review first" })).toBeNull();
+    expect(screen.getByTestId("core-pilot-step-3-status")).toHaveTextContent("Not started");
+    expect(screen.getByTestId("core-pilot-step-3-status")).not.toHaveTextContent("Available after review starts");
   });
 
   it("exposes step ordinals and status tags on each workflow step", () => {
@@ -383,7 +386,11 @@ describe("HelpCorePilotGuideView", () => {
     const jobMatrix = within(firstViewport).getByTestId(CORE_PILOT_HELP_JOB_MATRIX_TEST_ID);
 
     expect(within(jobMatrix).getByRole("heading", { name: CORE_PILOT_HELP_IA_DUAL_HEADING })).toBeInTheDocument();
-    expect(within(jobMatrix).getByText(/This guide/i)).toBeInTheDocument();
+    expect(within(jobMatrix).getByTestId("help-core-pilot-job-matrix-current")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(within(jobMatrix).getByTestId("help-core-pilot-job-matrix-current")).toHaveTextContent("This guide");
     expect(
       within(jobMatrix).getByRole("link", { name: EVIDENCE_ONLY_REVIEW_HELP_IA_DUAL_INBOUND_LABEL }),
     ).toHaveAttribute("href", EVIDENCE_ONLY_REVIEW_HELP_FAST_PATH_HREF);

@@ -2,6 +2,7 @@
 
 import { getRunExportHistory } from "@/lib/api/run-export-history-api";
 import { runExportHistoryBlockedReason } from "@/lib/exports/run-export-history-blocked-reason";
+import { runZipCareerBlockedReason } from "@/lib/exports/run-zip-career-readiness";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { createOperatorQueryHook } from "@/lib/query/create-operator-query-hook";
@@ -27,5 +28,6 @@ export function useRunExportHistoryQuery(runId: string, options?: UseRunExportHi
     ...query,
     failure,
     blockedReason,
+    careerBlockedReason: runZipCareerBlockedReason(failure),
   };
 }

@@ -37,13 +37,13 @@ describe("AuthBetaReadinessInviteCallout (TB-928)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("lists invite blockers and links to diagnostics when configuration is incomplete", async () => {
+  it("lists invite blockers and links to identity diagnostics by default when configuration is incomplete", async () => {
     proxyJsonGetMock.mockResolvedValueOnce({
       operatorBaseUrlConfigured: false,
       localTrialIdentityConfigured: false,
     });
 
-    render(<AuthBetaReadinessInviteCallout diagnosticsHref="/administration/identity-providers/diagnostics" />);
+    render(<AuthBetaReadinessInviteCallout />);
 
     await waitFor(() => {
       expect(screen.getByTestId("auth-beta-readiness-invite-callout")).toBeInTheDocument();

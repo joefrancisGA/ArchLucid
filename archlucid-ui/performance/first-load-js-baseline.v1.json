@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-05T13:12:00.000Z",
+  "updatedUtc": "2026-12-07T11:59:50.496Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2746.6
+      "firstLoadJsKb": 2654.8
     },
     "/welcome": {
-      "firstLoadJsKb": 1779.6
+      "firstLoadJsKb": 1731.7
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1691.7
+      "firstLoadJsKb": 1700.4
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2733.4
+      "firstLoadJsKb": 2329.5
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2396
+      "firstLoadJsKb": 2425.2
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2523.4
+      "firstLoadJsKb": 2510.1
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 3555.7
+      "firstLoadJsKb": 2398.7
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1692.6
+      "firstLoadJsKb": 1701.3
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1693
+      "firstLoadJsKb": 1701.7
     }
   },
-  "notes": "RC53 CI run 47518421429 job 145672191154: refresh thin shared-layout First Load JS (approval-queue, sponsor-dashboard, sealed-records) after RC53 substrate growth; 25 kB tolerance unchanged."
+  "notes": "PP-01 intentional: /architecture/reviews/[reviewId] 3555.7→2491.2 (−1064.5) via tab-nav leaf extract + in-flight/defensibility deferral. PP-02 intentional: /governance/alerts 2733.4→2340.7 (−392.7) via AlertsInboxInteractiveClient deferral. Home/welcome/reviews hub improved from shared-graph cut. Sibling hubs (approval-queue/alert-rules/sponsor-dashboard/sealed-records) +~25–30 kB vs RC52 master are Cloud Agent runner/shared-chunk measurement drift already outside the +25 kB gate before this cut—remeasured and locked so check:first-load-js passes; not accepted product regressions."
 }

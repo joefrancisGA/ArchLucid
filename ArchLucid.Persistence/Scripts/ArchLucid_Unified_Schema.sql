@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 452_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 454_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -12080,6 +12080,30 @@ END;
 
 GO
 
+/* 454_AssessmentCorrectionSupersessions.sql */
+/* FND-110: append-only supersession metadata; never mutates sealed assessments. */
+IF OBJECT_ID(N'dbo.AssessmentCorrectionSupersessions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AssessmentCorrectionSupersessions
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        SupersessionId UNIQUEIDENTIFIER NOT NULL,
+        OriginalAssessmentId UNIQUEIDENTIFIER NOT NULL,
+        RecordedAtUtc DATETIMEOFFSET(7) NOT NULL,
+        RowFingerprint BINARY(32) NOT NULL,
+        RowJson NVARCHAR(MAX) NOT NULL,
+        CONSTRAINT PK_AssessmentCorrectionSupersessions PRIMARY KEY (TenantId, WorkspaceId, ProjectId, SupersessionId),
+        CONSTRAINT CK_AssessmentCorrectionSupersessions_Json CHECK (ISJSON(RowJson) = 1 AND DATALENGTH(RowJson) <= 65536)
+    );
+
+    CREATE INDEX IX_AssessmentCorrectionSupersessions_Original
+        ON dbo.AssessmentCorrectionSupersessions (TenantId, WorkspaceId, ProjectId, OriginalAssessmentId, RecordedAtUtc);
+END;
+
+GO
+
 /* 448 — Tenant-authored approved-architecture registry (TB-2199). */
 
 IF OBJECT_ID(N'dbo.ApprovedArchitectureRegistryEntries', N'U') IS NULL
@@ -12106,7 +12130,7 @@ END;
 
 GO
 
-/* Scoped posture baseline repair. Also prepended to an unjournaled 449 so its legacy table guards are no-ops. */
+/* Scoped posture baseline repair (idempotent): ensures baseline posture observation schema + indexes exist. */
 IF OBJECT_ID(N'dbo.PostureObservations', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PostureObservations

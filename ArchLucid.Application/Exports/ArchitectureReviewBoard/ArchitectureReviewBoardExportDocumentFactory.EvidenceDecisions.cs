@@ -1,6 +1,7 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Manifests;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Manifest;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Core.Manifest;
@@ -226,6 +227,6 @@ public static partial class ArchitectureReviewBoardExportDocumentFactory
             return ArchitectureReviewBoardExportHonestyCopy.DecisionRecordedTimeNotStored;
         }
 
-        return createdUtc.Value.ToUniversalTime().ToString("O");
+        return StoredUtcTimestamp.Normalize(createdUtc.Value).ToString("O");
     }
 }

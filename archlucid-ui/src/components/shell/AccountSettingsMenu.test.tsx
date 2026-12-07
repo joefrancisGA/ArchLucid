@@ -122,6 +122,23 @@ describe("AccountSettingsMenu", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("does not open, activate, or dismiss the menu with a composition key event", () => {
+    render(<AccountSettingsMenu />);
+    const trigger = screen.getByTestId("account-settings-menu-trigger");
+    trigger.focus();
+    expect(fireEvent.keyDown(trigger, { key: "ArrowDown", isComposing: true })).toBe(true);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const [firstLink] = screen.getAllByRole("menuitem");
+    expect(firstLink).toHaveFocus();
+    for (const key of ["ArrowDown", " ", "Tab", "Escape"]) {
+      expect(fireEvent.keyDown(firstLink, { key, isComposing: true })).toBe(true);
+      expect(firstLink).toHaveFocus();
+      expect(screen.getByRole("menu")).toBeInTheDocument();
+    }
+  });
+
   it("opens via F and dismisses on Tab without preventing its default navigation", () => {
     render(<><AccountSettingsMenu /><button type="button">After settings</button></>);
     fireEvent.keyDown(window, { key: "f" });

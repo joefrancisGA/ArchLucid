@@ -19,6 +19,7 @@ import { HelpSoc2SelfAssessmentGuideView } from "@/app/(operator)/help/_sections
 import { expectClaimDisciplineBandContent } from "@/lib/claim-discipline-test-helpers";
 import {
   SOC2_SELF_ASSESSMENT_HELP_CLAIM_DISCIPLINE,
+  SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD,
   SOC2_SELF_ASSESSMENT_HELP_PAGE_TITLE,
   SOC2_SELF_ASSESSMENT_HELP_PRIMARY_ACTIONS,
   SOC2_SELF_ASSESSMENT_HELP_SOURCES,
@@ -54,6 +55,9 @@ describe("HelpSoc2SelfAssessmentGuideView", () => {
     expect(visible).toContain("self-assessment");
     expect(visible).toContain("not a soc 2 type i");
     expect(screen.getByTestId("help-soc2-self-assessment-guide")).toBeInTheDocument();
+    expect(screen.getByTestId("help-soc2-self-assessment-hero-lead")).toHaveTextContent(
+      SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD,
+    );
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
     expect(screen.getByTestId("help-soc2-self-assessment-claim-discipline-strip")).toHaveTextContent(
       SOC2_SELF_ASSESSMENT_HELP_CLAIM_DISCIPLINE,

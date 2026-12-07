@@ -24,7 +24,6 @@ import {
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_TITLE,
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PRIMARY_CONTENT_ID,
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_SKIP_LINK_LABEL,
-  SECURENOW_HOME_CLAIM_DISCIPLINE,
   SECURENOW_HOME_PAGE_LEAD,
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_START_HERE_ACTION,
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_START_HERE_BADGE,
@@ -37,30 +36,19 @@ import { GOVERNANCE_INFRASTRUCTURE_OVERVIEW_CLAIM_DISCIPLINE } from "@/lib/gover
 import { GOVERNANCE_INFRASTRUCTURE_PATH, GOVERNANCE_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import { SECURITY_PRODUCT_HOME_TITLE } from "@/lib/product-line/product-line-copy";
-import { isSecureNowUhgEdition } from "@/lib/product-line/resolve-securenow-edition-id";
 import { cn } from "@/lib/utils";
 
 import { SecureNowComplianceHomeSection } from "@/components/product-line/SecureNowComplianceHomeSection";
 import { SecureNowDataSourcesHomeSection } from "@/components/product-line/SecureNowDataSourcesHomeSection";
 import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNowFindingsHomeSection";
-import { SecureNowReviewerHomeSection } from "@/components/product-line/SecureNowReviewerHomeSection";
-import { SecureNowFirstHourHomeSection } from "@/components/product-line/SecureNowFirstHourHomeSection";
-import { SecureNowPilotSpineHomeSection } from "@/components/product-line/SecureNowPilotSpineHomeSection";
-import { SecureNowReadoutPackHomeSection } from "@/components/product-line/SecureNowReadoutPackHomeSection";
-import { SecureNowFirstUsefulAnswerHomeSection } from "@/components/product-line/SecureNowFirstUsefulAnswerHomeSection";
-import { SecureNowSelfServiceHomeSection } from "@/components/product-line/SecureNowSelfServiceHomeSection";
-import { SecureNowReturnHomeSection } from "@/components/product-line/SecureNowReturnHomeSection";
-import { SecureNowScenarioHomeSection } from "@/components/product-line/SecureNowScenarioHomeSection";
-import { SecureNowSponsorHomeSection } from "@/components/product-line/SecureNowSponsorHomeSection";
+import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
+import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
+import { SecureNowPosturePreview } from "@/components/infra-evidence/SecureNowPosturePreview";
 import { SecureNowRemediationHomeSection } from "@/components/product-line/SecureNowRemediationHomeSection";
-import { SecureNowHomeEnvironmentContext } from "@/components/product-line/SecureNowHomeEnvironmentContext";
-import { SecureNowHomeWorkSummary } from "@/components/product-line/SecureNowHomeWorkSummary";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { ArchLucidOpenGateReturnHomeSection } from "@/components/architecture/ArchLucidOpenGateReturnHomeSection";
 import { ArchLucidProcurementEvidenceHomeSection } from "@/components/procurement/ArchLucidProcurementEvidenceHomeSection";
-import { SecureNowAcceleratorHomeSection } from "@/components/product-line/SecureNowAcceleratorHomeSection";
-import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowAdoptionFrictionNextStepAuto } from "@/components/product-line/SecureNowAdoptionFrictionNextStepAuto";
 import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
@@ -80,6 +68,15 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
   const secureNowHome = props.secureNowHome === true;
   const pageTitle = secureNowHome ? SECURITY_PRODUCT_HOME_TITLE : GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_TITLE;
   const pageNavHref = secureNowHome ? "/" : GOVERNANCE_INFRASTRUCTURE_PATH;
+  const secureNowStatusStrips = (
+    <>
+      <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
+      {!secureNowHome ? (
+        <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
+      ) : null}
+      <SecureNowAgentReadinessSubstrateAuto testId="infrastructure-overview-agent-readiness-substrate" />
+    </>
+  );
 
   return (
     <OperatorPageContainer
@@ -98,13 +95,7 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         navHref={pageNavHref}
         title={pageTitle}
         subtitle={secureNowHome ? SECURENOW_HOME_PAGE_LEAD : GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_LEAD}
-        claimDiscipline={
-          secureNowHome
-            ? isSecureNowUhgEdition()
-              ? undefined
-              : SECURENOW_HOME_CLAIM_DISCIPLINE
-            : GOVERNANCE_INFRASTRUCTURE_OVERVIEW_CLAIM_DISCIPLINE
-        }
+        claimDiscipline={secureNowHome ? undefined : GOVERNANCE_INFRASTRUCTURE_OVERVIEW_CLAIM_DISCIPLINE}
         claimDisciplineTestId="governance-infrastructure-overview-claim-discipline"
         titleTestId="governance-infrastructure-overview-page-title"
         actions={
@@ -119,19 +110,8 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         className={cn("min-w-0 space-y-4 scroll-mt-24")}
         data-testid="governance-infrastructure-overview-primary-content"
       >
-        {showSecureNowGroupedHomeSections ? (
-          <>
-            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
-            <SecureNowAdoptionFrictionNextStepAuto testId="infrastructure-overview-adoption-friction-next-step" />
-          </>
-        ) : null}
-        {showSecureNowGroupedHomeSections ? (
-          <>
-            <SecureNowCuttingEdgeSubstrateAuto testId="infrastructure-overview-cutting-edge-substrate" />
-            <SecureNowAgentReadinessSubstrateAuto testId="infrastructure-overview-agent-readiness-substrate" />
-          </>
-        ) : null}
-        {buyerPolishedShell ? (
+        {showSecureNowGroupedHomeSections && !secureNowHome ? secureNowStatusStrips : null}
+        {buyerPolishedShell && !secureNowHome ? (
           <section
             aria-labelledby="governance-infrastructure-start-here-heading"
             className="rounded-md border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950"
@@ -173,24 +153,19 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
 
         {showSecureNowGroupedHomeSections ? (
           <div className="mt-6 space-y-4" data-testid="securenow-grouped-home-sections">
-            {secureNowHome ? <SecureNowHomeEnvironmentContext /> : null}
-            {secureNowHome ? <SecureNowBetaSkuContentsSection showQuoteLink={false} /> : null}
-            {secureNowHome ? <SecureNowAcceleratorHomeSection /> : null}
-            {secureNowHome ? <SecureNowPilotSpineHomeSection /> : null}
-            {secureNowHome ? <SecureNowReadoutPackHomeSection /> : null}
-            {secureNowHome ? <SecureNowFirstHourHomeSection /> : null}
-            {secureNowHome ? <SecureNowFirstUsefulAnswerHomeSection /> : null}
-            {secureNowHome ? <SecureNowSelfServiceHomeSection /> : null}
-            {secureNowHome ? <SecureNowHomeWorkSummary /> : null}
-            {secureNowHome ? <SecureNowReturnHomeSection /> : null}
-            {secureNowHome ? <SecureNowScenarioHomeSection /> : null}
-            {secureNowHome ? <SecureNowReviewerHomeSection /> : null}
-            {secureNowHome ? <SecureNowSponsorHomeSection /> : null}
+            {secureNowHome ? <SecureNowHomeWorkspaceStatus /> : null}
+            {secureNowHome ? (
+              <div className="space-y-4 empty:hidden" data-testid="securenow-home-ai-status">
+                {secureNowStatusStrips}
+              </div>
+            ) : null}
             <SecureNowFindingsHomeSection />
             <SecureNowInfrastructureHomeSection />
+            {!secureNowHome ? <SecureNowPosturePreview /> : null}
             <SecureNowRemediationHomeSection />
             <SecureNowComplianceHomeSection />
             <SecureNowDataSourcesHomeSection />
+            {secureNowHome ? <SecureNowHomeGuidesDisclosure /> : null}
           </div>
         ) : (
           <section aria-labelledby="governance-infrastructure-workbenches-heading">

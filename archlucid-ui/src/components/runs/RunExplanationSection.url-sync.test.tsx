@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, act, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -114,5 +114,12 @@ describe("RunExplanationSection URL sync", () => {
     await waitFor(() => {
       expect(provenanceDetails()).toHaveAttribute("open");
     });
+
+    // The browser also dispatches toggle when a deep link opens the disclosure.
+    // It must not be interpreted as a second user click.
+    const openDetails = provenanceDetails();
+    if (openDetails === null) throw new Error("Expected disclosure");
+    fireEvent(openDetails, new Event("toggle"));
+    expect(openDetails).toHaveAttribute("open");
   });
 });

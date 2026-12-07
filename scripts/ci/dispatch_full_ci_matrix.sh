@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Dispatch full ci.yml regression matrix (workflow_dispatch) on trunk after push corset is green.
+# Dispatch full CI only on an explicit numbered release-candidate branch.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-REF="${1:-master}"
+REF="${1:-}"
 EXTENDED_LIVE_A11Y="${2:-false}"
+
+if [[ ! "$REF" =~ ^RC[0-9]+$ || ! "$EXTENDED_LIVE_A11Y" =~ ^(true|false)$ || $# -gt 2 ]]; then
+  echo "Usage: $0 RC<number> [true|false]" >&2
+  exit 2
+fi
 
 if ! command -v gh >/dev/null 2>&1; then
   echo "dispatch_full_ci_matrix: gh CLI is required" >&2

@@ -10,6 +10,26 @@ describe("troubleshooting-platform-status", () => {
     });
   });
 
+  it("accepts the OK alias as a complete status token", () => {
+    expect(resolveTroubleshootingPlatformStatus({ status: " oK ", entries: [] })).toEqual({
+      kind: "ready",
+      label: "Platform healthy",
+    });
+  });
+
+  it.each(["Broken", "Not OK", "Not Healthy"])(
+    "shows an unclear status for %s rather than a false healthy result",
+    (status) => {
+      const unclear = { kind: "needs-attention", label: "Platform status unclear" };
+
+      expect(resolveTroubleshootingPlatformStatus({ status, entries: [] })).toEqual(unclear);
+      expect(resolveTroubleshootingPlatformStatus({
+        status: "Healthy",
+        entries: [{ name: "data_archival", status }],
+      })).toEqual(unclear);
+    },
+  );
+
   it("maps unhealthy readiness to blocked", () => {
     expect(resolveTroubleshootingPlatformStatus({ status: "Unhealthy", entries: [] })).toEqual({
       kind: "blocked",

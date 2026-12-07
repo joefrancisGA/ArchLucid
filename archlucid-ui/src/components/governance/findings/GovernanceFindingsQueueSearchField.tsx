@@ -29,17 +29,18 @@ export function GovernanceFindingsQueueSearchField(
   const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
   const urlSearchQuery = parseGovernanceFindingsSearchQuery(searchParams.get("q"));
+  const hasUrlSearchQuery = searchParams.has("q");
   const [searchQuery, setSearchQuery] = useState(() => {
-    if (searchParams.has("q")) {
+    if (hasUrlSearchQuery) {
       return urlSearchQuery;
     }
 
     return readGovernanceFindingsQueueFacets(mode).searchQuery;
   });
-  const hadSearchQueryInUrlRef = useRef(searchParams.has("q"));
+  const hadSearchQueryInUrlRef = useRef(hasUrlSearchQuery);
 
   useEffect(() => {
-    if (searchParams.has("q")) {
+    if (hasUrlSearchQuery) {
       setSearchQuery(urlSearchQuery);
       hadSearchQueryInUrlRef.current = true;
     } else if (hadSearchQueryInUrlRef.current) {
@@ -47,7 +48,7 @@ export function GovernanceFindingsQueueSearchField(
       patchGovernanceFindingsQueueFacets({ searchQuery: "" }, mode);
       hadSearchQueryInUrlRef.current = false;
     }
-  }, [mode, searchParams, urlSearchQuery]);
+  }, [mode, hasUrlSearchQuery, urlSearchQuery]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {

@@ -51,6 +51,8 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
     [InlineData("wrong-inventory-snapshot", false)]
     [InlineData("wrong-source-snapshot", false)]
     [InlineData("wrong-manifest", false)]
+    [InlineData("missing-snapshot-pin", false)]
+    [InlineData("wrong-snapshot-pin", false)]
     [InlineData("mixed-receipts", false)]
     public async Task Exports_render_independent_evidence_only_for_a_verified_source_finding(string scenario, bool includeEvidence)
     {
@@ -158,7 +160,16 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                         CreatedUtc = capturedUtc.AddHours(scenario == "stale" ? 25 : 1),
                         Findings = [finding],
                     },
-                    GoldenManifest = new ManifestDocument { ManifestHash = scenario == "wrong-manifest" ? "different-seal" : "sha256-sealed" },
+                    GoldenManifest = new ManifestDocument
+                    {
+                        ManifestHash = scenario == "wrong-manifest" ? "different-seal" : "sha256-sealed",
+                        FindingsSnapshotId = scenario switch
+                        {
+                            "missing-snapshot-pin" => Guid.Empty,
+                            "wrong-snapshot-pin" => Guid.NewGuid(),
+                            _ => findingsSnapshotId,
+                        },
+                    },
                 });
 
         FindingVerificationReportExportApplicationService sut = new(
@@ -174,7 +185,9 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
 
         string markdown = System.Text.Encoding.UTF8.GetString(bytes);
         markdown.Should().Contain("finding-1");
-        if (scenario is not ("wrong-manifest" or "wrong-source-snapshot"))
+        if (scenario is "wrong-manifest" or "wrong-source-snapshot" or "missing-snapshot-pin" or "wrong-snapshot-pin")
+            markdown.Should().NotContain(finding.Title);
+        else
             markdown.Should().Contain(finding.Title);
 
         var query = new FindingVerificationReportQueryService(repository, authorityQuery.Object);
@@ -182,9 +195,11 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
             await query.GetReportAsync(TestScope, runId, record.ReportId));
         FindingVerificationResultResponse result = Assert.Single(report.Results);
         result.Status.Should().Be(FindingVerificationStatus.Materialized);
+        result.TraceText.Should().Be("RV-003");
         if (includeEvidence)
         {
             var proof = Assert.IsType<FindingVerificationProvenance>(result.VerificationProvenance);
+            Assert.Equal(proof, Assert.Single(result.VerificationProvenanceRecords!));
             proof.SubjectId.Should().Be("finding-1");
             proof.SourceSnapshotId.Should().Be(findingsSnapshotId);
             proof.EvidenceSnapshotId.Should().Be(snapshot);
@@ -212,11 +227,167 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                 output.Should().Contain(expectedVersion).And.Contain(row.ToString("D"))
                     .And.Contain(snapshot.ToString("D")).And.Contain(TestScope.ProjectId.ToString("D"))
                     .And.Contain($"Coverage: {expectedCoverage}.")
-                    .And.Contain(result.VerificationProvenance!.Limitations);
+                    .And.Contain(result.VerificationProvenance!.Limitations)
+                    .And.Contain("Independent deterministic verification")
+                    .And.Contain("Machine-readable verification provenance (schema version 1)")
+                    .And.Contain("\"schemaVersion\": 1")
+                    .And.Contain("\"findingId\": \"finding-1\"");
             else
                 output.Should().NotContain("Verification provenance from the source findings")
+                    .And.NotContain("Machine-readable verification provenance (schema version 1)")
                     .And.NotContain(InventoryPublicNetworkAccessVerifier.VerifierVersion)
                     .And.NotContain(allegedVerifier);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Report_and_exports_agree_on_stored_self_check_and_reject_unbound_records(bool foreignProject)
+    {
+        Guid runId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+        Guid findingsSnapshotId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+        Guid evidenceSnapshot = Guid.NewGuid();
+        Guid evidenceRow = Guid.NewGuid();
+        JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
+
+        FindingVerificationProvenance selfCheck = new(
+            VerificationSubjectKind.Finding,
+            "finding-self",
+            VerificationMethodKind.SelfCheck,
+            VerificationIndependenceKind.SameGenerator,
+            VerificationEvidenceOutcome.Supported,
+            "same-generator-self-check/1",
+            TestScope.TenantId,
+            TestScope.WorkspaceId,
+            TestScope.ProjectId,
+            findingsSnapshotId,
+            evidenceSnapshot,
+            null,
+            evidenceRow,
+            DateTime.UnixEpoch,
+            24,
+            null,
+            null,
+            "Synthetic self-check only.");
+
+        Finding selfFinding = new()
+        {
+            FindingId = "finding-self",
+            Title = "Self-checked advisory",
+            Severity = FindingSeverity.Warning,
+            Properties = new Dictionary<string, string>
+            {
+                [FindingPropertyKeys.VerificationProvenanceV1] = JsonSerializer.Serialize(
+                    foreignProject ? selfCheck with { ProjectId = Guid.NewGuid() } : selfCheck, json),
+            },
+        };
+
+        FindingVerificationProvenance masquerade = selfCheck with
+        {
+            SubjectId = "finding-fake-inventory",
+            Method = VerificationMethodKind.DeterministicEvidence,
+            Independence = VerificationIndependenceKind.Independent,
+            VerifierVersion = InventoryPublicNetworkAccessVerifier.VerifierVersion,
+            PropertyKey = "publicNetworkAccess",
+            ObservedValue = "Disabled",
+            CloudResourceId = Guid.NewGuid(),
+        };
+
+        Finding fakeInventoryFinding = new()
+        {
+            FindingId = "finding-fake-inventory",
+            Title = "Attempted inventory masquerade",
+            Severity = FindingSeverity.Critical,
+            Properties = new Dictionary<string, string>
+            {
+                [FindingPropertyKeys.VerificationProvenanceV1] = JsonSerializer.Serialize(masquerade, json),
+            },
+        };
+
+        InMemoryFindingVerificationReportRepository repository = new();
+        FindingVerificationReportRecord record = await repository.AppendAsync(
+            new FindingVerificationReportAppend
+            {
+                TenantId = TestScope.TenantId,
+                WorkspaceId = TestScope.WorkspaceId,
+                ScopeProjectId = TestScope.ProjectId,
+                RunId = runId,
+                SourceManifestHash = "sha256-sealed",
+                SourceFindingsSnapshotId = findingsSnapshotId,
+                TriggeredByUserId = "operator@test",
+                Results =
+                [
+                    new FindingVerificationResultAppend
+                    {
+                        FindingId = "finding-self",
+                        Status = FindingVerificationStatus.NotVerifiable,
+                        TraceText = "Self-check trace",
+                    },
+                    new FindingVerificationResultAppend
+                    {
+                        FindingId = "finding-fake-inventory",
+                        Status = FindingVerificationStatus.Materialized,
+                        TraceText = "Masquerade trace",
+                    },
+                ],
+            },
+            CancellationToken.None);
+
+        Mock<IAuthorityQueryService> authorityQuery = new();
+        authorityQuery
+            .Setup(service => service.GetRunDetailAsync(TestScope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RunDetailDto
+                {
+                    Run = new RunRecord { RunId = runId },
+                    FindingsSnapshot = new FindingsSnapshot
+                    {
+                        FindingsSnapshotId = findingsSnapshotId,
+                        CreatedUtc = DateTime.UnixEpoch,
+                        Findings = [selfFinding, fakeInventoryFinding],
+                    },
+                    GoldenManifest = new ManifestDocument { ManifestHash = "sha256-sealed", FindingsSnapshotId = findingsSnapshotId },
+                });
+
+        FindingVerificationReportExportApplicationService sut = new(
+            repository,
+            authorityQuery.Object,
+            new FindingVerificationReportExportService());
+
+        string markdown = System.Text.Encoding.UTF8.GetString(
+            await sut.ExportMarkdownAsync(TestScope, runId, record.ReportId, CancellationToken.None));
+
+        var query = new FindingVerificationReportQueryService(repository, authorityQuery.Object);
+        var report = Assert.IsType<FindingVerificationReportResponse>(await query.GetReportAsync(TestScope, runId, record.ReportId));
+        var self = Assert.Single(report.Results, row => row.FindingId == "finding-self");
+        var fake = Assert.Single(report.Results, row => row.FindingId == "finding-fake-inventory");
+        Assert.Null(self.VerificationProvenance);
+        Assert.Null(fake.VerificationProvenance);
+        Assert.Null(fake.VerificationProvenanceRecords);
+
+        markdown.Should().Contain("finding-self");
+        markdown.Should().NotContain("Independent deterministic verification");
+        markdown.Should().NotContain("\"findingId\": \"finding-fake-inventory\"");
+        using var document = WordprocessingDocument.Open(
+            new MemoryStream(await sut.ExportDocxAsync(TestScope, runId, record.ReportId)), false);
+        var docx = document.MainDocumentPart!.Document.Body!.InnerText;
+        var wire = JsonSerializer.Serialize(self, json);
+        if (foreignProject)
+        {
+            Assert.Null(self.VerificationProvenanceRecords);
+            wire.Should().NotContain("verificationProvenance");
+            markdown.Should().NotContain("same-generator-self-check/1");
+            docx.Should().NotContain("same-generator-self-check/1");
+        }
+        else
+        {
+            Assert.Equal(selfCheck, Assert.Single(self.VerificationProvenanceRecords!));
+            wire.Should().Contain("\"verificationProvenanceRecords\"").And.NotContain("\"verificationProvenance\"");
+            markdown.Should().Contain("Self-check (not independent) (same-generator-self-check/1)")
+                .And.Contain("\"findingId\": \"finding-self\"");
+            docx.Should().Contain("Self-check (not independent) (same-generator-self-check/1)")
+                .And.Contain("\"findingId\": \"finding-self\"");
         }
     }
 }

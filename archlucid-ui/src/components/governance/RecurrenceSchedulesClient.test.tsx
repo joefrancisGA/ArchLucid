@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let canMutate = true;
+let delayPanelNavigation = false;
 let recurrenceSearchParams = new URLSearchParams({ runId: "22222222-2222-2222-2222-222222222222" });
 let workspaceActiveRunId = "22222222-2222-2222-2222-222222222222";
 
@@ -45,7 +46,9 @@ vi.mock("next/navigation", async (importOriginal) => {
       }),
       refresh: vi.fn(),
       replace: vi.fn((href: string) => {
-        applyRecurrenceSchedulesHrefToSearchParams(href);
+        if (!delayPanelNavigation) {
+          applyRecurrenceSchedulesHrefToSearchParams(href);
+        }
       }),
     }),
     useSearchParams: () => recurrenceSearchParams,
@@ -61,6 +64,7 @@ vi.mock("@/lib/api/governance-stickiness-api", () => ({
 
 import * as governanceApi from "@/lib/api/governance-stickiness-api";
 import RecurrenceSchedulesClient from "@/components/governance/RecurrenceSchedulesClient";
+import { useRecurrenceSchedulesClient } from "./use-recurrence-schedules-client";
 import { enterpriseMutationControlDisabledTitle } from "@/lib/enterprise-controls-context-copy";
 import { GOVERNANCE_OVERVIEW_PAGE_LEAD } from "@/lib/governance/governance-overview-copy";
 import {
@@ -97,6 +101,7 @@ const sampleSchedule = {
 describe("RecurrenceSchedulesClient", () => {
   beforeEach(() => {
     canMutate = true;
+    delayPanelNavigation = false;
     recurrenceSearchParams = new URLSearchParams({ runId: "22222222-2222-2222-2222-222222222222" });
     workspaceActiveRunId = "22222222-2222-2222-2222-222222222222";
     vi.mocked(governanceApi.listArchitectureReviewRecurrenceSchedules).mockResolvedValue([]);
@@ -372,6 +377,54 @@ describe("RecurrenceSchedulesClient", () => {
         { isEnabled: false },
       );
     });
+  });
+
+  it("preserves an unsaved schedule draft when the router acknowledges the editor", async () => {
+    delayPanelNavigation = true;
+    vi.mocked(governanceApi.listArchitectureReviewRecurrenceSchedules).mockResolvedValue([sampleSchedule]);
+    const { result, rerender } = renderHook(() => useRecurrenceSchedulesClient());
+    await waitFor(() => expect(result.current.schedules).toHaveLength(1));
+
+    act(() => result.current.beginEdit(sampleSchedule));
+    act(() => result.current.setEditorState((draft) => draft === null ? null : { ...draft, name: "New draft name" }));
+    expect(result.current.editorState?.name).toBe("New draft name");
+
+    recurrenceSearchParams = new URLSearchParams({ runId: sampleSchedule.sourceRunId, edit: sampleSchedule.scheduleId });
+    rerender();
+
+    expect(result.current.editingId).toBe(sampleSchedule.scheduleId);
+    expect(result.current.editorState?.name).toBe("New draft name");
+
+    vi.mocked(governanceApi.listArchitectureReviewRecurrenceSchedules)
+      .mockResolvedValueOnce([{ ...sampleSchedule, name: "Fresh server name" }]);
+    await act(async () => result.current.reload());
+    expect(result.current.schedules[0]?.name).toBe("Fresh server name");
+    expect(result.current.editorState?.name).toBe("New draft name");
+  });
+
+  it("reconciles the disable dialog with the URL without rolling back local choices", async () => {
+    delayPanelNavigation = true;
+    vi.mocked(governanceApi.listArchitectureReviewRecurrenceSchedules).mockResolvedValue([sampleSchedule]);
+    const { result, rerender } = renderHook(() => useRecurrenceSchedulesClient());
+    await waitFor(() => expect(result.current.schedules).toHaveLength(1));
+
+    await act(async () => result.current.toggleEnabled(sampleSchedule));
+    expect(result.current.pendingDisable?.scheduleId).toBe(sampleSchedule.scheduleId);
+
+    recurrenceSearchParams = new URLSearchParams({ disableScheduleId: sampleSchedule.scheduleId });
+    rerender();
+    act(() => result.current.setPendingDisable(null));
+    expect(result.current.pendingDisable).toBeNull();
+
+    recurrenceSearchParams = new URLSearchParams();
+    rerender();
+    recurrenceSearchParams = new URLSearchParams({ disableScheduleId: sampleSchedule.scheduleId });
+    rerender();
+    expect(result.current.pendingDisable?.scheduleId).toBe(sampleSchedule.scheduleId);
+
+    recurrenceSearchParams = new URLSearchParams({ disableScheduleId: "unknown" });
+    rerender();
+    expect(result.current.pendingDisable).toBeNull();
   });
 
   it("shows visible WhyDisabled hint when mutation controls are read-only (TB-2359)", async () => {

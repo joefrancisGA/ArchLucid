@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Decisioning.Findings;
 
@@ -68,6 +69,15 @@ public static class InsightDensityFrontierCaptureLoader
             throw new InvalidOperationException(
                 "frontierBaseline.source=empty requires an empty findings array.");
         }
+
+        foreach (InsightDensityFrontierCaptureFixtureFinding row in fixture.ArchlucidFindings)
+        {
+            if (!DefinedEnum.TryParse(row.Classification, ignoreCase: true, out FindingClassification _))
+            {
+                throw new InvalidOperationException(
+                    $"Frontier capture fixture finding '{row.FindingId}' has unknown classification '{row.Classification}'.");
+            }
+        }
     }
 
     public static FindingsSnapshot BuildFindingsSnapshot(InsightDensityFrontierCaptureFixture fixture)
@@ -118,13 +128,6 @@ public static class InsightDensityFrontierCaptureLoader
         return baseline;
     }
 
-    private static FindingClassification ParseClassification(string classification)
-    {
-        if (string.Equals(classification, nameof(FindingClassification.ChecklistCoverage), StringComparison.OrdinalIgnoreCase))
-        {
-            return FindingClassification.ChecklistCoverage;
-        }
-
-        return FindingClassification.DecisionGradeFinding;
-    }
+    private static FindingClassification ParseClassification(string classification) =>
+        DefinedEnum.Parse<FindingClassification>(classification, ignoreCase: true);
 }

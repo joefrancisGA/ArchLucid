@@ -25,6 +25,16 @@ function normalizeHexColor(raw: string): string | null {
   return HEX_COLOR_PATTERN.test(withHash) ? withHash : null;
 }
 
+function surfaceColorError(color: string | null, field: "foreground" | "background"): string | null {
+  if (color === null) {
+    return `Enter a valid ${field} hex color.`;
+  }
+
+  return color.length === 9 && !color.toLowerCase().endsWith("ff")
+    ? `Use an opaque ${field} color to verify readable contrast.`
+    : null;
+}
+
 function parseContrastRatio(foreground: string, background: string): number | null {
   const fg = hexToLuminance(foreground);
   const bg = hexToLuminance(background);
@@ -75,8 +85,8 @@ export function validateTenantBrandingAdminFields(input: {
   const foreground = normalizeHexColor(input.foregroundColor);
 
   const primaryColorError = primary === null ? "Enter a valid primary hex color." : null;
-  const backgroundColorError = background === null ? "Enter a valid background hex color." : null;
-  const foregroundColorError = foreground === null ? "Enter a valid foreground hex color." : null;
+  const backgroundColorError = surfaceColorError(background, "background");
+  const foregroundColorError = surfaceColorError(foreground, "foreground");
 
   let contrastError: string | null = null;
 

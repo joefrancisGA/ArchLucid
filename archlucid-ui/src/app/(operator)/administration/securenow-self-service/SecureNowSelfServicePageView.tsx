@@ -31,7 +31,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
         subtitleTestId="securenow-self-service-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-self-service-partial-capture"
           cloudConnectionsTestId="securenow-self-service-partial-capture-cloud-connections"
@@ -45,10 +45,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
           extractUploadTestId="securenow-self-service-time-to-value-extract-upload"
         />
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-self-service-marketability-buyer-path" />
-        <SecureNowCollectionSetupStatusSection
-          testIdPrefix="securenow-self-service"
-          sectionId="collection"
-        />
+        <SecureNowCollectionSetupStatusSection testIdPrefix="securenow-self-service" />
 
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="securenow-self-service-rank-stored-path">
           {SECURENOW_SELF_SERVICE_RANK_STORED_PATH_LINE}
@@ -60,11 +57,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
           </h2>
           <ol className="list-decimal space-y-3 pl-5">
             {SECURENOW_SELF_SERVICE_STEPS.map((step) => (
-              <li
-                key={step.title}
-                id={step.id === "collection" ? undefined : step.id}
-                className={OPERATOR_TYPOGRAPHY.body}
-              >
+              <li key={step.title} id={step.id} className={OPERATOR_TYPOGRAPHY.body}>
                 <span className="font-medium">{step.title}</span>
                 <span> — {step.body}</span>
                 {step.href ? (
@@ -112,7 +105,7 @@ export function SecureNowSelfServicePageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

@@ -1,9 +1,9 @@
-function remediationFactoryPlainDecimal(precisionText: string): string {
-  if (!precisionText.includes("e")) {
-    return precisionText;
+function remediationFactoryPlainDecimal(decimalText: string): string {
+  if (!decimalText.includes("e")) {
+    return decimalText;
   }
 
-  const [coefficient, exponentText] = precisionText.split("e");
+  const [coefficient, exponentText] = decimalText.split("e");
   const exponent = Number(exponentText);
   const unsigned = coefficient.replace("-", "");
   const [whole, fraction = ""] = unsigned.split(".");
@@ -62,7 +62,8 @@ function remediationFactoryFixedDecimalIsZero(text: string): boolean {
 /** Half-up decimal for metric tiles. Number.toFixed(2) renders 1.005 as 1.00. */
 export function formatRemediationFactoryFixedDecimal(value: number, digits: number): string {
   const negative = value < 0;
-  const plain = remediationFactoryPlainDecimal(Math.abs(value).toPrecision(12));
+  // Preserve the stored number before applying the single half-up rounding step.
+  const plain = remediationFactoryPlainDecimal(Math.abs(value).toString());
   const rounded = remediationFactoryRoundPlainDecimalHalfUp(plain, digits);
 
   if (negative && !remediationFactoryFixedDecimalIsZero(rounded)) {

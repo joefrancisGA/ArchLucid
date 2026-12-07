@@ -138,6 +138,7 @@ import {
 import { buildResourceHubDiagramsWorkbenchHref } from "@/lib/infra-evidence/infra-evidence-ask-citations";
 import { InfraEvidenceSelectionAnnouncer } from "@/components/infra-evidence/InfraEvidenceSelectionAnnouncer";
 import { DiagramReconcileOverlay } from "@/components/infra-evidence/DiagramReconcileOverlay";
+import { InfraEvidenceDiagramReconcileMatchLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReconcileMatchLegend";
 import { WorkbenchAuditLineageStatus } from "@/components/infra-evidence/WorkbenchAuditLineageStatus";
 import { WorkbenchHubScopeLinks } from "@/components/infra-evidence/WorkbenchHubScopeLinks";
 import { OperatorSegmentedModeToolbar } from "@/components/advisory/OperatorSegmentedModeToolbar";
@@ -2148,6 +2149,7 @@ export function DiagramReconcileWorkbenchClient() {
 
           {advisoryComparisonPath && diagramMermaid.trim().length > 0 ? (
             <section className={cn(cnCard, "grid gap-3")} aria-label="Imported diagram match overlay">
+              <InfraEvidenceDiagramReconcileMatchLegend />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2">
                   <input

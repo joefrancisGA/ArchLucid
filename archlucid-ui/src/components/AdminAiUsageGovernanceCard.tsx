@@ -24,7 +24,12 @@ export function AdminAiUsageGovernanceCard() {
         <CardHeader className={OPERATOR_CARD.header}>
           <CardTitle className={OPERATOR_TYPOGRAPHY.sectionTitle}>AI usage governance</CardTitle>
         </CardHeader>
-        <CardContent className={OPERATOR_CARD.content}>
+        <CardContent
+          className={OPERATOR_CARD.content}
+          role="status"
+          aria-busy="true"
+          aria-label="Loading AI usage governance"
+        >
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>Loading…</p>
         </CardContent>
       </Card>

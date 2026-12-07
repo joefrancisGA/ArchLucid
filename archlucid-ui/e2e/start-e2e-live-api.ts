@@ -31,7 +31,7 @@ async function main(): Promise<void> {
       ARCHLUCID_PROXY_RATE_LIMIT_PER_MINUTE: resolveLiveE2eProxyRateLimitPerMinute(),
       NODE_ENV: "production",
       PORT: process.env.PORT ?? "3000",
-      HOSTNAME: "0.0.0.0",
+      HOSTNAME: process.env.LIVE_E2E_BIND_LOOPBACK === "1" ? "127.0.0.1" : "0.0.0.0",
     },
     cwd: standaloneRoot,
   });

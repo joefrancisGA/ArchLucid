@@ -4,6 +4,7 @@ import { HelpSoc2SelfAssessmentHeaderMetadata } from "@/app/(operator)/help/_sec
 import { HelpTopicHashScroll } from "@/app/(operator)/help/HelpTopicHashScroll";
 import { HelpTopicPrintButton } from "@/components/help/HelpTopicPrintButton";
 import { SponsorSendPathHonestyPanel } from "@/components/help/SponsorSendPathHonestyPanel";
+import { HelpTopicJobMatrixRow } from "@/components/help/HelpTopicJobMatrixRow";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { Soc2SelfAssessmentHelpClaimDisciplineStrip } from "@/components/help/Soc2SelfAssessmentHelpClaimDisciplineStrip";
 import { MarketingAccessibilityMarkdownFragment } from "@/components/marketing/MarketingAccessibilityMarkdownFragment";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { PageContextualHelpButton } from "@/components/usability/PageContextualHelpButton";
 import {
+  SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD,
   SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX,
   SOC2_SELF_ASSESSMENT_HELP_ORIENTATION,
   SOC2_SELF_ASSESSMENT_HELP_OVERVIEW,
@@ -79,6 +81,13 @@ export function HelpSoc2SelfAssessmentGuideView(
 
       <div className={HELP_PAGE_LAYOUT.contentGrid}>
         <div className={cn("min-w-0 space-y-6", "max-w-[42rem] lg:max-w-none")}>
+          <p
+            className={cn("m-0 max-w-3xl text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}
+            data-testid="help-soc2-self-assessment-hero-lead"
+          >
+            {SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD}
+          </p>
+
           <section
             aria-labelledby="help-soc2-self-assessment-orientation-heading"
             data-testid="help-soc2-self-assessment-orientation"
@@ -146,13 +155,14 @@ export function HelpSoc2SelfAssessmentGuideView(
             <ul className={cn("m-0 mt-2 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
               {SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX.map((row) => (
                 <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-                  {row.href !== undefined ? (
-                    <Link className={cn(OPERATOR_LINK.inline, "font-medium shrink-0")} href={row.href}>
-                      {row.label}
-                    </Link>
-                  ) : (
-                    <span className="font-medium shrink-0 text-al-text-primary">{row.label}</span>
-                  )}
+                  <HelpTopicJobMatrixRow
+                    label={row.label}
+                    href={row.href}
+                    isCurrent={row.isCurrent}
+                    currentTestId={
+                      row.isCurrent === true ? "help-soc2-self-assessment-job-matrix-current" : undefined
+                    }
+                  />
                   <span className="text-al-text-secondary">{row.when}</span>
                 </li>
               ))}

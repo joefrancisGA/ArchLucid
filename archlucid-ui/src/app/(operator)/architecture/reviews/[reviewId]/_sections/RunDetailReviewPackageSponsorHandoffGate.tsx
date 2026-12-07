@@ -1,13 +1,16 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useMemo } from "react";
 
 import { isShowcaseStaticDemoRunId } from "@/lib/demo-run-canonical";
 import type { ManifestSummary, RunSummary, RunTrustEvidenceCard } from "@/types/authority";
 
 import { GoldenSponsorPackageWalkthroughDestinationDeferred } from "./run-detail-page-view-deferred-chunks";
 import { ReviewPackageSponsorHandoffStrip } from "./ReviewPackageSponsorHandoffStrip";
-import type { ResolveReviewPackagePrimaryActionInput } from "./resolve-review-package-primary-action";
+import {
+  resolveReviewPackagePrimaryAction,
+  type ResolveReviewPackagePrimaryActionInput,
+} from "./resolve-review-package-primary-action";
 
 export type RunDetailReviewPackageSponsorHandoffGateProps = ResolveReviewPackagePrimaryActionInput & {
   readonly manifestId: string;
@@ -21,41 +24,41 @@ export type RunDetailReviewPackageSponsorHandoffGateProps = ResolveReviewPackage
   readonly progressSummary?: RunSummary | null;
   readonly graphSnapshot?: unknown;
   readonly findingsSnapshot?: unknown;
+  /** When supplied by the server composition layer, avoids a blank first paint before client resolve. */
+  readonly showSponsorHandoff?: boolean;
 };
 
-/** Renders sponsor handoff only when the deferred primary-action resolver picks send-to-sponsor. */
+function resolveShowSponsorHandoffFromPrimaryAction(
+  input: ResolveReviewPackagePrimaryActionInput & { readonly manifestId: string },
+): boolean {
+  return (
+    resolveReviewPackagePrimaryAction({
+      runId: input.runId,
+      manifestId: input.manifestId,
+      hasCommitBlockingFailures: input.hasCommitBlockingFailures,
+      blockingFindingCount: input.blockingFindingCount,
+      buyerPolishedArtifactTable: input.buyerPolishedArtifactTable,
+      operatorGovernanceDecision: input.operatorGovernanceDecision,
+      manifestStatus: input.manifestStatus,
+      runCompleted: input.runCompleted,
+      nextAction: input.nextAction,
+      feasibilityVerdictKind: input.feasibilityVerdictKind,
+    }).kind === "send-to-sponsor"
+  );
+}
+
+/** Renders sponsor handoff only when the primary-action resolver picks send-to-sponsor. */
 export function RunDetailReviewPackageSponsorHandoffGate(
   props: RunDetailReviewPackageSponsorHandoffGateProps,
 ): React.JSX.Element | null {
-  const [showSponsorHandoff, setShowSponsorHandoff] = useState<boolean | null>(null);
+  const showSponsorHandoff = useMemo(() => {
+    if (props.showSponsorHandoff !== undefined) {
+      return props.showSponsorHandoff;
+    }
 
-  useEffect(() => {
-    let canceled = false;
-
-    void import("./resolve-review-package-primary-action").then(({ resolveReviewPackagePrimaryAction }) => {
-      if (canceled) {
-        return;
-      }
-
-      const action = resolveReviewPackagePrimaryAction({
-        runId: props.runId,
-        manifestId: props.manifestId,
-        hasCommitBlockingFailures: props.hasCommitBlockingFailures,
-        blockingFindingCount: props.blockingFindingCount,
-        buyerPolishedArtifactTable: props.buyerPolishedArtifactTable,
-        operatorGovernanceDecision: props.operatorGovernanceDecision,
-        manifestStatus: props.manifestStatus,
-        runCompleted: props.runCompleted,
-        nextAction: props.nextAction,
-      });
-
-      setShowSponsorHandoff(action.kind === "send-to-sponsor");
-    });
-
-    return () => {
-      canceled = true;
-    };
+    return resolveShowSponsorHandoffFromPrimaryAction(props);
   }, [
+    props.showSponsorHandoff,
     props.runId,
     props.manifestId,
     props.hasCommitBlockingFailures,
@@ -65,9 +68,10 @@ export function RunDetailReviewPackageSponsorHandoffGate(
     props.manifestStatus,
     props.runCompleted,
     props.nextAction,
+    props.feasibilityVerdictKind,
   ]);
 
-  if (showSponsorHandoff !== true) {
+  if (!showSponsorHandoff) {
     return null;
   }
 

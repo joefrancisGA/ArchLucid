@@ -1,4 +1,5 @@
 "use client";
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
@@ -19,7 +20,7 @@ export function ReasoningTraceReadMore({ heading, trace }: { heading: string; tr
     if (!needsTruncate || expanded)
       return normalized;
 
-    return `${normalized.slice(0, REASON_TRUNC)}…`;
+    return `${graphemePrefix(normalized, REASON_TRUNC)}…`;
   }, [needsTruncate, expanded, normalized]);
 
   return (

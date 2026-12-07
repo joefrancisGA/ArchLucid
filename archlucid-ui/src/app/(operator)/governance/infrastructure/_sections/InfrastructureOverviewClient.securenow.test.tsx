@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const shell = vi.hoisted(() => ({ buyerPolished: false }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/components/product-line/ProductLineProvider", () => ({
@@ -35,7 +38,7 @@ vi.mock("@/lib/security-evidence-path-api", () => ({
 }));
 
 vi.mock("@/hooks/useProductionDeskChrome", () => ({
-  useProductionEvalChrome: (): boolean => false,
+  useProductionEvalChrome: (): boolean => shell.buyerPolished,
   useProductionDeskChrome: (): boolean => true,
 }));
 
@@ -48,12 +51,8 @@ vi.mock("@/components/usability/PageContextualHelpButton", async (importOriginal
   };
 });
 
-vi.mock("@/components/product-line/SecureNowHomeEnvironmentContext", () => ({
-  SecureNowHomeEnvironmentContext: () => <div data-testid="securenow-home-environment-context" />,
-}));
-
-vi.mock("@/components/product-line/SecureNowHomeWorkSummary", () => ({
-  SecureNowHomeWorkSummary: () => <div data-testid="securenow-home-work-summary" />,
+vi.mock("@/components/product-line/SecureNowHomeWorkspaceStatus", () => ({
+  SecureNowHomeWorkspaceStatus: () => <section data-testid="securenow-home-workspace-status" />,
 }));
 
 import {
@@ -77,64 +76,112 @@ import {
   SECURENOW_FIRST_HOUR_OPERATOR_PATH,
 } from "@/lib/product-line/securenow-first-hour-home-copy";
 import { SECURENOW_SELF_SERVICE_OPERATOR_PATH } from "@/lib/product-line/securenow-self-service-home-copy";
+import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import { InfrastructureOverviewClient } from "./InfrastructureOverviewClient";
 
-function renderSecureNowHome(): void {
+function renderSecureNowOverview(secureNowHome = true, withExecutionMode = false): void {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (withExecutionMode) {
+    queryClient.setQueryData(operatorQueryKeys.healthReadySummary, {
+      httpOk: true,
+      summary: { status: "Healthy", agentExecutionMode: "Real", entries: [] },
+    });
+  }
 
   render(
     <QueryClientProvider client={queryClient}>
-      <InfrastructureOverviewClient secureNowHome />
+      <InfrastructureOverviewClient secureNowHome={secureNowHome} />
     </QueryClientProvider>,
   );
 }
 
 describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
   afterEach(() => {
+    shell.buyerPolished = false;
     vi.unstubAllEnvs();
   });
 
-  it("renders Home sections in SecureNow sidebar order", async () => {
-    renderSecureNowHome();
+  it.each([{ surface: "Home", home: true }, { surface: "the hub", home: false }])(
+    "keeps exactly one visible execution-mode panel and one readiness panel on $surface",
+    ({ home }) => {
+      shell.buyerPolished = true;
+      renderSecureNowOverview(home, true);
+
+      expect(screen.getAllByTestId("infrastructure-overview-cutting-edge-substrate")).toHaveLength(1);
+      expect(screen.getAllByRole("region", { name: "SecureNow cutting-edge AI substrate" })).toHaveLength(1);
+      expect(screen.getAllByRole("region", { name: "SecureNow agent readiness substrate" })).toHaveLength(1);
+      const startHere = screen.queryByTestId("governance-infrastructure-start-here-panel");
+      if (home) {
+        expect(startHere).not.toBeInTheDocument();
+        expect(screen.getByTestId("securenow-grouped-home-sections").firstElementChild).toBe(
+          screen.getByTestId("securenow-home-workspace-status"),
+        );
+        expect(screen.getByTestId("securenow-home-guides-disclosure")).not.toContainElement(
+          screen.getByTestId("infrastructure-overview-cutting-edge-substrate"),
+        );
+      } else {
+        expect(startHere).toBeInTheDocument();
+        expect(screen.getByTestId("governance-infrastructure-start-here-link")).toHaveAttribute(
+          "href", "/governance/infrastructure/resources",
+        );
+      }
+    },
+  );
+
+  it("renders Home sections in SecureNow sidebar order", () => {
+    renderSecureNowOverview();
 
     expect(screen.getByTestId("governance-infrastructure-overview-page-title")).toHaveTextContent(
       OPERATOR_NAV_LINK_LABELS.home,
     );
 
     const groupedSections = screen.getByTestId("securenow-grouped-home-sections");
-    // First-hour Home deliberately wraps its destination section with capture-loading chrome.
-    // Preserve the section-order contract without treating that wrapper as a missing section.
-    const sectionTestIds = Array.from(groupedSections.children).map((element) => {
-      const directTestId = (element as HTMLElement).dataset.testid;
+    const sectionTestIds = Array.from(groupedSections.children).map(
+      (element) => (element as HTMLElement).dataset.testid,
+    );
+
+    expect(sectionTestIds).toEqual([
+      "securenow-home-workspace-status",
+      "securenow-home-ai-status",
+      "securenow-findings-home-section",
+      "securenow-infrastructure-home-section",
+      "securenow-remediation-home-section",
+      "securenow-compliance-home-section",
+      "securenow-data-sources-home-section",
+      "securenow-home-guides-disclosure",
+    ]);
+
+    const guides = screen.getByTestId("securenow-home-guides-disclosure");
+
+    expect(guides).not.toHaveAttribute("open");
+    // First-hour Home wraps its destination section. Read the closed disclosure from the DOM
+    // so the order contract does not depend on whether the closed details content is visible.
+    const guideTestIds = Array.from(guides.querySelectorAll<HTMLElement>(":scope > div > *")).map((element) => {
+      const directTestId = element.dataset.testid;
+
       return (
         directTestId ??
         element.querySelector<HTMLElement>('[data-testid="securenow-first-hour-home-section"]')?.dataset.testid
       );
     });
 
-    expect(sectionTestIds).toEqual([
-      "securenow-home-environment-context",
+    expect(guideTestIds).toEqual([
       "securenow-beta-sku-contents-section",
       "securenow-accelerator-home-wave-b-host",
       "securenow-pilot-spine-home-section",
       "securenow-readout-pack-home-section",
       "securenow-first-hour-home-section",
-      "securenow-first-useful-answer-home-section",
       "securenow-self-service-home-section",
-      "securenow-home-work-summary",
-      "securenow-return-home-section",
       "securenow-scenario-home-section",
       "securenow-reviewer-home-marketability-buyer-path",
       "securenow-reviewer-home-section",
       "securenow-sponsor-home-section",
-      "securenow-findings-home-section",
-      "securenow-infrastructure-home-section",
-      "securenow-remediation-home-section",
-      "securenow-compliance-home-section",
-      "securenow-data-sources-home-section",
+      "securenow-home-return-guide",
     ]);
+    fireEvent.click(within(guides).getByText("Pilot & evidence", { selector: "summary" }));
+    expect(guides).toHaveAttribute("open");
     expect(
       within(screen.getByTestId("securenow-accelerator-home-wave-b-host"))
         .getByTestId("securenow-accelerator-home-section"),
@@ -168,8 +215,8 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
     expect(
       screen.getByTestId(`securenow-sponsor-home-link-${SECURENOW_SPONSOR_HOME_ROWS[0]?.href}`),
     ).toHaveAttribute("href", SECURENOW_SPONSOR_HOME_ROWS[0]?.href);
-    expect(await screen.findByTestId("securenow-return-home-empty")).toHaveTextContent(
-      "Nothing unfinished on this workspace.",
+    expect(within(guides).getByRole("link", { name: "When to come back (operator guide)" })).toHaveAttribute(
+      "href", "/administration/securenow-return-reasons",
     );
     expect(
       screen.getByTestId(`securenow-first-hour-home-link-${SECURENOW_FIRST_HOUR_OPERATOR_PATH}`),
@@ -181,9 +228,7 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
       screen.getByTestId(`securenow-first-hour-home-link-${SECURENOW_FIRST_HOUR_HOME_ROWS[1]?.href}`),
     ).toHaveAttribute("href", SECURENOW_FIRST_HOUR_HOME_ROWS[1]?.href);
     expect(
-      screen.getByTestId(
-        "securenow-first-useful-answer-home-link-/administration/securenow-first-hour#first-useful-answer",
-      ),
+      within(screen.getByTestId("securenow-first-hour-home-section")).getByRole("link", { name: "First useful answer" }),
     ).toHaveAttribute("href", "/administration/securenow-first-hour#first-useful-answer");
     expect(
       screen.getByTestId(`securenow-self-service-home-link-${SECURENOW_SELF_SERVICE_OPERATOR_PATH}#collection`),
@@ -199,14 +244,17 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
   it("uses the short SecureNow lead and does not claim seven destinations", () => {
     vi.stubEnv(SECURENOW_EDITION_ENV_NAME, "generic");
 
-    renderSecureNowHome();
+    renderSecureNowOverview();
 
     const primaryContent = screen.getByTestId("governance-infrastructure-overview-primary-content");
 
     expect(primaryContent).not.toHaveTextContent(/Findings, environment, remediation, compliance, and data sources are grouped below/i);
     expect(primaryContent).not.toHaveTextContent(/All seven destinations/i);
     expect(screen.getByText(/Review security findings, explore your Azure environment, and verify remediation/i)).toBeInTheDocument();
-    expect(screen.getByText(/Advice and inventory evidence on this page are not an official compliance report/i)).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Advice and inventory evidence on this page are not an official compliance report/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId("governance-infrastructure-overview-claim-discipline")).not.toBeInTheDocument();
     expect(primaryContent).not.toHaveTextContent(/Azure inventory evidence workbenches for snapshots/i);
     expect(INFRASTRUCTURE_WORKBENCH_ROWS).toHaveLength(7);
     expect(INFRASTRUCTURE_WORKBENCH_ROWS[0]?.href).toBe("/governance/infrastructure/resources");
@@ -231,7 +279,7 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
   it("omits SecureNow home claim discipline on the uhg edition", () => {
     vi.stubEnv(SECURENOW_EDITION_ENV_NAME, "uhg");
 
-    renderSecureNowHome();
+    renderSecureNowOverview();
 
     expect(
       screen.queryByText(/Advice and inventory evidence on this page are not an official compliance report/i),

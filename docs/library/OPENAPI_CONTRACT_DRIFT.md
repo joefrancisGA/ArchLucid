@@ -71,18 +71,9 @@ Prevent accidental HTTP surface changes: the generated OpenAPI document for **v1
 
 ## 8. Operational considerations
 
-**CI regenerate (recommended when local builds are slow):**
+**CI regenerate on a release candidate:** Open Actions → **Refresh OpenAPI v1 snapshot** → **Run workflow** and select a numbered RC branch such as `RC53`. An optional `target_ref` must match that branch. Pull requests and pushes never trigger this workflow. It refreshes split TypeScript api-types unless `regenerate_ui_api_types` is disabled, and commits back to the same RC only when `commit_and_push` is enabled. The .NET NSwag client is always regenerated (gitignored).
 
-1. **Automatic (same-repo PRs):** Push API-surface changes; workflow **Refresh OpenAPI v1 snapshot** (`.github/workflows/openapi-snapshot-refresh.yml`) runs on pull requests when OpenAPI-relevant paths change, regenerates the CI baseline on Linux, and commits back to the PR branch when needed.
-2. **Manual:** Actions → **Refresh OpenAPI v1 snapshot** → **Run workflow** on your branch. Push/PR refreshes also regenerate split TypeScript api-types (`archlucid-ui/src/lib/api-types/`). Manual dispatch defaults that on (`regenerate_ui_api_types`); the .NET NSwag client is always regenerated (gitignored).
-
-**Trunk push when direct commit is blocked (ruleset):** The refresh workflow pushes `chore/openapi-snapshot-<sha>` and opens a PR. If org policy blocks `GitHub Actions` from creating pull requests, the workflow still pushes the branch and emits a **manual compare URL** (`::warning::` in the job log). Owner steps:
-
-1. Settings → Actions → General → **Allow GitHub Actions to create and approve pull requests** (preferred), or
-2. Open the compare URL from the failed/successful refresh job log and merge manually, or
-3. List orphan branches: `bash scripts/ci/list_stale_openapi_snapshot_branches.sh`
-
-Merge the PR (or cherry-pick the snapshot commit) after push corset is green on `master`.
+For trunk-bound changes, regenerate locally and include the resulting snapshots and client types in the same PR. To recover historical automation branches, use `bash scripts/ci/list_stale_openapi_snapshot_branches.sh`.
 
 **Local regenerate (after you intentionally change routes or OpenAPI metadata):**
 
@@ -113,7 +104,7 @@ Then commit the updated `ArchLucid.Api.Tests/Contracts/openapi-v1.contract.snaps
 
 Commit baseline + regenerated TypeScript types + doc edits together so CI (`openapi-contract-snapshot`, `assert_api_client_in_sync`, `assert_api_types_in_sync` where wired) stays green. Do **not** commit the NSwag `.g.cs` output.
 
-**Optional git pre-push gate:** Run once from repo root: `pwsh scripts/install-git-hooks.ps1` (Windows) or `bash scripts/install-git-hooks.sh` (Unix). That sets `core.hooksPath` to `scripts/git-hooks` so **`pre-commit`** and **`pre-push`** run from the same install. **`pre-push`** runs the same snapshot check as CI when your outgoing commits touch paths under the API dependency closure (aligned with **Refresh OpenAPI v1 snapshot** in `.github/workflows/openapi-snapshot-refresh.yml`). Skip one push: `ARCHLUCID_SKIP_OPENAPI_PRE_PUSH=1` (Bash) or `$env:ARCHLUCID_SKIP_OPENAPI_PRE_PUSH = "1"` (PowerShell). Always run the check on every push (ignore path filter): `ARCHLUCID_OPENAPI_PRE_PUSH=all`. If a legitimate change did not match the filter and CI still failed, extend the patterns in `scripts/git-hooks/pre-push`.
+**Optional git pre-push gate:** Run once from repo root: `pwsh scripts/install-git-hooks.ps1` (Windows) or `bash scripts/install-git-hooks.sh` (Unix). That sets `core.hooksPath` to `scripts/git-hooks` so **`pre-commit`** and **`pre-push`** run from the same install. **`pre-push`** runs the same snapshot check as CI when your outgoing commits touch paths under the API dependency closure. Skip one push: `ARCHLUCID_SKIP_OPENAPI_PRE_PUSH=1` (Bash) or `$env:ARCHLUCID_SKIP_OPENAPI_PRE_PUSH = "1"` (PowerShell). Always run the check on every push (ignore path filter): `ARCHLUCID_OPENAPI_PRE_PUSH=all`. If a legitimate change did not match the filter and CI still failed, extend the patterns in `scripts/git-hooks/pre-push`.
 
 **Local OpenAPI check cache:** `scripts/ci/ensure_openapi_contract_build.ps1` / `.sh` (used by `check_openapi_contract_snapshot` and pre-push) stores NuGet packages under **`.cache/nuget-packages`** and skips `dotnet restore` when `global.json`, `Directory.Packages.props`, and `ArchLucid.Api.Tests.csproj` are unchanged. MSBuild reuses per-project **`obj/`/`bin/`** Release outputs for incremental rebuilds. Delete **`.cache/`** to force a cold restore.
 

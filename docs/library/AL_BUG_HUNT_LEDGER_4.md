@@ -2,6 +2,49 @@
 
 ## Zone: application-infra-evidence
 
+2026-12-07 thorough hunt (hit): promoted `InventoryReachabilityPathGraph.Build` — lowercase persisted `exposes` relationships (SQL public-IP fixtures / legacy rows) failed ordinal `TraversableEdgeTypes.Contains`, dropping public-IP hops from intended-reachability while catalog edges use `EXPOSES`. Case-insensitive canonical map for traversable edge types; regression `Build_includes_persisted_lowercase_exposes_edges`. Cheap-disproof **valid-no-repro** `SecureNowArchitectNeighborhoodFilter.NodeIdTouchesSeeds` suffix match only after exact ARM miss (hop node ids are full normalized ARM ids), **valid-no-repro** `AzureInventorySnapshotPostMaterializeCoordinator.ResumeJobAsync` subscription compare uses same string admitted with snapshot header (siblings already use `OrdinalIgnoreCase` elsewhere for drift; job binding copies admission token), **valid-no-repro** `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` `TopCutPoints.Take(10)` capped summary list (per-path cut points still indexed on the ranked page; order is repository capture order by design), **valid-no-repro** `CapabilityToFlowEnumerator.Enumerate` full-graph privilege enumerate is intentional for capability-to-flow (neighborhood bounding runs in `SecureNowArchitectNeighborhoodRunner` / engines, not this enumerator). Scoped `InventoryReachabilityPathGraphTests` **8/8**; Application scoped regressions **18/18**; Application compile check (no CS errors; timed). Private beta: Invited operators running SecureNow intended-reachability on inventory snapshots with legacy lowercase `exposes` edges now traverse public-IP attachment hops like uppercase catalog edges instead of silently omitting exposure paths.
+
+- [x] (proven) [class:other] `InventoryReachabilityPathGraph.Build` — lowercase `exposes` dropped from traversable graph — **promoted 2026-12-07 thorough hunt:** `CanonicalTraversableEdgeTypes` ordinal-ignore map. locus: `TraversableEdgeTypes.Contains`; input: persisted `RelationshipType = exposes`; wrong outcome: missing EXPOSES hop / zero exposure paths; reachability: post-materialize SecureNow path engines on SQL-captured snapshots.
+
+- [x] (valid-no-repro) `SecureNowArchitectNeighborhoodFilter.NodeIdTouchesSeeds` — `EndsWith` suffix seeds extra assets — **cheap-disproof 2026-12-07 thorough hunt:** exact `TryGetValue` on ARM id first; hop endpoints are full ARM paths.
+- [x] (valid-no-repro) `AzureInventorySnapshotPostMaterializeCoordinator.ResumeJobAsync` — ordinal `SubscriptionId` binding — **cheap-disproof 2026-12-07 thorough hunt:** job admission stores the same subscription token as snapshot materialization; no proven uppercase/lowercase split in admit path.
+- [x] (valid-no-repro) `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` — `TopCutPoints.Take(10)` arbitrary order — **cheap-disproof 2026-12-07 thorough hunt:** capped headline list; per-rank cut-point linkage unchanged.
+- [x] (valid-no-repro) `CapabilityToFlowEnumerator.Enumerate` — privilege enumerate without `runScope` — **cheap-disproof 2026-12-07 thorough hunt:** capability stage uses full snapshot by design; neighborhood caps are in neighborhood runner engines.
+
+- [ ] (candidate) `InventoryPrivilegePathGraph.Build` — same ordinal traversable-edge map as reachability graph — locus: `TraversableEdgeTypes.Contains` on privilege edges; input: lowercase `hasRole` / `canRead` persisted types; wrong outcome: dropped privilege hops; reachability: privilege / capability engines (monitor sibling to reachability fix).
+- [ ] (candidate) `AzureInventorySnapshotPostMaterializeCoordinator.ResumeJobAsync` — ordinal `SubscriptionId` vs `OrdinalIgnoreCase` siblings — locus: `string.Equals(..., Ordinal)` snapshot bind; input: job subscription GUID different hex case than header; wrong outcome: `securenow.snapshot_binding` on recovery replay; reachability: durable recovery worker (monitor until divergent casing path proven).
+- [ ] (candidate) `IntendedReachabilityPathEnumerator` — `hop.EdgeType == GraphEdgeTypes.RoutesTo` ordinal on lowered persisted types — locus: PE-only / subnet allow branches; input: `routesTo` relationship row; wrong outcome: mis-classified reachability path; reachability: intended-reachability enumeration (monitor after canonical edge types on graph build).
+- [ ] (candidate) `SecureNowArchitectNeighborhoodFilter.NodeIdTouchesSeeds` — mutual `EndsWith` on ARM tails — locus: suffix fallback loop; input: colliding resource name suffix across RGs; wrong outcome: extra neighborhood seed; reachability: incremental neighborhood recompute (monitor; needs repro fixture).
+- [ ] (candidate) `ReachabilityPathMaterializer` — maps `GraphEdgeTypes.Exposes` only with ordinal switch — locus: materializer provenance switch; input: lowered edge type on path hop; wrong outcome: wrong inference source on stored path; reachability: path persistence (monitor if hops always canonicalized at graph build).
+
+
+
+2026-12-06 thorough hunt (hit): promoted `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` — `Guid.Empty` snapshot filter was passed through to rank paging (`@SnapshotId IS NULL OR r.SnapshotId = @SnapshotId`) while cut-point loading in the same method already treated empty as unset; GET ranked paths with `snapshotId=0000...` returned no items instead of the project list. Normalize empty to null before paging; regression `ListRankedPathsAsync_empty_snapshot_id_matches_unset_filter`. Cheap-disproof **invalid** relationship-removal `Equal` vs ordinal ARM dictionaries (`CloudResourceIdsByArmId` is already `OrdinalIgnoreCase`), **valid-no-repro** privilege enumerator missing `CancellationToken` (engine persist/coverage still honor the token after synchronous DFS; shadow uses the reachability enumerator), **valid-no-repro** whitespace `subscriptionId` on post-materialize prior lookup (SQL `TryGetPriorMaterializedSnapshotIdAsync` also returns null; same full recompute as omitted), **valid-no-repro** posture overview rewriting `window_coverage_unavailable` to `comparable` (preview UI does not expose rolling-window values; baseline delta copy is intentional), **valid-no-repro** duplicate ARM `ProjectPaths` already fail-closed (`Neither_ambiguous_inventory_nor_unsubstantiated_or_foreign_path_becomes_zero_exposure`). Scoped `SecurityEvidencePathRankQueryServiceTests` **10/10**; Application Release compile succeeded. Private beta: Invited operators and API clients calling GET ranked SecureNow paths with an empty snapshot filter now see the same in-scope ranked list as omitting the filter, instead of a blank inspector.
+
+- [x] (proven) `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` — empty snapshot id hides ranked paths vs omitted filter — **promoted 2026-12-06 thorough hunt:** normalize `Guid.Empty` to unset. locus: `ListRankedPagedAsync` snapshot argument vs cut-point `snapshotId != Guid.Empty` guard; input: `GET .../paths/ranked?snapshotId=00000000-0000-0000-0000-000000000000`; wrong outcome: empty `Items` / blank ranked inspector; reachability: OpenAPI `snapshotId` query on `OperationalSecurityPathsController.ListRankedPaths`.
+
+- [x] (invalid) `SecureNowRelationshipRemovalShadow.CompareAsync` — `Equal` uses `OrdinalIgnoreCase` while graph dictionaries are ordinal — **cheap-disproof 2026-12-06 thorough hunt:** `CloudResourceIdsByArmId` is built with `StringComparer.OrdinalIgnoreCase`.
+- [x] (valid-no-repro) `PrivilegePathEnumerator.EnumerateWithLimits` — no `CancellationToken` vs intended-reachability sibling — **cheap-disproof 2026-12-06 thorough hunt:** DFS is synchronous; `LoadAsync` and coverage/persist still honor the engine token; shadow calls `IntendedReachabilityPathEnumerator` not privilege.
+- [x] (valid-no-repro) `AzureInventorySnapshotPostMaterializeCoordinator.ExecuteAsync` — whitespace-only `subscriptionId` skips prior snapshot lookup — **cheap-disproof 2026-12-06 thorough hunt:** SQL prior lookup also returns null for whitespace; full recompute matches omitted subscription.
+- [x] (valid-no-repro) `SecureNowPostureOverview.ReadAsync` — Known trend reason `window_coverage_unavailable` rewritten to `comparable` — **cheap-disproof 2026-12-06 thorough hunt:** preview does not surface rolling-window values; `Reason` `comparable` means baseline delta is available.
+- [x] (valid-no-repro) `SecureNowPostureCapture.ProjectPaths` — duplicate ARM ids null the asset and continue — **cheap-disproof 2026-12-06 thorough hunt:** existing fail-closed regression `Neither_ambiguous_inventory_nor_unsubstantiated_or_foreign_path_becomes_zero_exposure`.
+
+2026-12-05 seed hunt (hit): promoted `SecureNowPostureOverview.ReadAsync` — `history.Take(8)` ran before `item.Complete`, so eight newest incomplete ledger rows hid a complete capture still inside the nine-row fetch; operators could not adopt that observation as baseline. Filter complete rows first, then apply the display cap; regression `Incomplete_newest_rows_do_not_hide_complete_observations_in_the_fetched_sample`. Cheap-disproof **valid-no-repro** hub `RunId = Guid.Empty` already normalizes like empty snapshot (`candidateRunId != Guid.Empty`), **valid-no-repro** drift `ListSnapshotsAsync` whitespace `subscriptionId` trimmed to null in `SqlAzureInventorySnapshotRepository.List.cs`, **valid-no-repro** hybrid items still require header + `requirementIds.Contains`, **valid-no-repro** vision ingest `MERGE` on `TenantId+RunId` (not a second model row), **valid-no-repro** comparison `MergeModel` matches structured ingest ordinal trust-boundary append. Scoped `SecureNowPostureOverviewTests` **9/9**; Application Release compile succeeded. Private beta: Invited operators using SecureNow exposure-since-baseline can now accept a complete observation as baseline even when the newest captures in the recent sample are incomplete.
+
+- [x] (proven) `SecureNowPostureOverview.ReadAsync` — incomplete newest rows hide complete observations in the fetched sample — **promoted 2026-12-05 seed hunt:** filter complete before display cap. locus: `history.Take(MaxDisplayedObservations).Where(item => item.Complete)`; input: eight newest incomplete + ninth complete; wrong outcome: empty `CompleteObservations` / no Accept as baseline; reachability: `SecureNowPostureCapture` incomplete coverage then GET posture-preview.
+
+- [x] (valid-no-repro) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — **cheap-disproof 2026-12-05 seed hunt:** empty guid normalized to unset before run seal-guard and last-seen snapshot fallback.
+- [x] (valid-no-repro) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — **cheap-disproof 2026-12-05 seed hunt:** SQL `SubscriptionId = string.IsNullOrWhiteSpace(subscriptionId) ? null : subscriptionId.Trim()`.
+- [x] (valid-no-repro) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — **cheap-disproof 2026-12-05 seed hunt:** header assessment gate plus `requirementIds.Contains` before Automated.
+- [x] (valid-no-repro) `VisionDiagramIngestService` — second concurrent ingest same run — **cheap-disproof 2026-12-05 seed hunt:** `MERGE` on tenant+run; `TryGetByRunAsync` returns one row.
+- [x] (valid-no-repro) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — **cheap-disproof 2026-12-05 seed hunt:** duplicate helpers remain ordinal-identical.
+
+- [x] (invalid) `SecureNowRelationshipRemovalShadow.CompareAsync` — `Equal` uses `OrdinalIgnoreCase` while graph dictionaries are ordinal — **cheap-disproof 2026-12-06 thorough hunt:** `CloudResourceIdsByArmId` is built with `StringComparer.OrdinalIgnoreCase`.
+- [x] (valid-no-repro) `PrivilegePathEnumerator.EnumerateWithLimits` — no `CancellationToken` vs intended-reachability sibling — **cheap-disproof 2026-12-06 thorough hunt:** DFS is synchronous; `LoadAsync` and coverage/persist still honor the engine token; shadow calls `IntendedReachabilityPathEnumerator` not privilege.
+- [x] (valid-no-repro) `AzureInventorySnapshotPostMaterializeCoordinator.ExecuteAsync` — whitespace-only `subscriptionId` skips prior snapshot lookup — **cheap-disproof 2026-12-06 thorough hunt:** SQL prior lookup also returns null for whitespace; full recompute matches omitted subscription.
+- [x] (valid-no-repro) `SecureNowPostureOverview.ReadAsync` — Known trend reason `window_coverage_unavailable` rewritten to `comparable` — **cheap-disproof 2026-12-06 thorough hunt:** preview does not surface rolling-window values; `Reason` `comparable` means baseline delta is available.
+- [x] (valid-no-repro) `SecureNowPostureCapture.ProjectPaths` — duplicate ARM ids null the asset and continue — **cheap-disproof 2026-12-06 thorough hunt:** existing fail-closed regression `Neither_ambiguous_inventory_nor_unsubstantiated_or_foreign_path_becomes_zero_exposure`.
+
 2026-11-21 thorough hunt #3 (hit+dry): promoted `CloudResourceEvidenceHubService.TryGetHubAsync` — explicit `SnapshotId = Guid.Empty` bypassed `LastSeenSnapshotId` via null-coalescing (`??` treats empty guid as set) and skipped hub slice load; `ResolveHubSnapshotId` normalizes empty guid to unset before identity fallback; regression `TryGetHubAsync_empty_snapshot_query_uses_last_seen_snapshot_for_hub_slice`. Cheap-disproof **valid-no-repro** drift workbench list paths omit dedicated resource-type text filter (never-show ARM types only; no padded token path), **valid-no-repro** `AuditHybridEvidenceQueryService` returns null when snapshot header missing or assessment mismatch (line 37 gate), **valid-no-repro** `VisionDiagramIngestService` runs sealed-hash guard before every `UpsertAsync` (single ingest path), **valid-no-repro** `StructuredDiagramIngestService.MergeModel` keeps trust-boundary labels case-distinct (`StringComparer.Ordinal` append). Also fixed master compile typo `WaiverExpiryReminderIdempotency.BuildKey` (`expiryDay` -> `expiryInstant`) and init-only waiver status test assignment uncovered while building. Focused filters **8/8** (hub + idempotency). Reseeded five `(candidate)` monitors below.
 
 - [x] (fixed) `CloudResourceEvidenceHubService` — empty snapshot query skipped last-seen slice — **promoted 2026-11-21 thorough hunt #3:** `ResolveHubSnapshotId`.
@@ -10,11 +53,11 @@
 - [x] (valid-no-repro) `VisionDiagramIngestService` — retry bypasses sealed-hash guard — **cheap-disproof 2026-11-21 thorough hunt #3:** guard precedes upsert.
 - [x] (valid-no-repro) `StructuredDiagramIngestService.MergeModel` — trust-boundary case collapse — **cheap-disproof 2026-11-21 thorough hunt #3:** ordinal distinct labels kept.
 
-- [ ] (candidate) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — locus: run id normalization; input: empty run guid in query; wrong outcome: missing reconcile handoff; reachability: hub CTAs.
-- [ ] (candidate) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — locus: SQL `NULL` vs blank; input: padded subscription filter; wrong outcome: empty workbench; reachability: drift snapshot list.
-- [ ] (candidate) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — locus: requirement id join; input: orphan snapshot items; wrong outcome: empty kinds vs misleading automated; reachability: hybrid tab.
-- [ ] (candidate) `VisionDiagramIngestService` — second concurrent ingest same run — locus: new diagram id each call; input: duplicate ingest; wrong outcome: multiple vision models; reachability: ingest retries (monitor).
-- [ ] (candidate) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — locus: duplicate helpers; input: divergent future edit; wrong outcome: behavior skew; reachability: diagram merge paths (monitor).
+- [x] (valid-no-repro) `CloudResourceEvidenceHubService` — explicit `RunId = Guid.Empty` may still seal-guard skip vs hub deep link — **cheap-disproof 2026-12-05 seed hunt:** empty guid already normalized.
+- [x] (valid-no-repro) `InfraEvidenceDriftWorkbenchQueryService.ListSnapshotsAsync` — whitespace `subscriptionId` may return zero rows vs all subscriptions — **cheap-disproof 2026-12-05 seed hunt:** SQL trims whitespace to null.
+- [x] (valid-no-repro) `AuditHybridEvidenceQueryService` — snapshot items returned when manual links empty but requirements mismatch — **cheap-disproof 2026-12-05 seed hunt:** header + requirement id join.
+- [x] (valid-no-repro) `VisionDiagramIngestService` — second concurrent ingest same run — **cheap-disproof 2026-12-05 seed hunt:** MERGE on tenant+run.
+- [x] (valid-no-repro) `InfrastructureDiagramComparisonService.MergeModel` — trust-boundary merge vs structured ingest parity — **cheap-disproof 2026-12-05 seed hunt:** duplicate helpers remain ordinal-identical.
 2026-11-21 thorough hunt #2 (dry): cheap-disproof on five reseed `(candidate)` monitors from hunt #1 — **valid-no-repro by design** `AzureInventorySnapshotMaterializer.TryMaterializePackageAsync` still returns `Succeeded` when post-commit coordinator fails (`AnalysisPostCommitFailed`; regression `TryMaterializePackageAsync_reports_committed_snapshot_when_analysis_fails`), **valid-no-repro** `InfrastructureDiagramComparisonService.MergeModel` edge dedupe key includes `SourceId|TargetId|Label` (distinct labels kept), **valid-no-repro** `InfraEvidenceAskGroundingService` simulator diagram insufficient path returns citations without `ViewPlan` by design (regression `TryAnswerAsync_simulator_diagram_insufficient_returns_citations_without_view_plan`), **valid-no-repro** `FourRealityDriftEngine.RunAsync` logs persist failures and returns `PathsDiscovered` vs `PathsPersisted` separately, **valid-no-repro** `AzureInventoryDiffService.ComputeAndPersistDiffAsync` still notifies consumers for cached pairs and zero-change diffs (`ComputeAndPersistDiffAsync_when_snapshot_pair_already_persisted_still_notifies_diff_consumers`, `when_snapshots_share_content_hash_still_notifies_diff_consumers`). Scoped filters above passed in workspace run. Reseeded five `(candidate)` monitors below. No production change.
 
 - [x] (valid-no-repro) `AzureInventorySnapshotMaterializer` — post-materialization analysis failure silent success — **cheap-disproof 2026-11-21 thorough hunt #2:** operator flag `AnalysisPostCommitFailed`; hunt #7330 class.
@@ -39,11 +82,24 @@
 
 ### Hypotheses
 
-- [ ] (candidate) `CloudResourceEvidenceHubService` — empty snapshot hub slice scope — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `InfraEvidenceDriftWorkbenchQueryService` — whitespace resource type filter — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `AuditHybridEvidenceQueryService` — items without snapshot header — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `VisionDiagramIngestService` — retry sealed-hash guard — monitor; thorough hunt #2 reseed.
-- [ ] (candidate) `StructuredDiagramIngestService.MergeModel` — trust-boundary case merge — monitor; thorough hunt #2 reseed.
+- [x] (proven) `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` — empty snapshot id hides ranked paths vs omitted filter — **2026-12-06 thorough hunt.**
+- [x] (proven) `SecureNowPostureOverview.ReadAsync` — incomplete newest rows hide complete observations — **2026-12-05 seed hunt.**
+- [x] (invalid) `SecureNowRelationshipRemovalShadow.CompareAsync` — `Equal` vs ordinal ARM dictionaries — **2026-12-06 thorough hunt.**
+- [x] (valid-no-repro) `PrivilegePathEnumerator.EnumerateWithLimits` — no `CancellationToken` vs intended-reachability sibling — **2026-12-06 thorough hunt.**
+- [x] (valid-no-repro) `AzureInventorySnapshotPostMaterializeCoordinator.ExecuteAsync` — whitespace-only `subscriptionId` skips prior snapshot lookup — **2026-12-06 thorough hunt.**
+- [x] (valid-no-repro) `SecureNowPostureOverview.ReadAsync` — Known trend reason `window_coverage_unavailable` rewritten to `comparable` — **2026-12-06 thorough hunt.**
+- [x] (valid-no-repro) `SecureNowPostureCapture.ProjectPaths` — duplicate ARM ids null the asset and continue — **2026-12-06 thorough hunt.**
+- [x] (proven) `InventoryReachabilityPathGraph.Build` — lowercase `exposes` dropped — **2026-12-07 thorough hunt.**
+- [x] (valid-no-repro) `SecureNowArchitectNeighborhoodFilter.NodeIdTouchesSeeds` — suffix `EndsWith` seeds — **2026-12-07 thorough hunt.**
+- [x] (valid-no-repro) `AzureInventorySnapshotPostMaterializeCoordinator.ResumeJobAsync` — ordinal subscription bind — **2026-12-07 thorough hunt.**
+- [x] (valid-no-repro) `SecurityEvidencePathRankQueryService.ListRankedPathsAsync` — `TopCutPoints.Take(10)` order — **2026-12-07 thorough hunt.**
+- [x] (valid-no-repro) `CapabilityToFlowEnumerator.Enumerate` — full-graph privilege enumerate — **2026-12-07 thorough hunt.**
+- [ ] (candidate) `InventoryPrivilegePathGraph.Build` — same ordinal traversable-edge map as reachability graph — locus: `TraversableEdgeTypes.Contains` on privilege edges; input: lowercase `hasRole` / `canRead` persisted types; wrong outcome: dropped privilege hops; reachability: privilege / capability engines (monitor sibling to reachability fix).
+- [ ] (candidate) `AzureInventorySnapshotPostMaterializeCoordinator.ResumeJobAsync` — ordinal `SubscriptionId` vs `OrdinalIgnoreCase` siblings — locus: `string.Equals(..., Ordinal)` snapshot bind; input: job subscription GUID different hex case than header; wrong outcome: `securenow.snapshot_binding` on recovery replay; reachability: durable recovery worker (monitor until divergent casing path proven).
+- [ ] (candidate) `IntendedReachabilityPathEnumerator` — `hop.EdgeType == GraphEdgeTypes.RoutesTo` ordinal on lowered persisted types — locus: PE-only / subnet allow branches; input: `routesTo` relationship row; wrong outcome: mis-classified reachability path; reachability: intended-reachability enumeration (monitor after canonical edge types on graph build).
+- [ ] (candidate) `SecureNowArchitectNeighborhoodFilter.NodeIdTouchesSeeds` — mutual `EndsWith` on ARM tails — locus: suffix fallback loop; input: colliding resource name suffix across RGs; wrong outcome: extra neighborhood seed; reachability: incremental neighborhood recompute (monitor; needs repro fixture).
+- [ ] (candidate) `ReachabilityPathMaterializer` — maps `GraphEdgeTypes.Exposes` only with ordinal switch — locus: materializer provenance switch; input: lowered edge type on path hop; wrong outcome: wrong inference source on stored path; reachability: path persistence (monitor if hops always canonicalized at graph build).
+
 
 - **id:** application-infra-evidence
 - **status:** open
@@ -51,14 +107,40 @@
 - **aliases:** application infra evidence services
 - **paths:** ArchLucid.Application/InfraEvidence/
 - **test-filter:** FullyQualifiedName~InfraEvidence
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 3
+- **bugs-found:** 3
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: persistence-infra-evidence
+
+2026-12-07 thorough hunt (hit): promoted `SqlCloudResourceIdentityDirectory.ListForExplorerAsync` — operator `namePrefix` was concatenated into `LIKE '%' + @NamePrefix + '%'` with no `ESCAPE` and no wildcard escaping, so `_` / `%` / `[` in SecureNow resource-explorer search matched extra ARM ids while in-memory `Contains` treated them as literals; `%` alone matched every identity in scope. Shared `SqlLikePattern.Escape` + `SqlCloudResourceExplorerNamePrefix.Normalize`; regression `SqlCloudResourceIdentityDirectoryExplorerNamePrefixTests` + `SqlLikePatternTests`. Cheap-disproof **valid-no-repro** `ListChangesByDiffIdAsync` tenant-only WHERE (workbench / diff service / approval / classification / journal all `TryGetByDiffIdAsync` in scope first; DiffId is unique), **valid-no-repro** `ListRankedPagedAsync` `Guid.Empty` (query service already normalizes; fail-closed zero ranks; only caller), **valid-no-repro** `ListDiffsBySnapshotIdAsync` empty snapshot (workbench returns null before the repo call), **valid-no-repro** `ListChangesByDiffIdAndCloudResourceIdsAsync` (`FourRealityDriftEngine` loads the scoped snapshot-pair DiffId first), **valid-no-repro** `SqlRemediationWaveRepository.ListByTenantAsync` (operator `RemediationWaveService.ListWavesAsync` uses `ListByScopeAsync`). Scoped Persistence.Tests `FullyQualifiedName~InfraEvidence` **285 passed / 60 skipped** (SQL container) + **16/16** explorer/`SqlLikePattern` regressions; Persistence compile 0 warnings. Private beta: Invited operators searching SecureNow infrastructure resources with names containing `_` (common in resource groups) or `%` now see substring matches only, matching in-memory explorer search instead of extra wildcard hits.
+
+- [x] (proven) [class:fail-open-validation] `SqlCloudResourceIdentityDirectory.ListForExplorerAsync` — operator `namePrefix` LIKE wildcards match extra ARM ids — **promoted 2026-12-07 thorough hunt:** `SqlLikePattern.Escape` + `ESCAPE '\'`. locus: explorer SQL `LIKE '%' + @NamePrefix + '%'`; input: `GET .../cloud-resources?namePrefix=sa_1` or `namePrefix=%`; wrong outcome: extra identities / match-all; reachability: `CloudResourceEvidenceHubController.ListCloudResources` `[FromQuery] string? namePrefix` (Resources explorer).
+
+- [x] (valid-no-repro) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — tenant-only WHERE vs `TryGetByDiffIdAsync` workspace/project — **cheap-disproof 2026-12-07 thorough hunt:** every production caller TryGets the scoped diff first (`InfraEvidenceDriftWorkbenchQueryService`, `AzureInventoryDiffService`, `AzureInventoryDriftApprovalService`, `AzureInventoryDriftClassificationService`, `InventoryChangeJournal`); DiffId is a unique GUID PK.
+- [x] (valid-no-repro) `SqlSecurityEvidencePathRankRepository.ListRankedPagedAsync` — `Guid.Empty` snapshot bind vs path-list normalizer — **cheap-disproof 2026-12-07 thorough hunt:** `SecurityEvidencePathRankQueryService` already maps empty to null; repo fail-closed (zero ranks) is conservative; only caller.
+- [x] (valid-no-repro) `SqlAzureInventoryDiffRepository.ListDiffsBySnapshotIdAsync` — empty snapshot id — **cheap-disproof 2026-12-07 thorough hunt:** workbench returns null for `Guid.Empty` before the repository call; SQL already project-scoped.
+- [x] (valid-no-repro) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAndCloudResourceIdsAsync` — tenant-only change slice — **cheap-disproof 2026-12-07 thorough hunt:** `FourRealityDriftEngine` loads `TryGetBySnapshotPairAsync` then uses that DiffId; empty DiffId/ids already return [].
+- [x] (valid-no-repro) `SqlRemediationWaveRepository.ListByTenantAsync` — tenant-wide wave list vs scoped list — **cheap-disproof 2026-12-07 thorough hunt:** operator `RemediationWaveService.ListWavesAsync` calls `ListByScopeAsync` (SQL project triple).
+
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListRoleAssignmentsForAzureResourceScopeAsync` — LIKE ARM scope prefix without escaping `_` — locus: `Scope LIKE @ScopePrefix ESCAPE '\'` with `azureResourceId + "/%"` unbound; input: ARM id containing `_` (resource group names); wrong outcome: extra child-scope role rows at the repository (hub currently re-filters with `ScopeMatchesResource`); reachability: `CloudResourceEvidenceHubService` resource hub RBAC slice (monitor persistence dual-path).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.BuildInsertHeaderCommand` — `CreatedUtc`/`UpdatedUtc` DATETIME2 columns bound without `DbType.DateTime2` while `CapturedUtc` is typed — locus: insert header DynamicParameters; input: fractional ticks on CreatedUtc; wrong outcome: truncated insert timestamps vs preserved capture time; reachability: inventory capture insert (monitor FND-129 sibling; list orders by CapturedUtc when present).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.IsRecoveryCaptureReplayAsync` — `ContentHashSha256 = @ContentHash` NULL=NULL unknown — locus: recovery replay CASE; input: rematerialize with null hash vs stored null hash; wrong outcome: throws "cannot change its pinned content" instead of replay; reachability: analysis-recovery rematerialize (monitor; `AzureInventorySnapshotMaterializer` currently always computes a hash).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListResourcePropertiesByResourceRowIdAsync` — tenant+snapshot WHERE without workspace/project — locus: `AzureInventoryResourceProperties` SELECT; input: ResourceRowId from another project if snapshot ids were reused; wrong outcome: property leak; reachability: resource hub property slice (monitor; SnapshotId is PK).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdPagedAsync` — tenant-only paged change list vs header TryGet — locus: `WHERE TenantId AND DiffId` count/list SQL; input: DiffId after a skipped TryGet; wrong outcome: change rows without workspace/project join; reachability: `InventoryChangeJournal` TryGets first (monitor defense-in-depth).
+
+2026-12-06 seed hunt (hit): promoted `SqlAzureInventoryBaselineRepository.ListByScopeAsync` / `TryGetLatestByKindAsync` — padded `subscriptionId` query tokens (`"  {guid}  "`) were bound raw while `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` already trimmed, so GET inventory baselines for the same subscription returned zero rows; `TryGetPriorMaterializedSnapshotIdAsync` had the same untrimmed bind. Shared `AzureInventoryOptionalSubscriptionFilter.Normalize`; regression `SqlAzureInventoryBaselineSubscriptionFilterTests`. Cheap-disproof **valid-no-repro** `ListPagedAsync` `PathKind` optional int bind fail-closes to unmatched ordinal (not match-all), **valid-no-repro** snapshot list whitespace already `IsNullOrWhiteSpace` then trim, **valid-no-repro** `SqlRemediationWaveRepository.ListByScopeAsync` filters the project triple (empty tenant is not a paging sentinel leak), **invalid** `ListChangesByDiffIdAsync` empty `cloudResourceId` (unpaged method has no resource facet; paged treats `Guid.Empty` as unset), **valid-no-repro** `ListItemsInScopeAsync` joins `AuditAssessments` for workspace/project. Scoped `SqlAzureInventoryBaselineSubscriptionFilterTests` **6/6**; Persistence.Tests `FullyQualifiedName~InfraEvidence` **271 passed / 53 skipped** (SQL container); Persistence Release compile 0 warnings. Private beta: Invited operators who filter SecureNow inventory baselines (or look up a prior snapshot for diff) with a padded subscription query token now see the same subscription rows as the snapshot picker instead of an empty list.
+
+- [x] (proven) `SqlAzureInventoryBaselineRepository.ListByScopeAsync` / `TryGetLatestByKindAsync` — padded subscription query token misses stored baselines vs snapshot list — **promoted 2026-12-06 seed hunt:** shared `AzureInventoryOptionalSubscriptionFilter.Normalize` (also prior-snapshot lookup). locus: baseline SQL `SubscriptionId = @SubscriptionId` bind without trim; input: `GET .../inventory/baselines?subscriptionId=%20{guid}%20`; wrong outcome: empty baseline list while snapshot picker lists the subscription; reachability: `InfraEvidenceInventoryController.ListBaselines` `[FromQuery] string? subscriptionId`.
+
+- [x] (valid-no-repro) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — **cheap-disproof 2026-12-06 seed hunt:** optional `int?` bind; undeclared ordinal filters to zero rows (fail-closed), not all rows; API `PathKind?` typically 400 on invalid enum.
+- [x] (valid-no-repro) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — **cheap-disproof 2026-12-06 seed hunt:** already `IsNullOrWhiteSpace` then trim (now `AzureInventoryOptionalSubscriptionFilter.Normalize`).
+- [x] (valid-no-repro) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — **cheap-disproof 2026-12-06 seed hunt:** `ListByScopeAsync` requires workspace/project; empty tenant is not an optional match-all sentinel.
+- [x] (invalid) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — **cheap-disproof 2026-12-06 seed hunt:** unpaged list has no resource parameter; `ListChangesByDiffIdPagedAsync` already treats `Guid.Empty` as unset.
+- [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — **cheap-disproof 2026-12-06 seed hunt:** items join `AuditEvidenceSnapshots` + `AuditAssessments` workspace/project (`ProjectScopeSqlPushdownBoundaryTests`).
 
 2026-11-21 thorough hunt #3 (dry, backfill): cheap-disproof on four hunt #2 `(candidate)` reseeds — **valid-no-repro** `SqlSecurityEvidencePathRepository.ListPagedAsync` empty `SnapshotId` already normalized with hunt #2 `NormalizeOptionalListFilterGuid` (parity regression `ListPagedAsync_empty_snapshot_id_matches_unset_filter`), **valid-no-repro** `SqlAzureInventorySnapshotRepository.ListResourcesBySnapshotIdPagedAsync` treats `cloudResourceId == Guid.Empty` as unset (`resourceId != Guid.Empty` gate), **valid-no-repro** duplicate operational finding natural key fails closed in SQL (`Duplicate_natural_key_throws_and_foreign_tenant_lookup_returns_null`; not silent duplicate), **valid-no-repro** `SqlAuditEvidenceSnapshotRepository.TryGetHeaderInScopeAsync` joins `AuditAssessments` for workspace/project pushdown (`ProjectScopeSqlPushdownBoundaryTests`). Scoped `FullyQualifiedName~NoOpAzureInventorySnapshotRepositoryTests` **2/2** (SQL integrations skippable without container). Ledger/run-log recorded on master via backfill (hunt PR #7453 closed without merge). Reseeded five `(candidate)` monitors below.
 
@@ -67,11 +149,11 @@
 - [x] (valid-no-repro) `SqlOperationalSecurityFindingRepository` — natural key upsert race — **cheap-disproof 2026-11-21 thorough hunt #3:** duplicate insert throws; app transaction.
 - [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository` — scoped header without assessment join — **cheap-disproof 2026-11-21 thorough hunt #3:** assessment join + pushdown boundary suite.
 
-- [ ] (candidate) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — locus: int? binding; input: out-of-range kind; wrong outcome: SQL error vs all rows; reachability: path inspector filters.
-- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — locus: trim; input: spaces-only subscription; wrong outcome: zero snapshots; reachability: drift snapshot picker.
-- [ ] (candidate) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — locus: trusted job scope; input: empty tenant filter; wrong outcome: scope violation; reachability: remediation wave browser (monitor).
-- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — locus: optional resource filter; input: `Guid.Empty`; wrong outcome: over-filter changes; reachability: diff detail (monitor parity with snapshot list).
-- [ ] (candidate) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — locus: scope SQL; input: snapshot in other project; wrong outcome: item leak; reachability: hybrid evidence items.
+- [x] (valid-no-repro) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` unset vs invalid enum cast — **cheap-disproof 2026-12-06 seed hunt:** fail-closed unmatched ordinal.
+- [x] (valid-no-repro) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` vs SQL `NULL` — **cheap-disproof 2026-12-06 seed hunt:** already trimmed.
+- [x] (valid-no-repro) `SqlRemediationWaveRepository` — wave list paging with `Guid.Empty` tenant sentinel — **cheap-disproof 2026-12-06 seed hunt:** scoped list is project-triple.
+- [x] (invalid) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdAsync` — empty `cloudResourceId` facet — **cheap-disproof 2026-12-06 seed hunt:** unpaged method has no resource facet.
+- [x] (valid-no-repro) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — foreign workspace snapshot id guess — **cheap-disproof 2026-12-06 seed hunt:** assessment join present.
 2026-11-21 thorough hunt #2 (hit+dry): promoted `SqlSecurityEvidencePathRepository.ListPagedAsync` — `CloudResourceId` of `Guid.Empty` over-filtered vs unset (`IS NULL` branch) while API/model binding may pass empty guid; normalize `Guid.Empty` to null for `SnapshotId` and `CloudResourceId` filter params; regression `ListPagedAsync_empty_cloud_resource_id_matches_unset_filter`. Cheap-disproof **valid-no-repro** scoped SQL list methods on inventory snapshot repository still push down workspace/project in SQL (`ProjectScopeSqlPushdownBoundaryTests`), **valid-no-repro** operational finding ingest batching is transactional at application orchestration layer (no partial SQL batch in repo surface), **valid-no-repro** audit snapshot inventory links insert inside single SQL transaction with header PK (retry hits duplicate snapshot not orphan links), **valid-no-repro** diff consumer fan-out for zero-change diffs lives in `AzureInventoryDiffService` with existing regression tests (application zone). Scoped `FullyQualifiedName~ListPagedAsync_empty_cloud_resource_id` (Skippable if no SQL container). Reseeded four `(candidate)` monitors below.
 
 - [x] (fixed) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `Guid.Empty` cloud resource filter — **promoted 2026-11-21 thorough hunt #2:** `NormalizeOptionalListFilterGuid`.
@@ -95,13 +177,11 @@
 
 ### Hypotheses
 
-### Hypotheses
-
-- [ ] (candidate) `SqlSecurityEvidencePathRepository.ListPagedAsync` — `PathKind` enum edge — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListSnapshotsAsync` — whitespace `subscriptionId` — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlRemediationWaveRepository` — empty tenant sentinel — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAzureInventoryDiffRepository` — empty `cloudResourceId` on change list — monitor; thorough hunt #3 reseed.
-- [ ] (candidate) `SqlAuditEvidenceSnapshotRepository.ListItemsInScopeAsync` — cross-project snapshot item scope — monitor; thorough hunt #3 reseed.
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListRoleAssignmentsForAzureResourceScopeAsync` — LIKE ARM scope prefix without escaping `_` — locus: `Scope LIKE @ScopePrefix ESCAPE '\'` with `azureResourceId + "/%"` unbound; input: ARM id containing `_` (resource group names); wrong outcome: extra child-scope role rows at the repository (hub currently re-filters with `ScopeMatchesResource`); reachability: `CloudResourceEvidenceHubService` resource hub RBAC slice (monitor persistence dual-path).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.BuildInsertHeaderCommand` — `CreatedUtc`/`UpdatedUtc` DATETIME2 columns bound without `DbType.DateTime2` while `CapturedUtc` is typed — locus: insert header DynamicParameters; input: fractional ticks on CreatedUtc; wrong outcome: truncated insert timestamps vs preserved capture time; reachability: inventory capture insert (monitor FND-129 sibling; list orders by CapturedUtc when present).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.IsRecoveryCaptureReplayAsync` — `ContentHashSha256 = @ContentHash` NULL=NULL unknown — locus: recovery replay CASE; input: rematerialize with null hash vs stored null hash; wrong outcome: throws "cannot change its pinned content" instead of replay; reachability: analysis-recovery rematerialize (monitor; `AzureInventorySnapshotMaterializer` currently always computes a hash).
+- [ ] (candidate) `SqlAzureInventorySnapshotRepository.ListResourcePropertiesByResourceRowIdAsync` — tenant+snapshot WHERE without workspace/project — locus: `AzureInventoryResourceProperties` SELECT; input: ResourceRowId from another project if snapshot ids were reused; wrong outcome: property leak; reachability: resource hub property slice (monitor; SnapshotId is PK).
+- [ ] (candidate) `SqlAzureInventoryDiffRepository.ListChangesByDiffIdPagedAsync` — tenant-only paged change list vs header TryGet — locus: `WHERE TenantId AND DiffId` count/list SQL; input: DiffId after a skipped TryGet; wrong outcome: change rows without workspace/project join; reachability: `InventoryChangeJournal` TryGets first (monitor defense-in-depth).
 
 - **id:** persistence-infra-evidence
 - **status:** open
@@ -109,11 +189,11 @@
 - **aliases:** persistence infra evidence repositories
 - **paths:** ArchLucid.Persistence/InfraEvidence/
 - **test-filter:** FullyQualifiedName~InfraEvidence
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 2
+- **bugs-found:** 2
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: weekly-digest-email
@@ -528,11 +608,11 @@
 - **aliases:** weekly digest; executive summary email
 - **paths:** ArchLucid.Application/Notifications/Email/WeeklyExecutiveSummaryEmailDispatcher.cs
 - **test-filter:** FullyQualifiedName~WeeklyExecutiveSummaryJobTests
-- **hunts:** 0
-- **bugs-found:** 0
+- **hunts:** 1
+- **bugs-found:** 1
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
@@ -17698,6 +17778,28 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 
 ## Zone: core-authority-runs
 
+2026-12-07 thorough hunt (dry): no rotation (`shouldRotate: false`). Cheap-disproof closed five pass-39 `(candidate)` rows — **valid-no-repro** `CommittedRunEvidenceBinding.MatchesManifest` null run snapshot vs `Guid.Empty` manifest anchors (`GetValueOrDefault` parity for nullable FK columns), **invalid** `IsCommittedWithGoldenManifest` numeric ordinal `"5"` (SQL `CK_Runs_LegacyRunStatus` enum-name allowlist; regression `ResolveFromRunHeader_numeric_ordinal_committed_with_golden_manifest_returns_in_progress_not_complete_for_in_memory_rows`), **valid-no-repro** padded terminal `Failed` (`TryParseStatus` trims before terminal branch), **invalid** `RunExecuteOwnershipReconciliationService` ReadyForCommit lease gap (reconcilable set includes ReadyForCommit by design; monitor only), **valid-no-repro** em-space before dead-letter JSON (`IsDeadLettered_classifies_pipeline_dead_letter_after_leading_unicode_whitespace_before_open_brace` documents #1203 gate). Reseeded five pass-40 `(candidate)` monitors. Scoped **37/37** `FullyQualifiedName~RunAuthority`. Private beta: n/a.
+
+- [x] (valid-no-repro) `CommittedRunEvidenceBinding.MatchesManifest` — null snapshot vs empty manifest graph id — **cheap-disproof 2026-12-07 thorough hunt:** nullable FK `GetValueOrDefault` pairing is intentional.
+- [x] (invalid) `IsCommittedWithGoldenManifest` numeric ordinal committed — **cheap-disproof 2026-12-07 thorough hunt:** regression above; SQL blocks ordinals on persist.
+- [x] (valid-no-repro) `TryResolveTerminalFailurePhase` — padded `Failed` token — **cheap-disproof 2026-12-07 thorough hunt:** `TryParseStatus` trims.
+- [x] (invalid) `RunExecuteOwnershipReconciliationService` — ReadyForCommit lease reconcile — **cheap-disproof 2026-12-07 thorough hunt:** status in reconcilable set by design.
+- [x] (valid-no-repro) `RunAuthorityPipelineDeadLetterDetection` — em-space before JSON — **cheap-disproof 2026-12-07 thorough hunt:** regression #1203.
+- [ ] (candidate) `AuthorityRunLifecyclePhaseListResolver.ResolveFromRunHeader` — `Committed` without golden manifest but findings snapshot — locus: in-progress marker branch; input: committed name + findings snapshot only; wrong outcome: InProgress vs NotStarted; reachability: partial fixture rows (monitor).
+- [ ] (candidate) `RunAuthorityPipelineDeadLetterDetection.IsDeadLettered` — interior ZWSP in `failureClass` token — locus: trim on class string; input: pipeline dead-letter JSON with ZWSP inside class; wrong outcome: not dead-lettered; reachability: pasted failure JSON (monitor).
+- [ ] (candidate) `ArchitectureRunStatusTransitionTable.TryParseStatus` — `"+5"` ordinal guard — locus: plus-prefix deny; input: plus-prefixed committed ordinal; wrong outcome: parse slip; reachability: import strings (monitor).
+- [ ] (candidate) `CommittedRunEvidenceBinding.MatchesRun` — archived committed row — locus: `ArchivedUtc` guard; input: complete row with archive timestamp; wrong outcome: still matches; reachability: drain workers (monitor).
+- [ ] (candidate) `AuthorityRunLifecyclePhaseListResolver` — `Failed` with golden manifest set — locus: ordering vs committed branch; input: failed status + golden manifest id; wrong outcome: Complete leakage; reachability: list phase chip (monitor).
+
+2026-12-07 seed hunt (seed→hit): no rotation (untried catalog sample). Promoted pass-38 monitor from seed read — **proven** `IsCommittedWithGoldenManifest` compared `LegacyRunStatus` without trim while `TryParseStatus` trims whitespace, so in-memory rows with padded `" Committed "` and a golden manifest resolved to `NotStarted` instead of `Complete`, breaking `CommittedRunEvidenceBinding.MatchesRun`. Trim before committed name compare. Regression `ResolveFromRunHeader_padded_committed_with_golden_manifest_returns_complete_for_in_memory_rows`. Scoped **42/42** `AuthorityRunLifecyclePhaseListResolverTests`. Reseeded five pass-39 `(candidate)` monitors below. Private beta: No direct pilot UI change; committed-run evidence gates and list phase surfaces treat padded committed status like other trimmed legacy statuses so in-memory and import fixtures cannot appear uncommitted while carrying a golden manifest.
+
+- [x] (proven) `IsCommittedWithGoldenManifest` padded committed status — **hit 2026-12-07 seed hunt:** trim before compare; regression above.
+- [ ] (candidate) `CommittedRunEvidenceBinding.MatchesManifest` — null run snapshot vs manifest `Guid.Empty` anchor — locus: `GetValueOrDefault` compare; input: null run graph snapshot + empty manifest graph id; wrong outcome: manifest match without pinned snapshot; reachability: corrupt fixture rows (monitor).
+- [ ] (candidate) `IsCommittedWithGoldenManifest` numeric ordinal committed — locus: name-only compare; input: `LegacyRunStatus = "5"`; wrong outcome: Complete vs InProgress tension; reachability: in-memory ordinal rows (monitor).
+- [ ] (candidate) `TryResolveTerminalFailurePhase` — padded terminal status token — locus: passes raw status to `TryParseStatus`; input: padded `Failed`; wrong outcome: falls through to in-progress markers; reachability: import fixtures (monitor).
+- [ ] (candidate) `RunExecuteOwnershipReconciliationService` — ReadyForCommit lease reconcile gap — locus: reconcilable status set; input: active lease + ReadyForCommit; wrong outcome: stuck ownership; reachability: orphan lease row (monitor).
+- [ ] (candidate) `RunAuthorityPipelineDeadLetterDetection` — em-space before JSON object — locus: trim vs classify; input: leading em-space failure JSON; wrong outcome: skip dead-letter; reachability: pasted failure payload (monitor).
+
 2026-11-02 thorough hunt #1506 (dry): no rotation at pick time (`shouldRotate: false`; run-log low-yield streak on `core-authority-runs` is **1/3** before this record — dry **#1426** at zone tail with **`cloud-extractors`** dry **#1503** interleaved). Cheap-disproof closed five header `(candidate)` monitor rows from hunt #1426 reseed (regression family hunt **#887** / **#1108**) — **invalid** duplicate `CommitFinalized` from `ReadyForCommit` denied after transition to `Committed` (stateless transition table per call; regressions `TryTransition_allows_commit_finalized_from_ready_for_commit`, `TryTransition_denies_commit_finalized_from_committed`), **valid-no-repro** `FailedPartial` with pipeline dead-letter JSON returns `Failed` before terminal failure branch (`ResolveFromRunHeader_failed_partial_with_pipeline_dead_letter_returns_failed_not_in_progress`), **valid-no-repro** JSON string `"null"` `failureClass` token is not pipeline dead-letter (`IsDeadLettered_returns_false_for_quoted_null_string_failure_class`; parity JSON null literal guard), **valid-no-repro** Unicode NBSP-only legacy status coerces to `Created` via `string.IsNullOrWhiteSpace` (`TryParseStatus_coerces_unicode_nbsp_whitespace_only_legacy_status_to_created`), **valid-no-repro** `ExecutionCompletedQualityRejected` with pipeline dead-letter JSON returns `Failed` before terminal failure branch (parity hunt **#887** dead-letter ordering). Reseeded five `(candidate)` monitor rows below (regression family hunt **#1108**); scoped **37/37** Core `RunAuthority` tests passed (`RunAnalyzers=false`). **This dry completes 2/3** on `core-authority-runs` at run-log tail. Private beta: n/a.
 
 - [x] (invalid) `ArchitectureRunStatusTransitionTable.TryTransition` — `CommitFinalized` from `ReadyForCommit` allowed only once (no duplicate finalize event denial gap when already committed transition table state is stale) — locus: finalize pin; input: `ReadyForCommit` plus repeat finalize event (monitor; hunt #1426 reseed). — **cheap-disproof 2026-11-02 thorough hunt #1506:** hunt #1426 reseed queue; hunt **#887** regression family.
@@ -17745,11 +17847,11 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 - **aliases:** authority runs; run lifecycle; split from archlucid-core
 - **paths:** ArchLucid.Core/Runs/; ArchLucid.Core/Authority/
 - **test-filter:** FullyQualifiedName~RunAuthority
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **hunts:** 2
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

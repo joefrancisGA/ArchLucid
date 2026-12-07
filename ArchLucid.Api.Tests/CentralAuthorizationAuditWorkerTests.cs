@@ -76,49 +76,101 @@ public sealed class CentralAuthorizationAuditWorkerTests
     [Fact]
     public async Task Worker_without_trusted_identity_is_denied_before_policy()
     {
-        Mock<ICentralAuthorizationDecisions> decisions = new();
-        WorkerAuthorizationAdapter adapter = new(new DenyUnconfiguredWorkerIdentity(), decisions.Object);
-        CentralAuthorizationDecision decision = await adapter.DecideAsync(
-            new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(),
-                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
+        Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(),
+            project = Guid.NewGuid(), resource = Guid.NewGuid();
+        CentralAuthorizationRequest request = new("evidence.read", tenant, workspace, project, resource);
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        audit.Setup(x => x.WriteAsync(It.Is<CentralAuthorizationAuditRecord>(record =>
+            record.Action == request.Action &&
+            record.TenantId == tenant && record.WorkspaceId == workspace &&
+            record.ProjectId == project && record.ResourceId == resource &&
+            !record.Allowed && record.Reason == "worker_identity_unavailable" &&
+            record.CallerKind == WorkerAuthorizationAdapter.WorkerCallerKind),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        WorkerAuthorizationAdapter adapter = new(
+            new DenyUnconfiguredWorkerIdentity(), decisions.Object, audit.Object, TimeProvider.System);
+        CentralAuthorizationDecision decision = await adapter.DecideAsync(request);
         decision.Allowed.Should().BeFalse();
+        decision.Reason.Should().Be("worker_identity_unavailable");
         decisions.VerifyNoOtherCalls();
+        audit.VerifyAll();
     }
 
     [Fact]
     public async Task Worker_with_unauthenticated_principal_is_denied_before_policy()
     {
+        Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(),
+            project = Guid.NewGuid(), resource = Guid.NewGuid();
+        CentralAuthorizationRequest request = new("evidence.read", tenant, workspace, project, resource);
         ClaimsPrincipal principal = new(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "worker")]));
         Mock<ITrustedWorkerIdentity> identity = new();
         identity.Setup(x => x.ResolveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(principal);
-        Mock<ICentralAuthorizationDecisions> decisions = new();
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        audit.Setup(x => x.WriteAsync(It.Is<CentralAuthorizationAuditRecord>(record =>
+            !record.Allowed && record.Reason == "worker_identity_unavailable" &&
+            record.CallerKind == WorkerAuthorizationAdapter.WorkerCallerKind &&
+            record.TenantId == tenant && record.ResourceId == resource),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         CentralAuthorizationDecision result = await new WorkerAuthorizationAdapter(
-            identity.Object, decisions.Object).DecideAsync(
-            new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(),
-                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System).DecideAsync(request);
 
         result.Allowed.Should().BeFalse();
         result.Reason.Should().Be("worker_identity_unavailable");
         decisions.VerifyNoOtherCalls();
+        audit.VerifyAll();
     }
 
     [Fact]
-    public async Task Worker_identity_resolution_failure_is_denied_before_policy()
+    public async Task Worker_identity_resolution_failure_journals_denial()
     {
+        Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(),
+            project = Guid.NewGuid(), resource = Guid.NewGuid();
+        CentralAuthorizationRequest request = new("evidence.read", tenant, workspace, project, resource);
         Mock<ITrustedWorkerIdentity> identity = new();
         identity.Setup(x => x.ResolveAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("identity provider unavailable"));
-        Mock<ICentralAuthorizationDecisions> decisions = new();
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        audit.Setup(x => x.WriteAsync(It.Is<CentralAuthorizationAuditRecord>(record =>
+            !record.Allowed && record.Reason == "worker_authorization_unavailable" &&
+            record.CallerKind == WorkerAuthorizationAdapter.WorkerCallerKind &&
+            record.TenantId == tenant && record.WorkspaceId == workspace &&
+            record.ProjectId == project && record.ResourceId == resource),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         CentralAuthorizationDecision result = await new WorkerAuthorizationAdapter(
-            identity.Object, decisions.Object).DecideAsync(
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System).DecideAsync(request);
+
+        result.Allowed.Should().BeFalse();
+        result.Reason.Should().Be("worker_authorization_unavailable");
+        decisions.VerifyNoOtherCalls();
+        audit.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Worker_early_deny_audit_failure_is_audit_unavailable()
+    {
+        Mock<ITrustedWorkerIdentity> identity = new();
+        identity.Setup(x => x.ResolveAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ClaimsPrincipal?)null);
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new();
+        audit.Setup(x => x.WriteAsync(
+                It.IsAny<CentralAuthorizationAuditRecord>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("journal down"));
+
+        CentralAuthorizationDecision result = await new WorkerAuthorizationAdapter(
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System).DecideAsync(
             new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(),
                 Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
 
         result.Allowed.Should().BeFalse();
-        result.Reason.Should().Be("worker_authorization_unavailable");
+        result.Reason.Should().Be("audit_unavailable");
         decisions.VerifyNoOtherCalls();
     }
 
@@ -130,38 +182,45 @@ public sealed class CentralAuthorizationAuditWorkerTests
         Mock<ITrustedWorkerIdentity> identity = new();
         identity.Setup(x => x.ResolveAsync(cancellation.Token))
             .ThrowsAsync(new OperationCanceledException(cancellation.Token));
-        Mock<ICentralAuthorizationDecisions> decisions = new();
+        Mock<ICentralAuthorizationDecisions> decisions = new(MockBehavior.Strict);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
 
         Func<Task> action = () => new WorkerAuthorizationAdapter(
-            identity.Object, decisions.Object).DecideAsync(
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System).DecideAsync(
             new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(),
                 Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()), cancellation.Token);
 
         await action.Should().ThrowAsync<OperationCanceledException>();
         decisions.VerifyNoOtherCalls();
+        audit.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Worker_central_authorization_unavailable_is_denied()
+    public async Task Worker_central_authorization_unavailable_journals_denial()
     {
+        Guid tenant = Guid.NewGuid(), workspace = Guid.NewGuid(),
+            project = Guid.NewGuid(), resource = Guid.NewGuid();
+        CentralAuthorizationRequest request = new("evidence.read", tenant, workspace, project, resource);
         ClaimsPrincipal principal = new(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, "worker")], "trusted-worker"));
         Mock<ITrustedWorkerIdentity> identity = new();
         identity.Setup(x => x.ResolveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(principal);
         Mock<ICentralAuthorizationDecisions> decisions = new();
-        decisions.Setup(x => x.DecideAsync(principal,
-                It.IsAny<CentralAuthorizationRequest>(), It.IsAny<CancellationToken>()))
+        decisions.Setup(x => x.DecideAsync(principal, request, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("central service unavailable"));
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        audit.Setup(x => x.WriteAsync(It.Is<CentralAuthorizationAuditRecord>(record =>
+            !record.Allowed && record.Reason == "worker_authorization_unavailable" &&
+            record.ResourceId == resource),
+            It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         CentralAuthorizationDecision result = await new WorkerAuthorizationAdapter(
-            identity.Object, decisions.Object).DecideAsync(
-            new CentralAuthorizationRequest("evidence.read", Guid.NewGuid(),
-                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System).DecideAsync(request);
 
         result.Allowed.Should().BeFalse();
         result.Reason.Should().Be("worker_authorization_unavailable");
-        decisions.Verify(x => x.DecideAsync(principal,
-            It.IsAny<CentralAuthorizationRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        decisions.Verify(x => x.DecideAsync(principal, request, It.IsAny<CancellationToken>()), Times.Once);
+        audit.VerifyAll();
     }
 
     [Theory]
@@ -180,12 +239,15 @@ public sealed class CentralAuthorizationAuditWorkerTests
         Mock<ICentralAuthorizationDecisions> decisions = new();
         decisions.Setup(x => x.DecideAsync(principal, request, cancellation.Token))
             .ReturnsAsync(expected);
-        WorkerAuthorizationAdapter adapter = new(identity.Object, decisions.Object);
+        Mock<ICentralAuthorizationAudit> audit = new(MockBehavior.Strict);
+        WorkerAuthorizationAdapter adapter = new(
+            identity.Object, decisions.Object, audit.Object, TimeProvider.System);
         CentralAuthorizationDecision decision = await adapter.DecideAsync(request, cancellation.Token);
         decision.Should().Be(expected);
         identity.Verify(x => x.ResolveAsync(cancellation.Token), Times.Once);
         decisions.Verify(x => x.DecideAsync(principal, request, cancellation.Token), Times.Once);
         identity.VerifyNoOtherCalls();
         decisions.VerifyNoOtherCalls();
+        audit.VerifyNoOtherCalls();
     }
 }

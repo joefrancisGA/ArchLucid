@@ -28,6 +28,18 @@ describe("buildRunDetailNavSections", () => {
     );
   });
 
+  it("keeps evidence tab available when manifest exists without a trust card", () => {
+    const sections = buildRunDetailNavSections({
+      buyerPolishedSections: false,
+      manifestSummary: null,
+      trustEvidenceCard: null,
+      manifestId: "m-1",
+      graphSnapshotId: null,
+    });
+
+    expect(sections.find((section) => section.id === "evidence")?.available).toBe(true);
+  });
+
   it("gates evidence tab when no manifest and no trust card", () => {
     const sections = buildRunDetailNavSections({
       buyerPolishedSections: false,

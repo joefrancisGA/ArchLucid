@@ -234,6 +234,42 @@ export function policyPacksHubPathFromPathname(pathname: string | null | undefin
   return GOVERNANCE_POLICY_PACKS_PATH;
 }
 
+/**
+ * Pack id when pathname is a one-segment policy-pack detail route in either product namespace.
+ * Query strings and hash fragments are ignored so bookmarks and announcer titles stay on the pack.
+ */
+export function policyPackIdFromPathname(pathname: string | null | undefined): string | null {
+  const bare = barePathname(pathname);
+
+  if (bare === null || bare.length === 0) {
+    return null;
+  }
+
+  const hubs: readonly string[] = [SECURENOW_POLICY_PACKS_PATH, GOVERNANCE_POLICY_PACKS_PATH];
+
+  for (const hub of hubs) {
+    if (!pathMatchesRoutePrefix(bare, hub) || bare === hub) {
+      continue;
+    }
+
+    const rest = bare.slice(hub.length);
+
+    if (!rest.startsWith("/")) {
+      continue;
+    }
+
+    const id = rest.slice(1);
+
+    if (id.length === 0 || id.includes("/")) {
+      continue;
+    }
+
+    return id;
+  }
+
+  return null;
+}
+
 /** Policy packs hub for client handoffs: pathname wins on pack routes; otherwise product line. */
 export function resolvePolicyPacksHubPath(
   pathname: string | null | undefined,

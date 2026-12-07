@@ -143,4 +143,38 @@ public sealed class CompareQualityDeltaCalculatorTests
 
         counts.HighSeverityAfter.Should().Be(1);
     }
+
+    [Fact]
+    public void Build_counts_uncovered_requirements_on_each_side_independently()
+    {
+        ArchitectureKnowledgeModel before = new()
+        {
+            ModelId = "before",
+            TenantId = "tenant",
+            RunId = "run-before",
+            Elements =
+            [
+                new() { ElementId = "req-a", Name = "Requirement A", Kind = ArchitectureElementKind.FunctionalRequirement },
+                new() { ElementId = "req-b", Name = "Requirement B", Kind = ArchitectureElementKind.FunctionalRequirement },
+                new() { ElementId = "component-a", Name = "Component A", Kind = ArchitectureElementKind.Component },
+            ],
+        };
+        ArchitectureKnowledgeModel after = new()
+        {
+            ModelId = "after",
+            TenantId = "tenant",
+            RunId = "run-after",
+            Elements =
+            [
+                new() { ElementId = "req-a", Name = "Requirement A", Kind = ArchitectureElementKind.FunctionalRequirement },
+                new() { ElementId = "component-a", Name = "Component A", Kind = ArchitectureElementKind.Component },
+                new() { ElementId = "component-b", Name = "Component B", Kind = ArchitectureElementKind.Component },
+            ],
+        };
+
+        CompareQualityDeltaCounts counts = CompareQualityDeltaCalculator.Build(before, [], after, [])!;
+
+        counts.UncoveredMandatoryBefore.Should().Be(1);
+        counts.UncoveredMandatoryAfter.Should().Be(0);
+    }
 }

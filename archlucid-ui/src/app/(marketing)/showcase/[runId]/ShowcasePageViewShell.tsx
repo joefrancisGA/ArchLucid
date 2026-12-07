@@ -11,6 +11,7 @@ import {
   SHOWCASE_ILLUSTRATIVE_SAMPLE_TITLE,
   SHOWCASE_OFFLINE_ILLUSTRATIVE_DISCLOSURE,
 } from "@/lib/showcase-disclosure-copy";
+import { isNextPublicDemoMode } from "@/lib/demo-ui-env";
 import { SHOWCASE_PRIMARY_CONTENT_ID } from "@/lib/showcase-page-copy";
 import { canShowcaseAnonymousVisitorOpenOperatorDeepLinks } from "@/lib/showcase-quick-nav-contract";
 import { TRUST_CENTER_PUBLIC_LAYOUT } from "@/lib/trust-center-public-layout";
@@ -27,8 +28,7 @@ import { ShowcaseBottomCTA } from "./ShowcaseBottomCTA";
 import { ShowcasePageTelemetry } from "./ShowcasePageTelemetry";
 
 /** Showcase hero already surfaces demo disclosure — hide duplicate banner inside `DemoPreviewMarketingBody`. */
-const SHOWCASE_SUPPRESS_EMBEDDED_STATUS_BANNER =
-  process.env.NEXT_PUBLIC_DEMO_MODE === "true" || process.env.NEXT_PUBLIC_DEMO_MODE === "1";
+const SHOWCASE_SUPPRESS_EMBEDDED_STATUS_BANNER = isNextPublicDemoMode();
 
 function ShowcaseOutcomeStripAboveBody({ payload }: { readonly payload: DemoCommitPagePreviewResponse }): ReactElement {
   return (
@@ -120,7 +120,7 @@ function keyDriversFromPayload(payload: DemoCommitPagePreviewResponse): string[]
 }
 
 function ShowcaseApiUnavailableBanner(): ReactElement | null {
-  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+  if (isNextPublicDemoMode()) {
     return null;
   }
 
@@ -144,7 +144,7 @@ function ShowcaseLoadFailed(): ReactElement {
 }
 
 function ShowcaseStaticDemoBanner(): ReactElement | null {
-  if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+  if (isNextPublicDemoMode()) {
     return null;
   }
 

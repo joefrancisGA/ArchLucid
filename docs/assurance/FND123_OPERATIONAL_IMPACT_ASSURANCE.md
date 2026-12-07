@@ -41,11 +41,16 @@ prints `would_hold` (exit 1) for missing, invalid, different-revision, incomplet
 An exact pass prints `no_hold_from_this_check` (exit 0). Neither result authorizes promotion, and the
 preview does not consume a precomputed pass report as an authority signal.
 
+For an explicitly nominated RC, the existing strict signoff command can enforce this check using
+`--require-operational-impact` and an independently supplied candidate SHA, suite path and pin,
+and prediction path and pin. It adds an impact hold without changing the existing signoff checks.
+The automated RC workflow does not opt in by default. See the [strict RC runbook](../runbooks/RC_RELEASE_GATE.md#fnd-123-impact-evidence-for-a-nominated-rc).
+
 ## Compare authorized observations when available
 
 Pass both `--observations` and `--observations-sha256` for the reviewed, scoped bundle. It contains `schemaVersion: 1`, `scope`, `predictionSha256`, `windows` (ordered non-overlapping `baseline` and `current` UTC ranges), and `records`. Each record identifies `caseId`, `service`, `changeId`, `evidenceSha256`, `observedUtc`, and `state`. Observations must be subsequent to the bound prediction timestamp and within one of the declared windows. A change-and-service pair and evidence digest cannot be counted twice. Use the same scope, evidence collection criteria and comparable case mix in both windows.
 
-The report preserves predicted versus observed state, evidence pins, known and unknown outcome counts, and the difference in mismatch rates in basis points. An undefined rate or drift is null, not zero. Changes in sample mix can change the rates. Neither an agreement nor a mismatch establishes causation or certifies safety. No independently authorized post-change data is bundled. Tests exercise synthetic observation records.
+The report preserves predicted versus observed state, evidence pins, known and unknown outcome counts, and the difference in mismatch rates in basis points. An undefined rate or drift is null, not zero. Changes in sample mix can change the rates. Neither an agreement nor a mismatch establishes causation or certifies safety. No independently authorized post-change data is bundled. Tests exercise synthetic observation records. Pinned mix-shift scenarios live in [`tests/assurance/fnd123/observation-windows.json`](../../tests/assurance/fnd123/observation-windows.json).
 
 ## Run a candidate runtime adapter
 
@@ -101,4 +106,4 @@ To reproduce, run the three Python suites and the compiled-runtime test in the [
 
 The retained [prediction](evidence/fnd123/a253e199/prediction.json), [assurance report](evidence/fnd123/a253e199/report.json), and [verification manifest](evidence/fnd123/a253e199/manifest.json) preserve the raw replay, source identities, artifact hashes, and test counts. The standalone evaluator rechecked the saved prediction against the exact suite and reported the same outcome. There were 37 passing checks with zero failures or skips, in addition to that recheck.
 
-**Still open:** verify that an authorized release caller enforces a hold on a missing, invalid, insufficient, or regressed pinned report, and compare against authorized, comparable post-change observations when available. No such observations were supplied. Production calibration and drift are not measured, and `promotionAuthorized` remains `false`. The replay did not exercise live inventory, a mounted product workflow, or a production release.
+**Still open:** use the opt-in check for an authorized candidate release and compare against authorized, comparable post-change observations when available. Local CLI tests cover signoff holds for missing, invalid, different-revision, incomplete and regressed pinned inputs. No such observations were supplied. Production calibration and drift are not measured, and `promotionAuthorized` remains `false`. The replay did not exercise live inventory, a mounted product workflow, or a production release.

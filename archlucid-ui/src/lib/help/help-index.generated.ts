@@ -815,7 +815,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "residuals-honest-13",
     "sectionHeading": "Residuals (honest)",
-    "excerpt": "Related: [Transactional finalize vs outbox (M-163)](#transactional-finalize-vs-outbox-m-163) · [Read-after-write client readiness (M-165)](#read-after-write-client-m-165) · [ADR 0004](../architecture/adrs/0004-transactional-outbox-retrieval-indexing.md) · [`../library/ITSM_OUTBOX_DLQ_DELIVERY_GUARANTEE_MAP.md`](.…"
+    "excerpt": "Related: [Transactional finalize vs outbox (M-163)](#transactional-finalize-vs-outbox-m-163) Â· [Read-after-write client readiness (M-165)](#read-after-write-client-m-165) Â· [ADR 0004](../architecture/adrs/0004-transactional-outbox-retrieval-indexing.md) Â· [`../library/ITSM_OUTBOX_DLQ_DELIVERY_GUARANTEE_MAP.md`](.…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -899,7 +899,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "too-strong-vs-safe-10",
     "sectionHeading": "Too strong vs safe",
-    "excerpt": "Talk-track ladder: [SOC 2 / pen-test honest procurement talk-track (M-197)](#soc2-pentest-honest-talk-track-m-197) · [Stage 0 claim allowlist (M-189)](#stage-0-claim-allowlist-vs-oversell-m-189)."
+    "excerpt": "Talk-track ladder: [SOC 2 / pen-test honest procurement talk-track (M-197)](#soc2-pentest-honest-talk-track-m-197) Â· [Stage 0 claim allowlist (M-189)](#stage-0-claim-allowlist-vs-oversell-m-189)."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -1849,16 +1849,16 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
     "docTitle": "Buyer security and procurement packet",
-    "sectionSlug": "live-click-order-anchors",
-    "sectionHeading": "Live click-order (anchors)",
-    "excerpt": "1. `/why` FAQ (positioning) 2. Finalized review / signed package UI 3. Evidence-linked finding inspect 4. `/trust` + [SOC 2 / pen-test talk-track (M-197)](#soc2-pentest-honest-talk-track-m-197) honesty 5. [`DIFFERENTIATION_PROOF_PACKET.md`](DIFFERENTIATION_PROOF_PACKET.md#model-seats-counter-positioning-message-test…"
+    "sectionSlug": "two-minute-presenter-click-path-tb-1365",
+    "sectionHeading": "Two-minute presenter click path (TB-1365)",
+    "excerpt": "Use the existing Enterprise Customer Intake Modernization sample. Pre-open the routes below on the approved marketing or demo origin as appropriate. The record, finding and audit routes all refer to the same seeded review. Use the operator routes only in an authorized demo workspace that serves the sample. Say “samp…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "pa-review-15",
     "sectionHeading": "PA review",
-    "excerpt": "1. Ask which committed run the 2-minute demo will open. 2. Confirm no TCO-beats-Copilot or always-beats-frontier claims. 3. Confirm bakeoffs are not the lead artifact. 4. Treat pre-M-42 “beats ChatGPT” copy as a review finding."
+    "excerpt": "1. In the actual presenter session, open each tab and verify the route, review identity, and expected content. Mark any unavailable beat and substitute the labeled public preview where applicable. 2. Check that the same sample is used throughout, mode labels remain visible, and the presenter does not imply completio…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -1879,7 +1879,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "elevator-pitch-v1-claim-audit-m-246",
     "sectionHeading": "Elevator pitch ArchLucid — cut / hedge / prove (M-246)",
-    "excerpt": "Former standalone body: `docs/go-to-market/ELEVATOR_PITCH_V1_CLAIM_AUDIT_PA_ONE_PAGER.md` → this section (filename kept as a path-stable alias for GTM M-245 / M-246 / TB-1367). Complements [`ELEVATOR_PITCH.md`](ELEVATOR_PITCH.md) and KEEP [`EXECUTIVE_SPONSOR_BRIEF.md`](EXECUTIVE_SPONSOR_BRIEF.md) §4 (not folded). N…"
+    "excerpt": "Former standalone body: `docs/go-to-market/ELEVATOR_PITCH_V1_CLAIM_AUDIT_PA_ONE_PAGER.md` → this section (filename kept as a path-stable alias for GTM M-245 / M-246 / TB-1367). Complements [`ELEVATOR_PITCH.md`](ELEVATOR_PITCH.md) and KEEP [`EXECUTIVE_SPONSOR_BRIEF.md`](EXECUTIVE_SPONSOR_BRIEF.md) Â§4 (not folded). N…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -1893,7 +1893,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "pa-review-16",
     "sectionHeading": "PA review",
-    "excerpt": "1. Open the pitch and mark each absolute as cut, hedge, or prove. 2. Confirm pitch and sponsor brief §4 do not diverge on gates/connectors. 3. Confirm a live committed run backs every “prove” line. 4. Treat universal time-savings as a review finding."
+    "excerpt": "1. Open the pitch and mark each absolute as cut, hedge, or prove. 2. Confirm pitch and sponsor brief Â§4 do not diverge on gates/connectors. 3. Confirm a live committed run backs every “prove” line. 4. Treat universal time-savings as a review finding."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -2621,7 +2621,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "claim-boundary-37",
     "sectionHeading": "Claim boundary",
-    "excerpt": "Do not stage EA/LeanIX as a 15-minute bake-off loser, claim smarter/cheaper than ChatGPT/Copilot or publish beats-ChatGPT before M-42, or claim measured manual/diagram/GRC kill rates without M-20. Say manual ARB packaging loses first; generic LLM loses on packaging/audit only; EA is complement/SoR."
+    "excerpt": "Do not stage EA/LeanIX as a 15-minute bake-off loser. Do not claim smarter/cheaper than ChatGPT/Copilot or publish beats-ChatGPT before M-42. Do not claim measured manual/diagram/GRC kill rates without M-20. Say manual ARB packaging loses first; generic LLM loses on packaging/audit only; EA is complement/SoR."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -2691,7 +2691,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "two-requests-do-not-fuse",
     "sectionHeading": "Two requests (do not fuse)",
-    "excerpt": "Fully automated quarantine→purge pipeline remains V2 (`V1_DEFERRED` §6m). ArchLucid still has operator/trial hard purge — do not claim “no deletion.”"
+    "excerpt": "Fully automated quarantine→purge pipeline remains V2 (`V1_DEFERRED` Â§6m). ArchLucid still has operator/trial hard purge — do not claim “no deletion.”"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -2705,7 +2705,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "claim-boundary-39",
     "sectionHeading": "Claim boundary",
-    "excerpt": "Do not sell sealed evidence as undeletable after offboard, “complete erasure including Search/backups/telemetry,” fuse Art. 17 with tenant hard purge, claim ArchLucid has no deletion, or claim ArchLucid ships a fully automated §6m pipeline. Say sealed-in-life for the app principal; lifecycle hard purge after Admin approval; Sear…"
+    "excerpt": "Do not sell sealed evidence as undeletable after offboard, “complete erasure including Search/backups/telemetry,” fuse Art. 17 with tenant hard purge, claim ArchLucid has no deletion, or claim ArchLucid ships a fully automated Â§6m pipeline. Say sealed-in-life for the app principal; lifecycle hard purge after Admin approval; Sear…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -2761,7 +2761,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "residuals-honest-54",
     "sectionHeading": "Residuals (honest)",
-    "excerpt": "- TB-1488 Done (2026-08-10) — engineering portability map [`../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md). TB-1489 owns language guards CI. - Complements M-160 / M-198 / M-265; open TB-886 (surface verify in buyer materials) remains separate. - Does not re…"
+    "excerpt": "- TB-1488 Done (2026-08-10) — engineering portability map [`../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md). TB-1489 owns language guards CI. - Complements M-160 / M-198 / M-265. TB-886 Done (2026-12-04) — buyer verify demo [`EXPORT_VERIFICATION_WALKTHROUGH.…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -3328,7 +3328,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "what-not-to-demo-first",
     "sectionHeading": "What not to demo first",
-    "excerpt": "- Visio/Miro bakeoff as the open. - “Beats ChatGPT” before M-42 synthesis. - Measured win/loss % among manual/diagram/GRC before M-20. - TCO cheaper than Copilot/frontier seats."
+    "excerpt": "- Visio/Miro bakeoff as the open. - Do not publish “beats ChatGPT” before M-42 synthesis. - Measured win/loss % among manual/diagram/GRC before M-20. - Do not claim TCO cheaper than Copilot/frontier seats."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -3748,7 +3748,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "too-strong-vs-safe-18",
     "sectionHeading": "Too strong vs safe",
-    "excerpt": "Cite: Done TB-239 · [`ROI_BASELINE_SEND_POLICY.md`](ROI_BASELINE_SEND_POLICY.md) · [Execution-mode honesty (M-128)](#execution-mode-honesty-m-128)."
+    "excerpt": "Cite: Done TB-239 Â· [`ROI_BASELINE_SEND_POLICY.md`](ROI_BASELINE_SEND_POLICY.md) Â· [Execution-mode honesty (M-128)](#execution-mode-honesty-m-128)."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -4077,7 +4077,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "pa-claim-honesty-short-rows",
     "sectionHeading": "PA claim-honesty short rows (M-115+)",
-    "excerpt": "Companion one-pagers and full do-not/do-promise table: [`PA_CLAIM_HONESTY_INDEX.md`](PA_CLAIM_HONESTY_INDEX.md) · [`../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise`](../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise)."
+    "excerpt": "Companion one-pagers and full do-not/do-promise table: [`PA_CLAIM_HONESTY_INDEX.md`](PA_CLAIM_HONESTY_INDEX.md) Â· [`../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise`](../library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#gtm-do-not-promise)."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -4175,14 +4175,14 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "close-out",
     "sectionHeading": "Close-out",
-    "excerpt": "1. Record pass/fail per claim in the deal notes or defect log (M-101). 2. If Claim 1 failed → stop the deal path until TB-948/TB-949 green on that host. 3. If Claim 2/3 weak → schedule TB-886/TB-950 or a Real run before the next PA review. 4. Update [`CLAIM_READINESS_STATUS.md`](CLAIM_READINESS_STATUS.md) evidence l…"
+    "excerpt": "1. Record pass/fail per claim in the deal notes or defect log (M-101). 2. If Claim 1 failed → stop the deal path until TB-948/TB-949 green on that host. 3. If Claim 2/3 weak → rerun [the verify walkthrough](EXPORT_VERIFICATION_WALKTHROUGH.md) (TB-886) or TB-950, or use a Real run before the next PA review. 4. Update…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "azure-extractor-infosec-pre-read",
     "sectionHeading": "Azure extractor — InfoSec pre-read",
-    "excerpt": "Audience: Customer security, cloud platform, and procurement reviewers who must approve collecting Azure inventory (scheduled agent or one-time script) and uploading the ZIP to ArchLucid. Status: generally available — aligns with [`V1_SCOPE.md`](../library/V1_SCOPE.md) §2.16 and [`trust-center.md`](trust-center.md) Azure connect…"
+    "excerpt": "Audience: Customer security, cloud platform, and procurement reviewers who must approve collecting Azure inventory (scheduled agent or one-time script) and uploading the ZIP to ArchLucid. Status: generally available — aligns with [`V1_SCOPE.md`](../library/V1_SCOPE.md) Â§2.16 and [`trust-center.md`](trust-center.md) Azure connect…"
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -4238,7 +4238,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "change-control",
     "sectionHeading": "Change control",
-    "excerpt": "When extractor schema, RBAC posture, or trust-center rows change, update this pre-read and [`trust-center.md`](trust-center.md) § Azure connectivity in the same change."
+    "excerpt": "When extractor schema, RBAC posture, or trust-center rows change, update this pre-read and [`trust-center.md`](trust-center.md) Â§ Azure connectivity in the same change."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",
@@ -4497,7 +4497,7 @@ export const HELP_DOC_SEARCH_RECORDS: readonly HelpDocSearchRecord[] = [
     "docTitle": "Buyer security and procurement packet",
     "sectionSlug": "control-to-evidence-map",
     "sectionHeading": "Control-to-evidence map",
-    "excerpt": "Not issued (do not imply): SOC 2 Type I/II CPA report · third-party penetration test attestation · public customer reference."
+    "excerpt": "Not issued (do not imply): SOC 2 Type I/II CPA report Â· third-party penetration test attestation Â· public customer reference."
   },
   {
     "docPath": "docs/go-to-market/BUYER_SECURITY_PROCUREMENT_PACKET.md",

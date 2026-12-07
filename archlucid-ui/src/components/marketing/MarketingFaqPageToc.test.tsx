@@ -16,9 +16,7 @@ describe("MarketingFaqPageToc", () => {
   });
 
   it("updates the URL hash when a category link is selected", () => {
-    const scrollIntoView = vi
-      .spyOn(HTMLElement.prototype, "scrollIntoView")
-      .mockImplementation(() => undefined);
+    const dispatch = vi.spyOn(window, "dispatchEvent");
 
     render(
       <>
@@ -30,7 +28,7 @@ describe("MarketingFaqPageToc", () => {
     fireEvent.click(screen.getByRole("link", { name: "Security and trust" }));
 
     expect(window.location.hash).toBe("#security-trust");
-    expect(scrollIntoView).toHaveBeenCalled();
+    expect(dispatch.mock.calls.filter(([event]) => event.type === "hashchange")).toHaveLength(1);
   });
 
   it.each([

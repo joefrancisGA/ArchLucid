@@ -5,6 +5,7 @@ using ArchLucid.ArtifactSynthesis.Docx;
 using ArchLucid.Contracts.ValueReports;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Composition.ValueReports;
 using ArchLucid.Persistence.Value;
 
@@ -72,7 +73,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = sut.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = sut.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Completed && poll.DocxBytes is not null)
             {
@@ -136,7 +137,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = sut.TryPoll(firstJobId, tenantId);
+            ValueReportJobPollResult poll = sut.TryPoll(firstJobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Completed && poll.DocxBytes is not null)
                 break;
@@ -150,7 +151,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
 
         LocalJobCount(sut).Should().Be(1);
 
-        ValueReportJobPollResult rediscovered = sut.TryPoll(firstJobId, tenantId);
+        ValueReportJobPollResult rediscovered = sut.TryPoll(firstJobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
         rediscovered.Found.Should().BeTrue();
         rediscovered.Completed.Should().BeTrue();
@@ -206,7 +207,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = sut.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = sut.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Found && poll.ErrorMessage is not null)
             {
@@ -248,7 +249,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
         Guid tenantId = Guid.NewGuid();
         Guid jobId = sut.Enqueue(new ValueReportJobRequest(tenantId, Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow));
 
-        ValueReportJobPollResult poll = sut.TryPoll(jobId, Guid.NewGuid());
+        ValueReportJobPollResult poll = sut.TryPoll(jobId, ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()));
 
         poll.Found.Should().BeFalse();
     }
@@ -304,7 +305,7 @@ public sealed class HostCompositionPackageCoverageBatch4Tests
 
         for (int attempt = 0; attempt < 40; attempt++)
         {
-            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, tenantId);
+            ValueReportJobPollResult poll = pollInstance.TryPoll(jobId, ProjectScopeKey.Create(request.TenantId, request.WorkspaceId, request.ProjectId));
 
             if (poll.Found && poll.Completed && poll.DocxBytes is not null)
             {

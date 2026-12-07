@@ -138,6 +138,7 @@ import {
   remediationInstanceStatusLabel,
   type RemediationInstanceDetail,
   type RemediationInstanceSummary,
+  type RemediationPortfolioAdvisory,
   type RemediationWorkbenchColumn,
 } from "@/lib/infra-evidence/infra-evidence-remediation-types";
 import {
@@ -174,6 +175,7 @@ import { cn } from "@/lib/utils";
 
 import { RemediationBreadcrumb } from "./RemediationBreadcrumb";
 import { RemediationClaimOrientationStrip } from "./RemediationClaimOrientationStrip";
+import { ReviewedPortfolioReportPanel } from "./ReviewedPortfolioReportPanel";
 import { RemediationWorkbenchContextStrip } from "./RemediationWorkbenchContextStrip";
 import {
   remediationWorkbenchDataStaleCue,
@@ -378,6 +380,7 @@ export function RemediationWorkbenchClient() {
   const [summaryOpenFindings, setSummaryOpenFindings] = useState(0);
   const [summaryRemediatedWeek, setSummaryRemediatedWeek] = useState(0);
   const [summaryBlocked, setSummaryBlocked] = useState(0);
+  const [portfolioAdvisory, setPortfolioAdvisory] = useState<RemediationPortfolioAdvisory | null>(null);
   const [rankedFindings, setRankedFindings] = useState<Array<{ findingId: string; explanationSummary: string }>>([]);
   const [wavePlanner, setWavePlanner] = useState<Array<{ waveId: string; name: string; memberCount: number; targetSize: number | null }>>([]);
   const [findingIdInput, setFindingIdInput] = useState(urlFindingId);
@@ -491,6 +494,7 @@ export function RemediationWorkbenchClient() {
     const requestVersion = ++workbenchRequestVersion.current;
     setLoading(true);
     setLoadError(null);
+    setPortfolioAdvisory(null);
 
     try {
       const [instanceRows, summary, prioritized, waveRows, snapshotResponse] = await Promise.all([
@@ -512,6 +516,7 @@ export function RemediationWorkbenchClient() {
       setSummaryOpenFindings(summary.factoryMetrics.openFindings);
       setSummaryRemediatedWeek(summary.factoryMetrics.remediatedThisWeek);
       setSummaryBlocked(summary.factoryMetrics.businessBlockedCount);
+      setPortfolioAdvisory(summary.portfolioAdvisory ?? null);
       setRankedFindings(
         prioritized.map((row) => ({
           findingId: row.findingId,
@@ -992,6 +997,7 @@ export function RemediationWorkbenchClient() {
         selectionLabel={workbenchSelectionLabel}
         detailAnchorId={REMEDIATION_DETAIL_SECTION_ID}
       />
+      {isSecureNowProductLine(productLine) ? <ReviewedPortfolioReportPanel /> : null}
 
       {urlCloudResourceId.length > 0 ? (
         <section
@@ -1163,6 +1169,31 @@ export function RemediationWorkbenchClient() {
           <p className={OPERATOR_TYPOGRAPHY.sectionTitle}>{summaryBlocked}</p>
         </div>
       </section>
+
+      {portfolioAdvisory ? (
+        <section className={cnCard} aria-label="Portfolio planning advisory">
+          <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>Portfolio planning advisory</h2>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>Planning only. This does not approve or start remediation.</p>
+          {portfolioAdvisory.stagedAlternative ? (
+            <>
+              <p>Feasible staged alternative within the reviewed model. {portfolioAdvisory.stagedAlternative.actionCount} actions
+                and up to {portfolioAdvisory.stagedAlternative.worstCaseServiceSeconds} service-seconds of modeled disruption.</p>
+              <ol className="list-decimal pl-5" aria-label="Modeled stage order">
+                {portfolioAdvisory.stagedAlternative.stageIds.map((stage) => <li key={stage}>{stage}</li>)}
+              </ol>
+            </>
+          ) : (
+            <p>{portfolioAdvisory.status === "insufficient_evidence" ? "Insufficient reviewed evidence to recommend a plan."
+              : portfolioAdvisory.status === "infeasible_within_modeled_bounds" ? "No feasible alternative within the reviewed bounds."
+                : "No feasible staged alternative in this review."}</p>
+          )}
+          {portfolioAdvisory.evidenceGaps.length ? (
+            <ul className="list-disc pl-5" aria-label="Evidence still needed">
+              {portfolioAdvisory.evidenceGaps.map((gap) => <li key={gap}>{gap.replace(/[_-]/g, " ")}</li>)}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       {diagramReconcileHref != null ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>

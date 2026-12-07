@@ -61,7 +61,8 @@ public sealed class AuthorityRecoveryPipeline(
         Func<IArchLucidUnitOfWork, CancellationToken, Task> prepare,
         Func<IArchLucidUnitOfWork, CancellationToken, Task<RunRecord>> publish,
         CancellationToken caller,
-        bool resumeApprovedPreSealReview = false)
+        bool resumeApprovedPreSealReview = false,
+        Func<IArchLucidUnitOfWork?, CancellationToken, Task>? validateManualRetry = null)
     {
         if (!integrationOptions.CurrentValue.TransactionalOutboxEnabled &&
             !string.IsNullOrWhiteSpace(integrationOptions.CurrentValue.QueueOrTopicName))
@@ -181,6 +182,11 @@ public sealed class AuthorityRecoveryPipeline(
             }
 
             await VerifyPublicationInputsAsync(Publish, uow, token);
+            // Artifacts above are provisional in this UOW. The run-row check revalidates the generation
+            // before any committed seal, without holding the lock through expensive synthesis work.
+            if (validateManualRetry is not null)
+                await validateManualRetry(uow, token);
+
             string manifestId = context.Run.GoldenManifestId!.Value.ToString("D");
             await AppendLineageAsync(Publish, binding, decision, manifestId, lease, uow, token);
             await lease.CompleteAsync(manifestId, uow, token);
@@ -195,6 +201,9 @@ public sealed class AuthorityRecoveryPipeline(
         {
             AnalysisExecutionBudget budget = context.ExecutionBudget!;
             budget.EnsureCanContinue(stage);
+            if (validateManualRetry is not null)
+                await validateManualRetry(null, budget.Token);
+
             AnalysisRecoveryStageKey key = Key(context.Scope, context.Run.RunId, stage);
             var (stageVersion, binding) = await StageVersionAsync(stage, budget.Token);
             AnalysisDependencyDecision? decision = null;
@@ -281,7 +290,7 @@ public sealed class AuthorityRecoveryPipeline(
             }
             catch (Exception ex)
             {
-                bool interrupted = caller.IsCancellationRequested;
+                bool interrupted = caller.IsCancellationRequested || ex is AuthorityManualRetryStoppedException;
                 Exception outcome = !budget.IsExpired && !interrupted && lease.Token.IsCancellationRequested
                     ? new AnalysisRecoveryLeaseLostException(stage) : ex;
 

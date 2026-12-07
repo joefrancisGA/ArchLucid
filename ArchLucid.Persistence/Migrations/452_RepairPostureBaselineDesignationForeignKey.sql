@@ -55,21 +55,17 @@ IF NOT EXISTS (
     WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
 )
 BEGIN
-    BEGIN TRY
-        CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+    -- Same-level TRY/CATCH does not catch Express error 1712 during statement compilation.
+    -- Keep ONLINE syntax in a child batch so unsupported editions never compile it.
+    -- EngineEdition reference: https://learn.microsoft.com/sql/t-sql/functions/serverproperty-transact-sql
+    -- 3 = Enterprise/Developer/Evaluation, 5 = Azure SQL Database, 8 = Azure SQL Managed Instance
+    IF CONVERT(int, SERVERPROPERTY(N'EngineEdition')) IN (3, 5, 8)
+        EXEC sys.sp_executesql N'CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
             ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId)
-            WITH (ONLINE = ON);
-    END TRY
-    BEGIN CATCH
-        -- Fallback for SKUs/editions that don't support ONLINE index builds.
-        -- If this path is taken on large catalogs, run during a low-traffic window to minimize blocking.
-        IF NOT EXISTS (
-            SELECT 1 FROM sys.indexes
-            WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
-        )
-            CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
-                ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
-    END CATCH
+            WITH (ONLINE = ON);';
+    ELSE
+        CREATE UNIQUE INDEX UX_AzureInventoryBaselines_PostureScope
+            ON dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, BaselineId);
 END;
 GO
 

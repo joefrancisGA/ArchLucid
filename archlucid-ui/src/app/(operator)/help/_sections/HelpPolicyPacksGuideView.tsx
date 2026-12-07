@@ -100,10 +100,6 @@ export function HelpPolicyPacksGuideView(props: HelpPolicyPacksGuideViewProps): 
             OPERATOR_LAYOUT.sectionStack,
           )}
         >
-          <p className={readingBodyClass} data-testid="help-policy-packs-overview">
-            {entry.summary}
-          </p>
-
           <section
             aria-labelledby="help-policy-packs-merge-diagram-heading"
             className="space-y-3"

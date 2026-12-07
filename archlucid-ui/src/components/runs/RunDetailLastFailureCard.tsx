@@ -204,12 +204,13 @@ export function RunDetailLastFailureCard(props: {
           <details
             className="rounded-md border border-neutral-200 bg-al-surface-raised p-2 dark:border-neutral-800"
             open={technicalDetailsOpen}
-            onToggle={(event) => {
-              event.preventDefault();
-              setTechnicalDetailsOpen(!technicalDetailsOpenRef.current);
-            }}
           >
-            <summary className={cn("cursor-pointer font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
+            <summary
+              onClick={(event) => {
+                event.preventDefault();
+                setTechnicalDetailsOpen(!technicalDetailsOpenRef.current);
+              }}
+              className={cn("cursor-pointer font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.helper)}>
               Technical details
             </summary>
             <div className={cn("mt-2 space-y-2", helperClass, OPERATOR_TYPOGRAPHY.helper)}>

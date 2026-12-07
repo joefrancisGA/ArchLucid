@@ -13,6 +13,13 @@ import {
 
 const replace = vi.fn();
 const push = vi.fn();
+const { useSecurityEvidencePathReportQueryMock } = vi.hoisted(() => ({
+  useSecurityEvidencePathReportQueryMock: vi.fn(() => ({
+    isPending: false,
+    isError: false,
+    data: undefined,
+  })),
+}));
 let searchParams = new URLSearchParams(`tab=overview&snapshotId=${RESOURCE_HUB_TEST_SNAPSHOT_ID}`);
 
 const fetchCachedInfraEvidenceResourceHub = vi.fn(async (resourceId: string) =>
@@ -66,6 +73,10 @@ vi.mock("@/lib/use-nav-surface", () => ({
     },
     contextHints: { layerHeaderEnterpriseRankCue: null },
   }),
+}));
+
+vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
+  useSecurityEvidencePathReportQuery: useSecurityEvidencePathReportQueryMock,
 }));
 
 describe("buildInfraResourceHubTechnicalDisclosureScopedHref", () => {
@@ -126,10 +137,39 @@ describe("ResourceHubClient", () => {
     push.mockClear();
     matchOperationalFinding.mockClear();
     createRemediationInstance.mockClear();
+    useSecurityEvidencePathReportQueryMock.mockReset();
+    useSecurityEvidencePathReportQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
+    });
     fetchCachedInfraEvidenceResourceHub.mockImplementation(async (resourceId: string) =>
       buildResourceHubTestMockHub({ cloudResourceId: resourceId }),
     );
     searchParams = new URLSearchParams(`tab=overview&snapshotId=${RESOURCE_HUB_TEST_SNAPSHOT_ID}`);
+  });
+
+  it("links the snapshot scope run id to the architecture review workspace", async () => {
+    searchParams = new URLSearchParams(
+      `tab=overview&snapshotId=${RESOURCE_HUB_TEST_SNAPSHOT_ID}&runId=run-1`,
+    );
+    render(<ResourceHubClient cloudResourceId={RESOURCE_HUB_TEST_CLOUD_RESOURCE_ID} />);
+
+    const runLink = await screen.findByRole("link", { name: "run-1" });
+
+    expect(runLink).toHaveAttribute("href", "/architecture/reviews/run-1");
+    expect(screen.getByTestId("infra-resource-hub-run-id")).toContainElement(runLink);
+  });
+
+  it("retains runId on the diagrams workbench link from the diagram tab", async () => {
+    searchParams = new URLSearchParams(
+      `tab=diagram&snapshotId=${RESOURCE_HUB_TEST_SNAPSHOT_ID}&runId=run-1`,
+    );
+    render(<ResourceHubClient cloudResourceId={RESOURCE_HUB_TEST_CLOUD_RESOURCE_ID} />);
+
+    const diagramsLink = await screen.findByTestId("infra-resource-hub-diagrams-workbench");
+
+    expect(diagramsLink).toHaveAttribute("href", expect.stringContaining("runId=run-1"));
   });
 
   it("shows ARM resource path omission copy when externalResourceId is whitespace-only", async () => {

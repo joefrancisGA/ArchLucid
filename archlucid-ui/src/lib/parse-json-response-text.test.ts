@@ -13,4 +13,9 @@ describe("tryParseJsonResponseText", () => {
       hasBaselineArtifacts: false,
     });
   });
+
+  it("returns null for HTML and other non-JSON bodies", () => {
+    expect(tryParseJsonResponseText("<!doctype html><html></html>")).toBeNull();
+    expect(tryParseJsonResponseText("{not-json")).toBeNull();
+  });
 });

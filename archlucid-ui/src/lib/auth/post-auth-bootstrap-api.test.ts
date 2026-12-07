@@ -120,6 +120,22 @@ describe("createPostAuthWorkspace", () => {
     expect(result.customerMessage).toBe("Workspace creation could not be completed.");
   });
 
+  it("returns generic failure when workspace creation HTTP 200 body is truncated JSON", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response("{", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+
+    const result = await createPostAuthWorkspace({
+      workspaceName: "Workspace",
+      organizationName: "Org",
+      termsAccepted: true,
+      includeDemoSeed: false,
+    });
+
+    expect(result.succeeded).toBe(false);
+    expect(result.customerMessage).toBe("Workspace creation could not be completed.");
+  });
+
   it("parses HTTP 200 bodies with succeeded false without treating the transport as an error", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(
       new Response(
@@ -240,6 +256,14 @@ describe("acceptPostAuthInvitation", () => {
     await expect(acceptPostAuthInvitation("inv-1", null)).resolves.toBeNull();
   });
 
+  it("returns null when invitation accept HTTP 200 body is truncated JSON", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response("{", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
+
+    await expect(acceptPostAuthInvitation("inv-1", null)).resolves.toBeNull();
+  });
+
   it("encodes whitespace-only returnUrl on accept the same way as bootstrap status URLSearchParams", async () => {
     const returnUrl = "   ";
     vi.mocked(fetch).mockResolvedValue({
@@ -314,6 +338,19 @@ describe("selectPostAuthWorkspace", () => {
 
   it("returns null when workspace select fetch rejects", async () => {
     vi.mocked(fetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    await expect(
+      selectPostAuthWorkspace(
+        "11111111-1111-1111-1111-111111111111",
+        "22222222-2222-2222-2222-222222222222",
+      ),
+    ).resolves.toBeNull();
+  });
+
+  it("returns null when workspace select HTTP 200 body is truncated JSON", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response("{", { status: 200, headers: { "Content-Type": "application/json" } }),
+    );
 
     await expect(
       selectPostAuthWorkspace(

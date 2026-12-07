@@ -14,7 +14,7 @@ import {
   OperatorMalformedCallout,
   OperatorTryNext,
 } from "@/components/operator/OperatorShellMessage";
-import { CONTRADICTION_LIMIT, CONTRADICTION_STATUS } from "@/lib/findings/evidence-contradiction-review";
+import { ArchitectureGraphContradictionAside } from "@/components/architecture/ArchitectureGraphContradictionAside";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import {
   loadArchitectureGraphViewModel,
@@ -302,13 +302,7 @@ export function ArchitectureGraphViewer(props: ArchitectureGraphViewerProps) {
       ) : null}
       {loadedAnchorKey === props.runId.trim() && (!useTemporal || effectiveAsOfMs === maxMs)
         && props.contradictionAlternatives && props.contradictionAlternatives.length > 0 ? (
-          <aside aria-label={CONTRADICTION_STATUS} className="rounded-md border border-al-border px-3 py-2">
-            <p className={OPERATOR_TYPOGRAPHY.body}>{CONTRADICTION_STATUS}</p>
-            <ul className="list-disc pl-4">
-              {props.contradictionAlternatives.map((values) => <li key={values}>Recorded alternatives: {values}</li>)}
-            </ul>
-            <p className={OPERATOR_TYPOGRAPHY.helper}>{CONTRADICTION_LIMIT}</p>
-          </aside>
+          <ArchitectureGraphContradictionAside contradictionAlternatives={props.contradictionAlternatives} />
         ) : null}
       <GraphViewer graph={graph} runId={props.runId.trim()} presentation="operator" compactChrome />
       <div className="flex flex-wrap items-center gap-3">

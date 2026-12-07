@@ -5,11 +5,12 @@ import { recommendationLearningMutationBlockedReason } from "@/lib/internal/reco
 import { reviewReplayMutationBlockedReason } from "@/lib/runs/review-replay-mutation-blocked-reason";
 import { isReplayValidationModeId } from "@/lib/replay-validation-workflow";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
-import { ensureOidcBearerReady, resolveRequest, throwApiRequestError, withCorrelationHeaders } from "./http";
+import { applyCorrelationHeaders, ensureOidcBearerReady, resolveRequest, throwApiRequestError } from "./http";
+import { parseOkJsonResponseOrThrow } from "./http-verbs-parse-ok-json";
 import { isRecord, trimRequiredPathSegment } from "./api-boundary-normalization";
 
-function parseLearningProfile(text: string): LearningProfile {
-  const parsed: unknown = JSON.parse(text);
+function parseLearningProfile(response: Response, text: string, correlationId: string): LearningProfile {
+  const parsed: unknown = parseOkJsonResponseOrThrow<unknown>(response, text, correlationId);
 
   if (!isRecord(parsed) || typeof parsed.generatedUtc !== "string") {
     throw new Error("Learning profile response was not recognized.");
@@ -18,8 +19,8 @@ function parseLearningProfile(text: string): LearningProfile {
   return parsed as LearningProfile;
 }
 
-function parseReplayResponse(text: string): ReplayResponse {
-  const parsed: unknown = JSON.parse(text);
+function parseReplayResponse(response: Response, text: string, correlationId: string): ReplayResponse {
+  const parsed: unknown = parseOkJsonResponseOrThrow<unknown>(response, text, correlationId);
 
   if (!isRecord(parsed)) {
     throw new Error("Replay response was not recognized.");
@@ -32,7 +33,7 @@ export async function rebuildLearningProfile(): Promise<LearningProfile> {
   try {
     await ensureOidcBearerReady();
     const { url, headers } = await resolveRequest("/v1/recommendation-learning/rebuild");
-    const h = withCorrelationHeaders(headers);
+    const { headers: h, correlationId } = applyCorrelationHeaders(headers);
     h.set("Content-Type", "application/json");
     const response = await fetch(url, {
       method: "POST",
@@ -42,10 +43,10 @@ export async function rebuildLearningProfile(): Promise<LearningProfile> {
     const text = await response.text();
 
     if (!response.ok) {
-      throwApiRequestError(response, text);
+      throwApiRequestError(response, text, correlationId);
     }
 
-    return parseLearningProfile(text);
+    return parseLearningProfile(response, text, correlationId);
   } catch (error: unknown) {
     const failure = toApiLoadFailure(error);
     const blockedReason = recommendationLearningMutationBlockedReason(failure);
@@ -66,7 +67,7 @@ export async function replayRun(runId: string, mode: string): Promise<ReplayResp
   try {
     await ensureOidcBearerReady();
     const { url, headers } = await resolveRequest("/v1/authority/replay");
-    const h = withCorrelationHeaders(headers);
+    const { headers: h, correlationId } = applyCorrelationHeaders(headers);
     h.set("Content-Type", "application/json");
     const response = await fetch(url, {
       method: "POST",
@@ -77,10 +78,10 @@ export async function replayRun(runId: string, mode: string): Promise<ReplayResp
     const text = await response.text();
 
     if (!response.ok) {
-      throwApiRequestError(response, text);
+      throwApiRequestError(response, text, correlationId);
     }
 
-    return parseReplayResponse(text);
+    return parseReplayResponse(response, text, correlationId);
   } catch (error: unknown) {
     const failure = toApiLoadFailure(error);
     const blockedReason = reviewReplayMutationBlockedReason(failure);

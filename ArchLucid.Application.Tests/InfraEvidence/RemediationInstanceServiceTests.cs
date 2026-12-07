@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -1573,7 +1574,8 @@ public sealed partial class RemediationInstanceServiceTests
         IAdvisoryTerraformRepresentationService? advisory = null,
         IAuditService? audit = null,
         IOperationalPlanReviewAuthority? reviewAuthority = null,
-        TimeProvider? reviewClock = null) =>
+        TimeProvider? reviewClock = null,
+        ArchLucid.Core.Transactions.IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null) =>
         new(
             new ProjectScopedRemediationInstanceRepositoryAdapter(instanceRepository),
             matchRepository,
@@ -1591,7 +1593,7 @@ public sealed partial class RemediationInstanceServiceTests
             Mock.Of<IManifestHashService>(),
             associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
             reconciliation ?? CreateEmptyReconciliationRepository(),
-            runReadAccess, reviewAuthority, reviewClock);
+            runReadAccess, reviewAuthority, reviewClock, operationalReviewLogger: null, unitOfWorkFactory);
 
     private static IArchitectureDiagramReconciliationRepository CreateEmptyReconciliationRepository()
     {
@@ -1765,6 +1767,7 @@ public sealed partial class RemediationInstanceServiceTests
 
     private sealed class InMemoryRemediationInstanceRepository : IRemediationInstanceRepository
     {
+        internal Action<IDbConnection?, IDbTransaction?>? OnEnlistedApprovalCommit { get; set; }
         public List<RemediationInstanceRecord> Instances { get; } = [];
 
         public List<RemediationEvidenceRecord> Evidence { get; } = [];
@@ -1807,9 +1810,12 @@ public sealed partial class RemediationInstanceServiceTests
             ProjectScopeKey scope,
             RemediationInstanceMutation mutation,
             RemediationEvidenceRecord evidence,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            OnEnlistedApprovalCommit?.Invoke(connection, transaction);
             BeforeApprovalCommit?.Invoke();
             int index = Instances.FindIndex(row => row.InstanceId == mutation.InstanceId
                 && scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId));

@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs;
+using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.ContextIngestion.Models;
@@ -40,6 +41,59 @@ namespace ArchLucid.Application.Tests.Analysis;
 [Trait("Suite", "Application")]
 public sealed class AuthorityRecoveryPipelineTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Canceled_manual_delivery_does_not_claim_the_next_stage(bool allowIntakeReuse)
+    {
+        ScopeContext scope = CreateScope();
+        RunRecord run = new() { RunId = Guid.NewGuid(), ContextSnapshotId = Guid.NewGuid() };
+        FakeTimeProvider clock = new();
+        Mock<IAnalysisRecoveryRepository> storage = new(MockBehavior.Strict);
+        Mock<IArchLucidUnitOfWorkFactory> factory = new(MockBehavior.Strict);
+        Mock<IContextSnapshotRepository> contexts = new(MockBehavior.Strict);
+        AnalysisRecoveryStageKey intake = AuthorityRecoveryPipeline.Key(scope, run.RunId, "context_ingestion");
+
+        if (allowIntakeReuse)
+        {
+            contexts.Setup(r => r.GetByIdAsync(scope.ToReadScope(), run.ContextSnapshotId.Value, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ContextSnapshot());
+            storage.Setup(s => s.ClaimAsync(intake, It.IsAny<string>(), It.IsAny<Guid>(), 30, 3, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((AnalysisRecoveryStageKey _, string version, Guid _, int _, int _, CancellationToken _) =>
+                    new AnalysisRecoveryClaim
+                    {
+                        State = "succeeded", InputVersion = version, ResultReference = run.ContextSnapshotId.Value.ToString("D")
+                    });
+        }
+
+        AuthorityRecoveryPipeline sut = CreatePipeline(storage.Object, factory.Object, clock, contexts.Object);
+        using AnalysisExecutionBudget budget = new(new AnalysisStageExecutionOptions(), clock, TimeSpan.FromMinutes(5),
+            CancellationToken.None);
+        AuthorityPipelineContext context = new()
+        {
+            Run = run, Scope = scope, Request = new ContextIngestionRequest(), ExecutionBudget = budget,
+            UnitOfWork = Mock.Of<IArchLucidUnitOfWork>(), UsesDurableRecovery = true,
+        };
+        int checks = 0;
+
+        await Assert.ThrowsAsync<AuthorityManualRetryStoppedException>(() => sut.ExecuteAsync(context,
+            (_, _) => throw new InvalidOperationException("Canceled delivery must not produce a checkpoint."),
+            (_, _) => throw new InvalidOperationException("Canceled delivery must not publish."),
+            CancellationToken.None, validateManualRetry: (transaction, _) =>
+            {
+                Assert.Null(transaction);
+                return ++checks == 1 && allowIntakeReuse
+                    ? Task.CompletedTask
+                    : Task.FromException(new AuthorityManualRetryStoppedException());
+            }));
+
+        Assert.Equal(allowIntakeReuse ? 2 : 1, checks);
+        storage.Verify(s => s.ClaimAsync(intake, It.IsAny<string>(), It.IsAny<Guid>(), 30, 3, It.IsAny<CancellationToken>()),
+            allowIntakeReuse ? Times.Once() : Times.Never());
+        storage.VerifyNoOtherCalls();
+        factory.VerifyNoOtherCalls();
+    }
+
     [Fact]
     public async Task Missing_saved_output_cannot_be_regenerated_or_used_to_publish()
     {

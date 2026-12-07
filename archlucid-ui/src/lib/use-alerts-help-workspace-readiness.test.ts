@@ -5,13 +5,13 @@ vi.mock("@/lib/api", () => ({
   listAlertRules: vi.fn(),
   listCompositeAlertRules: vi.fn(),
   listAlertRoutingSubscriptions: vi.fn(),
-  listAlertsPaged: vi.fn(),
+  getAlertsInboxSummary: vi.fn(),
 }));
 
 import {
   listAlertRules,
   listAlertRoutingSubscriptions,
-  listAlertsPaged,
+  getAlertsInboxSummary,
   listCompositeAlertRules,
 } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request-error";
@@ -54,25 +54,9 @@ describe("useAlertsHelpWorkspaceReadiness", () => {
         metadataJson: "{}",
       },
     ]);
-    vi.mocked(listAlertsPaged).mockImplementation(async (status) => {
-      if (status === "Open") {
-        return { items: [], totalCount: 0, page: 1, pageSize: 1 };
-      }
-
-      return {
-        items: [
-          {
-            alertId: "a1",
-            status: "Open",
-            severity: "High",
-            createdUtc: "2026-07-10T12:00:00Z",
-            lastUpdatedUtc: "2026-07-10T12:00:00Z",
-          },
-        ],
-        totalCount: 1,
-        page: 1,
-        pageSize: 1,
-      };
+    const lastEvaluatedUtc = new Date(Date.now() - 10 * 60_000).toISOString();
+    vi.mocked(getAlertsInboxSummary).mockResolvedValue({
+      openCount: 0, acknowledgedCount: 0, resolvedCount: 2, blockingCount: 0, lastEvaluatedUtc,
     });
 
     const { result } = renderHook(() => useAlertsHelpWorkspaceReadiness());
@@ -88,7 +72,8 @@ describe("useAlertsHelpWorkspaceReadiness", () => {
     expect(result.current.openAlertsStatusKind).toBe("neutral");
     expect(result.current.routingDestinationsLabel).toBe("1 routing destination");
     expect(result.current.routingDestinationsStatusKind).toBe("ready");
-    expect(result.current.lastEvaluationLabel).not.toBe("…");
+    expect(getAlertsInboxSummary).toHaveBeenCalled();
+    expect(result.current.lastEvaluationLabel).toBe("10 minutes ago");
     expect(result.current.lastEvaluationLabel).not.toBe(ALERTS_HELP_MOST_RECENT_ALERT_ACTIVITY_NONE);
     expect(result.current.workspaceScopeLabel).toBe(ALERTS_HELP_WORKSPACE_SCOPE_FALLBACK_LABEL);
     expect(result.current.loadedAtUtc).not.toBeNull();
@@ -110,7 +95,7 @@ describe("useAlertsHelpWorkspaceReadiness", () => {
     ]);
     vi.mocked(listCompositeAlertRules).mockResolvedValue([]);
     vi.mocked(listAlertRoutingSubscriptions).mockResolvedValue([]);
-    vi.mocked(listAlertsPaged).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 1 });
+    vi.mocked(getAlertsInboxSummary).mockResolvedValue({ openCount: 0, acknowledgedCount: 0, resolvedCount: 0, blockingCount: 0 });
 
     const { result } = renderHook(() => useAlertsHelpWorkspaceReadiness());
 
@@ -127,7 +112,7 @@ describe("useAlertsHelpWorkspaceReadiness", () => {
     vi.mocked(listAlertRules).mockResolvedValue([]);
     vi.mocked(listCompositeAlertRules).mockResolvedValue([]);
     vi.mocked(listAlertRoutingSubscriptions).mockResolvedValue([]);
-    vi.mocked(listAlertsPaged).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 1 });
+    vi.mocked(getAlertsInboxSummary).mockResolvedValue({ openCount: 0, acknowledgedCount: 0, resolvedCount: 0, blockingCount: 0 });
 
     const { result } = renderHook(() => useAlertsHelpWorkspaceReadiness());
 

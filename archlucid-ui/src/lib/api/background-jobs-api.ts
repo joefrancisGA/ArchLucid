@@ -5,6 +5,7 @@ import {
   resolveRequest,
   throwApiRequestError,
 } from "@/lib/api/http";
+import { parseOkJsonResponseOrThrow } from "@/lib/api/http-verbs-parse-ok-json";
 import { BACKGROUND_JOB_STATE } from "@/lib/background-job-state";
 import type { components } from "@/lib/openapi-schemas";
 
@@ -41,11 +42,7 @@ export async function fetchBackgroundJobResultJson<T>(jobId: string): Promise<T>
     throwApiRequestError(response, text, correlationId);
   }
 
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error("Background job result was not valid JSON.");
-  }
+  return parseOkJsonResponseOrThrow<T>(response, text, correlationId);
 }
 
 export async function waitForBackgroundJobTerminal(

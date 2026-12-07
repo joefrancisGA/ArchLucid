@@ -59,7 +59,8 @@ export function ProvenancePageWorkspaceTimeline({
   const syncOpenTechnicalKindReferenceIdToUrl = useCallback(
     (referenceId: string | null) => {
       router.replace(
-        provenanceTimelineTechnicalKindDisclosureHrefFromSearch(searchParams.toString(), referenceId, urlPathname),
+        provenanceTimelineTechnicalKindDisclosureHrefFromSearch(searchParams.toString(), referenceId, urlPathname)
+          + window.location.hash,
         { scroll: false },
       );
     },
@@ -160,12 +161,13 @@ export function ProvenancePageWorkspaceTimeline({
                       <details
                         className="mt-1"
                         open={technicalKindOpen}
-                        onToggle={(event) => {
-                          const nextOpen = event.currentTarget.open;
-                          setOpenTechnicalKindReferenceId(nextOpen ? timelineRowReferenceId : null);
-                        }}
                       >
                         <summary
+                          onClick={(event) => {
+                            // Native toggle also fires when React opens/closes a row from URL state.
+                            event.preventDefault();
+                            setOpenTechnicalKindReferenceId(technicalKindOpen ? null : timelineRowReferenceId);
+                          }}
                           className={cn(
                             "cursor-pointer text-neutral-600 dark:text-neutral-400",
                             OPERATOR_TYPOGRAPHY.micro,

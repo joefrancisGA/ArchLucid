@@ -19,6 +19,9 @@ export const DECISION_REGISTER_EXPORT_SUPPORTING_FINDING_IDS_NOT_STORED =
   "Supporting finding ids were not stored." as const;
 
 export type DecisionRegisterExportContext = {
+  readonly runId?: string;
+  readonly manifestId?: string;
+  readonly findingsSnapshotId?: string;
   readonly findings?: readonly QuickDecisionFinding[];
   readonly structuralExecutionMode?: StructuralExecutionModeInput;
 };
@@ -56,7 +59,7 @@ export type DecisionRegisterExportRow = {
   readonly runId: string;
   readonly manifestId: string;
   readonly supportingFindingIds: readonly string[] | null;
-  readonly temporalEvidenceStatus: "not-verified";
+  readonly temporalEvidenceStatus: "held" | "not-verified";
   readonly supportingFindingSemanticSupportBands?: Record<string, FindingSemanticSupportBandValue>;
 };
 
@@ -110,22 +113,53 @@ function mapSemanticSupportBandStampDocument(
 
 function removeHeldFindingsFromSemanticContext(
   findings: readonly QuickDecisionFinding[],
+  boundHeldIds: Iterable<string> = [],
 ): readonly QuickDecisionFinding[] {
-  const findingKey = (finding: QuickDecisionFinding) => finding.findingId.trim().toLowerCase();
+  const findingKey = (finding: QuickDecisionFinding) => normalizeScopedId(finding.findingId);
+  // Whitespace-only finding ids normalize to "" and must not count as held keys.
   const heldIds = new Set(findings
     .filter(finding => normalizeTemporalConclusionHold(finding.temporalConclusionHold) !== null)
-    .map(findingKey));
-  // A duplicate without a marker cannot override a hold on the same unscoped citation.
+    .map(findingKey)
+    .filter(Boolean));
+  for (const id of boundHeldIds) {
+    const normalized = normalizeScopedId(id);
+    if (normalized) {
+      heldIds.add(normalized);
+    }
+  }
+  // A duplicate without a marker cannot override a hold on the same citation.
   return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
+}
+
+/** Trim + lowercase for scoped ids (run, manifest, findings snapshot, finding citations). */
+function normalizeScopedId(id: string | null | undefined): string {
+  return id?.trim().toLowerCase() ?? "";
+}
+
+function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
+  const contextRunId = normalizeScopedId(context?.runId);
+  const contextManifestId = normalizeScopedId(context?.manifestId);
+  const contextFindingsSnapshotId = normalizeScopedId(context?.findingsSnapshotId);
+
+  if (!contextRunId || !contextManifestId || !contextFindingsSnapshotId) {
+    return false;
+  }
+
+  // Context IDs are already normalized; compare each decision ID after a single normalize pass.
+  return normalizeScopedId(decision.runId) === contextRunId
+    && normalizeScopedId(decision.manifestId) === contextManifestId
+    && normalizeScopedId(decision.findingsSnapshotId) === contextFindingsSnapshotId;
 }
 
 export function mapDecisionRegisterExportRows(
   decisions: readonly ArchitectureDecisionRegisterEntry[],
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportRow[] {
-  const findings = removeHeldFindingsFromSemanticContext(context?.findings ?? []);
-
   return decisions.map((decision) => {
+    const heldIds = decision.temporallyHeldSupportingFindingIds ?? [];
+    const findings = matchesManifest(decision, context)
+      ? removeHeldFindingsFromSemanticContext(context?.findings ?? [], heldIds)
+      : [];
     const supportingFindingIds =
       decision.supportingFindingIds === undefined || decision.supportingFindingIds === null
         ? null
@@ -156,8 +190,8 @@ export function mapDecisionRegisterExportRows(
       runId: decision.runId,
       manifestId: decision.manifestId,
       supportingFindingIds,
-      // The register supplies disposition history, not a manifest-bound temporal assessment.
-      temporalEvidenceStatus: "not-verified",
+      // A historical hold can be authoritative for that manifest, never for current conditions.
+      temporalEvidenceStatus: heldIds.some(id => supportingFindingIds?.includes(id)) ? "held" : "not-verified",
       ...(supportingFindingSemanticSupportBands !== undefined
       && Object.keys(supportingFindingSemanticSupportBands).length > 0
         ? { supportingFindingSemanticSupportBands }
@@ -170,7 +204,16 @@ export function buildDecisionRegisterExportDocument(
   decisions: readonly ArchitectureDecisionRegisterEntry[],
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportDocument {
-  const findings = removeHeldFindingsFromSemanticContext(context?.findings ?? []);
+  const matching = decisions.filter(decision => matchesManifest(decision, context));
+  const citedIds = new Set(
+    matching.flatMap(decision => decision.supportingFindingIds ?? [])
+      .map(normalizeScopedId)
+      .filter(Boolean),
+  );
+  const findings = removeHeldFindingsFromSemanticContext(
+    (context?.findings ?? []).filter(finding => citedIds.has(normalizeScopedId(finding.findingId))),
+    matching.flatMap(decision => decision.temporallyHeldSupportingFindingIds ?? []),
+  );
   const semanticStamp =
     findings.length === 0
       ? null

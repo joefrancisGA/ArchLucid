@@ -52,6 +52,65 @@ function mountSearch(currentFilters: () => AuditFilterFields) {
 }
 
 describe("audit search paging", () => {
+  it("does not let an older first-page search replace newer results", async () => {
+    const draft = filters("old-filter");
+    const older = Promise.withResolvers<CursorPagedResponse<AuditEvent>>();
+    const fetch = vi.mocked(fetchAuditEventsSearch);
+    fetch.mockReturnValueOnce(older.promise).mockResolvedValueOnce(page("newer", "newer-cursor"));
+    const { result } = mountSearch(() => draft);
+    let pending!: Promise<void>;
+    act(() => { pending = result.current.runSearch(); });
+
+    await act(() => result.current.runSearchForFilters(filters("saved-view")));
+    await act(async () => {
+      older.resolve(page("older"));
+      await pending;
+    });
+
+    expect(result.current.events.map((event) => event.eventId)).toEqual(["newer"]);
+    expect(result.current.hasMoreResults).toBe(true);
+  });
+
+  it("lets a new search invalidate paging before its first page settles", async () => {
+    const older = Promise.withResolvers<CursorPagedResponse<AuditEvent>>();
+    const replacement = Promise.withResolvers<CursorPagedResponse<AuditEvent>>();
+    const fetch = vi.mocked(fetchAuditEventsSearch);
+    fetch.mockResolvedValueOnce(page("first", "cursor-two"))
+      .mockReturnValueOnce(older.promise)
+      .mockReturnValueOnce(replacement.promise);
+    const { result } = mountSearch(() => filters("old"));
+    await act(() => result.current.runSearch());
+
+    let paging!: Promise<void>;
+    act(() => { paging = result.current.loadMore(); });
+    let searching!: Promise<void>;
+    act(() => { searching = result.current.runSearchForFilters(filters("new")); });
+    await act(async () => {
+      older.resolve(page("stale-next-page"));
+      await paging;
+    });
+
+    expect(result.current.events.map((event) => event.eventId)).toEqual(["first"]);
+    expect(result.current.searching).toBe(true);
+
+    await act(async () => {
+      replacement.resolve(page("replacement"));
+      await searching;
+    });
+    expect(result.current.events.map((event) => event.eventId)).toEqual(["replacement"]);
+  });
+
+  it("can continue from an empty page that has a live cursor", async () => {
+    const fetch = vi.mocked(fetchAuditEventsSearch);
+    fetch.mockResolvedValueOnce({ items: [], hasMore: true, nextCursor: "cursor-two", requestedTake: 200 })
+      .mockResolvedValueOnce(page("after-empty"));
+    const { result } = mountSearch(() => filters("review"));
+    await act(() => result.current.runSearch());
+    await act(() => result.current.loadMore());
+
+    expect(result.current.events.map((event) => event.eventId)).toEqual(["after-empty"]);
+  });
+
   it("continues the applied search even after the filter form is edited", async () => {
     let draft = filters("review");
     const fetch = vi.mocked(fetchAuditEventsSearch);

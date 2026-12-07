@@ -27,6 +27,7 @@ describe("decision-register-export (FC-79)", () => {
       buyerConfidenceSource: "Evidence-backed",
       recordedAtUtc: "2026-01-02T12:00:00.000Z",
       supportingFindingIds: ["finding-1"],
+    findingsSnapshotId: "pinned-findings",
     },
   ] satisfies readonly ArchitectureDecisionRegisterEntry[];
 
@@ -135,7 +136,8 @@ describe("decision-register-export (FC-79)", () => {
       };
       const document = buildDecisionRegisterExportDocument(
         [{ ...decisions[0], supportingFindingIds: [heldId, otherId] }],
-        { findings: [{ ...finding, temporalConclusionHold }, finding, { ...finding, findingId: otherId }] },
+        { runId: decisions[0].runId, manifestId: decisions[0].manifestId, findingsSnapshotId: "pinned-findings",
+          findings: [{ ...finding, temporalConclusionHold }, finding, { ...finding, findingId: otherId }] },
       );
 
       expect(document.decisions[0]?.supportingFindingIds).toEqual([heldId, otherId]);
@@ -143,6 +145,63 @@ describe("decision-register-export (FC-79)", () => {
       expect(document.semanticSupportBandStamp?.supported).toBe(1);
     },
   );
+
+  it("matches manifest context when run/manifest/snapshot IDs differ only by casing (FND-134)", () => {
+    const findings: QuickDecisionFinding[] = [
+      {
+        findingId: "finding-1",
+        title: "Private endpoints",
+        recommendation: "Adopt private endpoints.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+      },
+    ];
+    // All three scoped IDs must match after normalize; stamp is only set when matchesManifest is true.
+    const document = buildDecisionRegisterExportDocument(decisions, {
+      runId: decisions[0].runId.toUpperCase(),
+      manifestId: decisions[0].manifestId.toUpperCase(),
+      findingsSnapshotId: "PINNED-FINDINGS",
+      findings,
+    });
+
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
+      "finding-1": "Supported",
+    });
+    expect(document.semanticSupportBandStamp?.supported).toBe(1);
+  });
+
+  it("does not match a manifest when scoped ids are only whitespace (FND-134)", () => {
+    const findings: QuickDecisionFinding[] = [
+      {
+        findingId: "finding-1",
+        title: "Private endpoints",
+        recommendation: "Adopt private endpoints.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+      },
+    ];
+    const document = buildDecisionRegisterExportDocument(
+      [{ ...decisions[0], runId: "   ", manifestId: "   ", findingsSnapshotId: "   " }],
+      { runId: "   ", manifestId: "   ", findingsSnapshotId: "   ", findings },
+    );
+
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+    expect(document.semanticSupportBandStamp).toBeUndefined();
+  });
 
   it("includes semantic support band stamp and supporting finding bands when context is provided (AS-071)", () => {
     const findings: QuickDecisionFinding[] = [
@@ -161,7 +220,9 @@ describe("decision-register-export (FC-79)", () => {
         semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
       },
     ];
-    const document = buildDecisionRegisterExportDocument(decisions, { findings });
+    const context = { runId: decisions[0].runId, manifestId: decisions[0].manifestId,
+      findingsSnapshotId: "pinned-findings", findings };
+    const document = buildDecisionRegisterExportDocument(decisions, context);
 
     expect(document.semanticSupportBandStamp?.scorerVersion).toBe(
       FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
@@ -170,6 +231,67 @@ describe("decision-register-export (FC-79)", () => {
     expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
       "finding-1": "Supported",
     });
+    const mismatched = buildDecisionRegisterExportDocument(decisions, { ...context, findingsSnapshotId: "newer-findings" });
+    expect(mismatched.semanticSupportBandStamp).toBeUndefined();
+    expect(mismatched.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+
+    const heldDecisions = [{ ...decisions[0], temporallyHeldSupportingFindingIds: ["finding-1"] }];
+    const held = buildDecisionRegisterExportDocument(heldDecisions, context);
+    expect(held.decisions[0]).toMatchObject({
+      temporalEvidenceStatus: "held", confidence: "0.9", supportingFindingIds: ["finding-1"],
+    });
+    expect(held.decisions[0]?.supportingFindingSemanticSupportBands).toBeUndefined();
+    expect(held.semanticSupportBandStamp).toBeUndefined();
+    expect(formatDecisionRegisterExportCsv(heldDecisions)).toContain(",finding-1,held\n");
+  });
+
+  it("ignores whitespace-only held finding ids when building semantic context", () => {
+    const findings: QuickDecisionFinding[] = [
+      {
+        findingId: "   ",
+        title: "Orphan hold marker",
+        recommendation: "Ignore empty citation.",
+        severityValue: 2,
+        findingOrder: 0,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+        temporalConclusionHold: "unknown",
+      },
+      {
+        findingId: "finding-1",
+        title: "Private endpoints",
+        recommendation: "Adopt private endpoints.",
+        severityValue: 2,
+        findingOrder: 1,
+        aiReasoning: { wireJson: "{}", reasoningTrace: "" },
+        isMuted: false,
+        muteReason: null,
+        enforcementTier: "PolicyViolation",
+        classification: FINDING_CLASSIFICATION_DECISION_GRADE,
+        semanticSupportBand: "Supported",
+        semanticSupportBandScorerVersion: FINDING_SEMANTIC_SUPPORT_BAND_SCORER_VERSION,
+      },
+    ];
+    const context = {
+      runId: decisions[0].runId,
+      manifestId: decisions[0].manifestId,
+      findingsSnapshotId: "pinned-findings",
+      findings,
+    };
+    const document = buildDecisionRegisterExportDocument(
+      [{ ...decisions[0], temporallyHeldSupportingFindingIds: ["   "] }],
+      context,
+    );
+
+    expect(document.decisions[0]?.supportingFindingSemanticSupportBands).toEqual({
+      "finding-1": "Supported",
+    });
+    expect(document.semanticSupportBandStamp?.supported).toBe(1);
   });
 
   it("keeps a multiline rationale in one CSV cell without shifting later fields", () => {

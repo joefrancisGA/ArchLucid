@@ -10,6 +10,7 @@ import {
 } from "@/components/infra-evidence/SecureNowQuestionQueue";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { secureNowQuestionDispositionReviewerStatusLabel } from "@/lib/infra-evidence/securenow-question-disposition-status";
+import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/securenow-question-queue-empty-copy";
 
 const mocks = vi.hoisted(() => ({
   listQuestions: vi.fn(),
@@ -108,7 +109,7 @@ describe("SecureNowQuestionQueue", () => {
     expect(screen.getByTestId("infra-diagrams-question-resource-name")).toHaveTextContent("adf-edw-hi-dev");
     expect(screen.getByText("Data Factory")).toBeInTheDocument();
     expect(screen.getByText("Why SecureNow is asking")).toBeInTheDocument();
-    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(`Queue note: ${question.reasonText}`);
+    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(question.reasonText);
     expect(screen.getByText("Inventory evidence")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Name the peer" })).toBeInTheDocument();
     await waitFor(() => {
@@ -264,7 +265,7 @@ describe("SecureNowQuestionQueue", () => {
     render(<SecureNowQuestionQueue snapshotId="snapshot-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Review questions" }));
 
-    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(`Queue note: ${question.reasonText}`);
+    expect(screen.getByTestId("infra-diagrams-question-reason")).toHaveTextContent(question.reasonText);
     expect(screen.getByText("Inventory evidence")).toBeInTheDocument();
   });
 
@@ -911,11 +912,7 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not sure. This does not store an answer." }));
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          "No diagram question yet. Name the review question, then attach it to one path.",
-        ),
-      ).toBeInTheDocument(),
+      expect(screen.getByText(SECURENOW_QUESTION_QUEUE_EMPTY_FILTER)).toBeInTheDocument(),
     );
     expect(screen.getByRole("link", { name: "First useful answer" })).toHaveAttribute(
       "href",
@@ -1015,10 +1012,14 @@ describe("SecureNowQuestionQueue", () => {
     });
   });
 
-  it("confirms an inferred connection when list JSON omits source on a legacy question key", async () => {
+  it.each([
+    { scenario: "omitted", source: null, sourceLabel: "Question source was not stored." },
+    { scenario: "stored empty", source: "   ", sourceLabel: "Question source was stored empty." },
+    { scenario: "stored inventory evidence", source: "InventoryEvidence", sourceLabel: "Asked from inventory evidence." },
+  ])("preserves $scenario source while confirming a matched inferred connection", async ({ source, sourceLabel }) => {
     const inferredQuestion = {
       ...question,
-      source: null,
+      source,
       scopeKind: null,
       questionKey: "unresolved-host@v1",
       answerCodes: ["Yes", "No", "NotSure"],
@@ -1037,11 +1038,10 @@ describe("SecureNowQuestionQueue", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Review questions" }));
 
     expect(screen.getByText("Scope: Question scope was not stored.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Source: Asked because a connection was inferred. Answering does not store a link."),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Source: Question source was not stored.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Source: Asked from inventory evidence.")).not.toBeInTheDocument();
+    expect(screen.getByText(`Source: ${sourceLabel}`)).toBeInTheDocument();
+    expect(screen.getByText("Matched an inferred connection.")).toBeInTheDocument();
+    expect(screen.getByText("Answering this question does not store a link.")).toBeInTheDocument();
+    expect(screen.queryByText("Source: Asked because a connection was inferred. Answering does not store a link.")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     fireEvent.click(screen.getByRole("button", { name: "Save answer" }));
@@ -2449,8 +2449,8 @@ describe("SecureNowQuestionQueue", () => {
       expect(mocks.answerQuestion).toHaveBeenCalledWith("snapshot-1", expect.objectContaining({
         answerCode: "NamePeer",
       }));
+      expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
     });
-    expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
   });
 
   it("passes expectedListedDispositionId when the focused question already has a disposition id", async () => {
@@ -2672,6 +2672,7 @@ describe("SecureNowQuestionQueue", () => {
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });
+      expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
     });
   });
 
@@ -2704,6 +2705,7 @@ describe("SecureNowQuestionQueue", () => {
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });
+      expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
     });
   });
 
@@ -2725,6 +2727,7 @@ describe("SecureNowQuestionQueue", () => {
 
     expect(screen.getByText("Source: Question source was not stored.")).toBeInTheDocument();
     expect(screen.queryByText("Source: Asked from an assigned policy pack.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Matched an inferred connection.")).not.toBeInTheDocument();
   });
 
   it("labels policy pack source in details when source is omitted on subscription-scope rows", async () => {
@@ -2745,6 +2748,7 @@ describe("SecureNowQuestionQueue", () => {
 
     expect(screen.getByText("Source: Question source was not stored.")).toBeInTheDocument();
     expect(screen.queryByText("Source: Asked from an assigned policy pack.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Matched an inferred connection.")).not.toBeInTheDocument();
   });
 
   it("answers a subscription-scope pack question when source is null", async () => {
@@ -2776,6 +2780,7 @@ describe("SecureNowQuestionQueue", () => {
         reason: "Answered in the SecureNow subscription question queue.",
         evidenceFingerprint: "fingerprint",
       });
+      expect(mocks.answerQuestion.mock.calls[0]?.[1]).not.toHaveProperty("answerText");
     });
   });
 

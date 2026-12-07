@@ -97,6 +97,16 @@ async function fetchBootstrapMutation(url: string, init: RequestInit): Promise<R
   }
 }
 
+async function readBootstrapMutationJson<T>(response: Response): Promise<T | null> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    // A 200 with truncated or non-JSON body is the same class as a rejected fetch:
+    // the bootstrap page must show failure copy instead of staying pending.
+    return null;
+  }
+}
+
 export async function createPostAuthWorkspace(
   body: PostAuthCreateWorkspaceBody,
 ): Promise<{
@@ -119,13 +129,19 @@ export async function createPostAuthWorkspace(
     return workspaceCreationTransportFailure();
   }
 
-  return (await response.json()) as {
+  const payload = await readBootstrapMutationJson<{
     succeeded: boolean;
     customerMessage?: string | null;
     onboardingPath?: string | null;
     session?: PostAuthBootstrapSessionResponse | null;
     duplicateOrganization?: PostAuthBootstrapStatusResponse["duplicateOrganization"];
-  };
+  }>(response);
+
+  if (payload === null) {
+    return workspaceCreationTransportFailure();
+  }
+
+  return payload;
 }
 
 export async function acceptPostAuthInvitation(
@@ -148,7 +164,7 @@ export async function acceptPostAuthInvitation(
     return null;
   }
 
-  return (await response.json()) as PostAuthBootstrapSessionResponse;
+  return readBootstrapMutationJson<PostAuthBootstrapSessionResponse>(response);
 }
 
 export async function selectPostAuthWorkspace(
@@ -170,7 +186,7 @@ export async function selectPostAuthWorkspace(
     return null;
   }
 
-  return (await response.json()) as PostAuthBootstrapSessionResponse;
+  return readBootstrapMutationJson<PostAuthBootstrapSessionResponse>(response);
 }
 
 export async function initiatePostAuthAccessRequest(message?: string): Promise<boolean> {

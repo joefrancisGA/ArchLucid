@@ -37,6 +37,9 @@ export function ApiKeysSettingsCredentialRows(props: ApiKeysSettingsCredentialRo
     onScrollToAudit,
   } = props;
 
+  const readOnlyConfigured =
+    credentialRows.find((row) => row.slot === "ReadOnly")?.slotStatus?.isConfigured === true;
+
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -56,7 +59,7 @@ export function ApiKeysSettingsCredentialRows(props: ApiKeysSettingsCredentialRo
             type="button"
             size="sm"
             variant="outline"
-            disabled={rotating}
+            disabled={rotating || !readOnlyConfigured}
             onClick={() => {
               onRememberPendingAction({ kind: "rotate_readonly" });
             }}

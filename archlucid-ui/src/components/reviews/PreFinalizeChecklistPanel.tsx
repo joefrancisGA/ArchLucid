@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, CircleDashed } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
 import { OperatorLoadingNotice } from "@/components/operator/OperatorShellMessage";
@@ -92,12 +92,19 @@ function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): Re
   );
 }
 
-export function PreFinalizeChecklistPanel({
+export function PreFinalizeChecklistPanel(props: PreFinalizeChecklistPanelProps): React.JSX.Element | null {
+  if (props.manifestFinalized) {
+    return null;
+  }
+
+  return <ActivePreFinalizeChecklist key={props.runId} {...props} />;
+}
+
+function ActivePreFinalizeChecklist({
   runId,
-  manifestFinalized,
   workingCareerRehearsalDoor,
   structuralExecutionMode,
-}: PreFinalizeChecklistPanelProps): React.JSX.Element | null {
+}: Omit<PreFinalizeChecklistPanelProps, "manifestFinalized">): React.JSX.Element {
   const { isWorkingMode } = useWorkspaceMode();
   const { effectiveDoor } = useEffectiveWorkingCareerRehearsalDoor();
   const healthQuery = useHealthReadySummaryQuery({ enabled: isWorkingMode });
@@ -114,34 +121,31 @@ export function PreFinalizeChecklistPanel({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadChecklist = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-
-    try {
-      const response = await getPreFinalizeChecklist(runId);
-      setChecklist(response);
-    } catch (error: unknown) {
-      setChecklist(null);
-      const failure = toApiLoadFailure(error);
-      setLoadError(preFinalizeChecklistBlockedReason(failure) ?? (isApiRequestError(error) ? error.message : "Unable to load pre-finalize checklist."));
-    } finally {
-      setLoading(false);
-    }
-  }, [runId]);
-
   useEffect(() => {
-    if (manifestFinalized) {
-      setLoading(false);
-      return;
+    let ignore = false;
+
+    async function loadChecklist() {
+      try {
+        const response = await getPreFinalizeChecklist(runId);
+        if (!ignore) {
+          setChecklist(response);
+        }
+      } catch (error: unknown) {
+        if (!ignore) {
+          const failure = toApiLoadFailure(error);
+          setLoadError(preFinalizeChecklistBlockedReason(failure) ?? (isApiRequestError(error) ? error.message : "Unable to load pre-finalize checklist."));
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
     }
 
     void loadChecklist();
-  }, [loadChecklist, manifestFinalized]);
 
-  if (manifestFinalized) {
-    return null;
-  }
+    return () => { ignore = true; };
+  }, [runId]);
 
   return (
     <Card className={OPERATOR_CARD.body}>

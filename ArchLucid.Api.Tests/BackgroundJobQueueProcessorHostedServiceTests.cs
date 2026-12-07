@@ -885,6 +885,7 @@ public sealed class BackgroundJobQueueProcessorHostedServiceTests
         repo.Verify(
             r => r.MarkSucceededAsync(
                 It.IsAny<string>(),
+                It.IsAny<int>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -2009,6 +2010,7 @@ public sealed class BackgroundJobQueueProcessorHostedServiceTests
         repo.Verify(
             r => r.MarkSucceededAsync(
                 It.IsAny<string>(),
+                It.IsAny<int>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -2146,6 +2148,7 @@ public sealed class BackgroundJobQueueProcessorHostedServiceTests
         repo.Verify(
             r => r.MarkSucceededAsync(
                 It.IsAny<string>(),
+                It.IsAny<int>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),

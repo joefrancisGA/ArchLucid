@@ -3,7 +3,7 @@ import {
   SEE_IT_MARKETING_PDF_HREF,
   SEE_IT_PAGE_TITLE,
 } from "@/lib/see-it-page-copy";
-import { CANONICAL_ANONYMOUS_PROOF_HREF } from "@/lib/showcase-static-demo";
+import { CANONICAL_ANONYMOUS_PROOF_HREF, SECONDARY_CLAIMS_PROOF_HREF } from "@/lib/showcase-static-demo";
 
 /** Marketing why-pack PDF on `/why` — same asset as `/see-it`, not a finalized evidence export (TB-1305). */
 export const WHY_MARKETING_PDF_HREF = SEE_IT_MARKETING_PDF_HREF;
@@ -87,7 +87,7 @@ export const WHY_PROOF_LADDER_PRIMARY_HREF = WHY_HERO_PRIMARY_CTA_HREF;
 
 export const WHY_PROOF_LADDER_PRIMARY_LABEL = SEE_IT_PAGE_TITLE;
 
-export const WHY_PROOF_LADDER_SAMPLE_HREF = CANONICAL_ANONYMOUS_PROOF_HREF;
+export const WHY_PROOF_LADDER_SAMPLE_HREF = SECONDARY_CLAIMS_PROOF_HREF;
 
 export const WHY_PROOF_LADDER_SAMPLE_LABEL = "Healthcare Claims sample review";
 

@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
-REQUIRED_BRANCHES = ("main", "master", "RC35")
+PRIVATE_BETA_PUSH_FILTER = re.compile(
+    r"^on:[ \t]*\n  push:[ \t]*\n    branches:[ \t]*\[[ \t]*RC35[ \t]*\][ \t]*(?:#.*)?$",
+    re.MULTILINE,
+)
 REQUIRED_SPECS = (
     "archlucid-ui/e2e/live-api-scim-invite-substitute-smoke.spec.ts",
     "archlucid-ui/e2e/live-api-invite-flow.spec.ts",
@@ -153,8 +157,8 @@ def _check_workflow(root: Path) -> list[str]:
     content = _read(root, ".github/workflows/private-beta-access-on-push.yml")
     issues: list[str] = []
 
-    if not all(branch in content for branch in REQUIRED_BRANCHES):
-        issues.append("private-beta workflow must include main, master, and RC35 push branches")
+    if PRIVATE_BETA_PUSH_FILTER.search(content) is None:
+        issues.append("private-beta workflow must limit automatic push witnesses to RC35")
 
     if "npm ci --dry-run --ignore-scripts --no-audit --no-fund" not in content:
         issues.append("private-beta workflow must run the npm lockfile preflight")

@@ -47,7 +47,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, "Request timed out.");
         }
@@ -79,7 +79,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, "Request timed out.");
         }
@@ -106,7 +106,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftAdmissionResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftAdmissionResponse>.Fail(null, "Request timed out.");
         }
@@ -135,7 +135,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftQuestionsResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftQuestionsResponse>.Fail(null, "Request timed out.");
         }
@@ -167,7 +167,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, "Request timed out.");
         }
@@ -199,7 +199,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<DraftRequestResponse>.Fail(null, "Request timed out.");
         }
@@ -228,7 +228,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<CloneSnapshotDraftResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<CloneSnapshotDraftResponse>.Fail(null, "Request timed out.");
         }
@@ -255,7 +255,7 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<SubmitDraftResponse>.Fail(null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return DraftApiResult<SubmitDraftResponse>.Fail(null, "Request timed out.");
         }

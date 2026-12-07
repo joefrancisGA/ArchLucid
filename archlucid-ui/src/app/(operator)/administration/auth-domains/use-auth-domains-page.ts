@@ -186,8 +186,6 @@ export function useAuthDomainsPage(): UseAuthDomainsPageModel {
 
   const [domains, setDomains] = useState<TenantAuthDomainRecord[]>([]);
   const [selectedDomain, setSelectedDomainState] = useState<string | null>(null);
-  const [recoveryAdmins, setRecoveryAdmins] = useState<TenantAuthDomainRecoveryAdminRecord[]>([]);
-  const [readiness, setReadiness] = useState<TenantAuthDomainEnforcementReadiness | null>(null);
   const [sessionAcknowledged, setSessionAcknowledged] = useState(false);
   const [newDomain, setNewDomain] = useState("");
   const [newDomainTouched, setNewDomainTouched] = useState(false);
@@ -258,13 +256,11 @@ export function useAuthDomainsPage(): UseAuthDomainsPageModel {
   const newDomainValid = isPlausibleAuthDomainInput(newDomain);
   const showNewDomainFormatError = newDomainTouched && newDomain.trim().length > 0 && !newDomainValid;
 
-  const { refreshDomains, refreshRecoveryAdmins, refreshReadiness } = useAuthDomainsPageRefresh({
+  const { recoveryAdmins, readiness, refreshDomains, refreshRecoveryAdmins, refreshReadiness } = useAuthDomainsPageRefresh({
     selectedDomain,
     setDomains,
     setLoading,
     setErrorState,
-    setRecoveryAdmins,
-    setReadiness,
     setCurrentWorkspaceLabel,
     pendingJourneyScrollRef,
   });

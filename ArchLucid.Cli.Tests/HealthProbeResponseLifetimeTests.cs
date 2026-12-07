@@ -45,6 +45,23 @@ public sealed class HealthProbeResponseLifetimeTests
         Assert.True(content.Disposed);
     }
 
+    [Theory]
+    [InlineData("a\U0001F4CEb", 3, "a", true)]
+    [InlineData("a\U0001F4CEb", 5, "a\U0001F4CE", true)]
+    [InlineData("é!", 1, "", true)]
+    [InlineData("é!", 3, "é!", false)]
+    public async Task GetBoundedUtf8BodyAsync_does_not_invent_a_character_when_cutting_a_scalar(
+        string payload, int maxBytes, string preview, bool truncated)
+    {
+        TrackingContent content = new(payload);
+        using DelegateHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        using HttpClient http = new(handler) { BaseAddress = new Uri("http://stub.local") };
+        ArchLucidApiClient client = new(http);
+
+        Assert.Equal((200, preview, truncated), await client.GetBoundedUtf8BodyAsync("/version", maxBytes));
+        Assert.True(content.Disposed);
+    }
+
     private sealed class TrackingContent(string payload) : StringContent(payload)
     {
         public bool Disposed { get; private set; }

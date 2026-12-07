@@ -8,6 +8,9 @@ namespace ArchLucid.Application.Runs.Async;
 /// </summary>
 public interface IFailedRunRetryAdmission
 {
+    /// <summary>Routes a failed queued Authority run back to its original retained work instead of the agent executor.</summary>
+    Task<bool> TryRequeueAuthorityAsync(ScopeContext scope, Guid runId, string actor, CancellationToken cancellationToken);
+
     Task TryMarkRetryingAsync(
         ScopeContext scope,
         Guid runId,

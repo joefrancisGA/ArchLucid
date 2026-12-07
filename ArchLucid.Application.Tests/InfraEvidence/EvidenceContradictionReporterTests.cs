@@ -213,7 +213,7 @@ public sealed partial class EvidenceContradictionReporterTests
         Assert.Equal(1, detail.Counts["partial"]);
         Assert.Equal(cap + 3, detail.Counts[state]);
         var conflict = Assert.Single(detail.Rows,
-            row => row.Reason == "unresolved_evidence_conflict");
+            row => row.Reason == AuthorityAnalysisCoverage.EvidenceConflictReasonCode);
         Assert.Equal("Microsoft.Sql/servers", conflict.ResourceType);
         Assert.Null(conflict.FindingCount);
         Assert.True(coverage.HasCommitBlockingFailures);
@@ -361,7 +361,6 @@ public sealed partial class EvidenceContradictionReporterTests
                 Binding = pin.Binding with { Scope = ProjectSnapshotScopeKey.Create(other, pin.Binding.Scope.SnapshotId) },
             }),
         ];
-
         foreach (var mismatch in mismatches)
             Assert.Null(await f.Reporter.ReadPinnedReviewAsync(pinned, mismatch, reviewerMayReadEngineeringCases: true, default));
 

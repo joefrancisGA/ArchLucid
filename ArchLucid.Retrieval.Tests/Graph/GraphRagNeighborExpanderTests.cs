@@ -15,8 +15,10 @@ namespace ArchLucid.Retrieval.Tests.Graph;
 [Trait("Category", "Unit")]
 public sealed class GraphRagNeighborExpanderTests
 {
-    [Fact]
-    public async Task ExpandAsync_appends_neighbor_hits_for_graph_seeds()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExpandAsync_appends_only_missing_neighbor_chunks(bool neighborAlreadyIndexed)
     {
         Guid snapshotId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         GraphSnapshot snapshot = new()
@@ -62,12 +64,14 @@ public sealed class GraphRagNeighborExpanderTests
             TopK = 8,
         };
 
-        IReadOnlyList<RetrievalHit> hits =
+        string seedDocumentId = KnowledgeGraphNodeEmbeddingTextComposer.BuildDocumentId(snapshotId, "seed");
+        string neighborDocumentId = KnowledgeGraphNodeEmbeddingTextComposer.BuildDocumentId(snapshotId, "neighbor");
+        List<RetrievalHit> hits =
         [
             new RetrievalHit
             {
-                ChunkId = KnowledgeGraphNodeEmbeddingTextComposer.BuildChunkId(snapshotId, "seed"),
-                DocumentId = KnowledgeGraphNodeEmbeddingTextComposer.BuildDocumentId(snapshotId, "seed"),
+                ChunkId = $"{seedDocumentId}-chunk-0",
+                DocumentId = seedDocumentId,
                 CorpusKind = nameof(CorpusKind.KnowledgeGraphNode),
                 SourceType = "KnowledgeGraphNode",
                 SourceId = "seed",
@@ -77,10 +81,33 @@ public sealed class GraphRagNeighborExpanderTests
             },
         ];
 
+        if (neighborAlreadyIndexed)
+        {
+            hits.Add(new RetrievalHit
+            {
+                ChunkId = $"{neighborDocumentId}-chunk-0",
+                DocumentId = neighborDocumentId,
+                CorpusKind = nameof(CorpusKind.KnowledgeGraphNode),
+                SourceType = "KnowledgeGraphNode",
+                SourceId = "neighbor",
+                Title = "Neighbor",
+                Text = "stored neighbor text",
+                Score = 0.3,
+            });
+        }
+
         IReadOnlyList<RetrievalHit> expanded = await sut.ExpandAsync(query, hits, CancellationToken.None);
 
         expanded.Should().HaveCount(2);
-        expanded.Should().Contain(hit => hit.SourceId == "neighbor");
+        RetrievalHit neighbor = expanded.Should().ContainSingle(hit => hit.SourceId == "neighbor").Subject;
+        neighbor.ChunkId.Should().Be($"{neighborDocumentId}-chunk-0");
+        neighbor.Score.Should().BeApproximately(0.9 * 0.85, 1e-6);
+
+        if (neighborAlreadyIndexed)
+        {
+            neighbor.Text.Should().Be("stored neighbor text");
+            neighbor.SourceType.Should().Be("KnowledgeGraphNode");
+        }
     }
 
     [Fact]

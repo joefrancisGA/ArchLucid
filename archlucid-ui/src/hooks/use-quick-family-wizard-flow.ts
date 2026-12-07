@@ -36,6 +36,7 @@ export type QuickFamilyWizardFlowOptions = {
   readonly resolveStepFieldGroup: (stepIndex: number) => WizardStepFieldGroup | null;
   /** Wizard-specific create-run payload knobs, read at submit time so late edits are included. */
   readonly buildPayloadOptions: () => WizardCreateRunPayloadOptions;
+  readonly preparePayloadOptions?: () => Promise<WizardCreateRunPayloadOptions>;
   /** Extra async gate before advancing (e.g. persisting baseline metrics); `false` stays on the step. */
   readonly beforeAdvance?: (stepIndex: number) => Promise<boolean>;
   /** Adds the "applying template" stage to create-run progress. */
@@ -75,6 +76,7 @@ export function useQuickFamilyWizardFlow(
     onRunCreated,
     resolveStepFieldGroup,
     buildPayloadOptions,
+    preparePayloadOptions,
     beforeAdvance,
     hasTemplate = false,
   } = options;
@@ -126,6 +128,7 @@ export function useQuickFamilyWizardFlow(
   }, [navigation, steps.length, syncQsStepToUrl]);
 
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [submitError, setSubmitError] = useState<unknown | null>(null);
   const [stepValidationMessage, setStepValidationMessage] = useState<string | null>(null);
   const creationProgress = useReviewCreationProgress();
@@ -192,19 +195,28 @@ export function useQuickFamilyWizardFlow(
   };
 
   const submitRun = async () => {
-    await submitQuickFamilyWizardCreateRun({
-      trigger,
-      getValues,
-      blocksLlmExecution,
-      payloadOptions: buildPayloadOptions(),
-      wizardCompletedName: telemetryWizardName,
-      setSubmitting,
-      setSubmitError,
-      setStepValidationMessage,
-      onRunCreated,
-      progress: creationProgress,
-      progressBeginInput: { hasTemplate },
-    });
+    if (submittingRef.current) {
+      return;
+    }
+    submittingRef.current = true;
+    try {
+      await submitQuickFamilyWizardCreateRun({
+        trigger,
+        getValues,
+        blocksLlmExecution,
+        payloadOptions: buildPayloadOptions(),
+        preparePayloadOptions,
+        wizardCompletedName: telemetryWizardName,
+        setSubmitting,
+        setSubmitError,
+        setStepValidationMessage,
+        onRunCreated,
+        progress: creationProgress,
+        progressBeginInput: { hasTemplate },
+      });
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   const recheckUnresolvedRun = async () => {

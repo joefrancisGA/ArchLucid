@@ -345,7 +345,8 @@ public sealed class AzureExtractorPackageZipValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.IsSchemaRejection.Should().BeTrue();
-        result.ErrorDetail.Should().Contain("schemaVersion");
+        result.ErrorDetail.Should().Contain(
+            $"Supported schema versions: {AzureExtractorZipSchema.MinimumSupportedVersion}–{AzureExtractorZipSchema.CurrentVersion}.");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Data.Infrastructure;
@@ -52,13 +53,14 @@ public sealed partial class ArchitectureDecisionRegisterReader
                              d.ConfidenceSource,
                              m.ManifestId,
                              m.RunId,
+                             m.FindingsSnapshotId,
                              m.CreatedUtc AS RecordedAtUtc
                       FROM dbo.GoldenManifestDecisions AS d
                       INNER JOIN dbo.GoldenManifests AS m ON m.ManifestId = d.ManifestId
                       WHERE m.TenantId = @TenantId AND m.WorkspaceId = @WorkspaceId{projectFilter}{filterSql}
                       """
             + PersistenceTenantScope.AndTripleWhere(PersistenceTenantScope.TrustedJobScope)
-            + " ORDER BY m.CreatedUtc DESC, d.SortOrder ASC;";
+            + " ORDER BY m.CreatedUtc DESC, d.SortOrder ASC, m.ManifestId DESC;";
 
         using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
@@ -73,14 +75,29 @@ public sealed partial class ArchitectureDecisionRegisterReader
         List<Guid> manifestIds = decisions.Select(static d => d.ManifestId).Distinct().ToList();
 
         const string evidenceSql = """
-                                   SELECT el.ManifestId, el.DecisionId, el.FindingId
+                                   SELECT el.ManifestId, el.DecisionId, el.FindingId,
+                                      CAST(CASE WHEN EXISTS (
+                                          SELECT 1 FROM dbo.FindingsSnapshots AS fs
+                                          INNER JOIN dbo.FindingRecords AS fr ON fr.FindingsSnapshotId = fs.FindingsSnapshotId
+                                          INNER JOIN dbo.FindingProperties AS fp ON fp.FindingRecordId = fr.FindingRecordId
+                                          WHERE fs.FindingsSnapshotId = m.FindingsSnapshotId AND fs.RunId = m.RunId
+                                            AND fr.FindingId = el.FindingId
+                                            AND fr.TenantId = m.TenantId AND fr.WorkspaceId = m.WorkspaceId AND fr.ProjectId = m.ProjectId
+                                            AND fp.TenantId = m.TenantId AND fp.WorkspaceId = m.WorkspaceId AND fp.ProjectId = m.ProjectId
+                                            AND fp.PropertyKey COLLATE Latin1_General_100_BIN2 = @TemporalHoldKey
+                                            AND DATALENGTH(fp.PropertyKey) = DATALENGTH(CONVERT(nvarchar(200), @TemporalHoldKey))
+                                      ) THEN 1 ELSE 0 END AS bit) AS HasTemporalHold
                                    FROM dbo.GoldenManifestDecisionEvidenceLinks AS el
-                                   WHERE el.ManifestId IN @ManifestIds
+                                   INNER JOIN dbo.GoldenManifests AS m ON m.ManifestId = el.ManifestId
+                                      AND m.TenantId = el.TenantId AND m.WorkspaceId = el.WorkspaceId AND m.ProjectId = el.ProjectId
+                                   WHERE el.ManifestId IN @ManifestIds AND m.TenantId = @TenantId AND m.WorkspaceId = @WorkspaceId
+                                     AND (@ProjectId IS NULL OR m.ProjectId = @ProjectId)
                                    ORDER BY el.ManifestId, el.DecisionId, el.SortOrder;
                                    """;
 
         IEnumerable<EvidenceRow> evidence = await conn.QueryAsync<EvidenceRow>(
-            new CommandDefinition(evidenceSql, new { ManifestIds = manifestIds }, cancellationToken: cancellationToken));
+            new CommandDefinition(evidenceSql, new { ManifestIds = manifestIds, TenantId = tenantId, WorkspaceId = workspaceId, ProjectId = projectId,
+                TemporalHoldKey = FindingTemporalConclusionHold.PropertyKey }, cancellationToken: cancellationToken));
 
         return EnrichWithEvidence(decisions, evidence);
     }

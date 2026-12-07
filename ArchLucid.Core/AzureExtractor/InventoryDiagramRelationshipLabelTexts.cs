@@ -400,6 +400,16 @@ public static class InventoryDiagramRelationshipLabelTexts
         return $"Backend pool membership is configured on port {backendPort.Value}. Observed traffic was not stored.";
     }
 
+    public static string FormatBackendPoolMembershipConfiguredPorts(int firstPort, IReadOnlyList<int> additionalPorts)
+    {
+        ArgumentNullException.ThrowIfNull(additionalPorts);
+
+        if (additionalPorts.Count == 0)
+            return FormatBackendPoolMembershipConfigured(firstPort);
+
+        return $"Backend pool membership is configured on ports {firstPort}, {string.Join(", ", additionalPorts)}. Observed traffic was not stored.";
+    }
+
     public static string FormatSendsTrafficToBackend(int? backendPort)
     {
         return backendPort is null

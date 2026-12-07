@@ -59,6 +59,37 @@ public sealed class HistoricalCorrectionChainProjectionTests
         Assert.Equal(State.Unverified, Project(Scope, original, digest, [first, cycle], coverageComplete: true).Status);
     }
 
+    [Fact]
+    public void Conflicting_stale_binding_cannot_reuse_an_approval_for_a_sealed_successor()
+    {
+        var originalBytes = Encoding.UTF8.GetBytes("sealed original with held evidence");
+        var correctedBytes = Encoding.UTF8.GetBytes("separately sealed correction");
+        var original = Guid.NewGuid();
+        string originalDigest = Hash(originalBytes);
+        var approved = Create(original, originalDigest);
+        approved = approved with
+        {
+            Comparison = approved.Comparison with { CorrectedOutputSha256 = Hash(correctedBytes) },
+        };
+        var stale = approved with { PredecessorContentSha256 = Hash([1, 2, 3]) };
+        var foreign = stale with { Scope = ProjectScopeKey.Create(Scope.TenantId, Scope.WorkspaceId, Guid.NewGuid()) };
+
+        foreach (var receipts in new[] { new[] { approved, stale }, new[] { stale, approved } })
+        {
+            var ambiguous = Project(Scope, original, originalDigest, receipts, coverageComplete: true);
+            Assert.Equal(State.Ambiguous, ambiguous.Status);
+            Assert.Null(ambiguous.Latest);
+            Assert.Empty(ambiguous.History);
+        }
+
+        var valid = Project(Scope, original, originalDigest, [approved, approved, foreign], coverageComplete: true);
+        Assert.Equal(State.Resolved, valid.Status);
+        Assert.Equal(approved.Comparison.VerifiedCorrectionReference, valid.Latest);
+        Assert.Equal(Hash(correctedBytes), Assert.Single(valid.History).Comparison.CorrectedOutputSha256);
+        Assert.Equal(original, valid.Original);
+        Assert.Equal(originalDigest, Hash(originalBytes));
+    }
+
     private static Link Create(Guid original, string digest) => new(Scope, digest,
         new(original, new string('d', 64), Guid.NewGuid(), Hash(Guid.NewGuid().ToByteArray()),
             "sha256:" + new string('c', 64), [], ["authority"], At, Guid.NewGuid()));

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { TOOLTIP_TYPOGRAPHY } from "@/lib/design-tokens";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { type GlossaryTermEntry, type GlossaryTermKey, GLOSSARY_TERMS } from "@/lib/glossary-terms";
+import { useGlossaryFirstSessionPulse } from "./use-glossary-first-session-pulse";
 
 export type GlossaryTooltipProps = {
   termKey: GlossaryTermKey;
@@ -24,27 +25,7 @@ const SEEN_KEY_PREFIX = "glossary-seen-";
  */
 export function GlossaryTooltip({ termKey, children, pulseOnFirstSession = true }: GlossaryTooltipProps) {
   const entry: GlossaryTermEntry = GLOSSARY_TERMS[termKey];
-  const [firstPulse, setFirstPulse] = useState(false);
-
-  useEffect(() => {
-    if (!pulseOnFirstSession || typeof window === "undefined") {
-      return;
-    }
-
-    const storageKey = SEEN_KEY_PREFIX + termKey;
-
-    if (sessionStorage.getItem(storageKey) === "1") {
-      return;
-    }
-
-    sessionStorage.setItem(storageKey, "1");
-    setFirstPulse(true);
-    const timer = window.setTimeout(() => setFirstPulse(false), 1600);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [termKey, pulseOnFirstSession]);
+  const firstPulse = useGlossaryFirstSessionPulse(SEEN_KEY_PREFIX + termKey, pulseOnFirstSession);
 
   return (
     <Tooltip>

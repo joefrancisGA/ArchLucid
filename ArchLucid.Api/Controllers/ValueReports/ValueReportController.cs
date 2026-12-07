@@ -145,9 +145,11 @@ public sealed class ValueReportController(
     public IActionResult GetJobDocx(Guid jobId)
     {
         ScopeContext scope = _scopeProvider.GetCurrentScope();
-        ValueReportJobPollResult r = _jobQueue.TryPoll(jobId, scope.TenantId);
+        ValueReportJobPollResult? r = scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty
+            ? null
+            : _jobQueue.TryPoll(jobId, ProjectScopeKey.From(scope));
 
-        if (!r.Found)
+        if (r is not { Found: true })
             return this.NotFoundProblem("Value report job was not found.", ProblemTypes.ResourceNotFound);
 
         if (r is { Completed: true, DocxBytes: not null })

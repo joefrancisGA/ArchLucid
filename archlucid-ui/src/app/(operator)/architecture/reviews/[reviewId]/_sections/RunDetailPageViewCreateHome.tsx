@@ -24,6 +24,8 @@ import { RunDetailCreateHomeFindingsPanel } from "./RunDetailCreateHomeFindingsP
 import type { RunDetailPageModel } from "./run-detail-page-model";
 import type { RunDetailPresentation } from "./run-detail-page-presentation";
 import { readJudgeCapReductionFromFindingsSnapshot, readJudgeSkippedByCapFromFindingsSnapshot } from "@/lib/findings/read-judge-skipped-by-cap";
+import { resolveFindingsSnapshotInsightDensityView } from "@/lib/findings/findings-snapshot-insight-density";
+import { selectScopedEvidenceContradictionReviews } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import {
   readHeldCheckLedgerFromFindingsSnapshot,
   readHeldCheckSecondPassFromFindingsSnapshot,
@@ -55,6 +57,9 @@ export type RunDetailPageViewCreateHomeProps = {
 /** Create-home workspace main column for architecture-created review detail. */
 export function RunDetailPageViewCreateHome(props: RunDetailPageViewCreateHomeProps): React.JSX.Element {
   const { model: m, presentation, createHomeActivityOutcomeCardsEl, reviewPackageDoThisNextEvidenceProps } = props;
+  const scopedEvidenceContradictionReviews = selectScopedEvidenceContradictionReviews(
+    resolveFindingsSnapshotInsightDensityView(m.resolvedDetail).checklistCoverage,
+  );
   const {
     architectureCreatedBaseline,
     architectureCreatedHomeModel,
@@ -146,6 +151,7 @@ export function RunDetailPageViewCreateHome(props: RunDetailPageViewCreateHomePr
           architectureSourceText={submittedArchitectureText ?? ""}
           canEditDiagram={!m.manifestId}
           findings={quickDecisionFindings}
+          scopedEvidenceContradictionReviews={scopedEvidenceContradictionReviews}
           findingsTriageVisibleCount={findingsTriageVisibleCount}
           correctionHref={architectureEditHref}
           pagePrimaryOwnedElsewhere

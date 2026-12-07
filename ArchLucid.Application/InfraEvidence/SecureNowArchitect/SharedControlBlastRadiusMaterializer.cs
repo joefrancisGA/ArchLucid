@@ -39,6 +39,11 @@ internal static class SharedControlBlastRadiusMaterializer
 
     private static PathConfidenceBand MapConfidenceBand(PrivilegePathEdge hop)
     {
+        if (hop.ProvenanceKind == ProvenanceKind.AiInference)
+        {
+            return PathConfidenceBand.Possible;
+        }
+
         if (hop.ProvenanceKind == ProvenanceKind.ObservedFact)
         {
             return PathConfidenceBand.Confirmed;

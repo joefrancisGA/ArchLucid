@@ -1,4 +1,7 @@
+using System.Data;
+
 using ArchLucid.Core.Scim.Models;
+using ArchLucid.Persistence.Transactions;
 using ArchLucid.Persistence.Utilities;
 
 using Dapper;
@@ -60,9 +63,11 @@ public sealed partial class DapperScimUserRepository
         bool active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            UPDATE dbo.ScimUsers
@@ -76,21 +81,19 @@ public sealed partial class DapperScimUserRepository
                            WHERE Id = @Id AND TenantId = @TenantId;
                            """;
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    TenantId = tenantId,
-                    Id = id,
-                    ExternalId = externalId,
-                    UserName = userName,
-                    DisplayName = displayName,
-                    Active = active,
-                    ResolvedRole = resolvedRole,
-                    ResolvedRoleOrigin = (byte)resolvedRoleOrigin
-                },
-                cancellationToken: cancellationToken));
+        object args = new
+        {
+            TenantId = tenantId,
+            Id = id,
+            ExternalId = externalId,
+            UserName = userName,
+            DisplayName = displayName,
+            Active = active,
+            ResolvedRole = resolvedRole,
+            ResolvedRoleOrigin = (byte)resolvedRoleOrigin
+        };
+
+        await ExecuteEnlistedOrOwnedAsync(connection, transaction, sql, args, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -103,9 +106,11 @@ public sealed partial class DapperScimUserRepository
         bool? active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
-        await using SqlConnection connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
                            UPDATE dbo.ScimUsers
@@ -119,21 +124,39 @@ public sealed partial class DapperScimUserRepository
                            WHERE Id = @Id AND TenantId = @TenantId;
                            """;
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    TenantId = tenantId,
-                    Id = id,
-                    ExternalId = externalId,
-                    UserName = userName,
-                    DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName,
-                    DisplayNameProvided = displayName is null ? 0 : 1,
-                    Active = active,
-                    ResolvedRole = resolvedRole,
-                    ResolvedRoleOrigin = (byte)resolvedRoleOrigin
-                },
-                cancellationToken: cancellationToken));
+        object args = new
+        {
+            TenantId = tenantId,
+            Id = id,
+            ExternalId = externalId,
+            UserName = userName,
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName,
+            DisplayNameProvided = displayName is null ? 0 : 1,
+            Active = active,
+            ResolvedRole = resolvedRole,
+            ResolvedRoleOrigin = (byte)resolvedRoleOrigin
+        };
+
+        await ExecuteEnlistedOrOwnedAsync(connection, transaction, sql, args, cancellationToken);
+    }
+
+    private async Task ExecuteEnlistedOrOwnedAsync(
+        IDbConnection? connection,
+        IDbTransaction? transaction,
+        string sql,
+        object args,
+        CancellationToken cancellationToken)
+    {
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+
+            return;
+        }
+
+        await using SqlConnection owned = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 }

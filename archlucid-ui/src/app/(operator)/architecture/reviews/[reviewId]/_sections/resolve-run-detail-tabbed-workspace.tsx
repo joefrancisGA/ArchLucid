@@ -7,9 +7,6 @@ import { deriveReviewDetailTabActivityAt } from "@/lib/review-detail-tab-activit
 import { resolveReviewWorkspaceLifecycle } from "@/lib/resolve-review-workspace-lifecycle";
 import { RunDetailActivityTabSectionNav } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
-import { ReviewInPipelineBanner } from "@/components/reviews/ReviewInPipelineBanner";
-import { RunDetailInFlightDeskChrome } from "@/components/reviews/RunDetailInFlightDeskChrome";
-import { ReviewDefensibilityStrip } from "@/components/reviews/ReviewDefensibilityStrip";
 import { reviewPipelineDiagnosticContextFromRunDetail } from "@/lib/review-pipeline-diagnostic-context";
 import { buildReviewDefensibilityStripProps } from "@/lib/reviews/build-review-defensibility-strip-props";
 import {
@@ -27,9 +24,11 @@ import { resolveArchitectureTabCanEditSource } from "@/lib/architecture/architec
 
 import type { RunDetailPageModel } from "./run-detail-page-model";
 import { resolveReviewPackagePipelineInFlight } from "./resolve-review-package-pipeline-in-flight";
+import { resolveReviewPackagePrimaryAction } from "./resolve-review-package-primary-action";
 import { resolveRunDetailActionsSystemNameLabel } from "@/lib/run-detail-workspace-derive";
 import {
   RecurrenceSchedulePostCommitCardDeferred,
+  ReviewDefensibilityStripDeferred,
   RunDetailArchitectureGraphIsland,
   RunDetailBelowFoldDeferredSkeleton,
   RunDetailBelowFoldSectionsDeferred,
@@ -37,6 +36,7 @@ import {
   RunDetailExplanationDeferred,
   RunDetailGenerateAdrFromRunModal,
   RunDetailHolisticCriticPanelDeferred,
+  RunDetailInFlightPipelineChromeDeferred,
   RunDetailLastFailureCardDeferred,
   RunDetailManifestSummaryAlertsDeferred,
   RunDetailManifestSummarySectionDeferred,
@@ -157,6 +157,21 @@ export function resolveRunDetailTabbedWorkspace(
     </div>
   );
 
+  const reviewPackageSponsorHandoffVisible =
+    m.manifestId
+      ? resolveReviewPackagePrimaryAction({
+          runId: m.resolvedDetail.run.runId,
+          manifestId: m.manifestId,
+          hasCommitBlockingFailures: findingCoverageSummary?.hasCommitBlockingFailures === true,
+          blockingFindingCount: blockingApprovalCount,
+          buyerPolishedArtifactTable: m.buyerPolishedArtifactTable,
+          operatorGovernanceDecision: m.resolvedDetail.run.operatorGovernanceDecision,
+          manifestStatus: m.manifestSummary?.status ?? null,
+          runCompleted: m.runCompleted,
+          nextAction: reviewStatusSummary.nextAction,
+        }).kind === "send-to-sponsor"
+      : false;
+
   const sampleReviewPackageSummaryEl =
     m.usedStaticDemoRun ? (
       <RunDetailSampleReviewPackageSummaryDeferred
@@ -168,16 +183,11 @@ export function resolveRunDetailTabbedWorkspace(
     ) : null;
 
   const inPipelineBannerEl = m.showProgressTracker ? (
-    <RunDetailInFlightDeskChrome
+    <RunDetailInFlightPipelineChromeDeferred
       runId={m.resolvedDetail.run.runId}
       architectureId={m.resolvedDetail.run.architectureId ?? null}
-      pipelineBanner={
-        <ReviewInPipelineBanner
-          runId={m.resolvedDetail.run.runId}
-          initialSummary={m.progressForPipelineUi}
-          diagnosticContext={reviewPipelineDiagnosticContextFromRunDetail(m.resolvedDetail.run)}
-        />
-      }
+      initialSummary={m.progressForPipelineUi}
+      diagnosticContext={reviewPipelineDiagnosticContextFromRunDetail(m.resolvedDetail.run)}
     />
   ) : null;
 
@@ -191,7 +201,7 @@ export function resolveRunDetailTabbedWorkspace(
     },
   );
   const defensibilityStripEl =
-    defensibilityStripProps !== null ? <ReviewDefensibilityStrip {...defensibilityStripProps} /> : null;
+    defensibilityStripProps !== null ? <ReviewDefensibilityStripDeferred {...defensibilityStripProps} /> : null;
 
   return {
     inPipelineBannerEl,
@@ -290,6 +300,7 @@ export function resolveRunDetailTabbedWorkspace(
               manifestStatus={m.manifestSummary?.status ?? null}
               runCompleted={m.runCompleted}
               nextAction={reviewStatusSummary.nextAction}
+              showSponsorHandoff={reviewPackageSponsorHandoffVisible}
               goldenManifestJsonForExport={m.goldenManifestJsonForExport}
               manifestSummary={m.manifestSummaryForUi ?? m.manifestSummary}
               trustEvidenceCard={m.resolvedDetail.trustEvidenceCard}

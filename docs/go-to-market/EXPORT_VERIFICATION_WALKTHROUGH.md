@@ -1,6 +1,30 @@
+> **Scope:** Repeatable technical-evaluator demo for `GET /v1/artifacts/runs/{runId}/export/verify` (TB-307 / ADR 0040 / **TB-886**). Read-only. Does not change the verifier or the export hash format.
+>
+> **Audience:** Sales engineers and founders walking a principal architect or security reviewer through a committed review. Not a buyer self-serve help topic.
+
 # Verify a committed review export
 
-Use a committed sample review in a demo or staging workspace. The walkthrough checks whether ArchLucid can recompute that review's golden manifest hash and match it to the commit-time audit record. It does not change the review or repair an attestation.
+**Buyer outcome:** The evaluator sees ArchLucid recompute the golden manifest hash and compare it to the commit-time `ManifestGenerated` audit anchor.
+
+**Talk track:** *"This recomputes the manifest hash and checks it against the hash recorded in the audit log when the review was committed. `Match` means those two hashes agree. This is application-layer hash lineage (ADR 0040). It is not write-once storage, not a platform WORM guarantee, and not a PKI signature on the ZIP. The customer applies immutability to exported copies if they need that retention. After the tenant is purged, this live call no longer works unless you kept the receipt."*
+
+**Grounding rule:** `Match` attests commit-time hash lineage for this tenant while the run and audit anchor still exist. It does not certify the architecture, the ZIP bytes, or storage immutability. Offline file checksums live in `export-manifest.json` inside the export ZIP. See [`EVIDENCE_IMMUTABILITY.md`](../library/EVIDENCE_IMMUTABILITY.md) and [`OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md`](../library/OFFLINE_VERIFIABLE_EXPORT_PORTABILITY.md).
+
+Use a committed sample review in a demo or staging workspace. The walkthrough does not change the review or repair an attestation.
+
+## Request
+
+`ReadAuthority` on the run's tenant. Both routes call the same handler. `200` returns a verdict. `NotAttested` is still `200`.
+
+```http
+GET /v1/artifacts/runs/{runId}/export/verify
+Authorization: Bearer {token}
+Accept: application/json
+```
+
+Alias: `GET /v1/artifacts/reviews/{runId}/export/verify`.
+
+Response fields are `RunExportLineageVerificationResponse`: `status`, `runId`, `manifestId`, `committedManifestHash`, `recomputedManifestHash`, `detail`. `status` is `Match`, `Mismatch`, or `NotAttested`. `committedManifestHash` is the `ManifestGenerated` audit anchor when that anchor exists. Each call writes a `RunExportLineageVerified` audit row (run id, status, hashes only).
 
 ## Run the demo
 
@@ -67,6 +91,8 @@ Run the following in a private terminal. It prompts for the API origin, GUID, an
 
 This is an **illustrative response**, not a capture from a live tenant. The IDs and hashes are sample values.
 
+`Match` — recomputed hash equals the commit-time audit anchor. `detail` is null.
+
 ```json
 {
   "status": "Match",
@@ -75,6 +101,32 @@ This is an **illustrative response**, not a capture from a live tenant. The IDs 
   "committedManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "recomputedManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "detail": null
+}
+```
+
+`Mismatch` — an anchor or sealed hash is present and differs. Verifier detail: `ManifestGenerated audit anchor does not match recomputed manifest hash.` Do not present the export as verified.
+
+```json
+{
+  "status": "Mismatch",
+  "runId": "11111111-1111-4111-8111-111111111111",
+  "manifestId": "22222222-2222-4222-8222-222222222222",
+  "committedManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "recomputedManifestHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "detail": "ManifestGenerated audit anchor does not match recomputed manifest hash."
+}
+```
+
+`NotAttested` — the service cannot attest lineage. This is not proof the export was altered. One shipped detail is `No ManifestGenerated audit anchor found for this run.` Others: `Run has no committed golden manifest.` and `Sealed manifest hash is missing on the committed golden manifest.`
+
+```json
+{
+  "status": "NotAttested",
+  "runId": "11111111-1111-4111-8111-111111111111",
+  "manifestId": "22222222-2222-4222-8222-222222222222",
+  "committedManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "recomputedManifestHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "detail": "No ManifestGenerated audit anchor found for this run."
 }
 ```
 

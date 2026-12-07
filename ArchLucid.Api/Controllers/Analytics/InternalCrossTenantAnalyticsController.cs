@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Api.Models.Analytics;
 using ArchLucid.Api.ProblemDetails;
+using ArchLucid.Api.Security;
 using ArchLucid.Core.Analytics;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
@@ -17,6 +18,8 @@ namespace ArchLucid.Api.Controllers.Analytics;
 /// <summary>Internal cross-tenant product metrics (never tenant-scoped; platform operator RBAC only).</summary>
 [ApiController]
 [Authorize(Policy = ArchLucidPolicies.PlatformCrossTenantReadAuthority)]
+[AllowUnscopedRoute]
+[AllowCrossTenantRoute]
 [ApiVersion("1.0")]
 [Route("v{version:apiVersion}/internal/analytics")]
 [EnableRateLimiting("fixed")]

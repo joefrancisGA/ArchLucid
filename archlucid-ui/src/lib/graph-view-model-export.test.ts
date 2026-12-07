@@ -44,6 +44,45 @@ describe("graphViewModelToMermaidFlowchart", () => {
     expect(mmd).not.toContain('"rel"');
   });
 
+  it("does not split a Unicode code point at the Mermaid label limit", () => {
+    const prefix = "a".repeat(159);
+    const graph: GraphViewModel = {
+      nodes: [{ id: "source", label: prefix + "🧪 tail", type: "Finding" }],
+      edges: [{ source: "source", target: "source", type: prefix + "𠀀 tail" }],
+    };
+
+    const mmd = graphViewModelToMermaidFlowchart(graph);
+
+    expect(mmd).toContain(`source["${prefix}"]`);
+    expect(mmd).toContain(`-->|"${prefix}"| source`);
+  });
+
+  (typeof Intl.Segmenter === "function" ? it : it.skip)(
+    "does not split a visible grapheme at the Mermaid label limit",
+    () => {
+      const prefix = "a".repeat(159);
+      const graph: GraphViewModel = {
+        nodes: [{ id: "source", label: prefix + "e\u0301 tail", type: "Finding" }],
+        edges: [{ source: "source", target: "source", type: "a".repeat(158) + "👩‍💻 tail" }],
+      };
+
+      const mmd = graphViewModelToMermaidFlowchart(graph);
+
+      expect(mmd).toContain(`source["${prefix}"]`);
+      expect(mmd).toContain(`-->|"${"a".repeat(158)}"| source`);
+    },
+  );
+
+  it("retains a complete character that fits exactly at the Mermaid label limit", () => {
+    const label = "a".repeat(158) + "🧪";
+    const graph: GraphViewModel = {
+      nodes: [{ id: "source", label: label + " tail", type: "Finding" }],
+      edges: [],
+    };
+
+    expect(graphViewModelToMermaidFlowchart(graph)).toContain(`source["${label}"]`);
+  });
+
   it("skips edges when an endpoint id is absent from nodes", () => {
     const orphan: GraphViewModel = {
       nodes: [{ id: "only", label: "Only", type: "X" }],

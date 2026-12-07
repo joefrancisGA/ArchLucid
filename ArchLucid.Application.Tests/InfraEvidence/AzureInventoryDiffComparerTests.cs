@@ -195,6 +195,69 @@ public sealed class AzureInventoryDiffComparerTests
             .Equal(Enumerable.Repeat(AzureInventoryChangeType.PermissionChanged, expectedChanges));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Compare_coalesces_repeated_equal_inventory_observations(bool useProperties, bool duplicateAfter)
+    {
+        Guid rowId = Guid.NewGuid();
+        AzureInventorySnapshotDetailReadModel before = WithRepeatedEvidence(rowId, useProperties, "before",
+            duplicateAfter ? null : "before");
+        AzureInventorySnapshotDetailReadModel after = WithRepeatedEvidence(rowId, useProperties, "after",
+            duplicateAfter ? "after" : null);
+
+        AzureInventoryChangeRecord change = Assert.Single(
+            AzureInventoryDiffComparer.Compare(before, after, Guid.NewGuid(), Guid.NewGuid()));
+
+        Assert.Equal(useProperties ? AzureInventoryChangeType.SkuChanged : AzureInventoryChangeType.TagChanged,
+            change.ChangeType);
+        Assert.Equal("before", change.OldValue);
+        Assert.Equal("after", change.NewValue);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Compare_rejects_conflicting_inventory_observations_without_claiming_no_change(bool useProperties)
+    {
+        Guid rowId = Guid.NewGuid();
+        AzureInventorySnapshotDetailReadModel before = WithRepeatedEvidence(rowId, useProperties, "before", "different");
+        AzureInventorySnapshotDetailReadModel after = WithRepeatedEvidence(rowId, useProperties, "after", null);
+
+        Assert.Throws<ArgumentException>(
+            () => AzureInventoryDiffComparer.Compare(before, after, Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    private static AzureInventorySnapshotDetailReadModel WithRepeatedEvidence(
+        Guid rowId, bool useProperties, string value, string? duplicate)
+    {
+        const string armId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        List<AzureInventoryTagReadModel> tags = [];
+        List<AzureInventoryResourcePropertyReadModel> properties = [];
+
+        if (useProperties)
+        {
+            properties.Add(new() { ResourceRowId = rowId, PropertyKey = "sku", PropertyValue = value });
+            if (duplicate is not null)
+                properties.Add(new() { ResourceRowId = rowId, PropertyKey = "SKU", PropertyValue = duplicate });
+        }
+        else
+        {
+            tags.Add(new() { ResourceRowId = rowId, TagKey = "env", TagValue = value });
+            if (duplicate is not null)
+                tags.Add(new() { ResourceRowId = rowId, TagKey = "ENV", TagValue = duplicate });
+        }
+
+        return new AzureInventorySnapshotDetailReadModel
+        {
+            Resources = [new() { ResourceRowId = rowId, AzureResourceId = armId, ResourceType = "Microsoft.Storage/storageAccounts" }],
+            Tags = tags,
+            Properties = properties,
+        };
+    }
+
     private static AzureInventorySnapshotDetailReadModel BuildSnapshot(
         Guid snapshotId,
         Guid resourceRowId,

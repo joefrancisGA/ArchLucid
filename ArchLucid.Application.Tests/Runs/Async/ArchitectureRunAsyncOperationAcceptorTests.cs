@@ -31,6 +31,33 @@ public sealed class ArchitectureRunAsyncOperationAcceptorTests
     };
 
     [Fact]
+    public async Task AcceptExecuteAsync_queued_authority_retry_does_not_enqueue_agent_execution()
+    {
+        Guid runId = Guid.NewGuid();
+        const string actor = "fixture-actor";
+        Mock<IRunRepository> runs = new(MockBehavior.Strict);
+        runs.Setup(r => r.GetByIdAsync(DefaultScope, runId, CancellationToken.None)).ReturnsAsync(new RunRecord
+        {
+            RunId = runId, LegacyRunStatus = nameof(ArchitectureRunStatus.Failed),
+            LastFailureReason = """{"schemaVersion":1,"failureClass":"pipelineDeadLetter"}""",
+        });
+        Mock<IFailedRunRetryAdmission> retry = new(MockBehavior.Strict);
+        retry.Setup(r => r.TryRequeueAuthorityAsync(DefaultScope, runId, actor, CancellationToken.None)).ReturnsAsync(true);
+        Mock<IArchitectureRunAsyncOperationQueue> agentQueue = new(MockBehavior.Strict);
+        Mock<IArchitectureRunExecuteAuditHook> agentAudit = new(MockBehavior.Strict);
+        ArchitectureRunAsyncOperationRegistrar registrar = new();
+        ArchitectureRunAsyncOperationAcceptor sut = CreateSut(runs: runs, queue: agentQueue, audit: agentAudit,
+            registrar: registrar, retry: retry.Object);
+
+        string operation = await sut.AcceptExecuteAsync(runId.ToString("D"), DefaultScope, actor, "corr");
+
+        operation.Should().Be($"run:{runId:D}");
+        agentQueue.VerifyNoOtherCalls();
+        agentAudit.VerifyNoOtherCalls();
+        registrar.IsRegistered(DefaultScope, runId.ToString("D"), ArchitectureRunAsyncOperationKind.Execute).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task AcceptReplayAsync_records_cancellation_for_prepared_run_when_enqueue_is_canceled()
     {
         using CancellationTokenSource request = new();
@@ -104,6 +131,28 @@ public sealed class ArchitectureRunAsyncOperationAcceptorTests
         queue.Verify(
             q => q.EnqueueAsync(It.IsAny<ArchitectureRunAsyncOperationWorkItem>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task AcceptExecuteAsync_reenqueues_an_interrupted_ordinary_retry()
+    {
+        Guid runId = Guid.NewGuid();
+        string id = runId.ToString("D");
+        RunRecord header = new() { RunId = runId, RetryCount = 2, LegacyRunStatus = nameof(ArchitectureRunStatus.Retrying) };
+        Mock<IRunRepository> runs = new();
+        runs.Setup(r => r.GetByIdAsync(DefaultScope, runId, CancellationToken.None)).ReturnsAsync(header);
+        Mock<IFailedRunRetryAdmission> retry = new(MockBehavior.Strict);
+        retry.Setup(r => r.TryRequeueAuthorityAsync(DefaultScope, runId, "actor", CancellationToken.None)).ReturnsAsync(false);
+        Mock<IArchitectureRunAsyncOperationQueue> queue = new();
+        queue.Setup(q => q.EnqueueAsync(It.IsAny<ArchitectureRunAsyncOperationWorkItem>(), CancellationToken.None))
+            .Returns(ValueTask.CompletedTask);
+        // A fresh registrar models an API restart after status was persisted but before enqueue.
+        var sut = CreateSut(runs: runs, queue: queue, retry: retry.Object);
+
+        Assert.Equal($"run:{id}", await sut.AcceptExecuteAsync(id, DefaultScope, "actor", "corr"));
+        Assert.Equal(2, header.RetryCount);
+        queue.Verify(q => q.EnqueueAsync(It.Is<ArchitectureRunAsyncOperationWorkItem>(w => w.RunId == id),
+            CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -342,7 +391,8 @@ public sealed class ArchitectureRunAsyncOperationAcceptorTests
         Mock<IReplayRunService>? replay = null,
         Mock<IArchitectureRunAsyncCreateAdmitter>? admitter = null,
         ArchitectureRunAsyncOperationRegistrar? registrar = null,
-        Mock<IArchitectureRunExecuteAuditHook>? audit = null)
+        Mock<IArchitectureRunExecuteAuditHook>? audit = null,
+        IFailedRunRetryAdmission? retry = null)
     {
         Mock<IRunRepository> runRepo = runs ?? new Mock<IRunRepository>();
         Mock<IArchitectureRunAsyncOperationQueue> operationQueue = queue ?? new Mock<IArchitectureRunAsyncOperationQueue>();
@@ -354,7 +404,7 @@ public sealed class ArchitectureRunAsyncOperationAcceptorTests
             registrar ?? new ArchitectureRunAsyncOperationRegistrar(),
             replayService.Object,
             (admitter ?? new Mock<IArchitectureRunAsyncCreateAdmitter>()).Object,
-            new FailedRunRetryAdmission(runRepo.Object),
+            retry ?? new FailedRunRetryAdmission(runRepo.Object),
             (audit ?? new Mock<IArchitectureRunExecuteAuditHook>()).Object,
             new OperationRunCancellationMarker(runRepo.Object),
             NullLogger<ArchitectureRunAsyncOperationAcceptor>.Instance);

@@ -44,4 +44,16 @@ describe("guidedIntakeWizardHasUnsavedEdits (LW-075)", () => {
       }),
     ).toBe(true);
   });
+
+  it("treats answer-only text as unsaved but ignores whitespace-only answers", () => {
+    expect(guidedIntakeWizardHasUnsavedEdits({
+      ...emptyInput,
+      answers: { region: "   " },
+    })).toBe(false);
+
+    expect(guidedIntakeWizardHasUnsavedEdits({
+      ...emptyInput,
+      answers: { region: "  Central US  " },
+    })).toBe(true);
+  });
 });

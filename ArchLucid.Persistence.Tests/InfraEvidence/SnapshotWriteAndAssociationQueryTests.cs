@@ -28,6 +28,21 @@ public sealed class SnapshotWriteAndAssociationQueryTests
         Assert.Equal(cancellation.Token, command.CancellationToken);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(12003L)]
+    [InlineData(20007L)]
+    public void InsertHeader_preserves_nullable_capture_parameter(long? ticks)
+    {
+        DateTime? captured = ticks.HasValue
+            ? new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc).AddTicks(ticks.Value)
+            : null;
+        CommandDefinition command = SqlAzureInventorySnapshotRepository.BuildInsertHeaderCommand(
+            new AzureInventorySnapshotRecord { CapturedUtc = captured }, CancellationToken.None);
+        var parameters = Assert.IsType<DynamicParameters>(command.Parameters);
+        Assert.Equal(captured, parameters.Get<DateTime?>("CapturedUtc"));
+    }
+
     [Fact]
     public void Association_query_uses_one_typed_parameter_for_all_snapshot_ids()
     {
@@ -55,5 +70,7 @@ public sealed class SnapshotWriteAndAssociationQueryTests
     }
 
     private static object? ReadParameter(CommandDefinition command, string name) =>
-        command.Parameters?.GetType().GetProperty(name)?.GetValue(command.Parameters);
+        command.Parameters is DynamicParameters parameters
+            ? parameters.Get<object?>(name)
+            : command.Parameters?.GetType().GetProperty(name)?.GetValue(command.Parameters);
 }

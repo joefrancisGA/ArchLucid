@@ -43,3 +43,16 @@ The [runtime caller](../../ArchLucid.Application/Analysis/Offline/AuthorityTopol
 There is a one-second observation deadline and the worker skips observations with less than six seconds left in the original run budget. No background work is detached from its scope. Event `8401` records only projection and engine versions, outcome, reason, and elapsed time. It does not log observation fingerprints, findings, evidence, or exception details. A shadow result cannot change a graph, suppress a recompute, bypass finalization, or approve publication.
 
 Use the [focused workflow](../../.github/workflows/fnd084-authority-lineage-sql.yml) for the disposable SQL lineage regression and scoped Authority engine, observer and recovery tests. A deployed worker still needs a positive adjacent-rebuild case, changed path/output controls, incomplete evidence and concurrent replacement controls. Compare ordinary checkpoint versions, publish order and results with observation off and on. No early stop or rollout is established by the isolated tests. Any early stop belongs to a separate reviewed change for just this consumer edge. SecureNow and the other Authority engines continue ordinary recomputation.
+
+## Verified engineering closeout
+
+**Status (2026-12-05):** The deliverable engineering scope for **FND-084** is **closed**. Shipped on `master`: offline comparator, read-only shadow adapter, optional single-run runtime observer, and focused tests/workflows — all with graph enforcement and invalidation early-stop **disabled**.
+
+**Active technical backlog:** Row **FND-084** is removed from [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md). Further work is owner/GTM only under **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** (deployed observation, enforcement decision, authorization for any new engineering batch). Batch context: [FND075_076_084_086_ENGINEERING_CLOSEOUT.md](../assurance/FND075_076_084_086_ENGINEERING_CLOSEOUT.md).
+
+**Verification (engineering, not deployment proof):**
+
+- Application: `AuthorityTopologyOfflineComparisonTests`, `AuthorityTopologyShadowAdapterTests`, related Authority recovery/shadow tests
+- Workflows: [fnd084-authority-lineage-sql.yml](../../.github/workflows/fnd084-authority-lineage-sql.yml), [pr-arc-release-evidence.yml](../../.github/workflows/pr-arc-release-evidence.yml) (comparison suite on API Release build)
+
+Pin hosted run URL, checkout SHA, and artifacts in [RELEASE_BLOCKERS](../runbooks/RELEASE_BLOCKERS.md) when closing release-blocker rows; do not treat compile-failed or skipped jobs as pass.

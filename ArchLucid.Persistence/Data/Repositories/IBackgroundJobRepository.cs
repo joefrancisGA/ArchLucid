@@ -25,13 +25,17 @@ public interface IBackgroundJobRepository
         string jobId,
         CancellationToken cancellationToken = default);
 
-    Task MarkSucceededAsync(
+    /// <summary>Publishes the result only while this job attempt still owns the running row.</summary>
+    /// <returns>True if the result was published. False if the job or attempt no longer owns the row.</returns>
+    Task<bool> MarkSucceededAsync(
         string jobId,
+        int expectedRetryCount,
         string resultBlobName,
         string fileName,
         string contentType,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Fails only the running attempt whose retry count immediately precedes <paramref name="retryCount"/>.</summary>
     Task MarkFailedTerminalAsync(
         string jobId,
         string error,
@@ -48,7 +52,8 @@ public interface IBackgroundJobRepository
         int retryCount,
         CancellationToken cancellationToken = default);
 
-    /// <returns><see langword="true" /> when a <c>Running</c> row was moved to <c>Pending</c>; otherwise <see langword="false" />.</returns>
+    /// <summary>Requeues only the running attempt whose retry count immediately precedes <paramref name="retryCount"/>.</summary>
+    /// <returns><see langword="true" /> when the matching attempt moved to <c>Pending</c>; otherwise <see langword="false" />.</returns>
     Task<bool> MarkPendingRetryAsync(
         string jobId,
         int retryCount,

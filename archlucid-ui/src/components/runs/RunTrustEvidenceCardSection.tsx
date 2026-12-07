@@ -15,6 +15,7 @@ import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { evidenceAbsenceFindingLabel } from "@/lib/evidence-absence-finding-copy";
 import { buildReviewDetailTabHref } from "@/lib/review-detail-workspace-tabs";
+import type { ProofConfidenceInput } from "@/lib/proof-confidence-taxonomy";
 import { deriveTrustEvidenceReadiness } from "@/lib/trust-evidence-readiness";
 import { formatTraceCompletenessDisplayLabel } from "@/lib/trust-evidence-display";
 import { splitTrustEvidenceDetail } from "@/lib/trust-evidence-technical-detail";
@@ -45,6 +46,7 @@ export { deriveRunTrustEvidenceReadinessFromCard };
 /** Finalized-run evidence summary: manifest/audit/traces/export posture (no CPA / pen-test / legal claims). */
 export function RunTrustEvidenceCardSection(props: {
   readonly card: RunTrustEvidenceCard;
+  readonly proofInput?: ProofConfidenceInput;
   readonly evidenceAskRunId?: string | null;
   readonly runId: string;
   readonly manifestVersion?: string | null;
@@ -152,7 +154,7 @@ export function RunTrustEvidenceCardSection(props: {
   const trimmedAskRun =
     buyerPolishedShell && typeof evidenceAskRunId === "string" ? evidenceAskRunId.trim() : "";
 
-  const fields = buildEvidenceBasisFields(card, buyerPolishedShell);
+  const fields = buildEvidenceBasisFields(card, buyerPolishedShell, props.proofInput);
   const readiness = deriveTrustEvidenceReadiness(fields);
   const technicalRows = fields.filter((field) => field.technical !== null);
   const topFindingPointers = splitTrustEvidenceDetail(card.topFinding?.evidencePointersSummary);

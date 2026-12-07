@@ -265,14 +265,9 @@ export function secureNowQuestionReviewerEvidenceFingerprintLine(
 }
 
 export function secureNowQuestionReviewerSourceLabel(
-  question: Pick<SecureNowQuestion, "source" | "scopeKind" | "questionKey">,
-  matchesInferredConnection: boolean,
+  question: Pick<SecureNowQuestion, "source">,
 ): string {
   const source = question.source;
-
-  if (matchesInferredConnection) {
-    return "Asked because a connection was inferred. Answering does not store a link.";
-  }
 
   if (source === null || source === undefined) {
     return "Question source was not stored.";

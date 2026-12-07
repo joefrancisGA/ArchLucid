@@ -81,6 +81,133 @@ public sealed class SecurityEvidencePathGuardTests
         ordinal.Should().Be(1);
     }
 
+    [Fact]
+    public void ValidateAndMaterialize_duplicate_hop_ordinal_throws()
+    {
+        Guid pathId = Guid.NewGuid();
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityEvidencePathRecord header = CreateHeader(pathId, utcNow);
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+        [
+            CreateHop(pathId, 1, ProvenanceKind.ObservedFact, PathConfidenceBand.Confirmed),
+            CreateHop(pathId, 1, ProvenanceKind.DerivedFact, PathConfidenceBand.Probable, edgeType: "other-edge"),
+        ];
+
+        Action act = () => SecurityEvidencePathGuard.ValidateAndMaterialize(header, hops);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*Duplicate HopOrdinal 1*");
+    }
+
+    [Fact]
+    public void ValidateAndMaterialize_non_positive_hop_ordinal_throws()
+    {
+        Guid pathId = Guid.NewGuid();
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityEvidencePathRecord header = CreateHeader(pathId, utcNow);
+        SecurityEvidencePathHopRecord hop = CreateHop(
+            pathId,
+            hopOrdinal: 0,
+            ProvenanceKind.ObservedFact,
+            PathConfidenceBand.Confirmed);
+
+        Action act = () => SecurityEvidencePathGuard.ValidateAndMaterialize(header, [hop]);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*positive HopOrdinal*");
+    }
+
+    [Fact]
+    public void ValidateAndMaterialize_foreign_tenant_hop_throws()
+    {
+        Guid pathId = Guid.NewGuid();
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityEvidencePathRecord header = CreateHeader(pathId, utcNow);
+        SecurityEvidencePathHopRecord hop = CreateHop(
+            pathId,
+            hopOrdinal: 1,
+            ProvenanceKind.ObservedFact,
+            PathConfidenceBand.Confirmed,
+            tenantId: Guid.Parse("b1b1b1b1-b1b1-b1b1-b1b1-b1b1b1b1b1b1"));
+
+        Action act = () => SecurityEvidencePathGuard.ValidateAndMaterialize(header, [hop]);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*belong to the path tenant*");
+    }
+
+    [Fact]
+    public void ValidateAndMaterialize_foreign_path_id_hop_throws()
+    {
+        Guid pathId = Guid.NewGuid();
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityEvidencePathRecord header = CreateHeader(pathId, utcNow);
+        SecurityEvidencePathHopRecord hop = CreateHop(
+            Guid.NewGuid(),
+            hopOrdinal: 1,
+            ProvenanceKind.ObservedFact,
+            PathConfidenceBand.Confirmed);
+
+        Action act = () => SecurityEvidencePathGuard.ValidateAndMaterialize(header, [hop]);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*belong to the path id*");
+    }
+
+    [Theory]
+    [InlineData("FromNodeId", " ")]
+    [InlineData("ToNodeId", "\t")]
+    [InlineData("EdgeType", "")]
+    [InlineData("EvidenceReference", "   ")]
+    public void ValidateAndMaterialize_whitespace_required_hop_fields_throw(string fieldName, string blank)
+    {
+        Guid pathId = Guid.NewGuid();
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityEvidencePathRecord header = CreateHeader(pathId, utcNow);
+        SecurityEvidencePathHopRecord template = CreateHop(
+            pathId,
+            hopOrdinal: 1,
+            ProvenanceKind.ObservedFact,
+            PathConfidenceBand.Confirmed);
+
+        SecurityEvidencePathHopRecord hop = new()
+        {
+            HopRowId = template.HopRowId,
+            PathId = template.PathId,
+            TenantId = template.TenantId,
+            HopOrdinal = template.HopOrdinal,
+            FromNodeId = fieldName == "FromNodeId" ? blank : template.FromNodeId,
+            ToNodeId = fieldName == "ToNodeId" ? blank : template.ToNodeId,
+            EdgeType = fieldName == "EdgeType" ? blank : template.EdgeType,
+            ProvenanceKind = template.ProvenanceKind,
+            HopConfidenceBand = template.HopConfidenceBand,
+            EvidenceReference = fieldName == "EvidenceReference" ? blank : template.EvidenceReference,
+        };
+
+        Action act = () => SecurityEvidencePathGuard.ValidateAndMaterialize(header, [hop]);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage($"*{fieldName}*");
+    }
+
+    [Fact]
+    public void ComputeWeakestLink_tie_on_band_prefers_higher_ordinal()
+    {
+        Guid pathId = Guid.NewGuid();
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+        [
+            CreateHop(pathId, 1, ProvenanceKind.ObservedFact, PathConfidenceBand.Possible, edgeType: "first"),
+            CreateHop(pathId, 2, ProvenanceKind.DerivedFact, PathConfidenceBand.Possible, edgeType: "second"),
+        ];
+
+        (PathConfidenceBand band, int ordinal, string reason) =
+            SecurityEvidencePathGuard.ComputeWeakestLink(hops);
+
+        band.Should().Be(PathConfidenceBand.Possible);
+        ordinal.Should().Be(2);
+        reason.Should().Contain("second");
+    }
+
     private static SecurityEvidencePathRecord CreateHeader(Guid pathId, DateTime utcNow) =>
         new()
         {
@@ -100,12 +227,13 @@ public sealed class SecurityEvidencePathGuardTests
         int hopOrdinal,
         ProvenanceKind provenance,
         PathConfidenceBand band,
-        string edgeType = "test-edge") =>
+        string edgeType = "test-edge",
+        Guid? tenantId = null) =>
         new()
         {
             HopRowId = Guid.NewGuid(),
             PathId = pathId,
-            TenantId = TenantId,
+            TenantId = tenantId ?? TenantId,
             HopOrdinal = hopOrdinal,
             FromNodeId = $"from-{hopOrdinal}",
             ToNodeId = $"to-{hopOrdinal}",

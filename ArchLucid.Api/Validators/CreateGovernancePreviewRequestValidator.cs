@@ -18,6 +18,7 @@ public sealed class CreateGovernancePreviewRequestValidator : AbstractValidator<
             .MaximumLength(128).WithMessage("ManifestVersion must not exceed 128 characters.");
 
         RuleFor(x => x.Environment)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Environment is required.")
             .Must(e => GovernanceEnvironment.IsKnown(e.Trim()))
             .WithMessage("Environment must be one of: dev, test, prod.");

@@ -12,6 +12,23 @@ describe("DemoPreviewArtifactNav", () => {
     document.body.replaceChildren();
   });
 
+  it.each([true, false])("honors the reduced-motion preference when it is %s", (reduced) => {
+    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: reduced })));
+    const section = document.createElement("section");
+    section.id = "artifact-evidence-graph";
+    document.body.appendChild(section);
+    const scrollIntoView = vi.fn();
+    section.scrollIntoView = scrollIntoView;
+
+    render(<DemoPreviewArtifactNav />);
+    fireEvent.click(screen.getByTestId("demo-preview-artifact-nav-artifact-evidence-graph"));
+
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+  });
+
   it("keeps the most visible section active when a later observer callback reports only another section", () => {
     class IntersectionObserverMock {
       public constructor(callback: IntersectionObserverCallback) {

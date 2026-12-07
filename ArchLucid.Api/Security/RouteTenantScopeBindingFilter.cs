@@ -59,14 +59,8 @@ public sealed class RouteTenantScopeBindingFilter(IScopeContextProvider scopeCon
         if (HasPolicy(context, ArchLucidPolicies.PlatformTenantDeletionAuthority))
             return true;
 
-        string path = context.HttpContext.Request.Path.Value ?? string.Empty;
-
-        if (ApiPathSkipSafety.BlocksPathBasedSkip(path))
-            return false;
-
-        if (path.Contains("/internal/", StringComparison.OrdinalIgnoreCase))
-            return true;
-
+        // No path-based /internal/ carve-out: tenant-scoped internal diagnostics must bind route tenant
+        // to ambient scope. Cross-tenant platform routes opt in via AllowCrossTenantRoute / AllowUnscopedRoute.
         return false;
     }
 

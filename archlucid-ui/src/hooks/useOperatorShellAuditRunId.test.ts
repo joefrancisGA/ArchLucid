@@ -1,12 +1,14 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { OperatorShellAuditQueryProvider } from "@/components/operator/OperatorShellAuditQueryProvider";
 import { useOperatorShellAuditRunId } from "@/hooks/useOperatorShellAuditRunId";
 
 const route = vi.hoisted(() => ({ pathname: "/architecture/reviews/demo-run" }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock("@/components/WorkspaceActiveRunContext", () => ({
@@ -46,6 +48,22 @@ describe("useOperatorShellAuditRunId", () => {
     rerender();
 
     expect(result.current).toBe(expected);
+  });
+
+  it("updates the audit run on a soft query-only replacement", () => {
+    window.history.replaceState(null, "", route.pathname + "?runId=previous-review");
+    const { result, rerender } = renderHook(() => useOperatorShellAuditRunId(), { wrapper: OperatorShellAuditQueryProvider });
+    expect(result.current).toBe("previous-review");
+
+    // A Next.js same-path replacement commits a query without changing the path or firing popstate.
+    window.history.replaceState(null, "", route.pathname + "?runId=current-review");
+    rerender();
+
+    expect(result.current).toBe("current-review");
+
+    window.history.replaceState(null, "", route.pathname);
+    rerender();
+    expect(result.current).toBe("demo-run");
   });
 
   it("updates from popstate without subscribing to useSearchParams", async () => {

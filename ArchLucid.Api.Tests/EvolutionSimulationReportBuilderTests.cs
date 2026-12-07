@@ -39,6 +39,37 @@ public sealed class EvolutionSimulationReportBuilderTests
         markdown.Should().Contain("- **Summary:** first second" + Environment.NewLine);
     }
 
+    [Theory]
+    [InlineData("Track *east*", @"Track \*east\*")]
+    [InlineData("Compare _primary_ and ~secondary~", @"Compare \_primary\_ and \~secondary\~")]
+    [InlineData("Review [east](pilot) with `agent-v2`", @"Review \[east\](pilot) with \`agent-v2\`")]
+    [InlineData(@"Keep C:\Reports", @"Keep C:\\Reports")]
+    public void Format_renders_report_labels_as_literal_markdown_text(string label, string expected)
+    {
+        EvolutionSimulationReportDocument report = EvolutionSimulationReportBuilder.Build(
+            new EvolutionCandidateChangeSetRecord
+            {
+                Title = label,
+                Summary = label,
+                PlanSnapshotJson = JsonSerializer.Serialize(new
+                {
+                    title = label,
+                    summary = label,
+                    status = "Open",
+                    linkedArchitectureRunIds = new[] { "run-1" }
+                }),
+            },
+            [new EvolutionSimulationRunRecord { BaselineArchitectureRunId = "run-1", OutcomeJson = "{}" }],
+            DateTime.UnixEpoch);
+
+        string markdown = EvolutionSimulationReportMarkdownFormatter.Format(report);
+
+        Assert.Contains($"- **Title:** {expected}{Environment.NewLine}", markdown);
+        Assert.Contains($"- **Summary:** {expected}{Environment.NewLine}", markdown);
+        Assert.Contains($"- **Plan title:** {expected}{Environment.NewLine}", markdown);
+        Assert.Contains("- Before: baseline run `run-1` appears on the plan snapshot", markdown);
+    }
+
     [SkippableFact]
     public void Build_EmptyRuns_ProducesDocumentWithCandidateAndPlanAndDiffSectionReady()
     {

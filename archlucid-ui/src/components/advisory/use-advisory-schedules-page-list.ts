@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAdvisoryScheduleReviewAvailability } from "@/hooks/use-advisory-schedule-review-availability";
 import { useNavCallerAuthorityRank } from "@/components/operator/OperatorNavAuthorityProvider";
@@ -99,12 +99,18 @@ export function useAdvisorySchedulesPageList(args: UseAdvisorySchedulesPageListA
     setRunProjectSlug(resolveAdvisoryRunProjectSlug(scope?.projectId));
   }, []);
 
+  const latestRefresh = useRef(0);
   const refresh = useCallback(async () => {
+    const requestId = ++latestRefresh.current;
     setLoading(true);
     setFailure(null);
 
     try {
       const list: AdvisoryScanSchedule[] = await listAdvisorySchedules();
+      if (requestId !== latestRefresh.current) {
+        return;
+      }
+
       setSchedules(list);
       setLastLoadedUtc(new Date().toISOString());
 
@@ -112,9 +118,13 @@ export function useAdvisorySchedulesPageList(args: UseAdvisorySchedulesPageListA
         setStatusMessage("Schedules updated.");
       }
     } catch (error) {
-      setFailure(toApiLoadFailure(error));
+      if (requestId === latestRefresh.current) {
+        setFailure(toApiLoadFailure(error));
+      }
     } finally {
-      setLoading(false);
+      if (requestId === latestRefresh.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -123,6 +133,9 @@ export function useAdvisorySchedulesPageList(args: UseAdvisorySchedulesPageListA
 
     const onScopeChanged = () => {
       syncProjectContext();
+      setSchedules([]);
+      setLastLoadedUtc(null);
+      setStatusMessage(null);
       setExecutionsBySchedule({});
       args.onOperatorScopeChanged?.();
       void refresh();
@@ -137,6 +150,9 @@ export function useAdvisorySchedulesPageList(args: UseAdvisorySchedulesPageListA
 
   useEffect(() => {
     void refresh();
+    return () => {
+      latestRefresh.current += 1;
+    };
   }, [refresh]);
 
   const listViews = useMemo(

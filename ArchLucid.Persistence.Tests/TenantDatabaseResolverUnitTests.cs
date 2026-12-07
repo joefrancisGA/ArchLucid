@@ -187,6 +187,54 @@ public sealed class TenantDatabaseResolverUnitTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PerTenant_cleared_catalog_template_fails_closed_even_with_warm_cache(bool readOnly)
+    {
+        Guid tenantId = Guid.NewGuid();
+        ITenantDatabaseBindingRepository bindings = new RecordingBindingsRepository(new TenantDatabaseBindingRecord
+        {
+            TenantId = tenantId,
+            SqlLogicalDatabaseName = "TenantCatalog",
+            ProvisioningState = TenantDatabaseProvisioningState.Active,
+        });
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        SqlTopologyOptions topology = new()
+        {
+            Mode = SqlTopologyMode.SystemWithPerTenantCatalogs,
+            TenantCatalogConnectionStringTemplate = "Server=primary;Database=placeholder",
+        };
+        ArchLucidPersistenceOptions persistence = new()
+        {
+            ReadOnlyConnectionStringTemplate = "Server=replica;Database=placeholder;Application Intent=ReadOnly",
+        };
+        TenantDatabaseResolver resolver = new(
+            bindings,
+            cache,
+            new StubOptionsMonitor<SqlTopologyOptions>(topology),
+            new StubOptionsMonitor<ArchLucidPersistenceOptions>(persistence),
+            "Server=system;Database=SystemCatalog");
+
+        if (readOnly)
+            (await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None)).Should().NotBeNullOrWhiteSpace();
+        else
+            (await resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None)).Should().NotBeNullOrWhiteSpace();
+
+        topology.TenantCatalogConnectionStringTemplate = " ";
+
+        Func<Task> act = async () =>
+        {
+            if (readOnly)
+                _ = await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None);
+            else
+                _ = await resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None);
+        };
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*TenantCatalogConnectionStringTemplate is required*");
+    }
+
+    [Theory]
     [InlineData("missing")]
     [InlineData("pending")]
     [InlineData("foreign")]
@@ -209,6 +257,21 @@ public sealed class TenantDatabaseResolverUnitTests
             resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None));
         await Assert.ThrowsAsync<TenantIsolationException>(() =>
             resolver.TryResolveReadOnlyConnectionStringAsync(tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task PerTenant_empty_tenant_id_throws_TenantIsolationException_on_resolve_and_readonly()
+    {
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        Mock<ITenantDatabaseBindingRepository> bindings = new(MockBehavior.Strict);
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.ResolveTenantConnectionStringAsync(Guid.Empty, CancellationToken.None));
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.TryResolveReadOnlyConnectionStringAsync(Guid.Empty, CancellationToken.None));
+
+        bindings.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -236,6 +299,63 @@ public sealed class TenantDatabaseResolverUnitTests
             resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None));
         await Assert.ThrowsAsync<TenantIsolationException>(() =>
             resolver.TryResolveReadOnlyConnectionStringAsync(tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cached_route_is_rejected_when_binding_becomes_pending_without_explicit_invalidate()
+    {
+        Guid tenant = Guid.NewGuid();
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        var bindings = new Mock<ITenantDatabaseBindingRepository>(MockBehavior.Strict);
+        TenantDatabaseBindingRecord row = new()
+        {
+            TenantId = tenant,
+            SqlLogicalDatabaseName = "TenantA",
+            ProvisioningState = TenantDatabaseProvisioningState.Active,
+        };
+        bindings.Setup(b => b.GetByTenantIdAsync(tenant, CancellationToken.None)).ReturnsAsync(() => row);
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+
+        string first = await resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None);
+        first.Should().Contain("TenantA");
+
+        row = new TenantDatabaseBindingRecord
+        {
+            TenantId = tenant,
+            SqlLogicalDatabaseName = "TenantA",
+            ProvisioningState = TenantDatabaseProvisioningState.Pending,
+        };
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Cached_route_is_rejected_when_logical_database_name_changes()
+    {
+        Guid tenant = Guid.NewGuid();
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        var bindings = new Mock<ITenantDatabaseBindingRepository>(MockBehavior.Strict);
+        TenantDatabaseBindingRecord row = new()
+        {
+            TenantId = tenant,
+            SqlLogicalDatabaseName = "TenantOld",
+            ProvisioningState = TenantDatabaseProvisioningState.Active,
+        };
+        bindings.Setup(b => b.GetByTenantIdAsync(tenant, CancellationToken.None)).ReturnsAsync(() => row);
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+
+        await resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None);
+
+        row = new TenantDatabaseBindingRecord
+        {
+            TenantId = tenant,
+            SqlLogicalDatabaseName = "TenantNew",
+            ProvisioningState = TenantDatabaseProvisioningState.Active,
+        };
+
+        string resolved = await resolver.ResolveTenantConnectionStringAsync(tenant, CancellationToken.None);
+        new SqlConnectionStringBuilder(resolved).InitialCatalog.Should().Be("TenantNew");
     }
 
     private static TenantDatabaseResolver CreatePerTenantResolver(ITenantDatabaseBindingRepository bindings, IMemoryCache cache) =>

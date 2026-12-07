@@ -34,6 +34,9 @@ public sealed class ArchitectureIntelligencePipelineOptions
         set;
     }
 
+    /// <summary>Draft an Azure target proposal within explicitly enabled Golden inline reviews.</summary>
+    public bool DraftGoldenTargetTopology { get; set; }
+
     /// <summary>
     ///     When false, specialist and adversarial review async paths use heuristic implementations only.
     /// </summary>

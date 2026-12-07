@@ -5,6 +5,7 @@ using ArchLucid.Application.Runs.Orchestration.Execute.Hooks;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Contracts.Requests;
+using ArchLucid.Core.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -96,7 +97,14 @@ public sealed class ArchitectureRunAsyncOperationAcceptor(
         CancellationToken cancellationToken = default)
     {
         Guid parsedRunId = ParseRunId(runId);
-        await EnsureRunInScopeAsync(scope, parsedRunId, cancellationToken);
+        RunRecord header = await EnsureRunInScopeAsync(scope, parsedRunId, cancellationToken);
+
+        // Durable Authority admission serializes duplicate calls across API replicas. Do not register
+        // it with the process-local agent executor, including while the first caller is committing.
+        if ((RunAuthorityPipelineDeadLetterDetection.IsDeadLettered(header) || OperationRunCancellationMarker.IsAlreadyCanceled(header) ||
+             string.Equals(header.LegacyRunStatus, nameof(ArchitectureRunStatus.Retrying), StringComparison.OrdinalIgnoreCase)) &&
+            await _failedRunRetryAdmission.TryRequeueAuthorityAsync(scope, parsedRunId, actor, cancellationToken))
+            return OperationIdCodec.ForRun(parsedRunId);
 
         if (!_registrar.TryRegister(scope, runId, ArchitectureRunAsyncOperationKind.Execute))
             throw new ConflictException($"Async execute is already in flight for run '{runId}'.");
@@ -291,12 +299,11 @@ public sealed class ArchitectureRunAsyncOperationAcceptor(
         await _failedRunRetryAdmission.TryMarkRetryingAsync(scope, runId, cancellationToken);
     }
 
-    private async Task EnsureRunInScopeAsync(ScopeContext scope, Guid runId, CancellationToken cancellationToken)
+    private async Task<RunRecord> EnsureRunInScopeAsync(ScopeContext scope, Guid runId, CancellationToken cancellationToken)
     {
         RunRecord? run = await _runRepository.GetByIdAsync(scope, runId, cancellationToken);
 
-        if (run is null)
-            throw new RunNotFoundException(runId.ToString("D"));
+        return run ?? throw new RunNotFoundException(runId.ToString("D"));
     }
 
     private static Guid ParseRunId(string runId)

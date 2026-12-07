@@ -23,6 +23,13 @@ namespace ArchLucid.Decisioning.Governance.PolicyPacks;
 ///         deliberately excluded for that reason.
 ///     </para>
 ///     <para>
+///         <c>sec-base-001</c> is cited by multiple id-specific themes with different detectors:
+///         <c>entra-privileged-mfa-posture</c> (FND-100 offline Conditional Access + directory roles) and
+///         <c>api-management-credential-posture</c> (FND-101 APIM named-value / exposure signals). Buyers see the
+///         same <c>PolicyRuleId</c> only when their pack retains <c>sec-base-001</c>; engine trace and control-family
+///         notes distinguish product attribution.
+///     </para>
+///     <para>
 ///         Some ids here are not yet present in the merged file catalog
 ///         (<c>default-compliance.rules.json</c> + <c>ga-starter-compliance.rules.json</c>), so they cannot enable a
 ///         theme at runtime until that catalog carries the rule. See
@@ -36,6 +43,8 @@ public static class DeclarationSignalPolicyKeyMap
         new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
         {
             ["event-grid-local-authentication"] = CreateThemeSet("sec-base-036"),
+            ["entra-privileged-mfa-posture"] = CreateThemeSet("sec-base-001"),
+            ["api-management-credential-posture"] = CreateThemeSet("sec-base-001"),
             ["data-protection"] = CreateThemeSet(
                 // CIS Azure — storage public access / network / SQL public
                 "cis-az-006", // Storage account public access disabled

@@ -23,6 +23,8 @@ import { ingestArchitectureDiagram } from "@/lib/infra-evidence/infra-evidence-d
 import { formatInfraEvidenceSealedManifestAwareApiError } from "@/lib/infra-evidence/infra-evidence-sealed-manifest-conflict";
 import { STRUCTURED_DIAGRAM_CONTEXT_CONTENT_TYPE } from "@/lib/architecture-spine/supported-context-document-content-types";
 import type { PixelDiagramNotVerifiableSource } from "@/lib/architecture-spine/read-pixel-diagram-not-verifiable-sources";
+import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator-static-demo/eligibility";
+import { shouldSkipLiveAuthorityRunScopedApi } from "@/lib/operator-static-demo/run-scoped-live-api";
 import { buildRunStoredEvidenceFilePath } from "@/lib/runs/run-stored-evidence-file-api";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -106,11 +108,13 @@ export function ArchitectureDiagramVisionInterpretDialog(
       const blob = await response.blob();
       const contentBase64 = await blobToBase64(blob);
       const format = props.pixelSource.sourceMimeType.includes("jpeg") ? "jpeg" : "png";
+      const useSimulator =
+        isStaticDemoPayloadFallbackEnabled() || shouldSkipLiveAuthorityRunScopedApi(props.runId);
       const result = await postArchitectureDiagramVisionIngest(props.runId, {
         contentBase64,
         format,
         name: fileLabel,
-        useSimulator: false,
+        useSimulator,
       });
 
       setVisionResult(result);

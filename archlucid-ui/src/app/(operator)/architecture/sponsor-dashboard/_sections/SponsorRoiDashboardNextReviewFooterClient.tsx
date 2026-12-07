@@ -1,15 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { listRunsByProjectPaged } from "@/lib/api";
+import { useScopedNextReviewRuns } from "@/hooks/use-scoped-next-review-runs";
 import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
-import { coerceRunSummaryPaged } from "@/lib/operator/operator-response-guards";
-import { getEffectiveBrowserProxyScopeHeaders } from "@/lib/operator/operator-scope-storage";
-import { projectIdFromScopeHeaders } from "@/lib/operator/operator-resource-scope";
-import { enrichRunsListWithStaticDemoFallback } from "@/lib/operator/operator-runs-list-with-demo-fallback";
 import { resolveNextRunsListRow } from "@/lib/resolve-next-runs-list-row";
-import type { RunSummary } from "@/types/authority";
 
 import {
   SponsorRoiDashboardNextReviewFooter,
@@ -24,31 +19,7 @@ export type SponsorRoiDashboardNextReviewFooterClientProps = {
 export function SponsorRoiDashboardNextReviewFooterClient(
   props: SponsorRoiDashboardNextReviewFooterClientProps,
 ): React.JSX.Element | null {
-  const [runs, setRuns] = useState<readonly RunSummary[]>([]);
-
-  const loadRuns = useCallback(async () => {
-    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
-    const projectId = projectIdFromScopeHeaders(scopeHeaders) ?? "default";
-
-    try {
-      const raw: unknown = await listRunsByProjectPaged(projectId, 1, 100, { scopeHeaders });
-      const coerced = coerceRunSummaryPaged(raw, { page: 1 });
-
-      if (!coerced.ok) {
-        setRuns([]);
-
-        return;
-      }
-
-      setRuns(enrichRunsListWithStaticDemoFallback(coerced.value.items, projectId));
-    } catch {
-      setRuns([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadRuns();
-  }, [loadRuns]);
+  const runs = useScopedNextReviewRuns(props.runId);
 
   const nextReview = useMemo(() => {
     const target = resolveNextRunsListRow(runs, props.runId);

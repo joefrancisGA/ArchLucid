@@ -57,6 +57,10 @@ describe("Tier2ConnectionWizard", () => {
   it("renders security preflight instead of patronizing checkbox checklist", async () => {
     render(<Tier2ConnectionWizard onSaved={vi.fn()} />);
 
+    expect(screen.getByRole("heading", { name: "Security preflight" })).toHaveAttribute(
+      "id",
+      "tier2-wizard-security-heading",
+    );
     expect(screen.getByTestId("cloud-security-preflight")).toBeInTheDocument();
     expect(screen.queryByText("Security review checklist")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Only Reader and Cost Management Reader/i)).not.toBeInTheDocument();

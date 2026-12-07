@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCallback, useRef, useState, type ReactElement, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -55,8 +55,6 @@ export async function openRunStoredEvidencePreview(
 
   try {
     const { blob } = await fetchRunStoredEvidenceFileBlob(runId, evidenceItemId, "inline");
-    const objectUrl = URL.createObjectURL(blob);
-
     if (previewKind === "text") {
       const textContent = await blob.text();
 
@@ -65,7 +63,7 @@ export async function openRunStoredEvidencePreview(
         fileName,
         contentType,
         previewKind,
-        objectUrl,
+        objectUrl: URL.createObjectURL(blob),
         textContent,
         highlightShapeId,
       };
@@ -76,7 +74,7 @@ export async function openRunStoredEvidencePreview(
       fileName,
       contentType,
       previewKind,
-      objectUrl,
+      objectUrl: URL.createObjectURL(blob),
       highlightShapeId,
     };
   } catch {
@@ -300,17 +298,31 @@ export function useStoredEvidenceFileActions(runId: string): {
   const highlightShapeId = parseRunStoredEvidencePreviewShapeFromSearch(
     searchParams.get(RUN_STORED_EVIDENCE_PREVIEW_SHAPE_PARAM),
   );
-  const [preview, setPreview] = useState<RunStoredEvidencePreviewState | null>(null);
+  const scope = useMemo(() => ({ runId }), [runId]);
+  const [selection, setSelection] = useState<{
+    scope: typeof scope;
+    preview: RunStoredEvidencePreviewState;
+  } | null>(null);
+  const preview = selection?.scope === scope ? selection.preview : null;
+  const requestVersion = useRef(0);
+  const activeObjectUrl = useRef<string | null>(null);
   const openButtonRef = useRef<HTMLElement | null>(null);
+  const releasePreview = useCallback(() => {
+    if (activeObjectUrl.current !== null) {
+      URL.revokeObjectURL(activeObjectUrl.current);
+      activeObjectUrl.current = null;
+    }
+  }, []);
+
+  useLayoutEffect(() => () => {
+    requestVersion.current += 1;
+    releasePreview();
+  }, [scope, releasePreview]);
 
   const closePreview = useCallback(() => {
-    setPreview((current) => {
-      if (current !== null) {
-        URL.revokeObjectURL(current.objectUrl);
-      }
-
-      return null;
-    });
+    requestVersion.current += 1;
+    releasePreview();
+    setSelection(null);
 
     commitHrefIfChanged(
       runStoredEvidencePreviewShapeHrefFromSearch(readWindowLocationSearch(), null, pathname),
@@ -320,10 +332,11 @@ export function useStoredEvidenceFileActions(runId: string): {
     queueMicrotask(() => {
       openButtonRef.current?.focus();
     });
-  }, [pathname]);
+  }, [pathname, releasePreview]);
 
   const handlers: StoredEvidenceFileActionHandlers = {
     onOpen: (input) => {
+      const version = ++requestVersion.current;
       void (async () => {
         const result = await openRunStoredEvidencePreview(
           runId,
@@ -332,6 +345,11 @@ export function useStoredEvidenceFileActions(runId: string): {
           input.contentType,
           highlightShapeId,
         );
+
+        if (version !== requestVersion.current) {
+          if (result !== null && result !== "download-only") URL.revokeObjectURL(result.objectUrl);
+          return;
+        }
 
         if (result === null) {
           showError("Open evidence", "Could not open this submitted evidence file.");
@@ -349,13 +367,9 @@ export function useStoredEvidenceFileActions(runId: string): {
           return;
         }
 
-        setPreview((current) => {
-          if (current !== null) {
-            URL.revokeObjectURL(current.objectUrl);
-          }
-
-          return result;
-        });
+        releasePreview();
+        activeObjectUrl.current = result.objectUrl;
+        setSelection({ scope, preview: result });
       })();
     },
     onDownload: (input) => {

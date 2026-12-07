@@ -40,7 +40,7 @@ import {
 
 export type AzureExtractorPackageZipFieldProps = {
   variant: "baseline" | "ingest";
-  /** Queues the validated ZIP for server upload after the review is created. */
+  /** Reports the validated ZIP to the consuming wizard so it can coordinate upload with creation. */
   onPendingZipFileChange?: (file: File | null) => void;
 };
 

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -194,5 +194,36 @@ describe("SponsorWorkspaceHealthDashboard", () => {
     expect(screen.queryByRole("heading", { name: /^1\./ })).toBeNull();
     expect(screen.queryByTestId("layer-header-collapsible-guidance")).toBeNull();
     expect(screen.getByTestId("sponsor-workspace-health-session-scope")).toBeInTheDocument();
+  });
+
+  it("retains a URL-open scope disclosure and follows its native open state", async () => {
+    const route = SPONSOR_DASHBOARD_HREF;
+    const key = "sponsorWorkspaceHealthSessionScopeOpen";
+    const originalUrl = window.location.href;
+    window.history.replaceState(null, "", `${route}?panel=summary&${key}=1`);
+    try {
+      renderWithOperatorQuery(<SponsorWorkspaceHealthDashboard />);
+      const details = await screen.findByTestId("sponsor-workspace-health-session-scope") as HTMLDetailsElement;
+      const notifyToggle = () => fireEvent(details, new Event("toggle", { cancelable: false }));
+      const param = (name: string) => new URLSearchParams(window.location.search).get(name);
+
+      expect(details.open).toBe(true);
+      notifyToggle();
+      expect(details.open).toBe(true);
+      expect(param(key)).toBe("1");
+
+      details.open = false;
+      notifyToggle();
+      expect(details.open).toBe(false);
+      expect(param(key)).toBeNull();
+
+      details.open = true;
+      notifyToggle();
+      expect(details.open).toBe(true);
+      expect(param(key)).toBe("1");
+      expect(param("panel")).toBe("summary");
+    } finally {
+      window.history.replaceState(null, "", originalUrl);
+    }
   });
 });

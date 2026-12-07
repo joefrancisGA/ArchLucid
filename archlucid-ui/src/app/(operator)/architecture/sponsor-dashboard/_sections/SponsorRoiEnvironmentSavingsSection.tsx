@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { SecureNowSponsorRoiCollectionScopeHonestyLine } from "@/components/product-line/SecureNowSponsorRoiCollectionScopeHonestyLine";
 import { useSponsorRoiEnvironmentSavingsQuery } from "@/hooks/use-sponsor-roi-environment-savings-query";
 import { AMOUNT_NOT_RETURNED } from "@/lib/amount-display-copy";
+import { formatUsd } from "@/lib/roi-assumptions";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { OPERATOR_KPI_CARD_DESCRIPTION, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -26,20 +27,21 @@ function finiteEnvironmentSavingsUsd(value: unknown): number | null {
   return value;
 }
 
-function formatEnvironmentSavingsUsd(value: unknown): string {
-  const amount = finiteEnvironmentSavingsUsd(value);
-
-  if (amount === null) {
-    return AMOUNT_NOT_RETURNED;
-  }
-
-  return `$${Math.round(amount).toLocaleString()}`;
-}
-
-/** Pie-style breakdown of estimated savings by environment tag. */
+/** Display signed estimates alongside a composition bar only when shares are meaningful. */
 export function SponsorRoiEnvironmentSavingsSection() {
   const savingsQuery = useSponsorRoiEnvironmentSavingsQuery();
-  const slices = useMemo(() => savingsQuery.data ?? [], [savingsQuery.data]);
+  const slices = useMemo(() => (savingsQuery.data ?? []).map((slice, index) => ({
+    environment: slice.environment,
+    savings: finiteEnvironmentSavingsUsd(slice.estimatedUsdSavings),
+    color: SLICE_COLORS[index % SLICE_COLORS.length],
+  })), [savingsQuery.data]);
+  const hasNegative = slices.some(({ savings }) => savings !== null && savings < 0);
+  const hasUnreturned = slices.some(({ savings }) => savings === null);
+  const positiveSlices = slices.filter((slice): slice is typeof slice & { savings: number } =>
+    slice.savings !== null && slice.savings > 0,
+  );
+  const showShareBar = !hasNegative && positiveSlices.length > 0;
+  const largestPositive = positiveSlices.reduce((largest, { savings }) => Math.max(largest, savings), 0);
   const loading = savingsQuery.isPending;
   const failure = savingsQuery.isError ? toApiLoadFailure(savingsQuery.error) : null;
 
@@ -77,31 +79,35 @@ export function SponsorRoiEnvironmentSavingsSection() {
         {!loading && failure === null && slices.length > 0 ? (
           <div className="space-y-3" data-testid="exec-roi-environment-pie">
             <SecureNowSponsorRoiCollectionScopeHonestyLine testId="exec-roi-environment-collection-scope-honesty" />
-            <div className="flex h-4 overflow-hidden rounded-full" aria-hidden="true">
-              {slices
-                .map((slice, index) => ({ slice, index, savings: finiteEnvironmentSavingsUsd(slice.estimatedUsdSavings) }))
-                .filter((entry) => entry.savings !== null)
-                .map((entry) => (
-                  <div
-                    key={entry.slice.environment}
-                    style={{
-                      flex: `${Math.max(entry.savings!, 1)} 1 0%`,
-                      backgroundColor: SLICE_COLORS[entry.index % SLICE_COLORS.length],
-                    }}
-                  />
-                ))}
-            </div>
+            {showShareBar ? (
+              <>
+                {hasUnreturned ? (
+                  <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                    The bar shows shares of returned amounts only.
+                  </p>
+                ) : null}
+                <div className="flex h-4 overflow-hidden rounded-full" aria-hidden="true" data-testid="exec-roi-environment-share-bar">
+                  {positiveSlices.map(({ environment, savings, color }) => (
+                    <div key={environment} style={{ flex: `${savings / largestPositive} 1 0%`, backgroundColor: color }} />
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {hasNegative ? (
+              <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                The share bar is not shown when an environment has negative savings.
+              </p>
+            ) : null}
             <ul className={cn("m-0 space-y-1 p-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
-              {slices.map((slice, index) => (
-                <li key={slice.environment} className="flex items-center justify-between gap-3">
+              {slices.map(({ environment, savings, color }) => (
+                <li key={environment} className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2">
-                    <span
-                      className="inline-block h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: SLICE_COLORS[index % SLICE_COLORS.length] }}
-                    />
-                    {slice.environment}
+                    {showShareBar && savings !== null && savings > 0 ? (
+                      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                    ) : null}
+                    {environment}
                   </span>
-                  <span className="font-mono tabular-nums">{formatEnvironmentSavingsUsd(slice.estimatedUsdSavings)}</span>
+                  <span className="font-mono tabular-nums">{savings === null ? AMOUNT_NOT_RETURNED : formatUsd(savings)}</span>
                 </li>
               ))}
             </ul>

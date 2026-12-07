@@ -20,7 +20,7 @@ export type GovernanceFindingTriageState = {
   readonly setOpen: (open: boolean) => void;
 };
 
-/** Stay-in-list finding triage: side panel index state over displayed finding rows. */
+/** Stay-in-list triage keeps finding identity stable across changes to displayed order. */
 export function useGovernanceFindingTriage(
   displayedRows: readonly GovernanceFindingQueueRow[],
 ): GovernanceFindingTriageState {
@@ -29,60 +29,53 @@ export function useGovernanceFindingTriage(
     [displayedRows],
   );
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [selection, setSelection] = useState<Pick<GovernanceFindingQueueRow, "runId" | "findingId"> | null>(null);
 
-  const activeRow = findingRows[activeIndex] ?? null;
-  const canGoPrevious = activeIndex > 0;
-  const canGoNext = activeIndex < findingRows.length - 1;
-
-  const openAtIndex = useCallback(
-    (index: number) => {
-      if (index < 0 || index >= findingRows.length) {
-        return;
-      }
-
-      setActiveIndex(index);
-      setOpen(true);
-    },
-    [findingRows.length],
-  );
-
-  const openForRow = useCallback(
-    (row: GovernanceFindingQueueRow) => {
-      const index = findingRows.findIndex(
+  const findRowIndex = useCallback(
+    (row: Pick<GovernanceFindingQueueRow, "runId" | "findingId">) =>
+      findingRows.findIndex(
         (candidate) =>
           candidate.runId.trim() === row.runId.trim()
           && governanceQueueRowFindingIdEquals(candidate.findingId, row.findingId),
-      );
-
-      if (index < 0) {
-        return;
-      }
-
-      openAtIndex(index);
-    },
-    [findingRows, openAtIndex],
+      ),
+    [findingRows],
   );
+  const activeIndex = selection === null ? -1 : findRowIndex(selection);
+  const activeRow = findingRows[activeIndex] ?? null;
+  const canGoPrevious = activeIndex > 0;
+  const canGoNext = activeIndex >= 0 && activeIndex < findingRows.length - 1;
 
-  const close = useCallback(() => {
-    setOpen(false);
-  }, []);
+  const selectIndex = useCallback((index: number) => {
+    const row = findingRows[index];
+    if (row !== undefined) {
+      setSelection({ runId: row.runId, findingId: row.findingId });
+    }
+  }, [findingRows]);
+
+  const openAtIndex = useCallback((index: number) => {
+    if (index >= 0 && index < findingRows.length) {
+      selectIndex(index);
+      setOpen(true);
+    }
+  }, [findingRows.length, selectIndex]);
+
+  const openForRow = useCallback((row: GovernanceFindingQueueRow) => {
+    openAtIndex(findRowIndex(row));
+  }, [findRowIndex, openAtIndex]);
+
+  const close = useCallback(() => setOpen(false), []);
 
   const goPrevious = useCallback(() => {
-    if (!canGoPrevious) {
-      return;
+    if (canGoPrevious) {
+      selectIndex(activeIndex - 1);
     }
-
-    setActiveIndex((current) => Math.max(0, current - 1));
-  }, [canGoPrevious]);
+  }, [activeIndex, canGoPrevious, selectIndex]);
 
   const goNext = useCallback(() => {
-    if (!canGoNext) {
-      return;
+    if (canGoNext) {
+      selectIndex(activeIndex + 1);
     }
-
-    setActiveIndex((current) => Math.min(findingRows.length - 1, current + 1));
-  }, [canGoNext, findingRows.length]);
+  }, [activeIndex, canGoNext, selectIndex]);
 
   return {
     open,

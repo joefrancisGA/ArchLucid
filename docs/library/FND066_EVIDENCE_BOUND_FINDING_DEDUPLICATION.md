@@ -50,3 +50,10 @@ executes a merge, model call, or operator routing request.
 This small synthetic sample supports a representative, independently labeled
 operator trial before deciding an acceptable referral burden. It does not
 authorize rollout or claim measured operator agreement.
+
+Offline measurement pins that sample through
+`scripts/assurance/regression-evidence/fnd179-dedup-proposal-cohort.json` and
+`scripts/assurance/summarize_fnd179_dedup_proposal_cohort.py`. CI runs
+`.github/workflows/fnd179-dedup-proposal-cohort.yml`. Keep
+`Findings:EvidenceBoundDeduplicationPreview` off until an authorized labeled
+cohort and review-quality threshold are agreed.

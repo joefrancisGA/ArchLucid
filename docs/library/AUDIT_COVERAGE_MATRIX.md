@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:476 -->
+<!-- audit-core-const-count:477 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -127,7 +127,7 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 | Architecture draft work lease (ADR 0090 / LW-090) | `DraftRequestsController` (`POST /v1/architecture/draft/{draftId}/work-lease/acquire`; `POST /v1/architecture/draft/{draftId}/work-lease/heartbeat`; `DELETE /v1/architecture/draft/{draftId}/work-lease`; `POST /v1/architecture/draft/{draftId}/work-lease/steal`) | `ArchitectureWorkLeaseAcquired`, `ArchitectureWorkLeaseStolen` | Tenant/Workspace/Project from ambient scope | `{ draftId, architectureId?, holderUserId?, previousHolderUserId? }` — heartbeat extends TTL only (`[MutatingAuditExcluded]`); release is best-effort on workspace unmount (`[MutatingAuditExcluded]`) |
 | Decision receipt export (ADR 0052) | `DraftRequestsController` (`GET /v1/architecture/draft/{draftId}/decision-receipt`); `ArtifactExportController` (`GET /v1/artifacts/runs/{runId}/decision-receipt`) | `DecisionReceiptExported` | RunId when run-scoped; otherwise draft scope | `{ draftId?, runId?, source }` |
 | Finding-scoped Ask (conversation persist only) | `ArchitectureFindingAskController` (`POST /v1/architecture/finding/{findingId}/ask`); `IAskService.AskAboutFindingAsync` | `FindingAskConversationPersisted` | RunId from inspect read when available | `{ findingId, threadId, action: conversationPersisted }` — durable row after `IConversationService` persist; question/answer text excluded |
-| Per-finding thumbs feedback (operator instrumentation) | `RunsController` (`POST /v1/architecture/finding/{findingId}/feedback`); legacy alias `FindingFeedbackController` (`POST /v1/explain/runs/{runId}/findings/{findingId}/feedback`) | `FindingFeedbackRecorded` | RunId from request/route | `{ findingId, score, comment? }` — comment omitted on decision-grade findings (`commentOmitted: true`); append-only `dbo.FindingFeedback` row |
+| Per-finding thumbs feedback (operator instrumentation) | `FindingFeedbackService.RecordAsync` via `RunsController` (`POST /v1/architecture/finding/{findingId}/feedback`); legacy alias `FindingFeedbackController` (`POST /v1/explain/runs/{runId}/findings/{findingId}/feedback`) | `FindingFeedbackRecorded` | RunId from request/route | `{ findingId, score, comment? }` — comment omitted on decision-grade findings (`commentOmitted: true`); append-only `dbo.FindingFeedback` row co-committed with Required audit on SQL UoW (**TB-956**) |
 | Finding remediation assignee / due date update | `FindingRemediationAssignmentController` (`PUT /v1/findings/{findingId}/remediation-assignment`) | `FindingRemediationAssignmentUpdated` | RunId from request body | `{ findingId, assignedToUserId, remediationDueUtc }` |
 | Finding mute / unmute (relational snapshot) | `FindingMuteController` (`POST /v1/findings/{findingId}/mute`; `DELETE /v1/findings/{findingId}/mute`) | `FindingMuted` on mute only | RunId from request body | `{ findingId, muteReason?, muteExpiresAtUtc? }` on mute; unmute is `[MutatingAuditExcluded]` (no dedicated audit event) |
 | Grounded Ask SSE stream (conversation persist only) | `AskController` (`POST /v1/ask/stream`); `IAskService.AskStreamAsync` | — | — | Same persistence semantics as `POST /v1/ask` (conversation thread/messages via `IConversationService`); streams `text/event-stream` token/`done` events — **no** durable `IAuditService` row |
@@ -194,7 +194,7 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 | Run export ZIP push to customer Azure Blob (SAS) | `RunExportBlobPushService` (queued from `ArtifactExportController`) | `RunExportBlobPushSucceeded`, `RunExportBlobPushFailed` | RunId | `statusCode`, `bytes` on HTTP outcome; `{ error }` on thrown exception |
 | Architecture analysis report (primary JSON build) | `AnalysisReportsController` | `ArchitectureAnalysisReportGenerated` | RunId when parseable | section flags, `manifestVersion`, `warningCount` |
 | Bulk findings CSV export | `RunQueryController` (`GET …/architecture/run/{runId}/findings/export/csv`) | `FindingsListAccessed` | RunId when route id parses as GUID | `{ format: csv, findingCount }` |
-| Architecture DOCX exports (package download; consulting analysis metadata row; async DOCX jobs) | `DocxExportController`; `RunExportAuditService` (sync consulting path; not export-replay persist); `BackgroundJobWorkUnitExecutor` | `ArchitectureDocxExportGenerated` | RunId, ManifestId when known | `runId`, `compareWithRunId` / `exportRecordId` / `exportChannel`, `byteCount` |
+| Architecture DOCX exports (package download; consulting analysis metadata row; async DOCX jobs) | `DocxExportController`; `RunExportAuditService` (sync consulting path — co-commits metadata row + Required audit on SQL UoW; not export-replay persist); `BackgroundJobWorkUnitExecutor` (audit-only async DOCX; residual dual-write) | `ArchitectureDocxExportGenerated` | RunId, ManifestId when known | `runId`, `compareWithRunId` / `exportRecordId` / `exportChannel`, `byteCount` |
 | Architecture request file import (TOML/JSON draft) | `ImportRequestFileService` (`POST …/architecture/request/import`, `ImportRequestFileController`) | `RequestFileImported` | Tenant/Workspace/Project from ambient scope | `importId`, `requestId`, `format`, `sourceFileName` (JSON payload); correlation id when HTTP trace present |
 | Azure extractor ZIP ingest | `AzureExtractorIngestService` (`POST …/azure-extractor/upload`, `AzureExtractorUploadController`) | `AzureExtractorPackageUploaded`, `AzureExtractorPackageParseFailed`, `AzureExtractorPackageSchemaRejected`, `AzureExtractorPackageIngestSucceeded` | Tenant/Workspace/Project; optional `RunId` on success event | `originalFileName`, `sizeBytes` on upload; `reason` on failures; `packageId` plus citation summary on success |
 | Azure extractor ZIP download | `AzureExtractorUploadController` (`GET …/azure-extractor/packages/{packageId}`) | `AzureExtractorPackageDownloaded` | Tenant/Workspace/Project; optional `RunId` | `packageId`, `runId`, `originalFileName`, `sizeBytes` |
@@ -266,7 +266,7 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 | Coordinator run created (baseline → durable) | `BaselineMutationAuditService` (triggered by `ArchitectureRunCreateOrchestrator` baseline `Architecture.RunCreated`) | `AuditEventTypes.Run.Created` | RunId | `{ requestId, systemName }` |
 | Coordinator run execution started (baseline → durable) | `BaselineMutationAuditService` (`ArchitectureRunExecuteOrchestrator` → `Architecture.RunStarted`) | `AuditEventTypes.Run.ExecuteStarted` | RunId | `{ runId }` |
 | Coordinator run execution succeeded (baseline → durable) | `BaselineMutationAuditService` (`ArchitectureRunExecuteOrchestrator` → `Architecture.RunExecuteSucceeded`) | `AuditEventTypes.Run.ExecuteSucceeded` | RunId | `{ runId, resultCount }` |
-| Coordinator run commit completed (baseline → durable) | `BaselineMutationAuditService` (`ArchitectureRunCommitOrchestrator` / `AuthorityDrivenArchitectureRunCommitOrchestrator` → `Architecture.RunCompleted`) | `AuditEventTypes.Run.CommitCompleted` | RunId | Coordinator path: `{ runId, manifestVersion, systemName }`; authority path adds `warningCount`, `commitPath` |
+| Coordinator run commit completed (baseline → durable) | Authority: `ManifestFinalizationService` co-commits Required echo during SQL finalize (**TB-956**); coordinator still via `BaselineMutationAuditService` (`Architecture.RunCompleted`) | `AuditEventTypes.Run.CommitCompleted` | RunId | Coordinator path: `{ runId, manifestVersion, systemName }`; authority path adds `warningCount`, `commitPath` |
 | Coordinator run failed (baseline → durable) | `BaselineMutationAuditService` (orchestrators → `Architecture.RunFailed`) via `BaselineMutationAuditArchitectureDurableWriter` | `AuditEventTypes.Run.Failed` | RunId when parseable | `{ runId, reason }` (after baseline `Architecture.RunFailed`) |
 | Coordinator run quality gate rejected (baseline → durable) | `BaselineMutationAuditService` (`ArchitectureRunExecuteOrchestrator` → `Architecture.RunQualityGateRejected`) via `BaselineMutationAuditArchitectureDurableWriter` | `AuditEventTypes.Run.QualityGateRejected` | RunId when parseable | `{ runId, traceId, agentLabel }` (after baseline `Architecture.RunQualityGateRejected`; agent-output quality gate) |
 | Agent output LLM faithfulness gate warn (TB-021 Phase B) | `AgentOutputEvaluationRecorder` (post-execute trace evaluation) | `AgentOutputLlmFaithfulnessWarned` | RunId when parseable | `{ runId, traceId, agentType, llmFaithfulnessScore, minScoreWarnBelow, gateOutcome, evaluationReason }` |
@@ -413,6 +413,16 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 
 **No core gaps.** `ManifestSuperseded` durable emission shipped **2026-05-15**: after manifest finalization wires the committing run to the new golden manifest, `IGoldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync` transitions **Active** rows in scope that are **not referenced** by any non-archived run (`dbo.Runs.GoldenManifestId`), and `ManifestFinalizationService` emits one **`IAuditService`** row per superseded manifest id (**repository mutation only** — audit semantics stay in the application service per matrix policy).
 
+### System-wide historical product defects (FND-108)
+
+The global product-defect catalog is operator-only and is not tenant-scoped. The following routes have existing `[MutatingAuditExcluded]` annotations and do not write tenant `IAuditService` events.
+
+| Operation | Controller route | Durable system-catalog evidence |
+|-----------|------------------|---------------------------------|
+| Create defect draft | `POST /v1/internal/historical-product-defects` | The defect row stores the creator and creation time. |
+| Bind corrected replay image | `POST /v1/internal/historical-product-defects/{defectId}/images` | The image binding is stored. The registry requires an operator identity, but the binding does not record who added it. |
+| Confirm defect | `POST /v1/internal/historical-product-defects/{defectId}/confirm` | The defect row stores the confirmer and confirmation time. |
+
 ### Read-path / reserved observability (not an append-only weakness)
 
 **None** (as of **2026-09-06**). `FindingsListAccessed` is emitted when operators call **`GET /v1/architecture/run/{runId}/findings/export/csv`** (see durable table; `DataJson` carries `format` and `findingCount`). The `POST /v1/architecture/request/{requestId}/clone` endpoint reads a request and returns a transient stripped template without persisting state. **`POST /v1/architecture/request/draft`** returns LLM-suggested wizard chips without persisting an architecture request. **`POST /v1/ask/stream`** persists conversation messages only (no `IAuditService` row on the general ask stream path). **`POST /v1/policy-packs/validate`** validates pack content JSON in-process only (no pack row, no audit row). **`POST /v1/policy-packs/{policyPackId}/simulate-bulk`** evaluates dry-run gates for up to 50 run ids without persisting pack or run state (no audit row). **`POST /v1/governance/policy-pack/draft`** returns LLM-suggested policy rules without persisting a policy pack (no audit row). **`POST /v1/admin/identity/discover`** fetches IdP metadata for the SSO wizard without persisting tenant configuration (no audit row). **`POST /v1/admin/identity/test-login`** returns a sandbox JWT preview only (no audit row).
@@ -445,7 +455,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 
 | Metric | Approximate value |
 |--------|-------------------|
-| **Core `AuditEventTypes` `public const string` rows** | 155 (see CI marker above; includes nested `Baseline` and nested `Run`) |
+| **Core `AuditEventTypes` `public const string` rows** | 476 (see CI marker above; includes nested `Baseline` and nested `Run`) |
 | **`await *auditService.LogAsync` production call sites** | ~47 (excluding tests; includes bridge) |
 | **`IBaselineMutationAuditService.RecordAsync` call sites** | Orchestrators + `GovernanceWorkflowService` (log-only) |
 | **Known-gap catalogued-only items** | **0** — none open (see **Known gaps**) |
@@ -461,7 +471,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `RunAssumptionsAcknowledged` | `RunAssumptionsAcknowledged` | `RunAssumptionAcknowledgementService` (`PUT /v1/architecture/review/{runId}/assumptions/acknowledgement`; TB-2345) |
 | `RunCoverageAcknowledged` | `RunCoverageAcknowledged` | `RunCoverageAcknowledgementService` (`RunCoverageController` PUT/PATCH acknowledgement) |
 | `ManifestGenerated` | `ManifestGenerated` | `AuthorityPipelineStagesExecutor` |
-| `ManifestFinalized` | `ManifestFinalized` | `ManifestFinalizationService` (`sp_FinalizeManifest` transactional path — see `MANIFEST_FINALIZATION_TRANSACTION.md`) |
+| `ManifestFinalized` | `ManifestFinalized` | `ManifestFinalizationService` — SQL: `sp_FinalizeManifest`; legacy sequential: same-TX when `SupportsExternalTransaction` (see `MANIFEST_FINALIZATION_TRANSACTION.md`) |
 | `RunSubmitted` | `RunSubmitted` | `RunsController` (`POST /v1/architecture/run/{runId}/execute`) |
 | `ManifestViewed` | `ManifestViewed` | `AuthorityQueryController` (`GET …/manifest` / `GET /v1/runs/{runId}/manifest`) |
 | `ReviewTrailAccessed` | `ReviewTrailAccessed` | `AuthorityQueryController` (`GET …/pipeline-timeline`, `GET /v1/runs/{runId}/review-trail`) |
@@ -471,7 +481,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `KnowledgeModelClarificationAnswersApplied` | `KnowledgeModelClarificationAnswersApplied` | `ReviewClarificationQuestionsController` (`POST /v1/architecture/review/{runId}/knowledge-model/clarification-answers`) |
 | `GovernanceApprovalRequested` | `GovernanceApprovalRequested` | `GovernanceController` (`POST /v1/governance/approval-requests`) |
 | `GovernanceSlackInteractivityDispatched` | `GovernanceSlackInteractivityDispatched` | `SlackInteractivityController` (`POST …/integrations/webhooks/slack/interactivity`; signature-verified dispatch) |
-| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` (`POST …/integrations/webhooks/teams/interactivity`; HMAC-verified dispatch) |
 | `ArtifactsGenerated` | `ArtifactsGenerated` | `AuthorityPipelineStagesExecutor` |
 | `ArtifactSynthesisFailed` | `ArtifactSynthesisFailed` | `AuthorityPipelineStagesExecutor` (artifact stage `catch` before rethrow) |
 | `ArtifactSynthesisPartial` | `ArtifactSynthesisPartial` | `AuthorityPipelineStagesExecutor` (partial bundle branch) |
@@ -502,7 +511,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `ArchitectureReviewRecurrenceAutoDisabled` | `ArchitectureReviewRecurrenceAutoDisabled` | `RecurringArchitectureReviewTriggerService` |
 | `AuthTokenDiagnosticRequested` | `Auth.TokenDiagnosticRequested` | `AdminAuthDiagnosticsController` (`POST /v1/admin/auth/diagnose-token`) |
 | `FindingMuted` | `FindingMuted` | `FindingMuteController` (`POST /v1/findings/{findingId}/mute`; `DELETE /v1/findings/{findingId}/mute` — unmute is `[MutatingAuditExcluded]`) |
-| `FindingFeedbackRecorded` | `FindingFeedbackRecorded` | `RunsController` (`POST /v1/architecture/finding/{findingId}/feedback`); `FindingFeedbackController` (`POST /v1/explain/runs/{runId}/findings/{findingId}/feedback`) |
+| `FindingFeedbackRecorded` | `FindingFeedbackRecorded` | `FindingFeedbackService.RecordAsync` — HTTP: `RunsController` / `FindingFeedbackController` feedback POST routes |
 | `FindingInsightSignalRecorded` | `FindingInsightSignalRecorded` | `FindingInsightSignalController` (`POST /v1/runs/{runId}/findings/{findingId}/insight-signal`) |
 | `FindingVerificationStarted` | `FindingVerificationStarted` | `FindingVerificationService.CreateReportAsync` (`POST /v1/runs/{runId}/finding-verification`) |
 | `FindingVerificationCompleted` | `FindingVerificationCompleted` | `FindingVerificationService.CreateReportAsync` (`POST /v1/runs/{runId}/finding-verification`) |
@@ -516,6 +525,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `HistoricalRecordedReplayCompleted` | `HistoricalReplay.RecordedReplayCompleted` | `RecordedHistoricalReplay` (**Required**, completed recorded replay) |
 | `HistoricalReplayArtifactErased` | `HistoricalReplay.ArtifactErased` | `HistoricalErasureJournal` (**Required**, records scoped replay artifact erasure) |
 | `HistoricalReplayArtifactVerifiedForUse` | `HistoricalReplay.ArtifactVerifiedForUse` | `GovernedHistoricalReplayReader` (**Required**, verifies replay artifact before use) |
+| `AssessmentCorrectionSupersessionRecorded` | `HistoricalReplay.AssessmentCorrectionSupersessionRecorded` | `AssessmentCorrectionSupersessionRecorder` (**Required**, append-only supersession metadata) |
 | `RunPinStateChanged` | `RunPinStateChanged` | `RunsController` (`PATCH /v1/architecture/run/{runId}/pin`) |
 | `OperatorSavedViewCreated` | `OperatorSavedView.Created` | `OperatorSavedViewsController` (`POST /v1/operator/saved-views`) |
 | `OperatorSavedViewDeleted` | `OperatorSavedView.Deleted` | `OperatorSavedViewsController` (`DELETE /v1/operator/saved-views/{viewId}`) |
@@ -525,8 +535,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `InternalArchitectureFakeResultsSeeded` | `InternalArchitectureFakeResultsSeeded` | `InternalArchitectureDiagnosticsController` (`POST …/internal/architecture/runs/{runId}/seed-fake-results`) |
 | `InternalCrossTenantRollupRefreshed` | `InternalCrossTenantRollupRefreshed` | `InternalCrossTenantAnalyticsController` (`POST /v1/internal/analytics/cross-tenant/daily/refresh`) |
 | `AuthorityCommittedChainPersisted` | `AuthorityCommittedChainPersisted` | `AuthorityCommitPersistenceStage` (Working career — **Required**), `DemoSeedService`, `ReplayRunService` (**informational**) |
-| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry`) |
-| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry/{entryId}/retire`) |
 | `ArtifactDownloaded` | `ArtifactDownloaded` | `ArtifactExportController` |
 | `BundleDownloaded` | `BundleDownloaded` | `ArtifactExportController` |
 | `SupportBundleDownloaded` | `SupportBundleDownloaded` | `SupportBundleController` (`POST /v1/admin/support-bundle`) |
@@ -574,7 +582,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `OperationalSecurityExceptionRevoked` | `OperationalSecurityException.Revoked` | `OperationalSecurityExceptionService` |
 | `RemediationInstanceClosed` | `RemediationInstance.Closed` | `RemediationInstanceService` |
 | `RemediationInstanceCreated` | `RemediationInstance.Created` | `RemediationInstanceService` |
-| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (scoped operational plan review or denial, without claiming execution) |
 | `RemediationInstanceExecuted` | `RemediationInstance.Executed` | `RemediationInstanceService` |
 | `SecurityEvidencePathVerificationRecorded` | `SecurityEvidencePath.VerificationRecorded` | `SecurityEvidencePathExplanationService` (scoped persisted path verification decision; `IAuditService.LogAsync` in explanation verification flow) |
 | `ValueReportGenerated` | `ValueReportGenerated` | `ValueReportController`, `InMemoryValueReportJobQueue` |
@@ -615,9 +622,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `AlertRoutingWebhookPingExecuted` | `AlertRoutingWebhookPingExecuted` | `WebhooksController` (`POST /v1/webhooks/subscriptions/{subscriptionId}/test`); legacy `WebhookConnectionsController` (`POST /v1/integrations/webhooks/{routingSubscriptionId}/test`) |
 | `AlertDeliverySucceeded` | `AlertDeliverySucceeded` | `AlertDeliveryDispatcher` |
 | `AlertDeliveryFailed` | `AlertDeliveryFailed` | `AlertDeliveryDispatcher` |
-| `AlertMaintenanceShadowScheduled` | `AlertMaintenanceShadowScheduled` | `GovernedMaintenanceShadowJournal` |
-| `AlertMaintenanceShadowDecision` | `AlertMaintenanceShadowDecision` | `GovernedMaintenanceShadowJournal` |
-| `AlertMaintenanceShadowCompleted` | `AlertMaintenanceShadowCompleted` | `GovernedMaintenanceShadowJournal` |
 | `CompositeAlertRuleCreated` | `CompositeAlertRuleCreated` | `CompositeAlertRulesController` |
 | `CompositeAlertTriggered` | `CompositeAlertTriggered` | `CompositeAlertService` |
 | `AlertSuppressedByPolicy` | `AlertSuppressedByPolicy` | `CompositeAlertService` |
@@ -669,7 +673,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `GovernanceConflictDetected` | `GovernanceConflictDetected` | `GovernanceResolutionController` |
 | `GovernanceApprovalSubmitted` | `GovernanceApprovalSubmitted` | `GovernanceWorkflowService` |
 | `GovernanceApprovalApproved` | `GovernanceApprovalApproved` | `GovernanceWorkflowService` |
-| `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage` |
 | `PilotScorecardBaselinesUpdated` | `PilotScorecardBaselinesUpdated` | `PilotInProductScorecardService` (`PUT /v1/pilots/scorecard/baselines`) |
 | `PilotCloseoutRecorded` | `PilotCloseoutRecorded` | `PilotsController` (`POST /v1/pilots/closeout`) |
 | `PatternInsightsListed` | `PatternInsightsListed` | `PatternInsightsController` (`GET /v1/analytics/patterns`) |
@@ -813,7 +816,6 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `TenantTeamsIncomingWebhookConnectionRemoved` | `TenantTeamsIncomingWebhookConnectionRemoved` | `TeamsIncomingWebhookConnectionsController` |
 | `ExecDigestPreferencesUpdated` | `ExecDigestPreferencesUpdated` | `TenantExecDigestPreferencesController` |
 | `SponsorDigestPreferencesUpdated` | `SponsorDigestPreferencesUpdated` | `TenantSponsorDigestPreferencesController` (`POST /v1/tenant/sponsor-digest-preferences`) |
-| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetySettingsController` (`PUT /v1/admin/settings/operational-safety`) |
 | `TenantEntraDirectoryBound` | `TenantEntraDirectoryBound` | `TenantTrialController` (`POST …/tenant/link-entra`) |
 | `TenantTrialConverted` | `TenantTrialConverted` | `TenantTrialController` |
 | `TrialLifecycleTransition` | `TrialLifecycleTransition` | `TrialLifecycleTransitionEngine` |
@@ -863,7 +865,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `MarketingPricingQuoteRequestClosed` | `Marketing.PricingQuoteRequestClosed` | `MarketingPricingQuoteFollowUpAdminController` (`POST /v1/admin/marketing/pricing-quote-requests/{id}/close`) |
 | `IdentityCustomRoleCreated` | `Identity.CustomRoleCreated` | `CustomRolesAdminController` (`POST /v1/admin/roles`) |
 | `IdentityCustomRoleUpdated` | `Identity.CustomRoleUpdated` | `CustomRolesAdminController` (`PUT /v1/admin/roles/{roleId}`) |
-| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRolesAdminController` (`POST /v1/admin/roles/{roleId}/assign`) |
+| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRoleService.AssignAsync` (`POST /v1/admin/roles/{roleId}/assign`; Required audit co-commits with assignment) |
 | `FirstRealValueRunStarted` | `FirstRealValueRunStarted` | `RunsController` (pilot real execute) |
 | `FirstRealValueRunCompleted` | `FirstRealValueRunCompleted` | `RunsController` (pilot real execute success) |
 | `FirstRealValueRunFellBackToSimulator` | `FirstRealValueRunFellBackToSimulator` | `ArchitectureApplicationService` (pilot seed after real-mode fallback) |
@@ -910,6 +912,15 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `TenantCatalogMigrationCompleted` | `TenantCatalogMigrationCompleted` | `TenantCatalogMigrationOrchestrator` (`POST /v1/admin/tenants/{tenantId}/catalog-migration/complete`) |
 | `TenantCatalogMigrationCatalogAttachAcknowledged` | `TenantCatalogMigrationCatalogAttachAcknowledged` | `TenantCatalogMigrationOrchestrator` (`POST /v1/admin/tenants/{tenantId}/catalog-migration/acknowledge-catalog-attach`; TB-2069) |
 | `PilotScorecardValueMetricsSubmitted` | `PilotScorecardValueMetricsSubmitted` | `PilotsController` |
+| `AlertMaintenanceShadowCompleted` | `AlertMaintenanceShadowCompleted` | `GovernedMaintenanceShadowJournal` (shadow evaluation completed) |
+| `AlertMaintenanceShadowDecision` | `AlertMaintenanceShadowDecision` | `GovernedMaintenanceShadowJournal` (shadow handling decision) |
+| `AlertMaintenanceShadowScheduled` | `AlertMaintenanceShadowScheduled` | `GovernedMaintenanceShadowJournal` (shadow evaluation scheduled) |
+| `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryEntryCreated` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry`) |
+| `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryEntryRetired` | `ApprovedArchitectureRegistryController` (`POST /v1/approved-architecture-registry/{entryId}/retire`) |
+| `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage`, `SlackInteractivityController`, `TeamsInteractivityController` |
+| `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` (`POST /v1/integrations/webhooks/teams/interactivity`) |
+| `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicySettings` (`PUT /v1/admin/settings/operational-safety`) |
+| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (operational plan review; **approval-commit-requested** co-commits with scoped approval on SQL UoW; deny/binding paths sequential) |
 
 When adding a Core constant, add a row here and bump `audit-core-const-count`.
 
@@ -963,8 +974,8 @@ When adding a `Run` constant, add a row here and bump `audit-core-const-count`.
 | `Baseline.Architecture.RunQualityGateRejected` | `Architecture.RunQualityGateRejected` | `ArchitectureRunExecuteOrchestrator` (agent-output quality gate blocks execute completion) |
 | `Baseline.Governance.ApprovalRequestSubmitted` | `Governance.ApprovalRequestSubmitted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestApproved` | `Governance.ApprovalRequestApproved` | `GovernanceWorkflowService` |
-| `Baseline.Governance.ApprovalRequestChangesRequested` | `Governance.ApprovalRequestChangesRequested` | `GovernanceWorkflowService` |
 | `Baseline.Governance.ApprovalRequestRejected` | `Governance.ApprovalRequestRejected` | `GovernanceWorkflowService` |
+| `Baseline.Governance.ApprovalRequestChangesRequested` | `Governance.ApprovalRequestChangesRequested` | `GovernanceWorkflowReviewStage` |
 | `Baseline.Governance.ManifestPromoted` | `Governance.ManifestPromoted` | `GovernanceWorkflowService` |
 | `Baseline.Governance.EnvironmentActivated` | `Governance.EnvironmentActivated` | `GovernanceWorkflowService` |
 

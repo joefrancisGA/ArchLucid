@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+using ArchLucid.Contracts.Drafts;
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Requests;
@@ -8,6 +9,7 @@ public sealed class DraftArchitectureRequestInput
 {
     [Required]
     [MinLength(20)]
+    [MaxLength(DraftIntakeValidation.MaximumFreeTextIntentLength)]
     public string FreeTextDescription
     {
         get;

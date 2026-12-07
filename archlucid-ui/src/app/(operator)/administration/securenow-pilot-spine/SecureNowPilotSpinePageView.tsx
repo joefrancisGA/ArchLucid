@@ -30,7 +30,7 @@ export function SecureNowPilotSpinePageView(): React.JSX.Element {
         subtitleTestId="securenow-pilot-spine-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
+      <div className="mt-6 max-w-4xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-pilot-spine-partial-capture"
           cloudConnectionsTestId="securenow-pilot-spine-partial-capture-cloud-connections"
@@ -96,7 +96,7 @@ export function SecureNowPilotSpinePageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

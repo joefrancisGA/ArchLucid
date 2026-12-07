@@ -49,12 +49,16 @@ export function FindingInspectPolicyRuleCallout(props: FindingInspectPolicyRuleC
   const loadError = isError ? (error instanceof Error ? error.message : "Could not load policy rule text.") : null;
 
   const preview = useMemo(() => {
-    if (effective === undefined) {
+    const packId = pack?.packId?.trim();
+
+    if (effective === undefined || !packId) {
       return initialPreview(pack, policy);
     }
 
+    const citedPacks = effective.packs.filter((candidate) => candidate.policyPackId?.trim() === packId);
+
     return (
-      lookupPolicyRulePreviewInEffectivePacks(policy.ruleId, effective.packs) ??
+      lookupPolicyRulePreviewInEffectivePacks(policy.ruleId, citedPacks) ??
       initialPreview(pack, policy)
     );
   }, [effective, pack, policy]);

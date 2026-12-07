@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { useOperatorScopeRecord } from "@/hooks/use-operator-scope-record";
 import { listRunsByProjectPaged } from "@/lib/api";
 import { buyerFacingReviewTitleFromSummary } from "@/lib/buyer/buyer-facing-review-title";
 import { coerceRunSummaryPaged } from "@/lib/operator/operator-response-guards";
@@ -23,69 +24,73 @@ export type RunDetailNextReviewFooterClientProps = {
 export function RunDetailNextReviewFooterClient(
   props: RunDetailNextReviewFooterClientProps,
 ): React.JSX.Element | null {
-  const [runs, setRuns] = useState<readonly RunSummary[]>([]);
-  const mountedRef = useRef(true);
+  // Still subscribe to operator-scope changes so this component re-renders when scope updates,
+  // but derive the remount key from the same effective scope headers used by the fetch below.
+  const scope = useOperatorScopeRecord();
 
-  const loadRuns = useCallback(async () => {
+  const loadKey = useMemo(() => {
     const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
     const projectId = projectIdFromScopeHeaders(scopeHeaders);
 
-    if (projectId === undefined || projectId.trim().length === 0) {
-      if (mountedRef.current) {
-        setRuns([]);
-      }
+    // Ensure stable key generation regardless of object key insertion order.
+    const stableHeaders = JSON.stringify(
+      Object.entries(scopeHeaders)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => [key, value] as const),
+    );
 
+    return JSON.stringify([projectId ?? null, stableHeaders, props.runId]);
+  }, [scope, props.runId]);
+
+  // Drop previous results immediately on navigation or a workspace/project switch.
+  return <ScopedNextReviewFooter key={loadKey} runId={props.runId} />;
+}
+
+function ScopedNextReviewFooter({ runId }: RunDetailNextReviewFooterClientProps): React.JSX.Element | null {
+  const [runs, setRuns] = useState<readonly RunSummary[]>([]);
+
+  useEffect(() => {
+    const scopeHeaders = getEffectiveBrowserProxyScopeHeaders();
+    const projectId = projectIdFromScopeHeaders(scopeHeaders);
+
+    if (projectId === undefined) {
       return;
     }
 
-    const trimmedProjectId = projectId.trim();
-
-    if (shouldSkipLiveAuthorityRunScopedApi(props.runId)) {
-      const showcaseSpinePaged = tryShowcaseSpineRunSummariesPaged(trimmedProjectId, props.runId);
+    if (shouldSkipLiveAuthorityRunScopedApi(runId)) {
+      const showcaseSpinePaged = tryShowcaseSpineRunSummariesPaged(projectId, runId);
 
       if (showcaseSpinePaged !== null) {
-        if (mountedRef.current) {
-          setRuns(showcaseSpinePaged.items);
-        }
-
+        setRuns(showcaseSpinePaged.items);
         return;
       }
     }
 
-    try {
-      const raw: unknown = await listRunsByProjectPaged(trimmedProjectId, 1, 100, { scopeHeaders });
-      const coerced = coerceRunSummaryPaged(raw, { page: 1 });
+    let active = true;
+    void (async () => {
+      try {
+        const raw: unknown = await listRunsByProjectPaged(projectId, 1, 100, { scopeHeaders });
 
-      if (!coerced.ok) {
-        if (mountedRef.current) {
+        if (!active) {
+          return;
+        }
+
+        const coerced = coerceRunSummaryPaged(raw, { page: 1 });
+        setRuns(coerced.ok ? enrichRunsListWithStaticDemoFallback(coerced.value.items, projectId) : []);
+      } catch {
+        if (active) {
           setRuns([]);
         }
-
-        return;
       }
-
-      if (mountedRef.current) {
-        setRuns(enrichRunsListWithStaticDemoFallback(coerced.value.items, trimmedProjectId));
-      }
-    } catch {
-      if (mountedRef.current) {
-        setRuns([]);
-      }
-    }
-  }, [props.runId]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-
-    void loadRuns();
+    })();
 
     return () => {
-      mountedRef.current = false;
+      active = false;
     };
-  }, [loadRuns]);
+  }, [runId]);
 
   const nextReview = useMemo(() => {
-    const target = resolveNextRunsListRow(runs, props.runId);
+    const target = resolveNextRunsListRow(runs, runId);
 
     if (target === null) {
       return null;
@@ -101,7 +106,7 @@ export function RunDetailNextReviewFooterClient(
     }
 
     return target;
-  }, [props.runId, runs]);
+  }, [runId, runs]);
 
   if (nextReview === null) {
     return null;

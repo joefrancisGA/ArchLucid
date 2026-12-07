@@ -33,8 +33,8 @@ describe("score lift round169 infra-ask substrate mounted contract", () => {
         agentTestId: "needs-attention-inbox-all-clear-agent-readiness-substrate",
       },
       {
-        file: "components/product-line/SecureNowReviewerHomeSection.tsx",
-        agentTestId: "securenow-reviewer-home-agent-readiness-substrate",
+        file: "app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient.tsx",
+        agentTestId: "infrastructure-overview-agent-readiness-substrate",
       },
     ];
 
@@ -44,7 +44,7 @@ describe("score lift round169 infra-ask substrate mounted contract", () => {
       expect(source).toContain("SecureNowAgentReadinessSubstrateAuto");
     }
 
-    const reviewerHome = readUiSource("components/product-line/SecureNowReviewerHomeSection.tsx");
-    expect(reviewerHome).toContain('testId="securenow-reviewer-home-cutting-edge-substrate"');
+    const overview = readUiSource("app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient.tsx");
+    expect(overview).toContain('testId="infrastructure-overview-cutting-edge-substrate"');
   });
 });

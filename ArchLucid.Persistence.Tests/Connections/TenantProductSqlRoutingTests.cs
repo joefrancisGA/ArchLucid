@@ -42,6 +42,28 @@ public sealed class TenantProductSqlRoutingTests
     }
 
     [Fact]
+    public async Task ReadOnly_open_fails_closed_when_tenant_is_missing_in_per_tenant_topology()
+    {
+        var primary = new Mock<ISqlConnectionFactory>(MockBehavior.Strict);
+        var systemFactory = new Mock<ISystemSqlConnectionFactory>(MockBehavior.Strict);
+        var resolver = new Mock<ITenantDatabaseResolver>(MockBehavior.Strict);
+        var subject = new ReadOnlyDbConnectionFactory(
+            primary.Object,
+            systemFactory.Object,
+            resolver.Object,
+            Scope(Guid.Empty),
+            Monitor(new ArchLucidPersistenceOptions { ReadOnlyConnectionStringTemplate = "Server=replica;Initial Catalog=__db" }),
+            Topology(SqlTopologyMode.SystemWithPerTenantCatalogs),
+            Microsoft.Extensions.Options.Options.Create(new SqlOpenResilienceOptions()),
+            NullLogger<ReadOnlyDbConnectionFactory>.Instance);
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() => subject.CreateOpenConnectionAsync(CancellationToken.None));
+        primary.VerifyNoOtherCalls();
+        resolver.VerifyNoOtherCalls();
+        systemFactory.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task Explicit_product_open_does_not_delegate_when_tenant_is_missing_but_preserves_system_path()
     {
         var primary = new Mock<ISqlConnectionFactory>(MockBehavior.Strict);

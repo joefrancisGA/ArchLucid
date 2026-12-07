@@ -42,6 +42,18 @@ public sealed class AdaptiveOutboxIdleBackoffTests
     }
 
     [Fact]
+    public void NextDelay_caps_the_first_idle_delay_and_the_reset_after_work()
+    {
+        TimeSpan ceiling = TimeSpan.FromMilliseconds(500);
+        AdaptiveOutboxIdleBackoff backoff = new(maxIdleDelay: ceiling);
+
+        backoff.NextDelay(0).Should().Be(ceiling);
+        backoff.NextDelay(0).Should().Be(ceiling);
+        backoff.NextDelay(1).Should().Be(TimeSpan.Zero);
+        backoff.NextDelay(0).Should().Be(ceiling);
+    }
+
+    [Fact]
     public void NextDelay_honors_custom_base_and_max_idle_delays()
     {
         AdaptiveOutboxIdleBackoff backoff = new(

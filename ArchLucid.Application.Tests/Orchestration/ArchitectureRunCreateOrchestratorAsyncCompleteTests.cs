@@ -1,5 +1,6 @@
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Common;
+using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Coordination;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Tests.Architecture;
@@ -29,8 +30,7 @@ using Moq;
 namespace ArchLucid.Application.Tests.Orchestration;
 
 /// <summary>
-///     Async create complete must not enlist a unit of work across authority coordination
-///     (that serializes later admits behind the pipeline and trips the 60s UI proxy).
+///     Async completion enlists the queued handoff without holding a transaction across inline coordination.
 /// </summary>
 [Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
@@ -44,7 +44,99 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
     };
 
     [Fact]
-    public async Task CompleteAsyncAcceptedCreateRunAsync_coordinates_without_enlisted_unit_of_work()
+    public async Task CompleteAsyncAcceptedCreateRunAsync_enlists_unit_of_work_when_queued_pipeline_is_enabled()
+    {
+        Guid runId = Guid.NewGuid();
+        string runIdText = runId.ToString("N");
+        RunRecord enlistedHeader = new()
+        {
+            RunId = runId,
+            TenantId = AuthorityTestScope.TenantId,
+            WorkspaceId = AuthorityTestScope.WorkspaceId,
+            ScopeProjectId = AuthorityTestScope.ProjectId,
+            RowVersion = [2],
+        };
+        CoordinationResult coordinated = BuildSuccessfulCoordination("req-async-queue-enlist", runIdText, deferred: true);
+        coordinated.EnlistedRunHeader = enlistedHeader;
+        Mock<IArchitectureRunAuthorityCoordination> coordination = new();
+        coordination
+            .Setup(c => c.CreateRunAsync(
+                It.IsAny<ArchitectureRequest>(),
+                It.IsAny<CancellationToken>(),
+                It.Is<IArchLucidUnitOfWork?>(uow => uow != null),
+                runId))
+            .ReturnsAsync(coordinated);
+
+        Mock<IEvidenceBundleRepository> evidence = new();
+        evidence
+            .Setup(e => e.CreateForRunAsync(
+                It.IsAny<EvidenceBundle>(),
+                AuthorityTestScope,
+                runId,
+                It.IsAny<CancellationToken>(),
+                It.IsAny<System.Data.IDbConnection?>(),
+                It.IsAny<System.Data.IDbTransaction?>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IRunRepository> runs = new();
+        runs
+            .Setup(r => r.GetByIdAsync(AuthorityTestScope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord { RunId = runId, RowVersion = [1] });
+
+        Mock<IAsyncAuthorityPipelineModeResolver> asyncMode = new();
+        asyncMode
+            .Setup(m => m.ShouldQueueContextAndGraphStagesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        ArchitectureRunCreateOrchestrator sut = CreateSut(
+            coordination.Object,
+            runs.Object,
+            evidence.Object,
+            ArchLucidUnitOfWorkTestDoubles.ExternalTransactionFactory(),
+            asyncAuthorityPipelineModeResolver: asyncMode.Object);
+
+        ArchitectureRequest request = new()
+        {
+            RequestId = "req-async-queue-enlist",
+            SystemName = "Sys",
+            Environment = "prod",
+            CloudProvider = CloudProvider.Azure,
+            Description = "Queued async create must enlist outbox and bundle in one transaction."
+        };
+
+        await sut.CompleteAsyncAcceptedCreateRunAsync(
+            runId,
+            request,
+            idempotency: null,
+            CancellationToken.None);
+
+        coordination.Verify(
+            c => c.CreateRunAsync(
+                request,
+                It.IsAny<CancellationToken>(),
+                It.Is<IArchLucidUnitOfWork?>(uow => uow != null),
+                runId),
+            Times.Once);
+        coordination.Verify(
+            c => c.CreateRunAsync(
+                It.IsAny<ArchitectureRequest>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                It.IsAny<Guid?>()),
+            Times.Never);
+        runs.Verify(r => r.GetByIdAsync(AuthorityTestScope, runId, It.IsAny<CancellationToken>()), Times.Never);
+        runs.Verify(
+            r => r.UpdateAsync(
+                enlistedHeader,
+                It.IsAny<CancellationToken>(),
+                It.Is<System.Data.IDbConnection?>(connection => connection != null),
+                It.Is<System.Data.IDbTransaction?>(transaction => transaction != null)),
+            Times.Once);
+        enlistedHeader.ArchitectureRequestId.Should().Be(request.RequestId);
+    }
+
+    [Fact]
+    public async Task CompleteAsyncAcceptedCreateRunAsync_coordinates_without_enlisted_unit_of_work_when_queueing_is_disabled()
     {
         Guid runId = Guid.NewGuid();
         string runIdText = runId.ToString("N");
@@ -267,7 +359,8 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
         IArchitectureRunAuthorityCoordination coordination,
         IRunRepository runRepository,
         IEvidenceBundleRepository evidenceBundleRepository,
-        IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null)
+        IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
+        IAsyncAuthorityPipelineModeResolver? asyncAuthorityPipelineModeResolver = null)
     {
         Mock<IScopeContextProvider> scope = new();
         scope.Setup(s => s.GetCurrentScope()).Returns(AuthorityTestScope);
@@ -282,6 +375,7 @@ public sealed class ArchitectureRunCreateOrchestratorAsyncCompleteTests
             scope.Object,
             evidenceBundleRepository,
             actorContext: actor.Object,
-            unitOfWorkFactory: unitOfWorkFactory ?? ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory());
+            unitOfWorkFactory: unitOfWorkFactory ?? ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory(),
+            asyncAuthorityPipelineModeResolver: asyncAuthorityPipelineModeResolver);
     }
 }

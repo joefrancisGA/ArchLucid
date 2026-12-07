@@ -8,6 +8,11 @@ public sealed class FourRealityDriftAnalysisInputs
 {
     internal FourRealityDriftResourceCoverage? ResourceCoverage { get; init; }
 
+    internal AzureInventorySnapshotDetailReadModel? CurrentEvidenceSnapshot { get; init; }
+
+    internal IReadOnlyDictionary<Guid, FourRealityAccessPosture> PriorInventoryPosturesByCloudResourceId { get; init; } =
+        new Dictionary<Guid, FourRealityAccessPosture>();
+
     public AzureInventorySnapshotDetailReadModel CurrentSnapshot
     {
         get;

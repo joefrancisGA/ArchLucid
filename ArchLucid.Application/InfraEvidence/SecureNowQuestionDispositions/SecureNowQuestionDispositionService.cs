@@ -202,7 +202,7 @@ public sealed class SecureNowQuestionDispositionService(
         if (existing is null)
             return Failed("Question disposition was not found.");
 
-        DateTime now = TimeProvider.System.UtcNowDateTime();
+        DateTime now = clock.UtcNowDateTime();
         SecureNowQuestionDispositionRecord reopened = new()
         {
             DispositionId = existing.DispositionId,

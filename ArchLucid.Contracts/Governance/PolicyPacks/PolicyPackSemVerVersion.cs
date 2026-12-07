@@ -13,9 +13,13 @@ public readonly record struct PolicyPackSemVerVersion : IEquatable<PolicyPackSem
     public const string SemVerMessage =
         "Version must be SemVer 2 style (e.g. 1.0.0, 2.1.0-rc.1, optional leading 'v').";
 
+    private const string PreReleaseIdentifier = "(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)";
+
 #pragma warning disable SYSLIB1045
     private static readonly Regex SemVerPattern = new(
-        @"^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$",
+        @"\Av?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+        + "(?:-" + PreReleaseIdentifier + @"(?:\." + PreReleaseIdentifier + ")*)?"
+        + @"(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 #pragma warning restore SYSLIB1045
 

@@ -7,11 +7,15 @@ using ArchLucid.Api.Tests.Billing;
 using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.TestSupport;
 
+using Dapper;
+
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchLucid.Api.Tests;
@@ -38,23 +42,29 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         var own = new GreenfieldIntegrationTenantScope.Scope(ScopeIds.DefaultTenant, ScopeIds.DefaultWorkspace, ScopeIds.DefaultProject);
         var sibling = own with { ProjectId = Guid.NewGuid() };
         var foreign = GreenfieldIntegrationTenantScope.CreateUniqueScope();
+
         foreach (var scope in new[] { own, sibling, foreign })
             await GreenfieldIntegrationTenantScope.EnsureScopeAsync(factory.SqlConnectionString, scope, ct);
 
         using HttpClient author = CreateCaller(factory, own);
         using HttpClient neighbor = CreateCaller(factory, sibling);
         using HttpClient otherTenant = CreateCaller(factory, foreign);
-        using HttpResponseMessage create = await author.PostAsJsonAsync(RegistryPath,
-            new CreateApprovedArchitectureRegistryEntryRequest
-            {
-                DisplayName = "Synthetic golden path",
-                TechnologyName = "Synthetic technology",
-                Summary = "Historical citation fixture",
-            }, ct);
+        var request = new CreateApprovedArchitectureRegistryEntryRequest
+        {
+            DisplayName = "Synthetic golden path",
+            TechnologyName = "Synthetic technology",
+            Summary = "Historical citation fixture",
+        };
+        author.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
+        using HttpResponseMessage create = await author.PostAsJsonAsync(RegistryPath, request, ct);
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var created = await create.ReadJsonForTestAsync<ApprovedArchitectureRegistryEntryResponse>(
             IntegrationTestBase.CreateApiJsonOptions(), ct);
         Assert.Equal(nameof(ApprovedArchitectureRegistryEntryStatus.Approved), created.Status);
+        using HttpResponseMessage createReplay = await author.PostAsJsonAsync(RegistryPath, request, ct);
+        Assert.Equal(HttpStatusCode.Created, createReplay.StatusCode);
+        Assert.Equal(create.Headers.Location, createReplay.Headers.Location);
+        Assert.Equal("true", Assert.Single(createReplay.Headers.GetValues("X-Idempotency-Replayed")));
         Assert.Equal(created.Status, Assert.Single((await ListAsync(author, ct)).Entries, e => e.EntryId == created.EntryId).Status);
         string retirePath = RegistryPath + "/" + created.EntryId + "/retire";
 
@@ -73,6 +83,32 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         Assert.Equal(created.DisplayName, retained.DisplayName);
         Assert.Equal(created.TechnologyName, retained.TechnologyName);
         Assert.Equal(created.Summary, retained.Summary);
+        using HttpResponseMessage retireReplay = await author.PostAsync(retirePath, content: null, ct);
+        Assert.Equal(HttpStatusCode.OK, retireReplay.StatusCode);
+        var replay = await retireReplay.ReadJsonForTestAsync<ApprovedArchitectureRegistryEntryResponse>(
+            IntegrationTestBase.CreateApiJsonOptions(), ct);
+        Assert.Equal(retained.UpdatedUtc, replay.UpdatedUtc);
+
+        using HttpResponseMessage createAfterRetire = await author.PostAsJsonAsync(RegistryPath, request, ct);
+        Assert.Equal(HttpStatusCode.Created, createAfterRetire.StatusCode);
+        Assert.Equal(create.Headers.Location, createAfterRetire.Headers.Location);
+        Assert.Equal("true", Assert.Single(createAfterRetire.Headers.GetValues("X-Idempotency-Replayed")));
+        Assert.Equal(await create.Content.ReadAsStringAsync(ct), await createAfterRetire.Content.ReadAsStringAsync(ct));
+        Assert.Equal(retained.UpdatedUtc, Assert.Single((await ListAsync(author, ct)).Entries, e => e.EntryId == created.EntryId).UpdatedUtc);
+
+        await using SqlConnection connection = new(factory.SqlConnectionString);
+        string[] mutationAudits = (await connection.QueryAsync<string>(new CommandDefinition(
+            """
+            SELECT EventType FROM dbo.AuditEvents
+            WHERE TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId
+              AND TRY_CONVERT(uniqueidentifier, JSON_VALUE(CASE WHEN ISJSON(DataJson) = 1 THEN DataJson END, '$.entryId')) = @EntryId
+            ORDER BY EventType;
+            """,
+            new { own.TenantId, own.WorkspaceId, own.ProjectId, EntryId = Guid.Parse(created.EntryId) },
+            cancellationToken: ct))).ToArray();
+        Assert.Equal(
+            [AuditEventTypes.ApprovedArchitectureRegistryEntryCreated, AuditEventTypes.ApprovedArchitectureRegistryEntryRetired],
+            mutationAudits);
 
         Finding historical = new()
         {
@@ -85,6 +121,7 @@ public sealed class ApprovedArchitectureRegistrySqlIntegrationTests
         Assert.NotNull(resolved);
         Assert.Equal(Guid.Parse(created.EntryId), resolved.EntryId);
         Assert.Equal(ApprovedArchitectureRegistryEntryStatus.Retired, resolved.Status);
+
         foreach (var isolated in new[] { sibling, foreign })
         {
             Assert.Null(ApprovedArchitectureRegistryEntryFindingResolver.Resolve(

@@ -356,12 +356,13 @@ export function RunDetailOutcomeCards({
         <details
           className={cn("mt-2 leading-relaxed text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
           open={monitoredRiskOpen}
-          onToggle={(event) => {
-            event.preventDefault();
-            setMonitoredRiskOpen(!monitoredRiskOpenRef.current);
-          }}
         >
-          <summary className={cn("cursor-pointer font-medium text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>
+          <summary
+            onClick={(event) => {
+              event.preventDefault();
+              setMonitoredRiskOpen(!monitoredRiskOpenRef.current);
+            }}
+            className={cn("cursor-pointer font-medium text-neutral-700 dark:text-neutral-300", OPERATOR_TYPOGRAPHY.helper)}>
             How monitored risks are counted
           </summary>
           <p className="m-0 mt-2" data-testid="buyer-review-monitored-risk-clarifier">
@@ -384,12 +385,13 @@ export function RunDetailOutcomeCards({
       <details
         className="rounded-lg border border-neutral-200 bg-neutral-50/50 dark:border-neutral-800 dark:bg-neutral-900/30"
         open={decisionKeyOpen}
-        onToggle={(event) => {
-          event.preventDefault();
-          setDecisionKeyOpen(!decisionKeyOpenRef.current);
-        }}
       >
-        <summary className={cn("cursor-pointer select-none font-medium text-neutral-800 dark:text-neutral-200", OPERATOR_CARD.nested, OPERATOR_TYPOGRAPHY.body)}>
+        <summary
+          onClick={(event) => {
+            event.preventDefault();
+            setDecisionKeyOpen(!decisionKeyOpenRef.current);
+          }}
+          className={cn("cursor-pointer select-none font-medium text-neutral-800 dark:text-neutral-200", OPERATOR_CARD.nested, OPERATOR_TYPOGRAPHY.body)}>
           {BUYER_DECISION_KEY_SUMMARY}
         </summary>
         <div className="border-t border-neutral-200 px-3 py-3 dark:border-neutral-800">

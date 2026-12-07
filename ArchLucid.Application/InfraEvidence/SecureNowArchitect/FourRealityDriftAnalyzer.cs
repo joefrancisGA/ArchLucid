@@ -18,6 +18,7 @@ public static class FourRealityDriftAnalyzer
 
         List<FourRealityDriftCandidate> candidates = [];
         HashSet<string> dedupeKeys = new(StringComparer.Ordinal);
+        FourRealityResourceAccessReader.InventoryEvidence? currentEvidence = null;
 
         foreach (SecurityEvidencePathRecord sourcePath in inputs.SourcePaths)
         {
@@ -46,22 +47,22 @@ public static class FourRealityDriftAnalyzer
                 IReadOnlyDictionary<string, string> currentProperties =
                     FourRealityResourceAccessReader.BuildPropertyBag(inputs.CurrentSnapshot, cloudResourceId);
 
-                IReadOnlyDictionary<string, string>? priorProperties =
-                    inputs.PriorPropertiesByCloudResourceId.TryGetValue(cloudResourceId, out IReadOnlyDictionary<string, string>? bag)
-                        ? bag
-                        : null;
-
-                FourRealityAccessPosture observed =
-                    FourRealityResourceAccessReader.ReadObservedPosture(currentProperties);
+                AzureInventorySnapshotDetailReadModel evidence = inputs.CurrentEvidenceSnapshot ?? inputs.CurrentSnapshot;
+                currentEvidence ??= new(evidence.Resources, evidence.Properties);
+                FourRealityAccessPosture observed = currentEvidence.Read(resource);
                 FourRealityAccessPosture terraform =
                     FourRealityResourceAccessReader.ReadTerraformIntendedPosture(currentProperties);
                 FourRealityAccessPosture diagram =
                     FourRealityResourceAccessReader.ReadDiagramPosture(inputs.DiagramReconciliation, cloudResourceId);
-                FourRealityAccessPosture historical =
-                    FourRealityResourceAccessReader.ReadHistoricalPosture(
-                        priorProperties,
-                        inputs.DiffChanges,
-                        cloudResourceId);
+                bool hasPriorCapture = inputs.PriorInventoryPosturesByCloudResourceId.TryGetValue(
+                    cloudResourceId, out FourRealityAccessPosture priorObserved);
+                if (!hasPriorCapture && inputs.PriorPropertiesByCloudResourceId.TryGetValue(cloudResourceId, out var priorBag))
+                    priorObserved = FourRealityResourceAccessReader.ReadObservedPosture(priorBag);
+
+                // A diff hint must not turn an inconclusive prior capture into a private baseline.
+                FourRealityAccessPosture historical = hasPriorCapture && priorObserved == FourRealityAccessPosture.Unknown
+                    ? FourRealityAccessPosture.Unknown
+                    : FourRealityResourceAccessReader.ReadHistoricalPosture(priorObserved, inputs.DiffChanges, cloudResourceId);
 
                 bool isDrift = FourRealityResourceAccessReader.IsDrift(observed, terraform, diagram, historical);
                 inputs.ResourceCoverage?.Record(resource, observed,
@@ -165,38 +166,68 @@ public static class FourRealityDriftAnalyzer
 
     private static Guid? ResolveCloudResourceId(AzureInventorySnapshotDetailReadModel snapshot, string nodeId)
     {
-        if (string.IsNullOrWhiteSpace(nodeId))
+        const string ResourcePrefix = "resource:";
+        const string IdentityPrefix = "identity:";
+        ReadOnlySpan<char> candidate = nodeId.AsSpan().Trim();
+        bool hasResourcePrefix = candidate.StartsWith(ResourcePrefix, StringComparison.OrdinalIgnoreCase);
+        if (hasResourcePrefix)
+        {
+            candidate = candidate[ResourcePrefix.Length..];
+        }
+        else if (candidate.StartsWith(IdentityPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            candidate = candidate[IdentityPrefix.Length..];
+        }
+
+        if (candidate.EndsWith("/"))
+        {
+            candidate = candidate[..^1];
+        }
+
+        if (candidate.IsEmpty)
         {
             return null;
         }
 
-        AzureInventoryResourceRecord? directMatch = snapshot.Resources
-            .FirstOrDefault(resource =>
-                string.Equals(resource.AzureResourceId, nodeId, StringComparison.OrdinalIgnoreCase)
-                || nodeId.EndsWith(resource.AzureResourceId, StringComparison.OrdinalIgnoreCase));
-
-        if (directMatch?.CloudResourceId is Guid cloudResourceId && cloudResourceId != Guid.Empty)
+        bool exactArmId = candidate[0] == '/';
+        if (!exactArmId && (!hasResourcePrefix || candidate.Contains('/') || candidate.Contains(':')))
         {
-            return cloudResourceId;
+            return null;
         }
 
-        if (nodeId.StartsWith("resource:", StringComparison.OrdinalIgnoreCase))
+        ReadOnlySpan<char> matchedArmId = default;
+        Guid? matchedCloudId = null;
+        foreach (AzureInventoryResourceRecord resource in snapshot.Resources)
         {
-            string suffix = nodeId["resource:".Length..];
-
-            string resourceNameSuffix = "/" + suffix;
-            directMatch = snapshot.Resources.FirstOrDefault(resource =>
-                    string.Equals(resource.AzureResourceId, suffix, StringComparison.OrdinalIgnoreCase)
-                    || resource.AzureResourceId.EndsWith(resourceNameSuffix, StringComparison.OrdinalIgnoreCase))
-                ?? snapshot.Resources.FirstOrDefault(resource =>
-                    resource.AzureResourceId.Contains(suffix, StringComparison.OrdinalIgnoreCase));
-
-            if (directMatch?.CloudResourceId is Guid resourceId && resourceId != Guid.Empty)
+            ReadOnlySpan<char> armId = resource.AzureResourceId.AsSpan().Trim();
+            if (armId.EndsWith("/"))
             {
-                return resourceId;
+                armId = armId[..^1];
             }
+
+            if (armId.IsEmpty || armId[0] != '/')
+            {
+                continue;
+            }
+
+            ReadOnlySpan<char> identity = exactArmId ? armId : armId[(armId.LastIndexOf('/') + 1)..];
+            if (!candidate.Equals(identity, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            Guid? cloudId = resource.CloudResourceId == Guid.Empty ? null : resource.CloudResourceId;
+            if (!matchedArmId.IsEmpty
+                && (!matchedArmId.Equals(armId, StringComparison.OrdinalIgnoreCase) || matchedCloudId != cloudId))
+            {
+                // A short alias can name multiple ARM resources. Never let inventory order choose one.
+                return null;
+            }
+
+            matchedArmId = armId;
+            matchedCloudId = cloudId;
         }
 
-        return null;
+        return matchedCloudId;
     }
 }

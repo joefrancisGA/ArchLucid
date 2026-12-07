@@ -54,6 +54,8 @@ public sealed class FindingVerificationProvenanceExportTests
 
         foreach (string content in new[] { markdown, word })
         {
+            Assert.Contains("Machine-readable verification provenance (schema version 1)", content);
+            Assert.Contains("\"schemaVersion\": 1", content);
             Assert.Contains("Verification provenance from the source findings", content);
             Assert.Contains("Self-check (not independent) (generator-v1)", content);
             Assert.Contains("Independent model assessment (model-v2)", content);
@@ -136,6 +138,7 @@ public sealed class FindingVerificationProvenanceExportTests
         FindingId = row.SubjectId,
         Status = "Not verifiable",
         TraceText = "Synthetic review",
+        VerificationProvenance = [row],
         IndependentVerification = FindingVerificationReportProvenance.Format(row),
     };
 

@@ -87,7 +87,9 @@ The sticky behavior is identity-by-marker: a hidden HTML comment line.
 
 ## 6. Example workflow
 
-See **[`.github/workflows/example-manifest-delta-pr-comment.yml`](../../.github/workflows/example-manifest-delta-pr-comment.yml)** — supports both `pull_request` (auto on every push) and `workflow_dispatch` (manual back-fill with explicit ids).
+The [repository example](../../.github/workflows/example-manifest-delta-pr-comment.yml) uses `workflow_dispatch` with an explicit PR number and run IDs. It does not run on every PR in this repository.
+
+To enable automatic updates in a configured caller workflow, add `on.pull_request` (for example, `opened`, `synchronize`, and `reopened`), provide the comparison inputs, and pass `${{ github.event.pull_request.number }}` as the action's `pr-number`.
 
 ---
 

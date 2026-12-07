@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
 import { useLatestPartialCaptureSnapshotId } from "@/hooks/use-latest-partial-capture-snapshot-id";
@@ -51,14 +51,19 @@ import { FatalPageReportProblemSupportRow } from "@/components/support/FatalPage
 import { cn } from "@/lib/utils";
 
 export function SecureNowPilotDecisionPageView(): React.JSX.Element {
-  const searchParams = useSearchParams();
+  const pathId = useSearchParams().get("pathId")?.trim() ?? "";
+  return <SecureNowPilotDecisionContent key={pathId} pathId={pathId} />;
+}
+
+function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }): React.JSX.Element {
   const partialCapture = useLatestSnapshotCaptureIsPartial(true);
   const partialCaptureSnapshotId = useLatestPartialCaptureSnapshotId(partialCapture);
   const partialCaptureReturnPath = useSecureNowPartialCaptureReturnPath();
-  const pathId = searchParams.get("pathId")?.trim() ?? "";
   const storageKey = pathId.length > 0 ? secureNowPilotDispositionStorageKey(pathId) : null;
   const [outcome, setOutcome] = useState("");
   const [rationale, setRationale] = useState("");
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedDisposition, setSavedDisposition] = useState<{ outcome: string; rationale: string } | null>(null);
   const [tenantAuditSaved, setTenantAuditSaved] = useState(false);
@@ -107,7 +112,11 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
     };
   }, [pathId]);
 
-  const saveDisposition = () => {
+  const saveDisposition = async (): Promise<void> => {
+    if (saveInFlight.current) {
+      return;
+    }
+
     if (storageKey === null || outcome.length === 0) {
       setSaveError("Select Proceed, Extend, or Stop for a path.");
       return;
@@ -120,9 +129,13 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
 
     const record = { outcome, rationale: rationale.trim() };
 
-    void persistSecureNowPilotDispositionForPath(pathId, record).then((outcome) => {
-      if (outcome.status === "error") {
-        setSaveError(outcome.errorMessage);
+    saveInFlight.current = true;
+    setSaving(true);
+
+    try {
+      const receipt = await persistSecureNowPilotDispositionForPath(pathId, record);
+      if (receipt.status === "error") {
+        setSaveError(receipt.errorMessage);
         setTenantAuditSaved(false);
         setTenantAuditRecordedUtc(null);
         return;
@@ -131,8 +144,11 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
       setSavedDisposition(record);
       setSaveError(null);
       setTenantAuditSaved(true);
-      setTenantAuditRecordedUtc(outcome.recordedUtc);
-    });
+      setTenantAuditRecordedUtc(receipt.recordedUtc);
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -148,7 +164,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
         subtitleTestId="securenow-pilot-decision-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         {partialCapture ? (
           <SecureNowPartialCaptureRecoveryParagraph
             testId="securenow-pilot-decision-partial-capture"
@@ -200,7 +216,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
             Path disposition
           </h2>
           <p className={OPERATOR_TYPOGRAPHY.helper}>
-            {pathId.length > 0 ? `Path ${pathId}` : "No path selected. Open this page from a sponsor path."}
+            {pathId.length > 0 ? "Path " + pathId : "No path selected. Open this page from a sponsor path."}
           </p>
           <label className="block space-y-1">
             <span className={OPERATOR_TYPOGRAPHY.helper}>Outcome</span>
@@ -225,7 +241,13 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
               aria-label="Path disposition rationale"
             />
           </label>
-          <button type="button" className="rounded border border-border px-3 py-2" onClick={saveDisposition}>
+          <button
+            type="button"
+            className="rounded border border-border px-3 py-2 disabled:opacity-50"
+            disabled={saving}
+            aria-busy={saving}
+            onClick={() => void saveDisposition()}
+          >
             Save path disposition
           </button>
           {saveError !== null ? (
@@ -330,7 +352,7 @@ export function SecureNowPilotDecisionPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

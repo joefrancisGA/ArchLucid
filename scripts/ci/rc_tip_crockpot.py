@@ -40,6 +40,7 @@ from rc_tip import highest_rc_branch  # noqa: E402
 
 ACTIVE_STATUSES = frozenset({"queued", "in_progress", "waiting", "pending", "requested"})
 CI_WORKFLOW_PATH = "ci.yml"
+DEFAULT_MIN_FAILURE_JOBS = 4
 
 
 @dataclass(frozen=True)
@@ -55,46 +56,42 @@ class CrockpotDecision:
         return asdict(self)
 
 
+def _failure_job_count(run: dict[str, Any]) -> int | None:
+    raw = run.get("failure_job_count")
+
+    if raw is None:
+        return None
+
+    return int(raw)
+
+
 def decide(
     tip_branch: str,
     tip_sha: str,
     runs: list[dict[str, Any]],
     *,
-    stale_queued_minutes: int = 180,
+    min_failure_jobs: int = DEFAULT_MIN_FAILURE_JOBS,
     now: datetime | None = None,
 ) -> CrockpotDecision:
     """Pure policy over tip HEAD and recent CI workflow_dispatch runs on that branch."""
     if not tip_branch or not tip_sha:
         return CrockpotDecision("idle", tip_branch or "", tip_sha or "", "tip branch or sha missing")
 
-    clock: datetime = now or datetime.now(timezone.utc)
+    if min_failure_jobs < 1:
+        raise ValueError("min_failure_jobs must be at least 1")
+
     active: list[dict[str, Any]] = [run for run in runs if run.get("status") in ACTIVE_STATUSES]
 
     if active:
         oldest = min(active, key=lambda run: str(run.get("created_at") or ""))
-        created_at = _parse_github_time(str(oldest.get("created_at") or ""))
-
-        if (
-            oldest.get("status") == "queued"
-            and created_at is not None
-            and (clock - created_at).total_seconds() >= stale_queued_minutes * 60
-        ):
-            return CrockpotDecision(
-                "cancel_stale_queued",
-                tip_branch,
-                tip_sha,
-                f"CI run queued longer than {stale_queued_minutes} minutes",
-                run_id=int(oldest["id"]),
-                run_url=str(oldest.get("html_url") or "") or None,
-            )
 
         return CrockpotDecision(
             "wait",
             tip_branch,
             tip_sha,
-            "CI already active on tip branch",
-            run_id=int(active[0]["id"]),
-            run_url=str(active[0].get("html_url") or "") or None,
+            "CI already active on tip branch; do not cancel in-flight or queued runs",
+            run_id=int(oldest["id"]),
+            run_url=str(oldest.get("html_url") or "") or None,
         )
 
     head_runs: list[dict[str, Any]] = [run for run in runs if run.get("head_sha") == tip_sha]
@@ -106,11 +103,23 @@ def decide(
 
     if failed_head:
         latest_failed = max(failed_head, key=lambda run: int(run["id"]))
+        failed_count = _failure_job_count(latest_failed)
+
+        if failed_count is not None and failed_count < min_failure_jobs:
+            return CrockpotDecision(
+                "idle_partial_failure",
+                tip_branch,
+                tip_sha,
+                f"tip HEAD CI has {failed_count} failing jobs; need at least {min_failure_jobs} before repair",
+                run_id=int(latest_failed["id"]),
+                run_url=str(latest_failed.get("html_url") or "") or None,
+            )
+
         return CrockpotDecision(
             "launch_repair",
             tip_branch,
             tip_sha,
-            "tip HEAD CI failed; launch rc_tip repair agent",
+            "tip HEAD CI failed with enough jobs to repair; launch rc_tip repair agent",
             run_id=int(latest_failed["id"]),
             run_url=str(latest_failed.get("html_url") or "") or None,
         )
@@ -123,14 +132,32 @@ def decide(
     )
 
 
-def _parse_github_time(value: str) -> datetime | None:
-    if not value:
-        return None
+def count_failed_ci_jobs(jobs: list[dict[str, Any]]) -> int:
+    """Count matrix jobs that failed (exclude skipped/cancelled/success)."""
+    return sum(1 for job in jobs if job.get("conclusion") == "failure")
 
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
+
+def _enrich_failure_job_counts(
+    tip_sha: str,
+    runs: list[dict[str, Any]],
+    *,
+    fetch_jobs: Callable[[int], list[dict[str, Any]]],
+) -> list[dict[str, Any]]:
+    enriched: list[dict[str, Any]] = []
+
+    for run in runs:
+        copy = dict(run)
+
+        if (
+            copy.get("head_sha") == tip_sha
+            and copy.get("conclusion") == "failure"
+            and copy.get("failure_job_count") is None
+        ):
+            copy["failure_job_count"] = count_failed_ci_jobs(fetch_jobs(int(copy["id"])))
+
+        enriched.append(copy)
+
+    return enriched
 
 
 class RcTipCrockpot:
@@ -143,14 +170,14 @@ class RcTipCrockpot:
         workflow_path: str = CI_WORKFLOW_PATH,
         max_per_day: int = 6,
         model: str = DEFAULT_MODEL,
-        stale_queued_minutes: int = 180,
+        min_failure_jobs: int = DEFAULT_MIN_FAILURE_JOBS,
         launcher: Callable[[FailureDigest, LaunchDecision, str], dict[str, str]] | None = None,
     ) -> None:
         self._github = github
         self._workflow_path = workflow_path
         self._max_per_day = max_per_day
         self._model = model
-        self._stale_queued_minutes = stale_queued_minutes
+        self._min_failure_jobs = min_failure_jobs
         self._launcher = launcher
 
     def tick(self, *, apply: bool) -> dict[str, Any]:
@@ -162,12 +189,12 @@ class RcTipCrockpot:
             return payload
 
         tip_sha = str(self._github.api_json(self._github.repo_path(f"branches/{tip_branch}"))["commit"]["sha"])
-        runs = self._list_ci_runs(tip_branch)
+        runs = self._enrich_runs_with_failure_counts(tip_sha, self._list_ci_runs(tip_branch))
         decision = decide(
             tip_branch,
             tip_sha,
             runs,
-            stale_queued_minutes=self._stale_queued_minutes,
+            min_failure_jobs=self._min_failure_jobs,
         )
         result: dict[str, Any] = {**decision.to_dict(), "apply": apply}
 
@@ -176,10 +203,6 @@ class RcTipCrockpot:
             return result
 
         if decision.action == "dispatch_ci":
-            result["dispatched"] = self._dispatch_ci(tip_branch)
-        elif decision.action == "cancel_stale_queued" and decision.run_id is not None:
-            self._github.api_post(self._github.repo_path(f"actions/runs/{decision.run_id}/cancel"), {})
-            result["cancelled_run_id"] = decision.run_id
             result["dispatched"] = self._dispatch_ci(tip_branch)
         elif decision.action == "launch_repair" and decision.run_id is not None:
             result["launch"] = self._launch_repair(decision.run_id, tip_branch)
@@ -208,6 +231,27 @@ class RcTipCrockpot:
             f"?branch={tip_branch}&event=workflow_dispatch&per_page=30"
         )
         return list(self._github.api_json(path).get("workflow_runs") or [])
+
+    def _enrich_runs_with_failure_counts(self, tip_sha: str, runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return _enrich_failure_job_counts(tip_sha, runs, fetch_jobs=self._list_jobs_for_run)
+
+    def _list_jobs_for_run(self, run_id: int) -> list[dict[str, Any]]:
+        jobs: list[dict[str, Any]] = []
+        page = 1
+
+        while True:
+            payload = self._github.api_json(
+                self._github.repo_path(f"actions/runs/{run_id}/jobs?per_page=100&page={page}")
+            )
+            batch = list(payload.get("jobs") or [])
+            jobs.extend(batch)
+
+            if len(batch) < 100:
+                break
+
+            page += 1
+
+        return jobs
 
     def _dispatch_ci(self, tip_branch: str) -> dict[str, Any]:
         path = self._github.repo_path(f"actions/workflows/{self._workflow_path}/dispatches")
@@ -258,10 +302,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-per-day", type=int, default=int(os.environ.get("EVERGREEN_MAX_PER_DAY", "6")))
     parser.add_argument("--model", default=os.environ.get("EVERGREEN_MODEL", DEFAULT_MODEL))
     parser.add_argument(
-        "--stale-queued-minutes",
+        "--min-failure-jobs",
         type=int,
-        default=int(os.environ.get("RC_TIP_STALE_QUEUED_MINUTES", "180")),
-        help="Cancel and re-dispatch tip CI stuck in queued longer than this",
+        default=int(os.environ.get("RC_TIP_MIN_FAILURE_JOBS", str(DEFAULT_MIN_FAILURE_JOBS))),
+        help="Launch rc_tip repair only when the latest tip-HEAD CI run has at least this many failed jobs",
     )
     return parser
 
@@ -281,7 +325,7 @@ def main(argv: list[str] | None = None) -> int:
         GitHubCli(repository),
         max_per_day=args.max_per_day,
         model=args.model,
-        stale_queued_minutes=args.stale_queued_minutes,
+        min_failure_jobs=args.min_failure_jobs,
     )
     crockpot.tick(apply=args.apply)
     return 0

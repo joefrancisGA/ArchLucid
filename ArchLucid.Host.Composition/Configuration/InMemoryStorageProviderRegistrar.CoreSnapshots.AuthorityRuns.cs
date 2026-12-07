@@ -61,5 +61,6 @@ internal sealed partial class InMemoryStorageProviderRegistrar
             sp.GetService<ITenantRegionalArtifactBlobClients>(),
             sp.GetService<BlobServiceClient>(),
             sp.GetRequiredService<ILogger<AgentTraceOrphanBlobCleanupService>>()));
+        HistoricalRevalidationServiceRegistrar.RegisterInMemory(services);
     }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 
@@ -11,6 +13,37 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 public sealed class RemediationPortfolioUncertaintyTests
 {
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Workbench_projects_a_reviewed_staged_alternative_and_the_modeled_evidence_gap_without_authority()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 7, [["B"]])],
+            mandatory: ["A", "B"]);
+        var reviewed = World([Evidence("first", "shared", ["A"]), Evidence("second", "shared", ["A", "B"])]);
+        var staged = new Rollout("staged", RolloutKind.Staged,
+            [new("first", Window(0, 120), ["A"]), new("second", Window(120, 600), ["B"])], [], [reviewed]);
+        var unknown = Full(World([Evidence("deploy", "shared", ["A", "B"])],
+            gaps: [new(["A", "B"], "verify-shared-failover")]));
+        var request = Create(f, [staged, unknown]);
+        var pin = Assert.IsType<Pin>(PinReviewedInput(f.Graph, request));
+        var scope = f.Pin.Binding.Scope.Project;
+        var advisory = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin, f.Graph, request,
+            new TestClock(), CancellationToken.None);
+
+        Assert.Equal("feasible_within_modeled_bounds", advisory.Status);
+        var alternative = Assert.IsType<RemediationPortfolioStagedAlternative>(advisory.StagedAlternative);
+        Assert.Equal("staged", alternative.RolloutId);
+        Assert.Equal(["first", "second"], alternative.StageIds);
+        Assert.Equal(2, alternative.ActionCount);
+        Assert.Contains("verify-shared-failover", advisory.EvidenceGaps);
+        Assert.False(advisory.AuthorizesExecution);
+
+        var invalid = RemediationPortfolioWorkbenchAdvisory.Evaluate(scope, pin with { CaptureSha256 = new string('0', 64) },
+            f.Graph, request, new TestClock(), CancellationToken.None);
+        Assert.Equal("insufficient_evidence", invalid.Status);
+        Assert.Null(invalid.StagedAlternative);
+        Assert.False(invalid.AuthorizesExecution);
+    }
 
     [Fact]
     public void Overlapping_impacts_on_the_same_service_are_unioned_and_unknown_additive_estimates_are_not_used()
@@ -85,6 +118,43 @@ public sealed class RemediationPortfolioUncertaintyTests
         var missingCost = Run(f, unpriced);
         Assert.Equal(Verdict.InsufficientEvidence, missingCost.Verdict);
         Assert.Contains(Assert.Single(missingCost.Rollouts).RequiredDiscovery, x => x.Reason == "resource_estimate_missing");
+    }
+
+    [Fact]
+    public void Report_keeps_an_unreviewed_option_out_of_the_recommendation_until_its_disruption_is_bounded()
+    {
+        var f = new Fixture([new("A"), new("B")], [new("first", 10, [["A"]]), new("second", 10, [["B"]])],
+            budget: 1, disruption: 1);
+        var unreviewed = World([Evidence("deploy", "shared", ["A"])], [Out("shared", 0, 25, ["A"])],
+            [new(["B"], "verify-B-disruption")]);
+        var request = Create(f, [Full(unreviewed)]);
+        var result = Run(f, request);
+        Assert.Equal(["A"], result.Recommended!.Portfolio.Plan.SelectedActionIds);
+        Assert.Contains(Assert.Single(result.Rollouts).RequiredDiscovery, row => row.EvidenceGap
+            && row.ActionIds.SequenceEqual(["B"]) && row.Reason == "verify-B-disruption");
+        string html = PortfolioExplanationView.RenderUncertaintyHtml(result);
+        Assert.Contains("Missing disruption evidence does not count as zero.", html);
+        Assert.Contains("<strong>Selected actions</strong> A</p>", html);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
+        Assert.Contains("Evidence needed before comparison", html);
+        Assert.Contains("verify-B-disruption", html);
+        Assert.DoesNotContain("<strong>Selected actions</strong> B</p>", html);
+
+        // With the same benefit and budget, an independently reviewed smaller disruption bound is fair to compare.
+        var reviewed = World([Evidence("deploy", "shared", ["A", "B"])],
+            [Out("shared", 0, 25, ["A"]), Out("shared", 0, 5, ["B"])]);
+        var comparable = Run(f, Create(f, [Full(reviewed)]));
+        Assert.Equal(["B"], comparable.Recommended!.Portfolio.Plan.SelectedActionIds);
+        string comparableHtml = PortfolioExplanationView.RenderUncertaintyHtml(comparable);
+        Assert.Contains("<strong>Selected actions</strong> B</p>", comparableHtml);
+        Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 5</p>", comparableHtml);
+        Assert.DoesNotContain("verify-B-disruption", comparableHtml);
+
+        var held = Run(f, request with { Planning = request.Planning with { MandatoryActionIds = ["B"] } });
+        Assert.Null(held.Recommended);
+        string heldHtml = PortfolioExplanationView.RenderUncertaintyHtml(held);
+        Assert.Contains("Insufficient evidence", heldHtml);
+        Assert.Contains("<h2>No recommendation</h2>", heldHtml);
     }
 
     [Fact]
@@ -221,6 +291,62 @@ public sealed class RemediationPortfolioUncertaintyTests
     }
 
     [Fact]
+    public void Pinned_oracle_matches_optimizer_for_conjunctive_mandatory_search_interrupted()
+    {
+        using JsonDocument document = AssuranceFixtureReader.ReadJson("fnd121", "uncertainty-oracle-cases.json");
+        JsonElement oracle = document.RootElement.GetProperty("cases").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == "conjunctive-mandatory-search-interrupted");
+        JsonElement expect = oracle.GetProperty("expect");
+        JsonElement planning = oracle.GetProperty("planning");
+        JsonElement rollout = oracle.GetProperty("rollout");
+
+        var f = FixtureForAB();
+        JsonElement scenario = rollout.GetProperty("scenario");
+        JsonElement stage = rollout.GetProperty("stage");
+        var world = new Scenario(
+            scenario.GetProperty("id").GetString()!,
+            scenario.GetProperty("reviewId").GetString()!,
+            [OracleServiceRow(scenario.GetProperty("services")[0])],
+            [OracleOutageRow(scenario.GetProperty("outages")[0])],
+            []);
+        var full = new Rollout(
+            rollout.GetProperty("id").GetString()!,
+            RolloutKind.Full,
+            [new("deploy",
+                Window(stage.GetProperty("fromSeconds").GetInt32(), stage.GetProperty("toSeconds").GetInt32()),
+                stage.GetProperty("actionIds").EnumerateArray().Select(x => x.GetString()!).ToArray())],
+            [],
+            [world]);
+        var baseRequest = Create(f, [full], policies: [ServiceFor(f, "shared", 2)]);
+        var request = baseRequest with
+        {
+            Planning = baseRequest.Planning with
+            {
+                MandatoryActionIds = planning.GetProperty("mandatoryActionIds").EnumerateArray()
+                    .Select(x => x.GetString()!).ToArray(),
+                Limits = baseRequest.Planning.Limits with
+                {
+                    Disruption = planning.GetProperty("disruptionLimit").GetInt64(),
+                },
+            },
+        };
+
+        using CancellationTokenSource cancelled = new();
+        if (planning.TryGetProperty("cancelBeforeSolve", out var stop) && stop.GetBoolean())
+            cancelled.Cancel();
+        var result = Run(f, request, cancelled.Token);
+
+        string[] expectedActionIds = expect.GetProperty("recommendedActionIds").EnumerateArray()
+            .Select(x => x.GetString()!)
+            .ToArray();
+
+        Assert.Equal(Enum.Parse<Verdict>(expect.GetProperty("verdict").GetString()!), result.Verdict);
+        Assert.Equal(expect.GetProperty("authorizesExecution").GetBoolean(), result.AuthorizesExecution);
+        Assert.Equal(expect.GetProperty("searchComplete").GetBoolean(), result.SearchComplete);
+        Assert.Equal(expectedActionIds, result.Recommended?.Portfolio.Plan.SelectedActionIds ?? []);
+    }
+
+    [Fact]
     public void Search_limits_return_only_validated_incumbents_and_never_claim_complete_sensitivity()
     {
         var f = FixtureForAB();
@@ -325,4 +451,23 @@ public sealed class RemediationPortfolioUncertaintyTests
     private static Result Run(Fixture f, Request request, CancellationToken token = default) =>
         new BoundedRemediationPortfolioOptimizer(new TestClock()).OptimizeUnderUncertainty(
             Assert.IsType<Pin>(PinReviewedInput(f.Graph, request)), f.Graph, request, token);
+
+    private static ServiceEvidence OracleServiceRow(JsonElement row) => new(
+        row.GetProperty("stageId").GetString()!,
+        row.GetProperty("serviceId").GetString()!,
+        row.GetProperty("reviewedActionIds").EnumerateArray().Select(x => x.GetString()!).ToArray(),
+        row.GetProperty("basisId").GetString()!,
+        row.TryGetProperty("availability", out var availability) ? availability.GetInt32() : null,
+        null,
+        null,
+        row.TryGetProperty("rollback", out var rollback) && rollback.ValueKind != JsonValueKind.Null
+            ? rollback.GetBoolean() : null);
+
+    private static Outage OracleOutageRow(JsonElement row) => new(
+        row.GetProperty("serviceId").GetString()!,
+        Window(row.GetProperty("fromSeconds").GetInt32(), row.GetProperty("toSeconds").GetInt32()),
+        row.GetProperty("triggerActionIds").EnumerateArray().Select(x => x.GetString()!).ToArray(),
+        PortfolioEstimateKind.ReviewedEstimate,
+        row.GetProperty("basisId").GetString()!);
+
 }

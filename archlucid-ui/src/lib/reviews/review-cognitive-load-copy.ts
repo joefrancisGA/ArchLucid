@@ -1,4 +1,5 @@
 import type { ReviewDetailTabId } from "@/lib/review-detail-workspace-tabs";
+import { FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED } from "@/lib/reviews/first-review-spine-band";
 
 /** One sentence for the nouns a first session asks about. Not a second help rail. */
 export const REVIEW_COGNITIVE_LOAD_GLOSSARY_LINE =
@@ -13,6 +14,13 @@ export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINALIZE =
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_SPONSOR =
   "Open the sponsor packet. This review record is ready to send." as const;
 
+/** First-review spine when no open gate is stored and evidence counts are present. */
+export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_GATE_CLEAR =
+  "Open the sponsor packet and download the briefing when ready to send." as const;
+
+export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINDINGS_SNAPSHOT_NOT_STORED =
+  "Findings snapshot was not stored — refresh this review after the assessment finishes before you treat the gate as clear." as const;
+
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_CONTINUE =
   "Do the next action named below. The tabs stay for navigation." as const;
 
@@ -22,6 +30,9 @@ export const REVIEW_COGNITIVE_LOAD_EMPTY_EVIDENCE_LINE =
 export const REVIEW_COGNITIVE_LOAD_EMPTY_EXPORT_LINE =
   "The sponsor packet stays closed until you finalize. Open the Sponsor packet tab to finish the review record." as const;
 
+export const REVIEW_COGNITIVE_LOAD_EMPTY_FINDINGS_SNAPSHOT_LINE =
+  "Classification counts and open-gate links stay hidden until a findings snapshot is stored." as const;
+
 export const REVIEW_COGNITIVE_LOAD_SPONSOR_PRIMARY_LABEL = "Open sponsor packet" as const;
 
 export function resolveReviewCognitiveLoadNextAction(input: {
@@ -29,6 +40,10 @@ export function resolveReviewCognitiveLoadNextAction(input: {
   readonly openGateLabel: string | null;
   readonly evidenceReferenceCountNotStored: boolean;
 }): string {
+  if (input.openGateLabel === FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED) {
+    return REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINDINGS_SNAPSHOT_NOT_STORED;
+  }
+
   if (input.evidenceReferenceCountNotStored || input.openGateReviewTab === "evidence") {
     return REVIEW_COGNITIVE_LOAD_NEXT_ACTION_EVIDENCE;
   }
@@ -38,7 +53,7 @@ export function resolveReviewCognitiveLoadNextAction(input: {
   }
 
   if (input.openGateLabel === null) {
-    return REVIEW_COGNITIVE_LOAD_NEXT_ACTION_SPONSOR;
+    return REVIEW_COGNITIVE_LOAD_NEXT_ACTION_GATE_CLEAR;
   }
 
   return REVIEW_COGNITIVE_LOAD_NEXT_ACTION_CONTINUE;
@@ -47,7 +62,12 @@ export function resolveReviewCognitiveLoadNextAction(input: {
 export function resolveReviewCognitiveLoadEmptyLine(input: {
   readonly openGateReviewTab: ReviewDetailTabId | null;
   readonly evidenceReferenceCountNotStored: boolean;
+  readonly openGateLabel?: string | null;
 }): string | null {
+  if (input.openGateLabel === FIRST_REVIEW_SPINE_OPEN_GATE_NOT_STORED) {
+    return REVIEW_COGNITIVE_LOAD_EMPTY_FINDINGS_SNAPSHOT_LINE;
+  }
+
   if (input.evidenceReferenceCountNotStored || input.openGateReviewTab === "evidence") {
     return REVIEW_COGNITIVE_LOAD_EMPTY_EVIDENCE_LINE;
   }

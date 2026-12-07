@@ -64,4 +64,29 @@ describe("resolveContinueLastAlert", () => {
       }
     }
   });
+
+  it("chooses the oldest unread instant across timezone offsets", () => {
+    const key = ALERT_INBOX_LAST_VIEWED_STORAGE_KEY;
+    const prior = window.localStorage.getItem(key);
+    window.localStorage.removeItem(key);
+
+    try {
+      const later = alert({
+        alertId: "later-instant",
+        createdUtc: "2026-08-01T08:00:00Z",
+        status: "Open",
+      });
+      const earlier = alert({
+        alertId: "earlier-instant",
+        createdUtc: "2026-08-01T09:30:00+02:00",
+        status: "Active",
+      });
+
+      expect(resolveContinueLastAlert([later, earlier])?.alertId).toBe("earlier-instant");
+    } finally {
+      if (prior !== null) {
+        window.localStorage.setItem(key, prior);
+      }
+    }
+  });
 });

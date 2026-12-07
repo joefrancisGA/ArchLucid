@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace ArchLucid.Api;
 
 /// <summary>
-///     Returns file content with support for HTTP Range requests (RFC 7233).
-///     Sets Accept-Ranges: bytes and responds with 206 Partial Content when a valid Range header is present.
+///     Returns file content with single byte-range support (RFC 9110).
+///     Returns 206 for satisfiable ranges and 416 for unsatisfiable ranges on nonempty files.
 /// </summary>
 public sealed class FileWithRangeResult(
     HttpRequest request,
@@ -17,26 +18,25 @@ public sealed class FileWithRangeResult(
     {
         HttpResponse response = context.HttpContext.Response;
         response.Headers["Accept-Ranges"] = "bytes";
-        // A quoted Content-Disposition filename must escape embedded quotes and backslashes.
-        // Strip line breaks so a supplied file name cannot turn the response header malformed.
-        string encodedFileName = fileDownloadName
-            .Replace("\\", "\\\\", StringComparison.Ordinal)
-            .Replace("\"", "\\\"", StringComparison.Ordinal)
-            .Replace("\r", string.Empty, StringComparison.Ordinal)
-            .Replace("\n", string.Empty, StringComparison.Ordinal);
-
-
         long totalLength = fileContents.LongLength;
+        (long Start, long End)? range = ParseRange(request.Headers.Range, totalLength, out bool unsatisfiable);
+        if (unsatisfiable)
+        {
+            response.StatusCode = StatusCodes.Status416RangeNotSatisfiable;
+            response.Headers.ContentRange = $"bytes */{totalLength}";
+            response.ContentLength = 0;
+            return;
+        }
+
+        response.Headers.ContentDisposition = BuildContentDisposition(fileDownloadName);
         if (totalLength == 0)
         {
             response.ContentLength = 0;
             response.StatusCode = StatusCodes.Status200OK;
             response.ContentType = contentType;
-            response.Headers["Content-Disposition"] = $"attachment; filename=\"{encodedFileName}\"";
             return;
         }
 
-        (long Start, long End)? range = ParseRange(request.Headers.Range, totalLength);
         if (range is { Start: var start, End: var end })
         {
             long length = end - start + 1;
@@ -44,7 +44,6 @@ public sealed class FileWithRangeResult(
             response.Headers["Content-Range"] = $"bytes {start}-{end}/{totalLength}";
             response.ContentLength = length;
             response.ContentType = contentType;
-            response.Headers["Content-Disposition"] = $"attachment; filename=\"{encodedFileName}\"";
 
             await response.Body.WriteAsync(fileContents.AsMemory((int)start, (int)length),
                 context.HttpContext.RequestAborted);
@@ -54,15 +53,36 @@ public sealed class FileWithRangeResult(
         response.StatusCode = StatusCodes.Status200OK;
         response.ContentLength = totalLength;
         response.ContentType = contentType;
-        response.Headers["Content-Disposition"] = $"attachment; filename=\"{encodedFileName}\"";
         await response.Body.WriteAsync(fileContents, context.HttpContext.RequestAborted);
     }
 
-    /// <summary>
-    ///     Parses "bytes=start-end" (inclusive). Returns null if header is missing, invalid, or out of range.
-    /// </summary>
-    private static (long Start, long End)? ParseRange(string? rangeHeader, long totalLength)
+    private static string BuildContentDisposition(string fileName)
     {
+        string sanitized = fileName
+            .Replace("\r", string.Empty, StringComparison.Ordinal)
+            .Replace("\n", string.Empty, StringComparison.Ordinal);
+
+        if (sanitized.Any(static character => character > 0x7F))
+        {
+            // Send an ASCII fallback for legacy clients and the original UTF-8 name in filename*.
+            ContentDispositionHeaderValue disposition = new("attachment");
+            disposition.SetHttpFileName(sanitized);
+            return disposition.ToString();
+        }
+
+        // Keep the existing quoted header for ASCII filenames.
+        string escaped = sanitized
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal);
+        return $"attachment; filename=\"{escaped}\"";
+    }
+
+    /// <summary>
+    ///     Parses a single byte range. Distinguishes unsatisfiable ranges from ignored headers.
+    /// </summary>
+    private static (long Start, long End)? ParseRange(string? rangeHeader, long totalLength, out bool unsatisfiable)
+    {
+        unsatisfiable = false;
         if (string.IsNullOrWhiteSpace(rangeHeader) || totalLength <= 0)
             return null;
 
@@ -86,7 +106,7 @@ public sealed class FileWithRangeResult(
         if (string.IsNullOrEmpty(startStr))
         {
             // suffix: bytes=-N means last N bytes
-            if (!long.TryParse(endStr, out long suffix) || suffix <= 0)
+            if (!long.TryParse(endStr, out long suffix) || suffix < 0)
                 return null;
             start = Math.Max(0, totalLength - suffix);
             end = totalLength - 1;
@@ -109,7 +129,10 @@ public sealed class FileWithRangeResult(
         }
 
         if (start >= totalLength)
+        {
+            unsatisfiable = true;
             return null;
+        }
 
         return (start, end);
     }

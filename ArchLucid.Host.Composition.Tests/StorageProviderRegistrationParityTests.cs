@@ -1,5 +1,8 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Application.Analysis.HistoricalRevalidation;
+using ArchLucid.Application.Replay.Historical.Campaigns;
+using ArchLucid.Application.Replay.Historical.Execution;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
@@ -8,6 +11,7 @@ using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Tenancy;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Evidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Host.Composition.Configuration;
@@ -46,27 +50,37 @@ namespace ArchLucid.Host.Composition.Tests;
 [Trait("Category", "Unit")]
 public sealed class StorageProviderRegistrationParityTests
 {
-    // Durable SQL-only recovery. InMemory still registers the checkpoint/job ports used by
-    // AuthorityTopologyRuntimeShadow and SecureNowPostureCapture so ValidateOnBuild can construct them.
+    // The durable recovery path needs SQL transactions, unlike the in-memory inline executor.
     private static readonly Type[] SqlDurabilityServiceTypes =
     [
         typeof(IProviderQualityStateStore),
         typeof(AuthorityPipelineStagesExecutor), // SQL also exposes its executor under the interface.
+        typeof(IAnalysisRecoveryRepository),
         typeof(AuthorityRecoveryPipeline),
+        typeof(AuthorityTopologyRuntimeShadow), // Observes checkpoints from the durable recovery path.
+        typeof(AnalysisDependencyConfiguration),
+        typeof(SecureNowDependencyInputs),
+        typeof(SecureNowRelationshipRemovalShadow),
+        typeof(HistoricalCampaignCoordinator),
+        typeof(ISecureNowAnalysisRecoveryJobs),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
 
-    private static readonly Type[] SharedRecoveryServiceTypes =
+    // Capture and trend rely on verified, persisted posture observations and acceptance designations.
+    private static readonly Type[] SqlPostureEvidenceServiceTypes =
     [
-        typeof(IAnalysisRecoveryRepository),
-        typeof(AnalysisDependencyConfiguration),
-        typeof(SecureNowDependencyInputs),
-        typeof(ISecureNowAnalysisRecoveryJobs),
+        typeof(IPostureObservationLedger),
+        typeof(IPostureBaselineAdoption),
+        typeof(IPostureBaselineHistory),
+        typeof(SecureNowPostureCapture),
+        typeof(SecureNowPostureTrend),
+        typeof(SecureNowPostureOverview),
     ];
 
     private static readonly HashSet<Type> SqlOnlyServiceTypes =
     [
         ..SqlDurabilityServiceTypes,
+        ..SqlPostureEvidenceServiceTypes,
         typeof(ITenantDatabaseBindingRepository),
         typeof(ITenantDatabaseResolver),
         typeof(ScopedRoutingSqlConnectionFactory),
@@ -105,6 +119,11 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(IHistoricalCampaignStore),
         typeof(HistoricalImpactCapture),
         typeof(HistoricalImpactQuery),
+        typeof(IHistoricalCampaignAuthority),
+        typeof(RecordedHistoricalReplay),
+        typeof(DenyRecordedReplayAuthority),
+        typeof(IRecordedReplayAuthority),
+        typeof(IsolatedRecordedReplayWorker),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =
@@ -129,8 +148,8 @@ public sealed class StorageProviderRegistrationParityTests
         inMemoryTypes.Should().Contain(typeof(IAuthorityPipelineStagesExecutor));
         sqlTypes.Should().Contain(SqlDurabilityServiceTypes);
         inMemoryTypes.Should().NotIntersectWith(SqlDurabilityServiceTypes);
-        sqlTypes.Should().Contain(SharedRecoveryServiceTypes);
-        inMemoryTypes.Should().Contain(SharedRecoveryServiceTypes);
+        sqlTypes.Should().Contain(SqlPostureEvidenceServiceTypes);
+        inMemoryTypes.Should().NotIntersectWith(SqlPostureEvidenceServiceTypes);
 
         IEnumerable<Type> onlyInMemory = inMemoryTypes.Except(sqlTypes);
         IEnumerable<Type> onlyInSql = sqlTypes.Except(inMemoryTypes);

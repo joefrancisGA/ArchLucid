@@ -20,22 +20,20 @@ import {
 import { validateTenantCostSettingsFields } from "@/lib/tenant-cost-settings-validation";
 import type { TenantCostSettingsPutRequest, TenantCostSettingsResponse } from "@/types/tenant-cost-settings";
 
-function applyLoadedSettingsToForm(
-  data: TenantCostSettingsResponse,
-  setters: {
-    readonly setIsTenantConfigured: (value: boolean) => void;
-    readonly setUpdatedUtc: (value: string | null) => void;
-    readonly setHourlyRate: (value: string) => void;
-    readonly setIncidentCost: (value: string) => void;
-    readonly setEaDiscountPercentage: (value: string) => void;
-  },
-): void {
-  setters.setIsTenantConfigured(data.isTenantConfigured);
-  setters.setUpdatedUtc(data.updatedUtc);
-  setters.setHourlyRate(String(data.architectHourlyRateUsd));
-  setters.setIncidentCost(String(data.averageIncidentCostUsd));
-  setters.setEaDiscountPercentage(String(data.eaDiscountPercentage ?? 0));
+function formSnapshot(data: TenantCostSettingsResponse) {
+  return {
+    hourlyRate: String(data.architectHourlyRateUsd),
+    incidentCost: String(data.averageIncidentCostUsd),
+    eaDiscountPercentage: String(data.eaDiscountPercentage ?? 0),
+  };
 }
+
+type CostSettingsFormSnapshot = ReturnType<typeof formSnapshot>;
+
+type CostSettingsSave = {
+  readonly request: TenantCostSettingsPutRequest;
+  readonly submitted: CostSettingsFormSnapshot;
+};
 
 export type UseTenantCostSettingsFormOptions = {
   readonly canEdit: boolean;
@@ -77,11 +75,7 @@ export function useTenantCostSettingsForm({ canEdit }: UseTenantCostSettingsForm
     const previous = loadedSnapshotRef.current;
     const tenantChanged = loadedTenantRef.current !== tenantId;
     loadedTenantRef.current = tenantId;
-    const next = {
-      hourlyRate: String(settings.architectHourlyRateUsd),
-      incidentCost: String(settings.averageIncidentCostUsd),
-      eaDiscountPercentage: String(settings.eaDiscountPercentage ?? 0),
-    };
+    const next = formSnapshot(settings);
 
     setIsTenantConfigured(settings.isTenantConfigured);
     setUpdatedUtc(settings.updatedUtc);
@@ -106,20 +100,17 @@ export function useTenantCostSettingsForm({ canEdit }: UseTenantCostSettingsForm
   }, []);
 
   const saveMutation = useMutation({
-    mutationFn: saveTenantCostSettings,
-    onSuccess: async (saved) => {
-      applyLoadedSettingsToForm(saved, {
-        setIsTenantConfigured,
-        setUpdatedUtc,
-        setHourlyRate,
-        setIncidentCost,
-        setEaDiscountPercentage,
-      });
-      loadedSnapshotRef.current = {
-        hourlyRate: String(saved.architectHourlyRateUsd),
-        incidentCost: String(saved.averageIncidentCostUsd),
-        eaDiscountPercentage: String(saved.eaDiscountPercentage ?? 0),
-      };
+    mutationFn: ({ request }: CostSettingsSave) => saveTenantCostSettings(request),
+    onSuccess: async (saved, { submitted }) => {
+      const next = formSnapshot(saved);
+      setIsTenantConfigured(saved.isTenantConfigured);
+      setUpdatedUtc(saved.updatedUtc);
+      setHourlyRate((current) => current === submitted.hourlyRate ? next.hourlyRate : current);
+      setIncidentCost((current) => current === submitted.incidentCost ? next.incidentCost : current);
+      setEaDiscountPercentage((current) =>
+        current === submitted.eaDiscountPercentage ? next.eaDiscountPercentage : current,
+      );
+      loadedSnapshotRef.current = next;
       setSaveConfirmation("Cost settings saved.");
       setSaveError(null);
       await queryClient.setQueryData(operatorQueryKeys.tenantCostSettings, saved);
@@ -154,14 +145,17 @@ export function useTenantCostSettingsForm({ canEdit }: UseTenantCostSettingsForm
       setSaving(true);
       setSaveConfirmation(null);
       setSaveError(null);
-      saveMutation.mutate(body);
+      saveMutation.mutate({
+        request: body,
+        submitted: { hourlyRate, incidentCost, eaDiscountPercentage },
+      });
     },
     [canEdit, demoMode, eaDiscountPercentage, fieldValidation.valid, hourlyRate, incidentCost, saveMutation],
   );
 
   const loadFailure =
     costSettingsQuery.isError ? toApiLoadFailure(costSettingsQuery.error).message : null;
-  const loading = costSettingsQuery.isPending;
+  const loading = costSettingsQuery.isPending && loadFailure === null;
 
   const helperCopy = isTenantConfigured
     ? "These values are used to estimate review savings and sponsor ROI when actual cost evidence is unavailable."

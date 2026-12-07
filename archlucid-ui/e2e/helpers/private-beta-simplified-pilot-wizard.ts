@@ -9,7 +9,7 @@ import {
   readCreatedRunIdFromArchitectureRequestCreate,
 } from "./architecture-request-create-response";
 import {
-  liveE2eArchitectureDescription, normalizeRunIdForCompare, uniquePrivateBetaSystemName,
+  liveE2eArchitectureDescription, uniquePrivateBetaSystemName,
 } from "./live-api-client";
 import { formatSimplifiedPilotWizardMountFailure } from "./simplified-pilot-wizard-mount-failure";
 import { clickThroughBlockingOverlays } from "./dismiss-blocking-modal-overlays";
@@ -31,13 +31,15 @@ type PilotWizardDocument = { name: string; contentType: string; content: string 
 
 /**
  * Submits the baseline simplified pilot wizard (`?baseline=1`) and returns the created run id.
- * With a ZIP, wait for the wizard to attach it to this review before the caller navigates away.
+ * With a ZIP, require its upload receipt to be carried in the subsequent create request.
  * An inline document is entered in the actual wizard before the review is created.
+ * A caller asserting a downstream export can supply its own unique review name.
  */
 export async function submitPrivateBetaSimplifiedPilotWizard(
   page: Page,
   evidenceZip?: PilotEvidenceZip,
   document?: PilotWizardDocument,
+  options: { reviewName?: string } = {},
 ): Promise<string> {
   const documentsDisclosure = new URLSearchParams({
     [SIMPLIFIED_PILOT_ADVANCED_CONFIG_OPEN_PARAM]: "1",
@@ -95,7 +97,7 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
   // Baseline wizard prefills CustomerWebApp. Earlier private-beta cases in the same SQL catalog
   // already commit that name, and a timed-out first attempt still occupies it, so Playwright
   // retry 409s with "A review named 'CustomerWebApp' already exists" unless this create is unique.
-  const uniqueName = uniquePrivateBetaSystemName("PrivateBetaInvitee");
+  const uniqueName = options.reviewName ?? uniquePrivateBetaSystemName("PrivateBetaInvitee");
 
   const description = page.getByRole("textbox", { name: "Description" });
   const descriptionText = (await description.inputValue()).trim();
@@ -149,7 +151,7 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
     ),
     evidenceZip === undefined
       ? Promise.resolve(null)
-      : page.waitForResponse(isRunScopedAzureEvidenceUpload, { timeout: 120_000 }),
+      : page.waitForResponse(isAzureEvidenceUpload, { timeout: 120_000 }),
     startReview.click(),
   ]);
   const bodyText = await createResp.text();
@@ -159,7 +161,11 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
     `POST /architecture/request failed with HTTP ${String(createResp.status())}`,
   ).toBeTruthy();
 
-  const posted = createResp.request().postDataJSON() as { systemName?: string; documents?: PilotWizardDocument[] };
+  const posted = createResp.request().postDataJSON() as {
+    systemName?: string;
+    documents?: PilotWizardDocument[];
+    expectedAzureEvidencePackageId?: string;
+  };
   expect(posted.systemName === uniqueName, "the wizard submitted the edited review name").toBe(true);
   if (document) {
     expect(posted.documents, "the wizard submitted the asserted topology with the review").toContainEqual(document);
@@ -175,20 +181,21 @@ export async function submitPrivateBetaSimplifiedPilotWizard(
   });
 
   if (uploadResp !== null) {
-    const uploadedRunId = new URL(uploadResp.url()).searchParams.get("runId") ?? "";
-    expect(normalizeRunIdForCompare(uploadedRunId), "inventory was attached to the created review")
-      .toBe(normalizeRunIdForCompare(runId));
-    expect(uploadResp.ok(), `run-bound inventory upload returned HTTP ${uploadResp.status()}`).toBe(true);
+    expect(uploadResp.status(), "inventory package accepted before create").toBe(202);
+    expect(new URL(uploadResp.url()).searchParams.has("runId"), "upload precedes allocation of the review").toBe(false);
+    const receipt = await uploadResp.json() as { packageId?: string };
+    expect(receipt.packageId, "the upload returns a package receipt").toMatch(/^[a-f0-9-]{36}$/i);
+    expect(posted.expectedAzureEvidencePackageId, "create requires the exact uploaded package")
+      .toBe(receipt.packageId);
   }
 
   return runId;
 }
 
-function isRunScopedAzureEvidenceUpload(response: Response): boolean {
+function isAzureEvidenceUpload(response: Response): boolean {
   const url = new URL(response.url());
   return response.request().method() === "POST"
-    && url.pathname === "/api/proxy/v1/azure-extractor/upload"
-    && (url.searchParams.get("runId")?.trim().length ?? 0) > 0;
+    && url.pathname === "/api/proxy/v1/azure-extractor/upload";
 }
 
 async function addWizardDocument(page: Page, document: PilotWizardDocument): Promise<void> {

@@ -12,48 +12,49 @@ import {
   alertsInboxCursorHrefFromSearch,
   parseAlertsInboxCursorFromSearch,
 } from "@/lib/governance/alerts-inbox-cursor-url";
+import { parseAlertsInboxSeverityFromSearch } from "@/lib/governance/alerts-inbox-severity-url";
 
-/** Cursor stack: index 0 is always `""` (first page). Later entries are prior `nextCursor` values. */
-function initialCursorStack(initialModel: AlertsInboxPageModel | null, urlCursor: string): string[] {
-  if (urlCursor.length > 0) {
-    return ["", urlCursor];
-  }
+type PaginationState = {
+  status: string;
+  severity: string;
+  // The empty cursor is always the first page.
+  cursorStack: string[];
+};
 
-  const cursor = initialModel?.cursor ?? "";
-
-  if (cursor.length === 0) {
-    return [""];
-  }
-
-  return ["", cursor];
+function stackForCursor(cursor: string): string[] {
+  return cursor === "" ? [""] : ["", cursor];
 }
 
 export function useAlertsInboxPagination(initialModel: AlertsInboxPageModel | null) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlStatus = parseAlertsInboxStatusFromSearch(searchParams.get("status"));
+  const urlSeverity = parseAlertsInboxSeverityFromSearch(searchParams.get("severity"));
   const urlCursor = parseAlertsInboxCursorFromSearch(searchParams.get("cursor"));
-  const [status, setStatus] = useState<string>(initialModel?.status ?? urlStatus);
-  const [cursorStack, setCursorStack] = useState<string[]>(() => initialCursorStack(initialModel, urlCursor));
+  const [{ status, cursorStack }, setPagination] = useState<PaginationState>(() => ({
+    status: initialModel?.status ?? urlStatus,
+    severity: urlSeverity,
+    cursorStack: stackForCursor(urlCursor || initialModel?.cursor || ""),
+  }));
 
   useEffect(() => {
-    const nextCursor = parseAlertsInboxCursorFromSearch(searchParams.get("cursor"));
+    // Router acknowledgments must not replay the old URL on a local state update.
+    setPagination((current) => {
+      if (current.status !== urlStatus || current.severity !== urlSeverity) {
+        return { status: urlStatus, severity: urlSeverity, cursorStack: stackForCursor(urlCursor) };
+      }
 
-    if (nextCursor === (cursorStack[cursorStack.length - 1] ?? "")) {
-      return;
-    }
+      if (current.cursorStack.at(-1) === urlCursor) {
+        return current;
+      }
 
-    setCursorStack(nextCursor.length > 0 ? ["", nextCursor] : [""]);
-  }, [cursorStack, searchParams]);
-
-  useEffect(() => {
-    if (status === urlStatus) {
-      return;
-    }
-
-    setStatus(urlStatus);
-    setCursorStack([""]);
-  }, [status, urlStatus]);
+      const index = current.cursorStack.lastIndexOf(urlCursor);
+      return {
+        ...current,
+        cursorStack: index < 0 ? stackForCursor(urlCursor) : current.cursorStack.slice(0, index + 1),
+      };
+    });
+  }, [urlCursor, urlSeverity, urlStatus]);
 
   const syncCursorToUrl = useCallback(
     (nextCursor: string) => {
@@ -68,36 +69,34 @@ export function useAlertsInboxPagination(initialModel: AlertsInboxPageModel | nu
 
   const changeStatusFilter = useCallback(
     (value: string): void => {
-      setStatus(value);
-      setCursorStack([""]);
+      setPagination((current) => ({ ...current, status: value, cursorStack: [""] }));
       router.replace(alertsInboxStatusHrefFromSearch(searchParams.toString(), value), { scroll: false });
     },
     [router, searchParams],
   );
 
   function goNextPage(nextCursor: string): void {
-    setCursorStack((prev) => [...prev, nextCursor]);
+    if (nextCursor === "" || nextCursor === cursor) {
+      return;
+    }
+
+    setPagination((current) =>
+      current.cursorStack.at(-1) === nextCursor
+        ? current
+        : { ...current, cursorStack: [...current.cursorStack, nextCursor] },
+    );
     syncCursorToUrl(nextCursor);
   }
 
   function goPreviousPage(): void {
-    setCursorStack((prev) => {
-      if (prev.length <= 1) {
-        return prev;
-      }
+    if (!canGoPrevious) {
+      return;
+    }
 
-      const nextStack = prev.slice(0, -1);
-      const previousCursor = nextStack[nextStack.length - 1] ?? "";
-      syncCursorToUrl(previousCursor);
-
-      return nextStack;
-    });
+    const nextStack = cursorStack.slice(0, -1);
+    setPagination((current) => ({ ...current, cursorStack: nextStack }));
+    syncCursorToUrl(nextStack.at(-1) ?? "");
   }
-
-  const resetCursorStack = useCallback((): void => {
-    setCursorStack([""]);
-    syncCursorToUrl("");
-  }, [syncCursorToUrl]);
 
   return {
     status,
@@ -107,6 +106,5 @@ export function useAlertsInboxPagination(initialModel: AlertsInboxPageModel | nu
     changeStatusFilter,
     goNextPage,
     goPreviousPage,
-    resetCursorStack,
   };
 }

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SignedRecordsListTable } from "./SignedRecordsListTable";
+import { SIGNED_RECORDS_LIST_VERSION_UNKNOWN } from "./signed-records-list-copy";
 import type { SignedRecordsListRow } from "./signed-records-list-row";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -47,4 +48,18 @@ describe("sealed-record finalization timestamps", () => {
       { review: "Older review", finalized: "2026-03-20T18:00:00.000Z" },
     ]);
   });
+});
+
+it("names the actual missing field to readers in each cell", () => {
+  render(
+    <SignedRecordsListTable
+      rows={[{ ...olderRecord, committedUtc: "", manifestVersion: SIGNED_RECORDS_LIST_VERSION_UNKNOWN }]}
+      retryingRunId={null}
+      onRetryRow={vi.fn()}
+    />,
+  );
+
+  for (const name of ["Version was not stored.", "Finalized date unavailable.", "Record integrity unavailable."]) {
+    expect(screen.getByRole("cell", { name })).toHaveTextContent(name);
+  }
 });

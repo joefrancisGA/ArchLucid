@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { resolveDeskContinuityReviewOpenHref } from "@/lib/architecture/resolve-desk-continuity-review-href";
 
@@ -324,7 +324,9 @@ export function PolicyPackImpactPreviewPanel(props: PolicyPackImpactPreviewPanel
     scopedReviewId,
   ]);
 
-  useEffect(() => {
+  // A simulation belongs to the entire compared input, not only its review.
+  // Invalidate before paint when any currently selected published input changes.
+  useLayoutEffect(() => {
     setBusy(false);
     setFailure(null);
     setBaselineResult(null);
@@ -336,7 +338,18 @@ export function PolicyPackImpactPreviewPanel(props: PolicyPackImpactPreviewPanel
     return () => {
       previewRequestId.current += 1;
     };
-  }, [scopedReviewId]);
+  }, [
+    scopedReviewId,
+    props.selectedPackId,
+    latestPublishedVersion?.version,
+    latestPublishedVersion?.contentJson,
+    packAId,
+    packBId,
+    packALatestVersion?.version,
+    packALatestVersion?.contentJson,
+    packBLatestVersion?.version,
+    packBLatestVersion?.contentJson,
+  ]);
 
   return (
     <section

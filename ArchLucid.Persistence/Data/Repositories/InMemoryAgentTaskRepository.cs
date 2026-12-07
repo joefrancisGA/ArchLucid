@@ -23,7 +23,7 @@ public sealed class InMemoryAgentTaskRepository : IAgentTaskRepository
     {
         ArgumentNullException.ThrowIfNull(tasks);
         cancellationToken.ThrowIfCancellationRequested();
-        List<AgentTask> batch = tasks.ToList();
+        List<AgentTask> batch = tasks.Select(Clone).ToList();
         cancellationToken.ThrowIfCancellationRequested();
 
         lock (_gate)
@@ -66,9 +66,26 @@ public sealed class InMemoryAgentTaskRepository : IAgentTaskRepository
             List<AgentTask> list = merged.Values
                 .OrderBy(t => t.CreatedUtc)
                 .ThenBy(t => t.TaskId, StringComparer.OrdinalIgnoreCase)
+                .Select(Clone)
                 .ToList();
 
             return Task.FromResult<IReadOnlyList<AgentTask>>(list);
         }
     }
+
+    private static AgentTask Clone(AgentTask task) => new()
+    {
+        TaskId = task.TaskId,
+        RunId = task.RunId,
+        AgentType = task.AgentType,
+        AgentTypeKey = task.AgentTypeKey,
+        Objective = task.Objective,
+        Status = task.Status,
+        CreatedUtc = task.CreatedUtc,
+        CompletedUtc = task.CompletedUtc,
+        EvidenceBundleRef = task.EvidenceBundleRef,
+        AllowedTools = [.. (task.AllowedTools ?? [])],
+        AllowedSources = [.. (task.AllowedSources ?? [])],
+        ModelTierOverride = task.ModelTierOverride,
+    };
 }

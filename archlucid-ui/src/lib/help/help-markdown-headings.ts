@@ -8,15 +8,33 @@ export type HelpMarkdownHeading = {
 
 /**
  * Extracts `##` / `###` headings for in-page TOC (slug rules match help search index + markdown renderer).
- * Headings inside `<details>` blocks are excluded so advanced sections stay out of the sidebar TOC.
+ * Excludes fenced code examples and headings inside `<details>` blocks from the sidebar TOC.
  */
 export function extractHelpMarkdownHeadings(markdown: string): readonly HelpMarkdownHeading[] {
   const withoutDetails = markdown.replace(/<details[\s\S]*?<\/details>/gi, "");
   const lines = withoutDetails.replace(/\r\n/g, "\n").split("\n");
   const allocateSectionSlug = createHelpHeadingSlugAllocator();
   const headings: HelpMarkdownHeading[] = [];
+  let openFence: string | undefined;
 
   for (const line of lines) {
+    const fenceMatch = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fenceMatch !== null) {
+      const marker = fenceMatch[1]!;
+      const suffix = fenceMatch[2]!;
+      if (openFence === undefined) {
+        if (marker[0] === "~" || !suffix.includes("`")) {
+          openFence = marker;
+        }
+      } else if (marker[0] === openFence[0] && marker.length >= openFence.length && suffix.trim().length === 0) {
+        openFence = undefined;
+      }
+      continue;
+    }
+    if (openFence !== undefined) {
+      continue;
+    }
+
     if (line.startsWith("## ") && !line.startsWith("###")) {
       const rawTitle = line.slice(3).trim();
       const resolved = resolveHelpHeadingId(rawTitle, allocateSectionSlug);

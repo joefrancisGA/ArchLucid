@@ -31,4 +31,31 @@ describe("ReviewLabelTokenInput", () => {
 
     expect(onChange).toHaveBeenCalledWith(["Production"]);
   });
+
+  it.each(["Enter", ","])("does not commit the draft on composing %s", (key) => {
+    const onChange = vi.fn();
+    render(<ReviewLabelTokenInput labels={["Production"]} onChange={onChange} />);
+
+    const input = screen.getByTestId("alert-routing-review-labels-input");
+    fireEvent.change(input, { target: { value: "確認" } });
+    expect(fireEvent.keyDown(input, { key, isComposing: true })).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue("確認");
+
+    fireEvent.keyDown(input, { key });
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledWith(["Production", "確認"]);
+  });
+
+  it("keeps committed labels when composing Backspace", () => {
+    const onChange = vi.fn();
+    render(<ReviewLabelTokenInput labels={["Production", "PHI"]} onChange={onChange} />);
+
+    fireEvent.keyDown(screen.getByTestId("alert-routing-review-labels-input"), {
+      key: "Backspace",
+      isComposing: true,
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

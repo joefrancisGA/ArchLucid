@@ -317,6 +317,15 @@ export function resolveReviewPackageDoThisNext(
   });
 
   if (input.showProgressTracker && input.manifestId === null && pipelineTerminalFailure) {
+    if (input.lastFailureSummary?.failureClass === "canceled"
+      && input.lastFailureSummary.reasonCode === "user_requested") {
+      return {
+        kind: "rerun-review",
+        sentence: "Review canceled. Your submitted intake is still available if you want to re-run.",
+        actionLabel: "Re-run review",
+        href: resolveRerunHref(input),
+      };
+    }
     const failureRecovery = resolveReviewFailureRecoveryGuidance({
       runId: input.runId,
       diagnosticContext: input.pipelineDiagnosticContext ?? {

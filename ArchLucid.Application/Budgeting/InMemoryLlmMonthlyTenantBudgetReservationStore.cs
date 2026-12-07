@@ -259,7 +259,7 @@ public sealed class InMemoryLlmMonthlyTenantBudgetReservationStore(
                 .GetAwaiter()
                 .GetResult();
 
-            _budgetRepository
+            LlmTenantBudgetSettleResult settled = _budgetRepository
                 .SettleAsync(
                     new LlmTenantBudgetSettleRequest
                     {
@@ -274,6 +274,9 @@ public sealed class InMemoryLlmMonthlyTenantBudgetReservationStore(
                     CancellationToken.None)
                 .GetAwaiter()
                 .GetResult();
+
+            if (settled.ConcurrencyConflict || settled.NewState is null)
+                continue;
 
             row.Status = ReservationRowStatus.Expired;
             reclaimed++;

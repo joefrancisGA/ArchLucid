@@ -27,7 +27,8 @@ export const operatorQueryKeys = {
   operatorAiQualitySnapshot: ["operator", "assistant", "ai-quality-snapshot"] as const,
   firstPilotProofStatusSnapshot: ["operator", "first-pilot", "proof-status-snapshot"] as const,
   operatorTaskSuccessRates: ["operator", "diagnostics", "task-success-rates"] as const,
-  healthReadySummary: ["operator", "health", "ready-summary"] as const,
+  // Do not hydrate the old summary-only entries into the classified response cache.
+  healthReadySummary: ["operator", "health", "ready-summary", "classified-v1"] as const,
   devTestingQuickJumpSnapshot: (runIdsKey: string) =>
     ["operator", "dev-testing", "quick-jump", runIdsKey] as const,
   tenantCatalogMigrationStatus: ["operator", "tenant", "catalog-migration-status"] as const,
@@ -88,6 +89,8 @@ export const operatorQueryKeys = {
   pilotRunDeltas: (scope: OperatorScopeQueryKey, runId: string) =>
     ["operator", "pilots", "run-deltas", scope, runId] as const,
   runsByProjectPaged: (params: RunsByProjectPagedParams) => ["operator", "runs", "paged", params] as const,
+  nextReviewRuns: (scope: string | null, anchorRunId: string) =>
+    ["operator", "runs", "next-review-footer", scope, anchorRunId] as const,
   askProjectRuns: (projectId: string) => ["operator", "ask", "project-runs", projectId] as const,
   architectureDigestsBrowse: (scope: OperatorScopeQueryKey, take: number) =>
     ["operator", "digests", "architecture-list", scope, { take }] as const,
@@ -110,6 +113,8 @@ export const operatorQueryKeys = {
     ["operator", "architecture", "seal-delta", architectureId] as const,
   architectureDeskDiagramSources: (latestReviewId: string) =>
     ["operator", "architecture", "desk-diagram-sources", latestReviewId] as const,
+  diagramVisionHostEnabled: (runId: string) =>
+    ["operator", "architecture", "diagram-vision-host-enabled", runId] as const,
   architectureInventoryBinding: (architectureId: string) =>
     ["operator", "architecture", "inventory-binding", architectureId] as const,
   architectureShares: (architectureId: string) =>
@@ -167,6 +172,8 @@ export const operatorQueryKeys = {
   effectivePolicyPacks: ["operator", "governance", "effective-policy-packs"] as const,
   effectivePolicyContent: ["operator", "governance", "effective-policy-content"] as const,
   runSummary: (runId: string) => ["operator", "runs", "summary", runId] as const,
+  evidenceTrailTrace: (scope: OperatorScopeQueryKey, runId: string) =>
+    ["operator", "evidence-graph", "trace", scope, runId] as const,
   runAgentEvaluation: (runId: string) => ["operator", "runs", "agent-evaluation", runId] as const,
   architectureDecisionRegister: (projectId: string, filtersKey: string) =>
     ["operator", "governance", "decision-register", projectId, filtersKey] as const,

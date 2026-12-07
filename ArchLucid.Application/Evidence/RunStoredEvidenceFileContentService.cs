@@ -8,6 +8,7 @@ using ArchLucid.Core.Evidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
@@ -38,7 +39,15 @@ public sealed class RunStoredEvidenceFileContentService(
     {
         ScopeContext scope = scopeContextProvider.GetCurrentScope();
 
-        if (await runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false) is null)
+        if (scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty ||
+            scope.ProjectId == Guid.Empty || runId == Guid.Empty || string.IsNullOrWhiteSpace(evidenceItemId))
+        {
+            return null;
+        }
+
+        RunRecord? run = await runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+        if (run is null || run.RunId != runId || run.TenantId != scope.TenantId ||
+            run.WorkspaceId != scope.WorkspaceId || run.ScopeProjectId != scope.ProjectId)
         {
             return null;
         }
@@ -51,7 +60,9 @@ public sealed class RunStoredEvidenceFileContentService(
                     cancellationToken)
                 .ConfigureAwait(false);
 
-        if (record is null)
+        if (record is null || record.RunId != runId || record.TenantId != scope.TenantId ||
+            record.WorkspaceId != scope.WorkspaceId || record.ScopeProjectId != scope.ProjectId ||
+            !string.Equals(record.EvidenceItemId, evidenceItemId.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }

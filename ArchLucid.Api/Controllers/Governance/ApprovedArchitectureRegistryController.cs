@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 
 using ArchLucid.Api.Http;
@@ -5,10 +6,13 @@ using ArchLucid.Api.Models.ApprovedArchitectureRegistry;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Governance;
+using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+using ArchLucid.Host.Core.Auth.Services;
 using ArchLucid.Persistence.Serialization;
 
 using Asp.Versioning;
@@ -32,7 +36,8 @@ public sealed class ApprovedArchitectureRegistryController(
     IApprovedArchitectureRegistryService registryService,
     IScopeContextProvider scopeContextProvider,
     IAuditService auditService,
-    IActorContext actorContext) : ControllerBase
+    IActorContext actorContext,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory) : ControllerBase
 {
     private readonly IApprovedArchitectureRegistryService _registryService =
         registryService ?? throw new ArgumentNullException(nameof(registryService));
@@ -45,6 +50,9 @@ public sealed class ApprovedArchitectureRegistryController(
 
     private readonly IActorContext _actorContext =
         actorContext ?? throw new ArgumentNullException(nameof(actorContext));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
 
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -64,7 +72,7 @@ public sealed class ApprovedArchitectureRegistryController(
         return Ok(response);
     }
 
-    // idempotency-posture: operator-documented-safe-retry
+    // idempotency-posture: explicit-idempotency-key
     [HttpPost]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
     [ProducesResponseType(typeof(ApprovedArchitectureRegistryEntryResponse), StatusCodes.Status201Created)]
@@ -77,34 +85,57 @@ public sealed class ApprovedArchitectureRegistryController(
             return this.BadRequestProblem("Request body is required.", ProblemTypes.ValidationFailed);
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        string actor = _actorContext.GetActor();
+        Guid entryId = Guid.NewGuid();
+
+        if (Request.Headers.TryGetValue("Idempotency-Key", out var rawKey))
+        {
+            string key = rawKey.ToString().Trim();
+
+            if (rawKey.Count != 1 || key.Length == 0 || key.Length > ArchitectureRunIdempotencyHashing.MaxIdempotencyKeyLength)
+                return this.BadRequestProblem("Supply a single valid Idempotency-Key.", ProblemTypes.ValidationFailed);
+
+            string? actorKey = User.Identity?.IsAuthenticated == true ? HttpActorContext.TryGetJwtActorId(User) : null;
+
+            if (actorKey is null)
+                return this.BadRequestProblem("A stable JWT caller is required for keyed creation.", ProblemTypes.ValidationFailed);
+
+            entryId = GetKeyedEntryId(scope, actorKey, key);
+        }
 
         try
         {
-            ApprovedArchitectureRegistryEntry created =
-                await _registryService.CreateAsync(scope, request, cancellationToken);
+            await using IArchLucidUnitOfWork work = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+            (ApprovedArchitectureRegistryEntry? created, bool changed) =
+                await _registryService.CreateAsync(scope, request, entryId, work, cancellationToken);
 
-            string auditActor = _actorContext.GetActor();
+            if (created is null)
+                return this.BadRequestProblem("Idempotency-Key was already used with different entry data.", ProblemTypes.ValidationFailed);
 
-            await _auditService.LogAsync(
-                new AuditEvent
-                {
-                    EventType = AuditEventTypes.ApprovedArchitectureRegistryEntryCreated,
-                    ActorUserId = auditActor,
-                    ActorUserName = auditActor,
-                    TenantId = scope.TenantId,
-                    WorkspaceId = scope.WorkspaceId,
-                    ProjectId = scope.ProjectId,
-                    CorrelationId = HttpContext.TraceIdentifier,
-                    DataJson = JsonSerializer.Serialize(
-                        new
-                        {
-                            entryId = created.EntryId,
-                            displayName = created.DisplayName,
-                            technologyName = created.TechnologyName,
-                        },
-                        AuditJsonSerializationOptions.Instance),
-                },
-                cancellationToken);
+            if (changed)
+            {
+                await _auditService.LogAsync(
+                    new AuditEvent
+                    {
+                        EventType = AuditEventTypes.ApprovedArchitectureRegistryEntryCreated,
+                        ActorUserId = actor,
+                        ActorUserName = actor,
+                        TenantId = scope.TenantId,
+                        WorkspaceId = scope.WorkspaceId,
+                        ProjectId = scope.ProjectId,
+                        CorrelationId = HttpContext.TraceIdentifier,
+                        DataJson = JsonSerializer.Serialize(
+                            new { entryId = created.EntryId, displayName = created.DisplayName, technologyName = created.TechnologyName },
+                            AuditJsonSerializationOptions.Instance),
+                    },
+                    work,
+                    cancellationToken);
+            }
+
+            await work.CommitAsync(cancellationToken);
+
+            if (!changed)
+                Response.Headers["X-Idempotency-Replayed"] = "true";
 
             return Created(
                 $"v1/approved-architecture-registry/{created.EntryId:D}",
@@ -116,7 +147,7 @@ public sealed class ApprovedArchitectureRegistryController(
         }
     }
 
-    // idempotency-posture: operator-documented-safe-retry
+    // idempotency-posture: naturally-idempotent
     [HttpPost("{entryId:guid}/retire")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
     [ProducesResponseType(typeof(ApprovedArchitectureRegistryEntryResponse), StatusCodes.Status200OK)]
@@ -129,26 +160,33 @@ public sealed class ApprovedArchitectureRegistryController(
 
         try
         {
-            ApprovedArchitectureRegistryEntry retired =
-                await _registryService.RetireAsync(scope, entryId, cancellationToken);
+            await using IArchLucidUnitOfWork work = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+            (ApprovedArchitectureRegistryEntry retired, bool changed) =
+                await _registryService.RetireAsync(scope, entryId, work, cancellationToken);
 
-            string auditActor = _actorContext.GetActor();
+            if (changed)
+            {
+                string auditActor = _actorContext.GetActor();
 
-            await _auditService.LogAsync(
-                new AuditEvent
-                {
-                    EventType = AuditEventTypes.ApprovedArchitectureRegistryEntryRetired,
-                    ActorUserId = auditActor,
-                    ActorUserName = auditActor,
-                    TenantId = scope.TenantId,
-                    WorkspaceId = scope.WorkspaceId,
-                    ProjectId = scope.ProjectId,
-                    CorrelationId = HttpContext.TraceIdentifier,
-                    DataJson = JsonSerializer.Serialize(
-                        new { entryId = retired.EntryId, status = retired.Status.ToString() },
-                        AuditJsonSerializationOptions.Instance),
-                },
-                cancellationToken);
+                await _auditService.LogAsync(
+                    new AuditEvent
+                    {
+                        EventType = AuditEventTypes.ApprovedArchitectureRegistryEntryRetired,
+                        ActorUserId = auditActor,
+                        ActorUserName = auditActor,
+                        TenantId = scope.TenantId,
+                        WorkspaceId = scope.WorkspaceId,
+                        ProjectId = scope.ProjectId,
+                        CorrelationId = HttpContext.TraceIdentifier,
+                        DataJson = JsonSerializer.Serialize(
+                            new { entryId = retired.EntryId, status = retired.Status.ToString() },
+                            AuditJsonSerializationOptions.Instance),
+                    },
+                    work,
+                    cancellationToken);
+            }
+
+            await work.CommitAsync(cancellationToken);
 
             return Ok(ApprovedArchitectureRegistryEntryMapper.ToResponse(retired));
         }
@@ -156,5 +194,14 @@ public sealed class ApprovedArchitectureRegistryController(
         {
             return this.NotFoundProblem(ex.Message, ProblemTypes.ResourceNotFound);
         }
+    }
+
+    private static Guid GetKeyedEntryId(ScopeContext scope, string actor, string key)
+    {
+        string[] input = ["approved-architecture-registry:create:v1", scope.TenantId.ToString("D"),
+            scope.WorkspaceId.ToString("D"), scope.ProjectId.ToString("D"), actor, key];
+        byte[] sha = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(input));
+
+        return new Guid(sha.AsSpan(0, 16));
     }
 }

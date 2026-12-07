@@ -70,12 +70,6 @@ export function RunDetailAiRefinePanel(props: RunDetailAiRefinePanelProps) {
     mutationError ??
     (sourceContextQuery.isError ? toApiLoadFailure(sourceContextQuery.error) : null);
 
-  const reloadSourceContext = useCallback(() => {
-    setResult(null);
-    setMutationError(null);
-    void sourceContextQuery.refetch();
-  }, [sourceContextQuery]);
-
   const canRefine =
     contextStatus === "ready" &&
     architectureDescription.trim().length > 0 &&
@@ -190,9 +184,17 @@ export function RunDetailAiRefinePanel(props: RunDetailAiRefinePanelProps) {
       {error !== null ? (
         <div className="space-y-2" data-testid="run-detail-ai-refine-error">
           <OperatorApiProblem failure={error} />
-          <Button type="button" variant="outline" size="sm" onClick={() => void reloadSourceContext()}>
-            Try again
-          </Button>
+          {mutationError === null && sourceContextQuery.isError ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={sourceContextQuery.isFetching}
+              onClick={() => void sourceContextQuery.refetch()}
+            >
+              Reload intake
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

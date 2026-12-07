@@ -1,16 +1,83 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SECURENOW_DECISION_CYCLE_LOG_PATH } from "@/lib/product-line/securenow-pilot-decision-copy";
 
 import { SecureNowPilotDecisionPageView } from "./SecureNowPilotDecisionPageView";
 
+const { load, persist } = vi.hoisted(() => ({ load: vi.fn(), persist: vi.fn() }));
+let searchParams = new URLSearchParams();
+vi.mock("@/lib/product-line/securenow-pilot-disposition-sync", () => ({
+  loadSecureNowPilotDispositionForPath: load,
+  persistSecureNowPilotDispositionForPath: persist,
+}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => "/administration/securenow-pilot-decision",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => searchParams,
 }));
 
 describe("SecureNow pilot decision preparation page", () => {
+  afterEach(() => {
+    searchParams = new URLSearchParams();
+    load.mockReset();
+    persist.mockReset();
+  });
+
+  it("blocks another audited save until the current submission settles", async () => {
+    const pending = Promise.withResolvers<
+      import("@/lib/product-line/securenow-pilot-disposition-sync").SecureNowPilotDispositionPersistOutcome
+    >();
+    searchParams = new URLSearchParams("pathId=test-path");
+    load.mockResolvedValue(null);
+    persist
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue({ status: "saved", tenantAuditRecorded: true, recordedUtc: null });
+    await act(async () => { render(<SecureNowPilotDecisionPageView />); });
+    fireEvent.change(screen.getByLabelText("Path disposition outcome"), { target: { value: "Proceed" } });
+    fireEvent.change(screen.getByLabelText("Path disposition rationale"), { target: { value: "Decision recorded." } });
+
+    const button = screen.getByRole("button", { name: "Save path disposition" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(persist).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+
+    await act(async () => { pending.resolve({ status: "saved", tenantAuditRecorded: true, recordedUtc: "2026-12-06T12:00:00Z" }); });
+    expect(button).toBeEnabled();
+
+    await act(async () => { fireEvent.click(button); });
+    expect(persist).toHaveBeenCalledTimes(2);
+    expect(persist).toHaveBeenLastCalledWith("test-path", { outcome: "Proceed", rationale: "Decision recorded." });
+  });
+
+  it("does not carry a different path's disposition or delayed save receipt into a new path", async () => {
+    const pendingSave = Promise.withResolvers<{ status: string; recordedUtc: string }>();
+    load.mockResolvedValue(null);
+    persist.mockReturnValue(pendingSave.promise);
+    searchParams = new URLSearchParams("pathId=first-path");
+    const { rerender } = render(<SecureNowPilotDecisionPageView />);
+    await waitFor(() => expect(load).toHaveBeenCalledWith("first-path"));
+
+    fireEvent.change(screen.getByLabelText("Path disposition outcome"), { target: { value: "Proceed" } });
+    fireEvent.change(screen.getByLabelText("Path disposition rationale"), { target: { value: "First path rationale" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save path disposition" }));
+    expect(persist).toHaveBeenCalledWith("first-path", { outcome: "Proceed", rationale: "First path rationale" });
+
+    searchParams = new URLSearchParams("pathId=second-path");
+    rerender(<SecureNowPilotDecisionPageView />);
+    await act(async () => {
+      pendingSave.resolve({ status: "saved", recordedUtc: "2026-12-05T13:00:00Z" });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Path disposition outcome")).toHaveValue("");
+      expect(screen.getByLabelText("Path disposition rationale")).toHaveValue("");
+      expect(screen.queryByTestId("securenow-pilot-decision-saved-disposition")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("securenow-pilot-decision-tenant-audit-saved")).not.toBeInTheDocument();
+    });
+  });
+
   it("renders the human close path and all three outcomes", () => {
     render(<SecureNowPilotDecisionPageView />);
 

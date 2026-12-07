@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import {
   buildCaiqSigResponseHelpJobMatrix,
   CAIQ_SIG_RESPONSE_HELP_GUIDE_TEST_ID,
+  CAIQ_SIG_RESPONSE_HELP_ACTION_PANEL_LEAD,
   CAIQ_SIG_RESPONSE_HELP_JOB_MATRIX_HEADING,
   CAIQ_SIG_RESPONSE_HELP_PAGE_SUBTITLE,
   CAIQ_SIG_RESPONSE_HELP_PAGE_TITLE,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/caiq-sig-response-help-presentation";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
+  OPERATOR_BODY_INLINE_LINK_CLASS,
   OPERATOR_LAYOUT,
   OPERATOR_LINK,
   OPERATOR_TYPOGRAPHY,
@@ -110,6 +112,9 @@ export function HelpCaiqSigResponseGuideView(props: HelpCaiqSigResponseGuideView
         >
           Continue assurance diligence
         </h2>
+        <p className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+          {CAIQ_SIG_RESPONSE_HELP_ACTION_PANEL_LEAD}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             asChild
@@ -131,7 +136,7 @@ export function HelpCaiqSigResponseGuideView(props: HelpCaiqSigResponseGuideView
           </Button>
           <Link
             href={CAIQ_SIG_RESPONSE_HELP_PRIMARY_ACTIONS.requestDiligencePack.href}
-            className={cn(OPERATOR_LINK.stepPill, "no-underline")}
+            className={OPERATOR_BODY_INLINE_LINK_CLASS}
             data-testid={CAIQ_SIG_RESPONSE_HELP_PRIMARY_ACTIONS.requestDiligencePack.testId}
           >
             {CAIQ_SIG_RESPONSE_HELP_PRIMARY_ACTIONS.requestDiligencePack.label}

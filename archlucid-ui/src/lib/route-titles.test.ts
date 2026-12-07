@@ -91,6 +91,17 @@ describe("getRouteTitle — governance policy pack detail", () => {
   it("returns Policy pack detail for normal ids", () => {
     expect(getRouteTitle("/governance/policy-packs/pack-1")).toBe("Policy pack detail");
   });
+
+  it("returns Policy pack detail for SecureNow compliance pack ids", () => {
+    expect(getRouteTitle("/compliance/policy-packs/pack-1")).toBe("Policy pack detail");
+    expect(getRouteTitle("/compliance/policy-packs/pack-1#overview")).toBe("Policy pack detail");
+    expect(getRouteTitle("/compliance/policy-packs/pack-1?tab=rules")).toBe("Policy pack detail");
+  });
+
+  it("returns Not found for leaked literal tokens on SecureNow pack paths", () => {
+    expect(getRouteTitle("/compliance/policy-packs/undefined")).toBe("Not found");
+    expect(getRouteTitle("/compliance/policy-packs/null")).toBe("Not found");
+  });
 });
 
 describe("getRouteTitle — unknown path", () => {

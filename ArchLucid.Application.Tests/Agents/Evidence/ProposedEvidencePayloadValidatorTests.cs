@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Agents.Evidence;
 
 using FluentAssertions;
@@ -23,6 +25,44 @@ public sealed class ProposedEvidencePayloadValidatorTests
             System.Text.Json.JsonSerializer.Serialize(payload), out ProposedEvidencePayload roundTrip);
         reparsed.Should().BeTrue();
         roundTrip.Should().BeEquivalentTo(payload);
+    }
+
+    [Theory]
+    [InlineData("title")]
+    [InlineData("description")]
+    [InlineData("rationale")]
+    public void TryParseValid_rejects_fields_containing_only_supplementary_format_characters(string field)
+    {
+        Dictionary<string, string> input = new()
+        {
+            ["type"] = "Policy",
+            ["title"] = "Retain records",
+            ["description"] = "Use the retention schedule",
+            ["rationale"] = "Preserve review history",
+        };
+        input[field] = "\U000E0061 \U000E0062";
+
+        Assert.False(ProposedEvidencePayloadValidator.TryParseValid(JsonSerializer.Serialize(input), out _));
+    }
+
+    [Fact]
+    public void TryParseValid_removes_format_scalars_but_retains_visible_supplementary_text()
+    {
+        const string title = "Keep \U00020000";
+        const string description = "Review \U0001F4C1 records";
+        const string rationale = "Match \U00020001";
+        string json = JsonSerializer.Serialize(new
+        {
+            type = "Policy",
+            title = "\U000E0061 " + title + " \U000E0062",
+            description = "Review\U000E0061 \U0001F4C1 records",
+            rationale = rationale + "\U000E0061",
+        });
+
+        Assert.True(ProposedEvidencePayloadValidator.TryParseValid(json, out ProposedEvidencePayload payload));
+        Assert.Equal(title, payload.Title);
+        Assert.Equal(description, payload.Description);
+        Assert.Equal(rationale, payload.Rationale);
     }
 
     [Fact]

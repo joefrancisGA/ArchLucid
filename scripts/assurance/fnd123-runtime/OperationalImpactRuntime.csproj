@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Build the exact runtime sources without restoring the application host dependency graph. -->
-    <Compile Include="../../../ArchLucid.Application/InfraEvidence/OperationalImpact/*.cs"
+    <Compile Include="../../../ArchLucid.Application/InfraEvidence/OperationalImpact/OperationalImpactEvaluator.cs;../../../ArchLucid.Application/InfraEvidence/OperationalImpact/OperationalImpactModel.cs"
              Link="Runtime/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

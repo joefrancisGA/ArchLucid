@@ -32,7 +32,7 @@ public sealed class AskService(
     AskComparisonNarrativeBuilder comparisonNarrativeBuilder,
     AskResponseComposer responseComposer,
     AskConversationHistoryBuilder conversationHistoryBuilder,
-    FindingInstrumentationAuditSupport findingInstrumentationAudit,
+    IFindingAskConversationPersistService findingAskConversationPersistService,
     IActorContext actorContext,
     ILogger<AskService> logger,
     IAskEvidenceAccess evidenceAccess) : IAskService
@@ -92,8 +92,9 @@ public sealed class AskService(
     private readonly AskConversationHistoryBuilder _conversationHistoryBuilder =
         conversationHistoryBuilder ?? throw new ArgumentNullException(nameof(conversationHistoryBuilder));
 
-    private readonly FindingInstrumentationAuditSupport _findingInstrumentationAudit =
-        findingInstrumentationAudit ?? throw new ArgumentNullException(nameof(findingInstrumentationAudit));
+    private readonly IFindingAskConversationPersistService _findingAskConversationPersistService =
+        findingAskConversationPersistService
+        ?? throw new ArgumentNullException(nameof(findingAskConversationPersistService));
 
     private readonly IActorContext _actorContext =
         actorContext ?? throw new ArgumentNullException(nameof(actorContext));
@@ -295,32 +296,40 @@ public sealed class AskService(
                 LogSanitizer.Sanitize(thread.ThreadId.ToString()));
 
             AskResponse fallback = _responseComposer.BuildFindingFallbackResponse(thread.ThreadId);
-            await _responseComposer.PersistFindingTurnAsync(thread.ThreadId, fallback, historyEvidence, ct);
-            await LogFindingAskConversationPersistedAsync(scope, findingId, finding.RunId, thread.ThreadId, ct);
+            await PersistFindingAssistantTurnWithRequiredAuditAsync(
+                scope, findingId, finding.RunId, thread.ThreadId, fallback, historyEvidence, ct);
 
             return fallback;
         }
 
         AskResponse response = _responseComposer.Parse(thread.ThreadId, raw);
-        await _responseComposer.PersistFindingTurnAsync(thread.ThreadId, response, historyEvidence, ct);
-        await LogFindingAskConversationPersistedAsync(scope, findingId, finding.RunId, thread.ThreadId, ct);
+        await PersistFindingAssistantTurnWithRequiredAuditAsync(
+            scope, findingId, finding.RunId, thread.ThreadId, response, historyEvidence, ct);
 
         return response;
     }
 
-    private Task LogFindingAskConversationPersistedAsync(
+    private Task PersistFindingAssistantTurnWithRequiredAuditAsync(
         ScopeContext scope,
         string findingId,
         Guid runId,
         Guid threadId,
-        CancellationToken cancellationToken) =>
-        _findingInstrumentationAudit.LogAskConversationPersistedAsync(
+        AskResponse response,
+        AskHistoryEvidenceScope? historyEvidence,
+        CancellationToken cancellationToken)
+    {
+        string metadataJson = _responseComposer.BuildFindingTurnMetadata(response, historyEvidence);
+
+        return _findingAskConversationPersistService.PersistAssistantTurnWithRequiredAuditAsync(
             scope,
             _actorContext.GetActor(),
             findingId,
             runId,
             threadId,
+            response.Answer,
+            metadataJson,
             cancellationToken);
+    }
 
     private static string BuildUserPrompt(AskPreparedContext prepared) =>
         AskUserPromptComposer.BuildUserPrompt(

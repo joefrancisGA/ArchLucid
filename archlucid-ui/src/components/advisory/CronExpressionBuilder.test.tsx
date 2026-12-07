@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CronExpressionBuilder } from "./CronExpressionBuilder";
 import * as governanceApi from "@/lib/api/governance-stickiness-api";
+import { renderWithOperatorQuery as render } from "@/testing/operator-query-test-helpers";
 
 vi.mock("@/lib/api/governance-stickiness-api", () => ({
   previewRecurrenceScheduleRuns: vi.fn(),
@@ -10,7 +11,7 @@ vi.mock("@/lib/api/governance-stickiness-api", () => ({
 
 describe("CronExpressionBuilder", () => {
   beforeEach(() => {
-    vi.mocked(governanceApi.previewRecurrenceScheduleRuns).mockResolvedValue({
+    vi.mocked(governanceApi.previewRecurrenceScheduleRuns).mockReset().mockResolvedValue({
       isValid: true,
       nextRunUtc: [
         "2026-03-27T07:00:00.000Z",
@@ -79,6 +80,27 @@ describe("CronExpressionBuilder", () => {
     render(<CronExpressionBuilder value="not-a-real-cron" onChange={vi.fn()} />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Unsupported or invalid cron expression.");
+  });
+
+  it("keeps save validity false when a preview contains an unreadable occurrence", async () => {
+    vi.mocked(governanceApi.previewRecurrenceScheduleRuns).mockResolvedValue({
+      isValid: true,
+      nextRunUtc: ["2026-03-27T07:00:00.000Z", "unreadable-date"],
+    });
+    const onPreviewValidityChange = vi.fn();
+
+    render(
+      <CronExpressionBuilder
+        value="0 7 * * *"
+        onChange={vi.fn()}
+        onPreviewValidityChange={onPreviewValidityChange}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The schedule preview returned an unreadable run date.");
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    expect(onPreviewValidityChange).toHaveBeenLastCalledWith(false);
+    expect(onPreviewValidityChange).not.toHaveBeenCalledWith(true);
   });
 
   it("calls onChange when the expression input changes", () => {

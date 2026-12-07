@@ -27,7 +27,31 @@ const initial: EvolutionReviewPageServerLoad = {
 };
 
 describe("impact preview candidate details", () => {
-  beforeEach(() => { detail.mockReset(); });
+  beforeEach(() => {
+    detail.mockReset();
+    search.delete("scope");
+  });
+
+  it("keeps a non-default scope URL stable and reacts when the URL changes", () => {
+    search.set("scope", "risk");
+    let renders = 0;
+    const { result, rerender } = renderHook(() => {
+      if (++renders > 12) {
+        throw new Error("The same scope URL kept triggering renders");
+      }
+
+      return useEvolutionReviewPage(initial, "");
+    });
+    expect(result.current.comparisonScope).toEqual({
+      findings: false, risk: true, cost: false, governance: false, evidence: false,
+    });
+
+    search.set("scope", "cost");
+    rerender();
+    expect(result.current.comparisonScope).toEqual({
+      findings: false, risk: false, cost: true, governance: false, evidence: false,
+    });
+  });
 
   it("does not expose the previous candidate while the new candidate loads", () => {
     detail.mockReturnValue(new Promise(() => {}));

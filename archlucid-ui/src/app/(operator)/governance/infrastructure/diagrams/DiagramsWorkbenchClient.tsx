@@ -25,6 +25,7 @@ import {
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { InfraDiagramsExportHonestyStrip } from "@/components/infra-evidence/InfraDiagramsExportHonestyStrip";
+import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport";
 import { PageShortcutsDisclosure } from "@/components/usability/PageShortcutsDisclosure";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import {
@@ -35,8 +36,13 @@ import { InfraEvidenceCompletenessWarningsBanner } from "@/components/infra-evid
 import { OperatorInferredConnectionsPanel } from "@/components/infra-evidence/OperatorInferredConnectionsPanel";
 import { InfraEvidenceDataFlowCaptionDisclosure } from "@/components/infra-evidence/InfraEvidenceDataFlowCaptionDisclosure";
 import { InfraEvidenceDiagramOutline } from "@/components/infra-evidence/InfraEvidenceDiagramOutline";
+import {
+  InfraEvidenceDiagramPathTraceControls,
+  type InfraEvidenceDiagramPathTraceState,
+} from "@/components/infra-evidence/InfraEvidenceDiagramPathTraceControls";
 import { InfraEvidenceDiagramLegend } from "@/components/infra-evidence/InfraEvidenceDiagramLegend";
 import { InfraEvidenceDiagramReadingLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReadingLegend";
+import { InfraEvidenceDiagramReconcileMatchLegend } from "@/components/infra-evidence/InfraEvidenceDiagramReconcileMatchLegend";
 import { OperatorMutationInlineError } from "@/components/operator/OperatorMutationInlineError";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
@@ -71,6 +77,8 @@ import {
   INFRA_DIAGRAMS_DIAGRAM_TYPE_OPTIONS,
   INFRA_DIAGRAMS_MODE_OPTIONS,
   INFRA_DIAGRAMS_SEED_NODE_ID_PARAM,
+  INFRA_DIAGRAMS_PATH_FROM_PARAM,
+  INFRA_DIAGRAMS_PATH_TO_PARAM,
   INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM,
   INFRA_DIAGRAMS_HIDE_EXECUTIVE_TIERS_PARAM,
   INFRA_DIAGRAMS_INCLUDE_NETWORK_DETAILS_PARAM,
@@ -82,7 +90,9 @@ import {
   INFRA_DIAGRAMS_SHOW_TRIVIAL_COMPONENTS_PARAM,
   INFRA_DIAGRAMS_SNAPSHOT_ID_PARAM,
   INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM,
+  INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM,
   infraDiagramsFilterHrefFromSearch,
+  parseInfraDiagramsInventoryMatchOverlayFromSearch,
   parseInfraDiagramsCloudResourceIdFromSearch,
   parseInfraDiagramsHiddenExecutiveTierKeysFromSearchParam,
   parseInfraDiagramsIncludeNeverShowFromSearch,
@@ -117,6 +127,8 @@ import {
   INFRA_EVIDENCE_MERMAID_TOO_LARGE_FOR_BROWSER_MESSAGE,
 } from "@/lib/infra-evidence/infra-evidence-mermaid-client-guard";
 import { buildDiagramWalkthrough } from "@/lib/infra-evidence/build-diagram-walkthrough";
+import { buildDiagramNodeExplain } from "@/lib/infra-evidence/build-diagram-node-explain";
+import { resolveInfraEvidenceOutlineNodeProvenanceClass } from "@/lib/infra-evidence/resolve-infra-evidence-outline-node-provenance-class";
 import { filterInfraEvidenceMermaidOutline } from "@/lib/infra-evidence/azure-inventory-never-show-arm-types";
 import { resolveAlwaysExcludedMermaidCollapseEntries } from "@/lib/infra-evidence/infra-evidence-mermaid-collapse-report";
 import { resolveDiagramCameraFocusNodeIds } from "@/lib/architecture/architecture-diagram-camera-focus";
@@ -202,7 +214,24 @@ import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/Sec
 
 import { DIAGRAMS_WORKBENCH_RANKED_PATH_ASK_SCOPE_LINE } from "@/lib/infra-evidence/diagrams-workbench-ranked-path-ask-handoff-copy";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
-import { RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM, resourceHubFilterHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import {
+  RESOURCE_HUB_CORRESPONDENCE_ID_PARAM,
+  RESOURCE_HUB_RUN_ID_PARAM,
+  RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,
+  resourceHubFilterHrefFromSearch,
+} from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
+import { fetchArchitectureDiagramReconciliation } from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-api";
+import {
+  buildDiagramReconcileOverlayBindings,
+  resolveDiagramReconcileInventoryMatchOverlayDefaultEnabled,
+  type DiagramReconcileOverlayNodeBinding,
+} from "@/lib/infra-evidence/diagram-reconcile-inventory-match-overlay";
+import { buildDiagramReconcileWorkbenchHref } from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-filter-url";
+import type {
+  DiagramInfrastructureCorrespondenceRow,
+  DiagramReconcileMatchKindFilter,
+} from "@/lib/infra-evidence/infra-evidence-diagram-reconcile-types";
+import { parseInfraEvidenceWorkbenchQueryValue } from "@/lib/infra-evidence/infra-evidence-workbench-url";
 import {
   INFRA_DIAGRAMS_RESOURCE_ID_DISCLOSURE_OPEN_PARAM,
   infraDiagramsResourceIdDisclosureHrefFromSearch,
@@ -489,6 +518,8 @@ export function DiagramsWorkbenchClient() {
     searchParams.get(INFRA_DIAGRAMS_MERMAID_MODE_PARAM),
     searchParams.get(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM),
   );
+  const urlPathFrom = (searchParams.get(INFRA_DIAGRAMS_PATH_FROM_PARAM) ?? "").trim();
+  const urlPathTo = (searchParams.get(INFRA_DIAGRAMS_PATH_TO_PARAM) ?? "").trim();
   const urlSubscriptionFilter = parseInfraDiagramsSubscriptionFilterFromSearch(
     searchParams.get(INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM),
   );
@@ -509,6 +540,13 @@ export function DiagramsWorkbenchClient() {
   );
   const urlEvidenceFamily = parseInfraDiagramsEvidenceFamilyFromSearch(
     searchParams.get(INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM),
+  );
+  const urlRunId = parseInfraEvidenceWorkbenchQueryValue(searchParams.get(RESOURCE_HUB_RUN_ID_PARAM));
+  const urlCorrespondenceId = parseInfraEvidenceWorkbenchQueryValue(
+    searchParams.get(RESOURCE_HUB_CORRESPONDENCE_ID_PARAM),
+  );
+  const urlDiagMatch = parseInfraDiagramsInventoryMatchOverlayFromSearch(
+    searchParams.get(INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM),
   );
   const includeNeverShow = parseInfraDiagramsIncludeNeverShowFromSearch(
     searchParams.get(INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM),
@@ -593,9 +631,12 @@ export function DiagramsWorkbenchClient() {
   const [pngServerUnavailable, setPngServerUnavailable] = useState(false);
   const [pngBrowserFallbackNote, setPngBrowserFallbackNote] = useState<string | null>(null);
   const [exportableSvgMarkup, setExportableSvgMarkup] = useState<string | null>(null);
+  const [diagramPathTrace, setDiagramPathTrace] = useState<InfraEvidenceDiagramPathTraceState>(null);
+  const [explainedOutlineNode, setExplainedOutlineNode] = useState<InfraEvidenceMermaidOutlineNode | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadGeneration, setLoadGeneration] = useState(0);
   const [renderRequestGeneration, setRenderRequestGeneration] = useState(0);
+  const [reconciliationRows, setReconciliationRows] = useState<readonly DiagramInfrastructureCorrespondenceRow[]>([]);
 
   const { data: brandingPresentation } = useTenantBrandingPresentationQuery({ context: "MermaidDiagram" });
   const tenantBrandActive = brandingPresentation?.usesTenantVisualBrand === true;
@@ -653,6 +694,9 @@ export function DiagramsWorkbenchClient() {
       includeCrossGroupFanOut?: boolean;
       includeAvdAssets?: boolean;
       evidenceFamily?: string;
+      pathFrom?: string;
+      pathTo?: string;
+      inventoryMatchOverlay?: boolean | null;
     }) => {
       const stale = staleUrlSeed.current;
       const clearsStaleSeed = stale?.snapshotId === urlSnapshotId && stale.seed === urlSeedNodeId
@@ -760,8 +804,65 @@ export function DiagramsWorkbenchClient() {
   );
   const scopedSnapshotId = selectedSnapshotId.length > 0 ? selectedSnapshotId : urlSnapshotId;
   const workbenchHubScopePatch = useMemo(
-    () => mergeWorkbenchHubScopePatch(scopedSnapshotId, auditScope),
-    [auditScope, scopedSnapshotId],
+    () => mergeWorkbenchHubScopePatch(scopedSnapshotId, auditScope, urlRunId),
+    [auditScope, scopedSnapshotId, urlRunId],
+  );
+
+  const inventoryReconcileOverlayEnabled = useMemo(
+    () =>
+      resolveDiagramReconcileInventoryMatchOverlayDefaultEnabled({
+        mermaidMode: selectedMode,
+        correspondenceIdInUrl: urlCorrespondenceId.length > 0,
+        diagMatchUrlParam: urlDiagMatch,
+      }),
+    [selectedMode, urlCorrespondenceId, urlDiagMatch],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const runId = urlRunId.trim();
+    const snapshotId = selectedSnapshotId.trim();
+
+    if (runId.length === 0 || snapshotId.length === 0) {
+      setReconciliationRows([]);
+
+      return (): void => {
+        cancelled = true;
+      };
+    }
+
+    void fetchArchitectureDiagramReconciliation(runId, snapshotId)
+      .then((result) => {
+        if (!cancelled) {
+          setReconciliationRows(result.rows ?? []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReconciliationRows([]);
+        }
+      });
+
+    return (): void => {
+      cancelled = true;
+    };
+  }, [selectedSnapshotId, urlRunId]);
+
+  const handleInventoryReconcileOverlayNodeNavigate = useCallback(
+    (binding: DiagramReconcileOverlayNodeBinding) => {
+      const href = buildDiagramReconcileWorkbenchHref({
+        runId: urlRunId,
+        snapshotId: scopedSnapshotId,
+        cloudResourceId: urlCloudResourceId,
+        correspondenceId: binding.correspondenceId,
+        reconcileFilter: binding.matchKind.trim() as DiagramReconcileMatchKindFilter,
+        assessmentId: auditScope?.assessmentId,
+        auditEvidenceSnapshotId: auditScope?.auditEvidenceSnapshotId,
+        controlId: auditScope?.controlId,
+      });
+      router.push(href);
+    },
+    [auditScope, router, scopedSnapshotId, urlCloudResourceId, urlRunId],
   );
   const { hub: resourceHub } = useInfraEvidenceResourceHubAuditLineage(
     urlCloudResourceId,
@@ -1192,6 +1293,12 @@ export function DiagramsWorkbenchClient() {
       : pathScopedOutline,
     [effectiveEvidenceFamily, evidenceFamilyFilterEnabled, pathScopedOutline],
   );
+
+  const inventoryReconcileOverlayBindings = useMemo(
+    () => buildDiagramReconcileOverlayBindings(reconciliationRows, familyFilteredOutline),
+    [familyFilteredOutline, reconciliationRows],
+  );
+
   const visibleFamilyConnectors = useMemo(
     () => pathMatchBasis != null || pathHasNoMatches || (evidenceFamilyFilterEnabled && effectiveEvidenceFamily !== INFRA_EVIDENCE_DIAGRAM_FAMILY_ALL)
       ? familyFilteredOutline?.edges.map((edge) => ({
@@ -1209,6 +1316,33 @@ export function DiagramsWorkbenchClient() {
       : null,
     [familyFilteredOutline, pathHasNoMatches, pathMatchBasis],
   );
+
+  const handleDiagramPathTraceChange = useCallback(
+    (trace: InfraEvidenceDiagramPathTraceState) => {
+      setDiagramPathTrace(trace);
+      syncUrl({
+        pathFrom: trace == null ? "" : trace.path.nodeIds[0] ?? "",
+        pathTo: trace == null ? "" : trace.path.nodeIds[trace.path.nodeIds.length - 1] ?? "",
+      });
+    },
+    [syncUrl],
+  );
+
+  const effectiveVisiblePathNodeIds = useMemo(() => {
+    if (diagramPathTrace != null) {
+      return [...diagramPathTrace.path.nodeIds];
+    }
+
+    return visiblePathNodeIds;
+  }, [diagramPathTrace, visiblePathNodeIds]);
+
+  const effectiveVisibleConnectors = useMemo(() => {
+    if (diagramPathTrace != null) {
+      return [...diagramPathTrace.connectors];
+    }
+
+    return visibleFamilyConnectors;
+  }, [diagramPathTrace, visibleFamilyConnectors]);
 
   const handleEvidenceFamilyChange = useCallback(
     (family: InfraEvidenceDiagramFamily) => {
@@ -1271,8 +1405,21 @@ export function DiagramsWorkbenchClient() {
       return null;
     }
 
-    return buildDiagramWalkthrough(familyFilteredOutline);
-  }, [familyFilteredOutline]);
+    return buildDiagramWalkthrough(familyFilteredOutline, {
+      subgraphCount: metrics?.subgraphCount ?? null,
+    });
+  }, [familyFilteredOutline, metrics?.subgraphCount]);
+
+  const diagramNodeExplain = useMemo(() => {
+    if (explainedOutlineNode == null) {
+      return null;
+    }
+
+    return buildDiagramNodeExplain(
+      explainedOutlineNode,
+      resolveInfraEvidenceOutlineNodeProvenanceClass(explainedOutlineNode),
+    );
+  }, [explainedOutlineNode]);
 
   const alwaysExcludedCollapseEntries = useMemo(() => {
     if (includeNeverShow) {
@@ -2125,8 +2272,13 @@ export function DiagramsWorkbenchClient() {
     applySeedNode(seedNodeDraft);
   }, [applySeedNode, seedNodeDraft]);
 
+  const handleOutlineExplainNode = useCallback((node: InfraEvidenceMermaidOutlineNode) => {
+    setExplainedOutlineNode(node);
+  }, []);
+
   const handleOutlineFocusNeighborhood = useCallback(
     (node: InfraEvidenceMermaidOutlineNode) => {
+      setExplainedOutlineNode(node);
       applySeedNode(resolveInfraEvidenceOutlineSeedNodeId(node));
     },
     [applySeedNode],
@@ -2288,7 +2440,14 @@ export function DiagramsWorkbenchClient() {
       ) : null}
 
       {snapshotResolvedForWorkbench && !loadingPreview && !loadingRender ? (
-        <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} expectedEvidenceArtifactId={selectedSnapshotId} />
+        <>
+          <InfraDiagramUnresolvedContradictionReport
+            runId={urlRunId}
+            snapshotId={selectedSnapshotId}
+            coverage={diagramResourceCoverage}
+          />
+          <ResourceAnalysisCoverageDetails coverage={diagramResourceCoverage} expectedEvidenceArtifactId={selectedSnapshotId} />
+        </>
       ) : null}
 
       {pathFocusId.length > 0 && snapshotResolvedForWorkbench ? (
@@ -3149,6 +3308,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={visibleSeedCatalogOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}
               unknownFilterDefaultScope={unknownFilterDefaultScope}
             />
@@ -3185,6 +3345,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={visibleMermaidOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               selectedInventoryEdge={selectedInventoryEdge}
               onSelectInventoryEdge={setSelectedInventoryEdge}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}
@@ -3242,15 +3403,34 @@ export function DiagramsWorkbenchClient() {
           {dataFlowCaptionPresentation != null ? (
             <InfraEvidenceDataFlowCaptionDisclosure presentation={dataFlowCaptionPresentation} />
           ) : null}
+          {familyFilteredOutline != null ? (
+            <InfraEvidenceDiagramPathTraceControls
+              outline={familyFilteredOutline}
+              initialFrom={urlPathFrom}
+              initialTo={urlPathTo}
+              onTraceChange={handleDiagramPathTraceChange}
+            />
+          ) : null}
           {diagramWalkthrough != null ? (
             <div className="flex flex-col gap-2">
               <p
                 className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
                 role="status"
+                aria-live="polite"
                 data-testid="infra-diagrams-walkthrough"
               >
                 {diagramWalkthrough}
               </p>
+              {diagramNodeExplain != null ? (
+                <p
+                  className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                  role="status"
+                  aria-live="polite"
+                  data-testid="infra-diagrams-node-explain"
+                >
+                  {diagramNodeExplain}
+                </p>
+              ) : null}
               {!includeNeverShow && alwaysExcludedCollapseEntries.length > 0 ? (
                 <div
                   className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
@@ -3312,6 +3492,31 @@ export function DiagramsWorkbenchClient() {
             </>
           ) : null}
           <InfraEvidenceDiagramReadingLegend mode={selectedMode} />
+          {urlRunId.length > 0 ? (
+            <section
+              className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
+              data-testid="infra-diagrams-inventory-match-overlay-controls"
+              aria-label="Inventory correspondence match overlay"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <Checkbox
+                  id="infra-diagrams-inventory-match-toggle"
+                  checked={inventoryReconcileOverlayEnabled}
+                  onCheckedChange={(checked) => {
+                    syncUrl({ inventoryMatchOverlay: checked === true });
+                  }}
+                />
+                <Label htmlFor="infra-diagrams-inventory-match-toggle" className={OPERATOR_TYPOGRAPHY.body}>
+                  Show inventory match
+                </Label>
+                <StatusTag
+                  kind={inventoryReconcileOverlayEnabled ? "ready" : "neutral"}
+                  label={inventoryReconcileOverlayEnabled ? "Outlines on" : "Outlines off"}
+                />
+              </div>
+              <InfraEvidenceDiagramReconcileMatchLegend />
+            </section>
+          ) : null}
           <DiagramsWorkbenchSecureNowAwareDiagramViewer
             embedQuestionBarInViewport={paintDiagramCanvas}
             mermaidSource={displayMermaidSource}
@@ -3328,12 +3533,15 @@ export function DiagramsWorkbenchClient() {
             focusNonce={cameraFocusNonce}
             outline={familyFilteredOutline}
             selectedConnector={selectedConnector}
-            visibleConnectors={visibleFamilyConnectors}
-            visiblePathNodeIds={visiblePathNodeIds}
+            visibleConnectors={effectiveVisibleConnectors}
+            visiblePathNodeIds={effectiveVisiblePathNodeIds}
             onSelectConnector={handleConnectorSelect}
             onRenderFailure={handleRenderFailure}
             onRetry={handleRenderRetry}
             onExportableSvgMarkupChange={setExportableSvgMarkup}
+            inventoryReconcileOverlayBindings={inventoryReconcileOverlayBindings}
+            inventoryReconcileOverlayEnabled={inventoryReconcileOverlayEnabled}
+            onInventoryReconcileOverlayNodeNavigate={handleInventoryReconcileOverlayNodeNavigate}
           />
           <InfraEvidenceDiagramLegend
             outline={familyFilteredOutline}
@@ -3348,6 +3556,7 @@ export function DiagramsWorkbenchClient() {
             <InfraEvidenceDiagramOutline
               outline={familyFilteredOutline}
               onFocusNeighborhood={handleOutlineFocusNeighborhood}
+              onExplainNode={handleOutlineExplainNode}
               selectedInventoryEdge={selectedInventoryEdge}
               onSelectInventoryEdge={setSelectedInventoryEdge}
               startingResourceSeedId={appliedSeedNodeId.trim().length > 0 ? appliedSeedNodeId.trim() : null}

@@ -1870,10 +1870,12 @@ public sealed class TopologyProposalRelationshipEndpointIndexTests
             .BeTrue();
     }
 
-    [Fact]
-    public void DeclaredEndpointKeySetContains_matches_declared_label_when_endpoint_has_zero_width_format_character()
+    [Theory]
+    [InlineData("\u200B")]
+    [InlineData("\U000E0001")]
+    public void DeclaredEndpointKeySetContains_matches_declared_label_when_endpoint_has_a_unicode_format_scalar(string formatScalar)
     {
-        const string withZeroWidth = "ap\u200Bi";
+        string withZeroWidth = $"ap{formatScalar}i";
         HashSet<string> declaredKeys = [];
 
         TopologyProposalRelationshipEndpointIndex.AddManifestServiceEndpointKeys(

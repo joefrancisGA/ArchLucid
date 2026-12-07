@@ -489,13 +489,8 @@ public sealed class SqlRemediationInstanceApprovalProvenanceTests(SqlServerDispo
         await duplicateReceipt.Should().ThrowAsync<SqlException>();
 
         // A fresh repository and non-pooled connection simulate readback after the original process exits.
-        // The repository does not own the connection lifetime, so it is not IDisposable.
-        SqlConnectionStringBuilder freshConnection = new SqlConnectionStringBuilder(fixture.ConnectionString)
-        {
-            Pooling = false,
-        };
-        SqlRemediationInstanceRepository reopened = new SqlRemediationInstanceRepository(
-            new SqlConnectionFactory(freshConnection.ConnectionString));
+        var freshConnection = new SqlConnectionStringBuilder(fixture.ConnectionString) { Pooling = false };
+        var reopened = new SqlRemediationInstanceRepository(new SqlConnectionFactory(freshConnection.ConnectionString));
         var reopenedFirst = (await reopened.TryGetByIdInScopeAsync(scope, firstId))!;
         reopenedFirst.Status.Should().Be(RemediationInstanceStatus.Verified);
         reopenedFirst.VerificationSnapshotId.Should().Be(firstVerification.VerificationSnapshotId);

@@ -153,6 +153,68 @@ export function extractRelatedNodeIdsFromFindingWire(wireJson: string | null | u
   return collected;
 }
 
+/**
+ * Collects persisted evidence ref tokens from finding wire JSON.
+ *
+ * Tolerates camelCase and PascalCase field names used across agent payloads.
+ * Supported string-array buckets:
+ * - evidenceRefs / EvidenceRefs
+ * - evidence / Evidence (legacy/alternate bucket when it contains string tokens)
+ */
+export function extractEvidenceRefsFromFindingWire(wireJson: string | null | undefined): string[] {
+  if (wireJson === null || wireJson === undefined) {
+    return [];
+  }
+
+  const trimmed = wireJson.trim();
+
+  if (trimmed.length === 0) {
+    return [];
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(trimmed) as unknown;
+  } catch {
+    return [];
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return [];
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const buckets: unknown[] = [
+    record.evidenceRefs,
+    record.EvidenceRefs,
+    record.evidence,
+    record.Evidence,
+  ];
+
+  const collected: string[] = [];
+
+  for (const bucket of buckets) {
+    if (!Array.isArray(bucket)) {
+      continue;
+    }
+
+    for (const entry of bucket) {
+      if (typeof entry !== "string") {
+        continue;
+      }
+
+      const ref = entry.trim();
+
+      if (ref.length > 0 && !collected.includes(ref)) {
+        collected.push(ref);
+      }
+    }
+  }
+
+  return collected;
+}
+
 function resolveExplicitNodeIds(finding: ArchitectureFindingsDualPaneFindingRef): string[] {
   const fromProp =
     finding.relatedNodeIds?.map((id) => id.trim()).filter((id) => id.length > 0) ?? [];

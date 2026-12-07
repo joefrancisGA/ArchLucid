@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,11 @@ import {
   parseRunDetailWorkspaceDisclosuresExpandedFromSearch,
   runDetailWorkspaceDisclosuresExpandedHrefFromSearch,
 } from "@/lib/runs/run-detail-workspace-disclosures-expanded-disclosure-url";
+import {
+  RunDetailWorkspaceDisclosureContextProvider,
+  useRunDetailWorkspaceDisclosureContext,
+  type RunDetailWorkspaceDisclosureContextValue,
+} from "@/lib/runs/run-detail-workspace-disclosure-context";
 import { commitHrefIfChanged } from "@/lib/navigation/replace-if-href-changed";
 
 export type RunDetailWorkspaceLayoutProps = {
@@ -44,12 +49,15 @@ export function RunDetailWorkspaceLayout(props: RunDetailWorkspaceLayoutProps): 
   );
 }
 
-type RunDetailWorkspaceDisclosureContextValue = {
-  readonly expandAll: () => void;
-  readonly collapseAll: () => void;
-};
+function applyNativeWorkspaceDisclosuresExpanded(expanded: boolean): void {
+  const nodes = document.querySelectorAll<HTMLDetailsElement>("details[data-workspace-disclosure]");
 
-const RunDetailWorkspaceDisclosureContext = createContext<RunDetailWorkspaceDisclosureContextValue | null>(null);
+  for (const node of nodes) {
+    if (node.open !== expanded) {
+      node.open = expanded;
+    }
+  }
+}
 
 /** Client wrapper that toggles all `[data-workspace-disclosure]` details elements. */
 export function RunDetailWorkspaceDisclosureProvider(props: {
@@ -60,27 +68,8 @@ export function RunDetailWorkspaceDisclosureProvider(props: {
   const urlDisclosuresExpanded = parseRunDetailWorkspaceDisclosuresExpandedFromSearch(
     searchParams.get(RUN_DETAIL_WORKSPACE_DISCLOSURES_EXPANDED_PARAM),
   );
+  const [forcedExpanded, setForcedExpanded] = useState<boolean | null>(urlDisclosuresExpanded);
   const [revision, setRevision] = useState(0);
-
-  const applyDisclosuresExpandedFromUrl = useCallback((expandedFromUrl: boolean | null): void => {
-    if (expandedFromUrl === null) {
-      return;
-    }
-
-    const nodes = document.querySelectorAll<HTMLDetailsElement>("details[data-workspace-disclosure]");
-    let changed = false;
-
-    for (const node of nodes) {
-      if (node.open !== expandedFromUrl) {
-        node.open = expandedFromUrl;
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      setRevision((value) => value + 1);
-    }
-  }, []);
 
   const syncDisclosuresExpandedToUrl = useCallback(
     (expanded: boolean) => {
@@ -92,31 +81,28 @@ export function RunDetailWorkspaceDisclosureProvider(props: {
     [pathname],
   );
 
-  const expandAll = useCallback(() => {
-    const nodes = document.querySelectorAll<HTMLDetailsElement>("details[data-workspace-disclosure]");
+  const applyForcedExpanded = useCallback((expanded: boolean | null): void => {
+    setForcedExpanded(expanded);
 
-    for (const node of nodes) {
-      node.open = true;
+    if (expanded !== null) {
+      applyNativeWorkspaceDisclosuresExpanded(expanded);
+      setRevision((value) => value + 1);
     }
+  }, []);
 
-    setRevision((value) => value + 1);
+  const expandAll = useCallback(() => {
+    applyForcedExpanded(true);
     syncDisclosuresExpandedToUrl(true);
-  }, [syncDisclosuresExpandedToUrl]);
+  }, [applyForcedExpanded, syncDisclosuresExpandedToUrl]);
 
   const collapseAll = useCallback(() => {
-    const nodes = document.querySelectorAll<HTMLDetailsElement>("details[data-workspace-disclosure]");
-
-    for (const node of nodes) {
-      node.open = false;
-    }
-
-    setRevision((value) => value + 1);
+    applyForcedExpanded(false);
     syncDisclosuresExpandedToUrl(false);
-  }, [syncDisclosuresExpandedToUrl]);
+  }, [applyForcedExpanded, syncDisclosuresExpandedToUrl]);
 
   useEffect(() => {
     const syncDisclosuresExpandedFromUrl = (): void => {
-      applyDisclosuresExpandedFromUrl(
+      applyForcedExpanded(
         parseRunDetailWorkspaceDisclosuresExpandedFromSearch(
           new URLSearchParams(window.location.search).get(RUN_DETAIL_WORKSPACE_DISCLOSURES_EXPANDED_PARAM),
         ),
@@ -129,29 +115,39 @@ export function RunDetailWorkspaceDisclosureProvider(props: {
     return () => {
       window.removeEventListener("popstate", syncDisclosuresExpandedFromUrl);
     };
-  }, [applyDisclosuresExpandedFromUrl]);
+  }, [applyForcedExpanded]);
 
   useEffect(() => {
-    applyDisclosuresExpandedFromUrl(urlDisclosuresExpanded);
-  }, [applyDisclosuresExpandedFromUrl, urlDisclosuresExpanded]);
+    applyForcedExpanded(urlDisclosuresExpanded);
+  }, [applyForcedExpanded, urlDisclosuresExpanded]);
+
+  useEffect(() => {
+    if (forcedExpanded === null) {
+      return;
+    }
+
+    applyNativeWorkspaceDisclosuresExpanded(forcedExpanded);
+  }, [forcedExpanded, revision, props.children]);
 
   const contextValue = useMemo(
-    () => ({
+    (): RunDetailWorkspaceDisclosureContextValue => ({
+      forcedExpanded,
       expandAll,
-      collapseAll}),
-    [collapseAll, expandAll],
+      collapseAll,
+    }),
+    [collapseAll, expandAll, forcedExpanded],
   );
 
   return (
-    <RunDetailWorkspaceDisclosureContext.Provider value={contextValue}>
+    <RunDetailWorkspaceDisclosureContextProvider value={contextValue}>
       <div data-workspace-disclosure-revision={revision}>{props.children}</div>
-    </RunDetailWorkspaceDisclosureContext.Provider>
+    </RunDetailWorkspaceDisclosureContextProvider>
   );
 }
 
 /** Expand/collapse affordance for workspace `<details>` heroes — place adjacent to tabbed sections. */
 export function RunDetailWorkspaceDisclosureControls(): React.JSX.Element | null {
-  const context = useContext(RunDetailWorkspaceDisclosureContext);
+  const context = useRunDetailWorkspaceDisclosureContext();
 
   if (context === null) {
     return null;

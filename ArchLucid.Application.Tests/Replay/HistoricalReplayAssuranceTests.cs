@@ -26,7 +26,7 @@ public sealed class HistoricalReplayAssuranceTests
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Supported)]
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Refuted)]
     [InlineData(HistoricalReplayProduct.SecureNow, HistoricalClaimVerdict.Indeterminate)]
-    public async Task Independent_corpus_can_refute_a_finding_even_when_the_isolated_worker_matches_it(
+    public async Task Independent_corpus_verdict_remains_independent_of_isolated_worker_drift(
         HistoricalReplayProduct product, HistoricalClaimVerdict expected)
     {
         string? image = Environment.GetEnvironmentVariable("FND095_TEST_IMAGE");
@@ -41,14 +41,24 @@ public sealed class HistoricalReplayAssuranceTests
         var report = await Review(f, includeReplay: true, worker: worker, ct: deadline.Token);
 
         Assert.Equal(HistoricalReplayReadiness.Ready, report.Reconstruction!.Status);
-        Assert.Equal(RecordedReplayOutcome.ReproducedWithinScope, report.Reproduction!.Outcome);
+        bool expectDrift = product == HistoricalReplayProduct.SecureNow && expected != HistoricalClaimVerdict.Supported;
+        Assert.Equal(expectDrift ? RecordedReplayOutcome.DriftDetected : RecordedReplayOutcome.ReproducedWithinScope, report.Reproduction!.Outcome);
         Assert.Equal(expected, report.IndependentReview!.Verdict);
-        Assert.Null(report.Drift);
+
+        if (expectDrift)
+        {
+            Assert.NotNull(report.Drift);
+            Assert.Equal(SecureNowStage, report.Drift.FirstDifference);
+            Assert.True(report.Drift.FinalDiffers);
+        }
+        else
+            Assert.Null(report.Drift);
         Assert.Equal(original, Hashes(f));
         Assert.Equal(report.Reproduction.AuditId, ReadReplayAuditId(f));
         AssertReportAudit(f, report);
 
         var root = Environment.GetEnvironmentVariable("FND097_ASSURANCE_EVIDENCE_DIR");
+
         if (!string.IsNullOrWhiteSpace(root))
         {
             Directory.CreateDirectory(root);
@@ -180,8 +190,10 @@ public sealed class HistoricalReplayAssuranceTests
         Assert.Null(report.Reproduction);
         var expected = variation is "restore" or "missing-trace" ? HistoricalClaimVerdict.Supported : HistoricalClaimVerdict.Indeterminate;
         Assert.Equal(expected, report.IndependentReview!.Verdict);
+
         if (variation == "missing-trace")
             Assert.Equal(HistoricalReplayReadiness.Partial, report.Reconstruction!.Status);
+
         if (variation == "restore")
             Assert.Equal("independent-observations", Assert.Single(f.Archive.Calls).ArtifactId);
         Assert.Equal(before, Hashes(f));
@@ -222,6 +234,7 @@ public sealed class HistoricalReplayAssuranceTests
 
         var review = () => f.Assurance(reviewAuthority: authority.Object).AssessAsync(f.Trust, f.Descriptor,
             f.ReconstructionGrant, f.GovernedReader(f.ReconstructionGrant), 0, cancellationToken: cts.Token);
+
         if (variation == "cancel")
             await Assert.ThrowsAnyAsync<OperationCanceledException>(review);
         else if (variation == "audit")
@@ -274,6 +287,7 @@ public sealed class HistoricalReplayAssuranceTests
             HistoricalClaimVerdict.Refuted => "Disabled",
             _ => null,
         });
+
         if (product == HistoricalReplayProduct.ArchLucid && expected != HistoricalClaimVerdict.Indeterminate)
             f.AddObservations(expected == HistoricalClaimVerdict.Supported ? "enabled" : "disabled");
         return f;

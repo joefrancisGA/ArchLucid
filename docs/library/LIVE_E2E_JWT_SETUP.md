@@ -11,6 +11,48 @@
 
 Run Playwright **`live-api-*.spec.ts`** against **`ArchLucidAuth:Mode=JwtBearer`** when Entra metadata is unavailable, by validating JWTs with **`ArchLucidAuth:JwtSigningPublicKeyPemPath`** plus **`JwtLocalIssuer`** / **`JwtLocalAudience`**.
 
+## Run one disposable browser journey
+
+From the repository root on a Docker-capable Linux or WSL checkout with the .NET SDK, UI dependencies, Playwright Chromium, OpenSSL, and Python with PyJWT and cryptography installed:
+
+```bash
+python3 scripts/ci/run_governance_approval_audit_e2e.py
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case worker
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-cancel
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-publish-wins
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case retry-restart
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case graph-complete
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case graph-conflict
+python3 scripts/ci/run_governance_approval_audit_e2e.py --case sealed-export
+```
+
+This local command owns a fresh loopback SQL Server container and starts the Release API in simulator mode. Each invocation selects exactly one case and rejects skipped results. The processes, SQL container and temporary credentials are removed on exit. No external API URL or existing catalog is used, and the command does not dispatch CI.
+
+On a setup, execution, or proof failure, look for `archlucid-ui/test-results/e2e-runner-*/e2e-runner-failure.json`. It records the selected case, checkout revision when available, failing stage, last completed stage, elapsed time and budget, failure category, and process exit status when observed. Builds, SQL startup/readiness, fixture setup/readiness, API readiness, browser execution, and browser-proof validation are distinct stages with bounded waits. A process exit during setup is not a failed browser assertion. The report is written before cleanup and does not copy exception strings, command arguments, request data, or raw logs. It supplements the browser-specific report below.
+
+- **Approval (default):** uses the seeded product-tour review and two scoped identities. Clicking Approve must retain the exact request and approve mode in the URL before form entry. The approval must survive reload and have exactly one matching durable audit event. On browser failure, the runner saves a compact JSON report under `archlucid-ui/test-results/approval-audit-*/`. It identifies the failing step, first same-origin browser failure (which may be a background request), and the related API request summary when its correlation ID is present in the local log. It contains no raw URLs, tokens, cookies, bodies or log lines.
+- **Worker:** submits a review in the browser, pauses the original dedicated Worker after durable ingestion and before graph generation, and hard-stops it. The harness expires only the dead Worker's outbox lease in the disposable catalog. The replacement must acknowledge the same delivery, preserve the ingestion checkpoint and leave exactly one graph, which the browser must read back for that review. This is Authority pipeline recovery in simulator mode, not a proof of LLM resumption or deployment recovery.
+- **Retry:** forces a graph-stage fault, then uses the review's actual Re-run control. The original review, ingestion checkpoint, and delivery must survive, with one graph, one seal, and one retry audit event.
+- **Retry cancellation:** orders the two outcomes at a SQL publication boundary. If Cancel wins, the released Worker must leave the original review canceled with no seal. If publication wins, the browser must get a terminal conflict from Cancel and the same seal must remain readable.
+- **Retry after restarts:** admits Re-run without a Worker, restarts the API without reseeding, and hard-stops the next Worker while it holds the delivery. A replacement must recover it after lease expiry, without reissuing Re-run or manually modifying the delivery row.
+
+- **First-session graph:** runs the complete or conflicting ArchLucid scenario independently. The consistent case requires the submitted topology in the actual scoped graph response and in the browser after using the Load graph control. The conflicting case must not publish an architecture graph or a seal and must deny both finalization and Word export.
+- **Sealed ZIP:** the owned harness can try the normal admitted Working draft workflow to create a review with asserted intake, then run approval and sealed ZIP verification with a distinct browser reviewer. It does not seed finding rows, fake engine coverage, or lower any gates. A seal is not proof of ZIP eligibility. The canned review serves as a negative control.
+
+### Verify an export with a prepared evidence-backed review
+
+The canned product-tour review is sealed but has no asserted intake. It can test approval, but its review ZIP is correctly blocked by the product's evidence gate. Do not change the gate for this test.
+
+In a separate disposable SQL/API/UI stack, prepare a Working review with asserted intake that passes the normal review ZIP export eligibility checks. Seal it and leave it without prior approvals or ZIP exports. Configure `LIVE_E2E_APPROVAL_FIXTURE_RUN_ID`, the two scoped JWTs above (`LIVE_JWT_TOKEN` and `LIVE_JWT_PEER_TOKEN`), `LIVE_E2E_EXPORT_CONTROL_RUN_ID` for a second sealed review, and `LIVE_E2E_EXPORT_CONTROL_TOKEN` scoped to the control. The case requires a real browser download, comparison of ZIP contents with the approved seal, rejection of the other review, and one matching export audit event.
+
+```bash
+cd archlucid-ui
+ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS=false ARCHLUCID_PROXY_TRUST_SERVER_SCOPE_ONLY=true \
+LIVE_E2E_GOVERNANCE_SEALED_EXPORT=1 npx playwright test live-api-governance-approval-audit.spec.ts \
+  --grep '@governance-sealed-export$' --workers=1 --retries=0
+```
+
 ## Assumptions
 
 - **Non-production only:** configuration validation rejects **`JwtSigningPublicKeyPemPath`** in Production (use Entra **`Authority`** + metadata there).

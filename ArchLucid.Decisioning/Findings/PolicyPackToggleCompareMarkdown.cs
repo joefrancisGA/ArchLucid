@@ -73,6 +73,6 @@ public static class PolicyPackToggleCompareMarkdown
             return string.Empty;
         }
 
-        return value.Replace("|", "\\|", StringComparison.Ordinal);
+        return value.ReplaceLineEndings(" ").Replace("|", "\\|", StringComparison.Ordinal);
     }
 }

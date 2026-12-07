@@ -26,12 +26,14 @@ public sealed class DeterminismCheckService(
         ReplayRunResult baseline = await replayRunService.ReplayAsync(request.RunId, request.ExecutionMode, request.CommitReplays,
             request.CommitReplays ? DeterminismVersionConstants.BaselineVersion : null, cancellationToken);
         output.BaselineReplayRunId = baseline.ReplayRunId;
+        bool observedDrift = false;
         for (int i = 1; i <= request.Iterations; i++)
         {
             ReplayRunResult replay = await replayRunService.ReplayAsync(request.RunId, request.ExecutionMode, request.CommitReplays,
                 request.CommitReplays ? DeterminismVersionConstants.IterationVersion(i) : null, cancellationToken);
             AgentResultDiffResult agentDiff = agentResultDiffService.Compare(baseline.ReplayRunId, baseline.Results, replay.ReplayRunId, replay.Results);
             bool hasAgentDrift = HasAgentDrift(agentDiff);
+            observedDrift |= hasAgentDrift;
             DeterminismIterationResult iteration = new()
             {
                 IterationNumber = i, ReplayRunId = replay.ReplayRunId, MatchesBaselineAgentResults = !hasAgentDrift
@@ -42,6 +44,7 @@ public sealed class DeterminismCheckService(
             {
                 ManifestDiffResult manifestDiff = manifestDiffService.Compare(baseline.Manifest, replay.Manifest);
                 bool hasManifestDrift = ManifestDiffMateriality.HasMaterialChanges(manifestDiff);
+                observedDrift |= hasManifestDrift;
                 iteration.MatchesBaselineManifest = !hasManifestDrift;
                 if (hasManifestDrift)
                     iteration.ManifestDriftWarnings.Add("Manifest differs from baseline replay.");
@@ -54,6 +57,7 @@ public sealed class DeterminismCheckService(
             else
             {
                 // One run produced a manifest and the other did not — this is drift.
+                observedDrift = true;
                 iteration.MatchesBaselineManifest = false;
                 iteration.ManifestDriftWarnings.Add("Manifest presence is asymmetric: one replay produced a manifest while the other did not.");
             }
@@ -63,7 +67,9 @@ public sealed class DeterminismCheckService(
 
         output.IsDeterministic = output.IterationResults.All(x => x is { MatchesBaselineAgentResults: true, MatchesBaselineManifest: true });
         if (!output.IsDeterministic)
-            output.Warnings.Add("Determinism check detected replay drift.");
+            output.Warnings.Add(observedDrift
+                ? "Determinism check detected replay drift."
+                : "Determinism could not be established: neither the baseline replay nor its comparison replays stored a manifest.");
         return output;
     }
 

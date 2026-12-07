@@ -97,6 +97,54 @@ function parseAddLine(prompt: string, model: ArchitectureDiagramModel): Architec
   ];
 }
 
+function parseAddAndConnectLine(prompt: string, model: ArchitectureDiagramModel): ArchitectureDiagramPatch[] {
+  const match = prompt.match(
+    /add\s+(?:a\s+)?(.+?)\s+and\s+connect\s+(?:it|that)\s+to\s+(?:the\s+)?(.+)/i,
+  );
+
+  if (match === null) {
+    return [];
+  }
+
+  const newLabel = match[1]?.trim() ?? "";
+  const targetLabel = match[2]?.trim() ?? "";
+
+  if (newLabel.length === 0 || targetLabel.length === 0) {
+    return [];
+  }
+
+  const addPatches = parseAddLine(`add ${newLabel}`, model);
+
+  if (addPatches.length === 0) {
+    return [];
+  }
+
+  const addNode = addPatches[0];
+
+  if (addNode === undefined || addNode.kind !== "add-node") {
+    return [];
+  }
+
+  const targetId = findNodeIdByLabel(model, targetLabel);
+
+  if (targetId === null) {
+    return addPatches;
+  }
+
+  return [
+    ...addPatches,
+    {
+      kind: "add-edge",
+      id: `patch-edge-${addNode.id}-${targetId}`,
+      sourceId: addNode.id,
+      targetId,
+      label: "",
+      provenance: "inferred",
+      accepted: false,
+    },
+  ];
+}
+
 function parseRemoveLine(prompt: string, model: ArchitectureDiagramModel): ArchitectureDiagramPatch[] {
   const match = prompt.match(/remove\s+(.+)/i);
 
@@ -137,6 +185,12 @@ export function proposeArchitectureDiagramPatchesFromText(
       patches: [],
       warnings: ["Mermaid output is not stored as diagram source of truth. Describe a change in plain language."],
     };
+  }
+
+  const compoundPatches = parseAddAndConnectLine(trimmed, model);
+
+  if (compoundPatches.length > 0) {
+    return { patches: compoundPatches, warnings: [] };
   }
 
   const connectPatches = parseConnectLine(trimmed, model);

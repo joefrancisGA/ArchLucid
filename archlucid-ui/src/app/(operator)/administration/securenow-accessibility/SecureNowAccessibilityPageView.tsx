@@ -14,6 +14,7 @@ import {
   SECURENOW_ACCESSIBILITY_LEAD,
   SECURENOW_ACCESSIBILITY_MAILTO,
   SECURENOW_ACCESSIBILITY_MAILTO_LABEL,
+  SECURENOW_ACCESSIBILITY_OPERATOR_NOTES_SCOPE,
   SECURENOW_ACCESSIBILITY_REFUSAL,
   SECURENOW_ACCESSIBILITY_SURFACES,
 } from "@/lib/product-line/securenow-accessibility-copy";
@@ -31,7 +32,7 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
         subtitleTestId="securenow-accessibility-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-accessibility-partial-capture"
           cloudConnectionsTestId="securenow-accessibility-partial-capture-cloud-connections"
@@ -51,6 +52,9 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
             SecureNow scope
           </h2>
           <p className={OPERATOR_TYPOGRAPHY.body}>{SECURENOW_ACCESSIBILITY_BODY}</p>
+          <p className={OPERATOR_TYPOGRAPHY.body} data-testid="securenow-accessibility-operator-notes-scope">
+            {SECURENOW_ACCESSIBILITY_OPERATOR_NOTES_SCOPE}
+          </p>
         </section>
 
         <section aria-labelledby="securenow-accessibility-surfaces-heading" className="space-y-2">
@@ -89,7 +93,7 @@ export function SecureNowAccessibilityPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

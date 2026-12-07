@@ -88,6 +88,7 @@ public sealed class FindingDeduplicationPreviewHttpTests(JwtLocalSigningWebAppFa
 
         using HttpResponseMessage response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.Equal(grants, shares.Invocations.Count);
         authority.VerifyNoOtherCalls();

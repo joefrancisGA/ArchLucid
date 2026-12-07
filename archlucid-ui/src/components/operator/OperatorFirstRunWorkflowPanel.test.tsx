@@ -69,6 +69,27 @@ describe("OperatorFirstRunWorkflowPanel", () => {
     expect(screen.getByTestId("first-review-90min-help-link")).toHaveAttribute("href", "/help/first-architecture-review");
   });
 
+  it("preserves a restored coaching bookmark until deliberate summary activation", async () => {
+    window.history.replaceState(null, "", "/?operatorFirstSessionCoachingOpen=1&mode=pilot#core-pilot-checklist-anchor");
+    try {
+      renderWithOperatorQuery(<OperatorFirstRunWorkflowPanel />);
+      const summary = await screen.findByText("First session coaching", { selector: "summary" });
+      const panel = summary.closest("details")!;
+      expect(panel).toHaveAttribute("open");
+
+      fireEvent(panel, new Event("toggle"));
+      expect(panel).toHaveAttribute("open");
+      expect(window.location.search).toContain("operatorFirstSessionCoachingOpen=1");
+
+      fireEvent.click(summary);
+      expect(panel).not.toHaveAttribute("open");
+      expect(window.location.search).toBe("?mode=pilot");
+      expect(window.location.hash).toBe("#core-pilot-checklist-anchor");
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("hide guide persists and show restores panel", async () => {
     renderWithOperatorQuery(<OperatorFirstRunWorkflowPanel />);
 

@@ -1,5 +1,8 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 using Microsoft.Data.SqlClient;
@@ -17,12 +20,15 @@ public sealed partial class SqlRemediationInstanceRepository
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
         RemediationEvidenceRecord evidence,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
         ArgumentNullException.ThrowIfNull(evidence);
         cancellationToken.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (mutation.InstanceId == Guid.Empty ||
             evidence.EvidenceId == Guid.Empty ||
@@ -42,10 +48,27 @@ public sealed partial class SqlRemediationInstanceRepository
                 "Scoped approval requires a matching actor, evidence and expected rowversion.");
         }
 
+        if (connection is null)
+        {
+            await using SqlConnection ownedConnection =
+                await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            await ExecuteCommitApprovalInScopeAsync(ownedConnection, null, scope, mutation, evidence, cancellationToken);
+            return;
+        }
+
+        await ExecuteCommitApprovalInScopeAsync(connection, transaction!, scope, mutation, evidence, cancellationToken);
+    }
+
+    private static async Task ExecuteCommitApprovalInScopeAsync(
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        ProjectScopeKey scope,
+        RemediationInstanceMutation mutation,
+        RemediationEvidenceRecord evidence,
+        CancellationToken cancellationToken)
+    {
         // The stored procedure owns the approval UPDATE and evidence INSERT in
         // one transaction. The app identity cannot UPDATE the table directly.
-        await using SqlConnection connection =
-            await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         int updated = await connection.QuerySingleAsync<int>(new CommandDefinition(
             "dbo.uspRemediationCommitApproval",
             new
@@ -64,11 +87,11 @@ public sealed partial class SqlRemediationInstanceRepository
                 evidence.CorrelationId,
                 evidence.CreatedUtc,
             },
-            commandType: System.Data.CommandType.StoredProcedure,
+            transaction: transaction,
+            commandType: CommandType.StoredProcedure,
             cancellationToken: cancellationToken));
         if (updated != 1)
             throw new InvalidOperationException(
                 "Scoped remediation approval was stale, foreign or no longer preflight-passed.");
-
     }
 }

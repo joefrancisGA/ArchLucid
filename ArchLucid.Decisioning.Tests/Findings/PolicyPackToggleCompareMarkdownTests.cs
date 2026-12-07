@@ -103,4 +103,29 @@ public sealed class PolicyPackToggleCompareMarkdownTests
 
         markdown.Should().Contain("| A\\|B | soc2-004 | title\\|fragment | soc2-004 |");
     }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData("\r")]
+    public void Build_keeps_multiline_cell_values_on_a_single_table_row(string lineEnding)
+    {
+        string markdown = PolicyPackToggleCompareMarkdown.Build(new PolicyPackToggleCompareSnapshot
+        {
+            FilteredRuleKeyRows = [],
+            BundledP1Rows =
+            [
+                new()
+                {
+                    Posture = "SOC 2",
+                    PackOrRuleKey = "soc2.json",
+                    PriorityFloor = "80",
+                    FindingTitle = $"first{lineEnding}second|segment",
+                    PolicyRuleId = "soc2-004",
+                },
+            ],
+        });
+
+        markdown.Split('\n').Should().Contain("| SOC 2 | soc2.json | 80 | first second\\|segment | soc2-004 |");
+    }
 }

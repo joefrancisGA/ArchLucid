@@ -7,11 +7,34 @@ import {
   PROJECT_DELETE_CONFIRM_TITLE,
   PROJECT_DELETE_DEFAULT_PROJECT_DISABLED_REASON,
   PROJECT_DELETE_EXECUTE_DISABLED_REASON,
+  PROJECT_DELETE_NOT_FOUND_MESSAGE,
   projectDeleteConfirmDescription,
 } from "@/lib/projects-delete-confirm-copy";
+import { toast } from "sonner";
 
 const navAuth = vi.hoisted(() => ({
   callerAuthorityRank: 2,
+}));
+
+const projectsCardNavigation = vi.hoisted(() => ({
+  replace: vi.fn(),
+  push: vi.fn(),
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    replace: (href: string) => {
+      const queryIndex = href.indexOf("?");
+
+      projectsCardNavigation.searchParams =
+        queryIndex >= 0 ? new URLSearchParams(href.slice(queryIndex + 1)) : new URLSearchParams();
+      projectsCardNavigation.replace(href);
+    },
+    push: projectsCardNavigation.push,
+  }),
+  usePathname: () => "/administration/workspace-settings",
+  useSearchParams: () => projectsCardNavigation.searchParams,
 }));
 
 vi.mock("@/components/operator/OperatorNavAuthorityProvider", () => ({
@@ -24,6 +47,7 @@ vi.mock("@/components/operator/OperatorNavAuthorityProvider", () => ({
 vi.mock("sonner", () => ({
   toast: {
     success: vi.fn(),
+    error: vi.fn(),
   },
 }));
 
@@ -49,6 +73,9 @@ const WORKSPACES_PAYLOAD = {
 describe("TenantWorkspaceProjectsCard (TB-1179)", () => {
   beforeEach(() => {
     navAuth.callerAuthorityRank = 2;
+    projectsCardNavigation.searchParams = new URLSearchParams();
+    projectsCardNavigation.replace.mockClear();
+    projectsCardNavigation.push.mockClear();
 
     vi.stubGlobal(
       "localStorage",
@@ -172,6 +199,24 @@ describe("TenantWorkspaceProjectsCard (TB-1179)", () => {
     fireEvent.click(deleteButtons[0]!);
 
     expect(await screen.findByTestId("project-delete-active-scope-warning")).toBeInTheDocument();
+  });
+
+  it("strips a stale deleteProjectId deep link and toasts when the project is unavailable (ASPECTS-41534)", async () => {
+    projectsCardNavigation.searchParams = new URLSearchParams("deleteProjectId=proj-missing");
+
+    renderWithOperatorQuery(
+      <TenantWorkspaceProjectsCard tenantDisplayName="Acme Architecture" scope={{ "x-tenant-id": "tenant-1" }} />,
+    );
+
+    await screen.findByTestId("tenant-workspace-projects-list");
+
+    await waitFor(() => {
+      expect(projectsCardNavigation.replace).toHaveBeenCalled();
+    });
+
+    expect(projectsCardNavigation.searchParams.has("deleteProjectId")).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(PROJECT_DELETE_NOT_FOUND_MESSAGE);
+    expect(screen.queryByRole("heading", { name: PROJECT_DELETE_CONFIRM_TITLE })).not.toBeInTheDocument();
   });
 
   it("disables delete affordances below Execute authority", async () => {

@@ -282,6 +282,7 @@ describe("wave14 filter url helpers", () => {
       parsePatternLibrarySearchQuery,
       patternLibrarySearchHrefFromSearch,
       parsePatternLibraryDomainFromSearch,
+      patternLibraryChipHrefSearchFromCommittedAndPendingQuery,
       patternLibraryDomainHrefFromSearch,
       parsePatternLibraryPlatformFromSearch,
       patternLibraryPlatformHrefFromSearch,
@@ -301,6 +302,13 @@ describe("wave14 filter url helpers", () => {
     expect(patternLibrarySearchHrefFromSearch("runId=r1", "vpc")).toBe("/insights/patterns?runId=r1&q=vpc");
     expect(parsePatternLibraryDomainFromSearch("Healthcare")).toBe("Healthcare");
     expect(patternLibraryDomainHrefFromSearch("q=vpc", "Healthcare")).toBe("/insights/patterns?q=vpc&domain=Healthcare");
+    expect(
+      patternLibraryDomainHrefFromSearch(
+        patternLibraryChipHrefSearchFromCommittedAndPendingQuery("runId=r1", "lambda"),
+        "Healthcare",
+      ),
+    ).toBe("/insights/patterns?runId=r1&q=lambda&domain=Healthcare");
+    expect(patternLibraryChipHrefSearchFromCommittedAndPendingQuery("q=stale", "")).toBe("");
     expect(parsePatternLibraryPlatformFromSearch("AWS")).toBe("AWS");
     expect(patternLibraryPlatformHrefFromSearch("domain=Healthcare", "AWS")).toBe(
       "/insights/patterns?domain=Healthcare&platform=AWS",

@@ -97,6 +97,8 @@ public sealed partial class PremiumInsightDensityLlmJudge(
                 cancellationToken)
             .ConfigureAwait(false);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (capResolution.EffectiveCap <= 0)
         {
             int skippedByBudget = candidates.Count;
@@ -123,6 +125,8 @@ public sealed partial class PremiumInsightDensityLlmJudge(
                 _timeProvider,
                 _logger,
                 cancellationToken);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (skippedByCap > 0)
         {
@@ -199,6 +203,8 @@ public sealed partial class PremiumInsightDensityLlmJudge(
                 cancellationToken)
             .ConfigureAwait(false);
 
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (capResolution.EffectiveCap <= 0)
         {
             int skippedByBudget = candidates.Count;
@@ -217,6 +223,8 @@ public sealed partial class PremiumInsightDensityLlmJudge(
         (IReadOnlyList<ArchitectureFinding> judgedFindings, int skippedByCap) = SelectJudgedArchitectureCandidates(
             candidates,
             capResolution.EffectiveCap);
+
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (skippedByCap > 0)
         {

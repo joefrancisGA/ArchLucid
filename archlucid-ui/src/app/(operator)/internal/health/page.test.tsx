@@ -57,12 +57,12 @@ describe("AdminHealthPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows Degraded when overall readiness status is Degraded", async () => {
+  it.each([200, 503])("shows Degraded when overall readiness status is Degraded (HTTP %i)", async (status) => {
     const fetchMock = vi.fn(
       async (url: string | URL) => {
         const s = String(url);
         if (s.includes("/health/ready")) {
-          return jsonResponse({ status: "Degraded", entries: [{ name: "database", status: "Degraded" }] });
+          return jsonResponse({ status: "Degraded", entries: [{ name: "database", status: "Degraded" }] }, status);
         }
         if (s.includes("/version")) {
           return jsonResponse({});
@@ -86,16 +86,18 @@ describe("AdminHealthPage", () => {
 
     render(page);
     const badge = await screen.findByTestId("admin-health-overall-badge");
-    expect(badge.textContent).toMatch(/degraded/i);
+    await waitFor(() => expect(badge).toHaveTextContent(/degraded/i));
+    expect(await screen.findByText("Primary database")).toBeInTheDocument();
+    expect(screen.queryByText(/readiness check failed/i)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
-  it("shows Unhealthy when overall readiness status is Unhealthy", async () => {
+  it.each([200, 503])("shows Unhealthy when overall readiness status is Unhealthy (HTTP %i)", async (status) => {
     const fetchMock = vi.fn(
       async (url: string | URL) => {
         const s = String(url);
         if (s.includes("/health/ready")) {
-          return jsonResponse({ status: "Unhealthy", entries: [{ name: "database", status: "Unhealthy" }] });
+          return jsonResponse({ status: "Unhealthy", entries: [{ name: "database", status: "Unhealthy" }] }, status);
         }
         if (s.includes("/version")) {
           return jsonResponse({});
@@ -114,7 +116,10 @@ describe("AdminHealthPage", () => {
 
     render(page);
     const badge = await screen.findByTestId("admin-health-overall-badge");
-    expect(badge.textContent).toMatch(/unhealthy/i);
+    await waitFor(() => expect(badge).toHaveTextContent(/unhealthy/i));
+    expect(await screen.findByText("Primary database")).toBeInTheDocument();
+    expect(await screen.findByTestId("admin-health-circuit-note")).toHaveTextContent(/authenticated administrator session/i);
+    expect(screen.queryByText(/readiness check failed/i)).not.toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 

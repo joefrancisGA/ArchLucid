@@ -97,7 +97,7 @@ it("keeps evidence available without showing or fetching a disabled diagram", as
   expect(within(table).getByText("192.0.2.1")).toBeInTheDocument();
   fireEvent.click(within(table).getByText("Evidence references (2)"));
   expect(within(table).getAllByText(ROW)).toHaveLength(2);
-  expect(screen.queryByRole("button", { name: /(?:view|download) full architecture diagram/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /(?:view|download) recorded architecture/i })).not.toBeInTheDocument();
   expect(fetchDiagram).not.toHaveBeenCalled();
   expect(downloadDiagram).not.toHaveBeenCalled();
 });
@@ -107,9 +107,9 @@ it("downloads only the assessed snapshot's full diagram when that preview is ena
   downloadDiagram.mockResolvedValue(undefined);
   const { rerender } = render(preview());
   await screen.findByRole("table");
-  expect(screen.queryByRole("button", { name: /download full architecture diagram/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /download recorded architecture/i })).not.toBeInTheDocument();
   rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
-  fireEvent.click(await screen.findByRole("button", { name: /download full architecture diagram/i }));
+  fireEvent.click(await screen.findByRole("button", { name: /download recorded architecture/i }));
   await waitFor(() => expect(downloadDiagram).toHaveBeenCalledWith(
     `/api/proxy/v1/securenow/free/architecture-diagram/${SNAPSHOT}`,
     expect.objectContaining({ expectedContentTypePrefixes: ["text/x-mermaid"] }),
@@ -122,8 +122,8 @@ it("uses distinct React keys for the viewer and download for one snapshot", asyn
   try {
     render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
 
-    expect(await screen.findByRole("button", { name: "View full architecture diagram" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Download full architecture diagram" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "View recorded architecture" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Download recorded architecture" })).toBeVisible();
 
     const duplicateKeys = consoleError.mock.calls.filter(([message]) =>
       typeof message === "string" && message.includes("Encountered two children with the same key"));
@@ -131,6 +131,24 @@ it("uses distinct React keys for the viewer and download for one snapshot", asyn
   } finally {
     consoleError.mockRestore();
   }
+});
+
+it("leads with the recorded count and separates capture gaps from untested reachability", async () => {
+  fetchAssessment.mockResolvedValue(response({ totalCount: 51, hasMore: true }));
+  render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
+
+  const heading = await screen.findByRole("heading", { name: "51 public IPs recorded" });
+  const diagramButton = screen.getByRole("button", { name: /View .*architecture/ });
+  expect(heading.compareDocumentPosition(diagramButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const summary = screen.getByRole("region", { name: "Assessment summary" });
+  expect(summary).toHaveTextContent("Configuration assessed from an incomplete inventory.");
+  expect(summary).toHaveTextContent("Live reachability was not tested.");
+
+  const denyRule = within(screen.getByRole("table")).getByText(
+    "This assessment does not show whether the rule applies to the traffic or takes precedence.",
+  );
+  expect(denyRule).toBeVisible();
+  expect(denyRule.closest("details")).toBeNull();
 });
 
 it("keeps public IP evidence and the full read-only diagram tied to the selected snapshot", async () => {
@@ -149,10 +167,10 @@ it("keeps public IP evidence and the full read-only diagram tied to the selected
   expect(fetchAssessment).toHaveBeenCalledExactlyOnceWith(SNAPSHOT, 1, expect.any(AbortSignal));
   expect(fetchDiagram).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "View full architecture diagram" }));
-  const view = screen.getByRole("region", { name: "Full architecture diagram" });
+  fireEvent.click(screen.getByRole("button", { name: "View recorded architecture" }));
+  const view = screen.getByRole("region", { name: "Recorded architecture" });
   expect(await within(view).findByLabelText("Diagram source")).toHaveTextContent("PIP --> NIC");
-  expect(view).toHaveTextContent("Live reachability is not assessed");
+  expect(view).toHaveTextContent("Live reachability was not tested");
   expect(view).toHaveTextContent("This snapshot has capture gaps");
   expect(fetchDiagram).toHaveBeenCalledExactlyOnceWith(SNAPSHOT, expect.any(AbortSignal));
   expect(within(table).getAllByText(ROW)).toHaveLength(2);
@@ -176,8 +194,8 @@ it("shows IPv4, recorded restrictions, capture gaps, and row citations without a
   expect(rows[2]).toHaveTextContent("Address unavailable");
   expect(rows[2]).toHaveTextContent("Attachment unknown");
   expect(rows[2]).toHaveTextContent("Insufficient evidence");
-  expect(screen.getByText(/Not assessed\. No traffic was sent/)).toBeInTheDocument();
-  expect(screen.getByText(/The recorded rules do not establish rule precedence/)).toBeInTheDocument();
+  expect(screen.getByText("Live reachability was not tested.")).toBeVisible();
+  expect(screen.getByText(/No traffic was sent to these addresses/)).toBeVisible();
   expect(screen.getByText(/This assessment may omit addresses/)).toBeInTheDocument();
   expect(container.querySelector("time")).toHaveAttribute("datetime", "2026-11-27T12:30:00.000Z");
   fireEvent.click(within(rows[1]!).getByText("Evidence references (2)"));
@@ -310,29 +328,33 @@ it("aborts the diagram and closes its view when the participant changes project"
   fetchAssessment.mockResolvedValue(response());
   fetchDiagram.mockReturnValue(new Promise(() => {}));
   const { rerender } = render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
-  fireEvent.click(await screen.findByRole("button", { name: "View full architecture diagram" }));
+  fireEvent.click(await screen.findByRole("button", { name: "View recorded architecture" }));
   await waitFor(() => expect(fetchDiagram).toHaveBeenCalledTimes(1));
   const signal = fetchDiagram.mock.calls[0]![1] as AbortSignal;
   context.projectId = "pilot-b";
   rerender(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
-  await screen.findByRole("button", { name: "View full architecture diagram" });
+  await screen.findByRole("button", { name: "View recorded architecture" });
   expect(signal.aborted).toBe(true);
-  expect(screen.queryByRole("button", { name: "Hide full architecture diagram" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Hide recorded architecture" })).not.toBeInTheDocument();
   expect(fetchDiagram).toHaveBeenCalledTimes(1);
 });
 
 it.each([
   { name: "complete empty", gaps: false, items: [], expected: "No public IPs recorded in this capture" },
-  { name: "incomplete empty", gaps: true, items: [], expected: "Incomplete inventory" },
-  { name: "recorded attachment", gaps: false, items: [ATTACHED], expected: "Public IPs recorded in this capture" },
+  { name: "incomplete empty", gaps: true, items: [], expected: "No public IPs recorded in this capture" },
+  { name: "recorded attachment", gaps: false, items: [ATTACHED], expected: "1 public IP recorded" },
 ])("distinguishes $name in the first result summary without claiming live exposure", async ({ gaps, items, expected }) => {
   fetchAssessment.mockResolvedValue(response({
     captureStatus: gaps ? "Partial" : "Succeeded", hasCaptureGaps: gaps, totalCount: items.length, items,
   }));
   render(preview());
   const results = await screen.findByRole("region", { name: "Assessment results" });
-  expect(within(results).getByText(expected, { exact: false })).toBeVisible();
-  expect(results).toHaveTextContent("Observed reachability · Not assessed");
+  const summary = within(results).getByRole("region", { name: "Assessment summary" });
+  expect(within(summary).getByRole("heading", { name: expected })).toBeVisible();
+  expect(summary).toHaveTextContent(gaps
+    ? "Configuration assessed from an incomplete inventory."
+    : "Configuration assessed from the recorded inventory.");
+  expect(summary).toHaveTextContent("Live reachability was not tested.");
   if (items.length) {
     expect(within(results).getByText("Attachment recorded")).toBeVisible();
   } else {

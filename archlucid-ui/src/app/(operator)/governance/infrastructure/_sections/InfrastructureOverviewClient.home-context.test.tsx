@@ -93,16 +93,21 @@ describe("Infrastructure overview home context", () => {
     });
     renderOverview();
 
-    expect(await screen.findByText(/Snapshot list unavailable/)).toBeInTheDocument();
+    expect(await screen.findByTestId("securenow-home-workspace-status-detail")).toHaveTextContent(
+      "Snapshot list unavailable",
+    );
+    expect(screen.getByTestId("securenow-home-workspace-status-headline")).toHaveTextContent("Not assessed.");
     expect(screen.getByRole("heading", { name: "Findings" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Your work" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your work" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("securenow-home-workspace-status-priority")).toHaveTextContent(/Not assessed/);
+    expect(screen.getByTestId("securenow-home-workspace-status-priority")).not.toHaveTextContent(/\b0\b/);
   });
 
-  it("does not render the environment line or Your work on Architecture home", () => {
+  it("does not render the workspace status block on Architecture home", () => {
     productLineState.current = "architecture";
     renderOverview();
 
-    expect(screen.queryByTestId("securenow-home-environment-context")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("securenow-home-workspace-status")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your work" })).not.toBeInTheDocument();
     expect(screen.getByText(/All seven destinations are available from this hub/i)).toBeInTheDocument();
 

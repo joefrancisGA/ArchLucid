@@ -1,5 +1,6 @@
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
 import type { HealthReadyResponse } from "@/lib/health-dashboard-types";
+import { isSetupHealthReady } from "@/lib/setup-health-present";
 
 export type TroubleshootingPlatformStatus = {
   readonly kind: EnterpriseStatusKind;
@@ -19,7 +20,7 @@ function severityFromStatus(raw: string): PlatformSeverity {
     return "degraded";
   }
 
-  if (status.includes("healthy") || status.includes("ok")) {
+  if (isSetupHealthReady(status, { acceptOk: true })) {
     return "healthy";
   }
 

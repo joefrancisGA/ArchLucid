@@ -39,7 +39,17 @@ internal static class HistoricalCorrectionChainProjection
         {
             var candidates = remaining[next].Where(link => link.Comparison.IsApprovedSuccessor)
                 // Avoid relying on record/reference equality for de-duplication; use stable identifiers instead.
-                .GroupBy(link => new { link.Comparison.VerifiedCorrectionReference, link.Comparison.SupersessionApprovalId })
+                // Repeated deliveries may collapse only when the complete sealed binding agrees.
+                // Reusing the same approval ID for a different digest must not select whichever row came first.
+                .GroupBy(link => new
+                {
+                    link.Comparison.VerifiedCorrectionReference,
+                    link.Comparison.SupersessionApprovalId,
+                    Predecessor = link.PredecessorContentSha256?.ToUpperInvariant(),
+                    Descriptor = link.Comparison.OriginalDescriptorSha256?.ToUpperInvariant(),
+                    Output = link.Comparison.CorrectedOutputSha256?.ToUpperInvariant(),
+                    link.Comparison.CorrectedImage,
+                })
                 .Select(group => group.First())
                 .Take(2)
                 .ToArray();

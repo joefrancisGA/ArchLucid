@@ -81,6 +81,8 @@ public sealed class ArchitectureMarkdownSectionValidatorTests
 
     [Theory]
     [InlineData("##Objective")]
+    [InlineData("## Objective##")]
+    [InlineData("## Objective ### suffix")]
     [InlineData("    ## Objective")]
     [InlineData("~~~markdown\n## Objective\n~~~")]
     [InlineData("````markdown\n```\n## Objective\n````")]
@@ -93,6 +95,8 @@ public sealed class ArchitectureMarkdownSectionValidatorTests
 
     [Theory]
     [InlineData("   ## Objective")]
+    [InlineData("## Objective ##")]
+    [InlineData("## Objective\t###  ")]
     [InlineData("##\tObjective")]
     [InlineData("~~~markdown\nexample\n~~~\n## Objective")]
     [InlineData("````markdown\n```\n~~~~\n`````\n## Objective")]

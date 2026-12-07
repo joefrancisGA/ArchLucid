@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Integrations.Itsm.Outbound;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -56,7 +57,7 @@ public sealed class ItsmOutboundServiceNowVendorHttpConformanceTests
                     Severity = FindingSeverity.Critical,
                     TypedPayload = JsonSerializer.SerializeToElement(
                         new ArchitectureFinding { Severity = FindingSeverity.Critical, Message = "Z" },
-                        new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }),
+                        ContractJson.Default),
                     HumanReviewStatus = FindingHumanReviewStatus.Pending,
                     Evidence = [],
                     RecommendedActions = []

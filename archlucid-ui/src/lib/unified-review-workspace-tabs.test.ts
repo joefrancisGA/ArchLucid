@@ -54,6 +54,13 @@ describe("buildReviewWorkspaceTabHref (TB-2363)", () => {
     );
   });
 
+  it("keeps a create-home tab in its Working desk and preserves the fragment", () => {
+    expect(buildCreateHomeReviewTabHref("run-1", "diagram", {
+      architectureId: "desk-1",
+      hash: "progress",
+    })).toBe("/architecture/architectures/desk-1/reviews/run-1?reviewTab=architecture&fromGeneration=1&intent=create-architecture#progress");
+  });
+
   it("maps create-home archTab ids through buildCreateHomeReviewTabHref", () => {
     const href = buildCreateHomeReviewTabHref("run-1", "diagram");
 

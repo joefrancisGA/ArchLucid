@@ -2,7 +2,7 @@ import type { KeyboardEvent } from "react";
 
 /** For radio cards that immediately select a local choice, not actions that open a dialog. */
 export function handleRadioCardKeyDown(event: KeyboardEvent<HTMLElement>): void {
-  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
     return;
   }
   const offset =

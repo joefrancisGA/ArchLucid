@@ -7,7 +7,8 @@ describe("AgentEvidenceFaithfulnessBadge", () => {
   it("renders tier label and numeric ratio for strong grounding", () => {
     render(<AgentEvidenceFaithfulnessBadge ratio={0.82} />);
 
-    expect(screen.getByText("Strong")).toBeInTheDocument();
+    expect(screen.getByText(/Strong/)).toBeInTheDocument();
+    expect(screen.getByText(/Heuristic/)).toBeInTheDocument();
     expect(screen.getByText("(0.82)")).toBeInTheDocument();
   });
 

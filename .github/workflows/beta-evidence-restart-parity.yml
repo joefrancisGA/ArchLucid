@@ -1,0 +1,61 @@
+# Manual disposable-SQL receipt for beta Authority restart parity (post-#9461).
+# PR-focused-api-sql only runs on pull_request; use this when master needs evidence without a product PR.
+name: Beta evidence — restart parity disposable SQL
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: Git ref (branch, tag, or SHA) to checkout and test
+        required: true
+        default: master
+      include_golden_target_design:
+        description: Also run Golden_brief (design-neither-platform probe)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-evidence-restart-parity
+  cancel-in-progress: false
+
+jobs:
+  restart-parity:
+    name: Same_pins disposable SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.git_ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build API tests in Release
+        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+
+      - name: Verify pre-seal worker restart parity (Same_pins)
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/beta-restart-parity"
+          --case ArchLucid.Api.Tests.PreSealFindingConflictSqlIntegrationTests.Same_pins_reuse_sql_checkpoints_and_publish_like_clean_after_interruption
+
+      - name: Optional Golden target design probe
+        if: inputs.include_golden_target_design
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh "$RUNNER_TEMP/beta-golden-design"
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: beta-restart-parity-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/beta-restart-parity/summary.json
+            ${{ runner.temp }}/beta-restart-parity/**/console.log
+          retention-days: 14
+          if-no-files-found: ignore

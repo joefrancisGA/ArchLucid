@@ -1,5 +1,7 @@
 using ArchLucid.Core.InfraEvidence;
 
+using Access = ArchLucid.Core.InfraEvidence.AzureInventoryPublicNetworkAccessResolver.ObservedPublicAccess;
+
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
@@ -15,6 +17,29 @@ public sealed class AzureInventoryPublicNetworkAccessResolverTests
         };
 
         Assert.True(AzureInventoryPublicNetworkAccessResolver.IsPublicNetworkAccessEnabled(properties));
+    }
+
+    [Theory]
+    [InlineData("enablePublicNetworkAccess", "true", "publicNetworkAccess", "Disabled", Access.Unknown)]
+    [InlineData("properties.publicNetworkAccess", "Disabled", "enablePublicNetworkAccess", "true", Access.Unknown)]
+    [InlineData("publicNetworkAccess", "Enabled", "properties.publicNetworkAccess", "SecuredByPerimeter", Access.Unknown)]
+    [InlineData("publicNetworkAccess", "Enabled", "properties.enablePublicNetworkAccess", "", Access.Unknown)]
+    [InlineData("properties.publicNetworkAccess", " enabled ", "PROPERTIES.ENABLEPUBLICNETWORKACCESS", " TrUe ", Access.Enabled)]
+    [InlineData("publicNetworkAccess", "Disabled", "properties.enablePublicNetworkAccess", "false", Access.Disabled)]
+    [InlineData("properties.child.publicNetworkAccess", "Enabled", null, null, Access.Unknown)]
+    public void IsPublicNetworkAccessEnabled_requires_unambiguous_supported_evidence(
+        string key, string value, string? alias, string? aliasValue, Access expected)
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [key] = value,
+        };
+        if (alias is not null && aliasValue is not null)
+            properties[alias] = aliasValue;
+
+        Assert.Equal(expected, AzureInventoryPublicNetworkAccessResolver.ResolvePublicAccess(properties));
+        Assert.Equal(expected == Access.Enabled,
+            AzureInventoryPublicNetworkAccessResolver.IsPublicNetworkAccessEnabled(properties));
     }
 
     [Theory]

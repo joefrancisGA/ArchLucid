@@ -21,6 +21,7 @@ import { OPERATOR_DISCLOSURE_TRIGGER_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/de
 import { cn } from "@/lib/utils";
 
 type CaiqSigResponseHelpEvidenceCellProps = {
+  readonly evidenceRowKey: string;
   readonly evidenceMarkdown: string;
   readonly statusLabel?: string;
   readonly renderInline: (text: string, keyPrefix: string) => ReactNode[];
@@ -61,14 +62,14 @@ function CaiqSigEvidenceSegmentBody(props: {
   const preview = `${previewWords.join(" ")}…`;
 
   return (
-    <details
-      className="group"
-      open={props.openSegmentKey === props.segmentKey}
-      onToggle={(event) =>
-        props.onSegmentKeyOpenChange(event.currentTarget.open ? props.segmentKey : null)
-      }
-    >
-      <summary className={cn("cursor-pointer select-none", OPERATOR_DISCLOSURE_TRIGGER_CLASS)}>
+    <details className="group" open={props.openSegmentKey === props.segmentKey}>
+      <summary
+        className={cn("cursor-pointer select-none", OPERATOR_DISCLOSURE_TRIGGER_CLASS)}
+        onClick={(event) => {
+          event.preventDefault();
+          props.onSegmentKeyOpenChange(props.openSegmentKey === props.segmentKey ? null : props.segmentKey);
+        }}
+      >
         {preview}
       </summary>
       <div className="mt-1">{props.renderInline(props.segment.text, `${props.segmentKey}-full`)}</div>
@@ -110,7 +111,7 @@ export function CaiqSigResponseHelpEvidenceCell(props: CaiqSigResponseHelpEviden
   return (
     <div className="space-y-2">
       {segments.map((segment, index) => {
-        const segmentKey = `caiq-sig-evidence-${segment.kind}-${index}`;
+        const segmentKey = `caiq-sig-evidence-${props.evidenceRowKey}-${segment.kind}-${index}`;
 
         if (segment.kind === "gap") {
           return (

@@ -11,6 +11,7 @@ import { useAdminConfigLintSummaryQuery } from "@/hooks/use-admin-config-lint-su
 import { useCorePilotTeamChecklistQuery } from "@/hooks/use-core-pilot-team-checklist-query";
 import { useHealthReadySummaryQuery } from "@/hooks/use-health-ready-summary-query";
 import { resolveInAppDocHref } from "@/lib/in-app-doc-href";
+import { isSetupHealthReady } from "@/lib/setup-health-present";
 
 type EvidenceChecklistRow = {
   readonly id: string;
@@ -41,10 +42,7 @@ export function InProductEvidenceChecklist() {
     // Harden against a malformed (non-array) checklist body from the API/mock: `.some` would throw.
     const checklistSteps = Array.isArray(teamChecklist) ? teamChecklist : [];
 
-    const apiReady =
-      health !== null
-      && health !== undefined
-      && (health.status?.toLowerCase().includes("healthy") || health.status?.toLowerCase().includes("ok"));
+    const apiReady = isSetupHealthReady(health?.status, { acceptOk: true });
     const configReady =
       configLint !== null
       && configLint !== undefined

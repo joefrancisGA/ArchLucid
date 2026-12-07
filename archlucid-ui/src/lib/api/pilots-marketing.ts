@@ -2,7 +2,8 @@ import { ApiV1Routes } from "@/lib/api-v1-routes";
 import type { DemoExplainResponse } from "@/types/demo-explain";
 import type { PilotScorecardJson } from "@/types/pilot-scorecard";
 import type { TenantCostEstimateResponse } from "@/types/tenant-cost-estimate";
-import { apiGet, ensureOidcBearerReady, resolveRequest, throwApiRequestError, withCorrelationHeaders } from "./http";
+import { apiGet, applyCorrelationHeaders, ensureOidcBearerReady, resolveRequest, throwApiRequestError } from "./http";
+import { parseOkJsonResponseOrThrow } from "./http-verbs-parse-ok-json";
 import { isRecord, normalizeCountFields, nonNegativeFiniteOrDefault } from "./api-boundary-normalization";
 
 /** Server-rendered telemetry snapshot for the operator-shell `/why-archlucid` proof page. */
@@ -159,15 +160,15 @@ export async function getTenantMeasuredRoi(): Promise<TenantMeasuredRoiPayload> 
 export async function getDemoExplain(): Promise<DemoExplainResponse | null> {
   await ensureOidcBearerReady();
   const { url, headers } = await resolveRequest("/v1/demo/explain");
-  const h = withCorrelationHeaders(headers);
+  const { headers: h, correlationId } = applyCorrelationHeaders(headers);
   const response = await fetch(url, { cache: "no-store", headers: h });
   const text = await response.text();
 
   if (response.status === 404) return null;
 
-  if (!response.ok) throwApiRequestError(response, text);
+  if (!response.ok) throwApiRequestError(response, text, correlationId);
 
-  const parsed: unknown = JSON.parse(text);
+  const parsed: unknown = parseOkJsonResponseOrThrow<unknown>(response, text, correlationId);
 
   return mapDemoExplainResponse(parsed);
 }

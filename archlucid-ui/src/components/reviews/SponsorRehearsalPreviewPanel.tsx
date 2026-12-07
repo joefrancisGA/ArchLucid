@@ -44,7 +44,8 @@ export function SponsorRehearsalPreviewPanel(
   const syncPanelOpenToUrl = useCallback(
     (open: boolean) => {
       commitHrefIfChanged(
-        sponsorRehearsalPreviewDisclosureHrefFromSearch(searchParams.toString(), open, pathname),
+        sponsorRehearsalPreviewDisclosureHrefFromSearch(searchParams.toString(), open, pathname)
+          + (window.location.pathname === pathname ? window.location.hash : ""),
         { notify: false },
       );
     },
@@ -155,12 +156,12 @@ export function SponsorRehearsalPreviewPanel(
       )}
       data-testid="sponsor-rehearsal-preview"
       open={panelOpen}
-      onToggle={(event) => {
-        event.preventDefault();
-        setPanelOpen(!panelOpenRef.current);
-      }}
     >
       <summary
+        onClick={(event) => {
+          event.preventDefault();
+          setPanelOpen(!panelOpenRef.current);
+        }}
         className={cn("cursor-pointer select-none font-medium text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
       >
         Preview as sponsor

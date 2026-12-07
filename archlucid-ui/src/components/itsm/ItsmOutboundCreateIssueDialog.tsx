@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useCallback, useEffect, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
@@ -59,7 +59,11 @@ function isProviderLinked(
 }
 
 /** Finding detail CTA: create a linked Jira issue or ServiceNow incident when native ITSM is enabled. */
-export function ItsmOutboundCreateIssueDialog({
+export function ItsmOutboundCreateIssueDialog(props: ItsmOutboundCreateIssueDialogProps): React.JSX.Element | null {
+  return <FindingItsmOutboundCreateIssueDialog key={props.findingId} {...props} />;
+}
+
+function FindingItsmOutboundCreateIssueDialog({
   findingId,
   scopedRunId,
   prominent = false,
@@ -70,12 +74,23 @@ export function ItsmOutboundCreateIssueDialog({
   const searchParams = useSearchParams();
   const itsmCreateOpenParam = searchParams.get("itsmCreateOpen");
   const itsmCreateFindingIdParam = searchParams.get("itsmCreateFindingId");
-  const [open, setOpenState] = useState(() => parseItsmOutboundCreateOpenFromSearch(itsmCreateOpenParam));
+  const [open, setOpenState] = useState(() =>
+    parseItsmOutboundCreateOpenFromSearch(itsmCreateOpenParam)
+      && parseItsmOutboundCreateFindingIdFromSearch(itsmCreateFindingIdParam) === findingId,
+  );
   const [provider, setProvider] = useState<ItsmOutboundProvider>("Jira");
   const [correlations, setCorrelations] = useState<ItsmFindingCorrelationListItem[]>([]);
   const [correlationsLoaded, setCorrelationsLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const mountedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const syncItsmCreateToUrl = useCallback(
     (nextOpen: boolean) => {
@@ -96,13 +111,9 @@ export function ItsmOutboundCreateIssueDialog({
   );
 
   const setOpen = useCallback(
-    (value: SetStateAction<boolean>) => {
-      setOpenState((current) => {
-        const next = typeof value === "function" ? value(current) : value;
-        syncItsmCreateToUrl(next);
-
-        return next;
-      });
+    (next: boolean) => {
+      setOpenState(next);
+      syncItsmCreateToUrl(next);
     },
     [syncItsmCreateToUrl],
   );
@@ -122,8 +133,10 @@ export function ItsmOutboundCreateIssueDialog({
 
   const reloadCorrelations = useCallback(async (): Promise<void> => {
     const body = await listItsmFindingCorrelations(findingId);
-    setCorrelations(body.correlations ?? []);
-    setCorrelationsLoaded(true);
+    if (mountedRef.current) {
+      setCorrelations(body.correlations ?? []);
+      setCorrelationsLoaded(true);
+    }
   }, [findingId]);
 
   useEffect(() => {
@@ -184,11 +197,19 @@ export function ItsmOutboundCreateIssueDialog({
 
     try {
       const created = await createItsmOutboundIssue(findingId, provider);
+      if (!mountedRef.current) {
+        return;
+      }
+
       showSuccess(`${created.provider} issue created: ${created.externalKey ?? "linked"}`);
 
       try {
         await reloadCorrelations();
       } catch {
+        if (!mountedRef.current) {
+          return;
+        }
+
         // The create response already confirms that this provider was linked.
         setCorrelations((current) => [
           ...current.filter((correlation) => correlation.provider !== provider),
@@ -197,12 +218,18 @@ export function ItsmOutboundCreateIssueDialog({
         setCorrelationsLoaded(true);
       }
 
-      setOpen(false);
+      if (mountedRef.current) {
+        setOpen(false);
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "ITSM create failed.";
-      setErrorMessage(message);
+      if (mountedRef.current) {
+        const message = error instanceof Error ? error.message : "ITSM create failed.";
+        setErrorMessage(message);
+      }
     } finally {
-      setBusy(false);
+      if (mountedRef.current) {
+        setBusy(false);
+      }
     }
   }
 

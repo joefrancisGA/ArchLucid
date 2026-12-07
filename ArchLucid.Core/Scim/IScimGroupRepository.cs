@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scim.Models;
 
 namespace ArchLucid.Core.Scim;
@@ -23,9 +25,17 @@ public interface IScimGroupRepository
         Guid id,
         string externalId,
         string displayName,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
-    Task SetMembersAsync(Guid tenantId, Guid groupId, IReadOnlyList<Guid> userIds, CancellationToken cancellationToken);
+    Task SetMembersAsync(
+        Guid tenantId,
+        Guid groupId,
+        IReadOnlyList<Guid> userIds,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<IReadOnlyList<Guid>> ListMemberUserIdsAsync(Guid tenantId, Guid groupId, CancellationToken cancellationToken);
 }

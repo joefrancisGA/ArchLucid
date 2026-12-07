@@ -195,95 +195,171 @@ export function buildReviewDetailTabHref(
   return `${base}${normalizedHash}`;
 }
 
-/** Updates `reviewTab` in the address bar without a Next.js soft navigation. */
-export function writeReviewDetailTabToUrl(
-  tab: ReviewDetailTabId,
-  options?: {
-    readonly hash?: string | null;
-    readonly findingId?: string | null;
-    readonly workbenchFocus?: ReviewWorkbenchFocusColumnId | null;
-    readonly presenter?: boolean | null;
-    /** When set with {@link architectureId}, rewrites flat peer review URLs onto the Working nested desk (AO-33). */
-    readonly runId?: string | null;
-    readonly architectureId?: string | null;
-  },
+type WriteReviewDetailTabToUrlOptions = {
+  readonly hash?: string | null;
+  readonly findingId?: string | null;
+  readonly workbenchFocus?: ReviewWorkbenchFocusColumnId | null;
+  readonly presenter?: boolean | null;
+  /** When set with {@link architectureId}, rewrites flat peer review URLs onto the Working nested desk (AO-33). */
+  readonly runId?: string | null;
+  readonly architectureId?: string | null;
+};
+
+function isFlatPeerReviewPathForNestedRewrite(runId: string, architectureId: string): boolean {
+  if (runId.length === 0 || architectureId.length === 0) {
+    return false;
+  }
+
+  return window.location.pathname === reviewDetailPath(runId);
+}
+
+function applyFindingIdSearchMutation(
+  params: URLSearchParams,
+  findingId: string | null | undefined,
 ): void {
-  if (typeof window === "undefined") {
+  if (findingId === undefined) {
     return;
   }
 
-  const trimmedRunId = options?.runId?.trim() ?? "";
-  const trimmedArchitectureId = options?.architectureId?.trim() ?? "";
+  if (findingId === null) {
+    params.delete(REVIEW_DETAIL_FINDING_PARAM);
+    params.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
 
-  if (trimmedRunId.length > 0 && trimmedArchitectureId.length > 0) {
-    const peerPath = reviewDetailPath(trimmedRunId);
-
-    if (window.location.pathname === peerPath) {
-      const nextHref = buildReviewDetailTabHref(trimmedRunId, tab, {
-        architectureId: trimmedArchitectureId,
-        findingId: options?.findingId,
-        hash: options?.hash,
-        workbenchFocus: options?.workbenchFocus,
-        presenter: options?.presenter === true ? true : undefined,
-      });
-      const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-
-      if (nextHref !== currentHref) {
-        window.history.replaceState(null, "", nextHref);
-      }
-
-      return;
-    }
+    return;
   }
 
-  const url = new URL(window.location.href);
-  url.searchParams.set(REVIEW_DETAIL_TAB_PARAM, tab);
+  const trimmed = findingId.trim();
 
-  if (options?.findingId === null) {
-    url.searchParams.delete(REVIEW_DETAIL_FINDING_PARAM);
-    url.searchParams.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
-  } else if (options?.findingId !== undefined) {
-    const trimmed = options.findingId.trim();
+  if (trimmed.length > 0) {
+    params.set(REVIEW_DETAIL_FINDING_PARAM, trimmed);
+    params.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
 
-    if (trimmed.length > 0) {
-      url.searchParams.set(REVIEW_DETAIL_FINDING_PARAM, trimmed);
-      url.searchParams.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
-    } else {
-      url.searchParams.delete(REVIEW_DETAIL_FINDING_PARAM);
-      url.searchParams.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
-    }
+    return;
   }
 
-  if (options?.workbenchFocus === null) {
-    url.searchParams.delete(REVIEW_DETAIL_WORKBENCH_FOCUS_PARAM);
-  } else if (options?.workbenchFocus !== undefined) {
-    url.searchParams.set(REVIEW_DETAIL_WORKBENCH_FOCUS_PARAM, options.workbenchFocus);
+  params.delete(REVIEW_DETAIL_FINDING_PARAM);
+  params.delete(ARCHITECTURE_DIAGRAM_FINDING_PARAM);
+}
+
+function applyWorkbenchFocusSearchMutation(
+  params: URLSearchParams,
+  workbenchFocus: ReviewWorkbenchFocusColumnId | null | undefined,
+): void {
+  if (workbenchFocus === undefined) {
+    return;
   }
 
-  if (options?.presenter === null) {
-    url.searchParams.delete("presenter");
-  } else if (options?.presenter === true) {
-    url.searchParams.set("presenter", "1");
+  if (workbenchFocus === null) {
+    params.delete(REVIEW_DETAIL_WORKBENCH_FOCUS_PARAM);
+
+    return;
   }
 
-  if (options?.hash === null) {
+  params.set(REVIEW_DETAIL_WORKBENCH_FOCUS_PARAM, workbenchFocus);
+}
+
+function applyPresenterSearchMutation(
+  params: URLSearchParams,
+  presenter: boolean | null | undefined,
+): void {
+  if (presenter === undefined) {
+    return;
+  }
+
+  if (presenter === null) {
+    params.delete("presenter");
+
+    return;
+  }
+
+  if (presenter === true) {
+    params.set("presenter", "1");
+  }
+}
+
+function applyHashMutation(url: URL, hash: string | null | undefined): void {
+  if (hash === undefined) {
+    return;
+  }
+
+  if (hash === null) {
     url.hash = "";
-  } else if (options?.hash !== undefined) {
-    const normalized = options.hash.replace(/^#/, "").trim();
-    url.hash = normalized.length > 0 ? `#${normalized}` : "";
+
+    return;
   }
 
-  const nextHref = url.toString();
+  const normalized = hash.replace(/^#/, "").trim();
+  url.hash = normalized.length > 0 ? `#${normalized}` : "";
+}
 
-  if (nextHref === window.location.href) {
+function applyReviewDetailTabUrlMutations(
+  url: URL,
+  tab: ReviewDetailTabId,
+  options?: WriteReviewDetailTabToUrlOptions,
+): void {
+  url.searchParams.set(REVIEW_DETAIL_TAB_PARAM, tab);
+  applyFindingIdSearchMutation(url.searchParams, options?.findingId);
+  applyWorkbenchFocusSearchMutation(url.searchParams, options?.workbenchFocus);
+  applyPresenterSearchMutation(url.searchParams, options?.presenter);
+  applyHashMutation(url, options?.hash);
+}
+
+function commitReviewDetailLocationHref(nextHref: string, currentHref: string): void {
+  if (nextHref === currentHref) {
     return;
   }
 
   window.history.replaceState(null, "", nextHref);
 }
 
+type ReviewDetailNestedDeskRewriteOptions = {
+  readonly runId?: string | null;
+  readonly architectureId?: string | null;
+};
+
+function commitReviewDetailHrefWithOptionalNestedDeskRewrite(
+  url: URL,
+  options?: ReviewDetailNestedDeskRewriteOptions,
+): void {
+  const trimmedRunId = options?.runId?.trim() ?? "";
+  const trimmedArchitectureId = options?.architectureId?.trim() ?? "";
+
+  if (isFlatPeerReviewPathForNestedRewrite(trimmedRunId, trimmedArchitectureId)) {
+    commitReviewDetailLocationHref(
+      `${resolveArchitectureReviewHref(trimmedRunId, trimmedArchitectureId)}${url.search}${url.hash}`,
+      `${window.location.pathname}${window.location.search}${window.location.hash}`,
+    );
+
+    return;
+  }
+
+  commitReviewDetailLocationHref(url.toString(), window.location.href);
+}
+
+/** Updates `reviewTab` in the address bar without a Next.js soft navigation. */
+export function writeReviewDetailTabToUrl(
+  tab: ReviewDetailTabId,
+  options?: WriteReviewDetailTabToUrlOptions,
+): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+  applyReviewDetailTabUrlMutations(url, tab, options);
+
+  // Nested-desk rewrites used to call buildReviewDetailTabHref, which constructs a
+  // fresh query and dropped extra deep-link keys such as muteFindingId.
+  commitReviewDetailHrefWithOptionalNestedDeskRewrite(url, options);
+}
+
+export type WriteReviewDetailFindingIdToUrlOptions = ReviewDetailNestedDeskRewriteOptions;
+
 /** Mutates only `findingId` in the address bar (avoids stale tab/focus rewrites during selection sync). */
-export function writeReviewDetailFindingIdToUrl(findingId: string | null): void {
+export function writeReviewDetailFindingIdToUrl(
+  findingId: string | null,
+  options?: WriteReviewDetailFindingIdToUrlOptions,
+): void {
   if (typeof window === "undefined") {
     return;
   }
@@ -305,13 +381,17 @@ export function writeReviewDetailFindingIdToUrl(findingId: string | null): void 
     }
   }
 
+  const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   const nextHref = url.toString();
 
-  if (nextHref === window.location.href) {
+  if (nextHref === currentHref && !isFlatPeerReviewPathForNestedRewrite(
+    options?.runId?.trim() ?? "",
+    options?.architectureId?.trim() ?? "",
+  )) {
     return;
   }
 
-  window.history.replaceState(null, "", nextHref);
+  commitReviewDetailHrefWithOptionalNestedDeskRewrite(url, options);
 }
 
 /** Reads the active review tab from the current browser location. */

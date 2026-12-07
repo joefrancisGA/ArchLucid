@@ -73,6 +73,39 @@ public sealed class ArchitectureDecisionRegisterReaderSqlIntegrationTests(SqlSer
         decisions[0].Category.Should().Be("Security");
     }
 
+    [SkippableFact]
+    public async Task ListAsync_breaks_timestamp_and_sort_position_ties_at_the_limit()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        await using SqlConnection connection = await factory.CreateOpenConnectionAsync(CancellationToken.None);
+        DateTime tiedUtc = new(2026, 8, 26, 12, 0, 0, DateTimeKind.Utc);
+        byte[] manifestIdBytes = Guid.NewGuid().ToByteArray();
+        manifestIdBytes[^1] = 1;
+        Guid lowerManifestId = new(manifestIdBytes);
+        manifestIdBytes[^1] = 2;
+        Guid higherManifestId = new(manifestIdBytes);
+
+        await SeedManifestForDecisionAsync(
+            connection, lowerManifestId, tiedUtc, "Security", "tied-lower");
+        await SeedManifestForDecisionAsync(
+            connection, higherManifestId, tiedUtc, "Security", "tied-higher");
+        await SeedManifestForDecisionAsync(
+            connection, Guid.NewGuid(), tiedUtc.AddMinutes(1), "Security", "newest");
+
+        ArchitectureDecisionRegisterReader reader = new(factory);
+        IReadOnlyList<ArchitectureDecisionRegisterEntry> decisions = await reader.ListAsync(
+            TenantId,
+            WorkspaceId,
+            ProjectId,
+            maxRows: 2,
+            new ArchitectureDecisionRegisterQueryOptions { Category = "Security" },
+            CancellationToken.None);
+
+        decisions.Select(decision => decision.DecisionId).Should().Equal("newest", "tied-higher");
+    }
+
     private async Task SeedManifestForDecisionAsync(
         SqlConnection connection,
         Guid manifestId,

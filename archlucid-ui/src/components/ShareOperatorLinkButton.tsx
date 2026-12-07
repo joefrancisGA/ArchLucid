@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { buildShareableOperatorUrl, copyShareableOperatorLink } from "@/lib/shareable-operator-link";
-import { showSuccess } from "@/lib/toast";
+import { showError, showSuccess } from "@/lib/toast";
 
 export type ShareOperatorLinkButtonProps = {
   readonly pathnameOverride?: string;
@@ -27,7 +27,11 @@ export function ShareOperatorLinkButton(props: ShareOperatorLinkButtonProps): Re
 
       if (ok) {
         showSuccess("Link copied to clipboard.");
+
+        return;
       }
+
+      showError("Could not copy link — check browser clipboard permission.");
     }
     finally {
       setBusy(false);

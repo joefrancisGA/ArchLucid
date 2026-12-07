@@ -22,6 +22,8 @@ vi.mock("@/hooks/use-architecture-identities-list-query", () => ({
 describe("CommandPaletteArchitectureIdentitiesGroup (CA-34)", () => {
   it("opens the identity desk path for a matching architecture row", () => {
     useArchitectureIdentitiesListQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
       data: {
         items: [
           {
@@ -47,5 +49,41 @@ describe("CommandPaletteArchitectureIdentitiesGroup (CA-34)", () => {
     expect(screen.getByText("Open architecture Payments platform")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Open architecture Payments platform"));
     expect(onNavigate).toHaveBeenCalledWith("/architecture/architectures/architecture-identity-001");
+  });
+
+  it("shows a loading status item while the architecture list is pending", () => {
+    useArchitectureIdentitiesListQueryMock.mockReturnValue({
+      isPending: true,
+      isError: false,
+      data: undefined,
+    });
+
+    render(
+      <Command shouldFilter={false}>
+        <CommandList>
+          <CommandPaletteArchitectureIdentitiesGroup enabled onNavigate={vi.fn()} />
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading architectures…");
+  });
+
+  it("shows buyer-safe error copy when the architecture list fails", () => {
+    useArchitectureIdentitiesListQueryMock.mockReturnValue({
+      isPending: false,
+      isError: true,
+      data: undefined,
+    });
+
+    render(
+      <Command shouldFilter={false}>
+        <CommandList>
+          <CommandPaletteArchitectureIdentitiesGroup enabled onNavigate={vi.fn()} />
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByText(/Could not load architectures/i)).toBeInTheDocument();
   });
 });

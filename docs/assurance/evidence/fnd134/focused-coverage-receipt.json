@@ -1,0 +1,29 @@
+{
+  "kind": "local-focused-coverage-receipt",
+  "sourceCommit": "c057e42aa5d6efa98068f7d2ab26aa0a3491485f",
+  "results": {
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0
+  },
+  "casesByClass": {
+    "Fnd134BulkExportMetadataTests": 3,
+    "Fnd134TemporalFindingsCsvTests": 6,
+    "Fnd135FindingConclusionSurfacesTests": 1,
+    "Fnd135TemporalGraphAndExportTests": 3,
+    "HistoricalCorrectionChainProjectionTests": 2,
+    "RunFindingsQueryServiceExportTests": 4,
+    "SecurityEvidencePathReportAssemblerTests": 8,
+    "TemporalPathConclusionReviewTests": 5
+  },
+  "verification": {
+    "build": "Release test-project build, warnings as errors, optional test-project analyzers disabled to fit local memory; product projects compiled with analyzers",
+    "runner": "VSTest 18.0.1",
+    "rawTrxSha256": "1f410c47d2c68b5b70e8e95dd6f6f1e4263ddaa53fe921cecd75c4dee8e68975"
+  },
+  "notCovered": [
+    "hosted exact-head artifacts",
+    "generated OpenAPI and client checks",
+    "real sources or real human dispositions"
+  ]
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { graphemePrefix } from "@/lib/unicode-text-boundaries";
 import { cn } from "@/lib/utils";
 
 import { EvidenceGapForecastPanel } from "@/components/evidence/EvidenceGapForecastPanel";
@@ -55,6 +56,8 @@ export function SocraticIntakeWizardStepConfirm({
   onBack,
   onSubmit,
 }: SocraticIntakeWizardStepConfirmProps) {
+  const intent = freeTextIntent.trim();
+  const intentIsClipped = intent.length > 120;
   const hasInferredScopeLines = confirmedScopeLines.some((line) =>
     line.startsWith(SCOPE_BRIEF_INFERRED_LINE_PREFIX),
   );
@@ -77,10 +80,10 @@ export function SocraticIntakeWizardStepConfirm({
         >
           <li>
             <InlineMetadataLabel label="Intent preview" />{" "}
-            {freeTextIntent.trim().length > 0
-              ? `${freeTextIntent.trim().slice(0, 120)}${freeTextIntent.trim().length > 120 ? "…" : ""}`
+            {intent.length > 0
+              ? intentIsClipped ? `${graphemePrefix(intent, 120)}…` : intent
               : GUIDED_INTAKE_CONFIRM_INTENT_NOT_STORED_YET}
-            {freeTextIntent.trim().length > 120 ? (
+            {intentIsClipped ? (
               <span className="block text-neutral-600 dark:text-neutral-400">
                 The rest of the intent is still on the previous step.
               </span>

@@ -143,6 +143,10 @@ export function AuthorityThemeDevSelector() {
 
   const handleOptionKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+      if (event.defaultPrevented || event.nativeEvent.isComposing) {
+        return;
+      }
+
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         selectTheme(options[index].value);

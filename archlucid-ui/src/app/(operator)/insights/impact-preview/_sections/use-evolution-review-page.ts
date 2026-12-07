@@ -83,7 +83,11 @@ export function useEvolutionReviewPage(
   const isDemo = serverLoad.mode === "demo";
   const basePathname = options?.basePathname?.trim() ?? IMPACT_PREVIEW_PATH;
 
-  const urlComparisonScope = parseImpactPreviewComparisonScopeFromSearch(searchParams.get("scope"));
+  const rawComparisonScope = searchParams.get("scope");
+  const urlComparisonScope = useMemo(
+    () => parseImpactPreviewComparisonScopeFromSearch(rawComparisonScope),
+    [rawComparisonScope],
+  );
   const urlCandidateId = parseImpactPreviewCandidateIdFromSearch(searchParams.get("candidateId"));
   const urlBaselineId = parseImpactPreviewBaselineFromSearch(searchParams.get("baseline"));
 

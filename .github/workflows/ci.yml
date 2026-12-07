@@ -34,7 +34,7 @@ name: CI
 
 # PR (main/master): pre-corset checks except GitLeaks + trimmed `dotnet-fast-core`.
 # merge_group (main/master): GitLeaks plus the trimmed corset, with no .NET path skip (semantic conflict guard).
-# Full CI: explicit workflow_dispatch includes full post-corset regression gates.
+# Full CI: workflow_dispatch on a numbered RC includes full post-corset regression gates.
 # RC49 remains dispatch-only; ordinary RC49 fix commits must not trigger full CI.
 # Full CI: Actions â†’ CI â†’ Run workflow (pick branch/ref).
 # Retired RC branches do not trigger full CI on push. No production deployment.
@@ -51,13 +51,13 @@ on:
         default: false
         type: boolean
 
-# RC49 manual dispatch runs share one branch-scoped concurrency group and complete without cancellation.
-# PR and non-RC49 dispatch runs retain their per-ref concurrency behavior; merge queue runs never cancel.
+# An RC dispatch queues behind the active branch witness. Only PR revisions supersede active runs.
 concurrency:
   group: ci-${{ github.workflow }}-${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') && 'rc49-dispatch') || (github.event.pull_request.number || github.ref) }}
-  cancel-in-progress: ${{ github.event_name != 'merge_group' && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# PR path lanes (ci-path-lanes) can soft-skip .NET corset and Terraform steps on unrelated PRs.
+# PR path lanes (ci-path-lanes) can soft-skip .NET corset on unrelated PRs.
+# Terraform validation uses full CI (manual dispatch and merge queue), not ordinary PR runs.
 # Manual builds run OpenAPI; PR and merge-group builds show that job as skipped. The merge-group
 # .NET corset still tests the combined SHA even for a docs-only PR.
 # Corset test shards download packed bin/obj from the build job (artifact) instead of relying only on
@@ -80,12 +80,28 @@ env:
   DOTNET_FAST_CORE_TEST_FILTER: Suite=Core&Category!=Slow&Category!=Integration&Category!=GoldenCorpusRecord&FullyQualifiedName!~OpenApiContractSnapshotTests&FullyQualifiedName!~OpenApiBuyerContractSnapshotTests
 
 jobs:
+  validate-full-ci-dispatch:
+    name: Validate full CI release branch
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require a numbered RC branch
+        shell: bash
+        run: |
+          if [[ ! "$GITHUB_REF" =~ ^refs/heads/RC[0-9]+$ ]]; then
+            echo "::error::Full CI must be dispatched on a numbered RC branch, such as RC53."
+            exit 1
+          fi
+
   # PR validation does not allocate a scan runner. Consumers may accept a skipped scan only on PRs.
   # For CI builds the full-history scan must succeed before its dependent jobs run.
   gitleaks:
     # A successful no-op is not secret-scan evidence. Full-history scan is a blocking Tier-0 gate.
     name: "Security: gitleaks (secret scan)"
-    if: ${{ github.event_name != 'pull_request' }}
+    needs: validate-full-ci-dispatch
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -115,7 +131,8 @@ jobs:
   # Resolves committed real-mode marker files for job-level conditions (hashFiles is step-scoped only).
   real-mode-ci-flags:
     name: "CI: real-mode flags"
-    if: github.event_name != 'pull_request'
+    needs: validate-full-ci-dispatch
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -135,6 +152,8 @@ jobs:
           echo "aoai_live_opted_in=${opted_in}" >> "${GITHUB_OUTPUT}"
 
   ci-path-lanes:
+    needs: validate-full-ci-dispatch
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') }}
     name: "CI: path lanes (PR scope)"
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -192,6 +211,8 @@ jobs:
         run: python -m unittest discover -s scripts/ci/tests -p "test_check_public_pdf_safety.py"
 
   docs-root-size:
+    needs: validate-full-ci-dispatch
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') }}
     name: "Docs: root markdown count guard (â‰¤32)"
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
@@ -2390,7 +2411,8 @@ jobs:
   terraform-prewarm-provider-cache:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
       }}
     name: "Terraform: prewarm provider plugin cache"
@@ -2430,13 +2452,13 @@ jobs:
   terraform-validate-private:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
         && needs.terraform-prewarm-provider-cache.result == 'success'
       }}
     name: "Terraform: validate private stack (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
-    # Soft-skip when PR path lanes exclude Terraform (job still succeeds for required checks).
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2492,13 +2514,13 @@ jobs:
   terraform-validate-public-stacks:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.ci-path-lanes.result == 'success'
         && needs.terraform-prewarm-provider-cache.result == 'success'
       }}
     name: "Terraform: validate main / edge / entra (no backend)"
     # Hard gate: do not wait on warn-only docs — start with OpenAPI / guards after gitleaks.
-    # Keep the downstream job result and documented check names on PRs outside Terraform scope.
     needs:
       - gitleaks
       - ci-path-lanes
@@ -2511,11 +2533,25 @@ jobs:
       # Throttle parallel registry.terraform.io downloads (grafana/azurerm) to avoid HTTP 429.
       max-parallel: 2
       matrix:
-        # Only an explicitly excluded PR uses the three documented required check names.
-        directory: >-
-          ${{ fromJSON((github.event_name == 'pull_request' && needs.ci-path-lanes.outputs.run_terraform == 'false')
-          && '["infra/terraform","infra/terraform-edge","infra/terraform-entra"]'
-          || '["infra/terraform","infra/terraform-edge","infra/terraform-entra","infra/terraform-acr","infra/terraform-container-apps","infra/terraform-storage","infra/terraform-redis","infra/terraform-cosmos","infra/terraform-monitoring","infra/terraform-sql-failover","infra/terraform-openai","infra/terraform-keyvault","infra/terraform-orchestrator","infra/terraform-logicapps","infra/terraform-servicebus","infra/terraform-pilot","infra/terraform/prod","infra/terraform-securenow-in-tenant"]') }}
+        directory:
+          - infra/terraform
+          - infra/terraform-edge
+          - infra/terraform-entra
+          - infra/terraform-acr
+          - infra/terraform-container-apps
+          - infra/terraform-storage
+          - infra/terraform-redis
+          - infra/terraform-cosmos
+          - infra/terraform-monitoring
+          - infra/terraform-sql-failover
+          - infra/terraform-openai
+          - infra/terraform-keyvault
+          - infra/terraform-orchestrator
+          - infra/terraform-logicapps
+          - infra/terraform-servicebus
+          - infra/terraform-pilot
+          - infra/terraform/prod
+          - infra/terraform-securenow-in-tenant
     steps:
       - name: Path-skip Terraform public validate
         if: needs.ci-path-lanes.outputs.run_terraform != 'true'
@@ -2577,7 +2613,8 @@ jobs:
   terraform-advisory-snippets-validate:
     if: >-
       ${{ !cancelled()
-        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && github.event_name != 'pull_request'
+        && needs.gitleaks.result == 'success'
         && needs.doc-markdown-links.result == 'success'
       }}
     name: "Terraform: advisory snippets from mock manifest (fmt + validate)"
@@ -3316,16 +3353,18 @@ jobs:
     # RC diagnostics: OpenAPI snapshot and public Terraform stack validate remain
     # separate hard gates, but must not suppress independent .NET/SQL test evidence when
     # registry/GitHub 504 flakes provider install on one public stack.
-    # For other refs public-stack validation must succeed. The OpenAPI prerequisite
-    # allows only the intentional skip on PR/merge-group, not a manual skip or failure.
+    # On ordinary PRs, accept only the deliberate Terraform job skip. Other refs retain the
+    # full Terraform gate. OpenAPI allows only the intentional skip on PR/merge-group.
     if: >-
       ${{
         !cancelled()
         && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
         && needs.ci-path-lanes.result == 'success'
-        && needs.terraform-validate-private.result == 'success'
+        && (needs.terraform-validate-private.result == 'success'
+          || (github.event_name == 'pull_request' && needs.terraform-validate-private.result == 'skipped'))
         && needs.guards-pre-corset.result == 'success'
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success')
+        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success'
+          || (github.event_name == 'pull_request' && needs.terraform-validate-public-stacks.result == 'skipped'))
         && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
           || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
@@ -3360,6 +3399,12 @@ jobs:
             Directory.Packages.props
             global.json
             **/*.csproj
+
+      - name: Parse changed C# before the solution build
+        if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
+        env:
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
+        run: bash scripts/ci/check_changed_source_syntax.sh csharp
 
       - name: Restore, audit, build, CLI config lint
         if: needs.ci-path-lanes.outputs.run_dotnet == 'true'
@@ -3520,9 +3565,12 @@ jobs:
   dotnet-fast-core:
     name: ".NET: fast core (corset)"
     needs:
+      - validate-full-ci-dispatch
       - dotnet-fast-core-build
       - dotnet-fast-core-test
-    if: always()
+    # Cancellation is already terminal; do not enqueue a reporting runner for it.
+    # Uncancelled build and shard failures must still reach this named check.
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -3568,7 +3616,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -3616,7 +3664,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -3647,7 +3695,7 @@ jobs:
   sql-dbup-empty-catalog:
     name: ".NET: Tier 1.5 â€” DbUp migrations on empty catalog (Docker SQL)"
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -3715,7 +3763,7 @@ jobs:
   api-greenfield-boot:
     name: ".NET: greenfield SQL boot (empty catalog)"
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -3816,7 +3864,7 @@ jobs:
       - dotnet-fast-core
       - api-greenfield-boot
       - sql-dbup-empty-catalog
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     strategy:
@@ -3979,7 +4027,7 @@ jobs:
       - dotnet-fast-core
       - api-greenfield-boot
       - sql-dbup-empty-catalog
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     services:
@@ -4069,7 +4117,7 @@ jobs:
       - dotnet-fast-core
       - api-greenfield-boot
       - sql-dbup-empty-catalog
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -4168,7 +4216,7 @@ jobs:
       - dotnet-full-regression-core-api-integration
       - dotnet-full-regression-core-api-unit
       - dotnet-full-regression-core-libs
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -4183,7 +4231,7 @@ jobs:
       - dotnet-fast-core
       - api-greenfield-boot
       - sql-dbup-empty-catalog
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     services:
@@ -4323,7 +4371,7 @@ jobs:
       - dotnet-fast-core
       - api-greenfield-boot
       - sql-dbup-empty-catalog
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -4432,7 +4480,7 @@ jobs:
       - dotnet-full-regression-core-libs
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -4620,7 +4668,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -4899,7 +4947,7 @@ jobs:
   docker-build-smoke:
     name: "Containers: Docker build smoke"
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -5031,7 +5079,7 @@ jobs:
   ui-unit:
     name: "Operator UI: unit (Vitest shard ${{ matrix.shard }})"
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     # All four required check names and the full test-file inventory remain.
@@ -5094,7 +5142,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -5124,7 +5172,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -5172,11 +5220,13 @@ jobs:
         working-directory: archlucid-ui
         env:
           CI: true
+          SOURCE_SYNTAX_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
           NODE_OPTIONS: --max-old-space-size=6144
         # `npm run typecheck` runs `build:api-types` first, which emits the gitignored
         # packages/api-types generated module that tsconfig references.
         run: |
           npm ci
+          bash ../scripts/ci/check_changed_source_syntax.sh typescript
           python3 ../scripts/ci/assert_single_npm_dependency_version.py @tanstack/query-core --prefix .
           python3 ../scripts/ci/assert_archlucid_ui_next_pin.py --prefix .
           npm run typecheck
@@ -5187,7 +5237,7 @@ jobs:
     # Typecheck is additionally enforced by the blocking `ui-typecheck` lane above.
     continue-on-error: true
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -5239,7 +5289,7 @@ jobs:
     # Warn-only (TB-693): lab budgets surface regressions without blocking merge until field baselines inform tightening.
     continue-on-error: true
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -5272,7 +5322,7 @@ jobs:
   ui-playwright-mock-smoke:
     name: "Operator UI: Playwright mock functional (mock API)"
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     # Mock journey specs (`e2e/`, `chromium` project), including finalize readiness deeplink smoke (`e2e/finalize-readiness-block-deeplink.spec.ts`). Accessibility scans: job `ui-playwright-accessibility`. Optional visual goldens: `npm run test:e2e:mock:visual` â€” see playwright.mock.config.ts.
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -5441,7 +5491,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: gitleaks
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -5498,7 +5548,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -5683,7 +5733,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -5885,7 +5935,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -6046,7 +6096,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -6230,7 +6280,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     services:
@@ -6526,7 +6576,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     services:
@@ -6640,7 +6690,7 @@ jobs:
   k6-ci-smoke:
     name: "Performance: k6 CI smoke (read + write baseline)"
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -6733,7 +6783,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: dotnet-fast-core
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -6769,7 +6819,7 @@ jobs:
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: docker-build-smoke
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -6856,7 +6906,7 @@ jobs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -6915,8 +6965,9 @@ jobs:
 
   ci-summary:
     name: CI summary
-    if: always()
+    if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || needs.validate-full-ci-dispatch.result == 'success') }}
     needs:
+      - validate-full-ci-dispatch
       - gitleaks
       - docs-root-size
       - docs-navigator-links
@@ -6995,7 +7046,7 @@ jobs:
           PY
 
       - name: Emit CI release-signal health (advisory)
-        if: always()
+        if: ${{ !cancelled() }}
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
@@ -7007,7 +7058,7 @@ jobs:
             --markdown-out artifacts/ci/release-signal-health.md
 
       - name: Upload CI release-signal health
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: ci-release-signal-health

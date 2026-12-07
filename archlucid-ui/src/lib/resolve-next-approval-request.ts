@@ -1,3 +1,4 @@
+import { formatApprovalLineageTitle } from "@/lib/governance/format-approval-lineage-title";
 import { parseIsoUtcMs } from "@/lib/format-iso-utc";
 import type { GovernanceApprovalRequest } from "@/types/governance-workflow";
 
@@ -9,20 +10,6 @@ export type ApprovalLineageNextRequestTarget = {
 
 function approvalLineageHref(approvalRequestId: string): string {
   return `/governance/approval-requests/${encodeURIComponent(approvalRequestId)}/lineage`;
-}
-
-function displayTitle(requestComment: string | null | undefined): string {
-  const approvalTitle = (requestComment ?? "").trim();
-
-  if (approvalTitle.length === 0) {
-    return "Approval request";
-  }
-
-  if (approvalTitle.length > 80) {
-    return `${approvalTitle.slice(0, 77)}…`;
-  }
-
-  return approvalTitle;
 }
 
 function requestedSortTime(requestedUtc: string): number {
@@ -58,7 +45,7 @@ export function resolveNextApprovalRequest(
 
   return {
     approvalRequestId: nextRequest.approvalRequestId,
-    title: displayTitle(nextRequest.requestComment),
+    title: formatApprovalLineageTitle(nextRequest.requestComment),
     href: approvalLineageHref(nextRequest.approvalRequestId),
   };
 }

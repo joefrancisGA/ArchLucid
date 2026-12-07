@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { canActOnRiskException } from "./risk-exception-status";
 
@@ -63,7 +63,7 @@ export type UseRiskExceptionsClientResult = {
   readonly loadError: string | null;
   readonly busyId: string | null;
   readonly renewingId: string | null;
-  readonly setRenewingId: React.Dispatch<React.SetStateAction<string | null>>;
+  readonly setRenewingId: (id: string | null) => void;
   readonly renewExpiresAtUtc: string;
   readonly setRenewExpiresAtUtc: React.Dispatch<React.SetStateAction<string>>;
   readonly renewRationale: string;
@@ -106,6 +106,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [renewingId, setRenewingId] = useState<string | null>(null);
+  const renewalDraftId = useRef<string | null>(null);
   const [renewExpiresAtUtc, setRenewExpiresAtUtc] = useState(defaultRiskExceptionExpiresAtUtc());
   const [renewOpenedExpiryUtc, setRenewOpenedExpiryUtc] = useState(defaultRiskExceptionRenewOpenedExpiryUtc());
   const [renewRationale, setRenewRationale] = useState("");
@@ -141,32 +142,28 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     [pathname, router, searchParams],
   );
 
+  const resetRenewalDraft = useCallback((id: string | null) => {
+    const openedExpiry = defaultRiskExceptionRenewOpenedExpiryUtc();
+    renewalDraftId.current = id;
+    setRenewingId(id);
+    setRenewExpiresAtUtc(openedExpiry);
+    setRenewOpenedExpiryUtc(openedExpiry);
+    setRenewRationale("");
+  }, []);
+
   const setRenewingIdWithUrl = useCallback(
-    (value: React.SetStateAction<string | null>) => {
-      setRenewingId((current) => {
-        const next = typeof value === "function" ? value(current) : value;
+    (id: string | null) => {
+      if (id !== null && !records.some((row) => row.riskExceptionId === id && canActOnRiskException(row))) {
+        return;
+      }
 
-        if (next !== null && !records.some((row) => row.riskExceptionId === next && canActOnRiskException(row))) {
-          return current;
-        }
-        if (next !== null && next !== current) {
-          const openedExpiry = defaultRiskExceptionRenewOpenedExpiryUtc();
-          setRenewExpiresAtUtc(openedExpiry);
-          setRenewOpenedExpiryUtc(openedExpiry);
-          setRenewRationale("");
-        }
+      if (renewalDraftId.current !== id) {
+        resetRenewalDraft(id);
+      }
 
-        if (next === null) {
-          setRenewOpenedExpiryUtc(defaultRiskExceptionRenewOpenedExpiryUtc());
-          setRenewRationale("");
-        }
-
-        syncRenewRevokeToUrl(next, pendingRevoke?.riskExceptionId ?? null);
-
-        return next;
-      });
+      syncRenewRevokeToUrl(id, pendingRevoke?.riskExceptionId ?? null);
     },
-    [pendingRevoke?.riskExceptionId, records, syncRenewRevokeToUrl],
+    [pendingRevoke?.riskExceptionId, records, resetRenewalDraft, syncRenewRevokeToUrl],
   );
 
   const setPendingRevokeWithUrl = useCallback(
@@ -184,23 +181,15 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     [records, renewingId, syncRenewRevokeToUrl],
   );
 
+  const urlRenewAvailable = records.some((row) => row.riskExceptionId === urlRenewId && canActOnRiskException(row));
   useEffect(() => {
-    if (records.length === 0) {
-      return;
+    const nextId = urlRenewAvailable ? urlRenewId : null;
+    if (renewalDraftId.current !== nextId) {
+      resetRenewalDraft(nextId);
     }
+  }, [resetRenewalDraft, urlRenewAvailable, urlRenewId]);
 
-    if (urlRenewId.length > 0) {
-      const exists = records.some((record) => record.riskExceptionId === urlRenewId && canActOnRiskException(record));
-
-      if (exists) {
-        const openedExpiry = defaultRiskExceptionRenewOpenedExpiryUtc();
-        setRenewingId(urlRenewId);
-        setRenewExpiresAtUtc(openedExpiry);
-        setRenewOpenedExpiryUtc(openedExpiry);
-        setRenewRationale("");
-      }
-    }
-
+  useEffect(() => {
     if (urlRevokeId.length > 0) {
       const record = records.find((row) => row.riskExceptionId === urlRevokeId && canActOnRiskException(row)) ?? null;
 
@@ -208,7 +197,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         setPendingRevoke(record);
       }
     }
-  }, [records, urlRenewId, urlRevokeId]);
+  }, [records, urlRevokeId]);
 
   useEffect(() => {
     if (records.length === 0) return;
@@ -218,10 +207,10 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     const revokeId = pendingRevoke?.riskExceptionId ?? null;
     const revoke = canAct(revokeId) ? revokeId : null;
     if (renew === renewingId && revoke === revokeId) return;
-    if (renew !== renewingId) setRenewingId(null);
+    if (renew !== renewingId) resetRenewalDraft(null);
     if (revoke !== revokeId) setPendingRevoke(null);
     syncRenewRevokeToUrl(renew, revoke);
-  }, [expiryClock, records, pendingRevoke, renewingId, syncRenewRevokeToUrl]);
+  }, [expiryClock, records, pendingRevoke, renewingId, resetRenewalDraft, syncRenewRevokeToUrl]);
 
   const reload = useCallback(async (): Promise<void> => {
     const rows = await listRiskExceptions();
@@ -313,6 +302,11 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         return;
       }
 
+      if (!Number.isFinite(Date.parse(renewExpiresAtUtc))) {
+        setLoadError("Enter a valid renewal expiry date and time.");
+        return;
+      }
+
       setBusyId(record.riskExceptionId);
       setLoadError(null);
       writeRiskExceptionLastViewedId(record.riskExceptionId);
@@ -327,9 +321,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
           { returnPath: livelihoodReturnPath },
         );
 
-        setRenewingId(null);
-        setRenewRationale("");
-        setRenewExpiresAtUtc(defaultRiskExceptionExpiresAtUtc());
+        resetRenewalDraft(null);
         syncRenewRevokeToUrl(null, pendingRevoke?.riskExceptionId ?? null);
         await reload();
       } catch (error: unknown) {
@@ -346,7 +338,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
         setBusyId(null);
       }
     },
-    [canMutate, livelihoodReturnPath, records, renewExpiresAtUtc, renewRationale, reload, pendingRevoke?.riskExceptionId, syncRenewRevokeToUrl],
+    [canMutate, livelihoodReturnPath, records, renewExpiresAtUtc, renewRationale, reload, resetRenewalDraft, pendingRevoke?.riskExceptionId, syncRenewRevokeToUrl],
   );
 
   const submitRevoke = useCallback(
@@ -385,8 +377,6 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
 
   const onTriageExtend = useCallback((riskExceptionId: string) => {
     setRenewingIdWithUrl(riskExceptionId);
-    setRenewExpiresAtUtc(defaultRiskExceptionExpiresAtUtc());
-    setRenewRationale("");
     document
       .querySelector(`[data-risk-exception-id="${riskExceptionId}"]`)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });

@@ -159,6 +159,46 @@ describe("useGovernanceFindingTriageWithCursor", () => {
     });
   });
 
+  it("moves next and previous while the acknowledged cursor still refers to the prior row", async () => {
+    const rows = [findingRow("finding-a"), findingRow("finding-b")];
+    const { result, rerender } = renderHook(
+      ({ query }: { query: string }) =>
+        useGovernanceFindingTriageWithCursor(rows, new URLSearchParams(query)),
+      { initialProps: { query: "focusedFinding=finding-a&status=open" } },
+    );
+    expect(result.current.activeRow?.findingId).toBe("finding-a");
+
+    act(() => result.current.goNext());
+    expect(result.current.activeRow?.findingId).toBe("finding-b");
+    const nextUrl = new URL(routerReplaceMock.mock.lastCall?.[0], "https://example.test");
+    expect(nextUrl.searchParams.get("focusedFinding")).toBe("finding-b");
+    expect(nextUrl.searchParams.get("status")).toBe("open");
+
+    rerender({ query: "focusedFinding=finding-b&status=open" });
+    act(() => result.current.goPrevious());
+    expect(result.current.activeRow?.findingId).toBe("finding-a");
+    expect(routerReplaceMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the selected finding when the list reorders before the router acknowledges it", () => {
+    const first = findingRow("finding-a");
+    const second = findingRow("finding-b");
+    const { result, rerender } = renderHook(
+      ({ queueRows }: { queueRows: readonly GovernanceFindingQueueRow[] }) =>
+        useGovernanceFindingTriageWithCursor(queueRows, new URLSearchParams()),
+      { initialProps: { queueRows: [first, second] } },
+    );
+
+    act(() => result.current.openForRow(second));
+    expect(result.current.activeRow?.findingId).toBe("finding-b");
+
+    rerender({ queueRows: [second, first] });
+
+    expect(result.current.activeRow?.findingId).toBe("finding-b");
+    expect(result.current.activeIndex).toBe(0);
+    expect(routerReplaceMock).toHaveBeenCalledTimes(1);
+  });
+
   it("strips unknown focusedFinding after finding rows load", async () => {
     searchQuery.value = "focusedFinding=missing-id";
 

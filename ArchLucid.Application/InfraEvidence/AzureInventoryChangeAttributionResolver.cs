@@ -18,27 +18,24 @@ public static class AzureInventoryChangeAttributionResolver
         Dictionary<string, string> principalDisplayNames = BuildPrincipalDisplayNameIndex(snapshotB);
 
         return changes
-            .Select(change => EnrichChange(change, snapshotA, snapshotB, principalDisplayNames))
+            .Select(change => EnrichChange(change, snapshotB, principalDisplayNames))
             .ToList();
     }
 
     private static AzureInventoryChangeRecord EnrichChange(
         AzureInventoryChangeRecord change,
-        AzureInventorySnapshotDetailReadModel snapshotA,
         AzureInventorySnapshotDetailReadModel snapshotB,
         IReadOnlyDictionary<string, string> principalDisplayNames)
     {
-        if (change.ChangeType == AzureInventoryChangeType.ResourceUnchanged
+        // A prior resource's last editor is not evidence of who removed it.
+        if (change.ChangeType is AzureInventoryChangeType.ResourceUnchanged or AzureInventoryChangeType.ResourceRemoved
             || string.IsNullOrWhiteSpace(change.AzureResourceId))
         {
             return change;
         }
 
-        AzureInventorySnapshotDetailReadModel sourceSnapshot =
-            change.ChangeType == AzureInventoryChangeType.ResourceRemoved ? snapshotA : snapshotB;
-
         IReadOnlyDictionary<string, string> properties =
-            BuildPropertyMap(sourceSnapshot, change.AzureResourceId);
+            BuildPropertyMap(snapshotB, change.AzureResourceId);
 
         string? actorId = change.ChangeType == AzureInventoryChangeType.ResourceAdded
             ? ReadProperty(properties, AzureInventorySystemDataPropertyKeys.CreatedBy)

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useMemo, useState } from "react";
 
+import { useOperatorShellAuditQueryRunId } from "@/components/operator/OperatorShellAuditQueryProvider";
 import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
 import { readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 import { resolveOperatorShellAuditRunId } from "@/lib/resolve-operator-shell-audit-run-id";
@@ -10,11 +11,12 @@ import { resolveOperatorShellAuditRunId } from "@/lib/resolve-operator-shell-aud
 /** Review id for scoping audit nav links in the current operator shell session. */
 export function useOperatorShellAuditRunId(): string | null {
   const pathname = usePathname();
+  const routerRunId = useOperatorShellAuditQueryRunId();
   const workspaceRun = useWorkspaceActiveRun();
   const [search, setSearch] = useState(() => readWindowLocationSearch());
 
-  // Soft path changes commit a new URL without popstate. Resample before
-  // the shell paints links for the new route with the previous query.
+  // Soft path and query-only changes do not dispatch popstate. Resample the
+  // committed URL before the shell paints links for the previous review.
   useLayoutEffect(() => {
     const syncSearchFromUrl = (): void => {
       const nextSearch = readWindowLocationSearch();
@@ -28,7 +30,7 @@ export function useOperatorShellAuditRunId(): string | null {
     return () => {
       window.removeEventListener("popstate", syncSearchFromUrl);
     };
-  }, [pathname]);
+  }, [pathname, routerRunId]);
 
   return useMemo(() => {
     return resolveOperatorShellAuditRunId({

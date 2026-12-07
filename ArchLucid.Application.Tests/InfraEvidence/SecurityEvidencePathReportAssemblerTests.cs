@@ -121,6 +121,14 @@ public sealed class SecurityEvidencePathReportAssemblerTests
             && group.WhyText.Contains("incomplete", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public void Ranked_inventory_paths_do_not_attest_authority_temporal_evidence()
+    {
+        var report = AssembleSample();
+        Assert.NotEmpty(report.VulnerableAttackPaths);
+        Assert.Equal("not-verified", report.AuthorityTemporalEvidenceStatus);
+    }
+
     private static SecurityEvidencePathReportResponse AssembleSample()
     {
         List<SecurityEvidencePathRecord> paths =

@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Conversation;
 using ArchLucid.Core.Scoping;
 
@@ -14,7 +16,19 @@ namespace ArchLucid.Persistence.Conversation;
 public interface IConversationMessageRepository
 {
     /// <summary>Appends a message row.</summary>
-    Task AddAsync(ConversationMessage message, CancellationToken ct);
+    /// <param name="message">Message to persist.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <param name="connection">
+    ///     Optional unit-of-work connection; omit together with <paramref name="transaction" /> for owned-connection writes.
+    /// </param>
+    /// <param name="transaction">
+    ///     Optional unit-of-work transaction; must be supplied with <paramref name="connection" /> and belong to that connection.
+    /// </param>
+    Task AddAsync(
+        ConversationMessage message,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     /// <summary>Recent immutable proof headers in chronological order, without message bodies or unrelated metadata.</summary>
     Task<IReadOnlyList<ConversationProofRow>> GetRecentProofsAsync(

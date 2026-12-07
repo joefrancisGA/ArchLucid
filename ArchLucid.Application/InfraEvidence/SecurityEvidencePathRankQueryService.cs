@@ -22,6 +22,14 @@ public sealed class SecurityEvidencePathRankQueryService(
     {
         ArgumentNullException.ThrowIfNull(scope);
 
+        // ASP.NET binds an omitted snapshot filter as null and `0000...` as Guid.Empty.
+        // Cut-point loading below already treats empty as unset; ranks must match or the
+        // inspector returns no paths for the same request.
+        if (snapshotId == Guid.Empty)
+        {
+            snapshotId = null;
+        }
+
         (page, pageSize) = PaginationDefaults.Normalize(page, pageSize);
 
         (IReadOnlyList<SecurityEvidencePathRankRecord> ranks, int totalCount) =

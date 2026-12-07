@@ -186,7 +186,12 @@ export function FirstReviewGuideWalkthrough({
   };
 
   useEffect(() => {
-    if (urlGuideStep === null || isPending || isError) {
+    if (urlGuideStep === null) {
+      scrolledStepRef.current = null;
+      return;
+    }
+
+    if (isPending || isError || !steps.some((step) => step.index + 1 === urlGuideStep)) {
       return;
     }
 
@@ -201,7 +206,7 @@ export function FirstReviewGuideWalkthrough({
     }
 
     scheduleScrollDeepLinkTargetIntoView(`first-review-guide-step-${urlGuideStep}`);
-  }, [isError, isPending, ledgerExpanded, progressPhase, urlGuideStep]);
+  }, [isError, isPending, ledgerExpanded, progressPhase, steps, urlGuideStep]);
 
   if (isPending) {
     return <FirstReviewGuideWalkthroughLoadingSkeleton />;

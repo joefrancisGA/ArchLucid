@@ -41,4 +41,19 @@ describe("alert-routing-criteria", () => {
       }),
     ).toContain("Architecture structure gap");
   });
+
+  it("clears routing criteria without dropping unrelated metadata", () => {
+    const metadata = JSON.stringify({
+      deliveryLabel: "Operations",
+      routingCriteria: { severities: ["High"], findingTypes: [], tags: ["prod"] },
+    });
+
+    const cleared = mergeAlertRoutingCriteriaIntoMetadata(metadata, {
+      severities: [],
+      findingTypes: [],
+      tags: [],
+    });
+
+    expect(JSON.parse(cleared)).toEqual({ deliveryLabel: "Operations" });
+  });
 });

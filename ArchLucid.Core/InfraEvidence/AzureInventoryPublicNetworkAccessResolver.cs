@@ -7,35 +7,9 @@ namespace ArchLucid.Core.InfraEvidence;
 /// </summary>
 public static class AzureInventoryPublicNetworkAccessResolver
 {
-    public static bool IsPublicNetworkAccessEnabled(IReadOnlyDictionary<string, string>? properties)
-    {
-        if (properties is null || properties.Count == 0)
-        {
-            return false;
-        }
-
-        foreach (KeyValuePair<string, string> entry in properties)
-        {
-            if (string.IsNullOrWhiteSpace(entry.Key) || string.IsNullOrWhiteSpace(entry.Value))
-            {
-                continue;
-            }
-
-            if (entry.Key.Contains("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && entry.Value.Equals("true", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (entry.Key.Contains("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && IsPublicNetworkAccessValueEnabled(entry.Value))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    /// <summary>True only when the captured public-access properties unambiguously indicate enablement.</summary>
+    public static bool IsPublicNetworkAccessEnabled(IReadOnlyDictionary<string, string>? properties) =>
+        ResolvePublicAccess(properties) == ObservedPublicAccess.Enabled;
 
     public enum ObservedPublicAccess
     {
@@ -52,7 +26,21 @@ public static class AzureInventoryPublicNetworkAccessResolver
         NotApproved,
     }
 
-    public static ObservedPublicAccess ResolvePublicAccess(IReadOnlyDictionary<string, string>? properties)
+    public static bool IsPublicAccessProperty(string? key) =>
+        string.Equals(key, "publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "properties.publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(key, "properties.enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase);
+
+    public static ObservedPublicAccess ResolvePublicAccess(IReadOnlyDictionary<string, string>? properties) =>
+        ResolvePublicAccessValues(properties);
+
+    /// <summary>Resolves original inventory rows without discarding duplicates or treating redaction as absence.</summary>
+    public static ObservedPublicAccess ResolvePublicAccessFromRows(IEnumerable<AzureInventoryResourcePropertyReadModel> rows) =>
+        ResolvePublicAccessValues(rows.Select(row => new KeyValuePair<string, string>(
+            row.PropertyKey, row.IsRedacted ? string.Empty : row.PropertyValue ?? string.Empty)));
+
+    private static ObservedPublicAccess ResolvePublicAccessValues(IEnumerable<KeyValuePair<string, string>>? properties)
     {
         if (properties is null)
             return ObservedPublicAccess.Unknown;
@@ -60,10 +48,7 @@ public static class AzureInventoryPublicNetworkAccessResolver
         ObservedPublicAccess observed = ObservedPublicAccess.Unknown;
         foreach (KeyValuePair<string, string> entry in properties)
         {
-            if (!entry.Key.Equals("publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("properties.publicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase)
-                && !entry.Key.Equals("properties.enablePublicNetworkAccess", StringComparison.OrdinalIgnoreCase))
+            if (!IsPublicAccessProperty(entry.Key))
                 continue;
 
             string? value = entry.Value?.Trim();
@@ -169,20 +154,5 @@ public static class AzureInventoryPublicNetworkAccessResolver
 
     public static bool IsPrivateEndpointOnlyExposure(IReadOnlyDictionary<string, string>? properties) =>
         ResolvePublicAccess(properties) == ObservedPublicAccess.Disabled
-        && !IsPublicNetworkAccessEnabled(properties)
         && ResolvePrivateEndpointApproval(properties) == PrivateEndpointApproval.Approved;
-
-    private static bool IsPublicNetworkAccessValueEnabled(string value)
-    {
-        string normalized = value.Trim();
-
-        if (normalized.Equals("Disabled", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("false", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        return normalized.Equals("Enabled", StringComparison.OrdinalIgnoreCase)
-            || normalized.Equals("true", StringComparison.OrdinalIgnoreCase);
-    }
 }

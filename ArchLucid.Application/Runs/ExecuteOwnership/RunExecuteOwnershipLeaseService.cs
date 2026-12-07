@@ -139,7 +139,32 @@ public sealed class RunExecuteOwnershipLeaseService(
             cancellationToken).ConfigureAwait(false);
 
         if (renewed)
+        {
+            // Bulk drain releases SQL then clears the local pin. A heartbeat that was
+            // already inside TryAcquireOrRenewAsync can recreate the row after that
+            // SQL release. Roll it back so a peer is not blocked until TTL.
+
+            if (!_activeHolders.Contains(runId))
+            {
+                try
+                {
+                    await _leaseRepository.TryReleaseAsync(
+                        runId, holderInstanceId, CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception cleanupException)
+                {
+                    if (_logger.IsEnabled(LogLevel.Warning))
+                    {
+                        _logger.LogWarning(
+                            cleanupException,
+                            "Failed to release execute lease after renewal lost local admission for RunId={RunId}.",
+                            runId);
+                    }
+                }
+            }
+
             return;
+        }
 
         if (_logger.IsEnabled(LogLevel.Warning))
         {

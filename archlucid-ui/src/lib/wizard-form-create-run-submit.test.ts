@@ -18,6 +18,7 @@ import {
   submitWizardFormCreateRun,
 } from "@/lib/wizard-form-create-run-submit";
 import type { WizardFormValues } from "@/lib/wizard-schema";
+import { wizardValuesToCreateRunPayload } from "@/lib/wizard-payload";
 
 vi.mock("@/lib/api", () => ({
   createArchitectureRun: vi.fn(),
@@ -152,6 +153,54 @@ describe("submitWizardFormCreateRun", () => {
 describe("submitQuickFamilyWizardCreateRun", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("waits for evidence preparation before starting create, with the exact receipt", async () => {
+    createArchitectureRunMock.mockResolvedValue({ run: { runId: "run-42" } } as never);
+    const receipt = "170b7488-a62d-4225-9947-9fe253f93570";
+    const preparePayloadOptions = vi.fn(async () => {
+      expect(createArchitectureRunMock).not.toHaveBeenCalled();
+      return { requestSource: "wizard" as const, expectedAzureEvidencePackageId: receipt };
+    });
+    await submitQuickFamilyWizardCreateRun({
+      trigger: vi.fn().mockResolvedValue(true),
+      getValues: vi.fn(() => emptyValues()),
+      blocksLlmExecution: false,
+      payloadOptions: { requestSource: "wizard" },
+      preparePayloadOptions,
+      wizardCompletedName: "SimplifiedPilot",
+      setSubmitting: vi.fn(),
+      setSubmitError: vi.fn(),
+      setStepValidationMessage: vi.fn(),
+      onRunCreated: vi.fn(),
+    });
+
+    expect(preparePayloadOptions).toHaveBeenCalledOnce();
+    expect(wizardValuesToCreateRunPayload).toHaveBeenCalledWith(
+      expect.anything(), expect.objectContaining({ expectedAzureEvidencePackageId: receipt }),
+    );
+    expect(createArchitectureRunMock).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the review unsubmitted when evidence upload fails", async () => {
+    const setStepValidationMessage = vi.fn();
+    const onRunCreated = vi.fn();
+    await submitQuickFamilyWizardCreateRun({
+      trigger: vi.fn().mockResolvedValue(true),
+      getValues: vi.fn(() => emptyValues()),
+      blocksLlmExecution: false,
+      payloadOptions: { requestSource: "wizard" },
+      preparePayloadOptions: vi.fn().mockRejectedValue(new Error("Azure ZIP could not be uploaded.")),
+      wizardCompletedName: "SimplifiedPilot",
+      setSubmitting: vi.fn(),
+      setSubmitError: vi.fn(),
+      setStepValidationMessage,
+      onRunCreated,
+    });
+
+    expect(setStepValidationMessage).toHaveBeenLastCalledWith("Azure ZIP could not be uploaded.");
+    expect(createArchitectureRunMock).not.toHaveBeenCalled();
+    expect(onRunCreated).not.toHaveBeenCalled();
   });
 
   it("maps gate failures to step validation messages without flipping submitting", async () => {

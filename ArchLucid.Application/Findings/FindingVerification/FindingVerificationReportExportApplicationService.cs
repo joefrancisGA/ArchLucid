@@ -105,12 +105,19 @@ public sealed class FindingVerificationReportExportApplicationService(
             {
                 findingsById.TryGetValue(result.FindingId, out Finding? finding);
 
-                var inventory = FindingVerificationReportProvenance.ForFinding(scope, record, finding,
-                    detail?.FindingsSnapshot?.CreatedUtc ?? default);
-                var assessment = MatchIndependentAssessment(scope, record, result.FindingId, finding, receipt);
+                IReadOnlyList<FindingVerificationProvenance> provenance =
+                    FindingVerificationReportProvenance.CollectForReport(
+                        scope,
+                        record,
+                        finding,
+                        detail?.FindingsSnapshot?.CreatedUtc ?? default,
+                        receipt);
 
-                var rendered = new[] { inventory, assessment }.Select(FindingVerificationReportProvenance.Format)
-                    .Where(text => text is not null).ToArray();
+                string[] rendered = provenance
+                    .Select(FindingVerificationReportProvenance.Format)
+                    .Where(text => text is not null)
+                    .Select(text => text!)
+                    .ToArray();
 
                 return new FindingVerificationReportFindingRow
                 {
@@ -119,6 +126,7 @@ public sealed class FindingVerificationReportExportApplicationService(
                     Severity = finding?.Severity.ToString(),
                     Status = result.Status.ToString(),
                     TraceText = result.TraceText,
+                    VerificationProvenance = provenance.Count == 0 ? null : provenance,
                     IndependentVerification = rendered.Length == 0 ? null : string.Join(" ", rendered),
                 };
             })
@@ -139,24 +147,6 @@ public sealed class FindingVerificationReportExportApplicationService(
             Findings = rows,
             DecisionGradeVerification = verification,
         };
-    }
-
-    private static FindingVerificationProvenance? MatchIndependentAssessment(
-        ScopeContext scope, FindingVerificationReportRecord record, string resultId, Finding? source,
-        IndependentFindingVerificationReceipt? receipt)
-    {
-        // SourceFindings has checked the report scope, sealed manifest and snapshot,
-        // and has removed ambiguous IDs. Require exact identity for the model join.
-        if (source is null || receipt?.Provenance is not
-            { Method: VerificationMethodKind.IndependentModel, Independence: VerificationIndependenceKind.Independent,
-              SubjectKind: VerificationSubjectKind.Finding } proof)
-            return null;
-
-        return proof.TenantId == scope.TenantId && proof.WorkspaceId == scope.WorkspaceId
-            && proof.ProjectId == scope.ProjectId && proof.SourceSnapshotId == record.SourceFindingsSnapshotId
-            && string.Equals(proof.SubjectId, source.FindingId, StringComparison.Ordinal)
-            && string.Equals(proof.SubjectId, resultId, StringComparison.Ordinal)
-            ? proof : null;
     }
 
 }

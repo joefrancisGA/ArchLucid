@@ -121,6 +121,36 @@ public sealed class SecureNowReassessmentJournalWindowTests
     }
 
     [Fact]
+    public async Task Relationship_added_without_cloud_resource_id_requires_whole_scope()
+    {
+        var changed = Diff(start, end, -1,
+            Change("edge") with { Kind = AzureInventoryChangeType.RelationshipAdded, CloudResourceId = null });
+        var result = await Read([changed], [changed.DiffId]);
+        Assert.Null(result.Rejection);
+        Assert.True(result.WholeScopeRequired);
+        Assert.Single(Assert.Single(result.Transitions).Changes);
+    }
+
+    [Fact]
+    public async Task Local_changed_delivery_produces_a_changed_binding_without_whole_scope()
+    {
+        var changed = Diff(start, end, -1, Change("edge"));
+        var binding = await ConfirmChangedAsync(new Journal([changed]), changed.DiffId);
+        Assert.NotNull(binding);
+        Assert.False(binding.WholeScopeRequired);
+        Assert.Single(binding.Changes);
+    }
+
+    [Fact]
+    public async Task Wide_changed_delivery_still_produces_binding_for_coordinator_classification()
+    {
+        var wide = Diff(start, end, -1, Change("role") with { Kind = AzureInventoryChangeType.PermissionChanged });
+        var binding = await ConfirmChangedAsync(new Journal([wide]), wide.DiffId);
+        Assert.NotNull(binding);
+        Assert.True(binding.WholeScopeRequired);
+    }
+
+    [Fact]
     public async Task Missing_or_invalid_receipts_fail_closed_and_cancellation_is_preserved()
     {
         Guid diff = Guid.NewGuid();
@@ -133,6 +163,11 @@ public sealed class SecureNowReassessmentJournalWindowTests
     private Task<SecureNowReassessmentJournalWindow.UnchangedBinding?> ConfirmAsync(
         IInventoryChangeJournal journal, Guid diff, CancellationToken ct = default) =>
         new SecureNowReassessmentJournalWindow(journal, new Clock()).ConfirmUnchangedAsync(
+            ProjectSnapshotScopeKey.Create(scope, end), start, subscription, diff, TimeSpan.FromHours(2), ct);
+
+    private Task<SecureNowReassessmentJournalWindow.ChangedDeliveryBinding?> ConfirmChangedAsync(
+        IInventoryChangeJournal journal, Guid diff, CancellationToken ct = default) =>
+        new SecureNowReassessmentJournalWindow(journal, new Clock()).ConfirmChangedDeliveryAsync(
             ProjectSnapshotScopeKey.Create(scope, end), start, subscription, diff, TimeSpan.FromHours(2), ct);
 
     private Task<SecureNowReassessmentJournalWindow.Result> Read(InventoryChangeJournalPage[] pages, Guid[] ids) =>

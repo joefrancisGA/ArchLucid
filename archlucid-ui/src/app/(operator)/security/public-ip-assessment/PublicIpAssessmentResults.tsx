@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { InfraEvidenceSnapshotCapturedTime } from "@/components/infra-evidence/InfraEvidenceSnapshotCapturedTime";
 import { Button } from "@/components/ui/button";
@@ -22,6 +24,7 @@ import { publicIpAssessmentJustification } from "./public-ip-assessment-justific
 
 const PUBLIC_NETWORK_ACCESS = "Recorded public network access disabled";
 const INBOUND_DENY = "Recorded inbound deny rule";
+const INBOUND_DENY_LIMIT = "This assessment does not show whether the rule applies to the traffic or takes precedence.";
 
 function evidenceLabel(kind: string): string {
   switch (kind) {
@@ -56,7 +59,16 @@ function RecordedControls({ item }: { readonly item: PublicIpAssessmentItem }) {
 
   if (item.attachmentStatus === "attached" && item.attachedResourceId !== null
       && item.intendedReachability === "restrictiveControlPresent" && controls.length > 0) {
-    return <ul className="list-disc space-y-1 pl-4">{controls.map((control) => <li key={control}>{control}</li>)}</ul>;
+    return (
+      <ul className="list-disc space-y-1 pl-4">
+        {controls.map((control) => (
+          <li key={control}>
+            {control}
+            {control === INBOUND_DENY ? <p className={OPERATOR_TYPOGRAPHY.helper}>{INBOUND_DENY_LIMIT}</p> : null}
+          </li>
+        ))}
+      </ul>
+    );
   }
 
   if (item.attachmentStatus === "noAttachmentObserved" && item.intendedReachability === "noAttachmentInEvidence") {
@@ -126,27 +138,32 @@ function AssessmentRow({ item, hasCaptureGaps }: {
   );
 }
 
-export function PublicIpAssessmentResults({ assessment }: { readonly assessment: PublicIpAssessment }) {
+export function PublicIpAssessmentResults({ assessment, diagramControls }: {
+  readonly assessment: PublicIpAssessment;
+  readonly diagramControls?: ReactNode;
+}) {
   const { capturedUtc, captureStatus, hasCaptureGaps, items, totalCount } = assessment;
-  const inventoryReadout = hasCaptureGaps
-    ? "Incomplete inventory"
-    : totalCount === 0 ? "No public IPs recorded in this capture" : "Public IPs recorded in this capture";
+  const recordedCount = totalCount === 0
+    ? "No public IPs recorded in this capture"
+    : `${totalCount} public IP${totalCount === 1 ? "" : "s"} recorded`;
 
   return (
     <section className="space-y-4" aria-label="Assessment results">
-      <div className="space-y-2 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
+      <section aria-label="Assessment summary" className="space-y-2 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
+        <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>{recordedCount}</h3>
+        <p className={OPERATOR_TYPOGRAPHY.body}>
+          {hasCaptureGaps
+            ? "Configuration assessed from an incomplete inventory."
+            : "Configuration assessed from the recorded inventory."}
+        </p>
+        <p className={OPERATOR_TYPOGRAPHY.body}>
+          <strong>Live reachability was not tested.</strong> No traffic was sent to these addresses.
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <StatusTag {...infraEvidenceSnapshotCaptureStatusTagProps(captureStatus)} />
           <span className={OPERATOR_TYPOGRAPHY.body}>Inventory captured</span>
           <InfraEvidenceSnapshotCapturedTime capturedUtc={capturedUtc} />
         </div>
-        <p className={OPERATOR_TYPOGRAPHY.body}>
-          <strong>Inventory result</strong> · {inventoryReadout}
-        </p>
-        <p className={OPERATOR_TYPOGRAPHY.body}>
-          <strong>Observed reachability</strong> · Not assessed. No traffic was sent to these addresses.
-          The capture date describes the inventory. The recorded rules do not establish rule precedence or effective firewall behavior.
-        </p>
         {hasCaptureGaps ? (
           <p className={OPERATOR_TYPOGRAPHY.body}>
             <strong>Capture gaps</strong> · This assessment may omit addresses, attachments, or controls.
@@ -156,7 +173,8 @@ export function PublicIpAssessmentResults({ assessment }: { readonly assessment:
           <summary className="cursor-pointer">Snapshot reference</summary>
           <code className="break-all">{assessment.snapshotId}</code>
         </details>
-      </div>
+      </section>
+      {diagramControls}
       {items.length === 0 ? (
         <EnterpriseCompactEmptyState
           title={totalCount === 0 ? "No public IP addresses recorded" : "No results on this page"}

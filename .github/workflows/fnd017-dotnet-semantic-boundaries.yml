@@ -14,10 +14,22 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify the complete PR merge diff
+        id: prose-scope
+        if: github.event_name == 'pull_request' && contains(fromJSON('["master","main"]'), github.base_ref)
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/ci/fnd011_http_scope.py --output-key run_checks "$BASE_SHA" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@v6
+        if: ${{ (steps.prose-scope.outcome != 'success' || steps.prose-scope.outputs.run_checks != 'false') }}
         with:
           dotnet-version: '10.0.x'
       - name: Run FND-017 analyzer and checked-in source regression tests
+        if: ${{ (steps.prose-scope.outcome != 'success' || steps.prose-scope.outputs.run_checks != 'false') }}
         run: |
           dotnet test ArchLucid.Analyzers.Tests/ArchLucid.Analyzers.Tests.csproj \
             --filter 'FullyQualifiedName~CoreDependencyBoundaryAnalyzerTests|FullyQualifiedName~SecureNowSnapshotAuthorizationOrderAnalyzerTests|FullyQualifiedName~AuthorizationDecisionConsumptionAnalyzerTests|FullyQualifiedName~SnapshotAuthorizationDominanceAnalyzerTests|FullyQualifiedName~SnapshotAuthorizationResourceBindingAnalyzerTests|FullyQualifiedName~SecureNowExchangeModePatternTests|FullyQualifiedName~SecureNowActualEndpointSourceTests' \
@@ -25,17 +37,17 @@ jobs:
             --results-directory fnd017-testresults
       # Only FND017001 is enforcement-ready. The remaining FND017 rules are advisory.
       - name: Enforce FND017001 against checked-in ArchLucid.Core
-        if: always()
+        if: ${{ always() && (steps.prose-scope.outcome != 'success' || steps.prose-scope.outputs.run_checks != 'false') }}
         run: >-
           dotnet build ArchLucid.Core/ArchLucid.Core.csproj
           --configuration Release
           -p:RunAnalyzers=true
           -p:RunAnalyzersDuringBuild=true
       - name: Run existing advisory conformance report
-        if: always()
+        if: ${{ always() && (steps.prose-scope.outcome != 'success' || steps.prose-scope.outputs.run_checks != 'false') }}
         run: python3 scripts/architecture/fnd017_conformance.py --output fnd017-conformance-report.json
       - name: Publish advisory report
-        if: always()
+        if: ${{ always() && (steps.prose-scope.outcome != 'success' || steps.prose-scope.outputs.run_checks != 'false') }}
         uses: actions/upload-artifact@v7
         with:
           name: fnd017-dotnet-semantic-review

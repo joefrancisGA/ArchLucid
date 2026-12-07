@@ -19,6 +19,14 @@ public sealed partial class ArchitectureRunCreateOrchestrator
         ArchitectureRequest request,
         CancellationToken cancellationToken)
     {
+        bool queueDeferredPipeline =
+            await _asyncAuthorityPipelineModeResolver.ShouldQueueContextAndGraphStagesAsync(cancellationToken);
+
+        // Queued async create enlists one transaction so the deferred outbox row is not visible before the
+        // evidence bundle binds to the run (AuthorityPipelineWorkProcessor retries otherwise).
+        if (queueDeferredPipeline)
+            return await CompleteAcceptedCreateWithQueuedPipelineEnlistmentAsync(runId, request, cancellationToken);
+
         string actor = _actorContext.GetActor();
         CoordinationResult? coordination = null;
 
@@ -46,6 +54,94 @@ public sealed partial class ArchitectureRunCreateOrchestrator
 
             try
             {
+                await _persistenceHelper.PersistCreateRunRowsAsync(
+                    request,
+                    coordination,
+                    idempotency: null,
+                    uow,
+                    persistArchitectureRequest: false,
+                    cancellationToken);
+                await _persistenceHelper.PatchRunHeaderInTransactionAsync(
+                    coordination,
+                    request,
+                    uow,
+                    cancellationToken);
+
+                await uow.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await uow.RollbackAsync(cancellationToken);
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (ex is not InvalidOperationException invalid
+                || !invalid.Message.StartsWith("CreateRun failed:", StringComparison.Ordinal))
+            {
+                string runOrRequestId = coordination?.Run?.RunId ?? request.RequestId;
+                await _baselineMutationAudit.RecordAsync(
+                    AuditEventTypes.Baseline.Architecture.RunFailed,
+                    actor,
+                    runOrRequestId,
+                    $"Persist failed: {ex.GetType().Name}",
+                    cancellationToken);
+            }
+
+            await TryMarkAdmittedCreateFailedAsync(runId, ex, cancellationToken);
+            throw;
+        }
+
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformationCreatingArchitectureRun(
+                coordination!.Run.RunId,
+                request.RequestId,
+                request.SystemName,
+                request.Environment);
+        }
+
+        return new CreateRunResult
+        {
+            Run = coordination.Run,
+            EvidenceBundle = coordination.EvidenceBundle,
+            Tasks = coordination.Tasks
+        };
+    }
+
+    private async Task<CreateRunResult> CompleteAcceptedCreateWithQueuedPipelineEnlistmentAsync(
+        Guid runId,
+        ArchitectureRequest request,
+        CancellationToken cancellationToken)
+    {
+        string actor = _actorContext.GetActor();
+        CoordinationResult? coordination = null;
+
+        try
+        {
+            await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+            try
+            {
+                coordination = await _authorityCoordination.CreateRunAsync(
+                    request,
+                    cancellationToken,
+                    uow,
+                    runId);
+
+                if (!coordination.Success)
+                {
+                    string detail = string.Join("; ", coordination.Errors);
+                    await _baselineMutationAudit.RecordAsync(
+                        AuditEventTypes.Baseline.Architecture.RunFailed,
+                        actor,
+                        request.RequestId,
+                        $"Coordination failed: {detail}",
+                        cancellationToken);
+                    throw new InvalidOperationException($"CreateRun failed: {detail}");
+                }
+
                 await _persistenceHelper.PersistCreateRunRowsAsync(
                     request,
                     coordination,

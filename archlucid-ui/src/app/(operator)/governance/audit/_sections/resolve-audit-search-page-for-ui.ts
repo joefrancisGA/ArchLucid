@@ -23,11 +23,17 @@ function shouldApplyAuditDemoSamplePolicy(): boolean {
 export function resolveAuditSearchPageForUi(
   page: CursorPagedResponse<AuditEvent>,
   filters: AuditFilterFields,
+  options?: { readonly continuation?: boolean },
 ): AuditSearchUiSlice {
+  if (options?.continuation) {
+    return { events: page.items, hasMoreResults: page.hasMore, auditNextCursor: page.nextCursor ?? null };
+  }
+
+  const demoAllowed = shouldApplyAuditDemoSamplePolicy();
   const curatedBuyer =
-    shouldApplyAuditDemoSamplePolicy() && shouldPreferCuratedAuditTrailForBuyerShell(filters);
+    demoAllowed && shouldPreferCuratedAuditTrailForBuyerShell(filters);
   const injectEmptyOnly =
-    shouldApplyAuditDemoSamplePolicy() && shouldInjectDemoAuditSample(filters) && page.items.length === 0;
+    demoAllowed && shouldInjectDemoAuditSample(filters) && page.items.length === 0 && !page.hasMore && !page.nextCursor;
   const useDemoRows = curatedBuyer || injectEmptyOnly;
 
   if (useDemoRows) {
@@ -41,7 +47,7 @@ export function resolveAuditSearchPageForUi(
   return {
     events: page.items,
     hasMoreResults: page.hasMore,
-    auditNextCursor: page.nextCursor,
+    auditNextCursor: page.nextCursor ?? null,
   };
 }
 

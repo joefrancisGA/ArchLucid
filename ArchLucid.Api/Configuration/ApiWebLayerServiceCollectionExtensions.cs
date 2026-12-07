@@ -121,6 +121,8 @@ public static class ApiWebLayerServiceCollectionExtensions
         services.AddScoped<IOperationalPrivateRouteReceiptSource, Security.SignedOperationalRouteEvidenceSource>();
         services.AddScoped<IOperationalRouteSetReceiptSource, Security.SignedOperationalRouteSetSource>();
         services.AddScoped<OperationalRouteEvidenceReader>();
+        services.AddScoped<IOperationalDnsCoverageReceiptSource, Security.SignedOperationalDnsCoverageSource>();
+        services.AddScoped<OperationalDnsCoverageReader>();
         services.AddScoped<IOperationalContinuityEvidenceSource, Security.SignedOperationalContinuitySource>();
         services.AddScoped<IRemediationTimingAdvisoryReader, Security.SignedRemediationTimingAdvisoryReader>();
         services.AddScoped<OperationalSafetyPolicySettings>();

@@ -1,3 +1,5 @@
+using ArchLucid.Application.Analysis;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -14,7 +16,7 @@ public interface IPrivilegePathEngine
         PrivilegePathEngineOptions? options = null);
 }
 
-public sealed class PrivilegePathEngineResult
+public sealed class PrivilegePathEngineResult : ISecureNowRecoveryStageOutput
 {
     public bool Succeeded
     {
@@ -41,7 +43,12 @@ public sealed class PrivilegePathEngineResult
     public string? ResourceAnalysisCoverageDigest { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    internal ArchLucid.Contracts.Analysis.ResourceAnalysisCoverageDetail? ResourceCoverageDetail { get; init; }
+    internal ResourceAnalysisCoverageDetail? ResourceCoverageDetail { get; init; }
+
+    ResourceAnalysisCoverageDetail? ISecureNowRecoveryStageOutput.ResourceCoverageDetail => ResourceCoverageDetail;
+
+    bool ISecureNowRecoveryStageOutput.IsCurrentCoverageBuild =>
+        ResourceAnalysisCoverageModuleBuildId == FourRealityDriftResourceCoverage.ModuleBuildId;
 
     public int PathsDiscovered
     {

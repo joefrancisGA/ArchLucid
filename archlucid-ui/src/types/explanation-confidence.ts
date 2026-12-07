@@ -43,7 +43,7 @@ export function normalizeFiniteRatio(value: number | string | null | undefined):
     return value;
   }
 
-  if (typeof value === "string") {
+  if (typeof value === "string" && value.trim().length > 0) {
     const parsed = Number(value);
 
     if (Number.isFinite(parsed)) {

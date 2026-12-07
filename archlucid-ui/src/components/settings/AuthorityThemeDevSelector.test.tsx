@@ -54,6 +54,17 @@ describe("AuthorityThemeDevSelector", () => {
     expect(screen.getByText("Neutral gray hierarchy for A/B evaluation of authority surfaces.")).toHaveClass("block");
   });
 
+  it("leaves a composing key alone without persisting a theme choice", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    render(<AuthorityThemeDevSelector />);
+    const first = screen.getByRole("radio", { name: "Teal accent (default)" });
+    first.focus();
+    expect(fireEvent.keyDown(first, { key: "ArrowRight", isComposing: true })).toBe(true);
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-checked", "true");
+    expect(setItem).not.toHaveBeenCalledWith(AUTHORITY_THEME_STORAGE_KEY, "charcoal");
+  });
+
   it("clears override and restores build default on reset", async () => {
     window.localStorage.setItem(AUTHORITY_THEME_STORAGE_KEY, "charcoal");
 

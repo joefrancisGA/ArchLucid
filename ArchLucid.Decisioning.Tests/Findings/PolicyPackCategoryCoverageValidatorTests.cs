@@ -42,4 +42,38 @@ public sealed class PolicyPackCategoryCoverageValidatorTests
 
         violations.Should().BeEmpty();
     }
+
+    [Fact]
+    public void GetMissingCategoryViolations_derives_requirement_from_pack_when_required_categories_empty()
+    {
+        FindingAnalysisContext context = new()
+        {
+            EnabledPolicyPackIds = ["tenant-requirement-pack"],
+            RequiredFindingCategories = [],
+        };
+
+        IReadOnlyList<string> violations = PolicyPackCategoryCoverageValidator.GetMissingCategoryViolations(
+            context,
+            findings: [],
+            successfulEngineTypes: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+        violations.Should().ContainSingle(v => v.Contains("Requirement"));
+    }
+
+    [Fact]
+    public void GetMissingCategoryViolations_derives_policy_from_compliance_pack_when_required_categories_empty()
+    {
+        FindingAnalysisContext context = new()
+        {
+            EnabledPolicyPackIds = ["tenant-compliance-pack"],
+            RequiredFindingCategories = [],
+        };
+
+        IReadOnlyList<string> violations = PolicyPackCategoryCoverageValidator.GetMissingCategoryViolations(
+            context,
+            findings: [],
+            successfulEngineTypes: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+        violations.Should().ContainSingle(v => v.Contains("Policy"));
+    }
 }

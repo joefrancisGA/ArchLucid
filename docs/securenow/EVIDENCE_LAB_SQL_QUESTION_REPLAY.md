@@ -17,6 +17,22 @@
 7. Compare question key, resource identity and evidence fingerprint to the earlier native ZIP replay, which is independent of SQL.
 8. Prove that other tenant, workspace and project scopes cannot retrieve the snapshot or its generated question queue.
 
+**Increment 3b (policy pack + dispositions):** the same suite also materializes a scoped project \`PolicyPack\`, published \`PolicyPackVersion\`, and enabled \`PolicyPackAssignment\` in SQL, resolves them through production \`EffectiveGovernanceLoader\`, emits the \`subscription-ownership@v1\` pack elicitation, and persists a code-only pack answer (\`AnswerText\` null) through \`SqlSecureNowQuestionDispositionRepository\`. A second \`ListQuestionsAsync\` reload and a direct SQL identity readback assert status, answer code, fingerprint, and audit history without HTTP.
+
+**Increment 3c (inferred-connection confirm):** seeds a \`Proposed\` \`OperatorInferredConnection\` row in SQL, lists questions through \`SecureNowQuestionDispositionService\` with \`SqlOperatorInferredConnectionRepository\`, confirms through production \`OperatorInferredConnectionService.ConfirmAsync\`, and asserts the inferred compiler question disappears while the pack elicitation stays open. Scoped readback proves \`Confirmed\` status and blocks foreign-project access.
+
+**Increment 3d (pack dismiss / not-ask-again):** seeds the scoped subscription-ownership pack elicitation, dismisses through production \`SecureNowQuestionDispositionService.IgnoreAsync\` (not-ask-again disposition), and asserts \`ListQuestionsAsync\` no longer emits that pack \`QuestionKey\` while SQL identity readback shows \`Ignored\` status, reason, and fingerprint. Foreign-tenant disposition readback and foreign-project list calls stay empty.
+
+**Increment 3e (answer expiry transition):** answers the scoped subscription-ownership pack elicitation with a future \`ExpirationUtc\`, asserts an answered reload through \`ListQuestionsAsync\`, then advances \`ExpirationUtc\` in SQL past \`UtcNow\`. A subsequent \`ListQuestionsAsync\` relists the pack elicitation as \`Open\` (compiler no longer overlays the expired disposition) while SQL identity readback still shows the persisted \`Answered\` row and fingerprint.
+
+**Increment 3f (multi-snapshot corpus negative scope):** materializes two scoped inventory snapshots for the same subscription in one project, proves each snapshot compiles a distinct single-question queue in-scope, and asserts a foreign project cannot read either snapshot detail or \`ListQuestionsAsync\` output for either snapshot id.
+
+**Increment 3g (multi-snapshot dismiss question counts):** seeds policy-pack elicitation on a two-snapshot corpus (diagram + pack per snapshot), asserts matching open \`ListQuestionsAsync\` counts before dismiss, dismisses the pack from the first snapshot, then asserts both snapshots drop to the same reduced count with the pack \`QuestionKey\` suppressed (subscription-scoped disposition).
+
+**Increment 3h (multi-subscription disposition isolation):** materializes two subscription snapshots in the same project, answers the pack elicitation on the first subscription, and asserts SQL identity readback on the second subscription stays empty while \`ListQuestionsAsync\` on the second snapshot still lists the pack as \`Open\`.
+
+**Increment 3i (identical package replay):** materializes two separate package and snapshot rows from the same in-memory ZIP bytes (distinct ids, shared payload), seeds the scoped subscription-ownership pack, and asserts \`ListQuestionsAsync\` returns matching question keys, resource identities and evidence fingerprints on both snapshots.
+
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
 
 ## Run this test
@@ -33,13 +49,13 @@ No Azure credentials, interactive cloud logins, HTTP, paid models, CI manual tri
 
 ## What remains before full replay claims
 
-The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not load or replay the effective policy pack, inferred-connection proposals, persisted human answers, operational findings or historical policy versions. It verifies SQL-backed **snapshot materialization and question generation only**, with a no-op callback at the downstream boundary.
+The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, multi-snapshot negative scope, multi-snapshot dismiss counts, multi-subscription disposition isolation, identical-package replay parity, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed; increment 3f adds **multi-snapshot corpus negative scope** for foreign-project isolation across two snapshot ids; increment 3g adds **multi-snapshot before/after question counts** when pack dismiss applies across the corpus; increment 3h adds **multi-subscription disposition isolation** when one subscription is answered but a sibling subscription stays open; increment 3i adds **identical package replay** asserting matching question queues on two snapshots.
 
 Next increments:
 - Provision a self-contained disposable SQL database for a batch CLI and enforce explicit isolation from production; migrate it using the same schema path.
 - Invoke the full production post-materialization coordinator with its real engine graph, not the no-op, and report actual path/finding outputs and errors.
-- Load explicit, versioned policy pack and human dispositions, preserving their evidence fingerprints, expiry, origin, and audit history.
-- Validate output provenance and isolation on multi-subscription, multi-project corpora, including negative authorization tests. Add deterministic replay-of-same-package checks and complete before/after question counts.
+- Extend disposition replay on multi-subscription corpora with additional negative authorization tests.
+- Add deterministic replay-of-same-package checks and complete before/after question counts on multi-subscription corpora.
 - Keep existing sponsor/ROI correctness, tenant/project scoping, procurement and owner-gated HOLDs. Never auto-answer or suppress questions.
 
 The separate RC43 stabilization track remains untouched.

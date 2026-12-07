@@ -1,9 +1,7 @@
 using ArchLucid.AgentRuntime;
 using ArchLucid.Application.Ask;
 using ArchLucid.Application.Common;
-using ArchLucid.Application.Findings;
 using ArchLucid.Core.Ask;
-using ArchLucid.Core.Audit;
 using ArchLucid.Core.Conversation;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Host.Core.Ask;
@@ -107,14 +105,18 @@ public sealed class AskServiceAskAboutFindingTests
                           }
                           """);
 
-        Mock<IAuditService> audit = new();
-        audit
-            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+        Mock<IFindingAskConversationPersistService> findingAskPersist = new();
+        findingAskPersist
+            .Setup(p => p.PersistAssistantTurnWithRequiredAuditAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-
-        FindingInstrumentationAuditSupport findingAudit = new(
-            audit.Object,
-            NullLogger<FindingInstrumentationAuditSupport>.Instance);
 
         Mock<IActorContext> actor = new();
         actor.Setup(a => a.GetActor()).Returns("operator@test");
@@ -124,7 +126,7 @@ public sealed class AskServiceAskAboutFindingTests
             conversationService: conversationService.Object,
             findingInspectReadRepository: findingRepository.Object,
             query: authority.Object,
-            findingInstrumentationAudit: findingAudit,
+            findingAskConversationPersistService: findingAskPersist.Object,
             actorContext: actor.Object);
 
         AskResponse response = await sut.AskAboutFindingAsync(
@@ -140,9 +142,15 @@ public sealed class AskServiceAskAboutFindingTests
         response.Answer.Should().Be("Use private endpoint.");
         response.ReferencedFindings.Should().Contain("finding-1");
 
-        audit.Verify(
-            a => a.LogAsync(
-                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.FindingAskConversationPersisted),
+        findingAskPersist.Verify(
+            p => p.PersistAssistantTurnWithRequiredAuditAsync(
+                scope,
+                "operator@test",
+                findingId.ToString("N"),
+                runId,
+                thread.ThreadId,
+                "Use private endpoint.",
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

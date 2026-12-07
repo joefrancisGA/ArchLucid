@@ -1,6 +1,7 @@
 using ArchLucid.ContextIngestion.Models;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Orchestration;
 
 namespace ArchLucid.Application.Runs.Orchestration;
 
@@ -47,6 +48,11 @@ public interface IAuthorityRunOrchestrator
     Task<RunRecord> CompleteQueuedAuthorityPipelineAsync(
         ContextIngestionRequest request,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Completes a queued review only for its current manually reopened delivery.</summary>
+    Task<RunRecord> CompleteManualAuthorityRetryAsync(ContextIngestionRequest request,
+        AuthorityPipelineWorkOutboxEntry entry, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This Authority orchestrator does not support manually reopened deliveries.");
 
     /// <summary>
     ///     Resumes an approved pre-seal draft using the retained admission payload.

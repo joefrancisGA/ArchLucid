@@ -1,7 +1,4 @@
-> **Scope:** Contributor-reference — platform capacity plan for consumed Azure OpenAI and Azure AI Search accounts; not a buyer or operator cookbook.
-
-> **Spine doc:** [`START_HERE.md`](../START_HERE.md).
-
+> **Scope:** Platform operators and contributors maintaining the Azure OpenAI and Azure AI Search capacity assumed by ArchLucid deployments.
 
 # Platform capacity plan (consumed OpenAI / Search)
 

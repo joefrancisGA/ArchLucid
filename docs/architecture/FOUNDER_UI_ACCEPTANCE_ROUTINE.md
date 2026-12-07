@@ -346,17 +346,49 @@ Scheduled job runs **public** `@release-smoke` + founder console/network + axe (
 ```text
 1. Full CI suite passes.
 2. Founder Playwright suite passes against the chosen deployed URL.
-3. Lighthouse (median) on representative public + authenticated routes.
-4. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
-5. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
-6. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
+3. Claims Intake Modernization showcase (G-QA-04) on that same deployed URL.
+   - GET /showcase/claims-intake-modernization returns HTTP 200.
+   - The sponsor summary and marketing body are visible. The DemoPreviewNotAvailable shell is absent.
+   - The disclosure identifies an illustrative sample, not a live preview.
+4. Lighthouse (median) on representative public + authenticated routes.
+   - Verify First Load JS for the selected production build and triage reported slowness (G-QA-07).
+5. Console / network automation clean on founder routes (`npm run test:e2e:founder:console-network`).
+6. One personal end-to-end review + one first-time-user journey (lane 3 / **M-102**).
+7. Accepted defects documented; no silent “we’ll live with it.” Absorb twice-seen click-paths (**M-100**).
+8. If the cut includes or advertises public Quick Scan, record the G-QA-05 decision below before release.
 ```
 
 Optional: confirm warn-only [`founder-ui-acceptance.yml`](../../.github/workflows/founder-ui-acceptance.yml) is green or reviewed if enabled (**M-103**).
 
+#### Quick Scan public release decision (G-QA-05)
+
+For the selected candidate, use the owner’s decision record at `.local/owner/quick_scan_public_release_gate.md` and check it against the candidate’s effective settings and public copy. The [TB-902 assessment](quick_scan_budget_safety_assessment.md) records a historical **YELLOW** sample-only outcome. It is not acceptance evidence for a later candidate.
+
+| Decision | What the cut may include | What to verify |
+|----------|-------------------------|----------------|
+| **GREEN** | Controlled anonymous AI only within the scope explicitly approved by the owner under **M-110**. | The candidate matches the recorded scope, spend controls, monitoring and kill-switch posture. Public copy does not promise broader access. |
+| **YELLOW** | Quick Scan sample only. | `AnonymousExecutionEnabled=false`, `SampleFallbackEnabled=true`, and the public result and copy clearly say it is a sample. Do not present it as live AI. |
+| **RED**, missing decision, or a mismatch | Hold the affected controlled-beta cut. | Record the blocker. Do not mark the check passed or enable anonymous execution while resolving it. |
+
+Record the candidate SHA, target URL, decision, owner, and a redacted reference to the observed settings and public copy in the per-cut notes. Do not copy the private decision artifact or credentials into the repo. This checklist does not authorize a flag change or replace **M-110**.
+
 ## Lighthouse caution (unchanged)
 
 Do **not** invent gates like “every page ≥ 95 in every category.” Scores vary by machine, extensions, network, and browser state. Use scores as diagnostics; gate on material failures only. Lab CI already uses warn-only budgets — keep that posture for remote runs unless a specific metric is intentionally promoted.
+
+## Pre-cut UI performance triage (G-QA-07)
+
+1. **Match the evidence to the cut.** Record the [owner-selected beta SHA](../go-to-market/GTM_BACKLOG.md#gtm-preview-and-beta-decisions) and the production-build job or artifact for that exact commit. Use its `.next/diagnostics/route-bundle-stats.json`. If the candidate is not selected, the artifact is missing, or the check was skipped, record **Awaiting evidence**. A green PR typecheck, a warn-only workflow’s overall conclusion, or an older build is not a bundle-budget pass.
+2. **Read the actual checker result.** Reuse the passing candidate check, or run the existing validator from the selected SHA’s `archlucid-ui` directory against the downloaded artifact:
+
+   ```sh
+   npm run check:first-load-js -- --stats /path/to/route-bundle-stats.json
+   ```
+
+   This uses the committed baseline without rebuilding or updating it. Record the result, any affected route’s measured size and ceiling, and the artifact link. On failure, record the overage or missing route and route the finding to its owner. Do not record a pass or raise a threshold to clear the cut.
+3. **Triage reported slowness.** Use the affected route’s [field p75 and request traces](../runbooks/FIELD_WEB_VITALS_TRIAGE.md#3-interpretation--backlog-mapping). If time to first byte is healthy but loading is slow and the candidate shows an oversized bundle or large route chunks, investigate client JavaScript. If time to first byte is high, use proxy, SSR, API and SQL timings to find the wait before proposing another client bundle split. A green bundle check alone does not establish an API or SQL problem. If the signals are mixed or the samples are too sparse, record what evidence is missing.
+
+Use the same candidate artifact for [G-QA-10’s separate `/welcome` acceptance](../runbooks/BETA_EVIDENCE_DECISIONS_2026-12-03.md#tb-2028-production-build-reading). G-QA-07 does not establish which modules entered the `/welcome` dependency graph.
 
 ## Security / reliability / cost
 
@@ -385,6 +417,7 @@ Do **not** invent gates like “every page ≥ 95 in every category.” Scores v
 | **G-QA-01** | Owner: pick default `ACCEPTANCE_BASE_URL` + auth method |
 | **G-QA-02** | Owner: run pre-beta checklist each controlled cut |
 | **G-QA-03** | Owner: exploratory session + promote defects into M-100 |
+| **G-QA-05** | Owner: [Quick Scan public release decision](#quick-scan-public-release-decision-g-qa-05) for each applicable cut |
 
 ## Related
 

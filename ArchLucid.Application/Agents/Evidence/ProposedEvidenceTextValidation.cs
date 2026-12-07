@@ -45,13 +45,14 @@ public static class ProposedEvidenceTextValidation
 
         StringBuilder builder = new(value.Length);
 
-        foreach (char character in value)
+        // A supplementary format character is one code point, not two independently categorized chars.
+        for (int index = 0; index < value.Length;)
         {
+            int length = char.IsSurrogatePair(value, index) ? 2 : 1;
+            if (CharUnicodeInfo.GetUnicodeCategory(value, index) != UnicodeCategory.Format)
+                builder.Append(value, index, length);
 
-            if (char.GetUnicodeCategory(character) is UnicodeCategory.Format)
-                continue;
-
-            builder.Append(character);
+            index += length;
         }
 
         return builder.ToString();

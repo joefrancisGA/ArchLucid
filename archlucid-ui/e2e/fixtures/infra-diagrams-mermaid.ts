@@ -258,6 +258,34 @@ export function elevenVnetOwnerForestRenderResponse(): InfraEvidenceMermaidRende
   );
 }
 
+/**
+ * Stand-in for Graphviz `fdp` SVG (IDG-03). Reuses the compact owner-forest plate so the
+ * ratchet measures `layoutEngine: graphviz-fdp` without dagre spread. Node `class="node"`
+ * matches IDG-04 viewport fit queries.
+ */
+export function elevenVnetOwnerGraphvizFdpStandInLayoutSvg(): string {
+  return elevenVnetOwnerForestLayoutSvg();
+}
+
+/**
+ * @deprecated Use elevenVnetOwnerGraphvizFdpStandInLayoutSvg.
+ * Kept for backward compatibility with existing fixtures/tests that import the old name.
+ */
+export function elevenVnetOwnerGraphvizFdpLayoutSvg(): string {
+  return elevenVnetOwnerGraphvizFdpStandInLayoutSvg();
+}
+
+/** Owner-shape Executive with Graphviz fdp canvas layout (IDG-05 ratchet). */
+export function elevenVnetOwnerGraphvizFdpRenderResponse(): InfraEvidenceMermaidRenderResponse {
+  return buildRenderResponse(
+    elevenVnetSparsePeeringMermaid(),
+    6,
+    0,
+    elevenVnetOwnerGraphvizFdpStandInLayoutSvg(),
+    "graphviz-fdp",
+  );
+}
+
 /** @deprecated Use elevenVnetOwnerForestRenderResponse. */
 export function elevenVnetOwnerGraphvizRenderResponse(): InfraEvidenceMermaidRenderResponse {
   return elevenVnetOwnerForestRenderResponse();
@@ -266,6 +294,79 @@ export function elevenVnetOwnerGraphvizRenderResponse(): InfraEvidenceMermaidRen
 /** Mermaid-only fail-soft path — must not use the owner-shape Graphviz default. */
 export function elevenVnetSparsePeeringMermaidOnlyRenderResponse(): InfraEvidenceMermaidRenderResponse {
   return buildRenderResponse(elevenVnetSparsePeeringMermaid(), 6, 0, null, "mermaid-dagre");
+}
+
+/** Two adjacent RG cells — IDF-07 Playwright ratchet (non-overlapping frames). */
+export function adjacentRgFramesMermaid(): string {
+  return `flowchart TD
+    %% al-type=Microsoft.Web/sites al-rg=rg-app-prod
+    app_prod["app-prod"]
+    %% al-type=Microsoft.Storage/storageAccounts al-rg=rg-data-prod
+    data_prod["data-prod"]
+`;
+}
+
+/** Inventory-forest layout SVG with two solid RG frames and nodes (matches C# triple-fixture geometry). */
+export function adjacentRgFramesForestLayoutSvg(): string {
+  const nodeWidth = 120;
+  const nodeHeight = 36;
+  const frameWidth = 360;
+  const frameHeight = 180;
+  const labelBand = 24;
+  const componentGap = 48;
+  const pad = 16;
+  const viewWidth = pad * 2 + frameWidth * 2 + componentGap;
+  const viewHeight = pad * 2 + frameHeight + labelBand;
+
+  function frameBlock(offsetX: number, label: string, nodeId: string, nodeLabel: string): string {
+    const nodeX = 40;
+    const nodeY = labelBand + 48;
+
+    return (
+      `<g class="rg-frame" transform="translate(${offsetX},${pad})">` +
+      `<rect class="rg-frame-plate" x="0" y="${labelBand}" width="${frameWidth}" height="${frameHeight}" ` +
+      `stroke-width="2" stroke="#64748b" fill="#f1f5f9" fill-opacity="1" />` +
+      `<text class="rg-frame-label" x="12" y="${labelBand + 16}">${label}</text>` +
+      `<g class="node" id="node-${nodeId}" transform="translate(${nodeX},${nodeY})">` +
+      `<rect width="${nodeWidth}" height="${nodeHeight}" rx="4" />` +
+      `<text x="${nodeWidth / 2}" y="${nodeHeight / 2}" text-anchor="middle" dominant-baseline="middle">${nodeLabel}</text>` +
+      `</g></g>`
+    );
+  }
+
+  const left = frameBlock(pad, "rg-app-prod", "app_prod", "app-prod");
+  const right = frameBlock(pad + frameWidth + componentGap, "rg-data-prod", "data_prod", "data-prod");
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewWidth} ${viewHeight}">` +
+    `${left}${right}</svg>`
+  );
+}
+
+export function adjacentRgFramesForestRenderResponse(): InfraEvidenceMermaidRenderResponse {
+  const mermaid = adjacentRgFramesMermaid();
+
+  return {
+    snapshotId: "22222222-2222-2222-2222-222222222222",
+    mode: "executive",
+    fallbackKey: null,
+    status: "Succeeded",
+    mermaid,
+    layoutSvg: adjacentRgFramesForestLayoutSvg(),
+    layoutEngine: "inventory-forest",
+    metrics: {
+      nodeCount: 2,
+      edgeCount: 0,
+      subgraphCount: 0,
+      maxDegree: 0,
+      crossSubgraphEdgeCount: 0,
+      textSizeBytes: mermaid.length,
+      layoutEstimate: 2,
+    },
+    fallbackArtifacts: [],
+    collapseReport: null,
+    completenessWarnings: [],
+  };
 }
 
 /** Executive Web App → SQL **May access** authorization overlay (AX-DC-07). */

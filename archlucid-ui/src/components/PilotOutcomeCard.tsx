@@ -23,7 +23,10 @@ export function PilotOutcomeCard() {
         <h2 id="pilot-outcome-heading" className={cn("font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
           Pilot health (last 30 days)
         </h2>
-        <div className={cn("mt-2 flex items-center gap-2 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
+        <div
+          role="alert"
+          className={cn("mt-2 flex items-center gap-2 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+        >
           <span className="h-2 w-2 rounded-full bg-neutral-300 dark:bg-neutral-600" aria-hidden />
           Data unavailable — {error}
         </div>
@@ -40,7 +43,13 @@ export function PilotOutcomeCard() {
         <h2 id="pilot-outcome-heading" className={cn("font-semibold text-neutral-900 dark:text-neutral-100", OPERATOR_TYPOGRAPHY.cardTitle)}>
           Pilot health (last 30 days)
         </h2>
-        <p className={cn("mt-2 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>Loading…</p>
+        <p
+          role="status"
+          aria-busy="true"
+          className={cn("mt-2 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+        >
+          Loading…
+        </p>
       </section>
     );
   }

@@ -1,3 +1,7 @@
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
+
+const hydration = createPreferenceHydrationGuard();
+
 export const SAMPLE_REVIEWS_ON_OVERVIEW_STORAGE_KEY = "archlucid.sample-reviews-on-overview.v1.personal";
 
 export const SAMPLE_REVIEWS_ON_OVERVIEW_CHANGED_EVENT = "archlucid:sample-reviews-on-overview-changed";
@@ -66,9 +70,13 @@ export async function syncSampleReviewsOnOverviewEnabledFromServer(): Promise<bo
     return null;
   }
 
+  const ticket = hydration.capture();
   try {
     const { getUserPreferences, setUserSampleReviewsOnOverviewEnabled } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
+    if (!hydration.canApply(ticket)) {
+      return null;
+    }
     const localEnabled = readSampleReviewsOnOverviewEnabledFromStorage();
 
     if (
@@ -76,6 +84,9 @@ export async function syncSampleReviewsOnOverviewEnabledFromServer(): Promise<bo
       && localEnabled !== DEFAULT_SAMPLE_REVIEWS_ON_OVERVIEW_ENABLED
     ) {
       await setUserSampleReviewsOnOverviewEnabled(localEnabled);
+      if (!hydration.canApply(ticket)) {
+        return null;
+      }
       persistSampleReviewsOnOverviewEnabledLocally(localEnabled);
 
       return localEnabled;
@@ -103,9 +114,13 @@ export async function persistSampleReviewsOnOverviewEnabledToServer(enabled: boo
 }
 
 export async function persistSampleReviewsOnOverviewEnabled(enabled: boolean): Promise<boolean> {
-  persistSampleReviewsOnOverviewEnabledLocally(enabled);
-
-  return persistSampleReviewsOnOverviewEnabledToServer(enabled);
+  hydration.beginUserWrite();
+  try {
+    persistSampleReviewsOnOverviewEnabledLocally(enabled);
+    return await persistSampleReviewsOnOverviewEnabledToServer(enabled);
+  } finally {
+    hydration.endUserWrite();
+  }
 }
 
 /** Clears personal preference between Vitest cases. */
@@ -114,6 +129,7 @@ export function resetSampleReviewsOnOverviewSessionStateForTests(): void {
     return;
   }
 
+  hydration.resetForTests();
   window.localStorage.removeItem(SAMPLE_REVIEWS_ON_OVERVIEW_STORAGE_KEY);
 }
 

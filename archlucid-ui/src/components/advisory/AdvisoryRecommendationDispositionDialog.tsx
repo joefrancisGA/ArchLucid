@@ -48,6 +48,10 @@ export function AdvisoryRecommendationDispositionDialog(
   }, [props.open]);
 
   function close(): void {
+    if (props.busy) {
+      return;
+    }
+
     setComment("");
     setRationale("");
     props.onOpenChange(false);

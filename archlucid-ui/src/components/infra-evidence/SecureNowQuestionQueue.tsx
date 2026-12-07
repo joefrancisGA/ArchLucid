@@ -344,7 +344,7 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
               ) : null}
               {currentQuestionMatchesInferredConnection ? (
                 <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-                  Asked because a connection was inferred. Answering does not store a link.
+                  Answering this question does not store a link.
                 </p>
               ) : null}
               <div className="flex flex-wrap gap-2">
@@ -525,11 +525,13 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
                 {secureNowQuestionReviewerSourceLine(currentQuestion.sourceLine)}
               </p>
               <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-                Source: {secureNowQuestionReviewerSourceLabel(
-                  currentQuestion,
-                  currentQuestionMatchesInferredConnection,
-                )}
+                Source: {secureNowQuestionReviewerSourceLabel(currentQuestion)}
               </p>
+              {currentQuestionMatchesInferredConnection ? (
+                <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+                  Matched an inferred connection.
+                </p>
+              ) : null}
               <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
                 Scope: {secureNowQuestionReviewerScopeLabel(
                   currentQuestion,

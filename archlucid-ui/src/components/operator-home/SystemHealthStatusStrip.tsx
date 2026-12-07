@@ -11,28 +11,32 @@ import { isNextPublicDemoMode, isOperatorExperienceFullShellEnv } from "@/lib/de
 import { isStaticDemoPayloadFallbackEnabled } from "@/lib/operator/operator-static-demo";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
-function healthReadinessDotClass(status: string): string {
-  const normalized = status.trim().toLowerCase();
+type ReadinessTone = "healthy" | "degraded" | "unhealthy" | "unknown";
 
-  if (normalized.includes("unhealthy") || normalized.includes("down") || normalized.includes("fail")) {
-    return "bg-red-500";
+const READINESS_DOT_CLASS: Record<ReadinessTone, string> = {
+  healthy: "bg-emerald-500",
+  degraded: "bg-amber-500",
+  unhealthy: "bg-red-500",
+  unknown: "bg-neutral-400",
+};
+
+function readinessTone(status: string): ReadinessTone {
+  switch (status.trim().toLowerCase()) {
+    case "healthy":
+    case "ok":
+      return "healthy";
+    case "degraded":
+    case "warn":
+    case "warning":
+      return "degraded";
+    case "unhealthy":
+    case "down":
+    case "fail":
+    case "failed":
+      return "unhealthy";
+    default:
+      return "unknown";
   }
-
-  if (normalized.includes("degraded") || normalized.includes("warn")) {
-    return "bg-amber-500";
-  }
-
-  if (normalized.includes("healthy") || normalized.includes("ok")) {
-    return "bg-emerald-500";
-  }
-
-  return "bg-neutral-400";
-}
-
-function isHealthStatusHealthy(status: string): boolean {
-  const normalized = status.trim().toLowerCase();
-
-  return normalized.includes("healthy") || normalized.includes("ok");
 }
 
 type SystemHealthStatusStripProps = {
@@ -44,7 +48,10 @@ export function SystemHealthStatusStrip({ className }: SystemHealthStatusStripPr
   const queryEnabled =
     !isNextPublicDemoMode() && !isStaticDemoPayloadFallbackEnabled() && isOperatorExperienceFullShellEnv();
 
-  const { data: ready, isPending } = useHealthReadySummaryQuery({ enabled: queryEnabled });
+  const { data: ready, isPending } = useHealthReadySummaryQuery({
+    enabled: queryEnabled,
+    includeUnreadyReport: true,
+  });
 
   const phase = useMemo(() => {
     if (!queryEnabled) {
@@ -74,10 +81,11 @@ export function SystemHealthStatusStrip({ className }: SystemHealthStatusStripPr
     return null;
   }
 
-  const overallHealthy = isHealthStatusHealthy(overall);
-  const archivalHealthy = archival === null || archivalStatus.length === 0 || isHealthStatusHealthy(archivalStatus);
+  const overallTone = readinessTone(overall);
+  const archivalTone = readinessTone(archivalStatus);
+  const archivalHealthy = archival === null || archivalStatus.length === 0 || archivalTone === "healthy";
 
-  if (overallHealthy && archivalHealthy) {
+  if (overallTone === "healthy" && archivalHealthy) {
     return null;
   }
 
@@ -89,7 +97,7 @@ export function SystemHealthStatusStrip({ className }: SystemHealthStatusStripPr
     >
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={cn("h-2 w-2 shrink-0 rounded-full", healthReadinessDotClass(overall))}
+          className={cn("h-2 w-2 shrink-0 rounded-full", READINESS_DOT_CLASS[overallTone])}
           aria-hidden
         />
         <span className="text-al-text-primary">
@@ -106,12 +114,12 @@ export function SystemHealthStatusStrip({ className }: SystemHealthStatusStripPr
           aria-label={`${DATA_ARCHIVAL_HEALTH_LABELS.homeStripLabel}: ${archivalStatus}`}
         >
           <span
-            className={cn("h-2 w-2 shrink-0 rounded-full", healthReadinessDotClass(archivalStatus))}
+            className={cn("h-2 w-2 shrink-0 rounded-full", READINESS_DOT_CLASS[archivalTone])}
             aria-hidden
           />
           <span className="text-al-text-primary">
             {DATA_ARCHIVAL_HEALTH_LABELS.homeStripLabel}: <span className="font-medium">{archivalStatus}</span>
-            {archivalStatus.toLowerCase().includes("degraded") ? (
+            {archivalTone === "degraded" ? (
               <span className="ms-1 text-amber-800 dark:text-amber-200">(warning)</span>
             ) : null}
           </span>

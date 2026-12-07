@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SecurityEvidencePathInspectPanel } from "@/components/security/SecurityEvidencePathInspectPanel";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
@@ -57,6 +57,8 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
   const partialCaptureReturnPath = useSecureNowPartialCaptureReturnPath();
   const [outcome, setOutcome] = useState("");
   const [rationale, setRationale] = useState("");
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedDisposition, setSavedDisposition] = useState<{ outcome: string; rationale: string } | null>(null);
   const [tenantAuditSaved, setTenantAuditSaved] = useState(false);
@@ -106,7 +108,11 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
     };
   }, [pathId]);
 
-  const saveDisposition = () => {
+  const saveDisposition = async (): Promise<void> => {
+    if (saveInFlight.current) {
+      return;
+    }
+
     if (storageKey === null || outcome.length === 0) {
       setSaveError("Select Proceed, Extend, or Stop for a path.");
       return;
@@ -119,9 +125,13 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
 
     const record = { outcome, rationale: rationale.trim() };
 
-    void persistSecureNowPilotDispositionForPath(pathId, record).then((outcome) => {
-      if (outcome.status === "error") {
-        setSaveError(outcome.errorMessage);
+    saveInFlight.current = true;
+    setSaving(true);
+
+    try {
+      const receipt = await persistSecureNowPilotDispositionForPath(pathId, record);
+      if (receipt.status === "error") {
+        setSaveError(receipt.errorMessage);
         setTenantAuditSaved(false);
         setTenantAuditRecordedUtc(null);
         return;
@@ -130,8 +140,11 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
       setSavedDisposition(record);
       setSaveError(null);
       setTenantAuditSaved(true);
-      setTenantAuditRecordedUtc(outcome.recordedUtc);
-    });
+      setTenantAuditRecordedUtc(receipt.recordedUtc);
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -144,7 +157,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
         titleTestId="securenow-sponsor-path-heading"
         subtitleTestId="securenow-sponsor-path-lead"
       />
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-4xl space-y-6">
+      <div className="mt-6 max-w-4xl space-y-6">
         <SecureNowMarketabilityBuyerPathAuto testId="securenow-sponsor-path-marketability-buyer-path" />
         <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="securenow-sponsor-path-roi-non-summing">
           {SENDABLE_EXPORT_COVER_ROI_NON_SUMMING_LINE}
@@ -245,7 +258,13 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
                   aria-label="Path disposition rationale"
                 />
               </label>
-              <button type="button" className="rounded border border-border px-3 py-2" onClick={saveDisposition}>
+              <button
+                type="button"
+                className="rounded border border-border px-3 py-2 disabled:opacity-50"
+                disabled={saving}
+                aria-busy={saving}
+                onClick={() => void saveDisposition()}
+              >
                 Save path disposition
               </button>
               {saveError !== null ? (
@@ -327,7 +346,7 @@ function SecureNowSponsorPathContent({ pathId }: { readonly pathId: string }): R
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

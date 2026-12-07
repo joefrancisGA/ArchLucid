@@ -28,7 +28,8 @@ vi.mock("@/lib/operator/operator-runs-list-with-demo-fallback", () => ({
   enrichRunsListWithStaticDemoFallback: (runs: readonly { runId: string }[]) => runs,
 }));
 
-vi.mock("@/lib/operator/operator-scope-storage", () => ({
+vi.mock("@/lib/operator/operator-scope-storage", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/operator/operator-scope-storage")>(),
   getEffectiveBrowserProxyScopeHeaders: () => ({}),
 }));
 

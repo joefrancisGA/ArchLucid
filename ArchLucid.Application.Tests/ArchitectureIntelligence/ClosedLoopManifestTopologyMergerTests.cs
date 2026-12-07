@@ -2,6 +2,7 @@ using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Manifest;
+using ArchLucid.Core.Costing;
 using ArchLucid.Core.Manifest;
 
 using FluentAssertions;
@@ -58,6 +59,43 @@ public sealed class ClosedLoopManifestTopologyMergerTests
             });
         Assert.Equal(expectedAppPlatform, Assert.Single(manifest.Topology.Services).RuntimePlatform);
         Assert.Equal(RuntimePlatform.SqlServer, Assert.Single(manifest.Topology.Datastores).RuntimePlatform);
+    }
+
+    [Theory]
+    [InlineData("Google Cloud SQL for PostgreSQL", RuntimePlatform.CloudSql, CloudProvider.Gcp)]
+    [InlineData("Amazon RDS", RuntimePlatform.Rds, CloudProvider.Aws)]
+    [InlineData("AWS RDS for PostgreSQL", RuntimePlatform.Rds, CloudProvider.Aws)]
+    [InlineData("Azure SQL Managed Instance", RuntimePlatform.SqlServer, CloudProvider.Azure)]
+    [InlineData("Orders SQL Database", RuntimePlatform.SqlServer, CloudProvider.Azure)]
+    public void MergePublishableTopology_preserves_managed_datastore_provider(
+        string name,
+        RuntimePlatform expectedPlatform,
+        CloudProvider expectedCloud)
+    {
+        ManifestDocument manifest = new();
+        ArchitectureKnowledgeModel model = new()
+        {
+            ModelId = "model-1",
+            TenantId = "tenant-1",
+            Elements =
+            [
+                new ArchitectureModelElement
+                {
+                    ElementId = "managed-database",
+                    Kind = ArchitectureElementKind.Component,
+                    Name = name,
+                    LifecycleScope = ArchitectureLifecycleScope.TargetState,
+                },
+            ],
+        };
+
+        ClosedLoopManifestTopologyMerger.MergePublishableTopology(manifest, model);
+
+        Assert.Empty(manifest.Topology.Services);
+        var datastore = Assert.Single(manifest.Topology.Datastores);
+        Assert.Equal(DatastoreType.Sql, datastore.DatastoreType);
+        Assert.Equal(expectedPlatform, datastore.RuntimePlatform);
+        Assert.Equal(expectedCloud, RuntimePlatformCloudFamily.ResolveCloudFamily(datastore.RuntimePlatform));
     }
 
     [Fact]

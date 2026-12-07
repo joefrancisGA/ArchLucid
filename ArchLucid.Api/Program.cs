@@ -172,6 +172,8 @@ public partial class Program
             builder.Services.AddHostedService<SamlCertExpiryNotificationHostedService>();
 
         builder.Services.AddArchLucidApiWebLayerServices(builder.Configuration);
+        if (hostingRole != ArchLucidHostingRole.Worker)
+            builder.Services.AddStagingStorageObservation(builder.Configuration, builder.Environment);
         builder.Services.AddScoped<IGovernancePreviewService, GovernancePreviewService>();
         builder.Services.AddScoped<QuickStartService>();
         builder.Services.AddScoped<OperatorDemoReviewService>();

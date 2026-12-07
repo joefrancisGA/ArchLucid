@@ -1,28 +1,14 @@
-/* Reverse the scoped baseline FK repair. Ledger tables stay with 449. */
-IF EXISTS (
-    SELECT 1 FROM sys.foreign_keys
-    WHERE parent_object_id = OBJECT_ID(N'dbo.PostureBaselineBindings')
-      AND name = N'FK_PostureBaselineBindings_ScopedBaseline'
-)
-    ALTER TABLE dbo.PostureBaselineBindings DROP CONSTRAINT FK_PostureBaselineBindings_ScopedBaseline;
-GO
+/*
+    452 is a forward-only scope repair. The legacy reference does not bind the
+    designation to its canonical tenant, workspace, project and baseline key.
+    A fresh 449 may already have applied this repair, so a journal entry cannot
+    show which old shape was present. Do not remove the scoped foreign key, drop
+    either evidence table, or reconstruct the legacy reference.
 
-IF EXISTS (
-    SELECT 1 FROM sys.indexes
-    WHERE object_id = OBJECT_ID(N'dbo.AzureInventoryBaselines') AND name = N'UX_AzureInventoryBaselines_PostureScope'
-)
-    DROP INDEX UX_AzureInventoryBaselines_PostureScope ON dbo.AzureInventoryBaselines;
-GO
-
-IF OBJECT_ID(N'dbo.PostureBaselineBindings', N'U') IS NOT NULL
-    AND COL_LENGTH(N'dbo.AzureInventoryBaselines', N'DesignationId') IS NOT NULL
-    AND NOT EXISTS (
-        SELECT 1 FROM sys.foreign_keys
-        WHERE parent_object_id = OBJECT_ID(N'dbo.PostureBaselineBindings')
-          AND name = N'FK_PostureBaselineBindings_Designation'
-    )
-    ALTER TABLE dbo.PostureBaselineBindings WITH CHECK
-        ADD CONSTRAINT FK_PostureBaselineBindings_Designation FOREIGN KEY
-            (TenantId, WorkspaceId, ProjectId, DesignationId)
-            REFERENCES dbo.AzureInventoryBaselines (TenantId, WorkspaceId, ProjectId, DesignationId);
+    For application rollback, retain the repaired schema and use a compatible build.
+    If a catalog restore is unavoidable, quiesce writers and restore an approved
+    recovery point to a separate catalog. Validate all binding scopes and reconcile
+    retained evidence before directing traffic there. Otherwise use a forward fix.
+*/
+THROW 51452, 'Migration 452 has no safe in-place rollback. Keep the scoped baseline foreign key and follow the documented recovery path.', 1;
 GO

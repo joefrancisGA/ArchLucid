@@ -29,7 +29,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             expectedReplay, expectedReview, expectedWorkerCalls);
 
     [SkippableTheory]
-    [InlineData("intact", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.ReproducedWithinScope, HistoricalClaimVerdict.Refuted, 1)]
+    [InlineData("intact", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.DriftDetected, HistoricalClaimVerdict.Refuted, 1)]
     [InlineData("missing", HistoricalReplayReadiness.Ready, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Refuted, 0)]
     [InlineData("tampered", HistoricalReplayReadiness.Partial, RecordedReplayOutcome.Partial, HistoricalClaimVerdict.Indeterminate, 0)]
     public Task Persisted_SecureNow_artifacts_preserve_independent_verdict_and_fail_closed_on_drift(
@@ -49,6 +49,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
         var fixture = new RecordedHistoricalReplayTests.Fixture(product, image: image, reviewClaim: true,
             secureNowObservedSetting: "Disabled");
         bool isAuthority = product == HistoricalReplayProduct.ArchLucid;
+
         if (isAuthority)
             fixture.AddObservations("disabled");
         var sealedRun = fixture.Descriptor.Source.Run;
@@ -81,11 +82,14 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             string descriptor = JsonSerializer.Serialize(fixture.Descriptor);
             string descriptorSlot = $"{sealedRun.RunId:D}/descriptor.json";
             await writer.WriteAsync("catalog", descriptorSlot, descriptor, ct);
+
             foreach (var (identity, slot) in sealedSlots)
             {
                 byte[] bytes = fixture.Bytes[identity.ArtifactId];
+
                 if (variation == "missing" && identity == replayOnly)
                     continue;
+
                 if (variation == "tampered" && identity == observed)
                 {
                     // Retain an exact archived copy. The control must refuse to restore it over tampered primary bytes.
@@ -118,6 +122,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             Assert.NotNull(rehydrated);
             Assert.Equal(commitment, HistoricalReplayCompletenessService.DescriptorSha256(rehydrated));
             fixture.Descriptor = rehydrated;
+
             if (variation == "missing")
             {
                 Assert.Null(await reopened.TryGetExistingUriAsync("primary", sealedSlots[replayOnly], ct));
@@ -132,6 +137,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             var reconstruction = fixture.GovernedReader(fixture.ReconstructionGrant, primary, archive);
             Assert.Equal(HistoricalArtifactAvailability.AccessDenied,
                 (await reconstruction.OpenReadAsync(decoy, ct))?.Availability);
+
             if (variation == "tampered")
             {
                 // Prove the archive copy is exact, then prove the governed path refuses it.
@@ -154,8 +160,17 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             Assert.Equal(expectedReplay, receipt.Reproduction!.Outcome);
             Assert.Equal(expectedReview, receipt.IndependentReview!.Verdict);
             Assert.NotNull(receipt.AuditId);
-            Assert.Null(receipt.Drift);
+
+            if (expectedReplay == RecordedReplayOutcome.DriftDetected)
+            {
+                Assert.NotNull(receipt.Drift);
+                Assert.Equal("exposure-evidence", receipt.Drift.FirstDifference);
+                Assert.True(receipt.Drift.FinalDiffers);
+            }
+            else
+                Assert.Null(receipt.Drift);
             Assert.Equal(expectedWorkerCalls, worker.Calls);
+
             if (expectedReplay == RecordedReplayOutcome.Partial)
             {
                 Assert.Equal("historical_artifacts_not_ready", receipt.Reproduction.Reason);
@@ -166,7 +181,11 @@ public sealed class PersistedHistoricalReplayAssuranceTests
                 Assert.NotNull(receipt.Reproduction.AuditId);
                 Assert.NotNull(receipt.Reproduction.Comparisons);
                 Assert.NotEmpty(receipt.Reproduction.Comparisons);
-                Assert.All(receipt.Reproduction.Comparisons, result => Assert.True(result.Matches));
+
+                if (expectedReplay == RecordedReplayOutcome.DriftDetected)
+                    Assert.Contains(receipt.Reproduction.Comparisons, result => !result.Matches);
+                else
+                    Assert.All(receipt.Reproduction.Comparisons, result => Assert.True(result.Matches));
             }
 
             if (variation == "missing")
@@ -186,6 +205,7 @@ public sealed class PersistedHistoricalReplayAssuranceTests
             Assert.Equal(before, Fingerprints(root));
 
             string? output = Environment.GetEnvironmentVariable("FND097_ASSURANCE_EVIDENCE_DIR");
+
             if (!string.IsNullOrWhiteSpace(output))
             {
                 Directory.CreateDirectory(output);

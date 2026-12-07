@@ -8,6 +8,11 @@ import {
   isValidTraceParent,
 } from "@/lib/correlation";
 import { readServerSideApiKey } from "@/lib/legacy-arch-env";
+import {
+  isPostureBaselineAdoptionRequest,
+  isPostureProjection,
+  POSTURE_BASELINE_PROJECTION_HEADER,
+} from "@/lib/infra-evidence/securenow-posture-adoption-contract";
 import { resolveBffSessionBearerFromRequest } from "@/lib/proxy/bff-session-cookie";
 import { applyDevAgentExecutionModeUpstreamHeader } from "@/lib/proxy/dev-agent-execution-mode-upstream";
 import { applyDevRoleOverrideUpstreamHeader } from "@/lib/proxy/dev-role-override-upstream";
@@ -49,8 +54,9 @@ export function buildProxyUpstreamHeaders(request: NextRequest, proxyPath?: stri
     proxyPath !== undefined &&
     proxyPath.length > 0 &&
     isPublicAnonymousProxyPath(proxyPath);
-  // Free preview grants belong to the signed-in participant, never the proxy host.
-  const participantOnly = isSecureNowFreePreviewProxyPath(proxyPath ?? "");
+  // Free preview grants and posture acceptance belong to the participant, never the proxy host.
+  const postureAdoption = isPostureBaselineAdoptionRequest(request.method, proxyPath ?? "", request.headers);
+  const participantOnly = isSecureNowFreePreviewProxyPath(proxyPath ?? "") || postureAdoption;
   const allowSharedCredential = !skipPrivilegedUpstreamAuth && !participantOnly;
   const bearerToUse = skipPrivilegedUpstreamAuth
     ? browserBearer.length > 0
@@ -71,6 +77,11 @@ export function buildProxyUpstreamHeaders(request: NextRequest, proxyPath?: stri
 
   if (hasBearer) {
     h.set("Authorization", bearerToUse);
+  }
+
+  const projection = postureAdoption ? request.headers.get(POSTURE_BASELINE_PROJECTION_HEADER) : null;
+  if (hasBearer && isPostureProjection(projection)) {
+    h.set(POSTURE_BASELINE_PROJECTION_HEADER, projection);
   }
 
   const scopeResolutionHeaders = new Headers(request.headers);

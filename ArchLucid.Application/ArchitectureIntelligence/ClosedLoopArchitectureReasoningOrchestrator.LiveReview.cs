@@ -28,6 +28,9 @@ public sealed partial class ClosedLoopArchitectureReasoningOrchestrator
 
         await _extractionStage.ExecuteAsync(context, cancellationToken);
         await _interviewStage.ExecuteAsync(context, cancellationToken);
+        if (_goldenTargetDraftStage is not null)
+            await _goldenTargetDraftStage.ExecuteAsync(context, cancellationToken);
+
         await _reviewStage.ExecuteAsync(context, cancellationToken);
         await _recommendationStage.ExecuteAsync(context, cancellationToken);
 

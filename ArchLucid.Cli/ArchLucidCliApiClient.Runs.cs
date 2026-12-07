@@ -42,7 +42,7 @@ public sealed partial class ArchLucidApiClient
         {
             return new SubmitResultResult(false, null, $"Cannot connect to ArchLucid API: {ex.Message}");
         }
-        catch (TaskCanceledException)
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
             return new SubmitResultResult(false, null, "Request timed out.");
         }
@@ -90,7 +90,7 @@ public sealed partial class ArchLucidApiClient
                 .Take(take)
                 .ToList();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("Audit triage index", ex);
 
@@ -116,7 +116,7 @@ public sealed partial class ArchLucidApiClient
                 .Select(a => a.ArtifactId!.Value.ToString("D", System.Globalization.CultureInfo.InvariantCulture))
                 .ToList();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"ArtifactsAll({runId})", ex);
 
@@ -135,7 +135,7 @@ public sealed partial class ArchLucidApiClient
 
             return DeserializeRoundTrip<GetRunResult>(details);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GetRun({runId})", ex);
 
@@ -157,7 +157,7 @@ public sealed partial class ArchLucidApiClient
 
             return DeserializeRoundTrip<GetRunSummaryResult>(summary);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GetRunSummary({runId})", ex);
 
@@ -176,7 +176,7 @@ public sealed partial class ArchLucidApiClient
 
             return JsonSerializer.SerializeToElement(manifest, _jsonOptions);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GetManifest({version})", ex);
 

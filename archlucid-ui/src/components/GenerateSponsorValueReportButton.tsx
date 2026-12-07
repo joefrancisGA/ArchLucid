@@ -17,8 +17,14 @@ import { sponsorValueReportDocxMutationBlockedReason } from "@/lib/pilots/sponso
 /** One-click sponsor DOCX for the current scope (last 30 days UTC). */
 export function GenerateSponsorValueReportButton() {
   const canMutate = useOperateCapability();
-  const { loading: roiBaselineLoading, complete: roiBaselineComplete } = usePilotRoiBaselineCompleteness();
-  const blockRoiExport = roiBaselineComplete === false;
+  const {
+    loading: roiBaselineLoading,
+    complete: roiBaselineComplete,
+    loadFailure: roiBaselineLoadFailure,
+    reload: reloadRoiBaseline,
+  } = usePilotRoiBaselineCompleteness();
+  const blockRoiExport = roiBaselineLoading || roiBaselineComplete !== true;
+  const blockRoiExportForIncompleteBaselines = !roiBaselineLoading && roiBaselineComplete === false;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{
     message: string;
@@ -73,14 +79,28 @@ export function GenerateSponsorValueReportButton() {
     <div className="max-w-xl space-y-2">
       <p className={cn("m-0 font-medium text-neutral-800 dark:text-neutral-200", OPERATOR_TYPOGRAPHY.body)}>Sponsor collateral</p>
       {roiBaselineLoading ? (
-        <p className={cn("m-0 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>Checking ROI baseline posture…</p>
-      ) : blockRoiExport ? (
+        <p
+          id="sponsor-report-roi-baseline-hint"
+          className={cn("m-0 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+          role="status"
+          aria-busy="true"
+        >
+          Checking ROI baseline posture…
+        </p>
+      ) : blockRoiExportForIncompleteBaselines ? (
         <p
           id="sponsor-report-roi-baseline-hint"
           className={cn("m-0 font-medium text-amber-800 dark:text-amber-200", OPERATOR_TYPOGRAPHY.helper)}
         >
           Capture tenant ROI baselines (review-cycle hours + manual preparation hours) before generating sponsor DOCX — use Settings → Baseline or the guided ROI baseline wizard on operator home.
         </p>
+      ) : null}
+      {roiBaselineLoadFailure ? (
+        <OperatorApiProblem
+          failure={roiBaselineLoadFailure}
+          variant="warning"
+          onRetry={() => void reloadRoiBaseline()}
+        />
       ) : null}
       {!blockRoiExport && !roiBaselineLoading ? (
         <p className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
@@ -92,7 +112,9 @@ export function GenerateSponsorValueReportButton() {
         type="button"
         variant="outline"
         disabled={busy || blockRoiExport}
-        aria-describedby={blockRoiExport ? "sponsor-report-roi-baseline-hint" : undefined}
+        aria-describedby={
+          roiBaselineLoading || blockRoiExportForIncompleteBaselines ? "sponsor-report-roi-baseline-hint" : undefined
+        }
         onClick={() => void onClick()}
       >
         {busy ? "Generating…" : "Generate sponsor report"}

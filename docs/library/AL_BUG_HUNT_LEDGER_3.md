@@ -506,6 +506,40 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-governance
 
+2026-12-07 thorough hunt #2 (hit): no rotation (`shouldRotate: false`). **proven** `parseAlertsInboxStatusFromSearch` treated lowercase `all` as unknown and defaulted to Open because the chip sentinel is `__all__`, not a case-fold of `All`. **proven** audit trail action/actor/q readers trimmed whitespace only so zero-width format characters from pasted IdP or email copy broke actor/action API filters. **valid-no-repro** mixed-case explicit `architectureId` vs draft run-id set — `buildGovernanceFindingsArchitectureRunIdSet` already lowercases parent keys; identity fetch uses the same trimmed scope id. **valid-no-repro** whitespace-only architecture scope href — regression `treats whitespace-only architecture id as all-architectures scope without dropping filters`. **invalid** `auditTrailClearFiltersHrefFromSearch` retaining unrelated query keys — audit clear mutate lists audit params only by design on `/governance/audit`. Regressions in `alerts-inbox-status-url.test.ts` and `audit-trail-filters-url.test.ts`. Scoped vitest **454/454** (`src/lib/governance`). Reseeded five pass-39 `(candidate)` monitors. Private beta: Invited operators using `?status=all` on alerts or pasted audit deep links with invisible format characters see all-statuses and the intended actor/action filters instead of defaulting to Open or empty API filters.
+
+- [x] (proven) `parseAlertsInboxStatusFromSearch` — lowercase `all` vs `__all__` chip — **hit 2026-12-07 thorough hunt #2:** map `all` → `__all__`; regression above.
+- [x] (proven) `parseAuditTrailActorFromSearch` — zero-width padded actor — **hit 2026-12-07 thorough hunt #2:** strip invisible format chars on action/actor/q readers; regression above.
+- [x] (valid-no-repro) `scopedArchitectureIdFromQuery` — mixed-case architecture id vs draft registry — **cheap-disproof 2026-12-07 thorough hunt #2:** draft parent compare lowercases; scope id trimmed for identity query.
+- [x] (valid-no-repro) `governanceFindingsArchitectureScopeHrefFromSearch` — padded architecture id — **cheap-disproof 2026-12-07 thorough hunt #2:** existing whitespace-only → `all` regression.
+- [x] (invalid) `auditTrailClearFiltersHrefFromSearch` — stale alerts params on audit clear — **cheap-disproof 2026-12-07 thorough hunt #2:** mutate deletes audit keys only on audit path.
+- [ ] (candidate) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
+- [ ] (candidate) `alertsInboxSeverityHrefFromSearch` — lowercase `all` severity sentinel — locus: severity parser; input: `?severity=all`; wrong outcome: falls back to all-severities default; reachability: shared alerts URL (monitor).
+- [ ] (candidate) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
+- [ ] (candidate) `auditTrailActionHrefFromSearch` — writes ZWJ-padded action without normalizing — locus: action href writer; input: padded action chip; wrong outcome: non-canonical URL until re-read; reachability: audit filter chip toggle (monitor).
+- [ ] (candidate) `governanceFindingsNlFacetsHrefFromSearch` — doubled `title` facet separators — locus: NL facet writer; input: title with comma; wrong outcome: split facet tokens; reachability: findings NL facet chips (monitor).
+
+2026-12-07 thorough hunt (hit): no rotation (`shouldRotate: false`). **proven** audit trail filter readers returned untrimmed `action`/`actor`/`q` while `parseAuditTrailRunIdFromSearch` and href writers trim, so bookmarked padded action tokens failed chip/API alignment. **proven** alerts inbox `status` and `severity` parsers required exact chip casing so lowercase deep links (`resolved`, `critical`) fell back to Open/all. **proven** `buildGovernanceFindingsArchitectureRunIdSet` compared draft `parentArchitectureId` ordinally so registry rows with different casing than the scoped URL omitted linked reviews from the architecture filter set. **valid-no-repro** `matchesManifest` — existing `normalizeScopedId` + regression `matches manifest context when run/manifest/snapshot IDs differ only by casing (FND-134)`. Regressions in `audit-trail-filters-url.test.ts`, `alerts-inbox-status-url.test.ts`, `alerts-inbox-severity-url.test.ts`, and architecture-scope casing test. Scoped vitest **452/452** (`src/lib/governance`). Private beta: Invited operators opening governance audit, alerts, or architecture-scoped findings URLs with padded or lowercase query tokens see the intended filters and linked draft reviews instead of silent fallbacks or missing rows.
+
+- [x] (proven) `parseAuditTrailActionFromSearch` padded action — **hit 2026-12-07 thorough hunt:** trim readers; actor/q parity.
+- [x] (proven) `buildGovernanceFindingsArchitectureRunIdSet` parent id casing — **hit 2026-12-07 thorough hunt:** lowercase compare; regression draft registry casing.
+- [x] (proven) `parseAlertsInboxStatusFromSearch` case-sensitive chips — **hit 2026-12-07 thorough hunt:** case-insensitive resolve to canonical chip value.
+- [x] (proven) `parseAlertsInboxSeverityFromSearch` lowercase severity — **hit 2026-12-07 thorough hunt:** case-insensitive resolve.
+- [x] (valid-no-repro) `matchesManifest` ordinal GUID — **cheap-disproof 2026-12-07 thorough hunt:** `normalizeScopedId`; FND-134 regression.
+
+- [x] (superseded) pass-38 `(candidate)` queue — **superseded 2026-12-07 thorough hunt #2 (hit):** closed at zone header; see pass-39 reseed.
+
+2026-12-05 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted density-sort contract `Error`/`Warning` dual-path vs assigned-to-me — **proven** `sortGovernanceFindingsRowsBySignal` `SEVERITY_RANK` omitted `error` and `warning` so working-mode findings queue ranked `Info` (rank 4) ahead of contract Error/Warning (rank 99) when density tied; added `error: 1` and `warning: 2` aligned with assigned-to-me. Cheap-disproof closed pass-6 monitors — **valid-no-repro** Critical vs High tie (`critical` 0 / `high` 1, not a tie), **valid-no-repro** descending severity inverts due (`-result` of the full compare), **invalid** unknown approval filter label (union exhaustive), **invalid** clear-all preserves architecture (documented scope), **valid-no-repro** sourceReview sort ignores severity (existing descending source-review test). Regression `ranks contract Error and Warning severity ahead of Info when density scores tie`; density-sort + assigned-to-me **10/10**. Reseeded five pass-7 `(candidate)` monitors. Private beta: Invited operators on the working-mode findings queue see contract Error and Warning findings above Info-class rows when insight density ties, matching assigned-to-me severity order, instead of Info rows ranking first.
+
+- [x] (proven) `sortGovernanceFindingsRowsBySignal` — contract `Error`/`Warning` ranked unknown vs assigned-to-me — **hit 2026-12-05 seed hunt:** `error` rank 1, `warning` rank 2; regression `ranks contract Error and Warning severity ahead of Info when density scores tie`. Private beta: Invited operators on the working-mode findings queue see contract Error and Warning findings above Info-class rows when insight density ties, matching assigned-to-me severity order, instead of Info rows ranking first.
+- [x] (valid-no-repro) `severityRank` — legacy High/Medium mixed with contract enums Critical vs High tie — **cheap-disproof 2026-12-05 seed hunt:** Critical is rank 0 and High is rank 1.
+- [x] (valid-no-repro) `sortGovernanceAssignedToMeQueueRows` — descending severity inverts due tie-break — **cheap-disproof 2026-12-05 seed hunt:** `sortAsc` false negates the full compare by design.
+- [x] (invalid) `governanceApprovalStatusFilterLabel` — unknown filter enum exhaustiveness — **cheap-disproof 2026-12-05 seed hunt:** TypeScript union is `pending`/`approved`/`rejected`; default is unreachable.
+- [x] (invalid) `governanceFindingsClearAllFiltersHref` — architecture scope preserved when clearing — **cheap-disproof 2026-12-05 seed hunt:** documented to preserve review/architecture scope.
+- [x] (valid-no-repro) `compareGovernanceAssignedToMeQueueRows` — sourceReview sort ignores severity — **cheap-disproof 2026-12-05 seed hunt:** existing `sorts by source review descending` regression.
+
+- [x] (superseded) pass-6 `(candidate)` queue — **superseded 2026-12-05 seed hunt (hit):** closed at zone header; see pass-7 reseed.
+
 2026-11-25 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted pass-5 contract `Warning` monitor — **proven** `severityRank` left Warning at rank 99 so `Info` (rank 4) sorted ahead of contract Warning; added `warning: 2` aligned with `FindingSeverity` ordering. **valid-no-repro** Error/High tie-break (shared rank 1 then `compareDue`), **valid-no-repro** `Denied` under rejected filter (`isRejectedStatus`), **valid-no-repro** hideGeneric `yes` (`parseGovernanceFindingsHideGenericFromSearch` accepts `1`/`true` only), **valid-no-repro** oldest-finding Error/Critical tie (helper ignores severity; due/aging only). Regression `ranks contract Warning severity ahead of Info`; assigned-to-me sort **6/6**. Reseeded five pass-6 `(candidate)` monitors. Private beta: invited operators see contract Warning findings above Info-class rows on the assigned-to-me default severity sort.
 
 2026-11-25 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted pass-4 `Error` severity monitor to hunt-ready — **proven** assigned-to-me `severityRank` treated contract `Error` as unknown (rank 99) while quick-approve and density sort treat Error as High-equivalent; extended map with `error`, `informational`, and `info` aligned to `governance-findings-density-sort`. **valid-no-repro** padded approval filter token (`parseGovernanceApprovalStatusFilter` trims), **valid-no-repro** clear-all decision-register lingering (no register params in clear-all mutate), **valid-no-repro** desk-cache scoped review open (production locator + registry path; local unrelated test drift). Regressions `ranks contract Error severity ahead of Medium` and `ranks informational severity after Low`; assigned-to-me sort **5/5**. Reseeded five pass-5 `(candidate)` monitors. Private beta: invited operators on the assigned-to-me queue see Error-severity findings sort with other High-class rows instead of at the bottom of the default severity sort.
@@ -556,11 +590,7 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 - [x] (superseded) pass-5 `(candidate)` queue — **superseded 2026-11-25 seed hunt #30 (hit):** closed at zone header; see pass-6 reseed.
 
-- [ ] (candidate) `severityRank` — legacy `High`/`Medium`/`Low` mixed with contract enums on one queue — locus: severityRank map; input: Critical vs High tie; pass-6 reseed.
-- [ ] (candidate) `sortGovernanceAssignedToMeQueueRows` — descending severity sort may invert due tie-break — locus: sortAsc false; input: same severity opposite due order; pass-6 reseed.
-- [ ] (candidate) `governanceApprovalStatusFilterLabel` — unknown filter enum exhaustiveness — locus: switch default; input: future filter value; pass-6 reseed.
-- [ ] (candidate) `governanceFindingsClearAllFiltersHref` — architecture scope preserved when clearing — locus: clear-all; input: architectureId + facets; pass-6 reseed.
-- [ ] (candidate) `compareGovernanceAssignedToMeQueueRows` — sourceReview sort ignores severity — locus: sortKey sourceReview; input: mixed severities same run label; pass-6 reseed.
+- [x] (superseded) pass-6 `(candidate)` queue — **superseded 2026-12-05 seed hunt (hit):** closed at zone header; see pass-7 reseed.
 
 
 
@@ -599,25 +629,52 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** governance lib; findings URL helpers
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
-- **hunts:** 8
-- **bugs-found:** 4
+- **hunts:** 11
+- **bugs-found:** 10
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-25
-- **last-bug:** 2026-11-25
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-product-line
 
+2026-12-07 thorough hunt (dry): automatic unscoped picker ui-lib-product-line (shouldRotate: false). Hunt-ready was empty; cheap-disproof of five leftover `(candidate)` rows — **invalid** `remapGovernanceOperatorHref` pack-detail bookmark (help/search/orientation callers pass hub `/governance/policy-packs`; specialty walkthrough pack links do not go through the remapper), **invalid** `getRouteTitle` resource-id announcer (locus is `archlucid-ui/src/lib/route-titles.ts`, outside this zone), **valid-no-repro** architecture early-return on `/compliance/findings?filter=open` (`findingsQueuePathFromPathname` already reverse-remaps compliance→governance; `ProductLineHomeSwitch` does not persist findings URLs), **valid-no-repro** `applySecureNowNavLabel` query-bearing catalog row (sidebar `NavLinkItem.href` values are exact catalog paths; 2026-12-05 `remapSecureNowComplianceNavLink` parity), **invalid** `resolveSecureNowEvidenceHref` `/trust-center` (no shipped evidence Source uses that path; `/trust` and `/trust#…` already map). Private beta: n/a.
+- [x] (invalid) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — **cheap-disproof 2026-12-07 thorough hunt:** remapper callers pass hub hrefs; pack-detail specialty walkthrough links are not remapped.
+- [x] (invalid) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — **cheap-disproof 2026-12-07 thorough hunt:** locus is outside zone paths (`route-titles.ts`).
+- [x] (valid-no-repro) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — **cheap-disproof 2026-12-07 thorough hunt:** `findingsQueuePathFromPathname` reverse-remaps; ProductLineHomeSwitch is home-only.
+- [x] (valid-no-repro) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — **cheap-disproof 2026-12-07 thorough hunt:** reshape maps exact catalog hrefs (2026-12-05 nav exact-href parity).
+- [x] (invalid) resolveSecureNowEvidenceHref — unmapped marketing alias `/trust-center` stays on a public page — **cheap-disproof 2026-12-07 thorough hunt:** no production evidence Source uses `/trust-center`; `/trust` already maps.
+- [ ] (candidate) `findingsQueuePathFromPathname` — assigned-to-me suffix remap keeps a governance assigned path when `productLine` is security but `bare` is a nested assigned child that `assignedToMeFindingsSuffix` does not recognize; locus: assignedToMeSuffix null then `isFindingsRoutePath` false; input: `/governance/assigned-to-me/extra`; reachability: no shipped extra-segment assigned page (monitor).
+- [ ] (candidate) `policyPackDetailPathForProductLine` — helper exists but `remapGovernanceOperatorHref` never calls it, so a future help topic with a pack-id href would stay on governance; locus: remapper exact-hub matches only; input: constructed `/governance/policy-packs/{id}`; reachability: no current remapper caller (monitor).
+- [ ] (candidate) `applySecureNowNavTooltip` — exact `link.href` lookup can miss a reshaped integration href if reshape writes a path the tooltip map does not list; locus: SECURENOW_NAV_TOOLTIPS[link.href]; input: post-reshape Teams/Jira href; reachability: sidebar tooltip after `securenow-nav-reshape`.
+- [ ] (candidate) `localizeEvidenceSourceLinks` — `resolveSecureNowEvidenceHref` default returns `/assurance-status` unchanged while `/trust` remaps, so a Source that still cites `/assurance-status` stays on the public marketing page in the security shell; locus: switch default vs `/assurance-status` case (the case does remap); input: hashed `/assurance-status#soc2`; reachability: sponsor/home evidence Sources if any still emit that alias.
+- [ ] (candidate) `usePolicyPacksHubPath` — client hub path from `usePathname` can disagree with `policyPacksPathForProductLine` when the cookie is security but the URL is still `/governance/policy-packs` during a product-line switch; locus: hub path hook vs cookie; input: ProductLine cookie flip on the packs hub; reachability: operator product-line switch on packs.
+
+2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-product-line (shouldRotate: false). **proven** getRouteTitle / policyPackIdFromPathname — governance-only `/governance/policy-packs/{id}` matcher left SecureNow `/compliance/policy-packs/{id}` on the last-segment fallback (`Pack 1`, leaked `Undefined`); zone already treated both namespaces as the same pack family. Helper reads one-segment pack ids from either hub including query/hash; getRouteTitle uses it for Policy pack detail and invalid-token Not found. Cheap-disproof: **valid-no-repro** remapEvidenceSourceFindingsQueueHref query drop (production Sources are bare hubs; rewrite is the hub), persistGovernanceFindingsReturnHref `/security/assigned-to-me` skip (only reader is working-mode nested architecture findings header; assigned-to-me returns early), remapSecureNowComplianceNavLink query (catalog hrefs are exact), resolveProductLineAssignmentForPath unlisted `/security/*` (no shipped extra-segment page; public-ip-assessment is exact EXTRA), policyPacksHubPathFromPathname hash (barePathname already peels). Scoped vitest product-line + route-titles + palette **301/301**. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
+
+- [x] (proven) getRouteTitle / policyPackIdFromPathname — SecureNow pack detail titles used the pack id — **hit 2026-12-05 thorough hunt:** policyPackIdFromPathname; regressions in route-titles.test.ts and securenow-compliance-routes.test.ts. Private beta: Invited SecureNow operators who open a policy pack under `/compliance/policy-packs` hear and see Policy pack detail instead of the pack id, and leaked undefined/null pack tokens still announce Not found.
+- [x] (valid-no-repro) remapEvidenceSourceFindingsQueueHref — query/hash drop vs remapGovernanceOperatorHref — **cheap-disproof 2026-12-05 thorough hunt:** production Findings Source hrefs are bare hubs; remapper rewrites to the canonical hub.
+- [x] (valid-no-repro) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` — **cheap-disproof 2026-12-05 thorough hunt:** tracker also gated by isFindingsRoutePath; only persist reader is working-mode architecture nested findings header; assigned-to-me nav returns the canonical assigned path without persist.
+- [x] (valid-no-repro) remapSecureNowComplianceNavLink — exact href map drops query — **cheap-disproof 2026-12-05 thorough hunt:** sidebar catalog hrefs are exact paths; pickNavLinks keys those exact strings.
+- [x] (valid-no-repro) resolveProductLineAssignmentForPath — `/security` nested prefix without assignment — **cheap-disproof 2026-12-05 thorough hunt:** shipped `/security/*` pages are exact EXTRA rows; no extra-segment App Router page.
+- [x] (valid-no-repro) policyPacksHubPathFromPathname — hash-only suffix — **cheap-disproof 2026-12-05 thorough hunt:** barePathname already uses splitPathQueryAndHashSuffix; dual was getRouteTitle omitting the compliance namespace.
+
+- [x] (invalid) remapGovernanceOperatorHref — exact hub match leaves `/governance/policy-packs/{id}` on governance in the security shell — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (invalid) getRouteTitle — `/infrastructure/resources/{id}` last-segment announcer title — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (valid-no-repro) remapGovernanceOperatorHref — architecture early-return does not reverse-remap `/compliance/findings?filter=open` — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (valid-no-repro) applySecureNowNavLabel — exact `link.href` misses a query-bearing catalog row — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+- [x] (invalid) resolveSecureNowEvidenceHref — unmapped marketing alias stays on a public page — **cheap-disproof 2026-12-07 thorough hunt:** see newest dry note.
+
 2026-12-01 seed hunt (hit): no rotation (shouldRotate: false). **proven** barePathname — hash fragments broke compliance route-family probes — splitPathQueryAndHashSuffix; regression recognizes compliance route families with hash fragments. Scoped vitest hunt **276/276**. Private beta: invited SecureNow operators retain findings and policy-pack route classification when pathnames include hash-only suffixes.
 
 - [x] (proven) barePathname — hash in pathname broke isFindingsRoutePath — **hit 2026-12-01 seed hunt:** regression above.
 
-- [ ] (candidate) remapEvidenceSourceFindingsQueueHref — replaces governance findings href without remapGovernanceOperatorHref query/hash — locus: security findings Source strip; input: href `/governance/findings?filter=open`.
-- [ ] (candidate) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` queue URLs — locus: governance-findings-return-state; input: SecureNow assigned queue filters.
-- [ ] (candidate) remapSecureNowComplianceNavLink — exact href map drops query on nav rows — locus: securenow-nav-reshape; input: sidebar href with search params.
-- [ ] (candidate) resolveProductLineAssignmentForPath — bare `/security` nested prefix without assignment — locus: product-line-path-access; input: unlisted `/security/*` child route.
-- [ ] (candidate) policyPacksHubPathFromPathname — pathname with only hash suffix — locus: resolvePolicyPacksHubPath handoff; input: pack detail return with `#` fragment.
+- [x] (candidate) remapEvidenceSourceFindingsQueueHref — replaces governance findings href without remapGovernanceOperatorHref query/hash — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) persistGovernanceFindingsReturnHref — skips `/security/assigned-to-me` queue URLs — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) remapSecureNowComplianceNavLink — exact href map drops query on nav rows — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) resolveProductLineAssignmentForPath — bare `/security` nested prefix without assignment — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) policyPacksHubPathFromPathname — pathname with only hash suffix — closed 2026-12-05 as valid-no-repro (see hunt note).
 2026-12-01 thorough hunt (hit): no rotation (shouldRotate: false). **proven** findingsQueuePathFromPathname — hash-only governance findings pathnames dropped fragments on remap — splitPathQueryAndHashSuffix; regression remaps findings queue pathnames with hash fragments for SecureNow. Cheap-disproof closed prior citation and remapGovernanceOperatorHref hash hits, TryNormalize pair, security nested assignment, and investigation-effort guardrail copy. Scoped vitest hunt **275/275**. Private beta: invited SecureNow operators retain queue hash anchors when findings URL sync remaps governance bookmarks to compliance.
 
 - [x] (proven) findingsQueuePathFromPathname — hash fragment without query broke route match — **hit 2026-12-01 thorough hunt:** splitPathQueryAndHashSuffix; regression above.
@@ -735,22 +792,53 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** product line lib; SecureNow routing
 - **paths:** archlucid-ui/src/lib/product-line/
 - **test-filter:** lib/product-line
-- **hunts:** 31
-- **bugs-found:** 20
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-23
-- **last-bug:** 2026-11-23
+- **hunts:** 33
+- **bugs-found:** 21
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-05
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
 ## Zone: ui-lib-api
+2026-12-06 thorough hunt (hit): automatic unscoped picker ui-lib-api (`shouldRotate: false`). Cheap-disproof of five pass-41 `(candidate)` monitors — **proven** `getLatestLearningProfile` still `JSON.parse`d a 200 `text/html` login after `response.ok` (bypassed yesterday's `parseOkJsonResponseOrThrow` helper; failing repro `does not throw SyntaxError when a 200 login page is returned`); **proven** class-closure on remaining direct-fetch JSON sites (`rebuildLearningProfile` / `replayRun`, `revokeArchitectureShare` DELETE — candidate named `listArchitectureShares` does not exist; GET already uses `apiGetSealedManifestAware`, `fetchBackgroundJobResultJson` catch lost correlation, `completeItsmAtlassianOAuthConsent`, `getDemoExplain`). Callers now use `applyCorrelationHeaders` + `parseOkJsonResponseOrThrow`. **invalid** `listArchitectureShares` as named — function is `revokeArchitectureShare`. Inverse: `rebuildLearningProfile` catch still wraps `ApiRequestError` as generic `Error` (reseed). SSE `ask-sse-recovery` JSON.parse stays try/catch on frames. Regressions `learning-evolution-api.test.ts` + `direct-fetch-ok-json-parse.test.ts`. Scoped vitest JSON-parse + siblings **23/23**; full `src/lib/api` **348/349** (1 pre-existing `download-audit-export-csv` charset mock miss, also fails on origin/master). Private beta: Invited operators who hit a 200 HTML login on latest-learning-profile GET, learning-profile rebuild, architecture-share revoke, background-job result JSON, Atlassian OAuth complete, or demo-explain GET see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+
+- [x] (proven) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — hit 2026-12-06 thorough hunt: `learning-evolution-api.test.ts`. Private beta: Invited operators who hit a 200 HTML login on latest-learning-profile GET, learning-profile rebuild, architecture-share revoke, background-job result JSON, Atlassian OAuth complete, or demo-explain GET see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+- [x] (proven) `rebuildLearningProfile` / `parseLearningProfile` / `replayRun` — POST 200 HTML — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow`; mutation catch still wraps as `Error` (reseed).
+- [x] (proven) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow` keeps request correlation.
+- [x] (invalid) `listArchitectureShares` DELETE 200 HTML — **cheap-disproof 2026-12-06 thorough hunt:** function does not exist; GET uses sealed helper. DELETE locus is `revokeArchitectureShare` (class-closed).
+- [x] (proven) `revokeArchitectureShare` — DELETE 200 HTML `JSON.parse` — **class-closure 2026-12-06 thorough hunt:** `direct-fetch-ok-json-parse.test.ts`.
+- [x] (proven) `completeItsmAtlassianOAuthConsent` — 200 HTML — **class-closure 2026-12-06 thorough hunt:** `parseOkJsonResponseOrThrow`.
+- [x] (proven) `getDemoExplain` — 200 HTML — **class-closure 2026-12-06 thorough hunt:** same helper; not in pass-41 list.
+
+- [ ] (candidate) `getEvidenceContradictionEngineeringCaseLink` — 403/500 returns null — locus: catch-all in `evidence-contradiction-engineering-case-link-api.ts`; input: 403; wrong outcome: null looks like no case link; reachability: GET `/v1/runs/{runId}/findings/{findingId}/evidence-contradiction/engineering-case-link` (FND-115).
+- [ ] (candidate) `evidenceContradictionEngineeringImpactsProxyHref` — absolute URL href — locus: `startsWith("/v1/")` else return trimmed; input: `https://evil.example/x`; wrong outcome: operator link leaves origin; reachability: API `engineeringImpactsPath` (FND-115).
+- [ ] (candidate) `rebuildLearningProfile` catch wraps `ApiRequestError` — locus: catch after parseOkJson; input: 200 HTML; wrong outcome: thrown `Error` loses `correlationId`/`httpStatus`; reachability: POST `/v1/recommendation-learning/rebuild`.
+- [ ] (candidate) `getLatestLearningProfile` 204 empty vs 404 null — locus: parseOk after ok; input: 204 No Content; wrong outcome: `ApiRequestError` instead of null; reachability: if latest-profile API uses 204 for missing.
+- [ ] (candidate) `askArchLucidStream` double correlation apply — locus: `withCorrelationHeaders` then `applyCorrelationHeaders` in `ask-sse-recovery.ts`; input: POST `/v1/ask/stream`; wrong outcome: first generated id discarded (monitor).
+
+2026-12-05 thorough hunt (hit): automatic unscoped picker ui-lib-api (`shouldRotate: false`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` PDF 200 `application/json` (`assertBinaryDownloadContentType` rejects JSON before prefix; HTML PDF regressions in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `downloadComparisonDriftReport` HTML login before docx (office MIME prefixes; no zip format; pass-38 JSON family); **invalid** `downloadFindingInspectPackage` — locus missing in `archlucid-ui/src/lib/api` (inspect is JSON `getFindingInspect`, not a package download); **valid-no-repro** `fetchBrowserDownload` always returns `applyCorrelationHeaders` correlationId on non-ok (`fetchScopedProxyFileGet` uses it); **valid-no-repro** `openScopedProxyFileGetInNewTab` omitted-prefix HTML shares `fetchScopedProxyFileGet`. Inverse dual-path: **proven** `tryParseJsonResponseText` / `apiGet` / `apiPostJson` / `apiPatchJson` / `apiPutJson` threw `SyntaxError` on 200 HTML login bodies instead of `ApiRequestError` with correlation (`parseJsonRecord` already catches). Helper now returns null on invalid JSON; mutate verbs use `parseOkJsonResponseOrThrow`; PUT empty 200 still succeeds. Regressions `http-verbs-json-parse.test.ts`. Scoped vitest JSON-parse + related HTTP **25/25**; full `src/lib/api` **338/339** (1 pre-existing `download-audit-export-csv` charset mock miss, also fails on origin/master). Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+
+- [x] (proven) `tryParseJsonResponseText` / JSON HTTP verbs — 200 HTML login throws SyntaxError — hit 2026-12-05 thorough hunt: `http-verbs-json-parse.test.ts`. Private beta: Invited operators who hit a 200 HTML login or truncated JSON body on GET/POST/PATCH/PUT see a structured request-failed error with correlation instead of an uncaught JSON parse crash.
+- [x] (valid-no-repro) `downloadSponsorRoiBoardPack` PDF JSON 200 — **cheap-disproof 2026-12-05 thorough hunt:** `assertBinaryDownloadContentType` JSON reject + PDF prefix.
+- [x] (valid-no-repro) `downloadComparisonDriftReport` HTML before docx — **cheap-disproof 2026-12-05 thorough hunt:** office MIME prefixes; no zip format.
+- [x] (invalid) `downloadFindingInspectPackage` — **cheap-disproof 2026-12-05 thorough hunt:** function does not exist in zone paths.
+- [x] (valid-no-repro) `fetchBrowserDownload` correlation on failure — **cheap-disproof 2026-12-05 thorough hunt:** request correlationId always returned.
+- [x] (valid-no-repro) `openScopedProxyFileGetInNewTab` omitted-prefix HTML — **cheap-disproof 2026-12-05 thorough hunt:** shared `fetchScopedProxyFileGet`.
+
+- [x] (candidate) `getLatestLearningProfile` — 200 HTML login still `JSON.parse`s — closed 2026-12-06 as proven (see hunt note).
+- [x] (candidate) `rebuildLearningProfile` / `parseLearningProfile` — POST 200 HTML — closed 2026-12-06 as proven class-closure (see hunt note).
+- [x] (candidate) `fetchBackgroundJobResultJson` — invalid JSON loses correlation — closed 2026-12-06 as proven class-closure (see hunt note).
+- [x] (candidate) `listArchitectureShares` DELETE 200 HTML — closed 2026-12-06 as invalid (see hunt note); DELETE locus is `revokeArchitectureShare`.
+- [x] (candidate) `completeItsmAtlassianOAuthConsent` — 200 HTML — closed 2026-12-06 as proven class-closure (see hunt note).
+
 2026-12-02 thorough hunt (dry #60 pass-39): no rotation (`shouldRotate: false`; `ui-lib-api` low-yield streak **2→3/3** — one more dry before park). Cheap-disproof closed five pass-39 `(candidate)` monitors — **valid-no-repro** `downloadSponsorRoiBoardPack` markdown mode `assertBinaryDownloadContentType` requires `text/markdown` so `application/pdf` 200 is rejected (same prefix guard as `pilots-collateral-download-api.test.ts` PDF-vs-markdown family; HTML covered in `sponsor-roi-board-pack-api.test.ts`); **valid-no-repro** `fetchScopedProxyFileGet` surfaces `!response.ok` before `response.blob()` (`downloads-blob-trigger-scoped-proxy.ts` ~53–59); **valid-no-repro** markdown export rejects `application/octet-stream` when `text/markdown` prefix declared (`manifest-markdown-export-api.test.ts`; pass-38 octet-stream class); **valid-no-repro** `openScopedProxyFileGetInNewTab` shares `fetchScopedProxyFileGet` guards (`downloads-blob-trigger-scoped-proxy.test.ts` download HTML/octet-stream cases); **valid-no-repro** architecture create POST maps 409 via `architectureRequestCreateMutationBlockedReason` in `postCreateArchitectureRun` before return (`architecture-runs-create-helpers.ts`). Reseeded five pass-40 `(candidate)` monitors below. Scoped vitest on named files **blocked** (`vitest-setup-rtl-mock.tsx` → `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
 
-- [ ] (candidate) `downloadSponsorRoiBoardPack` — PDF mode rejects `application/json` problem body on 200 — locus: `assertBinaryDownloadContentType`; input: 200 `application/json`; monitor pass-40.
-- [ ] (candidate) `downloadComparisonDriftReport` — drift HTML login before zip/docx save — locus: scoped proxy prefixes; input: `text/html` 200; monitor pass-40 / pass-38 recycle.
-- [ ] (candidate) `downloadFindingInspectPackage` — inspect package MIME guard — locus: `assertBinaryDownloadContentType`; input: HTML masquerade; monitor pass-40.
-- [ ] (candidate) `fetchBrowserDownload` — correlation id preserved on download failure path — locus: `downloads-blob-trigger-browser.ts`; input: non-ok response; monitor pass-40.
-- [ ] (candidate) `openScopedProxyFileGetInNewTab` — rejects HTML when prefixes omitted (open-specific regression) — locus: `fetchScopedProxyFileGet`; input: HTML 200; monitor pass-40.
+- [x] (candidate) `downloadSponsorRoiBoardPack` — PDF mode rejects `application/json` problem body on 200 — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `downloadComparisonDriftReport` — drift HTML login before zip/docx save — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `downloadFindingInspectPackage` — inspect package MIME guard — closed 2026-12-05 as invalid (see hunt note).
+- [x] (candidate) `fetchBrowserDownload` — correlation id preserved on download failure path — closed 2026-12-05 as valid-no-repro (see hunt note).
+- [x] (candidate) `openScopedProxyFileGetInNewTab` — rejects HTML when prefixes omitted (open-specific regression) — closed 2026-12-05 as valid-no-repro (see hunt note).
 
 - [x] (valid-no-repro) `downloadSponsorRoiBoardPack` — markdown mode rejects PDF/HTML masquerade — **cheap-disproof 2026-12-02 thorough hunt #60 (pass-39):** `assertBinaryDownloadContentType` `text/markdown` prefix; `sponsor-roi-board-pack-api.test.ts` HTML; `pilots-collateral-download-api.test.ts` PDF-vs-markdown.
 - [x] (valid-no-repro) `fetchScopedProxyFileGet` — non-ok before blob on 401 — **cheap-disproof 2026-12-02 thorough hunt #60 (pass-39):** `downloads-blob-trigger-scoped-proxy.ts` !ok branch throws before `blob()`.
@@ -892,11 +980,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** UI API client; fetch boundaries
 - **paths:** archlucid-ui/src/lib/api/
 - **test-filter:** lib/api
-- **hunts:** 12
-- **bugs-found:** 12
+- **hunts:** 14
+- **bugs-found:** 14
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-01
-- **last-bug:** 2026-12-01
+- **last-hunt:** 2026-12-06
+- **last-bug:** 2026-12-06
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
@@ -9684,13 +9772,22 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 
 ## Zone: ui-auth-proxy
 
-2026-12-02 thorough hunt (dry #61 pass-40): rotation (`shouldRotate: true`; reason: 3 consecutive low-yield hunt(s) on `ui-lib-api` (dry, dry, dry); picked `ui-auth-proxy`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `consumeLivelihoodPendingMutationForReturnPath` restores raw after unparseable claim (`restoreUnparseableLivelihoodPendingMutationRaw`; regression `restores unparseable pending mutation payload after a failed consume claim (LW-102)` with raw `{`); **valid-no-repro** `exitLiveSeatTraining` rolls sample scope back on preference failure when `returnToDedicatedWorkspaceFromSample` succeeded (`visitSampleWorkspaceScope` in catch; dedicated bootstrap path keeps scope when prefs fail — intentional partial apply); **invalid** `beginLiveSeatTrainingWalkthroughFromHome` — hypothesis order wrong: code runs guided mode → sample visit → training purpose; regression `persists training purpose only after guided mode and sample visit`; **valid-no-repro** `resolvePostAuthBootstrapDenialMessage` short non-technical API strings are intentional pass-through (TB-1468); technical/oversize strings map to default; **valid-no-repro** `resolveConfiguredBffOrigins` trailing-slash entries normalize to `parsed.origin` (`bff-session-request.test.ts` `allows an explicitly configured origin when the allow list entry has a trailing slash`). Reseeded five pass-41 `(candidate)` monitors below. Scoped vitest on named regressions **blocked** (`vitest-setup-rtl-mock.tsx` cannot resolve `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
+2026-12-06 thorough hunt (hit): automatic unscoped picker `ui-auth-proxy` (`seedHunt: false`). Cheap-disproof closed five pass-41 `(candidate)` monitors — **invalid** `applyDedicatedWorkspaceScopeFromAccessToken` whitespace token has no reachability (`IssueSession` always emits a JWT with tenant/workspace/project GUIDs); **valid-no-repro** `exitLiveSeatTraining` bootstrap path keeps dedicated scope when prefs fail (intentional partial apply; sample exit still rolls back); **invalid** `resolvePostAuthBootstrapDenialMessage` 281-character polite copy already maps to default (`trimmed.length > 280`); **valid-no-repro** `isSameOriginBffRequest` `sec-fetch-site: none` plus hostile Referer falls through and rejects; **valid-no-repro** `refererHasAppOrigin` scheme-relative `//evil.example/` throws in `new URL(referer)` and returns false. **proven** `createPostAuthWorkspace` / `acceptPostAuthInvitation` / `selectPostAuthWorkspace` — `fetchBootstrapMutation` swallowed a rejected `fetch`, but `response.json()` on HTTP 200 truncated JSON still threw, so `PostAuthBootstrapClient` never reached `setPending(false)` or failure copy. `readBootstrapMutationJson` maps parse failure to the same transport failure as a dropped connection. Regressions `returns generic failure when workspace creation HTTP 200 body is truncated JSON`, `returns null when invitation accept HTTP 200 body is truncated JSON`, and `returns null when workspace select HTTP 200 body is truncated JSON` failed first (SyntaxError), then the file passed 24/24. Private beta: After creating a workspace, accepting an invitation, or selecting a workspace, a truncated or non-JSON 200 from the bootstrap proxy shows the existing failure copy and releases the button instead of leaving the bootstrap page pending.
 
-- [ ] (candidate) `applyDedicatedWorkspaceScopeFromAccessToken` — sample visit cleared before token scope is validated — locus: `clearSampleWorkspaceVisitActive` before `readProxyScopeFromAuthorizationHeader`; input: whitespace-only access token; wrong outcome: sample flag cleared without applying dedicated scope; monitor pass-41 / seed hunt **2026-11-23**.
-- [ ] (candidate) `exitLiveSeatTraining` — bootstrap path leaves dedicated scope when preference PATCH rejects — locus: catch branch without `visitSampleWorkspaceScope` when `returnedFromSample` is false; input: `setUserFirstSessionPurpose` throws after `bootstrapDedicatedWorkspaceScope`; wrong outcome: operator stuck in dedicated scope with training purpose; monitor pass-41.
-- [ ] (candidate) `resolvePostAuthBootstrapDenialMessage` — non-technical denial just over 280 characters is shown verbatim — locus: length check vs `TECHNICAL_DENIAL_PATTERN`; input: 281-character polite quota message; wrong outcome: long API copy bypasses sanitization; monitor pass-41.
-- [ ] (candidate) `isSameOriginBffRequest` — missing Origin with `sec-fetch-site: none` allows cross-site POST — locus: fallback chain when origin header absent; input: CSRF POST with `sec-fetch-site: none` and hostile Referer; wrong outcome: BFF session mutation accepted; monitor pass-41.
-- [ ] (candidate) `refererHasAppOrigin` — scheme-relative referer bypasses origin gate — locus: `new URL(referer)`; input: `//evil.example/` referer on app host; wrong outcome: treated as same-origin BFF caller; monitor pass-41.
+- [x] (proven) `createPostAuthWorkspace` / `acceptPostAuthInvitation` / `selectPostAuthWorkspace` — HTTP 200 truncated JSON throws after a succeeded fetch — locus: `response.json()` after `fetchBootstrapMutation`; input: `{` body on `/api/proxy/v1/auth/bootstrap/workspaces` (and accept/select siblings); wrong outcome: promise rejects, bootstrap button stays pending; reachability: Create workspace / Join / Select workspace on `/auth/bootstrap` when the proxy returns 200 with a truncated JSON body — **proven 2026-12-06 thorough hunt:** three truncated-JSON regressions failed with SyntaxError, then `readBootstrapMutationJson` maps parse failure to the same transport failure as a rejected fetch.
+- [x] (invalid) `applyDedicatedWorkspaceScopeFromAccessToken` — sample visit cleared before token scope is validated — **cheap-disproof 2026-12-06 thorough hunt:** whitespace-only access token has no IssueSession/OpenAPI reachability.
+- [x] (valid-no-repro) `exitLiveSeatTraining` — bootstrap path leaves dedicated scope when preference PATCH rejects — **cheap-disproof 2026-12-06 thorough hunt:** sample exit rolls back; dedicated bootstrap path is intentional partial apply (pass-40).
+- [x] (invalid) `resolvePostAuthBootstrapDenialMessage` — non-technical denial just over 280 characters is shown verbatim — **cheap-disproof 2026-12-06 thorough hunt:** `trimmed.length > 280` already returns the default.
+- [x] (valid-no-repro) `isSameOriginBffRequest` — missing Origin with `sec-fetch-site: none` allows cross-site POST — **cheap-disproof 2026-12-06 thorough hunt:** `none` is not same-origin/same-site; hostile Referer fails `refererHasAppOrigin`.
+- [x] (valid-no-repro) `refererHasAppOrigin` — scheme-relative referer bypasses origin gate — **cheap-disproof 2026-12-06 thorough hunt:** `new URL("//evil.example/")` throws; catch returns false.
+
+- [ ] (candidate) `isSameOriginBffRequest` — `sec-fetch-site: same-site` without Origin allows sibling-subdomain POST — locus: fallback when Origin is omitted; input: mutating BFF POST with `sec-fetch-site: same-site` and no Origin; wrong outcome: session cookie issued; monitor pass-42.
+- [ ] (candidate) `isSecureNowFreePreviewProxyPath` — malformed percent-encoding fails open to host credentials — locus: `decodeURIComponent` catch returns false; input: free-preview path with a lone `%`; wrong outcome: host API key attached; monitor pass-42.
+- [ ] (candidate) `normalizeLegacyPayload` — v1 cookie parse sets `la` to now so idle never elapses — locus: v1 branch in `bff-session-cookie.ts`; input: still-valid v1 HttpOnly cookie; wrong outcome: idle timeout skipped until slide; monitor pass-42.
+- [ ] (candidate) `applyDedicatedWorkspaceScopeFromAccessToken` — sample-scope JWT clears visit then returns false — locus: `clearSampleWorkspaceVisitActive` before `isSampleWorkspaceScope`; input: JWT with Customer Intake Demo GUIDs; wrong outcome: sample visit flag gone without dedicated apply; monitor pass-42.
+- [ ] (candidate) `beginLiveSeatTrainingWalkthroughFromHome` — purpose PATCH failure after mode and sample visit — locus: no catch rollback after `visitSampleWorkspaceScope`; input: `setUserFirstSessionPurpose` throws; wrong outcome: Guided sample without training purpose; monitor pass-42.
+
+2026-12-02 thorough hunt (dry #61 pass-40): rotation (`shouldRotate: true`; reason: 3 consecutive low-yield hunt(s) on `ui-lib-api` (dry, dry, dry); picked `ui-auth-proxy`). Cheap-disproof closed five pass-40 `(candidate)` monitors — **valid-no-repro** `consumeLivelihoodPendingMutationForReturnPath` restores raw after unparseable claim (`restoreUnparseableLivelihoodPendingMutationRaw`; regression `restores unparseable pending mutation payload after a failed consume claim (LW-102)` with raw `{`); **valid-no-repro** `exitLiveSeatTraining` rolls sample scope back on preference failure when `returnToDedicatedWorkspaceFromSample` succeeded (`visitSampleWorkspaceScope` in catch; dedicated bootstrap path keeps scope when prefs fail — intentional partial apply); **invalid** `beginLiveSeatTrainingWalkthroughFromHome` — hypothesis order wrong: code runs guided mode → sample visit → training purpose; regression `persists training purpose only after guided mode and sample visit`; **valid-no-repro** `resolvePostAuthBootstrapDenialMessage` short non-technical API strings are intentional pass-through (TB-1468); technical/oversize strings map to default; **valid-no-repro** `resolveConfiguredBffOrigins` trailing-slash entries normalize to `parsed.origin` (`bff-session-request.test.ts` `allows an explicitly configured origin when the allow list entry has a trailing slash`). Reseeded five pass-41 `(candidate)` monitors below. Scoped vitest on named regressions **blocked** (`vitest-setup-rtl-mock.tsx` cannot resolve `@/components/operator/OperatorQueryProvider`); cheap-disproof via code + on-branch test sources. Private beta: n/a.
 
 - [x] (valid-no-repro) `consumeLivelihoodPendingMutationForReturnPath` — unparseable JSON not restored — **cheap-disproof 2026-12-02 thorough hunt #61 (pass-40):** `restoreUnparseableLivelihoodPendingMutationRaw`; LW-102 regression.
 - [x] (valid-no-repro) `exitLiveSeatTraining` — scope before prefs without rollback — **cheap-disproof 2026-12-02 thorough hunt #61 (pass-40):** sample exit rolls back via `visitSampleWorkspaceScope`; bootstrap path keeps dedicated scope when prefs fail.
@@ -10172,11 +10269,11 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 - **aliases:** UI auth; API proxy; edge proxy
 - **paths:** archlucid-ui/src/lib/auth/; archlucid-ui/src/app/api/proxy/; archlucid-ui/src/proxy.ts
 - **test-filter:** lib/auth|proxy-route|proxy.ts
-- **hunts:** 17
-- **bugs-found:** 12
+- **hunts:** 18
+- **bugs-found:** 13
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-23
-- **last-bug:** 2026-11-23
+- **last-hunt:** 2026-12-06
+- **last-bug:** 2026-12-06
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
@@ -17376,13 +17473,24 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 2026-08-28 thorough hunt #191: proved billing paid-tier precedence over stale frictionless flag; cheap-disproved welcome/disclosure scope persistence and AI snapshot disposition crash; seeded frictionless session cleanup and LLM budget cache refresh candidates.
 
 ## Zone: ui-review-detail-workspace
-2026-12-01 thorough hunt (dry): pass-36 visit-default cheap-disproof; url-sync regressions for whatIfIds and evPresentation; pass-37 candidates below.
+2026-12-07 thorough hunt (hit): no rotation (automatic unscoped picker; `shouldRotate: false`). **proven** finding selection, workbench focus, and tab-navigation fallback URL writers upgraded query-only state on legacy flat peer `/architecture/reviews/{runId}` paths without AO-33 nested-desk rewrites when `parentArchitectureId` was known, so copied links and desk continuity lagged until a full tab navigation; extended `writeReviewDetailFindingIdToUrl` with desk context, passed run/architecture through `useReviewDetailWorkspaceSelection`, and added `ReviewDetailWorkspaceRouteProvider` for context-null `useReviewDetailTabNavigation` fallbacks. Regressions `rewrites flat peer URLs onto the nested desk when setting findingId with architecture context`, selection desk-context spies, and `rewrites flat peer URLs onto the nested desk when route context supplies architecture id`. Scoped vitest **175/175** (workspace-tabs + selection + tab-navigation + url-sync + ReviewDetailWorkspace). Private beta: Invited operators who open a Working review on the legacy flat URL and select a finding, focus a workbench column, or use overview or pipeline tab CTAs now land on the nested architecture desk URL immediately instead of keeping a stale peer path until later tab navigation.
 
-- [ ] (candidate) useReviewDetailWorkspaceTabs visit-default — quickDecisionMuteFindingId only — locus: silent URL OR chain; input: non-empty qdMuteFindingId; wrong outcome: visit-default overwrites; reachability: quick decision mute deep links.
-- [ ] (candidate) useReviewDetailWorkspaceTabs visit-default — quickDecisionReasoningFindingId only — locus: silent URL OR chain; input: non-empty qdReasoningFindingId; wrong outcome: visit-default overwrites; reachability: quick decision reasoning panel links.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — whatIfIds-only URL — locus: reviewFindingsLastVisitHasUrlParams; input: whatIfIds without toolbar keys; wrong outcome: last-visit filters merged; reachability: DR-13 shared what-if preselection.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — showMuted-only URL — locus: bare allowlist keys loop; input: showMuted=1 only; wrong outcome: last-visit filters merged; reachability: quick decision muted deep links.
-- [ ] (candidate) useReviewFindingsLastVisitRestore — evPresentation-only URL — locus: reviewFindingsLastVisitHasUrlParams; input: evPresentation without toolbar keys; wrong outcome: last-visit filters merged; reachability: evidence graph presentation links.
+- [x] (proven) `writeReviewDetailFindingIdToUrl` flat peer without nested upgrade — **hit 2026-12-07 thorough hunt:** desk-context nested rewrite; regression above.
+- [x] (proven) `useReviewDetailTabNavigation` fallback omits runId/architectureId — **hit 2026-12-07 thorough hunt:** `ReviewDetailWorkspaceRouteProvider`; regression route-context nested rewrite.
+- [x] (proven) `useReviewDetailWorkspaceSelection.onFocusColumnChange` omits runId/architectureId — **hit 2026-12-07 thorough hunt:** desk context on focus writes; selection regression.
+- [ ] (candidate) `WorkbenchFindingSelectionSync` stale finding clear — `writeReviewDetailFindingIdToUrl(null)` without desk opts — locus: LI-13 flush writer; input: flat peer + missing card; wrong outcome: peer path kept on clear; reachability: deferred findings mount.
+- [ ] (candidate) `useReviewDetailWorkspaceTabs` hash-first paint tab write — flat peer before nested rewrite on mount — locus: hash-resolved effect; input: section hash on flat URL; wrong outcome: delayed desk upgrade; reachability: bookmarked hash deep link.
+- [ ] (candidate) `RunDetailSectionNav` in-page anchor vs nested desk base — locus: section nav href assembly; input: flat peer with architecture on run; wrong outcome: share link omits desk segment; reachability: below-fold section jumps.
+
+2026-12-06 thorough hunt (hit): no rotation (automatic unscoped picker). Cheap-disproof closed pass-37 `(candidate)` monitors — **valid-no-repro** visit-default `muteFindingId` / `qdReasonId` (existing url-sync regressions `does not apply visit-default navigation when the URL only carries muteFindingId` and `qdReasonId`); **valid-no-repro** last-visit `whatIfIds` / `showMuted` / `evPresentation` (catch-all non-bare query keys plus regressions in `use-review-findings-last-visit.test.tsx`). Inverse: `writeReviewDetailTabToUrl` AO-33 nested-desk rewrite called `buildReviewDetailTabHref`, which constructs a fresh query and dropped extra deep-link keys when Working tab navigation upgraded `/architecture/reviews/{runId}` onto the nested desk. Preserve current search while changing pathname. Regressions `keeps mute and what-if query params when rewriting a flat peer URL onto the nested desk` and `keeps muteFindingId when nested-desk tab navigation rewrites a flat peer URL`. Scoped vitest **160/160** (tabs url-sync + last-visit + workspace-tabs + url-state + selection). Private beta: Invited operators who open a Working review on the legacy flat URL with mute, what-if, muted-filter, or evidence-graph presentation query keys keep those params after tab navigation upgrades the path to the nested desk.
+
+- [x] (valid-no-repro) useReviewDetailWorkspaceTabs visit-default — quickDecisionMuteFindingId only — **cheap-disproof 2026-12-06 thorough hunt:** existing regression `does not apply visit-default navigation when the URL only carries muteFindingId`.
+- [x] (valid-no-repro) useReviewDetailWorkspaceTabs visit-default — quickDecisionReasoningFindingId only — **cheap-disproof 2026-12-06 thorough hunt:** existing regression `does not apply visit-default navigation when the URL only carries qdReasonId`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — whatIfIds-only URL — **cheap-disproof 2026-12-06 thorough hunt:** non-bare key catch-all; regression `does not restore last-visit filters when the URL only carries whatIfIds`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — showMuted-only URL — **cheap-disproof 2026-12-06 thorough hunt:** non-bare key catch-all; regression `does not restore last-visit filters when the URL only carries showMuted=1`.
+- [x] (valid-no-repro) useReviewFindingsLastVisitRestore — evPresentation-only URL — **cheap-disproof 2026-12-06 thorough hunt:** parser + catch-all; regression `does not restore last-visit filters when the URL only carries evPresentation`.
+- [x] (proven) `writeReviewDetailTabToUrl` AO-33 nested-desk rewrite dropped extra query keys — **hit 2026-12-06 thorough hunt:** constructor href vs in-place mutation; regressions above. Private beta: Invited operators who open a Working review on the legacy flat URL with mute, what-if, muted-filter, or evidence-graph presentation query keys keep those params after tab navigation upgrades the path to the nested desk.
+2026-12-01 thorough hunt (dry): pass-36 visit-default cheap-disproof; url-sync regressions for whatIfIds and evPresentation; pass-37 candidates below.
 
 2026-11-24 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted visit-default `findingsToolbarSearch` monitor: a deep link with only non-empty findings toolbar `q=` was treated as URL-silent, so visit-default findings navigation rewrote the query. Silent-URL detection now treats trimmed `q` via `parseReviewFindingsToolbarSearchQuery`. Regression `does not apply visit-default navigation when the URL only carries findingsToolbarSearch`. URL-sync vitest **122/122**. Private beta: shared review links that only prefill findings search no longer get replaced by visit-default tab navigation on first load.
 
@@ -18413,11 +18521,11 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 - **aliases:** review detail workspace; run detail page
 - **paths:** archlucid-ui/src/app/(operator)/architecture/reviews/[reviewId]/; archlucid-ui/src/components/reviews/use-review-detail-workspace-; archlucid-ui/src/components/reviews/ReviewWorkspace; archlucid-ui/src/components/reviews/ReviewDetailWorkspace
 - **test-filter:** FullyQualifiedName~RunDetail|reviewId
-- **hunts:** 173
-- **bugs-found:** 149
+- **hunts:** 175
+- **bugs-found:** 151
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-24
-- **last-bug:** 2026-11-24
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 2026-10-08 seed hunt (seed→hit): proved `useRunDetailFindingsToolbarState` kept search, owner, and severity filter in memory across a client-side review path change, then the 250ms search and owner writers published those fields onto the next review URL. Re-read the committed URL when `pathname` changes, before those writers run. Regression `does not publish the previous review toolbar onto the next review URL`; 6 focused toolbar and last-visit vitest tests passed.

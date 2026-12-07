@@ -1,3 +1,7 @@
+import { createPreferenceHydrationGuard } from "@/lib/preference-hydration-guard";
+
+const hydration = createPreferenceHydrationGuard();
+
 import { readWorkspaceModeFromStorage } from "@/lib/workspace-mode/workspace-mode-preference";
 import { isWorkingWorkspaceMode } from "@/lib/workspace-mode/workspace-mode";
 
@@ -69,9 +73,13 @@ export async function syncProfessionalWorkbenchFromServer(): Promise<boolean | n
     return null;
   }
 
+  const ticket = hydration.capture();
   try {
     const { getUserPreferences } = await import("@/lib/api/user-preferences");
     const remote = await getUserPreferences();
+    if (!hydration.canApply(ticket)) {
+      return null;
+    }
 
     if (remote.professionalWorkbenchEnabledIsExplicit) {
       writeProfessionalWorkbenchEnabledToStorage(remote.professionalWorkbenchEnabled);
@@ -99,7 +107,11 @@ export async function persistProfessionalWorkbenchToServer(enabled: boolean): Pr
 }
 
 export async function persistProfessionalWorkbenchEnabled(enabled: boolean): Promise<boolean> {
-  writeProfessionalWorkbenchEnabledToStorage(enabled);
-
-  return persistProfessionalWorkbenchToServer(enabled);
+  hydration.beginUserWrite();
+  try {
+    writeProfessionalWorkbenchEnabledToStorage(enabled);
+    return await persistProfessionalWorkbenchToServer(enabled);
+  } finally {
+    hydration.endUserWrite();
+  }
 }

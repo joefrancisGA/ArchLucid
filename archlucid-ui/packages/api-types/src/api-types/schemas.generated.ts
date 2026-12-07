@@ -1095,6 +1095,8 @@ export interface components {
             confidenceSource?: null | string;
             decisionId?: string;
             /** Format: uuid */
+            findingsSnapshotId?: null | string;
+            /** Format: uuid */
             manifestId?: string;
             rationale?: string;
             /** Format: date-time */
@@ -1103,6 +1105,7 @@ export interface components {
             runId?: string;
             selectedOption?: string;
             supportingFindingIds?: string[];
+            temporallyHeldSupportingFindingIds?: string[];
             title?: string;
         };
         ArchitectureDecisionRegisterResponse: {
@@ -1482,6 +1485,8 @@ export interface components {
             draftActors?: components["schemas"]["ActorDescriptor"][];
             effectiveModelAliasId?: null | string;
             environment: string;
+            /** Format: uuid */
+            expectedAzureEvidencePackageId?: null | string;
             failureModeNoteSnapshot?: null | string;
             infrastructureDeclarations: components["schemas"]["InfrastructureDeclarationRequest"][];
             inlineRequirements: string[];
@@ -3874,6 +3879,8 @@ export interface components {
             fitTargetNodeId?: null | string;
             honestyLabel?: string;
             mermaidMode?: string;
+            pathFromNodeId?: null | string;
+            pathToNodeId?: null | string;
             resourceGroupName?: null | string;
             seedNodeId?: null | string;
             /** Format: uuid */
@@ -5006,6 +5013,7 @@ export interface components {
             status: components["schemas"]["FindingVerificationStatus"];
             traceText: string;
             verificationProvenance?: null | components["schemas"]["FindingVerificationProvenance"];
+            verificationProvenanceRecords?: null | components["schemas"]["FindingVerificationProvenance"][];
         };
         /** @enum {string} */
         FindingVerificationStatus: "Materialized" | "Mitigated" | "NotObserved" | "NotVerifiable";
@@ -10946,6 +10954,7 @@ export interface components {
         };
         SecurityEvidencePathReportResponse: {
             analysisCoverage?: null | components["schemas"]["AnalysisCoverageSummary"];
+            authorityTemporalEvidenceStatus?: null | string;
             inventoryVerifications?: components["schemas"]["SecurityEvidencePathReportVerificationResponse"][];
             /** Format: uuid */
             snapshotId?: string;

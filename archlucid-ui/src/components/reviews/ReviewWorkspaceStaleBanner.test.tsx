@@ -64,6 +64,36 @@ describe("ReviewWorkspaceStaleBanner", () => {
     expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
   });
 
+  it("does not clear the warning when refetch fails with cached data", async () => {
+    const { rerender } = render(<ReviewWorkspaceStaleBanner runId="run-a" />);
+    const changed = { authorityLifecyclePhase: "in-review", hasGoldenManifest: true, runDegradedExecution: false };
+    summaryByRunId.set("run-a", changed);
+    refetch.mockResolvedValue({ data: changed, isError: true });
+    rerender(<ReviewWorkspaceStaleBanner runId="run-a" />);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Refresh review" })));
+    expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
+  });
+
+  it("does not let a previous review refresh clear the active review's warning", async () => {
+    type Summary = NonNullable<ReturnType<typeof summaryByRunId.get>>;
+    let finishPrevious!: (result: { data: Summary; isError: boolean }) => void;
+    refetch.mockReturnValueOnce(new Promise((resolve) => { finishPrevious = resolve; }));
+    const { rerender } = render(<ReviewWorkspaceStaleBanner runId="run-a" />);
+    const previous = { authorityLifecyclePhase: "in-review", hasGoldenManifest: true, runDegradedExecution: false };
+    summaryByRunId.set("run-a", previous);
+    rerender(<ReviewWorkspaceStaleBanner runId="run-a" />);
+    fireEvent.click(screen.getByRole("button", { name: "Refresh review" }));
+
+    rerender(<ReviewWorkspaceStaleBanner runId="run-b" />);
+    summaryByRunId.set("run-b", { ...previous, authorityLifecyclePhase: "committed" });
+    rerender(<ReviewWorkspaceStaleBanner runId="run-b" />);
+    expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
+
+    await act(async () => finishPrevious({ data: previous, isError: false }));
+    expect(screen.getByTestId("review-workspace-stale-banner")).toBeInTheDocument();
+  });
+
   it("clears the stale warning after refresh returns an updated summary", async () => {
     const { rerender } = render(<ReviewWorkspaceStaleBanner runId="run-a" />);
     const updated = {

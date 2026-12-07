@@ -55,7 +55,11 @@ export type TechnologyBaselinePanelProps = {
   readonly warningCountDisplay: number;
 };
 
-export function TechnologyBaselinePanel({
+export function TechnologyBaselinePanel(props: TechnologyBaselinePanelProps): React.JSX.Element {
+  return <TechnologyBaselinePanelForRun key={props.runId} {...props} />;
+}
+
+function TechnologyBaselinePanelForRun({
   runId,
   manifestFinalized,
   buyerPolished,
@@ -109,7 +113,8 @@ export function TechnologyBaselinePanel({
     correlationId: string | null;
   } | null>(null);
   const [rationaleDialogEntry, setRationaleDialogEntryState] = useState<TechnologyLedgerEntry | null>(null);
-  const previousRunIdRef = useRef(runId);
+  const loadRequestRef = useRef(0);
+  const activeRef = useRef(true);
 
   const syncTechEntryToUrl = useCallback(
     (entryId: string | null) => {
@@ -190,6 +195,7 @@ export function TechnologyBaselinePanel({
   const sectionTitle = buyerPolished ? "Technology choices" : "Technology baseline";
 
   const loadLedger = useCallback(async () => {
+    const request = ++loadRequestRef.current;
     setLoading(true);
     setLoadFailure(null);
 
@@ -205,6 +211,7 @@ export function TechnologyBaselinePanel({
 
     try {
       const response = await getTechnologyLedger(runId);
+      if (request !== loadRequestRef.current) return;
       let nextEntries = response.entries;
 
       if (nextEntries.length === 0 && usedStaticDemoRun) {
@@ -217,25 +224,22 @@ export function TechnologyBaselinePanel({
 
       setEntries(nextEntries);
     } catch (error: unknown) {
-      setLoadFailure(toApiLoadFailure(error));
-      setEntries([]);
+      if (request === loadRequestRef.current) {
+        setLoadFailure(toApiLoadFailure(error));
+        setEntries([]);
+      }
     } finally {
-      setLoading(false);
+      if (request === loadRequestRef.current) setLoading(false);
     }
   }, [runId, usedStaticDemoRun]);
 
   useEffect(() => {
-    if (previousRunIdRef.current === runId) {
-      return;
-    }
-
-    previousRunIdRef.current = runId;
-    setEntries([]);
-    setRationaleDialogEntryState(null);
-    setLoadFailure(null);
-    openEvidenceRefEntryIdRef.current = "";
-    setOpenEvidenceRefEntryIdState("");
-  }, [runId]);
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+      loadRequestRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     void loadLedger();
@@ -255,11 +259,13 @@ export function TechnologyBaselinePanel({
 
     try {
       const response = await patchTechnologyLedgerEntry(runId, entryId, body);
+      if (!activeRef.current) return;
       setEntries((current) =>
         current.map((row) => (row.entryId === entryId ? response.entry : row)),
       );
       await loadLedger();
     } catch (error: unknown) {
+      if (!activeRef.current) return;
       const failure = toApiLoadFailure(error);
       const blocked = technologyLedgerMutationBlockedReason(failure);
       setActionError({
@@ -267,7 +273,7 @@ export function TechnologyBaselinePanel({
         correlationId: failure.correlationId,
       });
     } finally {
-      setActionEntryId(null);
+      if (activeRef.current) setActionEntryId(null);
     }
   }
 
@@ -455,14 +461,15 @@ export function TechnologyBaselinePanel({
                         <details
                           className="text-xs text-al-text-secondary"
                           open={openEvidenceRefEntryId === entry.entryId}
-                          onToggle={(event) => {
-                            event.preventDefault();
-                            setOpenEvidenceRefEntryId(
-                              openEvidenceRefEntryId === entry.entryId ? null : entry.entryId,
-                            );
-                          }}
                         >
-                          <summary className="cursor-pointer">Evidence ref</summary>
+                          <summary
+                            onClick={(event) => {
+                              event.preventDefault();
+                              setOpenEvidenceRefEntryId(
+                                openEvidenceRefEntryId === entry.entryId ? null : entry.entryId,
+                              );
+                            }}
+                            className="cursor-pointer">Evidence ref</summary>
                           <code className="mt-1 block truncate font-mono">{entry.evidenceRef}</code>
                         </details>
                       ) : (

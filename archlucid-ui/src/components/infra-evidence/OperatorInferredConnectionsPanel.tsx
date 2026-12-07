@@ -120,7 +120,10 @@ function formatEndpoint(row: OperatorInferredConnectionRow): string {
 export function OperatorInferredConnectionsPanel(
   props: OperatorInferredConnectionsPanelProps,
 ): React.JSX.Element | null {
-  const { snapshotId } = props;
+  return <SnapshotConnectionsPanel key={props.snapshotId} snapshotId={props.snapshotId} />;
+}
+
+function SnapshotConnectionsPanel({ snapshotId }: OperatorInferredConnectionsPanelProps): React.JSX.Element | null {
   const [rows, setRows] = useState<OperatorInferredConnectionRow[]>([]);
   const [selectedConnectionId, setSelectedConnectionId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -151,9 +154,9 @@ export function OperatorInferredConnectionsPanel(
       setRows(nextRows);
       setPanelError(null);
 
-      if (selectedConnectionId != null && !nextRows.some((row) => row.connectionId === selectedConnectionId)) {
-        setSelectedConnectionId(null);
-      }
+      setSelectedConnectionId((selected) =>
+        nextRows.some((row) => row.connectionId === selected) ? selected : null,
+      );
     } catch (error) {
       setPanelError(
         operatorInferredConnectionPanelErrorFromUnknown(
@@ -165,7 +168,7 @@ export function OperatorInferredConnectionsPanel(
     } finally {
       setLoading(false);
     }
-  }, [selectedConnectionId, snapshotId]);
+  }, [snapshotId]);
 
   useEffect(() => {
     void loadRows();

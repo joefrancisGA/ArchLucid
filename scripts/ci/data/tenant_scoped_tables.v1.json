@@ -20,6 +20,7 @@
     "dbo.ArchitectureWorkLeases",
     "dbo.Architectures",
     "dbo.ArtifactBundles",
+    "dbo.AssessmentCorrectionSupersessions",
     "dbo.AuditAssessments",
     "dbo.AuditEvents",
     "dbo.AuthorityFindingsReviewDrafts",

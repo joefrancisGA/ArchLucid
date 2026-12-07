@@ -13,12 +13,12 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ runId: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 };
 
 export default async function ExecDigestSponsorRunDeepLinkPage(props: PageProps): Promise<React.JSX.Element> {
   const [{ runId }, searchParams] = await Promise.all([props.params, props.searchParams]);
-  const token = searchParams.token?.trim();
+  const token = typeof searchParams.token === "string" ? searchParams.token.trim() : "";
   const normalizedRunId = runId.trim().replace(/-/g, "");
 
   if (isInvalidGuidOrSlugRouteToken(runId)) {

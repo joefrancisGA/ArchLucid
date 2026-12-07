@@ -12,6 +12,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
     internal static bool TryReadInventoryValue(
         InventoryTopologyCloudProvider cloudProvider,
         JsonElement properties,
+        JsonElement inventoryRow,
         string logicalName,
         out string? value)
     {
@@ -79,15 +80,24 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         }
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
-            && cloudProvider is InventoryTopologyCloudProvider.Azure)
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureStorageAccount(inventoryRow))
         {
-            // Book ch. 6 storage_public_exposure treats an omitted publicNetworkAccess as Enabled.
+            // Book ch. 6 defines this default for storage accounts, not for other ARM resource types.
             value = "Enabled";
             return true;
         }
 
         value = null;
         return false;
+    }
+
+    private static bool IsAzureStorageAccount(JsonElement inventoryRow)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+
+        return string.Equals(resourceType, "Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static bool IsUncontradictableAzurePublicNetworkAccessInventoryValue(string? inventoryValue) =>

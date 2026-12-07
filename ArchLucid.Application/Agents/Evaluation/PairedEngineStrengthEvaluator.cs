@@ -23,17 +23,25 @@ public static class PairedEngineStrengthEvaluator
 
         int wins = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Win);
         int losses = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Loss);
-        int inconclusive = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Inconclusive);
+        int draws = materialized.Count(c => c.Outcome == PairedEngineStrengthOutcome.Draw);
+        int scored = wins + losses + draws;
+        int inconclusive = materialized.Count - scored;
 
-        bool enoughCases = materialized.Count >= minimumCasesRequired;
+        bool enoughCases = scored >= minimumCasesRequired;
+        bool missingEngineIdentity = materialized.Any(c =>
+            string.IsNullOrWhiteSpace(c.CandidateEngineIdentity) || string.IsNullOrWhiteSpace(c.BaselineEngineIdentity));
         bool sameEngineJudge = materialized.Any(c =>
-            string.Equals(c.CandidateEngineIdentity, c.BaselineEngineIdentity, StringComparison.Ordinal));
+            string.Equals(c.CandidateEngineIdentity?.Trim(), c.BaselineEngineIdentity?.Trim(), StringComparison.Ordinal));
 
         string status;
 
         if (!enoughCases)
         {
             status = $"Inconclusive: fewer than {minimumCasesRequired} scored cases.";
+        }
+        else if (missingEngineIdentity)
+        {
+            status = "Inconclusive: both engine identities are required for every case.";
         }
         else if (sameEngineJudge)
         {
@@ -56,7 +64,7 @@ public static class PairedEngineStrengthEvaluator
             status = "Draw on win/loss count; not an Elo rating.";
         }
 
-        bool stronger = enoughCases && !sameEngineJudge && wins > losses && inconclusive <= materialized.Count / 2;
+        bool stronger = enoughCases && !missingEngineIdentity && !sameEngineJudge && wins > losses && inconclusive <= materialized.Count / 2;
 
         return new PairedEngineStrengthReport
         {

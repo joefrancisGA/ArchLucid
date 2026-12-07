@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 using ArchLucid.Application.Exports;
@@ -149,7 +148,7 @@ public sealed class ExecDigestSponsorDeepLinkReadService(
             return new ExecDigestSponsorDeepLinkViewResponse
             {
                 Target = "run-collateral",
-                WeekLabel = FormatWeekLabel(weekStartUtcInclusive, weekEndUtcExclusive),
+                WeekLabel = WeeklyDigestWeekLabel.Format(weekStartUtcInclusive, weekEndUtcExclusive),
                 RunIdHex = claims.RunIdHex,
                 RunSummaryMarkdown = Encoding.UTF8.GetString(export.Content),
                 SignInUrl = signInUrl,
@@ -181,13 +180,6 @@ public sealed class ExecDigestSponsorDeepLinkReadService(
             RehearsalBodyDisclaimer = composition.RehearsalBodyDisclaimer,
             SignInUrl = signInUrl,
         };
-    }
-
-    private static string FormatWeekLabel(DateTime startUtc, DateTime endUtc)
-    {
-        int isoYear = ISOWeek.GetYear(startUtc.Date);
-        int isoWeek = ISOWeek.GetWeekOfYear(startUtc.Date);
-        return $"{startUtc:yyyy-MM-dd}–{endUtc.AddTicks(-1):yyyy-MM-dd} UTC (ISO week {isoYear}-W{isoWeek:00})";
     }
 
     private static string NormalizeRunIdHex(string runIdHex)

@@ -807,9 +807,62 @@ public sealed class RunsControllerTests
 
         ObjectResult bad = action.Should().BeOfType<ObjectResult>().Subject;
         bad.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        MvcProblemDetails problem = bad.Value.Should().BeOfType<MvcProblemDetails>().Subject;
+        problem.Detail.Should().Contain("Request body is required.");
 
         acceptor.Verify(
             static a => a.AcceptAsync(It.IsAny<DraftArchitectureRequestInput>(), It.IsAny<ScopeContext>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task DraftRequestAsync_returns_field_required_when_free_text_description_is_null()
+    {
+        Mock<IArchitectureRequestIntakeFacade> intakeFacade = new();
+        Mock<IAdvisoryDraftOperationAcceptor> acceptor = new();
+
+        RunsController controller = CreateController();
+
+        // JSON can materialize a non-nullable string property as null at runtime.
+        DraftArchitectureRequestInput input = new() { FreeTextDescription = null! };
+
+        IActionResult action = await controller.DraftRequestAsync(
+            input,
+            intakeFacade.Object,
+            acceptor.Object,
+            CancellationToken.None);
+
+        ObjectResult bad = action.Should().BeOfType<ObjectResult>().Subject;
+        bad.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        MvcProblemDetails problem = bad.Value.Should().BeOfType<MvcProblemDetails>().Subject;
+        problem.Detail.Should().Contain("FreeTextDescription is required.");
+        problem.Detail.Should().NotContain("Request body is required.");
+
+        acceptor.Verify(
+            static a => a.AcceptAsync(It.IsAny<DraftArchitectureRequestInput>(), It.IsAny<ScopeContext>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task DraftRequest_returns_field_required_when_free_text_description_is_null()
+    {
+        Mock<IArchitectureRequestIntakeFacade> intakeFacade = new();
+
+        RunsController controller = CreateController();
+
+        // JSON can materialize a non-nullable string property as null at runtime.
+        DraftArchitectureRequestInput input = new() { FreeTextDescription = null! };
+
+        IActionResult action = await controller.DraftRequest(input, intakeFacade.Object, CancellationToken.None);
+
+        ObjectResult bad = action.Should().BeOfType<ObjectResult>().Subject;
+        bad.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        MvcProblemDetails problem = bad.Value.Should().BeOfType<MvcProblemDetails>().Subject;
+        problem.Detail.Should().Contain("FreeTextDescription is required.");
+        problem.Detail.Should().NotContain("Request body is required.");
+
+        intakeFacade.Verify(
+            static f => f.DraftAsync(It.IsAny<DraftArchitectureRequestInput>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -2225,10 +2278,7 @@ public sealed class RunsControllerTests
             actor.Object,
             auditService ?? Mock.Of<IAuditService>(),
             authority ?? SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
-            Mock.Of<IFindingFeedbackRepository>(),
-            new FindingInstrumentationAuditSupport(
-                auditService ?? Mock.Of<IAuditService>(),
-                NullLogger<FindingInstrumentationAuditSupport>.Instance),
+            Mock.Of<IFindingFeedbackService>(),
             runRepository ?? Mock.Of<IRunRepository>(),
             runDetails ?? SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
             SealedManifestHashTestSupport.CreateManifestHashService(),

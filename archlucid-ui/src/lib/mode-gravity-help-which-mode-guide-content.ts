@@ -16,7 +16,7 @@ export const MODE_GRAVITY_HELP_WHICH_MODE_TITLE = "Which mode am I in?" as const
 export const MODE_GRAVITY_HELP_WHICH_MODE_TOPIC_LABEL = "Which mode am I in?" as const;
 
 export const MODE_GRAVITY_HELP_WHICH_MODE_PAGE_SUBTITLE =
-  "Workspace mode, execute gravity, and eval builds on Working vs Guided." as const;
+  "Working vs Guided first, then Record vs Practice — demo chrome is never unlabeled Working Record." as const;
 
 export const MODE_GRAVITY_HELP_WHICH_MODE_CLAIM_DISCIPLINE =
   "Demo, trial, and Guided chrome teach eval posture — they are not unlabeled Working Record days." as const;
@@ -24,7 +24,7 @@ export const MODE_GRAVITY_HELP_WHICH_MODE_CLAIM_DISCIPLINE =
 export const MODE_GRAVITY_HELP_WHICH_MODE_CLAIM_HEADING_ID = "help-which-mode-claim-discipline" as const;
 
 export const MODE_GRAVITY_HELP_WHICH_MODE_OVERVIEW =
-  "Start with workspace mode: Working is your all-day instrument; Guided is eval teaching. On Working, Record means sealed-record proof and Practice means labeled dry-run. Demo and trial builds use eval chrome — they are not Working Record days." as const;
+  "Working is the all-day instrument; Guided is eval teaching. On Working: Record = sealed proof, Practice = labeled dry-run. Demo/trial chrome stays eval — never unlabeled Working Record." as const;
 
 export const MODE_GRAVITY_HELP_WHICH_MODE_APPLICABILITY_WORKING =
   MODE_GRAVITY_WORKING_GRAVITY_ONE_SENTENCE;
@@ -46,7 +46,8 @@ export const MODE_GRAVITY_HELP_WHICH_MODE_ERROR_RECOVERY_HEADING = "When mode la
 export const MODE_GRAVITY_HELP_WHICH_MODE_ERROR_RECOVERY = {
   whatFailed: "Shell chrome shows a mode or review-type label that does not match your intent (Working vs Guided, Record vs Practice).",
   whatIsIntact: "Committed reviews and workspace membership are unchanged — mode confusion is a navigation/readiness issue, not silent data loss.",
-  nextStep: "Check workspace scope, honesty banners, and the review-type chooser; open Workspace settings or this guide before retrying execute.",
+  nextStep:
+    "Check workspace scope and honesty banners, then open Your workspace after sign-in (/help/first-login-workspace) or Workspace settings before retrying execute.",
 } as const;
 
 export type ModeGravityHelpWhichModeRelatedLink = {

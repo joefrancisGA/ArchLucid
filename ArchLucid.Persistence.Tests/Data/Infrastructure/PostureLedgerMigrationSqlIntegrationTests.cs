@@ -29,6 +29,22 @@ public sealed class PostureLedgerMigrationSqlIntegrationTests(SqlServerPersisten
         });
 
     [SkippableFact]
+    public Task Upgrade_from_448_applies_unjournaled_449_and_the_forward_repair() =>
+        WithOwnedCatalogAsync(async connectionString =>
+        {
+            var ordered = DatabaseMigrator.GetOrderedTenantMigrationResourceNames().ToList();
+            int legacyIndex = ordered.IndexOf(Legacy449);
+            Assert.True(legacyIndex > 0 && ordered[legacyIndex - 1].Contains(".448_", StringComparison.Ordinal));
+            DatabaseMigrator.RunExcludingTrailingScripts(connectionString, ordered.Count - legacyIndex);
+
+            DatabaseMigrator.RunTenant(connectionString);
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync();
+            var sample = await SeedBaselineAsync(connection);
+            await VerifyRepairedCatalogAsync(connection, sample);
+        });
+
+    [SkippableFact]
     public Task Forward_repair_preserves_bindings_when_449_is_already_journaled() =>
         WithOwnedCatalogAsync(async connectionString =>
         {

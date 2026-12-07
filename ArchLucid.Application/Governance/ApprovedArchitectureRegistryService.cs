@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Persistence.ApprovedArchitectureRegistry;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 
 namespace ArchLucid.Application.Governance;
@@ -10,14 +11,17 @@ public interface IApprovedArchitectureRegistryService
         ScopeContext scope,
         CancellationToken cancellationToken);
 
-    Task<ApprovedArchitectureRegistryEntry> CreateAsync(
+    Task<(ApprovedArchitectureRegistryEntry? Entry, bool Changed)> CreateAsync(
         ScopeContext scope,
         CreateApprovedArchitectureRegistryEntryRequest request,
+        Guid entryId,
+        IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken);
 
-    Task<ApprovedArchitectureRegistryEntry> RetireAsync(
+    Task<(ApprovedArchitectureRegistryEntry Entry, bool Changed)> RetireAsync(
         ScopeContext scope,
         Guid entryId,
+        IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken);
 }
 
@@ -40,9 +44,11 @@ public sealed class ApprovedArchitectureRegistryService(
         return _repository.ListAsync(scope, cancellationToken);
     }
 
-    public async Task<ApprovedArchitectureRegistryEntry> CreateAsync(
+    public async Task<(ApprovedArchitectureRegistryEntry? Entry, bool Changed)> CreateAsync(
         ScopeContext scope,
         CreateApprovedArchitectureRegistryEntryRequest request,
+        Guid entryId,
+        IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -61,7 +67,7 @@ public sealed class ApprovedArchitectureRegistryService(
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         ApprovedArchitectureRegistryEntry entry = new()
         {
-            EntryId = Guid.NewGuid(),
+            EntryId = entryId,
             TenantId = scope.TenantId,
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
@@ -73,14 +79,32 @@ public sealed class ApprovedArchitectureRegistryService(
             UpdatedUtc = nowUtc,
         };
 
-        await _repository.CreateAsync(scope, entry, cancellationToken);
+        if (await _repository.CreateAsync(scope, entry, cancellationToken, unitOfWork))
+            return (entry, true);
 
-        return entry;
+        ApprovedArchitectureRegistryEntry existing =
+            await _repository.GetByEntryIdAsync(scope, entryId, cancellationToken, unitOfWork)
+            ?? throw new InvalidOperationException("The registry could not read the winning scoped entry.");
+
+        if (!string.Equals(existing.DisplayName, entry.DisplayName, StringComparison.Ordinal)
+            || !string.Equals(existing.TechnologyName, entry.TechnologyName, StringComparison.Ordinal)
+            || !string.Equals(existing.Summary, entry.Summary, StringComparison.Ordinal))
+        {
+            return (null, false);
+        }
+
+        // Replay the creation receipt. Retirement changes the stored status and update time,
+        // but it does not change the immutable creation data or the original response.
+        DateTime createdUtc = DateTime.SpecifyKind(existing.CreatedUtc, DateTimeKind.Utc);
+        entry.CreatedUtc = createdUtc;
+        entry.UpdatedUtc = createdUtc;
+        return (entry, false);
     }
 
-    public async Task<ApprovedArchitectureRegistryEntry> RetireAsync(
+    public async Task<(ApprovedArchitectureRegistryEntry Entry, bool Changed)> RetireAsync(
         ScopeContext scope,
         Guid entryId,
+        IArchLucidUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -89,16 +113,13 @@ public sealed class ApprovedArchitectureRegistryService(
             throw new ArgumentException("entryId is required.", nameof(entryId));
 
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        bool retired = await _repository.RetireAsync(scope, entryId, nowUtc, cancellationToken);
-
-        if (!retired)
-            throw new ApprovedArchitectureRegistryEntryNotFoundException(entryId);
-
-        ApprovedArchitectureRegistryEntry? entry = await _repository.GetByEntryIdAsync(scope, entryId, cancellationToken);
+        bool changed = await _repository.RetireAsync(scope, entryId, nowUtc, cancellationToken, unitOfWork);
+        ApprovedArchitectureRegistryEntry? entry =
+            await _repository.GetByEntryIdAsync(scope, entryId, cancellationToken, unitOfWork);
 
         if (entry is null)
             throw new ApprovedArchitectureRegistryEntryNotFoundException(entryId);
 
-        return entry;
+        return (entry, changed);
     }
 }

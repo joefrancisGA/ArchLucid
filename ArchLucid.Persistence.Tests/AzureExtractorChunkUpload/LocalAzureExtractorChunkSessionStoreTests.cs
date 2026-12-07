@@ -71,6 +71,35 @@ public sealed class LocalAzureExtractorChunkSessionStoreTests
         }
     }
 
+    [Fact]
+    public async Task Canceled_delete_preserves_the_staged_session_for_an_uncanceled_retry()
+    {
+        DirectoryInfo root = Directory.CreateTempSubdirectory("archlucid-local-chunk-");
+        try
+        {
+            (LocalAzureExtractorChunkSessionStore store, Guid sessionId) = await CreateSessionAsync(root);
+            byte[] content = [1, 2, 3];
+            using MemoryStream chunk = new(content);
+            await store.StageChunkAsync(sessionId, 0, chunk, CancellationToken.None);
+
+            using CancellationTokenSource cancellation = new();
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => store.DeleteSessionAsync(sessionId, cancellation.Token));
+
+            (_, byte[] assembled) = await store.FinalizeAndReadAssemblyAsync(sessionId, CancellationToken.None);
+            Assert.Equal(content, assembled);
+
+            await store.DeleteSessionAsync(sessionId, CancellationToken.None);
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => store.FinalizeAndReadAssemblyAsync(sessionId, CancellationToken.None));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     private static async Task<(LocalAzureExtractorChunkSessionStore Store, Guid SessionId)> CreateSessionAsync(DirectoryInfo root)
     {
         ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };

@@ -1,6 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
+
 using ArchLucid.Contracts.Common;
+using ArchLucid.Core.Json;
 
 namespace ArchLucid.Core.GoldenCorpus;
 
@@ -49,7 +50,7 @@ public static partial class RealLlmOutputStructuralValidator
             return true;
         }
 
-        if (TryParseWholeNumberString(input.Trim(), out int wholeNumberOrdinal)
+        if (ExactIntegralNumber.TryParseInt32(input.Trim(), out int wholeNumberOrdinal)
             && global::ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(wholeNumberOrdinal.ToString(global::System.Globalization.CultureInfo.InvariantCulture), ignoreCase: false, out type))
         {
             return true;
@@ -103,56 +104,9 @@ public static partial class RealLlmOutputStructuralValidator
             return false;
         }
 
-        if (element.TryGetInt32(out value))
-        {
-            return true;
-        }
-
-        if (element.TryGetDouble(out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric == Math.Floor(numeric))
-        {
-            value = (int)numeric;
-
-            return true;
-        }
-
-        value = default;
-
-        return false;
+        return ExactIntegralNumber.TryParseInt32(element.GetRawText(), out value);
     }
 
-    private static bool TryParseWholeNumberString(string? raw, out int value)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            value = default;
-
-            return false;
-        }
-
-        string trimmed = raw.Trim();
-
-        if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
-        {
-            return true;
-        }
-
-        if (double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out double numeric)
-            && double.IsFinite(numeric)
-            && numeric >= 0
-            && numeric == Math.Floor(numeric))
-        {
-            value = (int)numeric;
-
-            return true;
-        }
-
-        value = default;
-
-        return false;
-    }
 
     private static bool EnumTryParseLenient(string? text, AgentType expected, out string? message)
     {
@@ -165,7 +119,7 @@ public static partial class RealLlmOutputStructuralValidator
             return false;
         }
 
-        if (TryParseWholeNumberString(text, out int agentTypeOrdinal)
+        if (ExactIntegralNumber.TryParseInt32(text, out int agentTypeOrdinal)
             && Enum.IsDefined(typeof(AgentType), agentTypeOrdinal))
         {
             if (agentTypeOrdinal == (int)expected)

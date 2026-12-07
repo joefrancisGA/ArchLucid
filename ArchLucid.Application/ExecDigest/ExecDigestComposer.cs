@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 
 using ArchLucid.Application.Governance;
@@ -58,7 +57,7 @@ public sealed class ExecDigestComposer(
         if (weekStartUtcInclusive >= weekEndUtcExclusive)
             throw new ArgumentOutOfRangeException(nameof(weekEndUtcExclusive));
         bool operatorBaseStored = PilotExportLinkHonestyCopy.TryNormalizeOperatorLinkBase(operatorBaseUrl, out string baseUrl);
-        string weekLabel = FormatWeekLabel(weekStartUtcInclusive, weekEndUtcExclusive);
+        string weekLabel = WeeklyDigestWeekLabel.Format(weekStartUtcInclusive, weekEndUtcExclusive);
         string? complianceMarkdown = await TryBuildComplianceMarkdownAsync(tenantId, weekStartUtcInclusive, weekEndUtcExclusive, cancellationToken);
         string dashboardUrl = operatorBaseStored
             ? $"{baseUrl}/runs"
@@ -248,12 +247,5 @@ public sealed class ExecDigestComposer(
         int newerTotal = ordered[^1].Score;
 
         return $"Findings (total severities) moved from {olderTotal} → {newerTotal} between earliest and latest commits in this UTC window.";
-    }
-
-    private static string FormatWeekLabel(DateTime startUtc, DateTime endUtc)
-    {
-        int isoYear = ISOWeek.GetYear(startUtc.Date);
-        int isoWeek = ISOWeek.GetWeekOfYear(startUtc.Date);
-        return $"{startUtc:yyyy-MM-dd}–{endUtc.AddTicks(-1):yyyy-MM-dd} UTC (ISO week {isoYear}-W{isoWeek:00})";
     }
 }

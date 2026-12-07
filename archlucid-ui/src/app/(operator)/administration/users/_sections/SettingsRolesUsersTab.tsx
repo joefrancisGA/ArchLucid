@@ -20,6 +20,7 @@ import {
 import { FilterChip } from "@/components/ui/filter-chip";
 import { FilterChipGroup } from "@/components/ui/filter-chip-group";
 import { buyerFilterChipClass } from "@/lib/buyer/buyer-shell-home-present";
+import { roleClaimCaption, roleDisplayLabel } from "@/lib/role-display-labels";
 import type { AdminUserInvitationRow } from "@/lib/admin-user-invitations";
 import type { SettingsRolesContinueLastTarget } from "@/lib/resolve-continue-last-settings-principal";
 
@@ -89,17 +90,31 @@ export function SettingsRolesUsersTab(props: SettingsRolesUsersTabProps) {
           >
             All roles
           </FilterChip>
-          {SETTINGS_ROLES_MEMBER_ROLE_OPTIONS.map((role) => (
-            <FilterChip
-              key={role}
-              href={settingsRolesMemberRoleHrefFromSearch(props.membersFilterSearch, role, props.membersFilterPathname)}
-              scroll={false}
-              className={buyerFilterChipClass(props.memberRoleFilter === role, false)}
-              aria-current={props.memberRoleFilter === role ? "page" : undefined}
-            >
-              {role}
-            </FilterChip>
-          ))}
+          {SETTINGS_ROLES_MEMBER_ROLE_OPTIONS.map((role) => {
+            const label = roleDisplayLabel(role);
+            const claimCaption = roleClaimCaption(role);
+
+            return (
+              <FilterChip
+                key={role}
+                href={settingsRolesMemberRoleHrefFromSearch(props.membersFilterSearch, role, props.membersFilterPathname)}
+                scroll={false}
+                className={buyerFilterChipClass(props.memberRoleFilter === role, false)}
+                aria-current={props.memberRoleFilter === role ? "page" : undefined}
+                aria-label={claimCaption !== null ? `${label}. ${claimCaption}` : undefined}
+                data-testid={`settings-roles-member-role-chip-${role}`}
+              >
+                <span className="inline-flex flex-col items-start text-left">
+                  <span>{label}</span>
+                  {claimCaption !== null ? (
+                    <span className={cn("font-normal text-al-text-secondary", OPERATOR_TYPOGRAPHY.micro)}>
+                      {claimCaption}
+                    </span>
+                  ) : null}
+                </span>
+              </FilterChip>
+            );
+          })}
         </FilterChipGroup>
         <FilterChipGroup
           aria-label="Filter members by principal type"

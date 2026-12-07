@@ -22,6 +22,8 @@ export const INFRA_DIAGRAMS_CLOUD_RESOURCE_ID_PARAM = "cloudResourceId";
 export const INFRA_DIAGRAMS_MERMAID_MODE_PARAM = "mermaidMode";
 export const INFRA_DIAGRAMS_MERMAID_VIEW_PARAM = "mermaidView";
 export const INFRA_DIAGRAMS_SEED_NODE_ID_PARAM = "seedNodeId";
+export const INFRA_DIAGRAMS_PATH_FROM_PARAM = "pathFrom";
+export const INFRA_DIAGRAMS_PATH_TO_PARAM = "pathTo";
 export const INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM = "includeNeverShow";
 export const INFRA_DIAGRAMS_HIDE_EXECUTIVE_TIERS_PARAM = "hideTiers";
 export const INFRA_DIAGRAMS_SUBSCRIPTION_FILTER_PARAM = "diagramSubscription";
@@ -31,6 +33,7 @@ export const INFRA_DIAGRAMS_INCLUDE_RECOVERY_SERVICES_PARAM = "includeRecoverySe
 export const INFRA_DIAGRAMS_INCLUDE_CROSS_GROUP_FAN_OUT_PARAM = "includeCrossGroupFanOut";
 export const INFRA_DIAGRAMS_INCLUDE_AVD_ASSETS_PARAM = "includeAvdAssets";
 export const INFRA_DIAGRAMS_EVIDENCE_FAMILY_PARAM = "evidenceFamily";
+export const INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM = "diagMatch";
 
 /** @deprecated Legacy URL param; parsed as alias for {@link INFRA_DIAGRAMS_INCLUDE_NEVER_SHOW_PARAM}. */
 export const INFRA_DIAGRAMS_SHOW_TRIVIAL_COMPONENTS_PARAM = "showTrivialComponents";
@@ -254,6 +257,31 @@ export function parseInfraDiagramsIncludeAvdAssetsFromSearch(raw: string | null 
   return parseTruthyDiagramSearchParam(raw);
 }
 
+/** When set, forces inventory correspondence overlay on or off; omitted defers to mode defaults. */
+export function parseInfraDiagramsInventoryMatchOverlayFromSearch(
+  raw: string | null | undefined,
+): boolean | null {
+  if (raw === null || raw === undefined) {
+    return null;
+  }
+
+  const normalized = raw.trim().toLowerCase();
+
+  if (normalized.length === 0) {
+    return null;
+  }
+
+  if (normalized === "0" || normalized === "false" || normalized === "no") {
+    return false;
+  }
+
+  if (parseTruthyDiagramSearchParam(raw)) {
+    return true;
+  }
+
+  return null;
+}
+
 function resolveInfraDiagramsEvidenceFamily(raw: string): string {
   if (raw.length === 0 || raw.toLowerCase() === "all") {
     return "all";
@@ -299,6 +327,7 @@ export type InfraDiagramsWorkbenchContext = {
   readonly auditEvidenceSnapshotId?: string | null;
   readonly controlId?: string | null;
   readonly securityEvidencePathId?: string | null;
+  readonly inventoryMatchOverlay?: boolean | null;
 };
 
 export function buildDiagramsWorkbenchHref(context: InfraDiagramsWorkbenchContext = {}): string {
@@ -322,6 +351,7 @@ export function buildDiagramsWorkbenchHref(context: InfraDiagramsWorkbenchContex
     auditEvidenceSnapshotId: context.auditEvidenceSnapshotId ?? undefined,
     controlId: context.controlId ?? undefined,
     securityEvidencePathId: context.securityEvidencePathId ?? undefined,
+    inventoryMatchOverlay: context.inventoryMatchOverlay ?? undefined,
   });
 }
 
@@ -333,6 +363,8 @@ export function infraDiagramsFilterHrefFromSearch(
     readonly mermaidMode?: string;
     readonly mermaidView?: string;
     readonly seedNodeId?: string;
+    readonly pathFrom?: string;
+    readonly pathTo?: string;
     readonly includeNeverShow?: boolean;
     readonly hiddenExecutiveTierKeys?: readonly string[];
     readonly subscriptionFilter?: string;
@@ -347,6 +379,7 @@ export function infraDiagramsFilterHrefFromSearch(
     readonly auditEvidenceSnapshotId?: string;
     readonly controlId?: string;
     readonly securityEvidencePathId?: string;
+    readonly inventoryMatchOverlay?: boolean | null;
   },
   pathname: string = GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_PATH,
 ): string {
@@ -431,6 +464,26 @@ export function infraDiagramsFilterHrefFromSearch(
       params.delete(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM);
     } else {
       params.set(INFRA_DIAGRAMS_SEED_NODE_ID_PARAM, trimmed);
+    }
+  }
+
+  if (patch.pathFrom !== undefined) {
+    const trimmed = patch.pathFrom.trim();
+
+    if (trimmed.length === 0) {
+      params.delete(INFRA_DIAGRAMS_PATH_FROM_PARAM);
+    } else {
+      params.set(INFRA_DIAGRAMS_PATH_FROM_PARAM, trimmed);
+    }
+  }
+
+  if (patch.pathTo !== undefined) {
+    const trimmed = patch.pathTo.trim();
+
+    if (trimmed.length === 0) {
+      params.delete(INFRA_DIAGRAMS_PATH_TO_PARAM);
+    } else {
+      params.set(INFRA_DIAGRAMS_PATH_TO_PARAM, trimmed);
     }
   }
 
@@ -561,6 +614,16 @@ export function infraDiagramsFilterHrefFromSearch(
       params.delete(RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM);
     } else {
       params.set(RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM, trimmed);
+    }
+  }
+
+  if (patch.inventoryMatchOverlay !== undefined) {
+    if (patch.inventoryMatchOverlay === null) {
+      params.delete(INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM);
+    } else if (patch.inventoryMatchOverlay) {
+      params.set(INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM, "1");
+    } else {
+      params.set(INFRA_DIAGRAMS_INVENTORY_MATCH_OVERLAY_PARAM, "0");
     }
   }
 

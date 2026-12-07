@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Master/main push corset must compile the Operator UI with jwt-bearer client env."""
+"""Preserve RC-only push-corset builds and the jwt-bearer production build wiring."""
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
 _PUSH_REL = ".github/workflows/ui-typecheck-on-push.yml"
+_RC_BRANCH = "startsWith(github.ref, 'refs/heads/RC')"
+_RC_ONLY_JOBS = {
+    "dotnet-push-corset": _RC_BRANCH,
+    "openapi-contract-snapshot": "github.event_name == 'workflow_dispatch' && " + _RC_BRANCH,
+    "ui-typecheck": _RC_BRANCH,
+    "ui-jwt-bearer-build": _RC_BRANCH,
+}
 _JOB_NAME = "Operator UI: jwt-bearer production build (blocking)"
 _JWT_BEARER_ENV_MARKERS = (
     "NEXT_PUBLIC_ARCHLUCID_AUTH_MODE: jwt-bearer",
@@ -37,6 +45,10 @@ def main(argv: list[str] | None = None) -> int:
 
         if "push:" not in text:
             errors.append(f"{_PUSH_REL}: missing on.push trigger")
+
+        for job, condition in _RC_ONLY_JOBS.items():
+            if not re.search(rf"(?m)^  {re.escape(job)}:\n    if: {re.escape(condition)}$", text):
+                errors.append(f"{_PUSH_REL}: {job} must run only on RC branches")
 
         if _JOB_NAME not in text:
             errors.append(f"{_PUSH_REL}: missing job name {_JOB_NAME}")

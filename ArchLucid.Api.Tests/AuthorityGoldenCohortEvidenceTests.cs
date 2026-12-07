@@ -9,6 +9,8 @@ using System.Text.Json.Nodes;
 using ArchLucid.Api.Contracts;
 using ArchLucid.Api.Models;
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.ArchitectureIntelligence.Stages;
 using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Findings.Payloads;
@@ -21,19 +23,24 @@ using ArchLucid.Core.GoldenCorpus;
 using ArchLucid.Core.Governance.PolicyPacks;
 using ArchLucid.Core.Governance.PolicyPacks.CuratedRules;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Llm;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Decisioning.Compliance.Evaluators;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Coordination.Replay;
+using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Serialization;
 using ArchLucid.TestSupport;
 
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using Xunit.Abstractions;
 
@@ -62,13 +69,93 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
     };
 
     [SkippableFact]
-    public async Task Golden_brief_commits_requested_target_platforms_without_observed_inventory()
+    public Task Golden_brief_commits_requested_target_platforms_without_observed_inventory() =>
+        AssertGoldenTargetPlatformsAsync();
+
+    [SkippableFact]
+    public Task Golden_review_seals_explicit_target_design_without_observed_inventory() =>
+        AssertGoldenTargetPlatformsAsync(CreateDesignDocument(GoldenDesignFraming + """
+
+            Target state:
+            Service: Azure App Service
+            Component: Azure SQL
+            """));
+
+    [SkippableFact]
+    public async Task Golden_framed_brief_drafts_topology_before_authority_seal()
+    {
+        RequireSql();
+        await using var factory = new GoldenDesignDraftFactory();
+        await AssertGoldenTargetPlatformsAsync(CreateDesignDocument(GoldenDesignFraming), factory,
+            ArchLucid.Contracts.Common.RuntimePlatform.ContainerApps);
+        Assert.Equal(1, factory.Completion.Calls);
+    }
+
+    private const string GoldenDesignFraming = """
+        Business outcome: Deliver a web application for order entry.
+        System boundary: The web application and its order datastore only.
+        Fixed decision: Use managed services in one Azure region.
+        Availability: Keep order entry usable during routine maintenance.
+        Unacceptable failure: Losing confirmed orders.
+        Architecture kind: Greenfield.
+
+        """;
+
+    private static ContextDocumentRequest CreateDesignDocument(string content) => new()
+    {
+        Name = "target-design.txt",
+        ContentType = "text/plain",
+        Content = content,
+    };
+
+    private sealed class GoldenDesignDraftFactory : ArchLucidApiFactory
+    {
+        public GoldenDesignDraftFactory() : base(sqlAuthorityStorage: true) { }
+
+        public GoldenDesignDraftCompletion Completion { get; } = new();
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services =>
+            {
+                services.Configure<ArchitectureIntelligencePipelineOptions>(options =>
+                {
+                    options.UseLlmReview = true;
+                    options.DraftGoldenTargetTopology = true;
+                });
+                services.AddScoped(sp => new GoldenTargetTopologyDraftStage(
+                    sp.GetRequiredService<IOptionsMonitor<ArchitectureIntelligencePipelineOptions>>(),
+                    sp.GetRequiredService<IArchitectureRequestRepository>(),
+                    Completion));
+            });
+        }
+    }
+
+    private sealed class GoldenDesignDraftCompletion : IAgentCompletionClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<string> CompleteJsonAsync(string systemPrompt, string userPrompt, int? maxTokens = null,
+            float? temperature = null, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            Assert.Contains("App Service or Container Apps", userPrompt, StringComparison.Ordinal);
+            Assert.DoesNotContain("Target state:", userPrompt, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(180, maxTokens);
+            return Task.FromResult("""{"appPlatform":"Azure Container Apps","datastorePlatform":"Azure SQL"}""");
+        }
+    }
+
+    private async Task AssertGoldenTargetPlatformsAsync(ContextDocumentRequest? targetDesign = null,
+        ArchLucidApiFactory? suppliedFactory = null, ArchLucid.Contracts.Common.RuntimePlatform? expectedAppPlatform = null)
     {
         RequireSql();
         using CancellationTokenSource budget = new(TimeSpan.FromMinutes(2));
         CancellationToken ct = budget.Token;
         FocusedBoundaryTestEvidence.Stage(output, "design-bootstrap");
-        await using ArchLucidApiFactory factory = new(sqlAuthorityStorage: true);
+        await using ArchLucidApiFactory? ownedFactory = suppliedFactory is null ? new(sqlAuthorityStorage: true) : null;
+        ArchLucidApiFactory factory = suppliedFactory ?? ownedFactory!;
         using HttpClient client = await IntegrationTestSqlClientBootstrap.CreateSqlIntegrationClientAsync(factory, ct);
         FocusedBoundaryTestEvidence.Stage(output, "design-guided-workspace");
         using HttpResponseMessage preferences = await client.PutAsJsonAsync("/v1/user/preferences/workspace-mode",
@@ -77,6 +164,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
         var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
         ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+        if (targetDesign is not null)
+            request.Documents.Add(targetDesign);
         FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
         var (header, _) = await CreateAndReadSnapshotAsync(factory, client, "golden-target-design", ct, request);
         FocusedBoundaryTestEvidence.Stage(output, "design-no-observed-inventory");
@@ -138,6 +227,8 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                 "design-topology-present-required-platforms-missing");
         }
         Assert.True(app && sql, "The committed target design should propose an app platform and Azure SQL for the Golden brief.");
+        if (expectedAppPlatform is { } expected)
+            Assert.Contains(commit.Manifest.Services, service => service.RuntimePlatform == expected);
     }
 
     [SkippableFact]

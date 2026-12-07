@@ -110,6 +110,18 @@ describe("ScimProvisioningSettingsPageClient", () => {
     expect(screen.getByTestId("scim-base-url-copy")).toBeDisabled();
   });
 
+  it("does not announce a copied base URL when clipboard access is unavailable", async () => {
+    stubFetchWithEmptyTokens();
+    stubLocationOrigin("https://app.archlucid.example");
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    render(<ScimProvisioningSettingsPageClient />);
+    const button = await screen.findByTestId("scim-base-url-copy");
+    fireEvent.click(button);
+
+    expect(await screen.findByTestId("scim-clipboard-error")).toHaveTextContent("Could not copy");
+    expect(button).not.toHaveTextContent("Copied");
+  });
+
   it("does not warn on HTTPS non-loopback origins", async () => {
     stubFetchWithEmptyTokens();
     stubLocationOrigin("https://app.archlucid.example");

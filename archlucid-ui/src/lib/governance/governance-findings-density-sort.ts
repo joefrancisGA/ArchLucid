@@ -2,7 +2,10 @@ import type { GovernanceFindingQueueRow } from "@/app/(operator)/governance/find
 
 const SEVERITY_RANK: Record<string, number> = {
   critical: 0,
+  // Contract FindingSeverity.Error / Warning alias High / Medium (same ranks as assigned-to-me).
+  error: 1,
   high: 1,
+  warning: 2,
   medium: 2,
   low: 3,
   informational: 4,

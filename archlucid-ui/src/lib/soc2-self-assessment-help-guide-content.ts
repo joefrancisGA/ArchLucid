@@ -10,7 +10,11 @@ export const SOC2_SELF_ASSESSMENT_HELP_PAGE_TITLE = "SOC 2 self-assessment";
 export const SOC2_SELF_ASSESSMENT_HELP_TOPIC_LABEL = "How the SOC 2 self-assessment works" as const;
 
 export const SOC2_SELF_ASSESSMENT_HELP_PAGE_SUBTITLE =
-  "Internal readiness mapping aligned to SOC 2 Common Criteria — not a CPA attestation report.";
+  "Internal readiness mapping aligned to SOC 2 Trust Services Criteria — not a CPA attestation report.";
+
+/** First-viewport honesty before orientation steps (Type I is planning only). */
+export const SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD =
+  "SOC 2 Type I milestones on this page are planning notes for your team — they are not a published Type I report and do not replace a CPA opinion.";
 
 export const SOC2_SELF_ASSESSMENT_HELP_OVERVIEW =
   "Use this page when a reviewer asks how ArchLucid maps to SOC 2 Trust Services Criteria today. It is an owner self-assessment and control summary for diligence orientation — open Trust Center for the pack index, and use CAIQ/SIG when questionnaires are the ask.";
@@ -28,6 +32,7 @@ export type Soc2SelfAssessmentHelpJobMatrixRow = {
   readonly label: string;
   readonly when: string;
   readonly href?: string;
+  readonly isCurrent?: boolean;
 };
 
 /** Explicit job split vs CAIQ, Trust Center, and procurement (TB-1749). */
@@ -35,6 +40,7 @@ export const SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX: readonly Soc2SelfAssessmentHe
   {
     label: "This SOC 2 self-assessment",
     when: "TSC control readiness mapping and gap register",
+    isCurrent: true,
   },
   {
     label: "CAIQ / SIG questionnaires",

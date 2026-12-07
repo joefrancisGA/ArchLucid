@@ -78,6 +78,8 @@ export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise
   }
 
   let nextCursorForClient: string | null = null;
+  let hasMore = false;
+  const isInitialPage = page === 1 && cursor === undefined;
 
   let runs: RunSummary[] = [];
   let totalCount = 0;
@@ -106,6 +108,7 @@ export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise
     } else {
       runs = coerced.value.items;
       totalCount = coerced.value.totalCount;
+      hasMore = coerced.value.hasMore;
 
       const maybeNext = coerced.value.nextCursor;
 
@@ -118,7 +121,7 @@ export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise
   }
 
   const demoPaged =
-    loadFailure !== null || malformedMessage !== null
+    isInitialPage && (loadFailure !== null || malformedMessage !== null)
       ? tryStaticDemoRunSummariesPaged(projectId, { afterAuthorityListFailure: true })
       : null;
 
@@ -130,13 +133,10 @@ export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise
     usedStaticRunsFallback = true;
   }
 
-  if (
-    loadFailure === null &&
-    malformedMessage === null &&
-    runs.length === 0 &&
-    totalCount === 0 &&
-    isStaticDemoPayloadFallbackEnabled()
-  ) {
+  const isEmptyInitialInventory = isInitialPage && loadFailure === null && malformedMessage === null
+    && runs.length === 0 && totalCount === 0 && !hasMore && nextCursorForClient === null;
+
+  if (isEmptyInitialInventory && isStaticDemoPayloadFallbackEnabled()) {
     const emptyWorkspaceDemo = tryStaticDemoRunSummariesPaged(projectId);
 
     if (emptyWorkspaceDemo !== null && emptyWorkspaceDemo.items.length > 0) {
@@ -161,7 +161,7 @@ export async function loadRunsPageModel(resolved: RunsPageSearchParams): Promise
   const firstCommittedRunId: string | null = runs.find((r) => r.hasGoldenManifest === true)?.runId ?? null;
 
   const welcomeOnboardingEligible =
-    loadFailure === null && malformedMessage === null && totalCount === 0 && !usedStaticRunsFallback;
+    isEmptyInitialInventory && !usedStaticRunsFallback;
 
   return {
     projectId,

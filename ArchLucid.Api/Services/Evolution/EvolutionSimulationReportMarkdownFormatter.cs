@@ -122,9 +122,9 @@ public static class EvolutionSimulationReportMarkdownFormatter
             md.AppendLine("#### Diff summary");
             md.AppendLine();
 
+            // The report builder supplies Markdown code spans in its diff lines.
             foreach (string line in run.DiffSummaryLines)
-
-                md.AppendLine($"- {EscapeInline(line)}");
+                md.AppendLine($"- {FlattenInline(line)}");
 
             md.AppendLine();
 
@@ -216,10 +216,16 @@ public static class EvolutionSimulationReportMarkdownFormatter
         return value is null ? "—" : value.Value.ToString("0.####", CultureInfo.InvariantCulture);
     }
 
-    private static string EscapeInline(string? text)
-    {
-        return string.IsNullOrEmpty(text)
-            ? "—"
-            : text.ReplaceLineEndings(" ");
-    }
+    private static string EscapeInline(string? text) =>
+        FlattenInline(text)
+            .Replace(@"\", @"\\", StringComparison.Ordinal)
+            .Replace("*", @"\*", StringComparison.Ordinal)
+            .Replace("_", @"\_", StringComparison.Ordinal)
+            .Replace("~", @"\~", StringComparison.Ordinal)
+            .Replace("[", @"\[", StringComparison.Ordinal)
+            .Replace("]", @"\]", StringComparison.Ordinal)
+            .Replace("`", @"\`", StringComparison.Ordinal);
+
+    private static string FlattenInline(string? text) =>
+        string.IsNullOrEmpty(text) ? "—" : text.ReplaceLineEndings(" ");
 }

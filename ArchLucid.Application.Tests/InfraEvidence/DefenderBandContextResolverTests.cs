@@ -29,4 +29,44 @@ public sealed class DefenderBandContextResolverTests
 
         posture.WeakControlNames.Should().Equal("LargerGap", "SmallerGap");
     }
+
+    [Theory]
+    [InlineData(false, "parent-path High; path High")]
+    [InlineData(true, "path High; parent-path High")]
+    public void BuildHopPosture_deduplicates_only_exact_citations_per_resource(bool shortFirst, string expected)
+    {
+        Guid firstId = Guid.NewGuid();
+        Guid secondId = Guid.NewGuid();
+        const string firstArmId = "/subscriptions/demo/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/first";
+        const string secondArmId = "/subscriptions/demo/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/second";
+        AzureInventoryDefenderAttackPathReadModel longPath = new()
+        {
+            AttackPathId = "parent-path",
+            RiskLevel = "High",
+            EntryResourceIds = firstArmId,
+            TargetResourceIds = firstArmId,
+        };
+        AzureInventoryDefenderAttackPathReadModel shortPath = new()
+        {
+            AttackPathId = "path",
+            RiskLevel = "High",
+            EntryResourceIds = firstArmId,
+            TargetResourceIds = secondArmId,
+        };
+        AzureInventoryDefenderBandContextReadModel context = new()
+        {
+            Resources =
+            [
+                new AzureInventoryDefenderResourceRefReadModel { CloudResourceId = firstId, AzureResourceId = firstArmId },
+                new AzureInventoryDefenderResourceRefReadModel { CloudResourceId = secondId, AzureResourceId = secondArmId },
+            ],
+            DefenderAttackPaths = shortFirst ? [shortPath, longPath, shortPath] : [longPath, shortPath, shortPath],
+        };
+
+        DefenderHopPostureEvidence result =
+            DefenderBandContextResolver.BuildHopPosture(context, DefenderSecureScoreOrdinalBand.High);
+
+        Assert.Equal(expected, result.AttackPathCitationByCloudResourceId[firstId]);
+        Assert.Equal("path High", result.AttackPathCitationByCloudResourceId[secondId]);
+    }
 }

@@ -40,4 +40,14 @@ describe("sortGovernanceFindingsRowsBySignal", () => {
 
     expect(sorted.map((entry) => entry.findingId)).toEqual(["critical", "medium"]);
   });
+
+  it("ranks contract Error and Warning severity ahead of Info when density scores tie", () => {
+    const sorted = sortGovernanceFindingsRowsBySignal([
+      row("info", { severity: "Info" }),
+      row("warning", { severity: "Warning" }),
+      row("error", { severity: "Error" }),
+    ]);
+
+    expect(sorted.map((entry) => entry.findingId)).toEqual(["error", "warning", "info"]);
+  });
 });

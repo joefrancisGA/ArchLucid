@@ -8,10 +8,9 @@ import {
 
 import { InlineGuidance } from "@/components/InlineGuidance";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
-import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
+import { useBooleanSearchParamUrlSync } from "@/hooks/use-boolean-search-param-url-sync";
 
 import {
   CORE_PILOT_FIRST_REVIEW_HEADING,
@@ -41,57 +40,12 @@ export type OperatorFirstRunWorkflowChecklistProps = {
 
 export function OperatorFirstRunWorkflowChecklist(props: OperatorFirstRunWorkflowChecklistProps): ReactElement {
   const { panel } = props;
-  const pathname = usePathname() ?? "/";
-  const [operatorFirstSessionCoachingOpen, setOperatorFirstSessionCoachingOpenState] = useState(() =>
-    parseOperatorFirstSessionCoachingOpenFromSearch(null),
+  const [operatorFirstSessionCoachingOpen, setOperatorFirstSessionCoachingOpen] = useBooleanSearchParamUrlSync(
+    OPERATOR_FIRST_SESSION_COACHING_OPEN_PARAM,
+    parseOperatorFirstSessionCoachingOpenFromSearch,
+    operatorFirstSessionCoachingDisclosureHrefFromSearch,
+    { preserveFragment: true },
   );
-  const operatorFirstSessionCoachingOpenRef = useRef(operatorFirstSessionCoachingOpen);
-  operatorFirstSessionCoachingOpenRef.current = operatorFirstSessionCoachingOpen;
-
-  const syncOperatorFirstSessionCoachingOpenToUrl = useCallback(
-    (open: boolean) => {
-      commitHrefIfChanged(
-        operatorFirstSessionCoachingDisclosureHrefFromSearch(readWindowLocationSearch(), open, pathname),
-        { notify: false },
-      );
-    },
-    [pathname],
-  );
-
-  const setOperatorFirstSessionCoachingOpen = useCallback(
-    (open: boolean) => {
-      if (operatorFirstSessionCoachingOpenRef.current === open) {
-        return;
-      }
-
-      operatorFirstSessionCoachingOpenRef.current = open;
-      setOperatorFirstSessionCoachingOpenState(open);
-      syncOperatorFirstSessionCoachingOpenToUrl(open);
-    },
-    [syncOperatorFirstSessionCoachingOpenToUrl],
-  );
-
-  useEffect(() => {
-    const syncCoachingOpenFromUrl = (): void => {
-      const next = parseOperatorFirstSessionCoachingOpenFromSearch(
-        new URLSearchParams(window.location.search).get(OPERATOR_FIRST_SESSION_COACHING_OPEN_PARAM),
-      );
-
-      if (operatorFirstSessionCoachingOpenRef.current === next) {
-        return;
-      }
-
-      operatorFirstSessionCoachingOpenRef.current = next;
-      setOperatorFirstSessionCoachingOpenState(next);
-    };
-
-    syncCoachingOpenFromUrl();
-    window.addEventListener("popstate", syncCoachingOpenFromUrl);
-
-    return () => {
-      window.removeEventListener("popstate", syncCoachingOpenFromUrl);
-    };
-  }, []);
 
   if (!panel.hydrated) {
     return <div className="min-h-[100px] w-full" aria-hidden />;
@@ -266,12 +220,14 @@ export function OperatorFirstRunWorkflowChecklist(props: OperatorFirstRunWorkflo
               <details
                 className="m-0 mt-2 rounded-md border border-neutral-200/90 bg-neutral-50 px-3 py-2.5 dark:border-neutral-700 dark:bg-neutral-900/55"
                 open={operatorFirstSessionCoachingOpen}
-                onToggle={(event) => {
-                  event.preventDefault();
-                  setOperatorFirstSessionCoachingOpen(!operatorFirstSessionCoachingOpenRef.current);
-                }}
               >
-                <summary className={cn("cursor-pointer font-semibold text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
+                <summary
+                  className={cn("cursor-pointer font-semibold text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setOperatorFirstSessionCoachingOpen(!operatorFirstSessionCoachingOpen);
+                  }}
+                >
                   First session coaching
                 </summary>
                 <p className={cn("m-0 mt-1.5 leading-snug text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>

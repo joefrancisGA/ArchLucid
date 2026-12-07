@@ -1,10 +1,11 @@
 using ArchLucid.Api.Configuration;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
+using ArchLucid.Host.Core.ProblemDetails;
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Host.Core.ProblemDetails;
+using ArchLucid.Decisioning.Findings;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -13,6 +14,11 @@ namespace ArchLucid.Api.Controllers.Authority;
 
 public sealed partial class AuthorityCompareController
 {
+    public sealed record FindingDeduplicationPreviewRequest(
+        EvidenceBoundFindingPairReviewService.Selection? Left,
+        EvidenceBoundFindingPairReviewService.Selection? Right,
+        EvidenceBoundFindingDeduplication.Proposal? Proposal = null);
+
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("finding-deduplication-preview")]
     [ApiExplorerSettings(IgnoreApi = true)]
@@ -26,26 +32,40 @@ public sealed partial class AuthorityCompareController
         CancellationToken ct)
     {
         if (!options.Value.Enabled)
-            return this.NotFoundProblem("Finding deduplication preview is not available.", ProblemTypes.ResourceNotFound);
+        {
+            return this.NotFoundProblem(
+                "Finding deduplication preview is not available.",
+                ProblemTypes.ResourceNotFound);
+        }
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
-
         if (!options.Value.Allows(scope))
-            return this.NotFoundProblem("Finding deduplication preview is not available.", ProblemTypes.ResourceNotFound);
+        {
+            return this.NotFoundProblem(
+                "Finding deduplication preview is not available for this scope.",
+                ProblemTypes.ResourceNotFound);
+        }
 
         if (request?.Left is not { } left || request.Right is not { } right || !left.IsValid() || !right.IsValid())
-            return this.BadRequestProblem("Two valid sealed finding selections are required.", ProblemTypes.ValidationFailed);
+        {
+            return this.BadRequestProblem(
+                "Two valid sealed finding selections are required.",
+                ProblemTypes.ValidationFailed);
+        }
 
         try
         {
-            string? disposition = await reviewService.ReviewDispositionNameAsync(scope, left, right, ct);
+            EvidenceBoundFindingDeduplication.Disposition? disposition =
+                await reviewService.ReviewAsync(scope, left, right, request.Proposal, ct);
             return disposition is null
-                ? this.NotFoundProblem("Selected findings were not found.", ProblemTypes.ResourceNotFound)
-                : Ok(new { disposition });
+                ? this.NotFoundProblem(
+                    "Finding deduplication preview could not classify the selected evidence.",
+                    ProblemTypes.ResourceNotFound)
+                : Ok(new { disposition = disposition.Value.ToString() });
         }
-        catch (ConflictException)
+        catch (ConflictException ex)
         {
-            return this.ConflictProblem("Selected evidence failed sealed-manifest verification.", ProblemTypes.Conflict);
+            return MapCompareSealedManifestConflict(ex);
         }
     }
 }

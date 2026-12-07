@@ -38,7 +38,7 @@ export function SecureNowReviewerPacketPageView(): React.JSX.Element {
         subtitleTestId="securenow-reviewer-packet-lead"
       />
 
-      <main id="main-content" tabIndex={-1} className="mt-6 max-w-3xl space-y-6">
+      <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
           testId="securenow-reviewer-packet-partial-capture"
           cloudConnectionsTestId="securenow-reviewer-packet-partial-capture-cloud-connections"
@@ -165,7 +165,7 @@ export function SecureNowReviewerPacketPageView(): React.JSX.Element {
             Home
           </Link>
         </p>
-      </main>
+      </div>
     </OperatorPageContainer>
   );
 }

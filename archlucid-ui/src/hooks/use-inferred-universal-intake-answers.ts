@@ -67,6 +67,7 @@ export function useInferredUniversalIntakeAnswers(
   const evidenceExtractionProgressRef = useRef(evidenceExtractionProgress);
   // Vitest tears down jsdom before late evidence extraction settles — skip setState then.
   const mountedRef = useRef(true);
+  const inferenceGeneration = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -92,14 +93,31 @@ export function useInferredUniversalIntakeAnswers(
 
   const applyInference = useCallback(async (): Promise<void> => {
     const currentInput = inputRef.current;
+    const generation = ++inferenceGeneration.current;
+
+    const getEvidenceFilesSelectionKey = (files: readonly File[]) =>
+      files
+        .map((file) => `${file.name}::${file.size}::${file.lastModified}`)
+        .join("||");
+
+    const currentEvidenceFilesKey = getEvidenceFilesSelectionKey(currentInput.evidenceFiles);
+
+    const isCurrentInference = () => {
+      const latest = inputRef.current;
+      const latestEvidenceFilesKey = getEvidenceFilesSelectionKey(latest.evidenceFiles);
+      return mountedRef.current
+        && generation === inferenceGeneration.current
+        && latest.enabled !== false
+        && latest.briefText === currentInput.briefText
+        && latestEvidenceFilesKey === currentEvidenceFilesKey
+        && latest.blocksLlmRephrase === currentInput.blocksLlmRephrase;
+    };
     const progress = evidenceExtractionProgressRef.current;
     const needsDocumentExtraction = evidenceFilesNeedDocumentTextExtraction(currentInput.evidenceFiles);
     const hasBinaryDocuments = evidenceFilesIncludeBinaryArchitectureDocument(currentInput.evidenceFiles);
     const canDraftClarificationAnswers = currentInput.blocksLlmRephrase !== true;
 
-    if (mountedRef.current) {
-      setIsExtractingEvidenceText(true);
-    }
+    setIsExtractingEvidenceText(true);
 
     if (needsDocumentExtraction) {
       progress.begin({
@@ -107,6 +125,8 @@ export function useInferredUniversalIntakeAnswers(
         hasBinaryDocuments,
         canDraftClarificationAnswers,
       });
+    } else {
+      progress.dismiss();
     }
 
     let suggestedAnswerCount = 0;
@@ -119,19 +139,19 @@ export function useInferredUniversalIntakeAnswers(
         },
         {
           onStage: (stageId) => {
-            if (needsDocumentExtraction) {
+            if (needsDocumentExtraction && isCurrentInference()) {
               progress.reportStage(stageId);
             }
           },
           onDocumentTextExtracted: ({ characterCount }) => {
-            if (needsDocumentExtraction) {
+            if (needsDocumentExtraction && isCurrentInference()) {
               progress.reportExtractedCharacters(characterCount);
             }
           },
         },
       );
 
-      if (!mountedRef.current) {
+      if (!isCurrentInference()) {
         return;
       }
 
@@ -145,11 +165,9 @@ export function useInferredUniversalIntakeAnswers(
 
       const inferenceCandidates = inferUniversalIntakeAnswerCandidatesFromCorpus(corpus);
 
-      if (mountedRef.current) {
-        setDroppedClarificationExtractSummary(
-          formatDroppedClarificationExtractsSummary(listDroppedClarificationExtracts(inferenceCandidates)),
-        );
-      }
+      setDroppedClarificationExtractSummary(
+        formatDroppedClarificationExtractsSummary(listDroppedClarificationExtracts(inferenceCandidates)),
+      );
 
       const inferredAnswers = inferUniversalIntakeAnswersFromCorpus(corpus);
       let answersToApply = inferredAnswers;
@@ -178,7 +196,7 @@ export function useInferredUniversalIntakeAnswers(
           try {
             const rephrased = await rephraseClarificationAnswersFromExtractedText({ items: rephraseItems });
 
-            if (!mountedRef.current) {
+            if (!isCurrentInference()) {
               return;
             }
 
@@ -220,7 +238,7 @@ export function useInferredUniversalIntakeAnswers(
         answersToApply = filterQualityGatedInferredAnswers(inferredAnswers);
       }
 
-      if (!mountedRef.current) {
+      if (!isCurrentInference()) {
         return;
       }
 
@@ -231,10 +249,6 @@ export function useInferredUniversalIntakeAnswers(
       });
 
       suggestedAnswerCount = newlyInferredQuestionKeys.length;
-
-      if (!mountedRef.current) {
-        return;
-      }
 
       setClarificationSuggestionsUnavailable(
         hasInferenceSource
@@ -259,12 +273,11 @@ export function useInferredUniversalIntakeAnswers(
       setRephrasedQuestionKeys(new Set(appliedRephrasedKeys));
     }
     finally {
-      // Skip progress completion after unmount; window timers are gone by then.
-      if (needsDocumentExtraction && mountedRef.current) {
+      if (needsDocumentExtraction && isCurrentInference()) {
         progress.complete({ suggestedAnswerCount });
       }
 
-      if (mountedRef.current) {
+      if (isCurrentInference()) {
         setIsExtractingEvidenceText(false);
       }
     }
@@ -272,7 +285,10 @@ export function useInferredUniversalIntakeAnswers(
 
   useEffect(() => {
     if (!canSuggestFromEvidence) {
+      inferenceGeneration.current += 1;
       if (mountedRef.current) {
+        setIsExtractingEvidenceText(false);
+        evidenceExtractionProgressRef.current.dismiss();
         setClarificationSuggestionsUnavailable(false);
         setDroppedClarificationExtractSummary(null);
       }

@@ -152,6 +152,9 @@ public sealed class RemediationInstanceDetail
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RemediationTimingAdvisory? TimingAdvisory { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RemediationDeploymentProofReadback? DeploymentProof { get; init; }
+
     public IReadOnlyList<VerifiedRemediationAssociationIdentifier> VerifiedRemediationAssociations
     {
         get;
@@ -181,7 +184,8 @@ public sealed class RemediationInstanceQueryService(
     IAuthorityQueryService authorityQueryService,
     IManifestHashService manifestHashService,
     IVerifiedRemediationControlAssociationRepository associationRepository,
-    IRemediationTimingAdvisoryReader? timingAdvice = null) : IRemediationInstanceQueryService
+    IRemediationTimingAdvisoryReader? timingAdvice = null,
+    IAzureInventorySnapshotRepository? inventory = null) : IRemediationInstanceQueryService
 {
     private readonly IAuditManualEvidenceRepository _auditManualEvidenceRepository =
         auditManualEvidenceRepository ?? throw new ArgumentNullException(nameof(auditManualEvidenceRepository));
@@ -324,6 +328,8 @@ public sealed class RemediationInstanceQueryService(
         {
             Instance = summary,
             TimingAdvisory = timing,
+            DeploymentProof = inventory is null ? null :
+                await RemediationDeploymentProofReader.ReadAsync(inventory, scope, instance, cancellationToken),
             Finding = finding,
             ActiveMatch = activeMatch,
             Evidence = evidence

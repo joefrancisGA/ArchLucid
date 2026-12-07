@@ -4,6 +4,7 @@ import {
   resolveRequest,
   throwApiRequestError,
 } from "@/lib/api-client";
+import { parseOkJsonResponseOrThrow } from "@/lib/api/http-verbs-parse-ok-json";
 import { CORRELATION_ID_HEADER, applyTraceParentHeader, captureTraceContextFromResponse } from "@/lib/correlation";
 import { ensureCorrelationId } from "@/lib/usability/ensure-correlation-id";
 
@@ -99,7 +100,11 @@ export async function completeItsmAtlassianOAuthConsent(
     throwApiRequestError(response, text, correlationId);
   }
 
-  const data = JSON.parse(text) as ItsmAtlassianOAuthConsentCompleteResponse;
+  const data = parseOkJsonResponseOrThrow<ItsmAtlassianOAuthConsentCompleteResponse>(
+    response,
+    text,
+    correlationId,
+  );
 
   return { ...data, correlationId };
 }

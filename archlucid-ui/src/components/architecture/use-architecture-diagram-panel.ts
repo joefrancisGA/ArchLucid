@@ -5,10 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { applyArchitectureDiagramPatches } from "@/lib/architecture/apply-architecture-diagram-patches";
+import { finalizeArchitectureDiagramPatchesForAccept } from "@/lib/architecture/finalize-architecture-diagram-patches-for-accept";
 import type { ArchitectureDiagramPatch } from "@/lib/architecture/architecture-diagram-patch-types";
 import { generateArchitectureDiagramAsync } from "@/lib/architecture/architecture-diagram-generate";
 import { architectureDiagramModelToMermaid, isValidMermaidArchitectureDiagram } from "@/lib/architecture/architecture-diagram-mermaid";
-import { mergeArchitectureDiagramVersions } from "@/lib/architecture/merge-architecture-diagram-versions";
+import {
+  applyIncomingLabelResolutionsToMergedModel,
+  mergeArchitectureDiagramVersions,
+} from "@/lib/architecture/merge-architecture-diagram-versions";
+import { buildArchitectureDiagramWalkthrough } from "@/lib/architecture/build-architecture-diagram-walkthrough";
 import { summarizeArchitectureDiagramProvenance } from "@/lib/architecture/architecture-diagram-provenance";
 import { formatArchitectureDiagramMissingExplanation } from "@/lib/architecture/architecture-diagram-readiness";
 import {
@@ -467,6 +472,11 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     [diagramModel],
   );
 
+  const diagramWalkthrough = useMemo(
+    () => buildArchitectureDiagramWalkthrough(diagramModel),
+    [diagramModel],
+  );
+
   useEffect(() => {
     props.onUnconfirmedInferredCountChange?.(unconfirmedInferredCount);
   }, [unconfirmedInferredCount, props.onUnconfirmedInferredCountChange]);
@@ -624,7 +634,8 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
         return;
       }
 
-      const applied = applyArchitectureDiagramPatches(diagramModel, patches);
+      const acceptedPatches = finalizeArchitectureDiagramPatchesForAccept(patches);
+      const applied = applyArchitectureDiagramPatches(diagramModel, acceptedPatches);
       // Accept only the proposed edits. Existing inferred nodes retain their own review state.
       const nextModel = applied.model;
       const nextMermaid = architectureDiagramModelToMermaid(nextModel, { dark });
@@ -663,9 +674,18 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
   }, [props.architectureName, props.runId, props.sourceText, props.userAssertions]);
 
   const commitMergedRegenerate = useCallback(
-    (userModel: ArchitectureDiagramModel, incomingModel: ArchitectureDiagramModel) => {
+    (
+      userModel: ArchitectureDiagramModel,
+      incomingModel: ArchitectureDiagramModel,
+      takeIncomingConflictIds: readonly string[] = [],
+    ) => {
       const merged = mergeArchitectureDiagramVersions({ user: userModel, incoming: incomingModel });
-      const nextMermaid = architectureDiagramModelToMermaid(merged.merged, { dark });
+      const resolvedModel = applyIncomingLabelResolutionsToMergedModel(
+        merged.merged,
+        merged.conflicts,
+        takeIncomingConflictIds,
+      );
+      const nextMermaid = architectureDiagramModelToMermaid(resolvedModel, { dark });
       const appendResult = appendArchitectureDiagramVersion({
         runId: props.runId,
         contentFingerprint,
@@ -676,7 +696,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
 
       setStorageWriteFailed(appendResult.writeFailed);
       setCacheVersion((current) => current + 1);
-      setDiagramModel(merged.merged);
+      setDiagramModel(resolvedModel);
       setMermaidSource(nextMermaid);
       setLiveModelSynced(true);
       setPhase(isValidMermaidArchitectureDiagram(nextMermaid) ? "ready" : "invalid");
@@ -727,6 +747,7 @@ export function useArchitectureDiagramPanel(props: ArchitectureDiagramPanelProps
     unconfirmedInferredCount,
     diagramCameraFocusNodeIds,
     diagramCameraFocusNonce,
+    diagramWalkthrough,
   };
 }
 

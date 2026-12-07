@@ -73,6 +73,10 @@ public sealed class VectorStoreHealthCheck(
 
             return HealthCheckResult.Healthy("Azure AI Search vector query succeeded.");
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             return MapFailure(configuration, "Azure AI Search vector query failed.", ex);

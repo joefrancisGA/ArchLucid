@@ -114,6 +114,48 @@ public sealed class ArchitectureRecommendationLlmHeuristicMergerTests
     }
 
     [Fact]
+    public void Merge_keeps_one_stable_row_and_retains_later_approval_requirements()
+    {
+        SpecialistReviewFinding finding = CreateFinding("f-1", "Document the dependency");
+        ArchitectureRecommendation heuristic = new()
+        {
+            RecommendationId = "specialist-1",
+            Problem = finding.Title,
+            ProposedChange = "Record the dependency.",
+            RequiresHumanApproval = false,
+            Provenance = new ClaimProvenance { Origin = ClaimOrigin.SystemProposed },
+        };
+        ArchitectureRecommendation first = new()
+        {
+            RecommendationId = "model-1",
+            Problem = finding.Title,
+            ProposedChange = "Record it in the architecture inventory.",
+            RequiresHumanApproval = false,
+        };
+        ArchitectureRecommendation second = new()
+        {
+            RecommendationId = "model-2",
+            Problem = finding.Title,
+            ProposedChange = "Use a second description of the same row.",
+            RequiresHumanApproval = true,
+        };
+        ArchitectureRecommendation unrelated = new()
+        {
+            RecommendationId = "model-3",
+            Problem = "Summarize release milestones",
+            ProposedChange = "Add milestone descriptions.",
+        };
+
+        IReadOnlyList<ArchitectureRecommendation> merged = ArchitectureRecommendationLlmHeuristicMerger.Merge(
+            [heuristic], [first, second, unrelated], [finding]);
+
+        merged.Select(row => row.RecommendationId).Should().Equal("specialist-1", "model-3");
+        merged[0].ProposedChange.Should().Be(first.ProposedChange);
+        merged[0].RequiresHumanApproval.Should().BeTrue();
+        merged[0].Provenance.Origin.Should().Be(ClaimOrigin.SystemProposed);
+    }
+
+    [Fact]
     public void Merge_does_not_let_model_prose_clear_required_human_approval()
     {
         SpecialistReviewFinding finding = CreateFinding("f-approval", "Critical dependency requires review");

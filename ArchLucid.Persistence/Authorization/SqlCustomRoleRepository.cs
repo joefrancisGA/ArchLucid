@@ -1,7 +1,9 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Authorization;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Authorization;
 
@@ -37,8 +39,23 @@ public sealed partial class SqlCustomRoleRepository(
         CancellationToken cancellationToken) =>
         _sqlOperations.ExecuteAsync(ct => ListAssignmentsForUserCoreAsync(tenantId, userId, ct), cancellationToken);
 
-    public Task AssignAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken) =>
-        _sqlOperations.ExecuteAsync(ct => AssignCoreAsync(assignment, ct), cancellationToken);
+    public Task AssignAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        if (connection is not null)
+        {
+            return AssignCoreAsync(assignment, cancellationToken, connection, transaction);
+        }
+
+        return _sqlOperations.ExecuteAsync(
+            ct => AssignCoreAsync(assignment, ct, connection: null, transaction: null),
+            cancellationToken);
+    }
 
     public Task RemoveAssignmentAsync(
         Guid tenantId,

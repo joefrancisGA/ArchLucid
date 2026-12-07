@@ -53,7 +53,7 @@ public sealed partial class ArchLucidApiClient
 
             return DeserializeRoundTrip<ComparisonHistoryResult>(history);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("GetComparisonHistory", ex);
 
@@ -70,7 +70,7 @@ public sealed partial class ArchLucidApiClient
 
             return DeserializeRoundTrip<ComparisonSummary>(summary);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GetComparisonSummary({comparisonRecordId})", ex);
 
@@ -93,7 +93,7 @@ public sealed partial class ArchLucidApiClient
 
             return true;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"UpdateComparisonRecord({comparisonRecordId})", ex);
 

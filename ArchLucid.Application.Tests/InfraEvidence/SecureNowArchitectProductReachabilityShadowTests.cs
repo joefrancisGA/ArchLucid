@@ -25,7 +25,7 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
 [Trait("Suite", "Application")]
-public sealed class SecureNowArchitectProductReachabilityShadowTests
+public sealed partial class SecureNowArchitectProductReachabilityShadowTests
 {
     private const string Prefix = "/subscriptions/11111111-1111-1111-1111-111111111111/resourcegroups/rg/providers/";
     private const string PublicIp = Prefix + "microsoft.network/publicipaddresses/entry";
@@ -38,11 +38,13 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 18, 0, 0, TimeSpan.Zero);
     private static readonly ScopeContext Scope = new() { TenantId = Id(1), WorkspaceId = Id(2), ProjectId = Id(3) };
 
-    [Fact]
-    public async Task Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Added_relationship_discovers_the_same_new_reachability_as_an_independent_full_run(bool existingReachability)
     {
-        var before = Capture(Id(10), added: false);
-        var after = Capture(Id(11), added: true);
+        var before = Capture(Id(10), added: false, existingReachability: existingReachability);
+        var after = Capture(Id(11), added: true, existingReachability: existingReachability);
         var snapshots = Snapshots(before, after);
         var incremental = new ObservedPaths();
         var full = new ObservedPaths();
@@ -50,8 +52,11 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
 
         var initial = await engine.RunAsync(Scope, before.Header.SnapshotId, Actor, CancellationToken.None);
         Assert.True(initial.Succeeded);
-        Assert.Equal(0, initial.PathsDiscovered);
-        Assert.Empty(incremental.Paths);
+        Assert.Equal(existingReachability ? 1 : 0, initial.PathsDiscovered);
+        if (existingReachability)
+            Assert.Equal(Disconnected, Assert.Single(incremental.Findings).ExternalResourceId);
+        else
+            Assert.Empty(incremental.Paths);
         Assert.Empty(incremental.Coverage[before.Header.SnapshotId]);
 
         var changes = AzureInventoryDiffComparer.Compare(before, after, before.Header.SnapshotId, after.Header.SnapshotId);
@@ -87,8 +92,9 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         // New engine and repository, same immutable after capture. No incremental path row is visible.
         var clean = await CreateEngine(Snapshots(after), full).RunAsync(Scope, after.Header.SnapshotId, Actor, CancellationToken.None);
         Assert.True(clean.Succeeded);
-        Assert.Equal(1, clean.PathsDiscovered);
-        Assert.Equal(1, clean.PathsPersisted);
+        int pathCount = existingReachability ? 2 : 1;
+        Assert.Equal(pathCount, clean.PathsDiscovered);
+        Assert.Equal(pathCount, clean.PathsPersisted);
 
         // Independent worked answer. The new edge joins the only ingress to the only reachable asset.
         (string From, string Kind, string To)[] expected =
@@ -96,11 +102,132 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
             (PublicIp, "EXPOSES", Bridge),
             (Bridge, "CONNECTS_TO", Terminal),
         ];
-        var observed = AssertPath(incremental, expected, after.Header.SnapshotId);
-        var fresh = AssertPath(full, expected, after.Header.SnapshotId);
-        Assert.Equal(fresh, observed);
+        foreach (var store in new[] { incremental, full })
+        {
+            var paths = store.Paths.Where(path => path.Path.SnapshotId == after.Header.SnapshotId).ToArray();
+            Assert.Equal(pathCount, paths.Length);
+            Assert.All(paths, path => Assert.Equal(PathKind.IntendedReachability, path.Path.PathKind));
+            Assert.Empty(store.Coverage[after.Header.SnapshotId]);
+            AssertPathTo(Terminal, expected);
+            if (existingReachability)
+                AssertPathTo(Disconnected, [(PublicIp, "EXPOSES", Bridge), (Bridge, "CONNECTS_TO", Disconnected)]);
+
+            void AssertPathTo(string resource, (string From, string Kind, string To)[] hopsExpected)
+            {
+                var path = Assert.Single(paths, row => row.Hops.OrderBy(h => h.HopOrdinal).Last().ToNodeId == resource);
+                Assert.All(path.Hops, hop => Assert.Equal(ProvenanceKind.ObservedFact, hop.ProvenanceKind));
+                Assert.Equal(hopsExpected,
+                    path.Hops.OrderBy(h => h.HopOrdinal).Select(h => (h.FromNodeId, h.EdgeType, h.ToNodeId)).ToArray());
+                Assert.Equal(resource, Assert.Single(store.Findings, finding => finding.PathId == path.Path.PathId).ExternalResourceId);
+            }
+        }
         Assert.Contains(before.Header.SnapshotId, incremental.ReadSnapshotIds);
         Assert.Empty(full.ReadSnapshotIds);
+    }
+
+    [Fact]
+    public async Task Journaled_relationship_removal_denies_unchanged_reuse_and_matches_independent_full_run()
+    {
+        var before = Capture(Id(60), added: true, existingReachability: true, capturedMinutesAgo: 2);
+        var after = Capture(Id(61), added: false, existingReachability: true);
+        var snapshots = Snapshots(before, after);
+        var incremental = new ObservedPaths();
+        var engine = CreateEngine(snapshots, incremental);
+
+        var initial = await engine.RunAsync(Scope, Id(60), Actor, CancellationToken.None);
+        Assert.True(initial.Succeeded);
+        Assert.Equal(2, initial.PathsPersisted);
+        Assert.Equal(new[] { Disconnected, Terminal },
+            incremental.Findings.Select(finding => finding.ExternalResourceId).Order(StringComparer.Ordinal));
+
+        var diff = AzureInventoryDiffComparer.Compare(before, after, Id(60), Id(61));
+        var dropped = Assert.Single(diff);
+        Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, dropped.ChangeType);
+        Assert.Equal(Bridge, dropped.AzureResourceId);
+        Assert.Equal(Terminal, dropped.OldValue);
+        Assert.Null(dropped.NewValue);
+
+        var privilege = new Mock<IPrivilegePathEngine>(MockBehavior.Strict);
+        privilege.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
+        toxic.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var audit = new Mock<IAuditService>(MockBehavior.Strict);
+        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
+            new SecureNowArchitectPathCarryForwardService(incremental.Repository.Object), privilege.Object,
+            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+        var scoped = new Mock<IScopeContextProvider>(MockBehavior.Strict);
+        scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
+        var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
+            Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = false }), runner);
+
+        var summary = new AzureInventoryDiffSummaryRecord
+        {
+            DiffId = Id(62), SnapshotAId = Id(60), SnapshotBId = Id(61), SubscriptionId = Subscription,
+            TotalChanges = diff.Count, CreatedUtc = Now.UtcDateTime,
+        };
+        // Model the durable IE-06 row with the diff ID assigned at persistence.
+        IReadOnlyList<AzureInventoryChangeRecord> committed =
+        [
+            new()
+            {
+                ChangeId = dropped.ChangeId, DiffId = summary.DiffId,
+                SnapshotAId = dropped.SnapshotAId, SnapshotBId = dropped.SnapshotBId,
+                ChangeType = dropped.ChangeType, CloudResourceId = dropped.CloudResourceId,
+                AzureResourceId = dropped.AzureResourceId, ProvenanceKind = dropped.ProvenanceKind,
+                Property = dropped.Property, OldValue = dropped.OldValue, NewValue = dropped.NewValue,
+            },
+        ];
+        var persisted = new Mock<IAzureInventoryDiffRepository>(MockBehavior.Strict);
+        persisted.Setup(r => r.TryGetByDiffIdAsync(It.Is<ScopeContext>(s => SameScope(s)), summary.DiffId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(summary);
+        persisted.Setup(r => r.ListChangesByDiffIdPagedAsync(It.Is<ScopeContext>(s => SameScope(s)), summary.DiffId, 1, 100, null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((committed, committed.Count));
+        var journal = new SecureNowReassessmentJournalWindow(
+            new InventoryChangeJournal(snapshots.Object, persisted.Object, scoped.Object), new FakeTimeProvider(Now));
+        var target = ProjectSnapshotScopeKey.Create(ProjectScopeKey.From(Scope), Id(61));
+        Guid subscriptionId = Guid.Parse(Subscription);
+        var window = await journal.ReadAsync(target, Id(60), subscriptionId, [summary.DiffId],
+            TimeSpan.FromHours(1), TimeSpan.FromMinutes(5), CancellationToken.None);
+        Assert.Null(window.Rejection);
+        Assert.True(window.WholeScopeRequired); // The versioned coordinator must not take the unchanged fast path.
+        var receipt = Assert.Single(Assert.Single(window.Transitions).Changes);
+        Assert.Equal(dropped.ChangeId, receipt.ChangeId);
+        Assert.Equal(AzureInventoryChangeType.RelationshipRemoved, receipt.Kind);
+        Assert.Null(await journal.ConfirmUnchangedAsync(target, Id(60), subscriptionId, summary.DiffId,
+            TimeSpan.FromHours(1), CancellationToken.None));
+
+        // The separately configured legacy shadow consumes the same exact persisted delta.
+        await consumer.OnDiffComputedAsync(summary, committed, CancellationToken.None);
+
+        var full = new ObservedPaths();
+        var fromScratch = await CreateEngine(Snapshots(after), full).RunAsync(Scope, Id(61), Actor, CancellationToken.None);
+        Assert.True(fromScratch.Succeeded);
+        Assert.Equal(1, fromScratch.PathsPersisted);
+
+        // The deleted edge must not reappear after carry-forward. The sibling still has both original hops.
+        (string From, string Kind, string To)[] expected =
+            [(PublicIp, "EXPOSES", Bridge), (Bridge, "CONNECTS_TO", Disconnected)];
+        foreach (var store in new[] { incremental, full })
+        {
+            var path = Assert.Single(store.Paths, row => row.Path.SnapshotId == Id(61));
+            Assert.Equal(PathKind.IntendedReachability, path.Path.PathKind);
+            Assert.All(path.Hops, hop => Assert.Equal(ProvenanceKind.ObservedFact, hop.ProvenanceKind));
+            Assert.Equal(expected, path.Hops.OrderBy(h => h.HopOrdinal)
+                .Select(h => (h.FromNodeId, h.EdgeType, h.ToNodeId)).ToArray());
+            Assert.Equal(Disconnected, Assert.Single(store.Findings, finding => finding.PathId == path.Path.PathId).ExternalResourceId);
+            Assert.Empty(store.Coverage[Id(61)]);
+        }
+        Assert.Equal(2, incremental.Paths.Count(row => row.Path.SnapshotId == Id(60)));
+        Assert.Contains(Id(60), incremental.ReadSnapshotIds);
+        Assert.Empty(full.ReadSnapshotIds);
+        privilege.VerifyAll();
+        toxic.VerifyAll();
     }
 
     [Fact]
@@ -280,6 +407,9 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
         new(snapshots.Object, observed.Repository.Object, observed.Ingest.Object,
             NullLogger<IntendedReachabilityEngine>.Instance, observed.SearchCoverage.Object);
 
+    private static bool SameScope(ScopeContext scope) => ProjectScopeKey.From(Scope)
+        .Matches(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+
     private static Mock<IAzureInventorySnapshotRepository> Snapshots(params AzureInventorySnapshotDetailReadModel[] captures)
     {
         var repository = new Mock<IAzureInventorySnapshotRepository>(MockBehavior.Strict);
@@ -289,26 +419,29 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
                     It.Is<ScopeContext>(s => s.TenantId == Scope.TenantId && s.WorkspaceId == Scope.WorkspaceId &&
                         s.ProjectId == Scope.ProjectId), capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture);
-            repository.Setup(r => r.TryGetBySnapshotIdAsync(Scope, capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
+            repository.Setup(r => r.TryGetBySnapshotIdAsync(It.Is<ScopeContext>(s => SameScope(s)), capture.Header.SnapshotId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(capture.Header);
         }
         return repository;
     }
 
-    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true)
+    private static AzureInventorySnapshotDetailReadModel Capture(Guid snapshotId, bool added, bool incomplete = false, bool ingress = true,
+        bool existingReachability = false, int capturedMinutesAgo = 1)
     {
         List<AzureInventoryResourceRelationshipReadModel> edges = [];
         if (ingress)
             edges.Add(Edge(PublicIp, Bridge, GraphEdgeTypes.Exposes));
         if (added)
             edges.Add(Edge(Bridge, Terminal, GraphEdgeTypes.ConnectsTo));
+        if (existingReachability)
+            edges.Add(Edge(Bridge, Disconnected, GraphEdgeTypes.ConnectsTo));
 
         return new()
         {
             Header = new()
             {
                 SnapshotId = snapshotId, TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId,
-                ProjectId = Scope.ProjectId, SubscriptionId = Subscription, CapturedUtc = Now.UtcDateTime.AddMinutes(-1),
+                ProjectId = Scope.ProjectId, SubscriptionId = Subscription, CapturedUtc = Now.UtcDateTime.AddMinutes(-capturedMinutesAgo),
                 CaptureStatus = incomplete ? AzureInventoryCaptureStatus.Partial : AzureInventoryCaptureStatus.Succeeded,
                 CaptureMethod = AzureInventoryCaptureMethod.CustomerScript, CaptureVersion = "fixture-v1",
                 CollectorVersion = "fixture-collector-v1", ResourceCount = 4, RelationshipCount = edges.Count,
@@ -368,14 +501,18 @@ public sealed class SecureNowArchitectProductReachabilityShadowTests
                     ReadSnapshotIds.Add(key.SnapshotId);
                     return Paths.Where(p => p.Path.SnapshotId == key.SnapshotId).ToArray();
                 });
-            SearchCoverage.Setup(r => r.ReplaceForEngineAsync(Scope, It.IsAny<Guid>(), It.IsAny<string>(),
+            SearchCoverage.Setup(r => r.ReplaceForEngineAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<Guid>(), It.IsAny<string>(),
                     It.IsAny<IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>>(), It.IsAny<CancellationToken>()))
                 .Callback((ScopeContext _, Guid id, string _, IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows, CancellationToken _) =>
-                    Coverage.Add(id, rows))
+                    Coverage[id] = rows)
                 .Returns(Task.CompletedTask);
-            SearchCoverage.Setup(r => r.ListBySnapshotAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((ScopeContext _, Guid id, CancellationToken _) => Coverage[id]);
-            Ingest.Setup(r => r.IngestBatchAsync(Scope, It.IsAny<IReadOnlyList<OperationalSecurityFindingIngestItem>>(),
+            SearchCoverage.Setup(r => r.ListBySnapshotAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ScopeContext _, Guid id, CancellationToken _) =>
+                    Coverage.TryGetValue(id, out IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? rows) ? rows : []);
+            Ingest.Setup(r => r.IngestBatchAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<IReadOnlyList<OperationalSecurityFindingIngestItem>>(),
                     Actor, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((ScopeContext _, IReadOnlyList<OperationalSecurityFindingIngestItem> rows, string _, CancellationToken _) =>
                 {

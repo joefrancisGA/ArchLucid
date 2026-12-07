@@ -15,7 +15,7 @@ namespace ArchLucid.Persistence.Orchestration;
 /// <summary>Dapper implementation over <c>dbo.AuthorityPipelineWorkOutbox</c>.</summary>
 [ExcludeFromCodeCoverage(Justification = "SQL-dependent repository.")]
 [TenantScopeExempt(TenantScopeExemptReason.Operational, "Authority pipeline outbox worker dequeues by work id within tenant catalog.")]
-public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory connectionFactory)
+public sealed partial class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory connectionFactory)
     : IAuthorityPipelineWorkRepository
 {
     private const string ActiveDrainPredicate = """
@@ -121,7 +121,8 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
                                   inserted.LockedUntilUtc,
                                   inserted.NextAttemptUtc,
                                   inserted.LastAttemptError,
-                                  inserted.DeadLetteredUtc
+                                  inserted.DeadLetteredUtc,
+                                  inserted.ManualRetryGeneration
                                FROM dbo.AuthorityPipelineWorkOutbox AS o
                                INNER JOIN cte ON cte.OutboxId = o.OutboxId;
                            """;
@@ -130,10 +131,15 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
         parameters.Add("Take", take);
         parameters.Add("LeaseSeconds", lease);
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        // The tenant execution guard can leave Serializable on a pooled session. READPAST needs
+        // a compatible isolation level even with READCOMMITTEDLOCK on an RCSI catalog.
+        await using SqlTransaction transaction =
+            (SqlTransaction)await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
         IEnumerable<AuthorityPipelineWorkOutboxEntry> rows =
             await connection.QueryAsync<AuthorityPipelineWorkOutboxEntry>(
-                new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+                new CommandDefinition(sql, parameters, transaction, cancellationToken: cancellationToken));
 
+        await transaction.CommitAsync(cancellationToken);
         return rows.ToList();
     }
 
@@ -145,7 +151,9 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
                            SET ProcessedUtc = SYSUTCDATETIME(),
                                LockedUntilUtc = NULL
                            WHERE OutboxId = @OutboxId
-                             AND ProcessedUtc IS NULL;
+                             AND ManualRetryGeneration IS NULL
+                             AND ProcessedUtc IS NULL
+                             AND DeadLetteredUtc IS NULL;
                            """;
 
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
@@ -167,6 +175,7 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
                                NextAttemptUtc = @NextAttemptUtc,
                                LastAttemptError = @Err
                            WHERE OutboxId = @OutboxId
+                             AND ManualRetryGeneration IS NULL
                              AND ProcessedUtc IS NULL
                              AND DeadLetteredUtc IS NULL;
                            """;
@@ -191,6 +200,7 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
                                LastAttemptError = @Err,
                                NextAttemptUtc = NULL
                            WHERE OutboxId = @OutboxId
+                             AND ManualRetryGeneration IS NULL
                              AND ProcessedUtc IS NULL
                              AND DeadLetteredUtc IS NULL;
                            """;
@@ -250,6 +260,36 @@ public sealed class DapperAuthorityPipelineWorkRepository(ISqlConnectionFactory 
             sql, new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId },
             cancellationToken: cancellationToken))).AsList();
         return rows.Count == 1 ? rows[0] : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryReopenDeadLetterAsync(ProjectScopeKey scope, Guid runId, string retainedPayload, int generation,
+        IDbConnection connection, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentException.ThrowIfNullOrWhiteSpace(retainedPayload);
+
+        const string sql = """
+            DECLARE @Matches TABLE (OutboxId uniqueidentifier PRIMARY KEY);
+            INSERT @Matches (OutboxId)
+            SELECT TOP (2) OutboxId
+            FROM dbo.AuthorityPipelineWorkOutbox WITH (UPDLOCK, HOLDLOCK)
+            WHERE TenantId = @TenantId AND WorkspaceId = @WorkspaceId AND ProjectId = @ProjectId AND RunId = @RunId;
+
+            UPDATE o SET DeadLetteredUtc = NULL, NextAttemptUtc = NULL, AttemptCount = 0,
+                         LockedUntilUtc = NULL, LastAttemptError = NULL, ManualRetryGeneration = @Generation
+            FROM dbo.AuthorityPipelineWorkOutbox AS o JOIN @Matches AS m ON m.OutboxId = o.OutboxId
+            WHERE (SELECT COUNT(*) FROM @Matches) = 1
+              AND o.ProcessedUtc IS NULL AND o.DeadLetteredUtc IS NOT NULL AND o.LockedUntilUtc IS NULL
+              AND CONVERT(varbinary(max), o.PayloadJson) = CONVERT(varbinary(max), @PayloadJson);
+            SELECT @@ROWCOUNT;
+            """;
+
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(sql,
+            new { scope.TenantId, scope.WorkspaceId, scope.ProjectId, RunId = runId, PayloadJson = retainedPayload, Generation = generation },
+            transaction, cancellationToken: cancellationToken)) == 1;
     }
 
     private static object GetActiveDrainParameters()

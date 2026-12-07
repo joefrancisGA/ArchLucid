@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { StatusTag } from "@/components/ui/status-tag";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { renderMermaidSvgMarkup } from "@/lib/mermaid/mermaid-safe-render";
+import { applyDiagramReconcileOverlayStyleToShape } from "@/lib/infra-evidence/diagram-reconcile-inventory-match-overlay";
 import {
   resolveDiagramReconcileOverlayStyle,
   type DiagramReconcileOverlayMatch,
@@ -41,8 +42,7 @@ function paintMatches(
 
     const style = resolveDiagramReconcileOverlayStyle(match.matchKind);
     node.querySelectorAll<SVGElement>("rect, polygon, circle, ellipse, path").forEach((shape) => {
-      shape.style.setProperty("stroke", style.stroke, "important");
-      shape.style.setProperty("stroke-width", style.strokeWidth, "important");
+      applyDiagramReconcileOverlayStyleToShape(shape, style);
     });
   });
 

@@ -1173,4 +1173,24 @@ describe("InfraEvidenceDiagramOutline", () => {
 
     expect(screen.getByTestId("infra-diagrams-ledger-drops-list")).toHaveTextContent("Dropped imports");
   });
+
+  it("calls onExplainNode when a connected node label is activated", () => {
+    const onExplainNode = vi.fn();
+
+    render(
+      <InfraEvidenceDiagramOutline
+        outline={outline}
+        defaultNodesOpen={true}
+        onExplainNode={onExplainNode}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("infra-diagrams-explain-node-n_src"));
+
+    expect(onExplainNode).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "n_src",
+      }),
+    );
+  });
 });

@@ -36,7 +36,7 @@ public sealed partial class ArchLucidApiClient
 
             return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("GET /version", ex);
 
@@ -56,7 +56,7 @@ public sealed partial class ArchLucidApiClient
 
             return response.IsSuccessStatusCode;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure("Health check", ex);
 
@@ -78,7 +78,7 @@ public sealed partial class ArchLucidApiClient
 
             return ((int)response.StatusCode, body);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GET {normalized}", ex);
 
@@ -110,9 +110,10 @@ public sealed partial class ArchLucidApiClient
 
             byte[] buffer = new byte[8192];
 
-            while (accumulator.Length < maxBytes + 1)
+            long probeByteLimit = (long)maxBytes + 1;
+            while (accumulator.Length < probeByteLimit)
             {
-                int toRead = (int)Math.Min(buffer.Length, maxBytes + 1 - accumulator.Length);
+                int toRead = (int)Math.Min(buffer.Length, probeByteLimit - accumulator.Length);
 
                 if (toRead <= 0)
                     break;
@@ -128,11 +129,23 @@ public sealed partial class ArchLucidApiClient
             byte[] all = accumulator.ToArray();
             bool truncated = all.Length > maxBytes;
             int useLen = truncated ? maxBytes : all.Length;
-            string text = Encoding.UTF8.GetString(all, 0, useLen);
+            string text;
+            if (truncated)
+            {
+                // Do not flush a scalar split by the byte budget as a replacement character.
+                char[] characters = new char[useLen];
+                int decoded = Encoding.UTF8.GetDecoder().GetChars(
+                    all.AsSpan(0, useLen), characters, flush: false);
+                text = new string(characters, 0, decoded);
+            }
+            else
+            {
+                text = Encoding.UTF8.GetString(all, 0, useLen);
+            }
 
             return (code, text, truncated);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             LogCliFailure($"GET {normalized} (bounded)", ex);
 

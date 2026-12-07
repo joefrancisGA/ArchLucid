@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Mail;
+using System.Net.Mime;
+using System.Text;
 
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Notifications.Email;
@@ -45,16 +47,32 @@ public sealed class SmtpEmailProvider(IOptionsMonitor<EmailNotificationOptions> 
         using (MailMessage mail = new(from, new MailAddress(message.To.Trim())))
         {
             mail.Subject = message.Subject;
-            mail.Body = message.HtmlBody;
-            mail.IsBodyHtml = true;
-
-            if (!string.IsNullOrWhiteSpace(message.TextBody))
-                mail.AlternateViews.Add(
-                    AlternateView.CreateAlternateViewFromString(message.TextBody, null, "text/plain"));
+            SetMessageBody(mail, message);
 
             await smtp.SendMailAsync(mail, cancellationToken).ConfigureAwait(false);
         }
 #pragma warning restore SYSLIB0014
 #pragma warning restore CA1416
+    }
+
+    internal static void SetMessageBody(MailMessage mail, EmailMessage message)
+    {
+        if (string.IsNullOrWhiteSpace(message.TextBody))
+        {
+            mail.Body = message.HtmlBody;
+            mail.IsBodyHtml = true;
+            return;
+        }
+
+        // Use Body as the plain-text fallback for maximum interoperability,
+        // and add HTML as the alternate (preferred) representation.
+        mail.Body = message.TextBody;
+        mail.IsBodyHtml = false;
+
+        if (!string.IsNullOrWhiteSpace(message.HtmlBody))
+        {
+            mail.AlternateViews.Add(
+                AlternateView.CreateAlternateViewFromString(message.HtmlBody, Encoding.UTF8, MediaTypeNames.Text.Html));
+        }
     }
 }

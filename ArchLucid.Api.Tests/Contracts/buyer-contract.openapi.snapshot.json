@@ -3827,6 +3827,13 @@
           "decisionId": {
             "type": "string"
           },
+          "findingsSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "manifestId": {
             "format": "uuid",
             "type": "string"
@@ -3846,6 +3853,12 @@
             "type": "string"
           },
           "supportingFindingIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "temporallyHeldSupportingFindingIds": {
             "items": {
               "type": "string"
             },
@@ -5048,6 +5061,13 @@
           },
           "environment": {
             "type": "string"
+          },
+          "expectedAzureEvidencePackageId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "failureModeNoteSnapshot": {
             "type": [
@@ -13345,6 +13365,18 @@
           "mermaidMode": {
             "type": "string"
           },
+          "pathFromNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pathToNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "resourceGroupName": {
             "type": [
               "null",
@@ -17560,6 +17592,15 @@
               {
                 "$ref": "#/components/schemas/FindingVerificationProvenance"
               }
+            ]
+          },
+          "verificationProvenanceRecords": {
+            "items": {
+              "$ref": "#/components/schemas/FindingVerificationProvenance"
+            },
+            "type": [
+              "null",
+              "array"
             ]
           }
         },
@@ -37852,6 +37893,12 @@
               {
                 "$ref": "#/components/schemas/AnalysisCoverageSummary"
               }
+            ]
+          },
+          "authorityTemporalEvidenceStatus": {
+            "type": [
+              "null",
+              "string"
             ]
           },
           "inventoryVerifications": {

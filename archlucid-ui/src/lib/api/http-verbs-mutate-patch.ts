@@ -10,6 +10,7 @@ import {
 } from "./http-proxy";
 import { throwApiRequestError } from "./http-verbs-get";
 import { notifyIfIdempotencyReplayed } from "./http-verbs-mutate-shared";
+import { parseOkJsonResponseOrThrow } from "./http-verbs-parse-ok-json";
 
 /** PATCHes a JSON body to the ArchLucid API and returns the parsed response. Throws on HTTP errors. */
 export async function apiPatchJson<T>(path: string, body: unknown): Promise<T> {
@@ -30,5 +31,5 @@ export async function apiPatchJson<T>(path: string, body: unknown): Promise<T> {
 
   notifyIfIdempotencyReplayed(response);
 
-  return JSON.parse(text) as T;
+  return parseOkJsonResponseOrThrow<T>(response, text, correlationId);
 }

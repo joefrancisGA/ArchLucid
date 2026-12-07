@@ -302,6 +302,55 @@ public async Task Foreign_snapshot_cannot_read_or_write()
         reopened.Record!.ExpirationUtc.Should().BeAfter(DateTime.UtcNow);
     }
 
+    [Theory]
+    [InlineData(-1, 90)]
+    [InlineData(1, 1)]
+    public async Task Reopen_uses_the_configured_clock_for_timestamps_and_expiration(
+        int priorExpiryOffsetDays, int expectedExpiryOffsetDays)
+    {
+        DateTimeOffset utcNow = new(2020, 1, 6, 4, 0, 0, TimeSpan.Zero);
+        InMemoryDispositionRepository repository = new();
+        repository.Rows.Add(new SecureNowQuestionDispositionRecord
+        {
+            DispositionId = Guid.NewGuid(),
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+            SnapshotId = SnapshotId,
+            SubscriptionId = "sub-1",
+            ResourceId = "/subscriptions/sub-1/resource",
+            QuestionKey = "unknown-evidence@v1",
+            Source = SecureNowQuestionSource.InventoryEvidence,
+            ScopeKind = SecureNowQuestionScopeKind.Resource,
+            Status = SecureNowQuestionDispositionStatus.Ignored,
+            ExpirationUtc = utcNow.UtcDateTime.AddDays(priorExpiryOffsetDays),
+        });
+        SecureNowQuestionDispositionService sut = CreateSut(repository, timeProvider: new ReopenFixedClock(utcNow));
+
+        SecureNowQuestionDispositionMutationResult reopened = await sut.ReopenAsync(
+            Scope,
+            SnapshotId,
+            new SecureNowQuestionDispositionReopenRequest
+            {
+                SubscriptionId = "sub-1",
+                ResourceId = "/subscriptions/sub-1/resource",
+                QuestionKey = "unknown-evidence@v1",
+                Reason = "Evidence changed.",
+            },
+            "reviewer");
+
+        reopened.Succeeded.Should().BeTrue();
+        SecureNowQuestionDispositionRecord saved = repository.Rows.Should().ContainSingle().Which;
+        saved.ExpirationUtc.Should().Be(utcNow.UtcDateTime.AddDays(expectedExpiryOffsetDays));
+        saved.UpdatedUtc.Should().Be(utcNow.UtcDateTime);
+        saved.AuditEntries.Should().ContainSingle().Which.OccurredUtc.Should().Be(utcNow.UtcDateTime);
+    }
+
+    private sealed class ReopenFixedClock(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
     [Fact]
     public async Task Reopen_clears_prior_answer_fields_from_listed_questions()
     {

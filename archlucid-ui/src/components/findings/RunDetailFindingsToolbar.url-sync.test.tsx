@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FINDINGS_FILTER_PANEL_OPEN_PARAM } from "@/lib/findings/run-detail-findings-filter-disclosure-url";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 
-import { RunDetailFindingsToolbar } from "./RunDetailFindingsToolbar";
+import { RunDetailFindingsToolbar, type RunDetailFindingsToolbarProps } from "./RunDetailFindingsToolbar";
 
 const searchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -64,7 +64,7 @@ const findings: QuickDecisionFinding[] = [
   },
 ];
 
-function renderToolbar() {
+function renderToolbar(overrides?: Partial<RunDetailFindingsToolbarProps>) {
   return (
     <SearchParamsRerenderHost>
       <RunDetailFindingsToolbar
@@ -86,6 +86,7 @@ function renderToolbar() {
         groundingFilter="all"
         onGroundingFilterChange={vi.fn()}
         layout="compact"
+        {...overrides}
       />
     </SearchParamsRerenderHost>
   );
@@ -116,5 +117,25 @@ describe("RunDetailFindingsToolbar URL sync", () => {
     await waitFor(() => {
       expect(details()).toHaveAttribute("open");
     });
+  });
+
+  it.each(["compact", "full"] as const)("leaves composing Escape to the input method in %s filters", (layout) => {
+    const onClearOwnerFilter = vi.fn();
+    const onClearDomainFilter = vi.fn();
+    searchParamsHarness.applyQuery(`${FINDINGS_FILTER_PANEL_OPEN_PARAM}=1`);
+    window.history.replaceState({}, "", `/architecture/reviews/run-1?${FINDINGS_FILTER_PANEL_OPEN_PARAM}=1`);
+    render(renderToolbar({ layout, ownerFilter: "担当", domainFilter: "分類", onClearOwnerFilter, onClearDomainFilter }));
+
+    for (const [label, clear] of [
+      ["Owner filter", onClearOwnerFilter],
+      ["Domain or category", onClearDomainFilter],
+    ] as const) {
+      const input = screen.getByLabelText(label);
+      expect(fireEvent.keyDown(input, { key: "Escape", isComposing: true })).toBe(true);
+      expect(clear).not.toHaveBeenCalled();
+
+      expect(fireEvent.keyDown(input, { key: "Escape" })).toBe(false);
+      expect(clear).toHaveBeenCalledOnce();
+    }
   });
 });

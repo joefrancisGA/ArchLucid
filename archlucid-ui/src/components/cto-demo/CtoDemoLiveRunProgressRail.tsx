@@ -51,28 +51,50 @@ export function CtoDemoLiveRunProgressRail(props: CtoDemoLiveRunProgressRailProp
   const [pollStalled, setPollStalled] = useState(false);
   const [pollSession, setPollSession] = useState(0);
   const startedAtRef = useRef<number | null>(null);
-  const consecutiveFailuresRef = useRef(0);
+  const creationRef = useRef<{
+    payload: CreateArchitectureRunRequestPayload;
+    promise: ReturnType<typeof createArchitectureRun>;
+  } | null>(null);
 
   useEffect(() => {
-    startedAtRef.current = performance.now();
+    let canceled = false;
 
-    void createArchitectureRun(payload)
+    if (creationRef.current?.payload !== payload) {
+      startedAtRef.current = performance.now();
+      creationRef.current = { payload, promise: createArchitectureRun(payload) };
+      setRunId(null);
+      setStages(mapStageTimelineToLiveRunStages(0, CTO_DEMO_LIVE_RUN_STAGE_DEFINITIONS.length, false));
+      setElapsedSeconds(0);
+      setFinalized(false);
+      setError(null);
+      setPollStalled(false);
+    }
+
+    // Effect replay can reattach listeners without launching another paid review.
+    void creationRef.current.promise
       .then((response) => {
+        if (canceled) {
+          return;
+        }
+
         const id = response.run?.runId ?? null;
 
         if (id === null || id.trim().length === 0) {
           setError("Review creation returned no identifier.");
-
           return;
         }
 
         setRunId(id);
       })
       .catch((caught: unknown) => {
-        const message = caught instanceof Error ? caught.message : "Review creation failed.";
-
-        setError(message);
+        if (!canceled) {
+          setError(caught instanceof Error ? caught.message : "Review creation failed.");
+        }
       });
+
+    return () => {
+      canceled = true;
+    };
   }, [payload]);
 
   useEffect(() => {
@@ -97,56 +119,52 @@ export function CtoDemoLiveRunProgressRail(props: CtoDemoLiveRunProgressRailProp
     }
 
     let canceled = false;
-    consecutiveFailuresRef.current = 0;
+    let nextPoll: number | undefined;
+    let consecutiveFailures = 0;
 
     const poll = async (): Promise<void> => {
-      try {
-        const [timeline, summary] = await Promise.all([
-          getRunStageTimeline(runId),
-          getRunSummary(runId),
-        ]);
+      const [timeline, summary] = await Promise.allSettled([
+        getRunStageTimeline(runId),
+        getRunSummary(runId),
+      ]);
 
-        if (canceled) {
-          return;
-        }
+      if (canceled) {
+        return;
+      }
 
-        consecutiveFailuresRef.current = 0;
-
-        const completedCount = timeline.filter((row) => (row.completedUtc ?? "").trim().length > 0).length;
-        const isFinalized = summary.hasGoldenManifest === true;
+      if (timeline.status === "fulfilled" && summary.status === "fulfilled") {
+        consecutiveFailures = 0;
+        const completedCount = timeline.value.filter((row) => (row.completedUtc ?? "").trim().length > 0).length;
+        const isFinalized = summary.value.hasGoldenManifest === true;
 
         setStages(mapStageTimelineToLiveRunStages(completedCount, CTO_DEMO_LIVE_RUN_STAGE_DEFINITIONS.length, isFinalized));
 
         if (isFinalized) {
           setFinalized(true);
-        }
-      } catch {
-        if (canceled) {
           return;
         }
+      } else {
+        consecutiveFailures += 1;
 
-        consecutiveFailuresRef.current += 1;
-
-        if (consecutiveFailuresRef.current >= MAX_CONSECUTIVE_POLL_FAILURES) {
+        if (consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES) {
           setPollStalled(true);
+          return;
         }
       }
+
+      nextPoll = window.setTimeout(() => { void poll(); }, POLL_INTERVAL_MS);
     };
 
     void poll();
-    const pollId = window.setInterval(() => {
-      void poll();
-    }, POLL_INTERVAL_MS);
 
     return () => {
       canceled = true;
-      window.clearInterval(pollId);
+      window.clearTimeout(nextPoll);
     };
   }, [finalized, pollSession, pollStalled, runId]);
 
   const retryPolling = useCallback(() => {
     setPollStalled(false);
-    consecutiveFailuresRef.current = 0;
     setPollSession((session) => session + 1);
   }, []);
 

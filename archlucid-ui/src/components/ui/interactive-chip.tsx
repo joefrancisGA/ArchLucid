@@ -23,23 +23,25 @@ export type InteractiveChipProps = {
 /** Interactive filter/action chip shell — navigation or toggle affordance, not read-only metadata. */
 export function InteractiveChip(props: InteractiveChipProps): ReactElement {
   const shell = cn(DESIGN_TOKENS.interactive.chip, DESIGN_TOKENS.accent.focusRing, props.className);
-  const ariaDisabled = props["aria-disabled"] ?? props.disabled;
+  const ariaDisabled = props.disabled === true || props["aria-disabled"] === true;
+  const accessibleProps = {
+    "aria-label": props["aria-label"],
+    "aria-pressed": props["aria-pressed"],
+    "aria-describedby": props["aria-describedby"],
+    "aria-disabled": ariaDisabled || undefined,
+    "data-testid": props["data-testid"],
+  };
 
   if (props.href !== undefined && props.href.trim().length > 0) {
+    const linkProps = { ...accessibleProps, "aria-current": props["aria-current"], className: shell };
+
+    // tabIndex and aria-disabled alone do not stop browser link navigation.
+    if (ariaDisabled) {
+      return <a {...linkProps} role="link" tabIndex={-1}>{props.children}</a>;
+    }
+
     return (
-      <Link
-        href={props.href}
-        scroll={props.scroll}
-        className={shell}
-        onClick={props.onClick}
-        aria-label={props["aria-label"]}
-        aria-current={props["aria-current"]}
-        aria-pressed={props["aria-pressed"]}
-        aria-describedby={props["aria-describedby"]}
-        aria-disabled={ariaDisabled}
-        tabIndex={ariaDisabled ? -1 : props.tabIndex}
-        data-testid={props["data-testid"]}
-      >
+      <Link {...linkProps} href={props.href} scroll={props.scroll} onClick={props.onClick} tabIndex={props.tabIndex}>
         {props.children}
       </Link>
     );
@@ -49,14 +51,10 @@ export function InteractiveChip(props: InteractiveChipProps): ReactElement {
     <button
       type="button"
       className={shell}
-      onClick={props.onClick}
-      aria-label={props["aria-label"]}
-      aria-pressed={props["aria-pressed"]}
-      aria-describedby={props["aria-describedby"]}
-      aria-disabled={ariaDisabled}
+      {...accessibleProps}
+      onClick={ariaDisabled ? undefined : props.onClick}
       tabIndex={props.tabIndex}
       disabled={props.disabled}
-      data-testid={props["data-testid"]}
     >
       {props.children}
     </button>

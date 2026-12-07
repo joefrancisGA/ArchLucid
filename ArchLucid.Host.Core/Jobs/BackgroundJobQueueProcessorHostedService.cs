@@ -211,24 +211,21 @@ public sealed class BackgroundJobQueueProcessorHostedService(
             string blobName = await blobs.UploadAsync(jobId, file, stoppingToken);
 
             BackgroundJobRow? current = await repository.GetAsync(jobId, stoppingToken);
-
-            if (!IsRunningJobRow(current))
+            if (IsRunningAttempt(current, row.RetryCount))
             {
-                await queueClient.DeleteMessageAsync(message.MessageId, message.PopReceipt, stoppingToken);
-
-                return;
+                current = await repository.GetAsync(jobId, stoppingToken);
             }
 
-            current = await repository.GetAsync(jobId, stoppingToken);
+            // SQL is authoritative, including cancellation or a retry claim after the last read.
+            // A thrown SQL error might mean the write committed without an acknowledgment.
+            // In that case the catch path must not delete a possibly published blob.
+            bool published = IsRunningAttempt(current, row.RetryCount)
+                && await repository.MarkSucceededAsync(
+                    jobId, row.RetryCount, blobName, file.FileName, file.ContentType, stoppingToken);
 
-            if (!IsRunningJobRow(current))
-            {
-                await queueClient.DeleteMessageAsync(message.MessageId, message.PopReceipt, stoppingToken);
+            if (!published)
+                await DeleteUnpublishedResultAsync(blobs, jobId, blobName, stoppingToken);
 
-                return;
-            }
-
-            await repository.MarkSucceededAsync(jobId, blobName, file.FileName, file.ContentType, stoppingToken);
             await queueClient.DeleteMessageAsync(message.MessageId, message.PopReceipt, stoppingToken);
         }
         catch (Exception ex)
@@ -236,6 +233,26 @@ public sealed class BackgroundJobQueueProcessorHostedService(
             await HandleFailureAsync(jobId, row, ex, message, stoppingToken);
         }
     }
+
+    private async Task DeleteUnpublishedResultAsync(
+        IBackgroundJobResultBlobAccessor blobs,
+        string jobId,
+        string blobName,
+        CancellationToken stoppingToken)
+    {
+        try
+        {
+            await blobs.DeleteIfExistsAsync(blobName, stoppingToken);
+        }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            // Cleanup failure is not a report-generation failure. Do not retry the work unit.
+            logger.LogWarning(ex, "Unable to delete unpublished result for job {JobId}.", LogSanitizer.Sanitize(jobId));
+        }
+    }
+
+    private static bool IsRunningAttempt(BackgroundJobRow? row, int expectedRetryCount) =>
+        row is not null && row.RetryCount == expectedRetryCount && IsRunningJobRow(row);
 
     private async Task HandleFailureAsync(
         string jobId,

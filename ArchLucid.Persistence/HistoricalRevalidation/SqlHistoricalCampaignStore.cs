@@ -50,8 +50,15 @@ public sealed class SqlHistoricalCampaignStore(ISqlConnectionFactory connections
                 SELECT 0;
             END;
             """;
-        return (Admission)await transaction.Connection.QuerySingleAsync<int>(
+        int result = await transaction.Connection.QuerySingleAsync<int>(
             new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+        return result switch
+        {
+            0 => Admission.Created,
+            1 => Admission.Existing,
+            2 => Admission.Conflict,
+            _ => throw new InvalidOperationException("Unexpected historical campaign admission outcome."),
+        };
     }
 
     public async Task<IReadOnlyList<Result>> ReadResultsAsync(ProjectScopeKey scope, Guid campaignId, CancellationToken cancellationToken)
