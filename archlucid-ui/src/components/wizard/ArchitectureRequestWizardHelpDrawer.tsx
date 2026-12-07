@@ -5,7 +5,7 @@ import { OPERATOR_BODY_INLINE_LINK_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/desi
 import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type SetStateAction } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +73,10 @@ export function ArchitectureRequestWizardHelpDrawer() {
     },
     [syncWizardHelpOpenToUrl],
   );
+
+  useEffect(() => {
+    setOpenState(parseArchitectureRequestWizardHelpOpenFromSearch(wizardHelpOpenParam));
+  }, [wizardHelpOpenParam]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
