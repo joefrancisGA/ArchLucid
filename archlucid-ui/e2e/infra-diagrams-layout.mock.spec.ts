@@ -645,6 +645,60 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(missingSource).toBeVisible();
   await expect(inferredMatch).toHaveCount(0);
   expect(writes).toEqual([confirmPath, answerPath]);
+
+  await bar.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(questionText).toHaveCount(0);
+  await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
+
+  await bar.getByRole("button", { name: "Answered", exact: true }).click();
+  await expect(questionText).toHaveText(packQuestion.questionText);
+  await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
+  await expect(answerReadback).toContainText("Stored answer: Register");
+  await expect(inferredMatch).toHaveCount(0);
+});
+
+test("shows filter-miss guidance when the active status filter hides every question", {
+  tag: "@cw-question-queue-filter-empty",
+}, async ({ page }) => {
+  const subscriptionId = "sub-1";
+  const questionRoot = `/api/proxy/v1/infra-evidence/snapshots/${snapshotId}`;
+  const questionListPath = `${questionRoot}/questions`;
+  const openQuestion = {
+    snapshotId,
+    subscriptionId,
+    resourceId: "/subscriptions/sub-1/resourceGroups/fixture/providers/Microsoft.DataFactory/factories/fixture",
+    questionKey: "subscription-ownership@v1",
+    scopeKind: "Subscription",
+    questionText: "Who owns this fixture subscription workload?",
+    answerCodes: ["Register", "Keep"],
+    evidenceFingerprint: "fixture-pack-evidence",
+    status: "Open",
+  };
+
+  await mockDiagramRoutes(page, elevenVnetPeerGridRenderResponse());
+  await page.route(`**${questionRoot}/**`, async (route) => {
+    const request = route.request();
+    const requestPath = new URL(request.url()).pathname;
+    if (request.method() === "GET" && requestPath === questionListPath) {
+      await route.fulfill({ json: [openQuestion] });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.goto(
+    `/governance/infrastructure/diagrams?subscriptionId=${subscriptionId}&snapshotId=${snapshotId}&mermaidMode=executive`,
+    { waitUntil: "domcontentloaded" },
+  );
+
+  const review = page.getByTestId("infra-diagrams-question-review");
+  const bar = page.getByTestId("infra-diagrams-question-bar");
+
+  await review.click();
+  await expect(bar.getByTestId("infra-diagrams-question-text")).toHaveText(openQuestion.questionText);
+  await bar.getByTestId("infra-diagrams-question-details").locator("summary").click();
+  await bar.getByRole("button", { name: "Dismissed", exact: true }).click();
+  await expect(bar.getByText(SECURENOW_QUESTION_QUEUE_EMPTY_FILTER)).toBeVisible();
 });
 
 test("shows filter-miss guidance when the active status filter hides every question", {

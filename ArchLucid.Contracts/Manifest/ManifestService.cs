@@ -76,7 +76,7 @@ public sealed class ManifestService
         set;
     } = 1;
 
-    /// <summary>Governance and security controls required for this specific service.</summary>
+    /// <summary>Optional classification and labeling strings for this service (e.g. <c>customer-facing</c>, <c>pci</c>). Optional.</summary>
     private List<string> tags = [];
 
     public List<string> Tags

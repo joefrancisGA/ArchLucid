@@ -239,11 +239,7 @@ describe("HelpDataHandlingTenantIsolationGuideView", () => {
       "/help/security-trust",
     );
 
-    const headerActions = screen.getAllByTestId("help-data-handling-tenant-isolation-header-actions")[0];
-
-    if (headerActions === undefined) {
-      throw new Error("Expected data-handling header actions.");
-    }
+    const headerActions = screen.getByTestId("help-data-handling-tenant-isolation-header-actions");
 
     expect(
 

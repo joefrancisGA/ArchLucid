@@ -14,6 +14,7 @@ import {
 import { AUTH_CALLBACK_CLAIM_DISCIPLINE } from "@/lib/auth-callback-evidence-copy";
 import { TRUST_CENTER_PUBLIC_LAYOUT } from "@/lib/trust-center-public-layout";
 
+import { AuthCallbackBreadcrumb } from "./AuthCallbackBreadcrumb";
 import { AuthCallbackClaimOrientationStrip } from "./AuthCallbackClaimOrientationStrip";
 
 type AuthCallbackBuyerChromeProps = {
@@ -48,6 +49,9 @@ export function AuthCallbackBuyerChrome({ children }: AuthCallbackBuyerChromePro
             )}
           >
             <div data-testid="auth-callback-orientation-top">
+              <div className="mb-4 text-left">
+                <AuthCallbackBreadcrumb />
+              </div>
               <PageHeaderClaimDiscipline
                 text={AUTH_CALLBACK_CLAIM_DISCIPLINE}
                 testId="auth-callback-claim-discipline"

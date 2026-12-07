@@ -1,5 +1,7 @@
 using ArchLucid.Api.Contracts;
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Replay.Historical.Campaigns;
+using ArchLucid.Host.Core.ProblemDetails;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
@@ -43,7 +45,11 @@ public sealed class HistoricalProductDefectController(HistoricalProductDefectReg
             cancellationToken);
 
         if (outcome == HistoricalProductDefectWriteOutcome.Conflict)
-            return Conflict();
+        {
+            return this.ConflictProblem(
+                "A historical product defect with the same identifier already exists.",
+                ProblemTypes.Conflict);
+        }
 
         return CreatedAtAction(nameof(ReadAsync), new { defectId = request.DefectId }, null);
     }
@@ -87,7 +93,11 @@ public sealed class HistoricalProductDefectController(HistoricalProductDefectReg
             await registry.ReadAsync(defectId, cancellationToken);
 
         if (row is null)
-            return NotFound();
+        {
+            return this.NotFoundProblem(
+                "Historical product defect was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
 
         return Ok(row);
     }
@@ -95,9 +105,20 @@ public sealed class HistoricalProductDefectController(HistoricalProductDefectReg
     private IActionResult Map(HistoricalProductDefectWriteOutcome outcome) => outcome switch
     {
         HistoricalProductDefectWriteOutcome.Updated or HistoricalProductDefectWriteOutcome.Confirmed => NoContent(),
-        HistoricalProductDefectWriteOutcome.NotFound => NotFound(),
-        HistoricalProductDefectWriteOutcome.AlreadyConfirmed or HistoricalProductDefectWriteOutcome.Conflict
-            or HistoricalProductDefectWriteOutcome.ImageRequired => Conflict(),
-        _ => BadRequest(),
+        HistoricalProductDefectWriteOutcome.NotFound => this.NotFoundProblem(
+            "Historical product defect was not found.",
+            ProblemTypes.ResourceNotFound),
+        HistoricalProductDefectWriteOutcome.AlreadyConfirmed => this.ConflictProblem(
+            "Historical product defect is already confirmed.",
+            ProblemTypes.Conflict),
+        HistoricalProductDefectWriteOutcome.ImageRequired => this.ConflictProblem(
+            "At least one product image binding is required before confirmation.",
+            ProblemTypes.BusinessRuleViolation),
+        HistoricalProductDefectWriteOutcome.Conflict => this.ConflictProblem(
+            "Historical product defect request conflicts with the current catalog state.",
+            ProblemTypes.Conflict),
+        _ => this.BadRequestProblem(
+            "Historical product defect request is invalid.",
+            ProblemTypes.ValidationFailed),
     };
 }
