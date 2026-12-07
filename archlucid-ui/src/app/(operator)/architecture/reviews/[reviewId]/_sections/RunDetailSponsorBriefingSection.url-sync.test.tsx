@@ -58,6 +58,29 @@ describe("RunDetailSponsorBriefingSection URL sync", () => {
     window.history.replaceState({}, "", "/architecture/reviews/run-abc?reviewTab=overview");
   });
 
+  it("honors runDetailSponsorBriefingOpen=0 on the first client paint", () => {
+    searchParamsHarness.applyQuery(`reviewTab=overview&${RUN_DETAIL_SPONSOR_BRIEFING_OPEN_PARAM}=0`);
+    window.history.replaceState(
+      {},
+      "",
+      `/architecture/reviews/run-abc?reviewTab=overview&${RUN_DETAIL_SPONSOR_BRIEFING_OPEN_PARAM}=0`,
+    );
+
+    render(
+      <SearchParamsRerenderHost>
+        <RunDetailSponsorBriefingSection
+          runId="run-abc"
+          manifestId="manifest-1"
+          curatedSampleRun={false}
+          buyerPolishedArtifactTable={true}
+          sponsorDocxAvailable={false}
+        />
+      </SearchParamsRerenderHost>,
+    );
+
+    expect(screen.getByTestId("run-detail-sponsor-briefing")).not.toHaveAttribute("open");
+  });
+
   it("follows runDetailSponsorBriefingOpen query changes without a popstate event", async () => {
     const { rerender } = render(
       <SearchParamsRerenderHost>

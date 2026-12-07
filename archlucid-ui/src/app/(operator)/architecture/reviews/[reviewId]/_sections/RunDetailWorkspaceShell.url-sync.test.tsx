@@ -53,6 +53,31 @@ describe("RunDetailWorkspaceDisclosureProvider URL sync", () => {
     window.history.replaceState({}, "", "/architecture/reviews/run-abc?reviewTab=overview");
   });
 
+  it("applies runDetailWorkspaceDisclosuresExpanded=1 on the first client paint", () => {
+    searchParamsHarness.applyQuery(
+      `reviewTab=overview&${RUN_DETAIL_WORKSPACE_DISCLOSURES_EXPANDED_PARAM}=1`,
+    );
+    window.history.replaceState(
+      {},
+      "",
+      `/architecture/reviews/run-abc?reviewTab=overview&${RUN_DETAIL_WORKSPACE_DISCLOSURES_EXPANDED_PARAM}=1`,
+    );
+
+    render(
+      <SearchParamsRerenderHost>
+        <RunDetailWorkspaceDisclosureProvider>
+          <details data-workspace-disclosure>
+            <summary>Section A</summary>
+          </details>
+        </RunDetailWorkspaceDisclosureProvider>
+      </SearchParamsRerenderHost>,
+    );
+
+    expect(
+      document.querySelector<HTMLDetailsElement>("details[data-workspace-disclosure]")?.open,
+    ).toBe(true);
+  });
+
   it("follows runDetailWorkspaceDisclosuresExpanded query changes without a popstate event", async () => {
     const { rerender } = render(
       <SearchParamsRerenderHost>
