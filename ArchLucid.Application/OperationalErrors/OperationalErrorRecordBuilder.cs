@@ -84,6 +84,8 @@ public static class OperationalErrorRecordBuilder
 
     private static string? TruncateNullable(string? value, int maxLength)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
+
         if (string.IsNullOrEmpty(value))
             return null;
 
@@ -92,6 +94,8 @@ public static class OperationalErrorRecordBuilder
 
     private static string TruncateRequired(string value, int maxLength)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
+
         if (string.IsNullOrEmpty(value))
             return string.Empty;
 

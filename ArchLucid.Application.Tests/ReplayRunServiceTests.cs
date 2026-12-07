@@ -84,6 +84,7 @@ public sealed class ReplayRunServiceTests
     {
         Mock<IActorContext> actor = new();
         actor.Setup(a => a.GetActor()).Returns("unit-test");
+        actor.Setup(a => a.GetActorId()).Returns("unit-test");
 
         return actor.Object;
     }

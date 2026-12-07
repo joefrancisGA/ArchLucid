@@ -70,13 +70,14 @@ public sealed class AuthorityCommitPersistenceStageTests
             .Setup(reader => reader.IsWorkingDeskAsync(actorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         Mock<IManifestFinalizationService> finalizationService = new();
+        // Chain Required audit is owned by finalization when EmitAuthorityCommittedChainRequiredAudit is set.
         finalizationService
-            .Setup(service => service.FinalizeAsync(It.IsAny<ManifestFinalizationRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ManifestFinalizationResult(
-                persistedManifest.ManifestId,
-                WasIdempotentReturn: false,
-                ManifestVersion: "1.0.0",
-                PersistedManifest: persistedManifest));
+            .Setup(service => service.FinalizeAsync(
+                It.Is<ManifestFinalizationRequest>(request => request.EmitAuthorityCommittedChainRequiredAudit),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DurableAuditWriteFailedException(
+                "AuthorityCommittedChainPersisted:authority-career-commit",
+                new InvalidOperationException("audit down")));
         AuthorityCommitPersistenceStage sut = CreateSut(
             finalizationService.Object,
             baselineAudit.Object,
@@ -110,6 +111,9 @@ public sealed class AuthorityCommitPersistenceStageTests
             Times.Once);
         workspaceModeReader.Verify(
             reader => reader.IsWorkingDeskAsync(actor, It.IsAny<CancellationToken>()),
+            Times.Never);
+        auditService.Verify(
+            service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -169,6 +173,11 @@ public sealed class AuthorityCommitPersistenceStageTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
+        finalizationService.Verify(
+            service => service.FinalizeAsync(
+                It.Is<ManifestFinalizationRequest>(request => !request.EmitAuthorityCommittedChainRequiredAudit),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
         auditService.Verify(
             service => service.LogAsync(
                 It.Is<AuditEvent>(evt => evt.EventType == AuditEventTypes.AuthorityCommittedChainPersisted),
