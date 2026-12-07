@@ -63,6 +63,8 @@ import {
   SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD,
   SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG,
   SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED,
+  SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_LEAD,
+  SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_TAG,
   SECURENOW_PATH_INSPECT_EXPLANATION_TITLE,
   SECURENOW_PATH_INSPECT_FRAMEWORK_THEME,
   SECURENOW_PATH_INSPECT_EXPECTATION_KEYS_HREF,
@@ -117,6 +119,7 @@ import {
   formatSecurityEvidencePathRelationshipLabel,
   isSecurityEvidenceStoredFieldOmission,
   securityEvidencePathConfidenceBandCode,
+  securityEvidencePathKindCode,
   formatSecurityEvidenceProvenanceKindLabel,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
@@ -489,6 +492,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
 
 function PathExplanationSection(props: {
   readonly pathId: string;
+  readonly pathKind: string;
   readonly targetLabel: string;
   readonly explanation: SecurityEvidencePathExplanation | null;
   readonly explanationError: string | null;
@@ -500,15 +504,22 @@ function PathExplanationSection(props: {
   readonly onGenerate: () => void;
 }) {
   const isModelExplanation = props.explanation?.provenanceKind === "AiInference";
+  const isStoredReachabilityExplanation = !props.useSimulator
+    && props.explanation?.provenanceKind === "DeterministicInference"
+    && securityEvidencePathKindCode(props.pathKind) === "IntendedReachability";
   const storedExplanationSource = props.explanation?.simulatorLabel?.trim() ?? "";
-  const explanationTag = isModelExplanation
-    ? SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_TAG
-    : !props.useSimulator && storedExplanationSource.length === 0
-      ? SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED
-      : SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG;
-  const explanationLead = props.useSimulator
-    ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
-    : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
+  const explanationTag = isStoredReachabilityExplanation
+    ? SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_TAG
+    : isModelExplanation
+      ? SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_TAG
+      : !props.useSimulator && storedExplanationSource.length === 0
+        ? SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED
+        : SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG;
+  const explanationLead = isStoredReachabilityExplanation
+    ? SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_LEAD
+    : props.useSimulator
+      ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
+      : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
   const rankContext = formatSecurityEvidencePathRankNextStoredContext(props.nextStoredPathRankContext ?? "") ?? "";
   const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
   const executiveSummaryLine =
@@ -541,6 +552,7 @@ function PathExplanationSection(props: {
     props.explanation?.provenanceKind === "DeterministicInference" && modelOutputRejectionLine !== null;
   const showRealSessionFallbackDiscipline =
     !props.useSimulator
+    && !isStoredReachabilityExplanation
     && props.explanation !== null
     && props.explanation.provenanceKind !== "AiInference";
 
@@ -1210,6 +1222,7 @@ export function SecurityEvidencePathInspectPanel(props: {
 
           <PathExplanationSection
             pathId={resolvedPathId}
+            pathKind={pathQuery.data.pathKind}
             targetLabel={`Path ${resolvedPathId}`}
             explanation={explanation}
             explanationError={explanationError}
