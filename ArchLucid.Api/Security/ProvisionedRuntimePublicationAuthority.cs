@@ -88,7 +88,8 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
         }
         catch (Exception)
         {
-            return false;
+            // Unexpected faults must still journal a publish deny for forensics (fail-closed).
+            return await DenyPublishAsync(request, Guid.Empty, "publication_authority_fault", ct);
         }
     }
 

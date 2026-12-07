@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.Json;
 
 using ArchLucid.Api.Http;
@@ -6,6 +7,7 @@ using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Contracts.Trust;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
+using ArchLucid.Core.Scoping;
 
 using Asp.Versioning;
 
@@ -22,10 +24,19 @@ namespace ArchLucid.Api.Controllers.Admin;
 [Authorize(Policy = ArchLucidPolicies.AdminAuthority)]
 [ApiVersion("1.0")]
 [Route("v{version:apiVersion}/admin/security-trust")]
-public sealed class SecurityTrustPublicationController(IAuditService auditService) : ControllerBase
+public sealed class SecurityTrustPublicationController(
+    IAuditService auditService,
+    IScopeContextProvider scopeContextProvider,
+    ILogger<SecurityTrustPublicationController> logger) : ControllerBase
 {
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IScopeContextProvider _scopeContextProvider =
+        scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
+
+    private readonly ILogger<SecurityTrustPublicationController> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <summary>Append a durable audit row marking the assessment as published for trust-center and SIEM consumers.</summary>
     [HttpPost("publications")]
@@ -67,6 +78,7 @@ public sealed class SecurityTrustPublicationController(IAuditService auditServic
         }
 
         string? publishedOn = string.IsNullOrWhiteSpace(body.PublishedOn) ? null : body.PublishedOn.Trim();
+
         if (publishedOn is not null
             && !DateOnly.TryParseExact(publishedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
@@ -83,9 +95,24 @@ public sealed class SecurityTrustPublicationController(IAuditService auditServic
                 publishedOn
             });
 
-        await _auditService.LogAsync(
-            new AuditEvent { EventType = AuditEventTypes.SecurityAssessmentPublished, DataJson = payload },
-            cancellationToken);
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        string actorId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? User.Identity?.Name
+            ?? "unknown";
+        string actorName = User.Identity?.Name ?? actorId;
+        AuditEvent publication = scope.CreateAuditEvent(
+            AuditEventTypes.SecurityAssessmentPublished,
+            actorId,
+            actorName,
+            payload);
+        publication.ExplicitActor = true;
+
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(publication, ct),
+            _logger,
+            $"SecurityAssessmentPublished:{body.AssessmentCode.Trim()}",
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.SecurityAssessmentPublished);
 
         return NoContent();
     }
