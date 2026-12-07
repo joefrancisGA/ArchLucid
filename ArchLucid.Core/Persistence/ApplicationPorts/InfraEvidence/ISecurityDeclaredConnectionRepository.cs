@@ -66,13 +66,13 @@ public interface ISecurityDeclaredConnectionRepository
         DateTime asOfUtc,
         CancellationToken cancellationToken = default);
 
-    Task MarkExpiryProcessedAsync(
+    Task<bool> MarkExpiryProcessedAsync(
         Guid tenantId,
         Guid connectionId,
         DateTime processedUtc,
         CancellationToken cancellationToken = default);
 
-    async Task MarkExpiryProcessedInScopeAsync(
+    async Task<bool> MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionExpiryProcessedMutation mutation,
         CancellationToken cancellationToken = default,
@@ -96,10 +96,10 @@ public interface ISecurityDeclaredConnectionRepository
 
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
-        if (current is null)
-            return;
+        if (current is null || current.ExpiryProcessedUtc is not null)
+            return false;
 
-        await MarkExpiryProcessedAsync(scope.TenantId, mutation.ConnectionId, mutation.ProcessedUtc, cancellationToken);
+        return await MarkExpiryProcessedAsync(scope.TenantId, mutation.ConnectionId, mutation.ProcessedUtc, cancellationToken);
     }
 
     Task RevokeAsync(

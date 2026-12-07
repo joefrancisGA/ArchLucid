@@ -331,7 +331,7 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
         return rows.Select(Map).ToList();
     }
 
-    public async Task MarkExpiryProcessedAsync(
+    public async Task<bool> MarkExpiryProcessedAsync(
         Guid tenantId,
         Guid connectionId,
         DateTime processedUtc,
@@ -345,14 +345,16 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
 
         using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        await conn.ExecuteAsync(
+        int affected = await conn.ExecuteAsync(
             new CommandDefinition(
                 sql,
                 new { TenantId = tenantId, ConnectionId = connectionId, ProcessedUtc = processedUtc },
                 cancellationToken: cancellationToken));
+
+        return affected == 1;
     }
 
-    public async Task MarkExpiryProcessedInScopeAsync(
+    public async Task<bool> MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionExpiryProcessedMutation mutation,
         CancellationToken cancellationToken = default,
@@ -392,8 +394,13 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
                     transaction: transaction,
                     cancellationToken: cancellationToken));
 
-            if (affected != 1)
-                throw new InvalidOperationException("Scoped declared connection expiry mutation did not update exactly one record.");
+            if (affected > 1)
+            {
+                throw new InvalidOperationException(
+                    "Scoped declared connection expiry mutation updated more than one record.");
+            }
+
+            return affected == 1;
         }
         finally
         {

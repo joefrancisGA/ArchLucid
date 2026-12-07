@@ -81,6 +81,228 @@ public sealed class SecurityDeclaredConnectionServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task RenewAsync_WhenSqlUnitOfWorkAvailable_CoCommitsMutationAndRequiredAudit()
+    {
+        Guid connectionId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityDeclaredConnectionRenewRequest renewRequest = new()
+        {
+            ExpirationUtc = utcNow.AddDays(60),
+            RenewedByActorKey = "renewer@test",
+            ApprovedByActorKey = "approver@test",
+        };
+
+        Mock<ISecurityDeclaredConnectionRepository> repository = new();
+        repository
+            .Setup(r => r.TryGetByIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                connectionId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecurityDeclaredConnectionRecord
+            {
+                ConnectionId = connectionId,
+                TenantId = Scope.TenantId,
+                WorkspaceId = Scope.WorkspaceId,
+                ProjectId = Scope.ProjectId,
+                FromCloudResourceId = FromCloudResourceId,
+                ToCloudResourceId = ToCloudResourceId,
+                RelationshipType = SecurityDeclaredConnectionRelationshipType.ConnectsTo,
+                Rationale = "rationale",
+                ExpirationUtc = utcNow.AddDays(10),
+                Status = SecurityDeclaredConnectionStatus.Active,
+                RequestedByActorKey = "req",
+                ApprovedByActorKey = "app",
+                PayloadHashSha256 = [1],
+                CreatedUtc = utcNow,
+                UpdatedUtc = utcNow,
+            });
+
+        (SecurityDeclaredConnectionService sut, Mock<ISecurityDeclaredConnectionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, List<string> order) =
+            CreateSqlSut(repository: repository);
+
+        repo
+            .Setup(r => r.UpdateRenewalInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityDeclaredConnectionRenewalMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("renew"))
+            .Returns(Task.CompletedTask);
+
+        SecurityDeclaredConnectionRenewResult result = await sut.RenewAsync(Scope, connectionId, renewRequest);
+
+        result.Succeeded.Should().BeTrue();
+        order.Should().Equal("renew", "audit", "commit");
+    }
+
+    [Fact]
+    public async Task RenewAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        Guid connectionId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        DateTime utcNow = DateTime.UtcNow;
+
+        Mock<ISecurityDeclaredConnectionRepository> repository = new();
+        repository
+            .Setup(r => r.TryGetByIdInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                connectionId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecurityDeclaredConnectionRecord
+            {
+                ConnectionId = connectionId,
+                TenantId = Scope.TenantId,
+                WorkspaceId = Scope.WorkspaceId,
+                ProjectId = Scope.ProjectId,
+                FromCloudResourceId = FromCloudResourceId,
+                ToCloudResourceId = ToCloudResourceId,
+                RelationshipType = SecurityDeclaredConnectionRelationshipType.ConnectsTo,
+                Rationale = "rationale",
+                ExpirationUtc = utcNow.AddDays(10),
+                Status = SecurityDeclaredConnectionStatus.Active,
+                RequestedByActorKey = "req",
+                ApprovedByActorKey = "app",
+                PayloadHashSha256 = [1],
+                CreatedUtc = utcNow,
+                UpdatedUtc = utcNow,
+            });
+
+        (SecurityDeclaredConnectionService sut, Mock<ISecurityDeclaredConnectionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, _) =
+            CreateSqlSut(repository: repository, failAudit: true);
+
+        repo
+            .Setup(r => r.UpdateRenewalInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityDeclaredConnectionRenewalMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Returns(Task.CompletedTask);
+
+        Func<Task> act = () => sut.RenewAsync(
+            Scope,
+            connectionId,
+            new SecurityDeclaredConnectionRenewRequest
+            {
+                ExpirationUtc = utcNow.AddDays(60),
+                RenewedByActorKey = "renewer@test",
+                ApprovedByActorKey = "approver@test",
+            });
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task SweepExpiredAsync_WhenSqlUnitOfWorkAvailable_CoCommitsExpiryProcessedAndRequiredAudit()
+    {
+        Guid connectionId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityDeclaredConnectionRecord expired = new()
+        {
+            ConnectionId = connectionId,
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+            FromCloudResourceId = FromCloudResourceId,
+            ToCloudResourceId = ToCloudResourceId,
+            RelationshipType = SecurityDeclaredConnectionRelationshipType.ConnectsTo,
+            Rationale = "rationale",
+            ExpirationUtc = utcNow.AddMinutes(-10),
+            Status = SecurityDeclaredConnectionStatus.Expired,
+            RequestedByActorKey = "req",
+            ApprovedByActorKey = "app",
+            PayloadHashSha256 = [1],
+            CreatedUtc = utcNow.AddDays(-2),
+            UpdatedUtc = utcNow,
+        };
+
+        Mock<ISecurityDeclaredConnectionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([expired]);
+
+        (SecurityDeclaredConnectionService sut, Mock<ISecurityDeclaredConnectionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, List<string> order) =
+            CreateSqlSut(repository: repository);
+
+        repo
+            .Setup(r => r.MarkExpiryProcessedInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityDeclaredConnectionExpiryProcessedMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("mark"))
+            .ReturnsAsync(true);
+
+        SecurityDeclaredConnectionExpirySweepResult result = await sut.SweepExpiredAsync(Scope);
+
+        result.ExpiredCount.Should().Be(1);
+        order.Should().Equal("mark", "audit", "commit");
+    }
+
+    [Fact]
+    public async Task SweepExpiredAsync_WhenExpiryAlreadyProcessed_SkipsAuditWithoutCommit()
+    {
+        Guid connectionId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        DateTime utcNow = DateTime.UtcNow;
+        SecurityDeclaredConnectionRecord expired = new()
+        {
+            ConnectionId = connectionId,
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+            FromCloudResourceId = FromCloudResourceId,
+            ToCloudResourceId = ToCloudResourceId,
+            RelationshipType = SecurityDeclaredConnectionRelationshipType.ConnectsTo,
+            Rationale = "rationale",
+            ExpirationUtc = utcNow.AddMinutes(-10),
+            Status = SecurityDeclaredConnectionStatus.Expired,
+            RequestedByActorKey = "req",
+            ApprovedByActorKey = "app",
+            PayloadHashSha256 = [1],
+            CreatedUtc = utcNow.AddDays(-2),
+            UpdatedUtc = utcNow,
+        };
+
+        Mock<ISecurityDeclaredConnectionRepository> repository = new();
+        repository
+            .Setup(r => r.MarkExpiredInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([expired]);
+
+        Mock<IAuditService> audit = new();
+        (SecurityDeclaredConnectionService sut, Mock<ISecurityDeclaredConnectionRepository> repo, Mock<IArchLucidUnitOfWork> unitOfWork, _) =
+            CreateSqlSut(repository: repository, audit: audit);
+
+        repo
+            .Setup(r => r.MarkExpiryProcessedInScopeAsync(
+                Scope.ToProjectScopeKey(),
+                It.IsAny<SecurityDeclaredConnectionExpiryProcessedMutation>(),
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .ReturnsAsync(false);
+
+        await sut.SweepExpiredAsync(Scope);
+
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.SecurityDeclaredConnectionExpired),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task RevokeAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
     {
         Mock<ISecurityDeclaredConnectionRepository> repository = new();
@@ -136,7 +358,8 @@ public sealed class SecurityDeclaredConnectionServiceSameTxAuditTests
         Mock<IArchLucidUnitOfWork> UnitOfWork,
         List<string> Order) CreateSqlSut(
         bool failAudit = false,
-        Mock<ISecurityDeclaredConnectionRepository>? repository = null)
+        Mock<ISecurityDeclaredConnectionRepository>? repository = null,
+        Mock<IAuditService>? audit = null)
     {
         IDbConnection connection = Mock.Of<IDbConnection>();
         Mock<IDbTransaction> transaction = new();
@@ -158,17 +381,17 @@ public sealed class SecurityDeclaredConnectionServiceSameTxAuditTests
         factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
 
         Mock<ISecurityDeclaredConnectionRepository> repo = repository ?? new Mock<ISecurityDeclaredConnectionRepository>();
-        Mock<IAuditService> audit = new();
+        Mock<IAuditService> auditService = audit ?? new Mock<IAuditService>();
 
         if (failAudit)
         {
-            audit
+            auditService
                 .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new InvalidOperationException("audit write failed"));
         }
-        else
+        else if (audit is null)
         {
-            audit
+            auditService
                 .Setup(a => a.LogAsync(
                     It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.SecurityDeclaredConnectionCreated),
                     unitOfWork.Object,
@@ -176,7 +399,7 @@ public sealed class SecurityDeclaredConnectionServiceSameTxAuditTests
                 .Callback(() => order.Add("audit"))
                 .Returns(Task.CompletedTask);
 
-            audit
+            auditService
                 .Setup(a => a.LogAsync(
                     It.Is<AuditEvent>(e => e.EventType != AuditEventTypes.SecurityDeclaredConnectionCreated),
                     unitOfWork.Object,
@@ -187,7 +410,7 @@ public sealed class SecurityDeclaredConnectionServiceSameTxAuditTests
 
         SecurityDeclaredConnectionService sut = new(
             repo.Object,
-            audit.Object,
+            auditService.Object,
             factory.Object,
             NullLogger<SecurityDeclaredConnectionService>.Instance);
 

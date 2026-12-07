@@ -112,7 +112,7 @@ public sealed class SecurityDeclaredConnectionService(
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel, scope);
                 throw;
             }
         }
@@ -131,14 +131,18 @@ public sealed class SecurityDeclaredConnectionService(
                     };
                 }
 
+                // Mutation already applied on the InMemory path; do not let request cancellation abort
+                // CommitAsync and skip the Required audit that follows (INV-003 sibling services).
                 await unitOfWork.CommitAsync(CancellationToken.None);
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel, scope);
                 throw;
             }
 
+            // Required audit after commit: CancellationToken.None prevents client abort from orphaning
+            // the durable row once the insert has committed.
             await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
         }
 
@@ -439,7 +443,7 @@ public sealed class SecurityDeclaredConnectionService(
 
             string operationLabel = $"{AuditEventTypes.SecurityDeclaredConnectionExpired}:{record.ConnectionId:N}";
 
-            await CommitScopedMutationWithRequiredAuditAsync(
+            bool applied = await CommitScopedMutationWithRequiredAuditWhenAppliedAsync(
                 scope,
                 operationLabel,
                 auditEvent,
@@ -448,20 +452,27 @@ public sealed class SecurityDeclaredConnectionService(
                 {
                     if (unitOfWork.SupportsExternalTransaction)
                     {
-                        await _connectionRepository.MarkExpiryProcessedInScopeAsync(
+                        return await _connectionRepository.MarkExpiryProcessedInScopeAsync(
                             scope.ToProjectScopeKey(),
                             mutation,
                             ct,
                             unitOfWork.Connection,
                             unitOfWork.Transaction);
-                        return;
                     }
 
-                    await _connectionRepository.MarkExpiryProcessedInScopeAsync(
+                    return await _connectionRepository.MarkExpiryProcessedInScopeAsync(
                         scope.ToProjectScopeKey(),
                         mutation,
                         ct);
                 });
+
+            if (!applied)
+            {
+                _logger.LogDebug(
+                    "Declared connection expiry audit skipped because ExpiryProcessedUtc was already set (TenantId={TenantId}, ConnectionId={ConnectionId}).",
+                    scope.TenantId,
+                    record.ConnectionId);
+            }
         }
 
         _logger.LogInformation(
@@ -475,46 +486,78 @@ public sealed class SecurityDeclaredConnectionService(
         };
     }
 
-    private async Task CommitScopedMutationWithRequiredAuditAsync(
+    private Task CommitScopedMutationWithRequiredAuditAsync(
         ScopeContext scope,
         string operationLabel,
         AuditEvent auditEvent,
         CancellationToken cancellationToken,
-        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync)
-    {
-        _ = scope;
+        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync) =>
+        CommitScopedMutationWithRequiredAuditWhenAppliedAsync(
+            scope,
+            operationLabel,
+            auditEvent,
+            cancellationToken,
+            async (unitOfWork, ct) =>
+            {
+                await mutateAsync(unitOfWork, ct);
+                return true;
+            });
 
+    private async Task<bool> CommitScopedMutationWithRequiredAuditWhenAppliedAsync(
+        ScopeContext scope,
+        string operationLabel,
+        AuditEvent auditEvent,
+        CancellationToken cancellationToken,
+        Func<IArchLucidUnitOfWork, CancellationToken, Task<bool>> mutateAsync)
+    {
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
         if (unitOfWork.SupportsExternalTransaction)
         {
             try
             {
-                await mutateAsync(unitOfWork, cancellationToken);
+                bool applied = await mutateAsync(unitOfWork, cancellationToken);
+                if (!applied)
+                {
+                    await unitOfWork.RollbackAsync(CancellationToken.None);
+                    return false;
+                }
+
                 await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
                 await unitOfWork.CommitAsync(cancellationToken);
             }
             catch
             {
-                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel, scope);
                 throw;
             }
 
-            return;
+            return true;
         }
 
         try
         {
-            await mutateAsync(unitOfWork, cancellationToken);
+            bool applied = await mutateAsync(unitOfWork, cancellationToken);
+            if (!applied)
+            {
+                await unitOfWork.RollbackAsync(CancellationToken.None);
+                return false;
+            }
+
+            // Mutation already applied on the InMemory path; do not let request cancellation abort
+            // CommitAsync and skip the Required audit that follows (INV-003 sibling services).
             await unitOfWork.CommitAsync(CancellationToken.None);
         }
         catch
         {
-            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel, scope);
             throw;
         }
 
+        // Required audit after commit: CancellationToken.None prevents client abort from orphaning
+        // the durable row once the mutation has committed.
         await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+        return true;
     }
 
     private Task LogRequiredAsync(
@@ -540,7 +583,10 @@ public sealed class SecurityDeclaredConnectionService(
             cancellationToken,
             auditEventTypeForMetrics: auditEvent.EventType);
 
-    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    private async Task TryRollbackAfterFailureAsync(
+        IArchLucidUnitOfWork unitOfWork,
+        string operationLabel,
+        ScopeContext scope)
     {
         try
         {
@@ -550,8 +596,9 @@ public sealed class SecurityDeclaredConnectionService(
         {
             _logger.LogWarning(
                 rollbackError,
-                "Declared connection {Operation} rollback failed; propagating the original failure.",
-                operationLabel);
+                "Declared connection {Operation} rollback failed for TenantId={TenantId}; propagating the original failure.",
+                operationLabel,
+                scope.TenantId);
         }
     }
 

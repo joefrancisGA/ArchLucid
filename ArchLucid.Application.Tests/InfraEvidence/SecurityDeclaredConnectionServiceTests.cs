@@ -259,12 +259,12 @@ public sealed class SecurityDeclaredConnectionServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<SecurityDeclaredConnectionRecord>>([]);
 
-        public Task MarkExpiryProcessedAsync(
+        public Task<bool> MarkExpiryProcessedAsync(
             Guid tenantId,
             Guid connectionId,
             DateTime processedUtc,
             CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
+            Task.FromResult(true);
 
         public Task RevokeAsync(
             Guid tenantId,

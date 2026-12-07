@@ -67,7 +67,7 @@ public sealed class NoOpSecurityDeclaredConnectionRepository : ISecurityDeclared
         return Task.FromResult<IReadOnlyList<SecurityDeclaredConnectionRecord>>([]);
     }
 
-    public Task MarkExpiryProcessedAsync(
+    public Task<bool> MarkExpiryProcessedAsync(
         Guid tenantId,
         Guid connectionId,
         DateTime processedUtc,
@@ -75,7 +75,7 @@ public sealed class NoOpSecurityDeclaredConnectionRepository : ISecurityDeclared
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task RevokeAsync(
