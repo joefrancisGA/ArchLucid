@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,70 +20,125 @@ import { cn } from "@/lib/utils";
 
 type LoadState = "idle" | "pending" | "failed" | "ready";
 
+export type AssessmentCorrectionStatusPanelProps = {
+  readonly initialOriginalAssessmentId?: string | null;
+  readonly initialOriginalDescriptorSha256?: string | null;
+  /** When true and both initials pass GUID / SHA-256 validation, load status once on mount (per scope). */
+  readonly autoLoad?: boolean;
+};
+
 /** FND-110 — read-only original versus corrected status; does not append supersession rows or send notices. */
-export function AssessmentCorrectionStatusPanel() {
+export function AssessmentCorrectionStatusPanel(props: AssessmentCorrectionStatusPanelProps = {}) {
   const scope = useOperatorScopeQueryKey();
+  const autoLoad = props.autoLoad === true;
 
   if (!scope.tenantId || !scope.workspaceId || !scope.projectId) {
     return null;
   }
 
-  return <ScopedAssessmentCorrectionStatusPanel scopeKey={JSON.stringify(scope)} />;
+  return (
+    <ScopedAssessmentCorrectionStatusPanel
+      scopeKey={JSON.stringify(scope)}
+      initialOriginalAssessmentId={props.initialOriginalAssessmentId}
+      initialOriginalDescriptorSha256={props.initialOriginalDescriptorSha256}
+      autoLoad={autoLoad}
+    />
+  );
 }
 
-function ScopedAssessmentCorrectionStatusPanel(props: { readonly scopeKey: string }) {
+function resolveInitialFieldValues(props: {
+  readonly initialOriginalAssessmentId?: string | null;
+  readonly initialOriginalDescriptorSha256?: string | null;
+}): { readonly id: string; readonly descriptor: string; readonly validPair: boolean } {
+  const id = typeof props.initialOriginalAssessmentId === "string" ? props.initialOriginalAssessmentId.trim() : "";
+  const descriptor =
+    typeof props.initialOriginalDescriptorSha256 === "string"
+      ? props.initialOriginalDescriptorSha256.trim().toLowerCase()
+      : "";
+  const validPair = isAssessmentCorrectionGuid(id) && isAssessmentCorrectionDescriptorSha256(descriptor);
+
+  return { id, descriptor, validPair };
+}
+
+function ScopedAssessmentCorrectionStatusPanel(props: {
+  readonly scopeKey: string;
+  readonly initialOriginalAssessmentId?: string | null;
+  readonly initialOriginalDescriptorSha256?: string | null;
+  readonly autoLoad: boolean;
+}) {
   const active = useRef<AbortController | null>(null);
-  const [originalAssessmentId, setOriginalAssessmentId] = useState("");
-  const [descriptorSha256, setDescriptorSha256] = useState("");
+  const initial = resolveInitialFieldValues(props);
+  const [originalAssessmentId, setOriginalAssessmentId] = useState(initial.id);
+  const [descriptorSha256, setDescriptorSha256] = useState(initial.descriptor);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [view, setView] = useState<AssessmentCorrectionStatusView | null>(null);
   const [pinnedDescriptor, setPinnedDescriptor] = useState("");
-
-  useEffect(() => {
-    active.current?.abort();
-    setLoadState("idle");
-    setView(null);
-    setPinnedDescriptor("");
-  }, [props.scopeKey]);
-
-  useEffect(() => () => active.current?.abort(), []);
 
   const trimmedId = originalAssessmentId.trim();
   const trimmedDescriptor = descriptorSha256.trim().toLowerCase();
   const canSubmit =
     isAssessmentCorrectionGuid(trimmedId) && isAssessmentCorrectionDescriptorSha256(trimmedDescriptor);
 
-  async function loadStatus() {
-    if (!canSubmit) {
-      return;
-    }
-
-    active.current?.abort();
-    const request = new AbortController();
-    active.current = request;
-    setLoadState("pending");
-    setView(null);
-
-    try {
-      const next = await fetchAssessmentCorrectionStatus({
-        originalAssessmentId: trimmedId,
-        originalDescriptorSha256: trimmedDescriptor,
-        signal: request.signal,
-      });
-
-      if (request.signal.aborted) {
+  const loadStatus = useCallback(
+    async (assessmentId: string, descriptor: string) => {
+      if (!isAssessmentCorrectionGuid(assessmentId) || !isAssessmentCorrectionDescriptorSha256(descriptor)) {
         return;
       }
 
-      setView(next);
-      setPinnedDescriptor(trimmedDescriptor);
-      setLoadState("ready");
-    } catch {
-      if (!request.signal.aborted) {
-        setLoadState("failed");
+      active.current?.abort();
+      const request = new AbortController();
+      active.current = request;
+      setLoadState("pending");
+      setView(null);
+
+      try {
+        const next = await fetchAssessmentCorrectionStatus({
+          originalAssessmentId: assessmentId,
+          originalDescriptorSha256: descriptor,
+          signal: request.signal,
+        });
+
+        if (request.signal.aborted) {
+          return;
+        }
+
+        setView(next);
+        setPinnedDescriptor(descriptor);
+        setLoadState("ready");
+      } catch {
+        if (!request.signal.aborted) {
+          setLoadState("failed");
+        }
       }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    active.current?.abort();
+    const nextInitial = resolveInitialFieldValues(props);
+    setOriginalAssessmentId(nextInitial.id);
+    setDescriptorSha256(nextInitial.descriptor);
+    setLoadState("idle");
+    setView(null);
+    setPinnedDescriptor("");
+  }, [props.scopeKey, props.initialOriginalAssessmentId, props.initialOriginalDescriptorSha256]);
+
+  useEffect(() => {
+    if (!props.autoLoad) {
+      return;
     }
-  }
+
+    const pair = resolveInitialFieldValues(props);
+
+    if (!pair.validPair) {
+      return;
+    }
+
+    void loadStatus(pair.id, pair.descriptor);
+  }, [props.autoLoad, props.scopeKey, props.initialOriginalAssessmentId, props.initialOriginalDescriptorSha256, loadStatus]);
+
+  useEffect(() => () => active.current?.abort(), []);
 
   function downloadExport() {
     if (view === null || pinnedDescriptor.length === 0) {
@@ -139,7 +194,12 @@ function ScopedAssessmentCorrectionStatusPanel(props: { readonly scopeKey: strin
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={!canSubmit || loadState === "pending"} onClick={() => void loadStatus()}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!canSubmit || loadState === "pending"}
+          onClick={() => void loadStatus(trimmedId, trimmedDescriptor)}
+        >
           {loadState === "ready" ? "Refresh correction status" : "Load correction status"}
         </Button>
         {view !== null ? (

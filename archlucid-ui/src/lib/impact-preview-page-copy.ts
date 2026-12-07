@@ -35,6 +35,7 @@ export const IMPACT_PREVIEW_TRUST_NOTICE =
 export const IMPACT_PREVIEW_LOADING_STATUS = "Loading impact preview…";
 
 export const IMPACT_PREVIEW_LIST_LOAD_RETRY_LABEL = "Try again";
+export const IMPACT_PREVIEW_BASELINE_LOAD_RETRY_LABEL = "Retry loading baseline reviews";
 
 export const IMPACT_PREVIEW_DETAIL_LOAD_RETRY_LABEL = "Retry loading results";
 

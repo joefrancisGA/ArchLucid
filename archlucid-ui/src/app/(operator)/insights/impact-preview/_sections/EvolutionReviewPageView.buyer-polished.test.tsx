@@ -19,7 +19,12 @@ vi.mock("@/hooks/use-operate-capability", () => ({
   useOperateCapability: () => true,
 }));
 
-const baselineAvailabilityMock = vi.fn(() => ({ loading: false, finalizedCount: 2 }));
+const baselineAvailabilityMock = vi.fn(() => ({
+  loading: false,
+  finalizedCount: 2,
+  loadFailure: null,
+  retry: vi.fn(),
+}));
 
 vi.mock("./use-impact-preview-baseline-availability", () => ({
   useImpactPreviewBaselineAvailability: () => baselineAvailabilityMock(),
@@ -78,7 +83,12 @@ function buildModel(overrides: Partial<EvolutionReviewPageViewModel> = {}): Evol
 
 describe("EvolutionReviewPageView buyer-polished shell", () => {
   it("uses buyer subtitle and collapses orientation and trust copy when ready", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 2 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 2,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
 
     render(
       <EvolutionReviewPageView
@@ -121,7 +131,12 @@ describe("EvolutionReviewPageView buyer-polished shell", () => {
   });
 
   it("keeps the no-baseline blocked surface compact in buyer-polished shell", () => {
-    baselineAvailabilityMock.mockReturnValue({ loading: false, finalizedCount: 0 });
+    baselineAvailabilityMock.mockReturnValue({
+      loading: false,
+      finalizedCount: 0,
+      loadFailure: null,
+      retry: vi.fn(),
+    });
 
     render(
       <EvolutionReviewPageView

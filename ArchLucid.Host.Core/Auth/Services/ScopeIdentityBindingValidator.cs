@@ -1,7 +1,6 @@
 using System.Security.Claims;
 
-using ArchLucid.Core.Authorization;
-using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Auth;
 
 using Microsoft.Extensions.Primitives;
 
@@ -136,22 +135,18 @@ public static class ScopeIdentityBindingValidator
 
     private static bool RequiresBoundScopeClaimsForHeaders(string? authenticationType)
     {
-        if (string.IsNullOrWhiteSpace(authenticationType))
+        // DevelopmentBypass intentionally allows header steering in Development
+        // (AuthSafetyGuard / production-profile lint block that mode outside Development).
+        if (string.Equals(
+                authenticationType,
+                DevelopmentBypassAuthenticationDefaults.AuthenticationScheme,
+                StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (string.Equals(authenticationType, "ApiKey", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        if (string.Equals(authenticationType, "Bearer", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        if (string.Equals(authenticationType, ScimBearerDefaults.AuthenticationScheme, StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        if (string.Equals(authenticationType, "Saml2", StringComparison.OrdinalIgnoreCase))
-            return true;
-
-        return false;
+        // Fail-closed for every other case, including null/empty authentication type and
+        // unknown future handlers. ApiKey/Bearer/ScimBearer/Saml2 remain covered;
+        // JWT/Negotiate/custom must not skip TB-072 header-only escalation.
+        return true;
     }
 
     private static ScopeIdentityBindingResult ValidateDimension(

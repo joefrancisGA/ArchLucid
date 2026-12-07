@@ -33,7 +33,8 @@ describe("PatternLibraryDetailPageHeader", () => {
     expect(screen.getByTestId("pattern-library-detail-header-actions")).toBeInTheDocument();
     expect(screen.getByTestId("pattern-library-detail-refresh-button")).toBeInTheDocument();
     expect(screen.getByTestId("pattern-library-detail-provenance-badge")).toHaveTextContent("Sample data");
-    expect(screen.getByTestId("pattern-library-detail-last-updated")).toHaveTextContent(/Last updated:/i);
+    expect(screen.getByTestId("pattern-library-detail-last-updated")).toHaveTextContent(/Library refreshed:/i);
+    expect(screen.getByTestId("pattern-library-detail-last-updated")).not.toHaveTextContent(/^Last updated:/i);
     expect(screen.getByTestId("pattern-library-detail-header-badges")).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("pattern-library-detail-refresh-button"));

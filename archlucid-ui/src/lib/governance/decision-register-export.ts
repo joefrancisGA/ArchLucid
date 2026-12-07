@@ -115,19 +115,40 @@ function removeHeldFindingsFromSemanticContext(
   findings: readonly QuickDecisionFinding[],
   boundHeldIds: Iterable<string> = [],
 ): readonly QuickDecisionFinding[] {
-  const findingKey = (finding: QuickDecisionFinding) => finding.findingId.trim().toLowerCase();
+  const findingKey = (finding: QuickDecisionFinding) => normalizeScopedId(finding.findingId);
+  // Whitespace-only finding ids normalize to "" and must not count as held keys.
   const heldIds = new Set(findings
     .filter(finding => normalizeTemporalConclusionHold(finding.temporalConclusionHold) !== null)
-    .map(findingKey));
-  for (const id of boundHeldIds) heldIds.add(id.trim().toLowerCase());
+    .map(findingKey)
+    .filter(Boolean));
+  for (const id of boundHeldIds) {
+    const normalized = normalizeScopedId(id);
+    if (normalized) {
+      heldIds.add(normalized);
+    }
+  }
   // A duplicate without a marker cannot override a hold on the same citation.
   return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
 }
 
+/** Trim + lowercase for scoped ids (run, manifest, findings snapshot, finding citations). */
+function normalizeScopedId(id: string | null | undefined): string {
+  return id?.trim().toLowerCase() ?? "";
+}
+
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
-  return Boolean(context?.runId && context.manifestId && context.findingsSnapshotId
-    && decision.runId === context.runId && decision.manifestId === context.manifestId
-    && decision.findingsSnapshotId === context.findingsSnapshotId);
+  const contextRunId = normalizeScopedId(context?.runId);
+  const contextManifestId = normalizeScopedId(context?.manifestId);
+  const contextFindingsSnapshotId = normalizeScopedId(context?.findingsSnapshotId);
+
+  if (!contextRunId || !contextManifestId || !contextFindingsSnapshotId) {
+    return false;
+  }
+
+  // Context IDs are already normalized; compare each decision ID after a single normalize pass.
+  return normalizeScopedId(decision.runId) === contextRunId
+    && normalizeScopedId(decision.manifestId) === contextManifestId
+    && normalizeScopedId(decision.findingsSnapshotId) === contextFindingsSnapshotId;
 }
 
 export function mapDecisionRegisterExportRows(
@@ -184,9 +205,13 @@ export function buildDecisionRegisterExportDocument(
   context?: DecisionRegisterExportContext,
 ): DecisionRegisterExportDocument {
   const matching = decisions.filter(decision => matchesManifest(decision, context));
-  const citedIds = new Set(matching.flatMap(decision => decision.supportingFindingIds ?? []).map(id => id.trim().toLowerCase()));
+  const citedIds = new Set(
+    matching.flatMap(decision => decision.supportingFindingIds ?? [])
+      .map(normalizeScopedId)
+      .filter(Boolean),
+  );
   const findings = removeHeldFindingsFromSemanticContext(
-    (context?.findings ?? []).filter(finding => citedIds.has(finding.findingId.trim().toLowerCase())),
+    (context?.findings ?? []).filter(finding => citedIds.has(normalizeScopedId(finding.findingId))),
     matching.flatMap(decision => decision.temporallyHeldSupportingFindingIds ?? []),
   );
   const semanticStamp =

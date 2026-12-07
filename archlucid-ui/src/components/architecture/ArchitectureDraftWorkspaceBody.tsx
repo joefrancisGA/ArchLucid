@@ -31,6 +31,7 @@ import { IntegrationConnectChecklist } from "@/components/integrations/Integrati
 import { ReviewStartStagedProgress } from "@/components/review-intake/ReviewStartStagedProgress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { ArchitectureDraftSaveState } from "@/hooks/use-architecture-draft-autosave";
 import type { ArchitectureDraftFieldState } from "@/lib/architecture/architecture-draft-readiness";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -46,12 +47,27 @@ import { shouldRenderSpawnLockedHandoffLayout } from "@/lib/system-not-job-spawn
 import { cn } from "@/lib/utils";
 import type { ActorSet, DraftRequestResponse } from "@/types/draft-intake";
 
+function ArchitectureDraftWorkspaceChunkLoading(props: { readonly testId: string }): React.JSX.Element {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading draft workspace section"
+      data-testid={props.testId}
+      className="rounded-md border border-neutral-200 p-4 dark:border-neutral-800"
+    >
+      <Skeleton className="h-4 w-48" />
+      <Skeleton className="mt-3 h-24 w-full" />
+    </div>
+  );
+}
+
 const ArchitectureDraftAiRefinePanel = dynamic(
   async () => {
     const loaded = await import("@/components/architecture/ArchitectureDraftAiRefinePanel");
     return loaded.ArchitectureDraftAiRefinePanel;
   },
-  { loading: () => null },
+  { loading: () => <ArchitectureDraftWorkspaceChunkLoading testId="architecture-draft-ai-refine-loading" /> },
 );
 
 const DraftIntakeAdvancedSection = dynamic(
@@ -59,7 +75,7 @@ const DraftIntakeAdvancedSection = dynamic(
     const loaded = await import("@/components/draft-intake/DraftIntakeAdvancedSection");
     return loaded.DraftIntakeAdvancedSection;
   },
-  { loading: () => null },
+  { loading: () => <ArchitectureDraftWorkspaceChunkLoading testId="architecture-draft-intake-advanced-loading" /> },
 );
 
 const DraftIntakeReasoningPanel = dynamic(
@@ -67,7 +83,7 @@ const DraftIntakeReasoningPanel = dynamic(
     const loaded = await import("@/components/draft-intake/DraftIntakeReasoningPanel");
     return loaded.DraftIntakeReasoningPanel;
   },
-  { loading: () => null },
+  { loading: () => <ArchitectureDraftWorkspaceChunkLoading testId="architecture-draft-intake-reasoning-loading" /> },
 );
 
 export type ArchitectureDraftWorkspaceBodyProps = {

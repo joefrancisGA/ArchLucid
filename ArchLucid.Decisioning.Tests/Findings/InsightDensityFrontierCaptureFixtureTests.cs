@@ -107,6 +107,38 @@ public sealed class InsightDensityFrontierCaptureFixtureTests
     }
 
     [Fact]
+    public void LoadFromJson_rejects_unknown_classification_token()
+    {
+        const string json = """
+                              {
+                                "schema": "archlucid.insight-density-frontier-capture.v1",
+                                "architecturePackageSha256": "0000000000000000000000000000000000000000000000000000000000000001",
+                                "findingsSnapshotId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                                "capturedUtc": "2026-09-07T00:00:00Z",
+                                "label": "synthetic",
+                                "decisionGradeFindingTitles": [],
+                                "archlucidFindings": [
+                                  {
+                                    "findingId": "bad-1",
+                                    "engineType": "topology",
+                                    "category": "Security",
+                                    "title": "Typo classification row",
+                                    "policyRuleId": null,
+                                    "classification": "DecisionGradeFindng"
+                                  }
+                                ],
+                                "frontierBaseline": { "source": "empty", "findings": [] },
+                                "expectedNoveltyPercentage": 100.0
+                              }
+                              """;
+
+        Action act = () => InsightDensityFrontierCaptureLoader.LoadFromJson(json);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*unknown classification*DecisionGradeFindng*");
+    }
+
+    [Fact]
     public void LoadFromJson_rejects_empty_source_with_non_empty_findings()
     {
         const string json = """

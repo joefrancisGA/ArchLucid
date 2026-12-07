@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { StatusTag } from "@/components/ui/status-tag";
 import { PolicyPackInfluenceHonestyChip } from "@/components/reviews/PolicyPackInfluenceHonestyChip";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { CORE_PILOT_SPINE_CLEAR_NEXT_ACTION } from "@/lib/core-pilot-first-review-copy";
 import { POLICY_PACK_DELTA_DEMO_HELP_PATH } from "@/lib/policy/policy-pack-delta-demo-help-route";
 import {
   FIRST_REVIEW_SPINE_CLASSIFICATION_COUNTS_NOT_STORED,
@@ -291,7 +292,7 @@ export function RunDetailFirstReviewSpineBand(props: RunDetailFirstReviewSpineBa
         ) : summary.openGateLabel === null ? (
           summary.evidenceReferenceCountNotStored
             ? FIRST_REVIEW_SPINE_NO_OPEN_GATE_EVIDENCE_REF_NOT_STORED
-            : FIRST_REVIEW_SPINE_NO_OPEN_GATE_CLEAR_LINE
+            : `${FIRST_REVIEW_SPINE_NO_OPEN_GATE_CLEAR_LINE} ${CORE_PILOT_SPINE_CLEAR_NEXT_ACTION}`
         ) : (
           <>
             Open gate: {summary.openGateLabel}.{" "}

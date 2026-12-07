@@ -38,11 +38,14 @@ public class ComplianceRuleDocument
         set;
     } = null!;
 
-    public string Severity
+    /// <summary>
+    ///     Required in pack JSON; load-time validation rejects omitted or blank severity (no silent Warning default).
+    /// </summary>
+    public string? Severity
     {
         get;
         set;
-    } = "Warning";
+    }
 
     public string? Priority
     {
