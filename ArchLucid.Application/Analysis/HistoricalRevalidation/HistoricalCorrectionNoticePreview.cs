@@ -21,9 +21,10 @@ public static class HistoricalCorrectionNoticePreview
     public static string Preview(
         HistoricalCorrectionMateriality materiality,
         HistoricalCorrectionNoticeObligation obligation,
-        bool scopeVerified)
+        bool scopeVerified,
+        bool humanAdjudicationPending = false)
     {
-        if (!scopeVerified)
+        if (!scopeVerified || humanAdjudicationPending)
             return ReviewRequired;
 
         if (obligation == HistoricalCorrectionNoticeObligation.RecordedRequired)

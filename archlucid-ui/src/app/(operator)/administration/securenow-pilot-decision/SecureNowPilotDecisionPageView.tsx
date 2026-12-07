@@ -216,7 +216,7 @@ function SecureNowPilotDecisionContent({ pathId }: { readonly pathId: string }):
             Path disposition
           </h2>
           <p className={OPERATOR_TYPOGRAPHY.helper}>
-            {pathId.length > 0 ? `Path ${pathId}` : "No path selected. Open this page from a sponsor path."}
+            {pathId.length > 0 ? "Path " + pathId : "No path selected. Open this page from a sponsor path."}
           </p>
           <label className="block space-y-1">
             <span className={OPERATOR_TYPOGRAPHY.helper}>Outcome</span>

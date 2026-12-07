@@ -330,7 +330,7 @@ export function HelpRoiSummaryGuideView(props: HelpRoiSummaryGuideViewProps): Re
 
         <div data-testid="help-roi-summary-orientation-bottom">
           <SponsorSendPathHonestyPanel testIdPrefix="help-roi-summary" showSsoOptional={false} />
-          <HelpRoiSummaryClaimOrientationStrip />
+          <HelpRoiSummaryClaimOrientationStrip includeSourcesFollowUps={!buyerPolishedShell} />
         </div>
       </div>
     </article>

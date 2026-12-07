@@ -180,7 +180,7 @@ export function useSignInFlowState({ returnUrl, invitationTokenFromQuery }: UseS
     setCodeStatus(null);
     setSsoMessage(null);
     setStep("options");
-  }, []);
+  }, [setStep]);
 
   const applyChallengeSuccess = useCallback(
     (
@@ -224,7 +224,7 @@ export function useSignInFlowState({ returnUrl, invitationTokenFromQuery }: UseS
       recordEmailOtpAuthAnalytics("email_otp_code_requested");
       setStep("code");
     },
-    [],
+    [setStep],
   );
 
   const sendChallenge = useCallback(
@@ -356,20 +356,20 @@ export function useSignInFlowState({ returnUrl, invitationTokenFromQuery }: UseS
     setCodeStatus(null);
     setBotChallengeToken(null);
     setStep("email");
-  }, []);
+  }, [setStep]);
 
   const handleUseAnotherEmailFromSso = useCallback(() => {
     clearEmailOtpChallengeSession();
     setStep("email");
     setEmailError(null);
     setEmailStatus(null);
-  }, []);
+  }, [setStep]);
 
   const handleBeginEmailCode = useCallback(() => {
     setStep("email");
     setEmailError(null);
     setEmailStatus(null);
-  }, []);
+  }, [setStep]);
 
   return {
     hasReturnDestination,
