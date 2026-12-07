@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 namespace ArchLucid.Api.Security;
 
 internal sealed record OperationalContinuityAttestation(string Purpose, int SchemaVersion, DateTimeOffset IssuedAt,
-    OperationalContinuityScenarioPackage Package);
+    OperationalContinuityScenarioPackage Package, OperationalSafetyPlanningFacts? PlanningFacts = null);
 
 /// <summary>Reads a preprovisioned continuity scenario. Disabled unless the exact scope is enabled.</summary>
 internal sealed class SignedOperationalContinuitySource(IConfiguration configuration, TimeProvider clock)
@@ -35,13 +35,17 @@ internal sealed class SignedOperationalContinuitySource(IConfiguration configura
                 || package.Changes is not { Count: > 0 and <= 4 }
                 || receipt.Nodes.Any(n => n is null || string.IsNullOrWhiteSpace(n.EvidenceId))
                 || receipt.Groups.Any(g => g is null || string.IsNullOrWhiteSpace(g.EvidenceId))
-                || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId))
+                || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId)
+                || package.PlanningFacts is not null && proof.PlanningFacts != package.PlanningFacts
+                || !OperationalSafetyPolicyRules.IsValidPlanningFacts(proof.PlanningFacts ?? package.PlanningFacts))
                 return null;
 
             ct.ThrowIfCancellationRequested();
             string id = "signed-continuity:sha256:" + verified.Digest;
+            var planningFacts = proof.PlanningFacts ?? package.PlanningFacts;
             return package with
             {
+                PlanningFacts = planningFacts,
                 Receipt = receipt with
                 {
                     Nodes = receipt.Nodes.Select((n, i) => n with { EvidenceId = $"{id}/node/{i}" }).ToArray(),

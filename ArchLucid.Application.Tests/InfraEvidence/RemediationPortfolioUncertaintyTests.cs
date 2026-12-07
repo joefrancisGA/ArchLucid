@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 
@@ -289,6 +291,59 @@ public sealed class RemediationPortfolioUncertaintyTests
     }
 
     [Fact]
+    public void Pinned_oracle_matches_optimizer_for_conjunctive_mandatory_search_interrupted()
+    {
+        using JsonDocument document = ReadFnd121("uncertainty-oracle-cases.json");
+        JsonElement oracle = document.RootElement.GetProperty("cases").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == "conjunctive-mandatory-search-interrupted");
+        JsonElement expect = oracle.GetProperty("expect");
+        JsonElement planning = oracle.GetProperty("planning");
+        JsonElement rollout = oracle.GetProperty("rollout");
+
+        var f = FixtureForAB();
+        JsonElement scenario = rollout.GetProperty("scenario");
+        JsonElement stage = rollout.GetProperty("stage");
+        var world = new Scenario(
+            scenario.GetProperty("id").GetString()!,
+            scenario.GetProperty("reviewId").GetString()!,
+            [OracleServiceRow(scenario.GetProperty("services")[0])],
+            [OracleOutageRow(scenario.GetProperty("outages")[0])],
+            []);
+        var full = new Rollout(
+            rollout.GetProperty("id").GetString()!,
+            RolloutKind.Full,
+            [new("deploy",
+                Window(stage.GetProperty("fromSeconds").GetInt32(), stage.GetProperty("toSeconds").GetInt32()),
+                stage.GetProperty("actionIds").EnumerateArray().Select(x => x.GetString()!).ToArray())],
+            [],
+            [world]);
+        var baseRequest = Create(f, [full], policies: [ServiceFor(f, "shared", 2)]);
+        var request = baseRequest with
+        {
+            Planning = baseRequest.Planning with
+            {
+                MandatoryActionIds = planning.GetProperty("mandatoryActionIds").EnumerateArray()
+                    .Select(x => x.GetString()!).ToArray(),
+                Limits = baseRequest.Planning.Limits with
+                {
+                    Disruption = planning.GetProperty("disruptionLimit").GetInt64(),
+                },
+            },
+        };
+
+        using CancellationTokenSource cancelled = new();
+        if (planning.TryGetProperty("cancelBeforeSolve", out var stop) && stop.GetBoolean())
+            cancelled.Cancel();
+        var result = Run(f, request, cancelled.Token);
+
+        Assert.Equal(Enum.Parse<Verdict>(expect.GetProperty("verdict").GetString()!), result.Verdict);
+        Assert.False(result.AuthorizesExecution);
+        Assert.False(result.SearchComplete);
+        Assert.Null(result.Recommended);
+        Assert.Empty(expect.GetProperty("recommendedActionIds").EnumerateArray());
+    }
+
+    [Fact]
     public void Search_limits_return_only_validated_incumbents_and_never_claim_complete_sensitivity()
     {
         var f = FixtureForAB();
@@ -393,4 +448,34 @@ public sealed class RemediationPortfolioUncertaintyTests
     private static Result Run(Fixture f, Request request, CancellationToken token = default) =>
         new BoundedRemediationPortfolioOptimizer(new TestClock()).OptimizeUnderUncertainty(
             Assert.IsType<Pin>(PinReviewedInput(f.Graph, request)), f.Graph, request, token);
+
+    private static ServiceEvidence OracleServiceRow(JsonElement row) => new(
+        row.GetProperty("stageId").GetString()!,
+        row.GetProperty("serviceId").GetString()!,
+        row.GetProperty("reviewedActionIds").EnumerateArray().Select(x => x.GetString()!).ToArray(),
+        row.GetProperty("basisId").GetString()!,
+        row.TryGetProperty("availability", out var availability) ? availability.GetInt32() : null,
+        null,
+        null,
+        row.TryGetProperty("rollback", out var rollback) && rollback.ValueKind != JsonValueKind.Null
+            ? rollback.GetBoolean() : null);
+
+    private static Outage OracleOutageRow(JsonElement row) => new(
+        row.GetProperty("serviceId").GetString()!,
+        Window(row.GetProperty("fromSeconds").GetInt32(), row.GetProperty("toSeconds").GetInt32()),
+        row.GetProperty("triggerActionIds").EnumerateArray().Select(x => x.GetString()!).ToArray(),
+        PortfolioEstimateKind.ReviewedEstimate,
+        row.GetProperty("basisId").GetString()!);
+
+    private static JsonDocument ReadFnd121(string filename)
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string file = Path.Combine(dir.FullName, "tests", "assurance", "fnd121", filename);
+            if (File.Exists(file))
+                return JsonDocument.Parse(File.ReadAllBytes(file));
+        }
+
+        throw new FileNotFoundException("FND-121 uncertainty oracle fixture was not found.", filename);
+    }
 }

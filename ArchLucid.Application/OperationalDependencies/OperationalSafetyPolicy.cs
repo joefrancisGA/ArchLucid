@@ -156,6 +156,25 @@ public static class OperationalSafetyPolicyRules
         && window.FromUtc.Ticks % TimeSpan.TicksPerSecond == 0 && window.ToUtc.Ticks % TimeSpan.TicksPerSecond == 0
         && window.FromUtc < window.ToUtc && window.ToUtc - window.FromUtc <= TimeSpan.FromSeconds(MaxWindowSeconds);
 
+    internal static bool IsValidPlanningFacts(OperationalSafetyPlanningFacts? facts)
+    {
+        if (facts is null)
+            return true;
+
+        if (facts.ProposedWindow is { } window && !IsValidWindow(window))
+            return false;
+        if (facts.EstimatedDowntimeSeconds is < 0)
+            return false;
+        if (facts.ModeledAvailabilityBasisPoints is < 0 or > 10_000)
+            return false;
+        if (facts.AvailableOperators is < 0)
+            return false;
+        if (facts.KnownOperationalRisk is OperationalRiskBand risk && !Enum.IsDefined(risk))
+            return false;
+
+        return true;
+    }
+
     private static IReadOnlyList<OperationalPolicyWindow>? Intersect(
         IReadOnlyList<OperationalPolicyWindow>? a, IReadOnlyList<OperationalPolicyWindow>? b)
     {

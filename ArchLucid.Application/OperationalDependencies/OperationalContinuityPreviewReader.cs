@@ -3,7 +3,7 @@ using ArchLucid.Contracts.InfraEvidence;
 namespace ArchLucid.Application.OperationalDependencies;
 
 public sealed record OperationalContinuityScenarioPackage(OperationalContinuityReceipt Receipt,
-    IReadOnlyList<OperationalContinuityChange> Changes);
+    IReadOnlyList<OperationalContinuityChange> Changes, OperationalSafetyPlanningFacts? PlanningFacts = null);
 
 /// <summary>Privileged host port. Scenarios and observations are not supplied by the HTTP request.</summary>
 public interface IOperationalContinuityEvidenceSource
@@ -35,6 +35,9 @@ public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvi
             package.Receipt, clock.GetUtcNow(), ct);
         if (preview is null)
             return coverage;
+
+        if (package.PlanningFacts is not null)
+            preview = preview with { PlanningFacts = package.PlanningFacts };
 
         const string header = "flowchart TD\n";
         string diagram = coverage.DiagramMermaid;
