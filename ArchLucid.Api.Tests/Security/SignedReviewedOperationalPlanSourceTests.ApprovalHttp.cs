@@ -13,8 +13,8 @@ using ArchLucid.Api.Security;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
-using ArchLucid.Application.InfraEvidence.RemediationPatterns;
 using ArchLucid.Application.OperationalDependencies;
+using ArchLucid.Application.InfraEvidence.RemediationPatterns;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.InfraEvidence;
@@ -46,6 +46,8 @@ using Microsoft.IdentityModel.Tokens;
 
 using Moq;
 
+using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
+
 namespace ArchLucid.Api.Tests.Security;
 
 public sealed partial class SignedReviewedOperationalPlanSourceTests
@@ -56,6 +58,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
     private const string ScenarioExpiredBeforeReview = "expired-before-review";
     private const string ScenarioPlanOwner = "plan-owner";
     private const string ScenarioReviewWindowExpiredAtApprove = "review-window-expired-at-approve";
+    private const string ScenarioDossierChangedDuringReview = "dossier-changed-during-review";
     [Theory]
     [InlineData(ScenarioCurrent)]
     [InlineData(ScenarioWithdrawnAfterAudit)]
@@ -63,6 +66,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
     [InlineData(ScenarioExpiredBeforeReview)]
     [InlineData(ScenarioPlanOwner)]
     [InlineData(ScenarioReviewWindowExpiredAtApprove)]
+    [InlineData(ScenarioDossierChangedDuringReview)]
     public Task Approval_route_commits_only_a_current_independent_signed_review(string scenario) =>
         RunApprovalScenarioAsync(scenario);
 
@@ -179,9 +183,36 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
                 OperationalPlanReviewBinding.Read((await ReadAsync()).PreflightResultJson);
             Assert.NotNull(marker);
             DateTimeOffset expiredAt = marker.ReviewBeforeUtc.AddTicks(1);
-            if (expiredAt >= proof.ExpiresAt)
-                fixture.Publish(proof with { ExpiresAt = expiredAt.AddMinutes(10) });
+            DateTimeOffset attestationExpires = expiredAt.AddMinutes(5);
+            DateTimeOffset maxExpires = proof.IssuedAt.Add(SignedReviewedOperationalPlanSource.MaximumValidity).AddTicks(-1);
+            if (attestationExpires > maxExpires)
+                attestationExpires = maxExpires;
+
+            proof = proof with { ExpiresAt = attestationExpires };
+            fixture.Publish(proof);
             fixture.Clock.Now = expiredAt;
+        }
+
+        if (scenario == ScenarioDossierChangedDuringReview)
+        {
+            StageAssessment assessment = Assert.Single(proof.Dossier.Assessments);
+
+            OperationalContinuityScenarioResult? maybeScenarioResult = assessment.Scenario;
+            Assert.NotNull(maybeScenarioResult);
+            OperationalContinuityScenarioResult scenarioResult = maybeScenarioResult;
+
+            OperationalContinuityScenarioResult rotatedScenario = scenarioResult with
+            {
+                RecoveryObjective = scenarioResult.RecoveryObjective with { CustomValue = "rotated-during-review-fixture" },
+            };
+            Dossier rotated = proof.Dossier with
+            {
+                Assessments = proof.Dossier.Assessments.Select(row =>
+                    row.StageId == assessment.StageId ? row with { Scenario = rotatedScenario } : row).ToArray(),
+            };
+            AuthorityPin rotatedPin = Assert.IsType<AuthorityPin>(PinReviewedDossier(rotated));
+            proof = proof with { Dossier = rotated, Pin = rotatedPin };
+            fixture.Publish(proof);
         }
 
         string actor = scenario == ScenarioPlanOwner ? fixture.Owner : fixture.Reviewer;
@@ -246,7 +277,8 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             string blocker = scenario switch
             {
                 ScenarioPlanOwner => "independent-operational-reviewer-and-current-preflight-required",
-                ScenarioReviewWindowExpiredAtApprove => "operational-plan-or-reviewer-not-authorized",
+                ScenarioReviewWindowExpiredAtApprove => "stale_or_future_dependencies_evidence",
+                ScenarioDossierChangedDuringReview => "operational-plan-evidence-policy-or-step-changed",
                 _ => "operational-plan-or-reviewer-not-authorized",
             };
             Assert.Equal(blocker, Assert.Single(payload.GetProperty("blockers").EnumerateArray()).GetString());
