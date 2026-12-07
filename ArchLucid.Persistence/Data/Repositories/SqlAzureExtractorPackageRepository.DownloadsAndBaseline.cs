@@ -121,21 +121,12 @@ public sealed partial class SqlAzureExtractorPackageRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
 
-        const string sql = """
-                           SELECT PackageId, RunId, OriginalFileName, PackageBytes
-                           FROM dbo.AzureExtractorPackages
-                           WHERE TenantId = @TenantId
-                               AND WorkspaceId = @WorkspaceId
-                               AND ProjectId = @ProjectId
-                               AND PackageId = @PackageId;
-                           """;
-
         using System.Data.IDbConnection conn =
             await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         DownloadRow? row = await conn.QuerySingleOrDefaultAsync<DownloadRow>(
             new CommandDefinition(
-                sql,
+                AzureExtractorPackageRepositoryCore.DownloadByPackageIdSelectSql,
                 new
                 {
                     scope.TenantId,

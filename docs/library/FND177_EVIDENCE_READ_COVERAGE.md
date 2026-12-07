@@ -87,3 +87,22 @@ hash conflict returns 409 without invoking the case-link query, and that `AdminA
 selects the engineering-case reader flag passed into the application query. Wrong-project withholding on
 `EvidenceContradictionEngineeringCaseLinkQuery` remains in application tests; this class covers the HTTP
 controller boundary only.
+
+## FND-177 census closeout slice (2026-12)
+
+Engineering closeout for the remaining census rows in
+[FND177_EVIDENCE_READ_COVERAGE_CENSUS.md](FND177_EVIDENCE_READ_COVERAGE_CENSUS.md):
+
+| Boundary | First-pass disposition | Remaining evidence |
+| --- | --- | --- |
+| Findings list + CSV export (HTTP share denial) | `RunQueryControllerTests` denies restricted share for `list-findings` and `export-csv` before findings query or audit. Application export scope binding remains in `RunFindingsQueryServiceExportTests`. | Hosted HTTP and live share revocation are outside the controller unit cohort. |
+| Azure / AWS / GCP inventory package download | Controller out-of-scope package IDs return 404 with no audit. Payload SQL binds tenant, workspace, project, provider (cloud) and package ID before selecting bytes (`AzureExtractorPackageRepositoryCore`, `CloudInventoryExtractorPackageRepositoryCore`). | Focused local Release harness; no hosted SQL Server proof in this slice. |
+| Redis graph projection invalidation | Subscriber evicts a scope-keyed projection cache entry only; poison JSON is ignored; foreign-project keys differ. | Does not hydrate evidence; Redis trust perimeter is infrastructure, not an operator share gate. |
+| Stripe / ITSM inbound webhooks | Censused as signature/secret actor paths with ledger or correlation tenant binding; not architecture-share evidence readers. | Existing billing/ITSM suites remain outside the FND-061 share filter unless a hydration bypass is confirmed. |
+| Warm catalog replenish + migration retrieval drainer | System-plane catalog provisioning (no evidence hydration). Migration drainer reuses `RetrievalIndexingOutboxAuthorizationTests`. | Owner merge-gate restoration still required after hosted FND-061 review. |
+
+The FND-061 workflow filter now also selects `AzureExtractorPackageDownloadAuthorizationTests`,
+`CloudInventoryExtractorPackageDownloadAuthorizationTests`,
+`AzureExtractorPackageDownloadSqlShapeTests`, the Cloud inventory download SQL shape method,
+`GraphProjectionCacheInvalidationEvictionKeyTests`, and the serializer poison-JSON case.
+
