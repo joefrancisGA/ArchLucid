@@ -33,7 +33,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append rows in `docs/securenow/EVIDENCE_LAB_SQL_QUESTION_REPLAY.md` “Next increments” or score-66 prompts._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 17 | EL-3h | Multi-subscription disposition isolation | `evidence-lab-sql-multi-subscription-577a` | Single SQL negative test (doc 3h) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
