@@ -141,9 +141,10 @@ export function MobileNavDrawer() {
         size="sm"
         className="inline-flex h-8 w-8 items-center justify-center p-0 lg:hidden"
         data-testid="mobile-nav-drawer-trigger"
-        aria-label="Open navigation menu"
+        aria-expanded={open}
+        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
         onClick={() => {
-          setOpen(true);
+          setOpen((current) => !current);
         }}
       >
         <Menu className="size-5" aria-hidden />

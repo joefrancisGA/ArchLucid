@@ -74,8 +74,8 @@ export function AlertsInboxPageIntro({
                 correlationId={failure.correlationId}
               />
               <OperatorTryNext>
-                Confirm the API and proxy are up, then click <strong>Refresh</strong>. Alerts come from scheduled scan — f
-                the list should not be empty, check worker schedules and open <Link className={OPERATOR_LINK.nav} href="/help">Help</Link>{" "}
+                Confirm the API and proxy are up, then click <strong>Refresh</strong>. If the list should not be empty
+                after scheduled scans, check worker schedules and open <Link className={OPERATOR_LINK.nav} href="/help">Help</Link>{" "}
                 for environment guidance.
               </OperatorTryNext>
             </>

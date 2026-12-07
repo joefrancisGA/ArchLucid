@@ -23,7 +23,25 @@ describe("usePilotRoiBaselineCompleteness", () => {
 
     expect(result.current.loading).toBe(false);
     expect(result.current.complete).toBeNull();
+    expect(result.current.loadFailure).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("records loadFailure when the baseline API rejects", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers(),
+      text: async () => "unavailable",
+    } as Response);
+
+    const { result } = renderHook(() => usePilotRoiBaselineCompleteness());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+      expect(result.current.complete).toBeNull();
+      expect(result.current.loadFailure).not.toBeNull();
+    });
   });
 
   it("fetches when reload is called after enabled false", async () => {
@@ -49,5 +67,24 @@ describe("usePilotRoiBaselineCompleteness", () => {
     const baselineCall = fetchMock.mock.calls.find(([input]) => String(input).includes("/v1/tenant/baseline"));
 
     expect(baselineCall).toBeDefined();
+  });
+
+  it("sets loadFailure when the baseline endpoint errors", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: false,
+      status: 500,
+      headers: new Headers(),
+      text: async () => "error",
+    } as Response);
+
+    const { result } = renderHook(() => usePilotRoiBaselineCompleteness());
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+      expect(result.current.loadFailure).not.toBeNull();
+      expect(result.current.complete).toBeNull();
+    });
+
+    expect(fetchMock).toHaveBeenCalled();
   });
 });

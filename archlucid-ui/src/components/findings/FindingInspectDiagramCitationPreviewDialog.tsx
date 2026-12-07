@@ -10,7 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { RunStoredEvidenceDiagramPreviewBody } from "@/components/runs/RunStoredEvidenceDiagramPreviewBody";
+import {
+  RunStoredEvidenceDiagramPreviewBody,
+  STORED_EVIDENCE_DIAGRAM_SOURCE_STORED_EMPTY_COPY,
+} from "@/components/runs/RunStoredEvidenceDiagramPreviewBody";
 import type { DiagramEvidenceCitation } from "@/lib/findings/diagram-evidence-citation";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { fetchRunStoredEvidenceFileBlob } from "@/lib/runs/run-stored-evidence-file-api";
@@ -130,6 +133,15 @@ export function FindingInspectDiagramCitationPreviewDialog(
           {loadError !== null ? (
             <p className={cn("m-0 text-amber-800 dark:text-amber-200", OPERATOR_TYPOGRAPHY.body)} role="alert">
               {loadError}
+            </p>
+          ) : null}
+
+          {!loading && loadError === null && textContent.length === 0 ? (
+            <p
+              className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}
+              data-testid="finding-inspect-diagram-citation-preview-empty"
+            >
+              {STORED_EVIDENCE_DIAGRAM_SOURCE_STORED_EMPTY_COPY}
             </p>
           ) : null}
 

@@ -1,0 +1,33 @@
+name: FND-179 Dedup Proposal Cohort
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/fnd179-dedup-proposal-cohort.yml'
+      - 'scripts/assurance/summarize_fnd179_dedup_proposal_cohort.py'
+      - 'scripts/assurance/regression-evidence/fnd179-*.json'
+      - 'scripts/ci/tests/test_fnd179_cohort_manifest.py'
+      - 'docs/library/FND066_EVIDENCE_BOUND_FINDING_DEDUPLICATION.md'
+  merge_group:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  fnd179-cohort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Validate FND-179 cohort manifest and summarizer
+        run: python -m unittest discover -s scripts/ci/tests -p 'test_fnd179_cohort_manifest.py' -v

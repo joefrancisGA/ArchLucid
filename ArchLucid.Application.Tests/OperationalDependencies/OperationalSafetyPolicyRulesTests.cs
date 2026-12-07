@@ -157,6 +157,20 @@ public sealed class OperationalSafetyPolicyRulesTests
     }
 
     [Fact]
+    public void Malformed_signed_planning_facts_fail_closed_validation()
+    {
+        var valid = new OperationalSafetyPlanningFacts(Window(2, 4), 60, 9999, OperationalRiskBand.Low, 2, true);
+        Assert.True(OperationalSafetyPolicyRules.IsValidPlanningFacts(valid));
+
+        Assert.False(OperationalSafetyPolicyRules.IsValidPlanningFacts(valid with { EstimatedDowntimeSeconds = -1 }));
+        Assert.False(OperationalSafetyPolicyRules.IsValidPlanningFacts(valid with { ModeledAvailabilityBasisPoints = 10001 }));
+        Assert.False(OperationalSafetyPolicyRules.IsValidPlanningFacts(valid with
+        {
+            ProposedWindow = new(At.AddHours(2).ToOffset(TimeSpan.FromHours(1)), At.AddHours(4)),
+        }));
+    }
+
+    [Fact]
     public void Invalid_units_windows_and_attempted_custom_nonwaivable_fields_are_rejected()
     {
         var errors = OperationalSafetyPolicyRules.Validate(new(MaximumCriticalOutages: -1, MinimumAvailabilityBasisPoints: 10001,

@@ -6,10 +6,20 @@ import {
   PATTERN_LIBRARY_DETAIL_PAGE_TITLE,
   patternLibraryPageSubtitle,
 } from "@/lib/pattern-library-copy";
-import { PATTERN_LIBRARY_PATH } from "@/lib/pattern-library-route";
+import { patternLibraryDetailPath } from "@/lib/pattern-library-route";
+
+type PatternLibraryDetailLoadingProps = {
+  params: Promise<{ patternKey: string }>;
+};
 
 /** Structured navigation shell while the pattern detail client chunk loads. */
-export default function PatternLibraryDetailLoading() {
+export default async function PatternLibraryDetailLoading(
+  props: PatternLibraryDetailLoadingProps,
+): Promise<React.ReactElement> {
+  const { patternKey } = await props.params;
+  const trimmedKey = patternKey.trim();
+  const navHref = trimmedKey.length > 0 ? patternLibraryDetailPath(trimmedKey) : undefined;
+
   return (
     <OperatorPageContainer
       variant="workflow"
@@ -20,7 +30,7 @@ export default function PatternLibraryDetailLoading() {
       aria-busy="true"
     >
       <OperatorPageHeader
-        navHref={PATTERN_LIBRARY_PATH}
+        navHref={navHref}
         title={PATTERN_LIBRARY_DETAIL_PAGE_TITLE}
         titleTestId="pattern-library-detail-title"
         subtitle={patternLibraryPageSubtitle(true)}

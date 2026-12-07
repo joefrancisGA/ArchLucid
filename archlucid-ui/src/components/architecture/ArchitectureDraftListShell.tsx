@@ -39,6 +39,10 @@ import {
 } from "@/lib/architecture/architecture-routes";
 import {
   ARCHITECTURES_HUB_EMPTY_BODY,
+  ARCHITECTURES_HUB_EMPTY_FILTER_BODY,
+  ARCHITECTURES_HUB_EMPTY_FILTER_CLEAR_SEARCH_ACTION,
+  ARCHITECTURES_HUB_EMPTY_FILTER_RESET_FILTERS_ACTION,
+  ARCHITECTURES_HUB_EMPTY_FILTER_TITLE,
   ARCHITECTURES_HUB_EMPTY_TITLE,
   ARCHITECTURES_HUB_FILTER_SEARCH_PLACEHOLDER,
   ARCHITECTURES_HUB_PAGE_TITLE,
@@ -52,6 +56,7 @@ import {
 import {
   ARCHITECTURES_HUB_FILTER_OPTIONS,
   architecturesHubFilterEmptyReason,
+  architecturesHubClearSearchHrefFromSearch,
   architecturesHubFilterHrefFromSearch,
   architecturesHubSortHrefFromSearch,
   type ArchitectureHubFilterId,
@@ -320,7 +325,33 @@ export function ArchitectureDraftListShell(props: ArchitectureDraftListShellProp
         </FilterChipGroup>
       </div>
 
-      {filteredEntries.length > 0 ? (
+      {filteredEntries.length === 0 ? (
+        <EnterpriseCompactEmptyState
+          title={ARCHITECTURES_HUB_EMPTY_FILTER_TITLE}
+          description={ARCHITECTURES_HUB_EMPTY_FILTER_BODY}
+          testId="architecture-draft-list-filter-empty"
+          actions={[
+            ...(searchQuery.trim().length > 0
+              ? [
+                  {
+                    label: ARCHITECTURES_HUB_EMPTY_FILTER_CLEAR_SEARCH_ACTION,
+                    href: architecturesHubClearSearchHrefFromSearch(currentSearch),
+                    variant: "outline" as const,
+                  },
+                ]
+              : []),
+            ...(activeFilter !== "all" || activeOwner.length > 0 || activeDomain.length > 0
+              ? [
+                  {
+                    label: ARCHITECTURES_HUB_EMPTY_FILTER_RESET_FILTERS_ACTION,
+                    href: architecturesHubFilterHrefFromSearch(currentSearch, "all"),
+                    variant: "primary" as const,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ) : (
         <EnterpriseTable
           ariaLabel={ARCHITECTURES_HUB_PAGE_TITLE}
           data-testid="architecture-draft-list-table"
@@ -435,7 +466,7 @@ export function ArchitectureDraftListShell(props: ArchitectureDraftListShellProp
             })}
           </EnterpriseTableBody>
         </EnterpriseTable>
-      ) : null}
+      )}
     </div>
   );
 }
