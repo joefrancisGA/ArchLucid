@@ -17,7 +17,8 @@ public interface IAuthorityCommitPersistenceStage
         Guid runGuid,
         RunRecord runRecord,
         ArchitectureRequest request,
-        string actor,
+        string actorDisplayName,
+        string actorId,
         ReadyForCommitRun readyForCommitRun,
         AuthorityCommitDecisionMaterializationResult materialization,
         CancellationToken cancellationToken);
