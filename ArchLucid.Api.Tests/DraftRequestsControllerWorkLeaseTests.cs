@@ -49,7 +49,7 @@ public sealed class DraftRequestsControllerWorkLeaseTests
     }
 
     [Fact]
-    public async Task StealDraftWorkLease_Success_AuditsStolenEvent()
+    public async Task StealDraftWorkLease_Success_ReturnsLeaseWithoutControllerAudit()
     {
         ArchitectureWorkLeaseResponse response = new()
         {
@@ -75,11 +75,10 @@ public sealed class DraftRequestsControllerWorkLeaseTests
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeSameAs(response);
 
+        // Required WorkLeaseStolen audit is owned by ArchitectureWorkLeaseService (same-TX).
         _audit.Verify(
-            s => s.LogAsync(
-                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureWorkLeaseStolen),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+            s => s.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
