@@ -6520,3 +6520,4 @@
 {"at":"2026-12-07T15:03:32.8231570Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T15:04:35.7205892Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T15:21:23.2132694Z","zoneId":"ui-lib-remediation-factory","outcome":"hit","productLine":"securenow","paths":["@(archlucid-ui/src/lib/remediation-factory/)"],"severity":"medium","defectClass":"other"}
+{"at":"2026-12-07T23:40:05.9367171Z","zoneId":"persistence-migrations","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Persistence/Migrations/"]}
