@@ -20,12 +20,25 @@ export function ArchitectureIntelligenceRunModelGuardCallout(props: Architecture
     return null;
   }
 
+  if (blockedReason !== null) {
+    return (
+      <p
+        role="alert"
+        data-testid="architecture-intelligence-run-model-blocked"
+        className={cn(
+          "m-0 rounded-md border border-rose-600/40 bg-al-surface-raised p-2 dark:border-rose-800/50",
+          OPERATOR_TYPOGRAPHY.body,
+          "text-rose-700 dark:text-rose-300",
+        )}
+      >
+        {blockedReason}
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-2" data-testid="architecture-intelligence-run-model-blocked">
-      {failure ? <OperatorApiProblem failure={failure} /> : null}
-      {blockedReason ? (
-        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>{blockedReason}</p>
-      ) : null}
+      <OperatorApiProblem failure={failure} />
     </div>
   );
 }

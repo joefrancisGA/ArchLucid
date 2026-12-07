@@ -62,7 +62,11 @@ export default async function ArchitectureNestedFindingsPage({
     ? scopedRunIdParam[0]?.trim() ?? ""
     : scopedRunIdParam?.trim() ?? "";
   const inhabitedFindingsInitialTrailBundle =
-    scopedRunId.length > 0 ? await loadInhabitedFindingsInitialTrailBundle(scopedRunId) : null;
+    scopedRunId.length > 0
+      ? await loadInhabitedFindingsInitialTrailBundle(scopedRunId, {
+          expectedArchitectureId: resolved.architectureId,
+        })
+      : null;
 
   return (
     <ArchitectureNestedFindingsPageClient
