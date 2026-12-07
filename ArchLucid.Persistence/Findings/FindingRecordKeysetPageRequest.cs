@@ -22,5 +22,9 @@ internal sealed record FindingRecordKeysetPageRequest(
         if (CursorSortOrder.HasValue ^ CursorFindingRecordId.HasValue)
             throw new ArgumentException(
                 "Cursor requires both sortOrder and findingRecordId, or neither for the first page.");
+
+        if (HasCursor && OrderByPriority && !CursorPriorityRank.HasValue)
+            throw new ArgumentException(
+                "Priority-ordered keyset paging requires cursorPriorityRank when resuming a page.");
     }
 }

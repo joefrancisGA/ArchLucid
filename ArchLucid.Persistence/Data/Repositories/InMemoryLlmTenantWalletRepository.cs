@@ -120,10 +120,20 @@ public sealed class InMemoryLlmTenantWalletRepository : ILlmTenantWalletReposito
         if (amountUsd <= 0m)
             return Task.FromResult(LlmTenantWalletConsumeResult.Ok(0m));
 
+        decimal? priorConsumeBalance = TryGetConsumeLedgerBalanceAfter(tenantId, correlationId);
+
+        if (priorConsumeBalance.HasValue)
+            return Task.FromResult(LlmTenantWalletConsumeResult.Duplicate(priorConsumeBalance.Value));
+
         object gate = _locks.GetOrAdd(tenantId, _ => new object());
 
         lock (gate)
         {
+            priorConsumeBalance = TryGetConsumeLedgerBalanceAfter(tenantId, correlationId);
+
+            if (priorConsumeBalance.HasValue)
+                return Task.FromResult(LlmTenantWalletConsumeResult.Duplicate(priorConsumeBalance.Value));
+
             Row row = _rows.GetOrAdd(tenantId, _ => new Row());
 
             if (!RowVersionMatches(row, expectedRowVersion))
@@ -256,6 +266,31 @@ public sealed class InMemoryLlmTenantWalletRepository : ILlmTenantWalletReposito
         cancellationToken.ThrowIfCancellationRequested();
 
         return Task.FromResult(_paymentIntentIds.ContainsKey(stripePaymentIntentId));
+    }
+
+    public Task<decimal?> TryGetConsumeLedgerBalanceAfterAsync(
+        Guid tenantId,
+        Guid correlationId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Task.FromResult(TryGetConsumeLedgerBalanceAfter(tenantId, correlationId));
+    }
+
+    private decimal? TryGetConsumeLedgerBalanceAfter(Guid tenantId, Guid correlationId)
+    {
+        for (int index = _ledger.Count - 1; index >= 0; index--)
+        {
+            LedgerRow entry = _ledger[index];
+
+            if (entry.TenantId == tenantId
+                && entry.CorrelationId == correlationId
+                && string.Equals(entry.EntryType, LlmTenantWalletLedgerEntryTypes.Consume, StringComparison.Ordinal))
+                return entry.BalanceAfterUsd;
+        }
+
+        return null;
     }
 
     private void AppendLedger(

@@ -44,15 +44,45 @@ public sealed class FindingRecordKeysetPageRequestTests
         request.HasCursor.Should().BeFalse();
     }
 
-    private static FindingRecordKeysetPageRequest Create(int? cursorSortOrder, Guid? cursorFindingRecordId) =>
+    [Fact]
+    public void Validate_rejects_priority_resume_without_cursor_priority_rank()
+    {
+        FindingRecordKeysetPageRequest request = Create(
+            cursorSortOrder: 4,
+            cursorFindingRecordId: Guid.NewGuid(),
+            cursorPriorityRank: null,
+            orderByPriority: true);
+
+        request.Invoking(static r => r.Validate())
+            .Should().Throw<ArgumentException>()
+            .WithMessage("*cursorPriorityRank*");
+    }
+
+    [Fact]
+    public void Validate_accepts_priority_resume_with_cursor_priority_rank()
+    {
+        FindingRecordKeysetPageRequest request = Create(
+            cursorSortOrder: 4,
+            cursorFindingRecordId: Guid.NewGuid(),
+            cursorPriorityRank: 2,
+            orderByPriority: true);
+
+        request.Invoking(static r => r.Validate()).Should().NotThrow();
+    }
+
+    private static FindingRecordKeysetPageRequest Create(
+        int? cursorSortOrder,
+        Guid? cursorFindingRecordId,
+        int? cursorPriorityRank = null,
+        bool orderByPriority = false) =>
         new(
             Guid.NewGuid(),
             cursorSortOrder,
             cursorFindingRecordId,
-            CursorPriorityRank: null,
+            cursorPriorityRank,
             Severity: null,
             Category: null,
             FindingType: null,
             Take: 25,
-            OrderByPriority: false);
+            orderByPriority);
 }
