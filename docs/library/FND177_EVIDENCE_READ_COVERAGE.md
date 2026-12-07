@@ -53,6 +53,14 @@ These reuse shipped tests only (no new product behavior). **Hosted FND-061:** wo
 
 The FND-061 **Application.Tests** filter now includes [RunFindingsQueryServiceExportTests](../../ArchLucid.Application.Tests/Runs/Query/RunFindingsQueryServiceExportTests.cs) (`FullyQualifiedName~RunFindingsQueryServiceExportTests`). The wrong-project / seal-mismatch theory and the uncommitted-run **409** guard reuse existing regressions only; hosted HTTP and SQL are outside this cohort.
 
+| Boundary | Test class | FND-061 selector |
+| --- | --- | --- |
+| Finalized findings CSV (scoped export) | `RunFindingsQueryServiceExportTests` | `FullyQualifiedName~RunFindingsQueryServiceExportTests` |
+
+**Local Release check (`master` `9981a75`, #9871):** `AuthorizationTests.proj` Release build, then the full FND-061 **Application.Tests** filter above — cohort includes **4/4 passed** for `Scoped_committed_snapshot_is_exported_only_for_the_exact_run` (3 theory cases) and `ExportRunFindingsCsvAsync_returns_conflict_when_run_not_committed`.
+
+**Hosted FND-061:** workflow run [47741169970](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) on [#9874](https://github.com/joefrancisGA/ArchLucid/pull/9874) (closure PR; exercises the same filter as `master` `9981a75`). The [#9871](https://github.com/joefrancisGA/ArchLucid/pull/9871) PR run [47738176921](https://github.com/joefrancisGA/ArchLucid/actions/runs/47738176921) was still runner-queued at merge time. When either run completes green, logs should show **Passed** for all four `RunFindingsQueryServiceExportTests` cases inside the full FND-061 job `FND-061 authorization-before-evidence`. Re-run or **workflow_dispatch** on `master` from Actions if the queue delays closure.
+
 ## Aggregate run explanation warm-cache verification
 
 [ExplanationControllerShareAccessTests](../../ArchLucid.Api.Tests/ExplanationControllerShareAccessTests.cs)
