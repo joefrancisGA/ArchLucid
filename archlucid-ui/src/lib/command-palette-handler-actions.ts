@@ -10,6 +10,7 @@ import {
   isCommandPaletteReviewSaveAvailable,
   isCommandPaletteRoomElicitationAvailable,
   isCommandPaletteTenantCostSettingsSaveAvailable,
+  isCommandPaletteReversibleUndoControlAvailable,
 } from "@/lib/command-palette-work-action-dom";
 import { isExtractUploadSettingsRoutePath } from "@/lib/extract-upload-settings-route";
 import { COMMAND_PALETTE_GOVERNANCE_FINDINGS_PATH_INSPECT_EVENT } from "@/lib/governance/governance-findings-queue-command-palette-events";
@@ -122,11 +123,7 @@ export function isAlertsWorkPath(pathname: string): boolean {
 
 /** True when a reversible-mutation Undo control is on the page (LI-07 / WD-05). */
 export function isCommandPaletteReversibleUndoAvailable(): boolean {
-  if (typeof document === "undefined") {
-    return false;
-  }
-
-  return document.querySelector('[data-testid$="-undo"]:not([disabled])') !== null;
+  return isCommandPaletteReversibleUndoControlAvailable();
 }
 
 export const COMMAND_PALETTE_HANDLER_ACTIONS: readonly CommandPaletteHandlerAction[] = [

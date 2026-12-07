@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Play } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useState, type SetStateAction } from "react";
 
 import { Button } from "@/components/ui/button";
 import { recordFirstTenantFunnelEvent } from "@/lib/first-tenant-funnel-telemetry";
@@ -28,9 +28,16 @@ export function OptInTourLauncher({ className }: OptInTourLauncherProps) {
   const router = useRouter();
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
   const optInTourOpenParam = searchParams.get("optInTourOpen");
   const [isOpen, setIsOpenState] = useState(() => parseOptInTourOpenFromSearch(optInTourOpenParam));
   const teachingChromeVisible = useTeachingChromeVisible();
+
+  useEffect(() => {
+    const fromUrl = parseOptInTourOpenFromSearch(new URLSearchParams(searchParamsKey).get("optInTourOpen"));
+
+    setIsOpenState((current) => (current === fromUrl ? current : fromUrl));
+  }, [searchParamsKey]);
 
   const syncOptInTourOpenToUrl = useCallback(
     (open: boolean) => {

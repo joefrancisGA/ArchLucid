@@ -116,3 +116,24 @@ export function queryVisibleSpawnLockCloneSnapshotControl(): HTMLButtonElement |
 export function isCommandPaletteCloneFromSnapshotAvailable(): boolean {
   return queryVisibleSpawnLockCloneSnapshotControl() !== null;
 }
+
+const REVERSIBLE_UNDO_CONTROL_SELECTOR = '[data-testid$="-undo"]:not([disabled])';
+
+/** Most recent reversible-mutation Undo control (last in document order — LI-07). */
+export function queryVisibleReversibleUndoControl(): HTMLButtonElement | null {
+  if (typeof document === "undefined") {
+    return null;
+  }
+
+  const undoButtons = document.querySelectorAll<HTMLButtonElement>(REVERSIBLE_UNDO_CONTROL_SELECTOR);
+
+  if (undoButtons.length === 0) {
+    return null;
+  }
+
+  return undoButtons[undoButtons.length - 1] ?? null;
+}
+
+export function isCommandPaletteReversibleUndoControlAvailable(): boolean {
+  return queryVisibleReversibleUndoControl() !== null;
+}
