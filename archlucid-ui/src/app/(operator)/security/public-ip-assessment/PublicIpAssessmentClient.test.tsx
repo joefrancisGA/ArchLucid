@@ -102,6 +102,15 @@ it("keeps evidence available without showing or fetching a disabled diagram", as
   expect(downloadDiagram).not.toHaveBeenCalled();
 });
 
+it("lists recorded restrictive controls when intended reachability cites storage configuration", async () => {
+  fetchAssessment.mockResolvedValue(response());
+  render(preview());
+
+  const table = await screen.findByRole("table", { name: "Public IPs recorded in the inventory" });
+  expect(within(table).getByText("Recorded public network access disabled")).toBeInTheDocument();
+  expect(within(table).getByText("Recorded inbound deny rule")).toBeInTheDocument();
+});
+
 it("downloads only the assessed snapshot's full diagram when that preview is enabled", async () => {
   fetchAssessment.mockResolvedValue(response());
   downloadDiagram.mockResolvedValue(undefined);
