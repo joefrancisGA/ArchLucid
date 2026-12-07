@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch25-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch26-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,10 +89,11 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **Merge assurance stack** — land **#10059** (batch 24) then **batch 25**; close superseded **#10057** (batch 23) after reconciling duplicate pins.
-2. **FND-086** — docs/runbook-only slices that do not require **G-OPS-18** live pilot rehearsal.
-3. **FND-116** — extend `pr-focused-api-sql` / disposable SQL pairing when staging is available.
-4. **FND-110** — optional live supersession proof (`FND110_LIVE_SUPERSESSION_PROOF.md`); UI export mounts are agent-closed.
+1. **Merge assurance stack** — land **#10059** (batch 24) then **#10062** (batch 25) / **batch 26**; **#10057** closed as superseded.
+2. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal; agent doc/shadow legs in batch 26+ optional runner.
+3. **FND-116** — Api.Tests SQL twin for `commit-output-integrity-conflict-gate` when staging budget allows.
+4. **FND-110** — optional live supersession proof (`FND110_LIVE_SUPERSESSION_PROOF.md`); UI export mounts agent-closed.
+5. **FND-108** — agent **2c** after **G-OPS-21** (paused).
 
 **Paused / owner-only**
 
@@ -330,11 +331,29 @@ Stack base: **`cursor/fnd-assurance-batch24-2916`** (merge **#10059** before **#
 | **B25-9** | Oracle expansions | Chain unresolved inconclusive + distinct mixed-input conflict | Python oracles green |
 | **B25-10** | Index + banner **10–25** | Slice tables + optional runner finish line | Batch 25 documented |
 
+## Batch 26 lane (agent-owned) — `cursor/fnd-assurance-batch26-2916`
+
+Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B26-1** | FND-086 pilot evidence template | `print_fnd086_gops18_pilot_evidence_template.py` | Ops copy-paste block without credentials |
+| **B26-2** | FND-086 doc smoke | `test_fnd086_assurance_doc_smoke.py` | Doc ↔ fixtures ↔ FND-116 ids |
+| **B26-3** | FND-086 pinned shadow leg | `verify_incremental_equivalence.py` + `fnd086-new-path.json` | Optional runner invokes shadow pass |
+| **B26-4** | FND-116 SQL pairing clarity | `SQL_PAIRING.md` commit-output note | Documents App.Tests vs focused-api-sql gap |
+| **B26-5** | FND-116 ↔ FND-086 crosslink test | `test_fnd116_sql_pairing_doc.py` | Pilot doc cites pairing + focused SQL |
+| **B26-6** | FND-110 live proof crosslink | `FND110_LIVE_SUPERSESSION_PROOF.md` | Points to G-OPS-18 template script |
+| **B26-7** | PR smoke FND-086 legs | `run_optional_agent_slices_pr_smoke.sh` | Fast doc/template smoke in PR job |
+| **B26-8** | Manual catalog FND-086 | `fnd-assurance-manual-slice-catalog.yml` | Dispatch entries for shadow + template |
+| **B26-9** | Merge hygiene | Close **#10057** | Superseded by batches 24–26 |
+| **B26-10** | Index + banner **10–26** | Slice tables + optional runner | Batch 26 documented |
+
 ## Suggested order for the next agent batch
 
-1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
-2. **FND-110** correction-chain remainder from slice doc (if any mounts still open after sealed manifest/list auto-bind).
-3. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
+1. **FND-116** commit-output SQL twin row in `focused-api-sql-cases.txt` when disposable SQL case is authored.
+2. **FND-110** optional live supersession execution on staging (ops), not new UI mounts.
+3. **FND-122** operational-plan workflow discoverability in UI runbooks (docs only).
+4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
 
 ## GTM gates (not engineering batches)
 
