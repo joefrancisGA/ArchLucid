@@ -42,12 +42,12 @@ export function auditTrailActionHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = action.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(action);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_ACTION_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_ACTION_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_ACTION_PARAM, normalized);
     }
     },
   });
@@ -61,12 +61,12 @@ export function auditTrailActorHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = actor.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(actor);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_ACTOR_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_ACTOR_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_ACTOR_PARAM, normalized);
     }
     },
   });
@@ -80,12 +80,12 @@ export function auditTrailSearchHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = query.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(query);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_SEARCH_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_SEARCH_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_SEARCH_PARAM, normalized);
     }
     },
   });

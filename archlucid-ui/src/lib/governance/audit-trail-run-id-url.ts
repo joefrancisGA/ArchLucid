@@ -20,12 +20,12 @@ export function auditTrailRunIdHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = runId.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(runId);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_RUN_ID_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_RUN_ID_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_RUN_ID_PARAM, normalized);
     }
     },
   });
