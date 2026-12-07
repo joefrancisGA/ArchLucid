@@ -1,6 +1,6 @@
 # FND-122 offline assurance slice
 
-Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122_ENGINEERING_CLOSEOUT.md). The [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) row stays open only for production custodian activation, live rehearsal producers, and remaining mounted operator surfaces.
+Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122_ENGINEERING_CLOSEOUT.md) and [FND122 offline engineering closeout](FND122_OFFLINE_ENGINEERING_CLOSEOUT.md). The [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) row stays open only for production custodian activation, live rehearsal producers, and remaining mounted operator surfaces.
 
 ## Verified offline scope
 
@@ -9,7 +9,7 @@ Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122
 | `tests/assurance/fnd122/rollback-readiness-negative-controls.json` | Honesty predicate + preflight-without-rehearsal control |
 | `tests/assurance/fnd122/rollback-readiness-evaluator-cases.json` | Seven pinned `RemediationTimingReadiness.Evaluate` cases |
 | `tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json` | Five pinned `OperationalPlanPreflight` cases |
-| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Six mounted approval-route scenario expectations |
+| `tests/assurance/fnd122/operational-plan-approval-scenarios.json` | Seven mounted approval-route scenario expectations |
 | `tests/assurance/fnd122/host-review-authority-defects.json` | Seven host-review authority defect ids |
 | `tests/assurance/fnd122/ASSURANCE_PAIRING.md` | JSON id ↔ harness ↔ HTTP mount pairing |
 | `scripts/tests/test_fnd122_rollback_honesty_smoke.py` | Schema + pairing-doc guard |

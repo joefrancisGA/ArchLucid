@@ -47,7 +47,15 @@
       "id": "review-window-expired-at-approve",
       "expect": {
         "succeeded": false,
-        "primaryBlocker": "operational-plan-or-reviewer-not-authorized",
+        "primaryBlocker": "stale_or_future_dependencies_evidence",
+        "persistsApprovalReceipt": false
+      }
+    },
+    {
+      "id": "dossier-changed-during-review",
+      "expect": {
+        "succeeded": false,
+        "primaryBlocker": "operational-plan-evidence-policy-or-step-changed",
         "persistsApprovalReceipt": false
       }
     }

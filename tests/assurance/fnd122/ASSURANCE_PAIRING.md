@@ -40,7 +40,8 @@ Maps pinned JSON ids to executable harnesses (offline only — not production cu
 | `expired-after-audit` | same (+ SQL row for `expired-after-audit`) |
 | `expired-before-review` | same (HTTP only) |
 | `plan-owner` | same (+ SQL row for `plan-owner`) |
-| `review-window-expired-at-approve` | same (HTTP; clock after bound `ReviewBeforeUtc`; observed blocker is `operational-plan-or-reviewer-not-authorized` because signed resolve runs before service commit) |
+| `review-window-expired-at-approve` | same (HTTP; clock after bound `ReviewBeforeUtc` → preflight re-eval fails closed, e.g. `stale_or_future_dependencies_evidence`) |
+| `dossier-changed-during-review` | same (HTTP; republish rotated dossier + pin after prepare → `operational-plan-evidence-policy-or-step-changed`) |
 | `expired-before-review` (SQL) | `Fnd122SignedApprovalSqlTests` disposable rows |
 
 Atomic commit / rowversion race (legacy bound approve path, not HTTP 500): `RemediationInstanceServiceTests.ApproveAsync_failed_atomic_commit_leaves_no_approval_or_evidence`
