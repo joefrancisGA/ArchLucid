@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using ArchLucid.Api.Attributes;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Support;
@@ -13,7 +11,6 @@ using ArchLucid.ArtifactSynthesis.Docx.Models;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
-using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Comparison;
 using ArchLucid.Core.Explanation;
@@ -26,7 +23,6 @@ using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Provenance;
 using ArchLucid.Persistence.Queries;
-using ArchLucid.Persistence.Serialization;
 using ArchLucid.Provenance;
 
 using Asp.Versioning;
@@ -66,13 +62,16 @@ public sealed partial class DocxExportController(
     IGraphSnapshotRepository graphSnapshotRepository,
     IAgentExecutionTraceRepository agentExecutionTraceRepository,
     IConfiguration configuration,
-    IAuditService auditService,
+    IRunExportAuditService runExportAuditService,
     ILogger<DocxExportController> logger,
     IRunRepository runRepository,
     IArchitectureInventoryBindingRepository architectureInventoryBindingRepository,
     IArchitectureShareAccessGate architectureShareAccessGate)
     : ControllerBase
 {
+    private readonly IRunExportAuditService _runExportAuditService =
+        runExportAuditService ?? throw new ArgumentNullException(nameof(runExportAuditService));
+
     private readonly IAuthorityQueryService _authorityQueryService =
         authorityQueryService ?? throw new ArgumentNullException(nameof(authorityQueryService));
 
@@ -281,16 +280,24 @@ public sealed partial class DocxExportController(
                 artifacts,
                 ct);
 
-            await auditService.LogAsync(
-                new AuditEvent
+            // Co-commit RunExportRecords + Required ArchitectureDocxExportGenerated (INV-003 / TB-956).
+            await _runExportAuditService.RecordAsync(
+                runId.ToString("N"),
+                "architecture-package-docx",
+                "docx",
+                result.FileName,
+                templateProfile: null,
+                templateProfileDisplayName: null,
+                wasAutoSelected: false,
+                resolutionReason: "architecture-package-sync",
+                manifestVersion: manifest.Metadata.Version,
+                analysisRequest: new PersistedAnalysisExportRequest
                 {
-                    EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
-                    RunId = runId,
-                    ManifestId = manifest.ManifestId,
-                    DataJson = JsonSerializer.Serialize(
-                        new { runId, compareWithRunId, byteCount = result.Content.Length },
-                        AuditJsonSerializationOptions.Instance)
+                    CompareRunId = compareWithRunId?.ToString("N"),
+                    IncludeManifestCompare = compareWithRunId is not null,
                 },
+                notes: $"byteCount={result.Content.Length};manifestId={manifest.ManifestId:N}",
+                emitArchitectureDocxExportGeneratedAudit: true,
                 ct);
 
             return File(result.Content, result.ContentType, result.FileName);

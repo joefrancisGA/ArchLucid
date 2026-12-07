@@ -81,7 +81,7 @@ public sealed class DocxExportControllerCareerHonestyTests
             Mock.Of<IGraphSnapshotRepository>(),
             DocxExportControllerTestSupport.CreateAgentExecutionTraceRepository(),
             configuration,
-            Mock.Of<IAuditService>(),
+            Mock.Of<ArchLucid.Application.Analysis.IRunExportAuditService>(),
             NullLogger<DocxExportController>.Instance,
             Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
             Mock.Of<ArchLucid.Core.Persistence.ApplicationPorts.Architecture.IArchitectureInventoryBindingRepository>(),
