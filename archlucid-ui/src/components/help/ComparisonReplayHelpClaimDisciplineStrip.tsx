@@ -1,4 +1,4 @@
-import { COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE } from "@/lib/comparison-replay-help-evidence-copy";
+import { COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE, COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE_HEADING, COMPARISON_REPLAY_HELP_CLAIM_HEADING_ID } from "@/lib/comparison-replay-help-evidence-copy";
 import { DESIGN_TOKENS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -8,8 +8,15 @@ export function ComparisonReplayHelpClaimDisciplineStrip(): React.JSX.Element {
     <aside
       className={cn(DESIGN_TOKENS.callout.info, "p-3")}
       data-testid="help-comparison-replay-claim-discipline-strip"
+      aria-labelledby={COMPARISON_REPLAY_HELP_CLAIM_HEADING_ID}
     >
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE}</p>
+      <h2
+        id={COMPARISON_REPLAY_HELP_CLAIM_HEADING_ID}
+        className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}
+      >
+        {COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE_HEADING}
+      </h2>
+      <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{COMPARISON_REPLAY_HELP_CLAIM_DISCIPLINE}</p>
     </aside>
   );
 }

@@ -10,6 +10,10 @@ export const SCOPE_HELP_PRIMARY_ACTION = {
   testId: "help-scope-open-tenant-settings",
 } as const;
 
+export const SCOPE_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover" as const;
+
+export const SCOPE_HELP_CLAIM_HEADING_ID = "help-scope-claim-discipline-heading" as const;
+
 export const SCOPE_HELP_CLAIM_DISCIPLINE =
   "This guide explains tenant, workspace, and project boundaries for architects — help only, not a full audit export. Open Users and roles or Data handling when you need access or isolation depth.";
 
@@ -55,3 +59,6 @@ export const SCOPE_HELP_CURRENT_SCOPE_SWITCHING_AVAILABLE =
 
 export const SCOPE_HELP_CURRENT_SCOPE_SWITCHING_UNAVAILABLE =
   "Workspace switching is disabled for this session.";
+
+export const SCOPE_HELP_CURRENT_SCOPE_SWITCHING_LOADING =
+  "Checking whether workspace switching is available for this tenant…";

@@ -1,4 +1,5 @@
 using ArchLucid.Core.Configuration;
+using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Persistence.Cosmos;
 
 namespace ArchLucid.Host.Core.Startup.Validation.Rules;
@@ -35,7 +36,7 @@ internal static class CosmosPolyglotRules
         }
 
         if (!CosmosDbConfigurationProbe.UsesManagedIdentity(opts)
-            && environment.IsProduction()
+            && HostEnvironmentClassification.IsProductionOrStagingLike(environment, configuration)
             && ConnectionStringLooksLikeEmulator(opts.ConnectionString))
 
             errors.Add(

@@ -34,4 +34,21 @@ describe("ReviewDetailPolicyPackImpactSection", () => {
     expect(getArchitectureRequest).toHaveBeenCalledWith("req-1");
     expect(screen.getByTestId("review-detail-policy-pack-cloud-mismatch")).toHaveTextContent("AWS");
   });
+
+  it("surfaces architecture request load failures instead of hiding cloud context", async () => {
+    vi.mocked(getArchitectureRequest).mockRejectedValue(new Error("Architecture request unavailable"));
+
+    render(
+      <ReviewDetailPolicyPackImpactSection
+        architectureRequestId="req-1"
+        ruleSetId="healthcare-claims-v3"
+        runId="run-abc"
+      />,
+    );
+
+    expect(await screen.findByTestId("review-detail-policy-pack-architecture-request-error")).toHaveTextContent(
+      "Architecture request unavailable",
+    );
+    expect(screen.queryByTestId("review-detail-policy-pack-cloud-mismatch")).not.toBeInTheDocument();
+  });
 });

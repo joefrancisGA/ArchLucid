@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo, useState, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useState, type SetStateAction } from "react";
 
 import { ReportProblemDialog } from "@/components/support/ReportProblemDialog";
 import {
@@ -32,8 +32,17 @@ export function OperatorReportProblemAction(
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
   const reportProblemOpenParam = searchParams.get("reportProblemOpen");
   const [open, setOpenState] = useState(() => parseReportProblemOpenFromSearch(reportProblemOpenParam));
+
+  useEffect(() => {
+    const fromUrl = parseReportProblemOpenFromSearch(
+      new URLSearchParams(searchParamsKey).get("reportProblemOpen"),
+    );
+
+    setOpenState((current) => (current === fromUrl ? current : fromUrl));
+  }, [searchParamsKey]);
 
   const syncReportProblemOpenToUrl = useCallback(
     (nextOpen: boolean) => {

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { ProductLinePlaygroundBreadcrumb } from "@/app/(operator)/internal/product-line/_sections/ProductLinePlaygroundBreadcrumb";
 import { ProductLinePlaygroundEvidenceOrientationStrip } from "@/components/evidence-orientation/registry/claim-and-sources-strips";
 import { flattenNavLinks } from "@/lib/nav-config";
@@ -27,6 +29,7 @@ import {
   formatProductLinePlaygroundCookieLabel,
   formatProductLinePlaygroundOverrideCountLabel,
 } from "@/lib/product-line/product-line-playground-summary";
+import type { ProductLineId } from "@/lib/product-line/product-line-id";
 import { readProductLineCookie } from "@/lib/product-line/product-line-storage";
 import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
 
@@ -44,7 +47,12 @@ export function ProductLinePlaygroundClient(): React.JSX.Element {
   } = useProductLine();
   const links = flattenNavLinks();
   const buildEnvProductLine = resolveProductLineIdFromEnv();
-  const cookieProductLine = readProductLineCookie();
+  const [cookieProductLine, setCookieProductLine] = useState<ProductLineId | null>(null);
+
+  useEffect(() => {
+    setCookieProductLine(readProductLineCookie());
+  }, []);
+
   const envSummary = buildProductLinePlaygroundEnvSummary({
     buildEnvProductLine,
     cookieProductLine,

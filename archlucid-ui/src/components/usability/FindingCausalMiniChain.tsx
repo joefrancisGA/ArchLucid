@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -27,10 +27,17 @@ export type FindingCausalMiniChainProps = {
 /** Expandable rule → evidence → recommendation disclosure beside finding derivation (TB-2217). */
 export function FindingCausalMiniChain(props: FindingCausalMiniChainProps): React.JSX.Element {
   const pathname = usePathname() ?? "/";
-  const readOpenFromUrl = (): boolean | null => {
-    const param = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get(
-      FINDING_CAUSAL_CHAIN_OPEN_PARAM,
-    );
+  const searchParams = useSearchParams();
+  const findingCausalChainOpenParam = searchParams.get(FINDING_CAUSAL_CHAIN_OPEN_PARAM);
+  const readOpenFromSearchParams = (): boolean | null => {
+    if (findingCausalChainOpenParam === null) {
+      return null;
+    }
+
+    return parseFindingCausalChainOpenFromSearch(findingCausalChainOpenParam);
+  };
+  const readOpenFromWindowLocation = (): boolean | null => {
+    const param = new URLSearchParams(readWindowLocationSearch()).get(FINDING_CAUSAL_CHAIN_OPEN_PARAM);
 
     if (param === null) {
       return null;
@@ -39,7 +46,7 @@ export function FindingCausalMiniChain(props: FindingCausalMiniChainProps): Reac
     return parseFindingCausalChainOpenFromSearch(param);
   };
   const [findingCausalChainOpen, setFindingCausalChainOpenState] = useState(() => {
-    const fromUrl = readOpenFromUrl();
+    const fromUrl = readOpenFromSearchParams();
 
     if (fromUrl !== null) {
       return fromUrl;
@@ -76,8 +83,23 @@ export function FindingCausalMiniChain(props: FindingCausalMiniChainProps): Reac
   const { chain, className } = props;
 
   useEffect(() => {
+    const fromUrl = readOpenFromSearchParams();
+
+    if (fromUrl === null) {
+      return;
+    }
+
+    if (findingCausalChainOpenRef.current === fromUrl) {
+      return;
+    }
+
+    findingCausalChainOpenRef.current = fromUrl;
+    setFindingCausalChainOpenState(fromUrl);
+  }, [findingCausalChainOpenParam]);
+
+  useEffect(() => {
     const syncOpenFromUrl = (): void => {
-      const fromUrl = readOpenFromUrl();
+      const fromUrl = readOpenFromWindowLocation();
 
       if (fromUrl === null) {
         return;

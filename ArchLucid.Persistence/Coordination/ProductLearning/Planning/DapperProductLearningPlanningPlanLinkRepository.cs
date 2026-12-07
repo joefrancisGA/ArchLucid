@@ -27,7 +27,7 @@ internal sealed class DapperProductLearningPlanningPlanLinkRepository(
 
         ProductLearningScope scope = await RequirePlanScopeAsync(connection, link.PlanId, cancellationToken);
 
-        await RequireArchitectureRunExistsAsync(connection, link.ArchitectureRunId, cancellationToken);
+        await RequireArchitectureRunExistsAsync(connection, link.ArchitectureRunId, scope, cancellationToken);
 
         await connection.ExecuteAsync(
             new CommandDefinition(
@@ -203,18 +203,21 @@ internal sealed class DapperProductLearningPlanningPlanLinkRepository(
     private static async Task RequireArchitectureRunExistsAsync(
         SqlConnection connection,
         string architectureRunId,
+        ProductLearningScope scope,
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParseExact(architectureRunId, "N", out Guid runGuid))
-
-            throw new InvalidOperationException(
-                "ArchitectureRunId must be a 32-character hex run id (N format): " + architectureRunId);
-
+        Guid runGuid = SqlRunIdMapping.ToSqlRunId(architectureRunId);
 
         int ok = await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(
-                ProductLearningPlanningPlanLinkSql.ArchitectureRunExists,
-                new { RunId = runGuid },
+                ProductLearningPlanningPlanLinkSql.ArchitectureRunExistsInScope,
+                new
+                {
+                    RunId = runGuid,
+                    scope.TenantId,
+                    scope.WorkspaceId,
+                    scope.ProjectId,
+                },
                 cancellationToken: cancellationToken));
 
         if (ok == 0)

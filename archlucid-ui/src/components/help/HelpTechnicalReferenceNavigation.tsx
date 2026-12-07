@@ -303,7 +303,9 @@ export function HelpTechnicalReferenceNavigation(props: HelpTechnicalReferenceNa
               data-testid="help-technical-reference-search-mobile"
             />
           </label>
-          <p className={HELP_PAGE_TOC.referenceSearchMeta}>{matchSummary}</p>
+          <p className={HELP_PAGE_TOC.referenceSearchMeta} aria-live="polite">
+            {matchSummary}
+          </p>
           <nav aria-label={`${navigationTopicLabel} index (mobile)`}>{navigationBody}</nav>
         </div>
       </details>
@@ -329,7 +331,11 @@ export function HelpTechnicalReferenceNavigation(props: HelpTechnicalReferenceNa
             data-testid="help-technical-reference-search"
           />
         </label>
-        <p className={HELP_PAGE_TOC.referenceSearchMeta} data-testid="help-technical-reference-search-summary">
+        <p
+          className={HELP_PAGE_TOC.referenceSearchMeta}
+          data-testid="help-technical-reference-search-summary"
+          aria-live="polite"
+        >
           {matchSummary}
         </p>
         <div className="mt-3">{navigationBody}</div>

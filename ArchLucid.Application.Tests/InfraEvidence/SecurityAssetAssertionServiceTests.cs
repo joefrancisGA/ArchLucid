@@ -5,6 +5,7 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -223,7 +224,21 @@ public sealed class SecurityAssetAssertionServiceTests
             repository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             NullLogger<SecurityAssetAssertionService>.Instance);
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
+    }
 
     private static ScopeContext CreateScope() =>
         new()
@@ -300,7 +315,11 @@ public sealed class SecurityAssetAssertionServiceTests
     {
         public List<SecurityAssetAssertionRecord> Records { get; } = [];
 
-        public Task InsertAsync(SecurityAssetAssertionRecord record, CancellationToken cancellationToken = default)
+        public Task InsertAsync(
+            SecurityAssetAssertionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             Records.Add(record);
             return Task.CompletedTask;
@@ -552,14 +571,18 @@ public sealed class SecurityAssetAssertionServiceTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
 
         public Task UpdateAsync(
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             if (observation is not null)
             {

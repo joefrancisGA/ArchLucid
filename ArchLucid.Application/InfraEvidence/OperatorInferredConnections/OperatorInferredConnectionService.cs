@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
 
@@ -15,8 +16,12 @@ public sealed class OperatorInferredConnectionService(
     IAzureInventorySnapshotRepository snapshotRepository,
     IInferenceQuestionnaireItemGenerator questionnaireItemGenerator,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperatorInferredConnectionService> logger) : IOperatorInferredConnectionService
 {
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
     public async Task<IReadOnlyList<OperatorInferredConnectionRecord>> ListBySnapshotAsync(
         ScopeContext scope,
         Guid snapshotId,
@@ -159,8 +164,12 @@ public sealed class OperatorInferredConnectionService(
             UpdatedUtc = utcNow,
         };
 
-        await connectionRepository.UpdateStatusInScopeAsync(scope.ToProjectScopeKey(), ToMutation(updated), cancellationToken);
-        await LogAuditAsync(scope, actorKey, AuditEventTypes.OperatorInferredConnectionConfirmed, updated, cancellationToken);
+        await CommitMutationWithRequiredAuditAsync(
+            scope,
+            actorKey,
+            AuditEventTypes.OperatorInferredConnectionConfirmed,
+            updated,
+            cancellationToken);
 
         return new OperatorInferredConnectionMutationResult { Succeeded = true };
     }
@@ -219,10 +228,98 @@ public sealed class OperatorInferredConnectionService(
             UpdatedUtc = utcNow,
         };
 
-        await connectionRepository.UpdateStatusInScopeAsync(scope.ToProjectScopeKey(), ToMutation(updated), cancellationToken);
-        await LogAuditAsync(scope, actorKey, AuditEventTypes.OperatorInferredConnectionDismissed, updated, cancellationToken);
+        await CommitMutationWithRequiredAuditAsync(
+            scope,
+            actorKey,
+            AuditEventTypes.OperatorInferredConnectionDismissed,
+            updated,
+            cancellationToken);
 
         return new OperatorInferredConnectionMutationResult { Succeeded = true };
+    }
+
+    private async Task CommitMutationWithRequiredAuditAsync(
+        ScopeContext scope,
+        string actorKey,
+        string eventType,
+        OperatorInferredConnectionRecord updated,
+        CancellationToken cancellationToken)
+    {
+        AuditEvent auditEvent = BuildAuditEvent(scope, actorKey, eventType, updated);
+        string operationLabel = $"{eventType}:{updated.ConnectionId:N}";
+        OperatorInferredConnectionMutation mutation = ToMutation(updated);
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await connectionRepository.UpdateStatusInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    ct => auditService.LogAsync(auditEvent, unitOfWork, ct),
+                    logger,
+                    operationLabel,
+                    cancellationToken,
+                    auditEventTypeForMetrics: eventType);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                await connectionRepository.UpdateStatusInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    cancellationToken);
+
+                // Mutation already applied on the InMemory path; do not let request cancellation
+                // abort CommitAsync and skip the Required audit that follows.
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => auditService.LogAsync(auditEvent, ct),
+                logger,
+                operationLabel,
+                CancellationToken.None,
+                auditEventTypeForMetrics: eventType);
+        }
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            logger.LogWarning(
+                rollbackError,
+                "Operator inferred connection {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
     }
 
     private static OperatorInferredConnectionMutation ToMutation(OperatorInferredConnectionRecord source) =>
@@ -251,37 +348,32 @@ public sealed class OperatorInferredConnectionService(
             : null;
     }
 
-    private async Task LogAuditAsync(
+    private static AuditEvent BuildAuditEvent(
         ScopeContext scope,
         string actorKey,
         string eventType,
-        OperatorInferredConnectionRecord record,
-        CancellationToken cancellationToken)
-    {
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = eventType,
-                ActorUserId = actorKey,
-                ActorUserName = actorKey,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(
-                    new
-                    {
-                        record.ConnectionId,
-                        record.SnapshotId,
-                        record.Source,
-                        record.Status,
-                        record.FromArmId,
-                        record.ToHost,
-                        record.ToCatalog,
-                    },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
-    }
+        OperatorInferredConnectionRecord record) =>
+        new()
+        {
+            EventType = eventType,
+            ActorUserId = actorKey,
+            ActorUserName = actorKey,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(
+                new
+                {
+                    record.ConnectionId,
+                    record.SnapshotId,
+                    record.Source,
+                    record.Status,
+                    record.FromArmId,
+                    record.ToHost,
+                    record.ToCatalog,
+                },
+                AuditJsonSerializationOptions.Instance),
+        };
 
     private async Task<IReadOnlyList<OperatorInferredConnectionRecord>?> TryListExistingInScopeAsync(
         ScopeContext scope,

@@ -256,7 +256,10 @@ public sealed class AzureDevOpsOutboundHttpResilienceTests
             return Task.CompletedTask;
         }
 
-        public Task AbandonAsync(ServiceBusReceivedMessage message, CancellationToken cancellationToken)
+        public Task AbandonAsync(
+            ServiceBusReceivedMessage message,
+            CancellationToken cancellationToken,
+            IDictionary<string, object>? propertiesToModify = null)
         {
             AbandonCount++;
 

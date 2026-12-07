@@ -30,6 +30,8 @@ Before enabling a live model or operator routing, use an authorized, independent
 
 ## FND-179 labeled preview sample
 
+**Engineering status (2026-12-07):** Offline sample, manifest, summarizer, and CI are **closed** for delivered scope. Authorized labeled cohort and review-quality threshold are **G-ASSURANCE-20** only.
+
 A six-pair synthetic sample extends the existing evidence-bound judge tests. The
 labels describe whether putting the two findings together is useful for a
 human decision. They do not come from either key or from the judge. The exact

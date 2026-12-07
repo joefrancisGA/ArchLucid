@@ -229,7 +229,11 @@ export function TrialUsageUpgradeNudge() {
           setExpiredModalOpen(open);
         }}
       >
-        <DialogContent className="sm:max-w-md" data-testid="trial-expired-upgrade-modal">
+        <DialogContent
+          className="sm:max-w-md"
+          data-testid="trial-expired-upgrade-modal"
+          showCloseButton={!expiredTrial}
+        >
           <DialogHeader>
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>{copy.detail}</DialogDescription>

@@ -23,6 +23,13 @@ echo "== FND-110 supersession pin (in-memory HTTP) =="
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'
 
+echo "== FND-122 rollback honesty (Python + dotnet) =="
+python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests|FullyQualifiedName~OperationalPlanTimingRollbackHonestyFixtureTests'
+dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~SignedRemediationTimingAdvisoryReaderTests'
+
 echo "== FND-118 scoped-absence offline harness =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'

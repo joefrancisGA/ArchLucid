@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ProductLinePlaygroundClient } from "@/components/product-line/ProductLinePlaygroundClient";
@@ -42,7 +42,7 @@ vi.mock("@/lib/nav-config", async (importOriginal) => {
 });
 
 describe("ProductLinePlaygroundClient", () => {
-  it("shows build env, cookie override, active shell, and dual-start guidance", () => {
+  it("shows build env, cookie override, active shell, and dual-start guidance", async () => {
     productLineState.productLine = "architecture";
     productLineState.assignmentOverrides = { "/governance/infrastructure": "security" };
 
@@ -51,7 +51,9 @@ describe("ProductLinePlaygroundClient", () => {
     const summary = screen.getByTestId("product-line-playground-env-summary");
 
     expect(summary).toHaveTextContent("Build env (NEXT_PUBLIC_ARCHLUCID_PRODUCT): SecureNow");
-    expect(summary).toHaveTextContent("Cookie override: Architecture");
+    await waitFor(() => {
+      expect(summary).toHaveTextContent("Cookie override: Architecture");
+    });
     expect(summary).toHaveTextContent("Active shell: Architecture");
     expect(summary).toHaveTextContent("Href overrides: 1 in localStorage");
     expect(summary).toHaveTextContent(PRODUCT_LINE_PLAYGROUND_DUAL_START_NOTE);

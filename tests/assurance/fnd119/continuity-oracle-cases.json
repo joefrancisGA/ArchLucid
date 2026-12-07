@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-119 independently authored operational continuity oracle: redundant shared paths, combined identity/network loss, and single-path survival share modeled outage semantics.",
+  "cases": [
+    {
+      "id": "redundant-network-single-loss",
+      "fixture": { "kind": "redundantNetworkAttachments" },
+      "actions": ["remove-primary-subnet"],
+      "expect": {
+        "resultKind": "continuity",
+        "serviceId": "orders",
+        "serviceChange": "available-in-modeled-scope",
+        "minimumNewCriticalOutages": 0
+      }
+    },
+    {
+      "id": "redundant-network-both-loss",
+      "fixture": { "kind": "redundantNetworkAttachments" },
+      "actions": ["remove-primary-subnet", "remove-backup-subnet"],
+      "expect": {
+        "resultKind": "continuity",
+        "serviceId": "orders",
+        "serviceChange": "new-modeled-outage",
+        "minimumNewCriticalOutages": 1
+      }
+    },
+    {
+      "id": "combined-identity-and-network-route-loss",
+      "fixture": { "kind": "identityAndNetworkRoute" },
+      "actions": ["revoke-workload-grant", "remove-private-link"],
+      "expect": {
+        "resultKind": "continuity",
+        "serviceId": "orders",
+        "serviceChange": "new-modeled-outage",
+        "minimumNewCriticalOutages": 1,
+        "reportContainsModeledOutage": true
+      }
+    },
+    {
+      "id": "single-identity-revoke-survives",
+      "fixture": { "kind": "identityAndNetworkRoute" },
+      "actions": ["revoke-workload-grant"],
+      "expect": {
+        "resultKind": "continuity",
+        "serviceId": "orders",
+        "serviceChange": "available-in-modeled-scope",
+        "minimumNewCriticalOutages": 0
+      }
+    },
+    {
+      "id": "receipt-environment-mismatch",
+      "fixture": { "kind": "redundantNetworkAttachments", "receiptModifier": "environment-mismatch" },
+      "actions": ["remove-primary-subnet"],
+      "expect": {
+        "resultKind": "continuity",
+        "status": "insufficient-evidence",
+        "scenarioCount": 0
+      }
+    },
+    {
+      "id": "failover-not-exercised-unknown-outcome",
+      "fixture": { "kind": "redundantNetworkAttachments", "receiptModifier": "failover-not-exercised" },
+      "actions": ["remove-primary-subnet"],
+      "expect": {
+        "resultKind": "continuity",
+        "status": "modeled",
+        "modeledScopeComplete": false,
+        "serviceId": "orders",
+        "serviceAfter": "unknown",
+        "minimumNewCriticalOutages": 0,
+        "maximumNewCriticalOutages": 1
+      }
+    },
+    {
+      "id": "missing-receipt-insufficient-evidence",
+      "fixture": { "kind": "identityAndNetworkRoute", "receiptModifier": "omit" },
+      "actions": ["revoke-workload-grant"],
+      "expect": {
+        "resultKind": "continuity",
+        "status": "insufficient-evidence",
+        "scenarioCount": 0
+      }
+    },
+    {
+      "id": "cycle-without-anchor-stays-unknown",
+      "fixture": { "kind": "checkoutServiceCycle" },
+      "actions": ["remove-private-link"],
+      "expect": {
+        "resultKind": "continuity",
+        "status": "modeled",
+        "serviceId": "orders",
+        "serviceBefore": "unknown",
+        "serviceAfter": "unknown",
+        "minimumNewCriticalOutages": 0
+      }
+    },
+    {
+      "id": "alternatives-not-accounted-incomplete-scope",
+      "fixture": { "kind": "identityAndNetworkRoute", "receiptModifier": "alternatives-incomplete" },
+      "actions": ["revoke-workload-grant"],
+      "expect": {
+        "resultKind": "continuity",
+        "status": "modeled",
+        "modeledScopeComplete": false,
+        "serviceId": "orders",
+        "serviceAfter": "unknown",
+        "minimumNewCriticalOutages": 0,
+        "maximumNewCriticalOutages": 1
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core;
@@ -11,6 +12,7 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Llm;
 using ArchLucid.Core.Llm.Redaction;
 using ArchLucid.Core.Scoping;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -291,19 +293,92 @@ public sealed class SecurityEvidencePathExplanationServiceTests
     }
 
     [Theory]
-    [InlineData("Disabled", false, false, true, true, null)]
-    [InlineData("Enabled", false, false, true, true, "Refuted")]
-    [InlineData(null, false, false, true, true, "Untestable")]
-    [InlineData("Disabled", true, false, true, true, "Untestable")]
-    [InlineData("Disabled", false, true, true, true, "Untestable")]
-    [InlineData("Disabled", false, false, false, true, "Human review required")]
-    [InlineData("Disabled", false, false, true, false, "Human review required")]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    public async Task Intended_reachability_summary_cannot_turn_valid_inventory_citations_into_live_proof(
+        bool startsAtPublicIp, bool wrongSnapshot, bool useSimulator)
+    {
+        const string publicIp = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string otherSource = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/nic1";
+        const string target = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1";
+        const string overclaim = "This resource is reachable from the internet.";
+        Guid pathId = Guid.NewGuid();
+        SecurityEvidencePathRecord path = CreatePath(pathId, PathConfidenceBand.Confirmed, pathKind: PathKind.IntendedReachability);
+        string source = startsAtPublicIp ? publicIp : otherSource;
+        string reference = ReachabilityPathMaterializer.EvidenceReference(
+            wrongSnapshot ? Guid.NewGuid() : path.SnapshotId, GraphEdgeTypes.Exposes, source, target);
+        InMemoryPathRepository paths = new();
+        paths.StoredPaths.Add(path);
+        paths.StoredHops.Add(new SecurityEvidencePathHopRecord
+        {
+            HopRowId = Guid.NewGuid(),
+            PathId = pathId,
+            TenantId = path.TenantId,
+            HopOrdinal = 1,
+            FromNodeId = source,
+            ToNodeId = target,
+            EdgeType = GraphEdgeTypes.Exposes,
+            EvidenceReference = reference,
+            ProvenanceKind = ProvenanceKind.ObservedFact,
+            HopConfidenceBand = PathConfidenceBand.Confirmed,
+        });
+
+        string response = JsonSerializer.Serialize(new
+        {
+            executiveSummary = overclaim,
+            businessImpactHypotheses = new[] { overclaim },
+            proposedRemediation = new { recommendedChange = overclaim },
+            citedEvidenceRefs = new[] { reference },
+        });
+        Mock<IAgentCompletionClient> completion = new(MockBehavior.Strict);
+        completion.Setup(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+                It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+        CapturingExplanationRepository persisted = new();
+        var sut = CreateSut(paths, persisted, completion.Object, CreatePassthroughRedactor());
+
+        var result = await sut.TryBuildExplanationAsync(CreateScope(), pathId, useSimulator, allowInsufficientEvidence: false);
+
+        result.Succeeded.Should().BeTrue();
+        var record = Assert.IsType<SecurityEvidencePathExplanationRecord>(result.Explanation);
+        record.Should().BeSameAs(persisted.LastInserted);
+        string expected = (startsAtPublicIp && !wrongSnapshot ? "Public IP recorded. " : string.Empty)
+            + "Live reachability was not tested. "
+            + (wrongSnapshot ? "Stored configuration is incomplete for this intended path."
+                : "This path is inferred from stored configuration.");
+        record.ExecutiveSummary.Should().Be(expected);
+        record.CitedEvidenceRefs.Should().Contain($"path:{pathId:D}");
+        if (wrongSnapshot)
+            record.CitedEvidenceRefs.Should().NotContain(reference);
+        else
+            record.CitedEvidenceRefs.Should().Contain(reference);
+        record.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
+        record.ModelOutputRejection.Should().BeNull("the citation is allowed and the claim is excluded by construction");
+        var customerResponse = SecurityEvidencePathExplanationBuilder.MapResponse(record);
+        customerResponse.ExecutiveSummary.Should().Be(expected);
+        JsonSerializer.Serialize(customerResponse).Should().NotContain(overclaim);
+        completion.Verify(client => client.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()),
+            useSimulator ? Times.Never() : Times.Once());
+    }
+
+    [Theory]
+    [InlineData("Disabled", false, false, true, true, null, PathKind.Privilege)]
+    [InlineData("Enabled", false, false, true, true, "Refuted", PathKind.Privilege)]
+    [InlineData(null, false, false, true, true, "Untestable", PathKind.Privilege)]
+    [InlineData("Disabled", true, false, true, true, "Untestable", PathKind.Privilege)]
+    [InlineData("Disabled", false, true, true, true, "Untestable", PathKind.Privilege)]
+    [InlineData("Disabled", false, false, false, true, "Human review required", PathKind.Privilege)]
+    [InlineData("Disabled", false, false, true, false, "Human review required", PathKind.Privilege)]
+    [InlineData("Disabled", false, false, true, true, null, PathKind.IntendedReachability)]
     public async Task Public_network_setting_is_rendered_only_from_the_scoped_path_snapshot(
-        string? value, bool stale, bool wrongProject, bool typedClaim, bool citesHop, string? rejection)
+        string? value, bool stale, bool wrongProject, bool typedClaim, bool citesHop, string? rejection, PathKind pathKind)
     {
         ScopeContext scope = CreateScope();
         Guid pathId = Guid.NewGuid(), resourceId = Guid.NewGuid(), rowId = Guid.NewGuid();
-        SecurityEvidencePathRecord path = CreatePath(pathId, PathConfidenceBand.Probable);
+        SecurityEvidencePathRecord path = CreatePath(pathId, PathConfidenceBand.Probable, pathKind: pathKind);
         InMemoryPathRepository paths = new();
         paths.StoredPaths.Add(path);
         paths.StoredHops.Add(CreateHop(pathId, 1, "evidence-1", resourceId));
@@ -374,6 +449,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
         var explanation = persisted.LastInserted!;
         explanation.ProvenanceKind.Should().Be(ProvenanceKind.DeterministicInference);
         explanation.ExecutiveSummary.Should().NotContain("the asset is unreachable");
+        if (pathKind == PathKind.IntendedReachability)
+            explanation.ExecutiveSummary.Should().StartWith("Live reachability was not tested.");
         explanation.InventoryFalsification.Should().NotBeNull();
         var probe = explanation.InventoryFalsification!;
         probe.Coverage.Should().Contain("explicit Azure property only");
@@ -1025,7 +1102,8 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             ProjectId = ProjectId,
         };
 
-    private static SecurityEvidencePathRecord CreatePath(Guid pathId, PathConfidenceBand band, Guid? crownJewelAssertionId = null) =>
+    private static SecurityEvidencePathRecord CreatePath(
+        Guid pathId, PathConfidenceBand band, Guid? crownJewelAssertionId = null, PathKind pathKind = PathKind.Privilege) =>
         new()
         {
             PathId = pathId,
@@ -1033,7 +1111,7 @@ public sealed class SecurityEvidencePathExplanationServiceTests
             WorkspaceId = WorkspaceId,
             ProjectId = ProjectId,
             SnapshotId = Guid.NewGuid(),
-            PathKind = PathKind.Privilege,
+            PathKind = pathKind,
             PathConfidenceBand = band,
             CrownJewelAssertionId = crownJewelAssertionId,
             CanonicalHopHashSha256 = [1, 2, 3],

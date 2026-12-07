@@ -22,6 +22,8 @@ export type ReviewDetailPolicyPackImpactCalloutProps = {
   readonly effectiveGovernanceAtCommit?: CompareEffectiveGovernanceAtCommitSnapshot | null;
   /** TB-2322 — detail line when packs do not match stated cloud target. */
   readonly cloudMismatchDetail?: string | null;
+  /** Surfaces architecture-request load failures instead of silently omitting cloud context. */
+  readonly architectureRequestLoadDetail?: string | null;
   /** Secondary instances on the same route must not reuse the canonical Playwright test id. */
   readonly variant?: "canonical" | "secondary";
 };
@@ -90,6 +92,15 @@ export function ReviewDetailPolicyPackImpactCallout(
             {evaluationHeadline} Findings below should cite curated pack rules, evidence, and explainability traces —
             not generic model advice alone.
           </p>
+          {props.architectureRequestLoadDetail !== null && props.architectureRequestLoadDetail !== undefined ? (
+            <p
+              role="alert"
+              className={cn("m-0 text-rose-800 dark:text-rose-200", OPERATOR_TYPOGRAPHY.helper)}
+              data-testid="review-detail-policy-pack-architecture-request-error"
+            >
+              {props.architectureRequestLoadDetail}
+            </p>
+          ) : null}
           {props.cloudMismatchDetail !== null && props.cloudMismatchDetail !== undefined ? (
             <p
               className={cn("m-0 text-amber-900 dark:text-amber-100", OPERATOR_TYPOGRAPHY.helper)}

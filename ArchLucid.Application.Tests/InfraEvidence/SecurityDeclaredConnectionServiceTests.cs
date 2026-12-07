@@ -3,6 +3,7 @@ using ArchLucid.Application.InfraEvidence.SecurityDeclaredConnections;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -126,9 +127,19 @@ public sealed class SecurityDeclaredConnectionServiceTests
             .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
         return new SecurityDeclaredConnectionService(
             repository,
             auditService.Object,
+            unitOfWorkFactory.Object,
             NullLogger<SecurityDeclaredConnectionService>.Instance);
     }
 
@@ -179,7 +190,11 @@ public sealed class SecurityDeclaredConnectionServiceTests
     {
         public List<SecurityDeclaredConnectionRecord> Records { get; } = [];
 
-        public Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default)
+        public Task<bool> TryInsertActiveAsync(
+            SecurityDeclaredConnectionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             lock (Records)
             {
@@ -244,12 +259,49 @@ public sealed class SecurityDeclaredConnectionServiceTests
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<SecurityDeclaredConnectionRecord>>([]);
 
-        public Task MarkExpiryProcessedAsync(
+        public Task<bool> MarkExpiryProcessedAsync(
             Guid tenantId,
             Guid connectionId,
             DateTime processedUtc,
-            CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
+            CancellationToken cancellationToken = default)
+        {
+            lock (Records)
+            {
+                int index = Records.FindIndex(record =>
+                    record.TenantId == tenantId && record.ConnectionId == connectionId);
+
+                if (index < 0)
+                    return Task.FromResult(false);
+
+                SecurityDeclaredConnectionRecord current = Records[index];
+                if (current.ExpiryProcessedUtc is not null)
+                    return Task.FromResult(false);
+
+                Records[index] = new SecurityDeclaredConnectionRecord
+                {
+                    ConnectionId = current.ConnectionId,
+                    TenantId = current.TenantId,
+                    WorkspaceId = current.WorkspaceId,
+                    ProjectId = current.ProjectId,
+                    FromCloudResourceId = current.FromCloudResourceId,
+                    ToCloudResourceId = current.ToCloudResourceId,
+                    RelationshipType = current.RelationshipType,
+                    Rationale = current.Rationale,
+                    EvidenceReference = current.EvidenceReference,
+                    ExpirationUtc = current.ExpirationUtc,
+                    Status = current.Status,
+                    RequestedByActorKey = current.RequestedByActorKey,
+                    ApprovedByActorKey = current.ApprovedByActorKey,
+                    PayloadHashSha256 = current.PayloadHashSha256,
+                    ExpiryProcessedUtc = processedUtc,
+                    CreatedUtc = current.CreatedUtc,
+                    UpdatedUtc = processedUtc,
+                    RevokedUtc = current.RevokedUtc,
+                    RevokedByActorKey = current.RevokedByActorKey,
+                };
+                return Task.FromResult(true);
+            }
+        }
 
         public Task RevokeAsync(
             Guid tenantId,

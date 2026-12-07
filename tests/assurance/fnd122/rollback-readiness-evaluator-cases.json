@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "description": "Pinned RemediationTimingReadiness.Evaluate expectations (FND-122 execution-boundary honesty).",
+  "planningStartUtc": "2026-12-03T21:00:00Z",
+  "cases": [
+    {
+      "id": "receipt-one-tick-before-expiry",
+      "variant": "one-tick-before",
+      "expect": {
+        "window": "Open",
+        "rollback": "Current",
+        "timingAndRollbackReady": true
+      }
+    },
+    {
+      "id": "receipt-at-expiry-instant",
+      "variant": "at-expiry",
+      "expect": {
+        "window": "Open",
+        "rollback": "Expired",
+        "timingAndRollbackReady": false
+      }
+    },
+    {
+      "id": "borrowed-target-receipt",
+      "variant": "wrong-target",
+      "expect": {
+        "window": "Open",
+        "rollback": "Unverified",
+        "timingAndRollbackReady": false
+      }
+    },
+    {
+      "id": "borrowed-pattern-receipt",
+      "variant": "wrong-pattern",
+      "expect": {
+        "window": "Open",
+        "rollback": "Unverified",
+        "timingAndRollbackReady": false
+      }
+    },
+    {
+      "id": "borrowed-project-receipt",
+      "variant": "wrong-project",
+      "expect": {
+        "window": "Open",
+        "rollback": "Unverified",
+        "timingAndRollbackReady": false
+      }
+    },
+    {
+      "id": "future-dated-rehearsal-proof",
+      "variant": "future-proof",
+      "expect": {
+        "window": "Open",
+        "rollback": "Unverified",
+        "timingAndRollbackReady": false
+      }
+    },
+    {
+      "id": "missing-rollback-proof",
+      "variant": "missing-proof",
+      "expect": {
+        "window": "Open",
+        "rollback": "Unverified",
+        "timingAndRollbackReady": false
+      }
+    }
+  ]
+}

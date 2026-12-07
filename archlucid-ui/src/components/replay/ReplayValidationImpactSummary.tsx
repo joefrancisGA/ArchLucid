@@ -15,7 +15,7 @@ export function ReplayValidationImpactSummary(props: ReplayValidationImpactSumma
 
   return (
     <section
-      aria-label="Selected validation impact"
+      aria-label="Selected operation"
       className="space-y-3 rounded-md border border-neutral-200 bg-neutral-50/80 p-3 dark:border-neutral-700 dark:bg-neutral-900/40"
       data-testid="replay-validation-impact-summary"
     >

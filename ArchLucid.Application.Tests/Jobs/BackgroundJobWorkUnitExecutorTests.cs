@@ -51,17 +51,18 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         runExportAudit
             .Setup(s => s.RecordAsync(
                 runId,
-                "analysis-report-docx-async",
-                "docx",
+                RunExportAuditNames.AnalysisReportDocxAsync,
+                RunExportAuditNames.FormatDocx,
                 "out.docx",
                 null,
                 null,
                 false,
-                "async-background-job",
+                RunExportAuditNames.ResolutionAsyncBackgroundJob,
                 "manifest-v1",
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp1", RunId = runId });
 
@@ -84,17 +85,18 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         runExportAudit.Verify(
             s => s.RecordAsync(
                 runId,
-                "analysis-report-docx-async",
-                "docx",
+                RunExportAuditNames.AnalysisReportDocxAsync,
+                RunExportAuditNames.FormatDocx,
                 "out.docx",
                 null,
                 null,
                 false,
-                "async-background-job",
+                RunExportAuditNames.ResolutionAsyncBackgroundJob,
                 "manifest-v1",
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         audit.Verify(
@@ -134,17 +136,18 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         runExportAudit
             .Setup(s => s.RecordAsync(
                 runId,
-                "analysis-report-consulting-docx-async",
-                "docx",
+                RunExportAuditNames.AnalysisReportConsultingDocxAsync,
+                RunExportAuditNames.FormatDocx,
                 "consult.docx",
                 "sponsor",
                 null,
                 false,
-                "async-background-job",
+                RunExportAuditNames.ResolutionAsyncBackgroundJob,
                 "manifest-c1",
                 It.Is<PersistedAnalysisExportRequest>(p => p.TemplateProfile == "sponsor"),
                 "byteCount=1",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp2", RunId = runId });
 

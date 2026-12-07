@@ -29,18 +29,17 @@ import {
 import { ReviewsHubPageHeader } from "./ReviewsHubPageHeader";
 import { ReviewsHubBuyerChrome } from "./ReviewsHubBuyerChrome";
 import {
+  ArchLucidSealedReviewBuyerPathAutoDeferred,
+  OperatorHomeWorkingOpenGateStripDeferred,
   OperatorWelcomeOnboardingDeferred,
+  ReviewsHubContinueReviewStripDeferred,
   ReviewsHubDisclosuresClientDeferred,
+  ReviewsHubResumeDraftsDeferred,
   ReviewsHubReviewInventoryDeferred,
   RunsListAggregateErrorBoundaryDeferred,
 } from "./reviews-hub-deferred-chunks";
-import { ReviewsHubResumeDrafts } from "./ReviewsHubResumeDrafts";
-import { ReviewsHubContinueReviewStrip } from "./ReviewsHubContinueReviewStrip";
 import { resolveReviewsHubContinueReviewCandidate } from "@/lib/reviews-hub-continue-review";
 import { resolveReviewsHubAttentionSuppressKinds } from "@/lib/reviews-hub-attention-suppress";
-import { OperatorHomeWorkingOpenGateStrip } from "@/components/operator-home/OperatorHomeWorkingOpenGateStrip";
-import { ArchLucidSealedReviewBuyerPathAuto } from "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto";
-import { ReviewsHubOpenGateCollectionBlockerHost } from "./ReviewsHubOpenGateCollectionBlockerHost";
 import type { RunsPageModel } from "./runs-page-model";
 import { deriveReviewsWorkspaceSummary } from "./reviews-workspace-summary";
 
@@ -95,8 +94,8 @@ export function RunsPageView(props: Props) {
           )}
         >
         <ReviewsHubBuyerChrome />
-        <ArchLucidSealedReviewBuyerPathAuto testId="reviews-hub-sealed-review-buyer-path" />
-        <OperatorHomeWorkingOpenGateStrip />
+        <ArchLucidSealedReviewBuyerPathAutoDeferred testId="reviews-hub-sealed-review-buyer-path" />
+        <OperatorHomeWorkingOpenGateStripDeferred />
 
         {hubLoadOk ? (
           <>
@@ -108,9 +107,9 @@ export function RunsPageView(props: Props) {
               hasMore={m.totalCount > m.runs.length || m.nextCursorForClient !== null}
             />
             {continueReviewCandidate !== null ? (
-              <ReviewsHubContinueReviewStrip candidate={continueReviewCandidate} />
+              <ReviewsHubContinueReviewStripDeferred candidate={continueReviewCandidate} />
             ) : null}
-            <ReviewsHubResumeDrafts />
+            <ReviewsHubResumeDraftsDeferred />
           </>
         ) : null}
 

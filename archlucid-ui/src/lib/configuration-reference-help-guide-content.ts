@@ -14,8 +14,12 @@ export const CONFIGURATION_REFERENCE_HELP_PAGE_SUBTITLE =
 export const CONFIGURATION_REFERENCE_HELP_OVERVIEW =
   "Use this page when you need the next settings action for auth or hosted secrets. The full key catalog stays collapsed below as an Admin technical appendix.";
 
+export const CONFIGURATION_REFERENCE_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide is not";
+
 export const CONFIGURATION_REFERENCE_HELP_CLAIM_DISCIPLINE =
   "This guide orients Admin configuration tasks inside the product. It is not buyer self-serve product help and not a certification evidence pack.";
+
+export const CONFIGURATION_REFERENCE_HELP_CLAIM_HEADING_ID = "help-configuration-reference-claim-discipline-heading" as const;
 
 export const CONFIGURATION_REFERENCE_HELP_PRIMARY_CONTENT_ID = "help-configuration-reference-primary-content" as const;
 

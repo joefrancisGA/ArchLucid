@@ -47,8 +47,19 @@ export function AzureCloudConnectionRolesTable(props: AzureCloudConnectionRolesT
   );
 
   useEffect(() => {
-    setOpenRoleKeyState(parseHelpAzureRoleDetailsKeyFromSearch(helpAzureRoleDetailsKeyParam));
-  }, [helpAzureRoleDetailsKeyParam]);
+    const resolvedKey = parseHelpAzureRoleDetailsKeyFromSearch(helpAzureRoleDetailsKeyParam);
+    setOpenRoleKeyState(resolvedKey);
+
+    if (
+      helpAzureRoleDetailsKeyParam !== null &&
+      helpAzureRoleDetailsKeyParam.trim().length > 0 &&
+      resolvedKey.length === 0
+    ) {
+      router.replace(helpAzureRoleDetailsDisclosureHrefFromSearch(searchParams.toString(), null, pathname), {
+        scroll: false,
+      });
+    }
+  }, [helpAzureRoleDetailsKeyParam, pathname, router, searchParams]);
 
   return (
     <div className={HELP_PAGE_LAYOUT.tableWrap} data-testid={props.testId}>

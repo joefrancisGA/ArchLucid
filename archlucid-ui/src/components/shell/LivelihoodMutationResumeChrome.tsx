@@ -21,12 +21,15 @@ export function LivelihoodMutationResumeChrome(
   const { presentation, onConfirm, onDiscard, isReplaying = false, replayErrorMessage = null } = props;
 
   if (!presentation.requiresConfirm) {
+    const showReplayActions = replayErrorMessage !== null;
+
     return (
       <div
-        aria-live="polite"
         className="fixed bottom-4 right-4 z-[60] max-w-md rounded-md border border-neutral-200 bg-white px-4 py-3 shadow-lg dark:border-neutral-700 dark:bg-neutral-950"
         data-testid="livelihood-mutation-resume-status"
-        role="status"
+        role={showReplayActions ? "region" : "status"}
+        aria-live={showReplayActions ? undefined : "polite"}
+        aria-label={showReplayActions ? presentation.headline : undefined}
       >
         <p className={`m-0 font-semibold text-neutral-900 dark:text-neutral-50 ${OPERATOR_TYPOGRAPHY.helper}`}>
           {presentation.headline}
@@ -34,7 +37,7 @@ export function LivelihoodMutationResumeChrome(
         <p className={`m-0 mt-1 text-neutral-700 dark:text-neutral-200 ${OPERATOR_TYPOGRAPHY.helper}`}>
           {presentation.detail}
         </p>
-        {replayErrorMessage !== null ? (
+        {showReplayActions ? (
           <>
             <OperatorMutationInlineError
               className="mt-3"

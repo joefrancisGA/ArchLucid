@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
@@ -50,6 +50,8 @@ import {
 import {
   parseRunInspectorMoreOpenFromSearch,
   parseRunInspectorTechOpenFromSearch,
+  RUN_INSPECTOR_MORE_OPEN_PARAM,
+  RUN_INSPECTOR_TECH_OPEN_PARAM,
   runInspectorPreviewPanelsHrefFromSearch,
 } from "@/lib/runs/run-inspector-preview-panels-url";
 import type { RunSummary } from "@/types/authority";
@@ -63,17 +65,15 @@ export type RunInspectorPreviewProps = {
  */
 export function RunInspectorPreview({ run }: RunInspectorPreviewProps) {
   const pathname = usePathname() ?? "";
-  const readInspectorPanelsFromUrl = (): { moreOpen: boolean; technicalOpen: boolean } => ({
-    moreOpen: parseRunInspectorMoreOpenFromSearch(
-      new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("runInspectorMoreOpen"),
-    ),
-    technicalOpen: parseRunInspectorTechOpenFromSearch(
-      new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("runInspectorTechOpen"),
-    ),
-  });
-  const initialPanels = readInspectorPanelsFromUrl();
-  const [moreOpen, setMoreOpenState] = useState(() => initialPanels.moreOpen);
-  const [technicalOpen, setTechnicalOpenState] = useState(() => initialPanels.technicalOpen);
+  const searchParams = useSearchParams();
+  const moreOpenFromUrl = parseRunInspectorMoreOpenFromSearch(
+    searchParams.get(RUN_INSPECTOR_MORE_OPEN_PARAM),
+  );
+  const technicalOpenFromUrl = parseRunInspectorTechOpenFromSearch(
+    searchParams.get(RUN_INSPECTOR_TECH_OPEN_PARAM),
+  );
+  const [moreOpen, setMoreOpenState] = useState(moreOpenFromUrl);
+  const [technicalOpen, setTechnicalOpenState] = useState(technicalOpenFromUrl);
   const moreOpenRef = useRef(moreOpen);
   moreOpenRef.current = moreOpen;
   const technicalOpenRef = useRef(technicalOpen);
@@ -127,16 +127,18 @@ export function RunInspectorPreview({ run }: RunInspectorPreviewProps) {
 
   useEffect(() => {
     const syncInspectorPanelsFromUrl = (): void => {
-      const next = readInspectorPanelsFromUrl();
+      const params = new URLSearchParams(readWindowLocationSearch());
+      const nextMoreOpen = parseRunInspectorMoreOpenFromSearch(params.get(RUN_INSPECTOR_MORE_OPEN_PARAM));
+      const nextTechnicalOpen = parseRunInspectorTechOpenFromSearch(params.get(RUN_INSPECTOR_TECH_OPEN_PARAM));
 
-      if (moreOpenRef.current !== next.moreOpen) {
-        moreOpenRef.current = next.moreOpen;
-        setMoreOpenState(next.moreOpen);
+      if (moreOpenRef.current !== nextMoreOpen) {
+        moreOpenRef.current = nextMoreOpen;
+        setMoreOpenState(nextMoreOpen);
       }
 
-      if (technicalOpenRef.current !== next.technicalOpen) {
-        technicalOpenRef.current = next.technicalOpen;
-        setTechnicalOpenState(next.technicalOpen);
+      if (technicalOpenRef.current !== nextTechnicalOpen) {
+        technicalOpenRef.current = nextTechnicalOpen;
+        setTechnicalOpenState(nextTechnicalOpen);
       }
     };
 
@@ -147,6 +149,17 @@ export function RunInspectorPreview({ run }: RunInspectorPreviewProps) {
       window.removeEventListener("popstate", syncInspectorPanelsFromUrl);
     };
   }, []);
+
+  useEffect(() => {
+    if (moreOpenRef.current === moreOpenFromUrl && technicalOpenRef.current === technicalOpenFromUrl) {
+      return;
+    }
+
+    moreOpenRef.current = moreOpenFromUrl;
+    technicalOpenRef.current = technicalOpenFromUrl;
+    setMoreOpenState(moreOpenFromUrl);
+    setTechnicalOpenState(technicalOpenFromUrl);
+  }, [moreOpenFromUrl, technicalOpenFromUrl]);
   const demoChrome = isNextPublicDemoMode() || isBuyerSafeDemoMarketingChromeEnv();
   const showcaseStory = canonicalizeDemoRunId(run.runId) === SHOWCASE_STATIC_DEMO_RUN_ID;
   const buyerSafePrimary = isBuyerSafePrimaryReviewNavigationPreferred(run.runId);

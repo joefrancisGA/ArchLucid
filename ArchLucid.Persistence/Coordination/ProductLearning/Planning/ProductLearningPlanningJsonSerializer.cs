@@ -32,6 +32,8 @@ internal static class ProductLearningPlanningJsonSerializer
         if (list is null)
             throw new InvalidOperationException("BoundedActionsJson did not deserialize to action steps.");
 
-        return list.Count == 0 ? throw new InvalidOperationException("BoundedActionsJson did not deserialize to action steps.") : list;
+        ProductLearningPlanningRepositoryValidation.EnsureActionSteps(list);
+
+        return list;
     }
 }

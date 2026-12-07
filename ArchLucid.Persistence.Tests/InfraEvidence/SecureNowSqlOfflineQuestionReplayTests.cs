@@ -635,6 +635,39 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Subject;
         secondPackAfter.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
         secondPackAfter.AnswerCode.Should().BeNull();
+
+        ScopeContext foreignTenant = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+        };
+        ScopeContext foreignProject = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = Guid.NewGuid(),
+        };
+
+        (await dispositions.TryGetByIdentityAsync(
+                foreignTenant.TenantId,
+                firstSubscriptionId,
+                firstSubscriptionId,
+                SubscriptionOwnershipQuestionKey,
+                CancellationToken.None))
+            .Should()
+            .BeNull("answered pack disposition rows must not cross tenant boundaries");
+
+        (await service.ListQuestionsAsync(foreignTenant, firstSnapshotId))
+            .Should()
+            .BeEmpty("a foreign tenant cannot compile the answered subscription queue");
+        (await service.ListQuestionsAsync(foreignTenant, secondSnapshotId))
+            .Should()
+            .BeEmpty("a foreign tenant cannot compile the sibling subscription queue");
+
+        (await service.ListQuestionsAsync(foreignProject, secondSnapshotId))
+            .Should()
+            .BeEmpty("a foreign project cannot compile the open second-subscription queue");
     }
 
     [SkippableFact]
@@ -1232,11 +1265,22 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Subject;
         packBeforeConfirm.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
 
+        Mock<IArchLucidUnitOfWork> inferredUnitOfWork = new();
+        inferredUnitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        inferredUnitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        inferredUnitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        inferredUnitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        Mock<IArchLucidUnitOfWorkFactory> inferredUnitOfWorkFactory = new();
+        inferredUnitOfWorkFactory
+            .Setup(f => f.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inferredUnitOfWork.Object);
+
         OperatorInferredConnectionService inferredService = new(
             inferredConnections,
             snapshots,
             Mock.Of<IInferenceQuestionnaireItemGenerator>(),
             audit.Object,
+            inferredUnitOfWorkFactory.Object,
             NullLogger<OperatorInferredConnectionService>.Instance);
 
         OperatorInferredConnectionMutationResult confirmed = await inferredService.ConfirmAsync(

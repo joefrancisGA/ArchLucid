@@ -167,7 +167,7 @@ export function RunDetailPreFinalizeGateHonestyStrip(
         <div
           className={cn(DESIGN_TOKENS.callout.warnShell, "p-4")}
           data-testid="run-detail-pre-finalize-unsupported-semantic-support-hold-strip"
-          role="status"
+          role="alert"
         >
           <p className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>
             {UNSUPPORTED_SEMANTIC_SUPPORT_HOLD_ON_TITLE}

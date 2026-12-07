@@ -79,6 +79,11 @@ export const SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG = "Simulator — n
 
 export const SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_TAG = "Model — cited stored path" as const;
 
+export const SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_TAG = "Stored configuration" as const;
+
+export const SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_LEAD =
+  "This explanation uses stored configuration. It does not change the path rank." as const;
+
 export const SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD =
   "This uses the deterministic simulator. Structured path hops remain authoritative. This does not change the rank." as const;
 

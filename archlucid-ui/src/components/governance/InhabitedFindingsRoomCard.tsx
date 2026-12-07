@@ -33,10 +33,6 @@ export function InhabitedFindingsRoomCard(props: InhabitedFindingsRoomCardProps)
     return null;
   }
 
-  if (elicitation.primaryQuestion === null && elicitation.questionsBlockedReason !== null) {
-    return null;
-  }
-
   return (
     <div className="space-y-2" data-testid="inhabited-findings-room-card">
       <header className="space-y-1">

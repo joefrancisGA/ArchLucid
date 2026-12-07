@@ -120,7 +120,13 @@ export function QuickDecisionFindingMuteDialog(
             disabled={busy}
           />
           {error ? (
-            <p className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.body)}>{error}</p>
+            <p
+              role="alert"
+              className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.body)}
+              data-testid="quick-decision-finding-mute-error"
+            >
+              {error}
+            </p>
           ) : null}
         </div>
         <DialogFooter>

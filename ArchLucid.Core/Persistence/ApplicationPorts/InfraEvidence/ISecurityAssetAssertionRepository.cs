@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -5,7 +7,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public interface ISecurityAssetAssertionRepository
 {
-    Task InsertAsync(SecurityAssetAssertionRecord record, CancellationToken cancellationToken = default);
+    Task InsertAsync(
+        SecurityAssetAssertionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<SecurityAssetAssertionRecord?> TryGetByIdAsync(
         Guid tenantId,
@@ -123,8 +129,29 @@ public interface ISecurityAssetAssertionRepository
     async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        // Core default cannot call Persistence-internal EnlistedConnectionTransactionPair; keep the same both-or-neither contract text.
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
+        {
+            throw new ArgumentException(
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
+        }
+
+        if (hasConnection)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityAssetAssertionRepository.MarkExpiryProcessedInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityAssetAssertionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.AssertionId, cancellationToken);
         if (current is null)
@@ -136,8 +163,28 @@ public interface ISecurityAssetAssertionRepository
     async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
+        {
+            throw new ArgumentException(
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
+        }
+
+        if (hasConnection)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityAssetAssertionRepository.RevokeInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityAssetAssertionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.AssertionId, cancellationToken);
         if (current is null)
@@ -149,8 +196,28 @@ public interface ISecurityAssetAssertionRepository
     async Task UpdateRenewalInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionRenewalMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
+        {
+            throw new ArgumentException(
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
+        }
+
+        if (hasConnection)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityAssetAssertionRepository.UpdateRenewalInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityAssetAssertionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.AssertionId, cancellationToken);
         if (current is null)
