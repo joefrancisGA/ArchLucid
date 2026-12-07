@@ -9,6 +9,8 @@ on:
       - 'ArchLucid.Api.Tests/InfraEvidence/PostureBaselineAdoptionControllerTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureCapture.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
+      - 'ArchLucid.Core/InfraEvidence/PostureObservationComparability.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/PostureObservationComparabilityTests.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowPostureOverview.cs'
       - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceInventoryController.PosturePreview.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
@@ -50,7 +52,7 @@ jobs:
       - name: Run evidence projection regressions
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SecureNowPostureCaptureTests|FullyQualifiedName~SecureNowPostureTrendTests|FullyQualifiedName~SecureNowPostureOverviewTests'
+          --filter 'FullyQualifiedName~SecureNowPostureCaptureTests|FullyQualifiedName~SecureNowPostureTrendTests|FullyQualifiedName~SecureNowPostureOverviewTests|FullyQualifiedName~PostureObservationComparabilityTests'
           --results-directory "$RUNNER_TEMP/fnd126" --logger 'trx;LogFileName=journal.trx'
       - name: Start disposable SQL Server
         shell: bash
@@ -87,7 +89,7 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd126"
-          for file, count in [("journal.trx", 10), ("sql.trx", 2)]:
+          for file, count in [("journal.trx", 18), ("sql.trx", 2)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")
