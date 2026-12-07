@@ -57,6 +57,14 @@ export function toDatetimeLocalInputValue(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+const BUYER_REVIEW_LINK_LABEL_ID_PREFIX = "Review title is not on this strip. Review id: ";
+const BUYER_REVIEW_LINK_LABEL_ID_SUFFIX = ".";
+
+/** True when the buyer-polished review filter should stay read-only so display labels cannot corrupt canonical runId state. */
+export function auditRunIdFilterInputReadOnly(buyerPolishedShell: boolean, runIdState: string): boolean {
+  return buyerPolishedShell && runIdState.trim().length > 0;
+}
+
 export function auditRunIdInputDisplayValue(buyerPolishedShell: boolean, runIdState: string): string {
   if (!buyerPolishedShell) {
     return runIdState;
@@ -71,15 +79,12 @@ export function auditRunIdInputDisplayValue(buyerPolishedShell: boolean, runIdSt
   return buyerFacingReviewLinkLabelFromRunId(runIdState);
 }
 
-export function auditRunIdParseInputValue(buyerPolishedShell: boolean, raw: string): string {
-  if (!buyerPolishedShell) {
-    return raw;
-  }
-
+/** Reverse buyer link label text back to the canonical run id when the polished strip reuses that format. */
+export function auditRunIdFromBuyerLinkLabel(raw: string): string | null {
   const t = raw.trim();
 
-  if (t.length === 0) {
-    return "";
+  if (t.length === 0 || t === "Review id was not stored.") {
+    return t.length === 0 ? "" : null;
   }
 
   const showcaseFriendly = buyerFacingReviewLinkLabelFromRunId(SHOWCASE_STATIC_DEMO_RUN_ID);
@@ -88,13 +93,36 @@ export function auditRunIdParseInputValue(buyerPolishedShell: boolean, raw: stri
     return SHOWCASE_STATIC_DEMO_RUN_ID;
   }
 
+  if (t.startsWith(BUYER_REVIEW_LINK_LABEL_ID_PREFIX) && t.endsWith(BUYER_REVIEW_LINK_LABEL_ID_SUFFIX)) {
+    const embedded = t.slice(
+      BUYER_REVIEW_LINK_LABEL_ID_PREFIX.length,
+      t.length - BUYER_REVIEW_LINK_LABEL_ID_SUFFIX.length,
+    );
+
+    return embedded.length > 0 ? embedded : null;
+  }
+
   const canon = canonicalizeDemoRunId(t);
 
   if (canon === SHOWCASE_STATIC_DEMO_RUN_ID) {
     return SHOWCASE_STATIC_DEMO_RUN_ID;
   }
 
-  return t;
+  return null;
+}
+
+export function auditRunIdParseInputValue(buyerPolishedShell: boolean, raw: string): string {
+  if (!buyerPolishedShell) {
+    return raw;
+  }
+
+  const fromLabel = auditRunIdFromBuyerLinkLabel(raw);
+
+  if (fromLabel !== null) {
+    return fromLabel;
+  }
+
+  return raw.trim();
 }
 
 export function tryFormatDataJson(dataJson: string): string {
