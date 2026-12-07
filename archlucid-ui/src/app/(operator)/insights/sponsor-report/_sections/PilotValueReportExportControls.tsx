@@ -113,6 +113,7 @@ export function PilotValueReportExportControls(props: Props) {
                 OPERATOR_TYPOGRAPHY.body,
               )}
               value={m.fromUtc}
+              disabled={m.busy}
               onChange={(e) => {
                 m.applyPeriodPreset("custom");
                 m.setFromUtc(e.target.value);
@@ -128,6 +129,7 @@ export function PilotValueReportExportControls(props: Props) {
                 OPERATOR_TYPOGRAPHY.body,
               )}
               value={m.toUtc}
+              disabled={m.busy}
               onChange={(e) => {
                 m.applyPeriodPreset("custom");
                 m.setToUtc(e.target.value);

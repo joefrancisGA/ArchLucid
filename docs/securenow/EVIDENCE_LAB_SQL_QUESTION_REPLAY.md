@@ -17,6 +17,14 @@
 7. Compare question key, resource identity and evidence fingerprint to the earlier native ZIP replay, which is independent of SQL.
 8. Prove that other tenant, workspace and project scopes cannot retrieve the snapshot or its generated question queue.
 
+**Increment 3b (policy pack + dispositions):** the same suite also materializes a scoped project \`PolicyPack\`, published \`PolicyPackVersion\`, and enabled \`PolicyPackAssignment\` in SQL, resolves them through production \`EffectiveGovernanceLoader\`, emits the \`subscription-ownership@v1\` pack elicitation, and persists a code-only pack answer (\`AnswerText\` null) through \`SqlSecureNowQuestionDispositionRepository\`. A second \`ListQuestionsAsync\` reload and a direct SQL identity readback assert status, answer code, fingerprint, and audit history without HTTP.
+
+**Increment 3c (inferred-connection confirm):** seeds a \`Proposed\` \`OperatorInferredConnection\` row in SQL, lists questions through \`SecureNowQuestionDispositionService\` with \`SqlOperatorInferredConnectionRepository\`, confirms through production \`OperatorInferredConnectionService.ConfirmAsync\`, and asserts the inferred compiler question disappears while the pack elicitation stays open. Scoped readback proves \`Confirmed\` status and blocks foreign-project access.
+
+**Increment 3d (pack dismiss / not-ask-again):** seeds the scoped subscription-ownership pack elicitation, dismisses through production \`SecureNowQuestionDispositionService.IgnoreAsync\` (not-ask-again disposition), and asserts \`ListQuestionsAsync\` no longer emits that pack \`QuestionKey\` while SQL identity readback shows \`Ignored\` status, reason, and fingerprint. Foreign-tenant disposition readback and foreign-project list calls stay empty.
+
+**Increment 3e (answer expiry transition):** answers the scoped subscription-ownership pack elicitation with a future \`ExpirationUtc\`, asserts an answered reload through \`ListQuestionsAsync\`, then advances \`ExpirationUtc\` in SQL past \`UtcNow\`. A subsequent \`ListQuestionsAsync\` relists the pack elicitation as \`Open\` (compiler no longer overlays the expired disposition) while SQL identity readback still shows the persisted \`Answered\` row and fingerprint.
+
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
 
 ## Run this test
@@ -33,12 +41,12 @@ No Azure credentials, interactive cloud logins, HTTP, paid models, CI manual tri
 
 ## What remains before full replay claims
 
-The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not load or replay the effective policy pack, inferred-connection proposals, persisted human answers, operational findings or historical policy versions. It verifies SQL-backed **snapshot materialization and question generation only**, with a no-op callback at the downstream boundary.
+The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition, pack dismiss, answer-expiry transition, and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP; increment 3d adds **SQL-backed pack dismiss** that suppresses re-elicitation while persisting \`Ignored\` disposition rows; increment 3e adds **SQL-backed answer expiry** that relists pack elicitation when \`ExpirationUtc\` has passed.
 
 Next increments:
 - Provision a self-contained disposable SQL database for a batch CLI and enforce explicit isolation from production; migrate it using the same schema path.
 - Invoke the full production post-materialization coordinator with its real engine graph, not the no-op, and report actual path/finding outputs and errors.
-- Load explicit, versioned policy pack and human dispositions, preserving their evidence fingerprints, expiry, origin, and audit history.
+- Extend disposition replay to multi-snapshot corpora with deterministic before/after question counts.
 - Validate output provenance and isolation on multi-subscription, multi-project corpora, including negative authorization tests. Add deterministic replay-of-same-package checks and complete before/after question counts.
 - Keep existing sponsor/ROI correctness, tenant/project scoping, procurement and owner-gated HOLDs. Never auto-answer or suppress questions.
 

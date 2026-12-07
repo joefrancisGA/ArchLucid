@@ -24,13 +24,13 @@ export function SponsorReportFinalizedReviewPickerStrip(
   }
 
   const openReviewId = props.selectedReviewId.trim();
-  const openReviewHref =
-    openReviewId.length > 0
-      ? resolveWorkingRunReviewLocator({
-          runId: openReviewId,
-          draftRegistryEntries: listArchitectureDraftRegistryEntries(),
-        }).href
-      : "#";
+  const canOpenReview = openReviewId.length > 0;
+  const openReviewHref = canOpenReview
+    ? resolveWorkingRunReviewLocator({
+        runId: openReviewId,
+        draftRegistryEntries: listArchitectureDraftRegistryEntries(),
+      }).href
+    : "#";
 
   return (
     <section
@@ -67,11 +67,15 @@ export function SponsorReportFinalizedReviewPickerStrip(
           type="button"
           variant="primary"
           size="sm"
-          asChild
-          disabled={openReviewId.length === 0}
+          asChild={canOpenReview}
+          disabled={!canOpenReview}
           data-testid="sponsor-report-finalized-review-open"
         >
-          <Link href={openReviewHref}>Open architecture package</Link>
+          {canOpenReview ? (
+            <Link href={openReviewHref}>Open architecture package</Link>
+          ) : (
+            <span>Open architecture package</span>
+          )}
         </Button>
       </div>
     </section>

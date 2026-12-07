@@ -94,12 +94,16 @@ export function RecommendationLearningOpsVersionHistoryTableShell(
       {rollbackProfileId ? (
         <div className="mt-4 space-y-2 rounded border border-al-border/60 p-3">
           <p className="m-0 font-mono text-sm">Rollback target: {rollbackProfileId}</p>
-          <Textarea
-            className="min-h-20 bg-al-surface-raised font-mono text-al-text-primary placeholder:text-al-text-placeholder"
-            placeholder="Operational reason (required)"
-            value={rollbackReason}
-            onChange={(event) => setRollbackReason(event.target.value)}
-          />
+          <label className="block space-y-1">
+            <span className={OPERATOR_TYPOGRAPHY.body}>Operational reason (required)</span>
+            <Textarea
+              id="recommendation-learning-rollback-reason"
+              className="min-h-20 bg-al-surface-raised font-mono text-al-text-primary placeholder:text-al-text-placeholder"
+              placeholder="Operational reason (required)"
+              value={rollbackReason}
+              onChange={(event) => setRollbackReason(event.target.value)}
+            />
+          </label>
           <div className="flex gap-2">
             <Button type="button" disabled={busyAction !== null} onClick={() => void runRollback()}>
               Confirm rollback

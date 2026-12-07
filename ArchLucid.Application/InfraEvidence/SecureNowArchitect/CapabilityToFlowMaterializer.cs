@@ -39,6 +39,11 @@ internal static class CapabilityToFlowMaterializer
 
     private static PathConfidenceBand MapConfidenceBand(PrivilegePathEdge hop)
     {
+        if (hop.ProvenanceKind == ProvenanceKind.AiInference)
+        {
+            return PathConfidenceBand.Possible;
+        }
+
         if (hop.EdgeType == SecureNowArchitectConstants.PossibleMovementHopEdgeType)
         {
             return PathConfidenceBand.Possible;

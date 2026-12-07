@@ -45,4 +45,46 @@ public sealed class IntegrationWebhookPayloadSamplesTests
 
         root.TryGetProperty("submittedBy", out _).Should().BeFalse("publisher uses requestedBy, not submittedBy");
     }
+
+    [Theory]
+    [InlineData(
+        IntegrationEventTypes.SeatReservationReleasedV1,
+        "seat-reservation-released.v1.schema.json")]
+    [InlineData(
+        IntegrationEventTypes.TrialLifecycleEmailV1,
+        "trial-lifecycle-email.v1.schema.json")]
+    [InlineData(
+        IntegrationEventTypes.BillingMarketplaceWebhookReceivedV1,
+        "billing-marketplace-webhook-received.v1.schema.json")]
+    public void CreatePayload_matches_committed_schema_for_recently_wired_types(
+        string eventType,
+        string schemaFileName)
+    {
+        byte[] utf8 = IntegrationWebhookPayloadSamples.CreatePayloadUtf8(eventType);
+
+        using JsonDocument payloadDoc = JsonDocument.Parse(utf8);
+        AssertRequiredSchemaPropertiesPresent(schemaFileName, payloadDoc.RootElement);
+    }
+
+    private static void AssertRequiredSchemaPropertiesPresent(string schemaFileName, JsonElement payloadRoot)
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "schemas", "integration-events", schemaFileName);
+
+        File.Exists(path).Should().BeTrue($"schema file must be copied to test output: {path}");
+
+        using JsonDocument schemaDoc = JsonDocument.Parse(File.ReadAllText(path));
+
+        if (!schemaDoc.RootElement.TryGetProperty("required", out JsonElement requiredElement)
+            || requiredElement.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (string? name in requiredElement.EnumerateArray().Select(nameElement => nameElement.GetString()))
+        {
+            name.Should().NotBeNullOrWhiteSpace();
+            payloadRoot.TryGetProperty(name!, out _).Should().BeTrue(
+                $"required property '{name}' must exist for {schemaFileName}");
+        }
+    }
 }
