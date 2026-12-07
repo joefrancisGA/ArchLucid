@@ -89,6 +89,10 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.SecurityDeclaredConnectionRenewed,
         AuditEventTypes.SecurityDeclaredConnectionRevoked,
         AuditEventTypes.SecurityDeclaredConnectionExpired,
+        AuditEventTypes.SecurityAssetAssertionCreated,
+        AuditEventTypes.SecurityAssetAssertionRenewed,
+        AuditEventTypes.SecurityAssetAssertionRevoked,
+        AuditEventTypes.SecurityAssetAssertionExpired,
         AuditEventTypes.OperationalSecurityFindingIngested,
         AuditEventTypes.OperationalSecurityFindingDeduplicated,
     ];
@@ -153,6 +157,10 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.SecurityDeclaredConnectionRenewed),
         nameof(AuditEventTypes.SecurityDeclaredConnectionRevoked),
         nameof(AuditEventTypes.SecurityDeclaredConnectionExpired),
+        nameof(AuditEventTypes.SecurityAssetAssertionCreated),
+        nameof(AuditEventTypes.SecurityAssetAssertionRenewed),
+        nameof(AuditEventTypes.SecurityAssetAssertionRevoked),
+        nameof(AuditEventTypes.SecurityAssetAssertionExpired),
         nameof(AuditEventTypes.OperationalSecurityFindingIngested),
         nameof(AuditEventTypes.OperationalSecurityFindingDeduplicated),
     ];

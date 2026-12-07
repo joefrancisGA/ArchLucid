@@ -49,6 +49,10 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Declared connection renew | `dbo.SecurityDeclaredConnections` renewal columns | `SecurityDeclaredConnectionRenewed` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
 | Declared connection revoke | `dbo.SecurityDeclaredConnections` status → Revoked | `SecurityDeclaredConnectionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
 | Declared connection expiry processed | `dbo.SecurityDeclaredConnections` `ExpiryProcessedUtc` | `SecurityDeclaredConnectionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `SecurityDeclaredConnectionService.SweepExpiredAsync` |
+| Asset assertion create | `dbo.SecurityAssetAssertions` insert | `SecurityAssetAssertionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
+| Asset assertion renew | `dbo.SecurityAssetAssertions` renewal columns | `SecurityAssetAssertionRenewed` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
+| Asset assertion revoke | `dbo.SecurityAssetAssertions` status → Revoked | `SecurityAssetAssertionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
+| Asset assertion expiry processed | `dbo.SecurityAssetAssertions` `ExpiryProcessedUtc` | `SecurityAssetAssertionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `SecurityAssetAssertionService.SweepExpiredAsync` |
 | Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
@@ -79,6 +83,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
 - Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/revoke co-commit ordering + rollback on audit failure when SQL UoW is available
+- Unit: `SecurityAssetAssertionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
