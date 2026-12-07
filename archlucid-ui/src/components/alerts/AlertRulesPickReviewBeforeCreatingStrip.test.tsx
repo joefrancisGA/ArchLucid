@@ -12,11 +12,13 @@ vi.mock("@/components/AskRunIdPicker", () => ({
 }));
 
 describe("AlertRulesPickReviewBeforeCreatingStrip", () => {
-  it("renders review picker guidance", () => {
-    render(<AlertRulesPickReviewBeforeCreatingStrip selectedReviewId="" onSelectReview={() => undefined} />);
+  it("renders review picker guidance without auto-selecting workspace into URL state", () => {
+    const onSelectReview = vi.fn();
+    render(<AlertRulesPickReviewBeforeCreatingStrip selectedReviewId="" onSelectReview={onSelectReview} />);
 
     expect(screen.getByTestId("alert-rules-pick-review-before-creating-strip")).toBeInTheDocument();
     expect(screen.getByText(/Pick a review before creating rules/)).toBeInTheDocument();
     expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("run-rules-1");
+    expect(onSelectReview).not.toHaveBeenCalled();
   });
 });
