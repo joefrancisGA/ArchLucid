@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   SOC2_SELF_ASSESSMENT_HELP_CANONICAL_PATH,
   SOC2_SELF_ASSESSMENT_HELP_CLAIM_DISCIPLINE,
+  SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD,
   SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX,
   SOC2_SELF_ASSESSMENT_HELP_ORIENTATION,
   SOC2_SELF_ASSESSMENT_HELP_PRIMARY_ACTIONS,
@@ -47,6 +48,12 @@ describe("soc2-self-assessment-help-guide-content", () => {
       SOC2_SELF_ASSESSMENT_HELP_SOURCES.some((link) => link.href === SOC2_SELF_ASSESSMENT_HELP_CANONICAL_PATH),
     ).toBe(false);
     expect(SOC2_SELF_ASSESSMENT_HELP_SOURCES.some((link) => link.href === "/trust")).toBe(true);
+  });
+
+  it("states Type I planning honesty in the hero lead", () => {
+    expect(SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD.toLowerCase()).toContain("type i");
+    expect(SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD.toLowerCase()).toContain("cpa");
+    expect(SOC2_SELF_ASSESSMENT_HELP_HERO_LEAD.toLowerCase()).not.toContain("attestation report");
   });
 
   it("states claim discipline without implying CPA attestation or pen-test publication", () => {

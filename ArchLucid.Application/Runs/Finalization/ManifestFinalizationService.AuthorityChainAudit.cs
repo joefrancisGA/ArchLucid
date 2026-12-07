@@ -16,9 +16,12 @@ public sealed partial class ManifestFinalizationService
         if (!request.EmitAuthorityCommittedChainRequiredAudit)
             return Task.CompletedTask;
 
-        string actor = string.IsNullOrWhiteSpace(request.ActorUserId)
-            ? request.ActorUserName
+        string actorId = string.IsNullOrWhiteSpace(request.ActorUserId)
+            ? request.ActorUserName!
             : request.ActorUserId;
+        string actorDisplayName = string.IsNullOrWhiteSpace(request.ActorUserName)
+            ? actorId
+            : request.ActorUserName;
         AuthorityManifestPersistResult chain =
             AuthorityCommittedChainDurableAudit.FromManifestDocument(persisted);
 
@@ -27,7 +30,8 @@ public sealed partial class ManifestFinalizationService
             return AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
                 _auditService,
                 _scopeContextProvider,
-                actor,
+                actorId,
+                actorDisplayName,
                 _logger,
                 request.RunId,
                 request.Contract.SystemName,
@@ -41,7 +45,8 @@ public sealed partial class ManifestFinalizationService
         return AuthorityCommittedChainDurableAudit.LogRequiredAsync(
             _auditService,
             _scopeContextProvider,
-            actor,
+            actorId,
+            actorDisplayName,
             _logger,
             request.RunId,
             request.Contract.SystemName,

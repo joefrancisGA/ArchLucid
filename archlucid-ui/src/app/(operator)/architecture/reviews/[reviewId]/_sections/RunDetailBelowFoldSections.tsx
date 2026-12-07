@@ -153,7 +153,15 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
 
       {m.manifestId ? (
         <GovernanceModePresentationGate>
-          <RunDetailAssessmentCorrectionStatusStrip manifestId={m.manifestId} />
+          <RunDetailAssessmentCorrectionStatusStrip
+            manifestId={m.manifestId}
+            assessmentId={m.routeRunId}
+            descriptorSha256={
+              m.manifestSummaryForUi?.manifestHash?.trim()
+              || m.manifestSummary?.manifestHash?.trim()
+              || null
+            }
+          />
         </GovernanceModePresentationGate>
       ) : null}
 
