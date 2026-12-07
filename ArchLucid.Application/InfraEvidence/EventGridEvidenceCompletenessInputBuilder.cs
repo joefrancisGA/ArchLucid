@@ -64,10 +64,13 @@ public static class EventGridEvidenceCompletenessInputBuilder
         if (!subscriptionsFilePresent)
             return null;
 
-        if (scopedSubscriptions.Any(static row => !row.CollectionStatus.Equals(
+        AzureInventoryEventGridSubscriptionRow? incomplete = scopedSubscriptions.FirstOrDefault(static row =>
+            !row.CollectionStatus.Equals(
                 AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
-                StringComparison.OrdinalIgnoreCase)))
-            return AzureInventoryAdfLinkedServiceCollectionStatus.Forbidden;
+                StringComparison.OrdinalIgnoreCase));
+
+        if (incomplete is not null)
+            return incomplete.CollectionStatus;
 
         return AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded;
     }

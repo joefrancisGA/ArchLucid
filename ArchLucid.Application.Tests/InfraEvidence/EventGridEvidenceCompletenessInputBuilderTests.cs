@@ -45,6 +45,31 @@ public sealed class EventGridEvidenceCompletenessInputBuilderTests
     }
 
     [Fact]
+    public void Non_succeeded_subscription_status_is_preserved_instead_of_rewritten_as_forbidden()
+    {
+        AzureInventoryEventGridSubscriptionRow succeeded = new()
+        {
+            SourceResourceId = Topic,
+            SubscriptionName = "sub-ok",
+            CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
+        };
+        AzureInventoryEventGridSubscriptionRow missing = new()
+        {
+            SourceResourceId = Topic,
+            SubscriptionName = "sub-missing",
+            CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.NotFound,
+        };
+        EventGridEvidenceCompletenessPackageContext package = new(true, [succeeded, missing], false);
+
+        EventGridEvidenceCompletenessInput input = EventGridEvidenceCompletenessInputBuilder.BuildForPublisher(
+            Topic,
+            AzureInventorySecurityBaselineClassifier.EventGridLocalAuthenticationPosture.Disabled,
+            package);
+
+        Assert.Equal(AzureInventoryAdfLinkedServiceCollectionStatus.NotFound, input.SubscriptionCollectionStatus);
+    }
+
+    [Fact]
     public void Unknown_delivery_authentication_surfaces_destination_uncertainty()
     {
         AzureInventoryEventGridSubscriptionRow row = new()
