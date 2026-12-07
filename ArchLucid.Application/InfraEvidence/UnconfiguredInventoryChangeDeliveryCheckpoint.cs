@@ -13,9 +13,11 @@ public sealed class UnconfiguredInventoryChangeDeliveryCheckpoint(
     : IInventoryChangeDeliveryCheckpoint
 {
     public Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
+        InventoryChangeDeliveryStreamKey stream,
         IReadOnlyList<InventoryChangeDeliveryObservation> observations,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(observations);
         cancellationToken.ThrowIfCancellationRequested();
 

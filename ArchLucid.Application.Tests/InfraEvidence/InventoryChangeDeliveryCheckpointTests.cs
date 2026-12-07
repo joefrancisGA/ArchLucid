@@ -9,11 +9,16 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 [Trait("Suite", "Application")]
 public sealed class InventoryChangeDeliveryCheckpointTests
 {
+    private static readonly InventoryChangeDeliveryStreamKey TestStream =
+        InventoryChangeDeliveryStreamKey.FromScope(Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            Guid.Parse("33333333-3333-3333-3333-333333333333"), "sub");
+
     [Fact]
     public async Task Restart_replays_exact_observation_without_duplicate_or_lost_next_in_memory()
     {
         await Assert_restart_assurance_scenario_async(new InMemoryInventoryChangeDeliveryCheckpoint(), static checkpoint =>
-            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows.Select(r => r.ObservationId).ToArray());
+            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows(TestStream).Select(r => r.ObservationId).ToArray());
     }
 
     [Fact]
@@ -39,7 +44,7 @@ public sealed class InventoryChangeDeliveryCheckpointTests
     {
         InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
         await AssertExactDuplicateReplayAsync(new InMemoryInventoryChangeDeliveryCheckpoint(), observation, checkpoint =>
-            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows.Select(row => row.ObservationId).ToArray());
+            ((InMemoryInventoryChangeDeliveryCheckpoint)checkpoint).AppliedRows(TestStream).Select(row => row.ObservationId).ToArray());
     }
 
     [Fact]
@@ -69,7 +74,7 @@ public sealed class InventoryChangeDeliveryCheckpointTests
             Microsoft.Extensions.Options.Options.Create(new InventoryChangeDeliveryCheckpointOptions()));
         InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
         InvalidOperationException error =
-            await Assert.ThrowsAsync<InvalidOperationException>(() => checkpoint.ApplyAsync([observation]));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => checkpoint.ApplyAsync(TestStream, [observation]));
         Assert.Contains("unconfigured", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -83,7 +88,7 @@ public sealed class InventoryChangeDeliveryCheckpointTests
             for (int ordinal = 1; ordinal <= 40; ordinal++)
             {
                 AssertApplyResult(
-                    await checkpoint.ApplyAsync([Obs(ordinal, "obs-" + ordinal, new { observed = ordinal })]),
+                    await checkpoint.ApplyAsync(TestStream, [Obs(ordinal, "obs-" + ordinal, new { observed = ordinal })]),
                     ordinal - 1,
                     ordinal,
                     ["obs-" + ordinal]);
@@ -91,11 +96,11 @@ public sealed class InventoryChangeDeliveryCheckpointTests
 
             InventoryChangeDeliveryCheckpointRejectedException gap = await Assert.ThrowsAsync<
                 InventoryChangeDeliveryCheckpointRejectedException>(() =>
-                    checkpoint.ApplyAsync([Obs(42, "obs-42", new { observed = 42 })]));
+                    checkpoint.ApplyAsync(TestStream, [Obs(42, "obs-42", new { observed = 42 })]));
             Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, gap.Reason);
 
             AssertApplyResult(
-                await checkpoint.ApplyAsync([Obs(41, "obs-41", new { observed = 41 })]),
+                await checkpoint.ApplyAsync(TestStream, [Obs(41, "obs-41", new { observed = 41 })]),
                 40,
                 41,
                 ["obs-41"]);
@@ -120,7 +125,7 @@ public sealed class InventoryChangeDeliveryCheckpointTests
             using SqliteInventoryChangeDeliveryCheckpoint checkpoint = new(path);
             Assert.True(File.Exists(path));
             AssertApplyResult(
-                await checkpoint.ApplyAsync([Obs(1, "obs-1", new { observed = 1 })]),
+                await checkpoint.ApplyAsync(TestStream, [Obs(1, "obs-1", new { observed = 1 })]),
                 0,
                 1,
                 ["obs-1"]);
@@ -143,28 +148,28 @@ public sealed class InventoryChangeDeliveryCheckpointTests
         InventoryChangeDeliveryObservation second = Obs(2, "obs-2", new { observed = 2 });
         InventoryChangeDeliveryObservation third = Obs(3, "obs-3", new { observed = 3 });
 
-        AssertApplyResult(await checkpoint.ApplyAsync([first]), 0, 1, ["obs-1"]);
+        AssertApplyResult(await checkpoint.ApplyAsync(TestStream, [first]), 0, 1, ["obs-1"]);
 
         InventoryChangeDeliveryCheckpointRejectedException conflict = await Assert.ThrowsAsync<
             InventoryChangeDeliveryCheckpointRejectedException>(() =>
-                checkpoint.ApplyAsync([Obs(1, "obs-1", new { observed = "other" })]));
+                checkpoint.ApplyAsync(TestStream, [Obs(1, "obs-1", new { observed = "other" })]));
         Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.IdentityConflict, conflict.Reason);
         Assert.Contains("conflicts", conflict.Message, StringComparison.OrdinalIgnoreCase);
 
         InventoryChangeDeliveryCheckpointRejectedException gap = await Assert.ThrowsAsync<
-            InventoryChangeDeliveryCheckpointRejectedException>(() => checkpoint.ApplyAsync([third]));
+            InventoryChangeDeliveryCheckpointRejectedException>(() => checkpoint.ApplyAsync(TestStream, [third]));
         Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, gap.Reason);
         Assert.Contains("gap", gap.Message, StringComparison.OrdinalIgnoreCase);
 
-        AssertApplyResult(await checkpoint.ApplyAsync([first, second]), 1, 2, ["obs-2"]);
+        AssertApplyResult(await checkpoint.ApplyAsync(TestStream, [first, second]), 1, 2, ["obs-2"]);
 
         InventoryChangeDeliveryObservation fourthGap = Obs(5, "obs-5", new { observed = 5 });
         InventoryChangeDeliveryCheckpointRejectedException batchGap = await Assert.ThrowsAsync<
             InventoryChangeDeliveryCheckpointRejectedException>(() =>
-                checkpoint.ApplyAsync([third, fourthGap]));
+                checkpoint.ApplyAsync(TestStream, [third, fourthGap]));
         Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, batchGap.Reason);
 
-        AssertApplyResult(await checkpoint.ApplyAsync([third]), 2, 3, ["obs-3"]);
+        AssertApplyResult(await checkpoint.ApplyAsync(TestStream, [third]), 2, 3, ["obs-3"]);
 
         Assert.Equal(["obs-1", "obs-2", "obs-3"], listIds(checkpoint));
     }
@@ -175,7 +180,7 @@ public sealed class InventoryChangeDeliveryCheckpointTests
         Func<IInventoryChangeDeliveryCheckpoint, IReadOnlyList<string>> listIds)
     {
         InventoryChangeDeliveryCheckpointApplyResult result =
-            await checkpoint.ApplyAsync([observation, observation]);
+            await checkpoint.ApplyAsync(TestStream, [observation, observation]);
 
         Assert.Equal(0, result.PreviousCheckpoint);
         Assert.Equal(observation.Ordinal, result.Checkpoint);
