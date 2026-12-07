@@ -19,7 +19,8 @@ public sealed class AuthorityCommitPersistenceStageRequiredAuditWiringTests
             "AuthorityCommitPersistenceStage.cs");
         string stageText = File.ReadAllText(stagePath);
 
-        stageText.Should().Contain("EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChain");
+        stageText.Should().Contain(
+            "EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChainRequiredAudit");
         stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
         stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.TryLogAsync(");
         stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(");
@@ -56,6 +57,16 @@ public sealed class AuthorityCommitPersistenceStageRequiredAuditWiringTests
         sqlText.Should().Contain("enlistInUnitOfWork: true");
         legacyText.Should().Contain("EmitAuthorityCommittedChainRequiredAuditAsync(");
         legacyText.Should().Contain("enlistInUnitOfWork: false");
+
+        int supersedeIndex = legacyText.IndexOf(
+            "SupersedeUnreferencedActiveGoldenManifestsAsync(",
+            StringComparison.Ordinal);
+        int emitIndex = legacyText.IndexOf(
+            "EmitAuthorityCommittedChainRequiredAuditAsync(",
+            StringComparison.Ordinal);
+        supersedeIndex.Should().BeGreaterThanOrEqualTo(0);
+        emitIndex.Should().BeGreaterThan(supersedeIndex);
+
         helperText.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(");
         helperText.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
         helperText.Should().Contain("\"authority-career-commit\"");

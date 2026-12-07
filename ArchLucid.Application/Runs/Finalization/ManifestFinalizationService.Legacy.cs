@@ -115,16 +115,16 @@ public sealed partial class ManifestFinalizationService
             scope.ProjectId, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        // InMemory UoW cannot enlist durable audit; finalize rows already committed above.
+        IReadOnlyList<Guid> supersededManifestIds =
+            await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, null, null, cancellationToken);
+
+        // InMemory UoW cannot enlist durable audit; emit only after remaining finalization work succeeds.
         await EmitAuthorityCommittedChainRequiredAuditAsync(
             request,
             persisted,
             uow,
             enlistInUnitOfWork: false,
             cancellationToken);
-
-        IReadOnlyList<Guid> supersededManifestIds =
-            await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, null, null, cancellationToken);
 
         await EmitManifestSupersededAuditsAsync(scope, request, supersededManifestIds, persisted.ManifestId, cancellationToken);
 

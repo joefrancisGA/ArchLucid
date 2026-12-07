@@ -134,7 +134,7 @@ public sealed class AuthorityCommitPersistenceStage(
                     cancellationToken);
             }
 
-            bool emitAuthorityCommittedChain =
+            bool emitAuthorityCommittedChainRequiredAudit =
                 await _userWorkspaceModeReader.IsWorkingDeskAsync(actor, cancellationToken);
 
             finalization = await _manifestFinalizationService.FinalizeAsync(
@@ -158,7 +158,7 @@ public sealed class AuthorityCommitPersistenceStage(
                     PreloadedArtifactBundle = preloadedArtifactBundle,
                     SkipPersistingPipelineArtifacts = materialization.SkipPersistingPipelineArtifacts,
                     ReadyForCommitHandle = readyForCommitRun,
-                    EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChain,
+                    EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChainRequiredAudit,
                 },
                 cancellationToken);
 
