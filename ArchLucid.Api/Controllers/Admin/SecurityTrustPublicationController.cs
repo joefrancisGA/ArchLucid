@@ -42,6 +42,7 @@ public sealed class SecurityTrustPublicationController(
     [HttpPost("publications")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> PublishAsync(
         [FromBody] SecurityAssessmentPublicationRequest? body,
         CancellationToken cancellationToken)
