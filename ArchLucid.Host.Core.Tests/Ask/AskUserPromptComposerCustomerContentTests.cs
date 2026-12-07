@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-
 using ArchLucid.Host.Core.Services.Ask;
 
 using FluentAssertions;
@@ -58,9 +55,7 @@ public sealed class AskUserPromptComposerCustomerContentTests
         string secondPrefix = second[..AskUserPromptStaticPrefix.ArchitectUserPrefix.Length];
 
         firstPrefix.Should().Be(AskUserPromptStaticPrefix.ArchitectUserPrefix);
-        SHA256.HashData(Encoding.UTF8.GetBytes(firstPrefix))
-            .Should()
-            .Equal(SHA256.HashData(Encoding.UTF8.GetBytes(secondPrefix)));
+        secondPrefix.Should().Be(AskUserPromptStaticPrefix.ArchitectUserPrefix);
 
         first.IndexOf("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", StringComparison.Ordinal)
             .Should()
@@ -69,6 +64,9 @@ public sealed class AskUserPromptComposerCustomerContentTests
             .Should()
             .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
         first.IndexOf("tenant-a", StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
+        second.IndexOf("tenant-b", StringComparison.Ordinal)
             .Should()
             .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
     }

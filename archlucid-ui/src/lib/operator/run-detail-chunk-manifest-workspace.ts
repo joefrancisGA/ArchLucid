@@ -3,7 +3,7 @@ import type { DeferredChunkManifestEntry } from "@/lib/operator/deferred-chunk-m
 export const RUN_DETAIL_CHUNK_MANIFEST_WORKSPACE: readonly DeferredChunkManifestEntry[] = [
   {
     id: "run-detail-presenter-elicitation-bridge",
-    label: "Loading review workspace",
+    label: "Loading elicitation bridge",
     variant: "section",
     modulePath: "@/components/reviews/RunDetailPresenterElicitationBridge",
     exportName: "RunDetailPresenterElicitationBridge",
