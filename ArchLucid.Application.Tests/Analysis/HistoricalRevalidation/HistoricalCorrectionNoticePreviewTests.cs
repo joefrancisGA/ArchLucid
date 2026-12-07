@@ -9,6 +9,18 @@ public sealed class HistoricalCorrectionNoticePreviewTests
     private static readonly ProjectScopeKey Scope =
         ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
+    [Fact]
+    public void Preview_blocks_notice_required_when_human_adjudication_is_pending()
+    {
+        Assert.Equal(
+            HistoricalCorrectionNoticePreview.ReviewRequired,
+            HistoricalCorrectionNoticePreview.Preview(
+                HistoricalCorrectionMateriality.VerifiedMaterial,
+                HistoricalCorrectionNoticeObligation.RecordedRequired,
+                scopeVerified: true,
+                humanAdjudicationPending: true));
+    }
+
     [Theory]
     [InlineData(HistoricalCorrectionMateriality.VerifiedMaterial, HistoricalCorrectionNoticeObligation.RecordedNone, true,
         HistoricalCorrectionNoticePreview.NoticeRequired)]
@@ -51,5 +63,19 @@ public sealed class HistoricalCorrectionNoticePreviewTests
             Scope, "corr-1", HistoricalCorrectionMateriality.VerifiedMaterial,
             HistoricalCorrectionNoticeObligation.RecordedNone, false);
         Assert.Throws<ArgumentException>(() => HistoricalCorrectionNoticePreview.PreviewDistinct([invalid]));
+    }
+
+    [Fact]
+    public void PreviewDistinct_blocks_notice_required_when_human_adjudication_is_pending()
+    {
+        HistoricalCorrectionNoticePreview.ReviewedCorrection correction = new(
+            Scope,
+            "corr-1",
+            HistoricalCorrectionMateriality.VerifiedMaterial,
+            HistoricalCorrectionNoticeObligation.RecordedNone,
+            ScopeVerified: true,
+            HumanAdjudicationPending: true);
+        IReadOnlyDictionary<string, string> distinct = HistoricalCorrectionNoticePreview.PreviewDistinct([correction]);
+        Assert.Equal(HistoricalCorrectionNoticePreview.ReviewRequired, distinct.Values.Single());
     }
 }

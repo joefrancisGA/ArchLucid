@@ -6507,3 +6507,16 @@
 {"at":"2026-12-07T14:31:16.4189441Z","zoneId":"core-configuration-summary","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T14:33:45.7859140Z","zoneId":"architecture-intelligence-orchestrator","outcome":"dry","productLine":"archlucid-shared"}
 {"at":"2026-12-07T14:36:48.4896049Z","zoneId":"finding-inspect-sql","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:39:52.8247968Z","zoneId":"api-tenancy-workspaces","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:42:48.0143302Z","zoneId":"api-tenancy-workspaces","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:45:30.1591254Z","zoneId":"application-tenancy-lifecycle","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:48:06.0489121Z","zoneId":"application-tenancy-lifecycle","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:50:47.9797229Z","zoneId":"saml-jwt-bearer","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:53:32.0979304Z","zoneId":"saml-jwt-bearer","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:56:10.4621669Z","zoneId":"ui-operator-routes","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T14:58:43.6661315Z","zoneId":"ui-operator-routes","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:01:22.8992016Z","zoneId":"ui-operator-routes","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:02:25.6933088Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:03:32.8231570Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:04:35.7205892Z","zoneId":"ui-auth-proxy","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T15:21:23.2132694Z","zoneId":"ui-lib-remediation-factory","outcome":"hit","productLine":"securenow","paths":["@(archlucid-ui/src/lib/remediation-factory/)"],"severity":"medium","defectClass":"other"}

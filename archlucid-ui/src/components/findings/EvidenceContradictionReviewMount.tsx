@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { triggerBrowserBlobDownload } from "@/lib/api/downloads-blob-trigger-browser";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { useEvidenceContradictionEngineeringCaseLink } from "@/lib/findings/use-evidence-contradiction-engineering-case-link";
 import {
   CONTRADICTION_LIMIT,
   CONTRADICTION_STATUS,
@@ -15,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 export type EvidenceContradictionReviewMountProps = {
   readonly review: EvidenceContradictionReview;
+  readonly runId?: string;
+  readonly findingId?: string;
   readonly className?: string;
   readonly testId?: string;
 };
@@ -22,6 +25,7 @@ export type EvidenceContradictionReviewMountProps = {
 /** FND-115 — advisory competing observations; never a secure/insecure verdict. */
 export function EvidenceContradictionReviewMount(props: EvidenceContradictionReviewMountProps): ReactElement {
   const testId = props.testId ?? "evidence-contradiction-review-mount";
+  const { href: engineeringCaseHref } = useEvidenceContradictionEngineeringCaseLink(props.runId, props.findingId);
 
   return (
     <aside
@@ -59,6 +63,11 @@ export function EvidenceContradictionReviewMount(props: EvidenceContradictionRev
       >
         Download unresolved evidence report
       </Button>
+      {engineeringCaseHref !== null ? (
+        <Button variant="outline" size="sm" className="mt-2 ms-2" asChild>
+          <a href={engineeringCaseHref} rel="noreferrer" target="_blank">Open engineering case impacts</a>
+        </Button>
+      ) : null}
     </aside>
   );
 }

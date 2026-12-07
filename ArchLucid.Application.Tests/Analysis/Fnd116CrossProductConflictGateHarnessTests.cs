@@ -58,8 +58,20 @@ public sealed class Fnd116CrossProductConflictGateHarnessTests
             "architectureFindingMergeConflict" => BuildArchitectureFindingMergeConflictSnapshot(),
             "resolvedAcceptPrimaryMerge" => BuildResolvedAcceptPrimaryMergeSnapshot(),
             "storageResourceCoverageConflict" => BuildStorageResourceCoverageConflictSnapshot(),
+            "historicalSnapshotRoundTrip" => BuildHistoricalSnapshotRoundTripSnapshot(),
             var kind => throw new InvalidOperationException($"Unknown FND-116 fixture kind '{kind}'."),
         };
+
+    private static FindingsSnapshot BuildHistoricalSnapshotRoundTripSnapshot()
+    {
+        FindingsSnapshot original = BuildArchitectureFindingMergeConflictSnapshot();
+        original.CreatedUtc = HistoricalAsOf;
+
+        string json = JsonSerializer.Serialize(original);
+        FindingsSnapshot restored = JsonSerializer.Deserialize<FindingsSnapshot>(json)!;
+
+        return restored;
+    }
 
     private static FindingsSnapshot BuildSecureNowSyntheticConflictSnapshot(
         string firstRationale, string secondRationale)
