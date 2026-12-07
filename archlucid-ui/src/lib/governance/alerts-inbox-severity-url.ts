@@ -12,20 +12,34 @@ export const ALERTS_INBOX_SEVERITY_CHIP_OPTIONS = [
 
 export type AlertsInboxSeverityChipValue = (typeof ALERTS_INBOX_SEVERITY_CHIP_OPTIONS)[number];
 
-const ALERTS_INBOX_SEVERITY_IDS = new Set<string>(ALERTS_INBOX_SEVERITY_CHIP_OPTIONS);
+function resolveAlertsInboxSeverityChipValue(raw: string): AlertsInboxSeverityChipValue | null {
+  const normalized = raw.trim().toLowerCase();
+
+  if (normalized.length === 0) {
+    return null;
+  }
+
+  for (const option of ALERTS_INBOX_SEVERITY_CHIP_OPTIONS) {
+    if (option.toLowerCase() === normalized) {
+      return option;
+    }
+  }
+
+  return null;
+}
 
 export function parseAlertsInboxSeverityFromSearch(raw: string | null | undefined): string {
   if (raw === null || raw === undefined) {
     return "";
   }
 
-  const trimmed = raw.trim();
+  const resolved = resolveAlertsInboxSeverityChipValue(raw);
 
-  if (!ALERTS_INBOX_SEVERITY_IDS.has(trimmed)) {
+  if (resolved === null) {
     return "";
   }
 
-  return trimmed;
+  return resolved;
 }
 
 export function alertsInboxSeverityHrefFromSearch(currentSearch: string, severity: string): string {

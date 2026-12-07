@@ -95,10 +95,7 @@ public sealed class SealedManifestRuntimeConflictVerificationBatch3Tests
             BuildActorContext(),
             audit.Object,
             SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
-            Mock.Of<IFindingFeedbackRepository>(),
-            new FindingInstrumentationAuditSupport(
-                audit.Object,
-                NullLogger<FindingInstrumentationAuditSupport>.Instance),
+            Mock.Of<IFindingFeedbackService>(),
             runs.Object,
             SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
             SealedManifestHashTestSupport.CreateManifestHashService(),
@@ -121,10 +118,7 @@ public sealed class SealedManifestRuntimeConflictVerificationBatch3Tests
             BuildActorContext(),
             audit.Object,
             SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
-            Mock.Of<IFindingFeedbackRepository>(),
-            new FindingInstrumentationAuditSupport(
-                audit.Object,
-                NullLogger<FindingInstrumentationAuditSupport>.Instance),
+            Mock.Of<IFindingFeedbackService>(),
             runs.Object,
             SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
             SealedManifestHashTestSupport.CreateManifestHashService(),

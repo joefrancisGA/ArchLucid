@@ -75,6 +75,7 @@ public sealed class AuditPathClassificationArchitectureTests
         "BaselineMutationAuditArchitectureDurableWriter",
         "BaselineMutationAuditGovernedRunCompletedEchoWriter",
         "SyntheticOperatorDemoPackWriter",
+        "FindingFeedbackService",
         "FindingReviewTrailAppendService",
         "GovernanceWorkflowService",
         "RiskExceptionService",

@@ -1,6 +1,9 @@
 using ArchLucid.Api.Controllers.Planning;
 using ArchLucid.Api.Models;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Application.Common;
+using ArchLucid.Application.Findings;
+using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Feedback;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Manifest;
@@ -44,13 +47,21 @@ public sealed class FindingFeedbackControllerTests
                     Findings = [new Finding { FindingId = expectedFindingId }],
                 },
             });
-        Mock<IFindingFeedbackRepository> feedback = new();
-        feedback.Setup(r => r.InsertAsync(It.IsAny<FindingFeedbackSubmission>(), It.IsAny<CancellationToken>()))
+        Mock<IFindingFeedbackService> feedback = new();
+        feedback.Setup(s => s.RecordAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<string>(),
+                It.IsAny<FindingFeedbackSubmission>(),
+                It.IsAny<FindingClassification?>(),
+                It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
+        Mock<IActorContext> actor = new();
+        actor.Setup(a => a.GetActor()).Returns("operator@test");
         FindingFeedbackController controller = new(
             query.Object,
             feedback.Object,
             scopeProvider.Object,
+            actor.Object,
             Mock.Of<IManifestHashService>(),
             NullLogger<FindingFeedbackController>.Instance)
         {
@@ -63,13 +74,20 @@ public sealed class FindingFeedbackControllerTests
         if (!found)
         {
             Assert.Equal(StatusCodes.Status404NotFound, Assert.IsType<ObjectResult>(result).StatusCode);
-            feedback.Verify(r => r.InsertAsync(It.IsAny<FindingFeedbackSubmission>(), It.IsAny<CancellationToken>()), Times.Never);
+            feedback.Verify(s => s.RecordAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<string>(),
+                It.IsAny<FindingFeedbackSubmission>(),
+                It.IsAny<FindingClassification?>(),
+                It.IsAny<CancellationToken>()), Times.Never);
             return;
         }
 
         // The companion architecture feedback route trims before finding lookup and persistence.
         Assert.IsType<NoContentResult>(result);
-        feedback.Verify(r => r.InsertAsync(
+        feedback.Verify(s => s.RecordAsync(
+            scope,
+            "operator@test",
             It.Is<FindingFeedbackSubmission>(submission =>
                 submission.FindingId == expectedFindingId
                 && submission.RunId == runId
@@ -77,6 +95,7 @@ public sealed class FindingFeedbackControllerTests
                 && submission.WorkspaceId == scope.WorkspaceId
                 && submission.ProjectId == scope.ProjectId
                 && submission.Score == 1),
+            It.IsAny<FindingClassification?>(),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 }

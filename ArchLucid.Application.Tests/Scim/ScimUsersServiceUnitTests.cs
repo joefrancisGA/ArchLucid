@@ -10,6 +10,7 @@ using ArchLucid.Core.Scim.Models;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Scim;
 using ArchLucid.Persistence.Tenancy;
+using ArchLucid.Persistence.Transactions;
 
 using FluentAssertions;
 
@@ -1659,7 +1660,8 @@ public sealed class ScimUsersServiceUnitTests
             tenants,
             new GroupToRoleMapper(Options.Create(new ScimOptions())),
             audit,
-            NullLogger<ScimUserService>.Instance);
+            NullLogger<ScimUserService>.Instance,
+            new InMemoryArchLucidUnitOfWorkFactory());
     }
 
     private static ScimUserService CreateService(Mock<IScimUserRepository> users, Mock<ITenantRepository> tenants)

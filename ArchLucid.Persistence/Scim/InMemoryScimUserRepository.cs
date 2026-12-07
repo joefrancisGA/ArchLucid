@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
+using System.Data;
 
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Filtering;
 using ArchLucid.Core.Scim.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Scim;
 
@@ -108,12 +110,17 @@ public sealed class InMemoryScimUserRepository : IScimUserRepository
         bool active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         _ = cancellationToken;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (!_byId.TryGetValue(id, out ScimUserRecord? existing) || existing.TenantId != tenantId)
+        {
             return Task.CompletedTask;
+        }
 
         DateTimeOffset now = TimeProvider.System.GetUtcNow();
         _byId[id] = new ScimUserRecord
@@ -144,12 +151,17 @@ public sealed class InMemoryScimUserRepository : IScimUserRepository
         bool? active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         _ = cancellationToken;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (!_byId.TryGetValue(id, out ScimUserRecord? e) || e.TenantId != tenantId)
+        {
             return Task.CompletedTask;
+        }
 
         ScimUserRecord u = new()
         {

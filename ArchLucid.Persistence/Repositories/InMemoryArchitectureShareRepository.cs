@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
+using System.Data;
 
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -51,12 +53,16 @@ public sealed class InMemoryArchitectureShareRepository : IArchitectureShareRepo
     public Task UpsertAsync(
         ScopeContext scope,
         ArchitectureShareRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(record);
         ArgumentException.ThrowIfNullOrWhiteSpace(record.ActorOid);
         cancellationToken.ThrowIfCancellationRequested();
+
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         _byKey[Key(scope, record.ArchitectureId, record.ActorOid)] = Clone(record);
 
@@ -67,11 +73,15 @@ public sealed class InMemoryArchitectureShareRepository : IArchitectureShareRepo
         ScopeContext scope,
         Guid architectureId,
         string actorOid,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(actorOid);
         cancellationToken.ThrowIfCancellationRequested();
+
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.FromResult(_byKey.TryRemove(Key(scope, architectureId, actorOid), out _));
     }

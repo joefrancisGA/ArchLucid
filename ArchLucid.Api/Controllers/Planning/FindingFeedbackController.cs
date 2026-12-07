@@ -2,6 +2,10 @@ using ArchLucid.Api.Attributes;
 using ArchLucid.Api.Models;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
+using ArchLucid.Application.Common;
+using ArchLucid.Application.Findings;
+using ArchLucid.Core.Audit;
+using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Feedback;
 using ArchLucid.Core.Scoping;
@@ -26,16 +30,20 @@ namespace ArchLucid.Api.Controllers.Planning;
 [RequiresCommercialTenantTier(TenantTier.Standard)]
 public sealed partial class FindingFeedbackController(
     IAuthorityQueryService authorityQuery,
-    IFindingFeedbackRepository findingFeedbackRepository,
+    IFindingFeedbackService findingFeedbackService,
     IScopeContextProvider scopeProvider,
+    IActorContext actorContext,
     IManifestHashService manifestHashService,
     ILogger<FindingFeedbackController> logger) : ControllerBase
 {
     private readonly IAuthorityQueryService _authorityQuery =
         authorityQuery ?? throw new ArgumentNullException(nameof(authorityQuery));
 
-    private readonly IFindingFeedbackRepository _findingFeedbackRepository =
-        findingFeedbackRepository ?? throw new ArgumentNullException(nameof(findingFeedbackRepository));
+    private readonly IFindingFeedbackService _findingFeedbackService =
+        findingFeedbackService ?? throw new ArgumentNullException(nameof(findingFeedbackService));
+
+    private readonly IActorContext _actorContext =
+        actorContext ?? throw new ArgumentNullException(nameof(actorContext));
 
     private readonly ILogger<FindingFeedbackController> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -45,6 +53,7 @@ public sealed partial class FindingFeedbackController(
 
     /// <summary>Append-only thumbs vote for one finding on a run.</summary>
     // idempotency-posture: operator-documented-safe-retry
+    [MutatingAuditExcluded("Audit: IFindingFeedbackService co-commits FindingFeedbackRecorded with dbo.FindingFeedback insert.")]
     [HttpPost("runs/{runId:guid}/findings/{findingId}/feedback")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -77,9 +86,10 @@ public sealed partial class FindingFeedbackController(
                     $"Run '{runId}' has no findings snapshot in the current scope.",
                     ProblemTypes.RunNotFound);
 
-            bool found = list.Any(f => string.Equals(f.FindingId, trimmedFindingId, StringComparison.OrdinalIgnoreCase));
+            Finding? matchedFinding = list.FirstOrDefault(
+                f => string.Equals(f.FindingId, trimmedFindingId, StringComparison.OrdinalIgnoreCase));
 
-            if (!found)
+            if (matchedFinding is null)
                 return this.NotFoundProblem(
                     $"Finding '{trimmedFindingId}' was not found on run '{runId}'.",
                     ProblemTypes.ResourceNotFound);
@@ -100,7 +110,12 @@ public sealed partial class FindingFeedbackController(
                 Score = request.Score
             };
 
-            await _findingFeedbackRepository.InsertAsync(submission, cancellationToken);
+            await _findingFeedbackService.RecordAsync(
+                scope,
+                _actorContext.GetActor(),
+                submission,
+                matchedFinding.Classification,
+                cancellationToken);
 
             _logger.LogInformation(
                 "Finding feedback recorded for run {RunId} score {Score}.",

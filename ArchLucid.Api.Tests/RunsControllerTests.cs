@@ -2278,10 +2278,7 @@ public sealed class RunsControllerTests
             actor.Object,
             auditService ?? Mock.Of<IAuditService>(),
             authority ?? SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
-            Mock.Of<IFindingFeedbackRepository>(),
-            new FindingInstrumentationAuditSupport(
-                auditService ?? Mock.Of<IAuditService>(),
-                NullLogger<FindingInstrumentationAuditSupport>.Instance),
+            Mock.Of<IFindingFeedbackService>(),
             runRepository ?? Mock.Of<IRunRepository>(),
             runDetails ?? SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
             SealedManifestHashTestSupport.CreateManifestHashService(),
