@@ -1,6 +1,6 @@
-> **Scope:** Ordered follow-up slices for Critical queue items **FND-086**, **FND-108**, **FND-110**, **FND-111**, **FND-109** (remainder), and **FND-115+**. Not a merge authorization or production enablement plan.
+> **Scope:** Historical slices through **FND-124**; active Cursor engineering starts at **FND-127+** ([ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md)). **FND-126** engineering is closed — see [FND126_ENGINEERING_CLOSEOUT.md](FND126_ENGINEERING_CLOSEOUT.md); staging → **G-ASSURANCE-38**. Not a merge authorization or production enablement plan.
 
-# Critical queue — follow-up slices (items 1–6)
+# Critical queue — follow-up slices (items 1–6) — archive
 
 ## 1. FND-086 — incremental equivalence (row stays open)
 
