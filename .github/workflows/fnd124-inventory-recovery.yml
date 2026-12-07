@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/fnd124-inventory-recovery.yml'
       - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
-      - 'ArchLucid.Application/InfraEvidence/NullInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Application/InfraEvidence/UnconfiguredInventoryChangeDeliveryCheckpoint.cs'
       - 'ArchLucid.Application/InfraEvidence/SqliteInventoryChangeDeliveryCheckpoint.cs'
       - 'ArchLucid.Core/InfraEvidence/IInventoryChangeDeliveryCheckpoint.cs'
       - 'ArchLucid.Core/InfraEvidence/InventoryChangeDeliveryCheckpoint*.cs'

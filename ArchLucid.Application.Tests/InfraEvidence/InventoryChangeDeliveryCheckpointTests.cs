@@ -35,14 +35,14 @@ public sealed class InventoryChangeDeliveryCheckpointTests
     }
 
     [Fact]
-    public async Task Null_checkpoint_rejects_apply_when_disabled()
+    public async Task Unconfigured_checkpoint_rejects_apply_when_disabled()
     {
-        NullInventoryChangeDeliveryCheckpoint checkpoint = new(
+        UnconfiguredInventoryChangeDeliveryCheckpoint checkpoint = new(
             Microsoft.Extensions.Options.Options.Create(new InventoryChangeDeliveryCheckpointOptions()));
         InventoryChangeDeliveryObservation observation = Obs(1, "obs-1", new { observed = 1 });
         InvalidOperationException error =
             await Assert.ThrowsAsync<InvalidOperationException>(() => checkpoint.ApplyAsync([observation]));
-        Assert.Contains("disabled", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("unconfigured", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task Assert_restart_assurance_scenario_async(

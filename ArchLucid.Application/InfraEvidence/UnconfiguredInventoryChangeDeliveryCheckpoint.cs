@@ -4,8 +4,12 @@ using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Application.InfraEvidence;
 
-/// <summary>No-op checkpoint when <see cref="InventoryChangeDeliveryCheckpointOptions.Enabled"/> is false.</summary>
-public sealed class NullInventoryChangeDeliveryCheckpoint(IOptions<InventoryChangeDeliveryCheckpointOptions> options)
+/// <summary>
+/// Default <see cref="IInventoryChangeDeliveryCheckpoint"/> registration when no durable store is wired.
+/// Always rejects <see cref="ApplyAsync"/> so callers cannot treat an unconfigured port as a successful no-op.
+/// </summary>
+public sealed class UnconfiguredInventoryChangeDeliveryCheckpoint(
+    IOptions<InventoryChangeDeliveryCheckpointOptions> options)
     : IInventoryChangeDeliveryCheckpoint
 {
     public Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
@@ -22,6 +26,6 @@ public sealed class NullInventoryChangeDeliveryCheckpoint(IOptions<InventoryChan
         }
 
         throw new InvalidOperationException(
-            "Inventory change delivery checkpoint is disabled (ArchLucid:InfraEvidence:InventoryChangeDeliveryCheckpoint:Enabled=false).");
+            "Inventory change delivery checkpoint is unconfigured (ArchLucid:InfraEvidence:InventoryChangeDeliveryCheckpoint:Enabled=false).");
     }
 }
