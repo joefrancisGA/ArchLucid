@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM (done) | PR #9839 stacked on #9828 — dismiss + compiler guard |
 | 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM (done) | PR #9837 — four checklist `#` anchors + vitest |
-| 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM | SN-COG-04 copy + `@cw-question-queue-filter-empty` Playwright |
+| 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM (done) | PR #9849 stacked on #9836 — `@cw-question-queue-filter-empty` |
 | 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
 | — | QUEUE | `cursor/overnight-pipeline-queue-577a` | This run | PR #9835 backlog doc |
 | 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
