@@ -53,6 +53,14 @@ These reuse shipped tests only (no new product behavior). **Hosted FND-061:** wo
 
 The FND-061 **Application.Tests** filter now includes [RunFindingsQueryServiceExportTests](../../ArchLucid.Application.Tests/Runs/Query/RunFindingsQueryServiceExportTests.cs) (`FullyQualifiedName~RunFindingsQueryServiceExportTests`). The wrong-project / seal-mismatch theory and the uncommitted-run **409** guard reuse existing regressions only; hosted HTTP and SQL are outside this cohort.
 
+| Boundary | Test class | FND-061 selector |
+| --- | --- | --- |
+| Finalized findings CSV (scoped export) | `RunFindingsQueryServiceExportTests` | `FullyQualifiedName~RunFindingsQueryServiceExportTests` |
+
+**Local Release check (`master` `9981a75`, #9871):** `AuthorizationTests.proj` Release build, then the full FND-061 **Application.Tests** filter above — cohort includes **4/4 passed** for `Scoped_committed_snapshot_is_exported_only_for_the_exact_run` (3 theory cases) and `ExportRunFindingsCsvAsync_returns_conflict_when_run_not_committed`.
+
+**Hosted FND-061:** workflow run [47741169970](https://github.com/joefrancisGA/ArchLucid/actions/runs/47741169970) on [#9874](https://github.com/joefrancisGA/ArchLucid/pull/9874) (closure PR; exercises the same filter as `master` `9981a75`). The [#9871](https://github.com/joefrancisGA/ArchLucid/pull/9871) PR run [47738176921](https://github.com/joefrancisGA/ArchLucid/actions/runs/47738176921) was still runner-queued at merge time. When either run completes green, logs should show **Passed** for all four `RunFindingsQueryServiceExportTests` cases inside the full FND-061 job `FND-061 authorization-before-evidence`. Re-run or **workflow_dispatch** on `master` from Actions if the queue delays closure.
+
 ## Aggregate run explanation warm-cache verification
 
 [ExplanationControllerShareAccessTests](../../ArchLucid.Api.Tests/ExplanationControllerShareAccessTests.cs)
@@ -87,3 +95,22 @@ hash conflict returns 409 without invoking the case-link query, and that `AdminA
 selects the engineering-case reader flag passed into the application query. Wrong-project withholding on
 `EvidenceContradictionEngineeringCaseLinkQuery` remains in application tests; this class covers the HTTP
 controller boundary only.
+
+## FND-177 census closeout slice (2026-12)
+
+Engineering closeout for the remaining census rows in
+[FND177_EVIDENCE_READ_COVERAGE_CENSUS.md](FND177_EVIDENCE_READ_COVERAGE_CENSUS.md):
+
+| Boundary | First-pass disposition | Remaining evidence |
+| --- | --- | --- |
+| Findings list + CSV export (HTTP share denial) | `RunQueryControllerTests` denies restricted share for `list-findings` and `export-csv` before findings query or audit. Application export scope binding remains in `RunFindingsQueryServiceExportTests`. | Hosted HTTP and live share revocation are outside the controller unit cohort. |
+| Azure / AWS / GCP inventory package download | Controller out-of-scope package IDs return 404 with no audit. Payload SQL binds tenant, workspace, project, provider (cloud) and package ID before selecting bytes (`AzureExtractorPackageRepositoryCore`, `CloudInventoryExtractorPackageRepositoryCore`). | Focused local Release harness; no hosted SQL Server proof in this slice. |
+| Redis graph projection invalidation | Subscriber evicts a scope-keyed projection cache entry only; poison JSON is ignored; foreign-project keys differ. | Does not hydrate evidence; Redis trust perimeter is infrastructure, not an operator share gate. |
+| Stripe / ITSM inbound webhooks | Censused as signature/secret actor paths with ledger or correlation tenant binding; not architecture-share evidence readers. | Existing billing/ITSM suites remain outside the FND-061 share filter unless a hydration bypass is confirmed. |
+| Warm catalog replenish + migration retrieval drainer | System-plane catalog provisioning (no evidence hydration). Migration drainer reuses `RetrievalIndexingOutboxAuthorizationTests`. | Owner merge-gate restoration still required after hosted FND-061 review. |
+
+The FND-061 workflow filter now also selects `AzureExtractorPackageDownloadAuthorizationTests`,
+`CloudInventoryExtractorPackageDownloadAuthorizationTests`,
+`AzureExtractorPackageDownloadSqlShapeTests`, the Cloud inventory download SQL shape method,
+`GraphProjectionCacheInvalidationEvictionKeyTests`, and the serializer poison-JSON case.
+
