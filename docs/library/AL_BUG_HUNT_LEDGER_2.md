@@ -22651,6 +22651,7 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 ---
 
 ## Zone: api-tenancy-workspaces
+2026-12-07 batch-50 hunt #36 (seed, dry): picker `api-tenancy-workspaces`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only dry #271): no rotation (`shouldRotate: false`; api-tenancy-workspaces low-yield streak 2 — parks on next seed-only). Cheap-disproof closed five pass-270 `(candidate)` monitors — valid-no-repro null workspace inventory coalesce to 404 (`ListAsync_returns_not_found_when_workspace_list_is_null`; dry **#938**); valid-no-repro foreign default metadata suppresses recycle purge (`ListRecycleBinAsync_omits_purge_schedule_when_another_workspace_still_pins_default_metadata`); valid-no-repro caller-default delete fail-closed when active catalog null (`DeleteProjectAsync_returns_bad_request_when_deleting_caller_default_and_active_list_is_null`; dry **#36**); valid-no-repro stale caller inventory pin still schedules purge when active default moved (`ListRecycleBinAsync_schedules_purge_when_stale_inventory_row_pins_deleted_project_but_active_default_moved`); valid-no-repro restore no-content when duplicate rows disagree on default metadata (`RestoreProjectAsync_returns_no_content_when_duplicate_inventory_rows_disagree_on_default_metadata`). Reseeded five pass-271 `(candidate)` rows. Scoped TenantWorkspaces filter not run locally. Private beta: n/a.
 
