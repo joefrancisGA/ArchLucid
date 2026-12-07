@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Conversation;
 using ArchLucid.Core.Scoping;
 
@@ -14,7 +16,11 @@ namespace ArchLucid.Persistence.Conversation;
 public interface IConversationMessageRepository
 {
     /// <summary>Appends a message row.</summary>
-    Task AddAsync(ConversationMessage message, CancellationToken ct);
+    Task AddAsync(
+        ConversationMessage message,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     /// <summary>Recent immutable proof headers in chronological order, without message bodies or unrelated metadata.</summary>
     Task<IReadOnlyList<ConversationProofRow>> GetRecentProofsAsync(

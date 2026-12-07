@@ -1,3 +1,4 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Conversation;
@@ -6,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -165,8 +167,14 @@ public sealed class DapperConversationThreadRepository(
     [TenantScopeExempt(
         TenantScopeExemptReason.Operational,
         "Conversation thread touch by ThreadId within the active tenant catalog.")]
-    public async Task UpdateLastUpdatedAsync(Guid threadId, DateTime updatedUtc, CancellationToken ct)
+    public async Task UpdateLastUpdatedAsync(
+        Guid threadId,
+        DateTime updatedUtc,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ScopeContext scope = scopeContextProvider.GetCurrentScope();
         string sql = $"""
                            UPDATE dbo.ConversationThreads
@@ -177,19 +185,24 @@ public sealed class DapperConversationThreadRepository(
                            {PersistenceTenantScope.AndTripleWhere(scope)};
                            """;
 
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    ThreadId = threadId,
-                    UpdatedUtc = updatedUtc,
-                    ScopeTenantId = scope.TenantId,
-                    ScopeWorkspaceId = scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId
-                },
-                cancellationToken: ct));
+        object args = new
+        {
+            ThreadId = threadId,
+            UpdatedUtc = updatedUtc,
+            ScopeTenantId = scope.TenantId,
+            ScopeWorkspaceId = scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId
+        };
+
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(sql, args, transaction, cancellationToken: ct));
+
+            return;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(ct);
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: ct));
     }
 
     /// <inheritdoc />

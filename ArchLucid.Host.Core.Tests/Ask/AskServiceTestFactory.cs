@@ -1,7 +1,6 @@
 using ArchLucid.AgentRuntime;
 using ArchLucid.Application.Ask;
 using ArchLucid.Application.Common;
-using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Comparison;
 using ArchLucid.Core.Configuration;
@@ -46,7 +45,7 @@ internal static class AskServiceTestFactory
         IOptionsMonitor<AskRetrievalOptions>? askRetrievalOptions = null,
         IRunRepository? runRepository = null,
         IManifestHashService? manifestHashService = null,
-        FindingInstrumentationAuditSupport? findingInstrumentationAudit = null,
+        IFindingAskConversationPersistService? findingAskConversationPersistService = null,
         IActorContext? actorContext = null,
         IAskEvidenceAccess? evidenceAccess = null)
     {
@@ -99,10 +98,8 @@ internal static class AskServiceTestFactory
             resolvedIndexing,
             NullLogger<AskResponseComposer>.Instance);
 
-        FindingInstrumentationAuditSupport resolvedFindingAudit = findingInstrumentationAudit
-            ?? new FindingInstrumentationAuditSupport(
-                Mock.Of<IAuditService>(),
-                NullLogger<FindingInstrumentationAuditSupport>.Instance);
+        IFindingAskConversationPersistService resolvedFindingAskPersist = findingAskConversationPersistService
+            ?? CreateDefaultFindingAskConversationPersistService();
 
         return new AskService(
             resolvedLlm,
@@ -113,10 +110,28 @@ internal static class AskServiceTestFactory
             narrativeBuilder,
             responseComposer,
             historyBuilder,
-            resolvedFindingAudit,
+            resolvedFindingAskPersist,
             actorContext ?? CreateDefaultActorContext(),
             NullLogger<AskService>.Instance,
             resolvedAccess);
+    }
+
+    private static IFindingAskConversationPersistService CreateDefaultFindingAskConversationPersistService()
+    {
+        Mock<IFindingAskConversationPersistService> persist = new();
+        persist
+            .Setup(p => p.PersistAssistantTurnWithRequiredAuditAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        return persist.Object;
     }
 
     private static IAskEvidenceAccess CreateDefaultEvidenceAccess()

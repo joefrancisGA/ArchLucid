@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Conversation;
 
 namespace ArchLucid.Persistence.Conversation;
@@ -42,5 +44,10 @@ public interface IConversationThreadRepository
     Task<int> ArchiveThreadsLastUpdatedBeforeAsync(DateTimeOffset cutoffUtc, CancellationToken ct);
 
     /// <summary>Advances <see cref="ConversationThread.LastUpdatedUtc" /> after a message append to an active thread.</summary>
-    Task UpdateLastUpdatedAsync(Guid threadId, DateTime updatedUtc, CancellationToken ct);
+    Task UpdateLastUpdatedAsync(
+        Guid threadId,
+        DateTime updatedUtc,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 }
