@@ -33,6 +33,11 @@ class Fnd116SqlPairingDocTests(unittest.TestCase):
         self.assertIn("tests/assurance/fnd116/SQL_PAIRING.md", text)
         self.assertIn("pr-focused-api-sql", text)
 
+    def test_commit_output_row_names_application_harness_method(self) -> None:
+        text = PAIRING.read_text(encoding="utf-8")
+        self.assertIn("commit-output-integrity-conflict-gate", text)
+        self.assertIn("Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch26-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch27-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,7 +89,7 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **Merge assurance stack** — land **#10059** (batch 24) then **#10062** (batch 25) / **batch 26**; **#10057** closed as superseded.
+1. **Merge assurance tail** — **#10059** / **#10062** merged; land **batch 26+27** via **#10066** close-out PR or **`cursor/fnd-assurance-batch27-2916`** (includes cherry-picked batch 26).
 2. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal; agent doc/shadow legs in batch 26+ optional runner.
 3. **FND-116** — Api.Tests SQL twin for `commit-output-integrity-conflict-gate` when staging budget allows.
 4. **FND-110** — optional live supersession proof (`FND110_LIVE_SUPERSESSION_PROOF.md`); UI export mounts agent-closed.
@@ -347,6 +347,21 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B26-8** | Manual catalog FND-086 | `fnd-assurance-manual-slice-catalog.yml` | Dispatch entries for shadow + template |
 | **B26-9** | Merge hygiene | Close **#10057** | Superseded by batches 24–26 |
 | **B26-10** | Index + banner **10–26** | Slice tables + optional runner | Batch 26 documented |
+
+## Batch 27 lane (agent-owned) — `cursor/fnd-assurance-batch27-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B27-1** | FND-086 control-change shadow | `test_fnd086_control_change_shadow_smoke.py` + PR smoke | `recompute_complete_domain` pinned |
+| **B27-2** | FND-116 commit gate dotnet | `Fnd116CommitConflictGateTests` in optional/PR smoke | Pairing doc names harness method |
+| **B27-3** | FND-110 template FND-116 line | `print_fnd110_live_supersession_proof_template.py` | Supersession + pilot crosslink |
+| **B27-4** | FND-121 PR smoke dotnet | `run_optional_agent_slices_pr_smoke.sh` | Symmetry with 119/120 |
+| **B27-5** | Hub vitest `findingId` | `engineering-impacts-shell-href.test.tsx` | Href pins finding |
+| **B27-6** | Batch lane index ratchet | `test_assurance_batch_lane_index_ratchet.py` | Queue batches ⊆ index |
+| **B27-7** | SQL pairing commit row | `SQL_PAIRING.md` | Documents App.Tests vs SQL gap |
+| **B27-8** | PR workflow paths | `pr-optional-agent-slices-smoke.yml` | New test paths listed |
+| **B27-9** | Cherry-pick batch 26 | Same branch as 27 | Trunk receives 26 if #10066 stuck |
+| **B27-10** | Index + banner **10–27** | Slice tables + optional runner | Batch 27 documented |
 
 ## Suggested order for the next agent batch
 

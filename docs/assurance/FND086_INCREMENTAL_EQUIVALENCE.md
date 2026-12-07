@@ -24,8 +24,11 @@ Pinned changed control-state fixture (forces `recompute_complete_domain`, not ca
 
 ```bash
 python3 scripts/assurance/verify_incremental_equivalence.py \
-  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json
+  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json \
+  --case-sha256 7c81dcaea7d0a95055f16c83c9386e165fdfe25738cd96c963c316cbdfbe1134
 ```
+
+PR smoke also runs `scripts/tests/test_fnd086_control_change_shadow_smoke.py`, which derives the digest at runtime.
 
 The first run warms the incremental input from the before snapshot. A changed complete domain is recomputed conservatively, and an identical complete domain can reuse its result. A full observation is independently executed from the after snapshot and shares neither the old result nor a cached walk. Both encoded receipts bind the same target evidence, policy, configuration and engine version through the existing [FND-078 paired evaluator](FND078_PAIRED_ENGINE_EVALUATION.md). A separate bounded transitive closure checks both observations. Pair agreement alone never establishes truth.
 

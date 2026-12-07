@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–26 summary)
+## Agent batch lanes (10–27 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -23,6 +23,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **24** | `cursor/fnd-assurance-batch24-2916` | FND-119–122 optional/PR smoke wiring, remediation-factory + governance download mocks, oracle expansions |
 | **25** | `cursor/fnd-assurance-batch25-2916` | Preview oracle smoke, schema guards, batch-23 pin catch-up, FND-119/120 PR dotnet, queue refresh |
 | **26** | `cursor/fnd-assurance-batch26-2916` | FND-086 G-OPS-18 template + doc smoke, pinned shadow leg, FND-116 pairing clarity |
+| **27** | `cursor/fnd-assurance-batch27-2916` | Control-change shadow, commit conflict gate dotnet, index ratchet, FND-121 PR smoke |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
