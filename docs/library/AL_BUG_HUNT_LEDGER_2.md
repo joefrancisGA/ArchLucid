@@ -17186,6 +17186,7 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: api-authority-admin-controllers
+2026-12-07 batch-50 hunt #11 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #10 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 batch-50 hunt #9 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
