@@ -37,7 +37,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append Evidence Lab increments or another A11y slice while EL-3g–3i PRs are open._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 21 | A11y slice | SecureNow self-service mock axe | `e2e-a11y-securenow-self-service-577a` | `/administration/securenow-self-service` |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
