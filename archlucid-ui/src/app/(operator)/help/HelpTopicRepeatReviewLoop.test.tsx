@@ -107,6 +107,10 @@ describe("HelpTopicRepeatReviewLoop (TB-1396)", () => {
     render(<HelpRepeatReviewLoopGuideView entry={loaded.entry} markdown={loaded.markdown} />);
 
     expect(screen.getByTestId(REPEAT_REVIEW_LOOP_HELP_JOB_MATRIX_TEST_ID)).toBeInTheDocument();
+    expect(screen.getByTestId("help-repeat-review-loop-job-matrix-current")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     expect(screen.getByTestId("help-repeat-review-loop-job-matrix-current")).toHaveTextContent(
       "This repeat architecture review guide",
     );

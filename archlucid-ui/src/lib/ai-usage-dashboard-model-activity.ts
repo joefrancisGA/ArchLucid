@@ -70,6 +70,8 @@ export function formatAiUsageFeatureLabel(feature: string): string {
       return "Report generation";
     case "QuickScan":
       return "Quick Scan";
+    case "Unspecified":
+      return "Unattributed";
     default:
       return feature.replace(/([a-z])([A-Z])/g, "$1 $2");
   }
