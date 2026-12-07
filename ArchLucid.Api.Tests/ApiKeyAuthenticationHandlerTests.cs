@@ -312,7 +312,27 @@ public sealed class ApiKeyAuthenticationHandlerTests
         AuthenticateResult result = await handler.InvokeHandleAuthenticateAsync();
 
         result.Succeeded.Should().BeFalse();
-        result.Failure?.Message.Should().Contain("Production");
+        result.Failure?.Message.Should().Contain("Development");
+    }
+
+    [SkippableFact]
+    public async Task When_enabled_false_and_bypass_true_in_staging_returns_failure()
+    {
+        DefaultHttpContext http = new();
+        IHostEnvironment env = Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Staging);
+        ApiKeyAuthHandlerTestDouble handler = CreateHandler(
+            new Dictionary<string, string?>
+            {
+                ["Authentication:ApiKey:Enabled"] = "false",
+                ["Authentication:ApiKey:DevelopmentBypassAll"] = "true"
+            },
+            http,
+            env);
+
+        AuthenticateResult result = await handler.InvokeHandleAuthenticateAsync();
+
+        result.Succeeded.Should().BeFalse();
+        result.Failure?.Message.Should().Contain("Development");
     }
 
     /// <summary>

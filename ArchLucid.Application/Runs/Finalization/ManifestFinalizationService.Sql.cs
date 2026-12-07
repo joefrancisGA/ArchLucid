@@ -164,6 +164,8 @@ public sealed partial class ManifestFinalizationService
             enlistInUnitOfWork: true,
             cancellationToken);
 
+        await PersistCommitCompletedEchoAsync(request, persisted, uow, enlistBeforeCommit: true, cancellationToken);
+
         await uow.CommitAsync(cancellationToken);
 
         foreach (Guid supersededManifestId in supersededManifestIds)
@@ -181,6 +183,11 @@ public sealed partial class ManifestFinalizationService
 
         await EmitManifestSupersededAuditsAsync(scope, request, supersededManifestIds, persisted.ManifestId, cancellationToken);
 
-        return new ManifestFinalizationResult(persisted.ManifestId, false, request.Contract.Metadata.ManifestVersion, persisted);
+        return new ManifestFinalizationResult(
+            persisted.ManifestId,
+            false,
+            request.Contract.Metadata.ManifestVersion,
+            persisted,
+            CommitCompletedEchoCoCommitted: true);
     }
 }

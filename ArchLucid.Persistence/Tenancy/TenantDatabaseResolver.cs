@@ -12,7 +12,7 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
     private const string CacheKeyPrefix = "ArchLucid:TenantSqlCs:";
     private const string ReadOnlyCacheKeyPrefix = "ArchLucid:TenantSqlReadCs:";
 
-    private sealed record CachedConnectionString(string Template, string Value);
+    private sealed record CachedConnectionString(string Template, string LogicalDatabaseName, string Value);
 
     private readonly ITenantDatabaseBindingRepository _bindings;
     private readonly IMemoryCache _cache;
@@ -60,20 +60,23 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         string cacheKey = CacheKeyPrefix + tenantId.ToString("D");
         string? template = snapshot.TenantCatalogConnectionStringTemplate?.Trim();
 
-        if (_cache.TryGetValue(cacheKey, out CachedConnectionString? cached)
-            && cached is not null && cached.Template == template)
-            return cached.Value;
-
-        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
-
+        // Fail closed before cache reuse so a cleared/null template cannot keep serving a prior hit.
         if (string.IsNullOrEmpty(template))
             throw new InvalidOperationException(
                 "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
 
+        if (await TryGetValidatedCachedAsync(cacheKey, template, tenantId, cancellationToken) is { } cachedHit)
+            return cachedHit;
+
+        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
+
         string resolved = SqlTenantCatalogConnectionStringFactory.FromTemplate(template, row.SqlLogicalDatabaseName);
 
         int seconds = Math.Clamp(snapshot.TenantBindingCacheSeconds, 1, 600);
-        _cache.Set(cacheKey, new CachedConnectionString(template, resolved), TimeSpan.FromSeconds(seconds));
+        _cache.Set(
+            cacheKey,
+            new CachedConnectionString(template, row.SqlLogicalDatabaseName, resolved),
+            TimeSpan.FromSeconds(seconds));
 
         return resolved;
     }
@@ -97,22 +100,54 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         RequireProductTenant(tenantId);
         string cacheKey = ReadOnlyCacheKeyPrefix + tenantId.ToString("D");
 
-        if (_cache.TryGetValue(cacheKey, out CachedConnectionString? cached)
-            && cached is not null && cached.Template == template)
-            return cached.Value;
-
-        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
-
+        // Catalog template is the per-tenant topology gate even for read-only opens; check before cache.
         if (string.IsNullOrWhiteSpace(snapshot.TenantCatalogConnectionStringTemplate))
-
             throw new InvalidOperationException(
                 "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
 
+        if (await TryGetValidatedCachedAsync(cacheKey, template, tenantId, cancellationToken) is { } cachedHit)
+            return cachedHit;
+
+        TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
+
         string resolved = SqlTenantCatalogConnectionStringFactory.FromTemplate(template, row.SqlLogicalDatabaseName);
         int seconds = Math.Clamp(snapshot.TenantBindingCacheSeconds, 1, 600);
-        _cache.Set(cacheKey, new CachedConnectionString(template, resolved), TimeSpan.FromSeconds(seconds));
+        _cache.Set(
+            cacheKey,
+            new CachedConnectionString(template, row.SqlLogicalDatabaseName, resolved),
+            TimeSpan.FromSeconds(seconds));
 
         return resolved;
+    }
+
+    private async Task<string?> TryGetValidatedCachedAsync(
+        string cacheKey,
+        string? template,
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(template))
+            return null;
+
+        if (!_cache.TryGetValue(cacheKey, out CachedConnectionString? cached)
+            || cached is null
+            || cached.Template != template)
+            return null;
+
+        // Re-check binding so Pending/Failed/renamed catalogs cannot keep serving a stale Active string.
+        TenantDatabaseBindingRecord? row = await _bindings.GetByTenantIdAsync(tenantId, cancellationToken);
+
+        if (row is null
+            || row.TenantId != tenantId
+            || row.ProvisioningState != TenantDatabaseProvisioningState.Active
+            || string.IsNullOrWhiteSpace(row.SqlLogicalDatabaseName)
+            || !string.Equals(row.SqlLogicalDatabaseName, cached.LogicalDatabaseName, StringComparison.OrdinalIgnoreCase))
+        {
+            _cache.Remove(cacheKey);
+            return null;
+        }
+
+        return cached.Value;
     }
 
     private async Task<TenantDatabaseBindingRecord> RequireActiveBindingAsync(Guid tenantId, CancellationToken cancellationToken)

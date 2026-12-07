@@ -20,6 +20,9 @@ export const SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_ACTION = "Start new vers
 
 export const SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_CANCEL_ACTION = "Cancel" as const;
 
+export const SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_DOOR_PENDING_DESCRIPTION =
+  "Resolving rehearsal door inheritance before this confirmation copy finalizes." as const;
+
 /** Command palette + work-action bridge discovery for spawn-locked clone CTAs. */
 export const SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_SPAWN_LOCK_DOM_TEST_ID =
   "architecture-spawn-lock-clone-snapshot" as const;

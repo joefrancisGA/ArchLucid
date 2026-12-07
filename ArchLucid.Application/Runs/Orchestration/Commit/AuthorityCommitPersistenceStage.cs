@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using ArchLucid.Application.Authority;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Sample;
@@ -108,11 +109,14 @@ public sealed class AuthorityCommitPersistenceStage(
         Guid runGuid,
         RunRecord runRecord,
         ArchitectureRequest request,
-        string actor,
+        string actorDisplayName,
+        string actorId,
         ReadyForCommitRun readyForCommitRun,
         AuthorityCommitDecisionMaterializationResult materialization,
         CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
         ManifestFinalizationResult finalization;
         try
         {
@@ -134,17 +138,14 @@ public sealed class AuthorityCommitPersistenceStage(
                     cancellationToken);
             }
 
-            bool emitAuthorityCommittedChainRequiredAudit =
-                await _userWorkspaceModeReader.IsWorkingDeskAsync(actor, cancellationToken);
-
             finalization = await _manifestFinalizationService.FinalizeAsync(
                 new ManifestFinalizationRequest
                 {
                     RunId = runGuid,
                     ExpectedFindingsSnapshotId = runRecord.FindingsSnapshotId!.Value,
                     ExpectedArtifactBundleId = runRecord.ArtifactBundleId,
-                    ActorUserId = actor,
-                    ActorUserName = actor,
+                    ActorUserId = actorId,
+                    ActorUserName = actorDisplayName,
                     CorrelationId = null,
                     ManifestModel = materialization.ManifestModel,
                     Contract = materialization.Contract,
@@ -157,8 +158,7 @@ public sealed class AuthorityCommitPersistenceStage(
                     PreloadedArchitectureRequest = request,
                     PreloadedArtifactBundle = preloadedArtifactBundle,
                     SkipPersistingPipelineArtifacts = materialization.SkipPersistingPipelineArtifacts,
-                    ReadyForCommitHandle = readyForCommitRun,
-                    EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChainRequiredAudit,
+                    ReadyForCommitHandle = readyForCommitRun
                 },
                 cancellationToken);
 
@@ -186,7 +186,7 @@ public sealed class AuthorityCommitPersistenceStage(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await _failureRecorder.RecordFailureAsync(actor, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
+            await _failureRecorder.RecordFailureAsync(actorDisplayName, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
             throw;
         }
 
@@ -195,12 +195,33 @@ public sealed class AuthorityCommitPersistenceStage(
         Cm.GoldenManifest contract = materialization.Contract;
         DecisionTrace trace = materialization.Trace;
 
-        await _baselineMutationAudit.RecordAsync(
-            AuditEventTypes.Baseline.Architecture.RunCompleted,
-            actor,
-            runId,
-            $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
-            cancellationToken);
+        // Working mode is keyed by canonical actor id (jwt oid), not display name — same as
+        // FinalizeReadinessService / career artifact gates (ADR 0075).
+        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actorId, cancellationToken))
+        {
+            await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
+                _auditService,
+                _scopeContextProvider,
+                actorId,
+                actorDisplayName,
+                _logger,
+                runGuid,
+                contract.SystemName,
+                AuthorityCommittedChainDurableAudit.FromManifestDocument(persisted),
+                "authority-career-commit",
+                richFindingsAndGraph: true,
+                cancellationToken);
+        }
+
+        if (!finalization.CommitCompletedEchoCoCommitted)
+        {
+            await _baselineMutationAudit.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunCompleted,
+                actorDisplayName,
+                runId,
+                $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
+                cancellationToken);
+        }
         ScopeContext commitScope = _scopeContextProvider.GetCurrentScope();
         DateTimeOffset committedUtc = TimeProvider.System.GetUtcNow();
         await _trialFunnelCommitHook.OnTrialTenantManifestCommittedAsync(commitScope.TenantId, committedUtc, cancellationToken);
@@ -226,8 +247,8 @@ public sealed class AuthorityCommitPersistenceStage(
             {
                 AuditEvent requestReleased = commitScope.CreateAuditEvent(
                     AuditEventTypes.RequestReleased,
-                    actor,
-                    actor,
+                    actorId,
+                    actorDisplayName,
                     JsonSerializer.Serialize(
                         new
                         {

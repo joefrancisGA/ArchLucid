@@ -46,13 +46,14 @@ export type QualityGateMetricsTileProps = {
 };
 
 export function QualityGateMetricsTile({ surface = "operator" }: QualityGateMetricsTileProps): React.JSX.Element {
-  const { data: snapshot } = useOperatorAiQualitySnapshotQuery();
+  const { data: snapshot, isPending } = useOperatorAiQualitySnapshotQuery();
   const recall = snapshot?.retrievalIr.meanRecallAt5 ?? null;
   const mrr = snapshot?.retrievalIr.meanMrr ?? null;
   const executiveSurface = surface === "sponsor";
+  const metricsPending = isPending;
 
   return (
-    <Card data-testid="quality-gate-metrics-tile">
+    <Card data-testid="quality-gate-metrics-tile" aria-busy={metricsPending || undefined}>
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={`m-0 ${OPERATOR_TYPOGRAPHY.sectionTitle}`}>
@@ -72,18 +73,26 @@ export function QualityGateMetricsTile({ surface = "operator" }: QualityGateMetr
         ) : null}
       </CardHeader>
       <CardContent className={cn("grid gap-3 sm:grid-cols-2", OPERATOR_TYPOGRAPHY.body)}>
-        <div>
-          <p className={cn("m-0 text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>
-            {executiveSurface ? "Retrieval accuracy (top results)" : "Mean recall@5 (golden cohort)"}
+        {metricsPending ? (
+          <p className="m-0 sm:col-span-2 text-neutral-500 dark:text-neutral-400" data-testid="quality-gate-metrics-tile-loading" role="status">
+            Loading quality metrics…
           </p>
-          <p className="m-0 font-mono text-lg text-neutral-900 dark:text-neutral-100">{formatMetric(recall, 4)}</p>
-        </div>
-        <div>
-          <p className={cn("m-0 text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>
-            {executiveSurface ? "Rank quality" : "Mean MRR"}
-          </p>
-          <p className="m-0 font-mono text-lg text-neutral-900 dark:text-neutral-100">{formatMetric(mrr, 4)}</p>
-        </div>
+        ) : (
+          <>
+            <div>
+              <p className={cn("m-0 text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>
+                {executiveSurface ? "Retrieval accuracy (top results)" : "Mean recall@5 (golden cohort)"}
+              </p>
+              <p className="m-0 font-mono text-lg text-neutral-900 dark:text-neutral-100">{formatMetric(recall, 4)}</p>
+            </div>
+            <div>
+              <p className={cn("m-0 text-neutral-500", OPERATOR_TYPOGRAPHY.helper)}>
+                {executiveSurface ? "Rank quality" : "Mean MRR"}
+              </p>
+              <p className="m-0 font-mono text-lg text-neutral-900 dark:text-neutral-100">{formatMetric(mrr, 4)}</p>
+            </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );

@@ -85,6 +85,10 @@ public static class AzureInventorySecurityBaselineClassifier
             if (posture == ApimCredentialPosture.SatisfiedForReviewedScope)
                 return null;
 
+            IReadOnlyList<string>? inlineNamedValueNames = posture == ApimCredentialPosture.InlineCredentialRisk
+                ? CollectInlineNamedValueNames(apimProperties)
+                : null;
+
             return new InventorySecurityBaselineFinding(
                 resourceId,
                 resourceType,
@@ -94,7 +98,8 @@ public static class AzureInventorySecurityBaselineClassifier
                         ? "API Management reports a public management endpoint or missing virtual-network integration. Review exposure before concluding credential posture."
                         : "Insufficient evidence: API Management credential and network posture is unverified. Collect tier, identity, named-value binding, and management exposure settings.")
                 + fallbackDisclosure,
-                "api-management-credential-posture");
+                "api-management-credential-posture",
+                inlineNamedValueNames);
         }
 
         if (resourceType.Equals("Microsoft.EventGrid/topics", StringComparison.OrdinalIgnoreCase)
@@ -227,9 +232,10 @@ public static class AzureInventorySecurityBaselineClassifier
         string virtualNetworkType = ReadString(properties, "virtualNetworkType");
         bool inlineNamedValue = false;
         bool keyVaultReferenceObserved = false;
+        bool namedValuesCollectionObserved = properties.TryGetProperty("namedValues", out JsonElement namedValues)
+            && namedValues.ValueKind == JsonValueKind.Array;
 
-        if (properties.TryGetProperty("namedValues", out JsonElement namedValues)
-            && namedValues.ValueKind == JsonValueKind.Array)
+        if (namedValuesCollectionObserved)
         {
             foreach (JsonElement namedValue in namedValues.EnumerateArray())
             {
@@ -264,12 +270,50 @@ public static class AzureInventorySecurityBaselineClassifier
             && identity.ValueKind == JsonValueKind.Object
             && !string.IsNullOrWhiteSpace(ReadString(identity, "type"));
         bool hasNetworkEvidence = publicNetworkAccess.HasValue || virtualNetworkType.Length > 0;
-        bool hasNamedValueEvidence = inlineNamedValue || keyVaultReferenceObserved;
 
-        if (!hasIdentity && !hasNetworkEvidence && !hasNamedValueEvidence)
+        if (!namedValuesCollectionObserved)
+            return ApimCredentialPosture.InsufficientEvidence;
+
+        if (!hasIdentity || !hasNetworkEvidence)
             return ApimCredentialPosture.InsufficientEvidence;
 
         return ApimCredentialPosture.SatisfiedForReviewedScope;
+    }
+
+    /// <summary>Named-value identifiers with inline secret bindings; secret values are not read.</summary>
+    public static IReadOnlyList<string> CollectInlineNamedValueNames(JsonElement properties)
+    {
+        if (properties.ValueKind != JsonValueKind.Object
+            || !properties.TryGetProperty("namedValues", out JsonElement namedValues)
+            || namedValues.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        List<string> names = [];
+
+        foreach (JsonElement namedValue in namedValues.EnumerateArray())
+        {
+            if (!namedValue.TryGetProperty("properties", out JsonElement namedValueProperties))
+                continue;
+
+            if (!namedValueProperties.TryGetProperty("value", out JsonElement inline)
+                || inline.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(inline.GetString()))
+                continue;
+
+            string name = ReadString(namedValue, "name");
+
+            if (name.Length == 0)
+                name = ReadString(namedValueProperties, "displayName");
+
+            if (name.Length == 0)
+                continue;
+
+            names.Add(name);
+        }
+
+        return names;
     }
 
     public static EventGridLocalAuthenticationPosture EvaluateEventGridLocalAuthentication(JsonElement properties)

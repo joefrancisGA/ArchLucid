@@ -1,0 +1,8 @@
+{
+  "cohortId": "synthetic-labelled-preview-sample",
+  "usefulReviewsCaught": 1,
+  "noisyReferrals": 2,
+  "missedUsefulReviews": 0,
+  "baselineOnlyMatches": 1,
+  "notes": "Synthetic rollup matching EvidenceBoundFindingDeduplicationTests labelled preview sample (1/2/0/1); not operator agreement evidence."
+}

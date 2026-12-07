@@ -30,12 +30,17 @@ import {
 import { alertRoutingRowDeliveryStatus } from "@/lib/alert-routing-presentation";
 import { parseAlertRoutingCriteriaFromMetadata } from "@/lib/alert-routing-criteria";
 import { formatInstantForLocale } from "@/lib/locale-datetime";
+import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { AlertRoutingDeliveryAttempt, AlertRoutingSubscription } from "@/types/alert-routing";
 
 export type AlertRoutingDestinationListProps = {
   items: readonly AlertRoutingSubscription[];
   attemptsBySub: Record<string, AlertRoutingDeliveryAttempt[]>;
+  attemptsLoadingSubId: string | null;
+  attemptsErrorBySub: Record<string, ApiLoadFailureState>;
+  attemptsLoadedSubIds: Record<string, true>;
   canMutateRouting: boolean;
   testingId: string | null;
   onAddDestination: () => void;
@@ -47,6 +52,9 @@ export type AlertRoutingDestinationListProps = {
 export function AlertRoutingDestinationList({
   items,
   attemptsBySub,
+  attemptsLoadingSubId,
+  attemptsErrorBySub,
+  attemptsLoadedSubIds,
   canMutateRouting,
   testingId,
   onAddDestination,
@@ -81,6 +89,10 @@ export function AlertRoutingDestinationList({
             const criteria = parseAlertRoutingCriteriaFromMetadata(item.metadataJson);
             const deliveryStatus = alertRoutingRowDeliveryStatus(item);
             const attempts = attemptsBySub[item.routingSubscriptionId] ?? [];
+            const subscriptionId = item.routingSubscriptionId;
+            const attemptsLoading = attemptsLoadingSubId === subscriptionId;
+            const attemptsError = attemptsErrorBySub[subscriptionId];
+            const attemptsLoaded = attemptsLoadedSubIds[subscriptionId] === true;
 
             return (
               <EnterpriseTableRow
@@ -166,8 +178,43 @@ export function AlertRoutingDestinationList({
                       </Button>
                     ) : null}
                   </div>
+                  {attemptsLoading ? (
+                    <p
+                      role="status"
+                      aria-busy="true"
+                      className={cn("mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                      data-testid={`alert-routing-delivery-attempts-loading-${subscriptionId}`}
+                    >
+                      Loading delivery history…
+                    </p>
+                  ) : null}
+                  {attemptsError !== undefined ? (
+                    <div
+                      role="alert"
+                      className="mt-2"
+                      data-testid={`alert-routing-delivery-attempts-error-${subscriptionId}`}
+                    >
+                      <OperatorApiProblem
+                        problem={attemptsError.problem}
+                        fallbackMessage={attemptsError.message}
+                        correlationId={attemptsError.correlationId}
+                      />
+                    </div>
+                  ) : null}
+                  {attemptsLoaded && attempts.length === 0 ? (
+                    <p
+                      role="status"
+                      className={cn("mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                      data-testid={`alert-routing-delivery-attempts-empty-${subscriptionId}`}
+                    >
+                      No delivery attempts recorded yet.
+                    </p>
+                  ) : null}
                   {attempts.length > 0 ? (
-                    <ul className={cn("mt-2 list-disc pl-4", OPERATOR_TYPOGRAPHY.helper)}>
+                    <ul
+                      className={cn("mt-2 list-disc pl-4", OPERATOR_TYPOGRAPHY.helper)}
+                      data-testid={`alert-routing-delivery-attempts-list-${subscriptionId}`}
+                    >
                       {attempts.map((attempt) => (
                         <li key={attempt.alertDeliveryAttemptId}>
                           {attempt.status} — {new Date(attempt.attemptedUtc).toLocaleString()}

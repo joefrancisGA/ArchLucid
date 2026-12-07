@@ -50,7 +50,7 @@ The automated RC workflow does not opt in by default. See the [strict RC runbook
 
 Pass both `--observations` and `--observations-sha256` for the reviewed, scoped bundle. It contains `schemaVersion: 1`, `scope`, `predictionSha256`, `windows` (ordered non-overlapping `baseline` and `current` UTC ranges), and `records`. Each record identifies `caseId`, `service`, `changeId`, `evidenceSha256`, `observedUtc`, and `state`. Observations must be subsequent to the bound prediction timestamp and within one of the declared windows. A change-and-service pair and evidence digest cannot be counted twice. Use the same scope, evidence collection criteria and comparable case mix in both windows.
 
-The report preserves predicted versus observed state, evidence pins, known and unknown outcome counts, and the difference in mismatch rates in basis points. An undefined rate or drift is null, not zero. Changes in sample mix can change the rates. Neither an agreement nor a mismatch establishes causation or certifies safety. No independently authorized post-change data is bundled. Tests exercise synthetic observation records.
+The report preserves predicted versus observed state, evidence pins, known and unknown outcome counts, and the difference in mismatch rates in basis points. An undefined rate or drift is null, not zero. Changes in sample mix can change the rates. Neither an agreement nor a mismatch establishes causation or certifies safety. No independently authorized post-change data is bundled. Tests exercise synthetic observation records. Pinned mix-shift scenarios live in [`tests/assurance/fnd123/observation-windows.json`](../../tests/assurance/fnd123/observation-windows.json).
 
 ## Run a candidate runtime adapter
 

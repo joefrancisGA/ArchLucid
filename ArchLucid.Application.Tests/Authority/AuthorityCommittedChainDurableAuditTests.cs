@@ -43,7 +43,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredAsync(
             auditService.Object,
             scopeProvider.Object,
-            "actor-1",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             runId,
             "AlphaSys",
@@ -57,7 +58,7 @@ public sealed class AuthorityCommittedChainDurableAuditTests
     }
 
     [Fact]
-    public async Task LogRequiredAsync_sets_ExplicitActor_and_stamps_caller_actor()
+    public async Task LogRequiredAsync_stamps_canonical_actor_id_and_display_name()
     {
         Guid runId = Guid.NewGuid();
         AuthorityManifestPersistResult chain = CreateChain();
@@ -73,7 +74,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
             auditService.Object,
             scopeProvider.Object,
-            "caller-actor",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             runId,
             "AlphaSys",
@@ -84,8 +86,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
 
         captured.Should().NotBeNull();
         captured!.ExplicitActor.Should().BeTrue();
-        captured.ActorUserId.Should().Be("caller-actor");
-        captured.ActorUserName.Should().Be("caller-actor");
+        captured.ActorUserId.Should().Be("jwt:tenant:oid");
+        captured.ActorUserName.Should().Be("Display Name");
     }
 
     [Fact]
@@ -107,7 +109,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         await AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
             auditService.Object,
             scopeProvider.Object,
-            "caller-actor",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             runId,
             "AlphaSys",
@@ -140,7 +143,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
             auditService.Object,
             scopeProvider.Object,
-            "caller-actor",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             runId,
             "AlphaSys",
@@ -168,7 +172,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
             auditService.Object,
             scopeProvider.Object,
-            "caller-actor",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             runId,
             "AlphaSys",
@@ -196,7 +201,8 @@ public sealed class AuthorityCommittedChainDurableAuditTests
         Func<Task> act = () => AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
             Mock.Of<IAuditService>(),
             Mock.Of<IScopeContextProvider>(),
-            "caller-actor",
+            "jwt:tenant:oid",
+            "Display Name",
             NullLogger.Instance,
             Guid.NewGuid(),
             projectSlug!,
@@ -226,6 +232,7 @@ public sealed class AuthorityCommittedChainDurableAuditTests
             .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("audit down"));
         Mock<IActorContext> actorContext = new();
+        actorContext.Setup(a => a.GetActorId()).Returns("demo-seed-id");
         actorContext.Setup(a => a.GetActor()).Returns("demo-seed");
 
         Func<Task> act = () => AuthorityCommittedChainDurableAudit.TryLogAsync(
@@ -241,6 +248,37 @@ public sealed class AuthorityCommittedChainDurableAuditTests
             CancellationToken.None);
 
         await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task TryLogAsync_when_actor_identity_missing_skips_audit_without_throwing()
+    {
+        Mock<IAuditService> auditService = new(MockBehavior.Strict);
+        Mock<IActorContext> actorContext = new();
+        actorContext.Setup(a => a.GetActorId()).Returns("   ");
+        actorContext.Setup(a => a.GetActor()).Returns("demo-seed");
+
+        Func<Task> act = () => AuthorityCommittedChainDurableAudit.TryLogAsync(
+            auditService.Object,
+            Mock.Of<IScopeContextProvider>(),
+            actorContext.Object,
+            NullLogger.Instance,
+            Guid.NewGuid(),
+            "AlphaSys",
+            new AuthorityManifestPersistResult(
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                Guid.NewGuid()),
+            "demo-seed",
+            richFindingsAndGraph: false,
+            CancellationToken.None);
+
+        await act.Should().NotThrowAsync();
+        auditService.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
