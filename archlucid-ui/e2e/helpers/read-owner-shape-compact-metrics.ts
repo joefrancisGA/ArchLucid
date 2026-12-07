@@ -150,8 +150,13 @@ export async function readOwnerShapeCompactMetrics(
         ?? "100",
       10,
     );
-    const viewBoxToUnionWidthRatio = mappedUnionWidth > 0 ? viewBoxWidth / mappedUnionWidth : Number.NaN;
-    const viewBoxToUnionHeightRatio = mappedUnionHeight > 0 ? viewBoxHeight / mappedUnionHeight : Number.NaN;
+
+    // Guard against empty/invalid unions (e.g., when all mapped boxes are null and the union reduce keeps ±Infinity).
+    const safeMappedUnionWidth = Number.isFinite(mappedUnionWidth) ? mappedUnionWidth : 0;
+    const safeMappedUnionHeight = Number.isFinite(mappedUnionHeight) ? mappedUnionHeight : 0;
+
+    const viewBoxToUnionWidthRatio = safeMappedUnionWidth > 0 ? viewBoxWidth / safeMappedUnionWidth : Number.NaN;
+    const viewBoxToUnionHeightRatio = safeMappedUnionHeight > 0 ? viewBoxHeight / safeMappedUnionHeight : Number.NaN;
 
     return {
       nodeCount: nodeElements.length,
