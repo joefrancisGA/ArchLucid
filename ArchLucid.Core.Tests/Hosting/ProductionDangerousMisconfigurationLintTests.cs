@@ -209,6 +209,18 @@ public sealed class ProductionDangerousMisconfigurationLintTests
     }
 
     [Fact]
+    public void DescribeFailFastFindings_whitespace_aspnet_environment_throws()
+    {
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase))
+            .Build();
+
+        Action act = () => ProductionDangerousMisconfigurationLint.DescribeFailFastFindings(configuration, "   ");
+
+        act.Should().Throw<ArgumentException>().WithParameterName("aspNetCoreEnvironmentName");
+    }
+
+    [Fact]
     public void DescribeFailFastFindings_otlp_endpoint_with_enabled_false_still_requires_other_sink()
     {
         Dictionary<string, string?> data = new(StringComparer.OrdinalIgnoreCase)
