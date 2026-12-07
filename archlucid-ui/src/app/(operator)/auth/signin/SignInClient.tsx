@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+
+import { storeInvitationToken } from "@/lib/auth/email-otp-session";
 
 import { PostAuthBootstrapExitActions } from "@/app/(operator)/auth/bootstrap/PostAuthBootstrapExitActions";
 import { AuthErrorPanel } from "@/app/(operator)/auth/signin/AuthErrorPanel";
@@ -23,6 +25,12 @@ export function SignInClient() {
 
   const showsSessionMessage = Boolean(reason && reason.length > 0);
   const [sessionRecoveryError, setSessionRecoveryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (invitationToken && invitationToken.trim().length > 0) {
+      storeInvitationToken(invitationToken);
+    }
+  }, [invitationToken]);
 
   const handleSessionRecoverySignIn = () => {
     if (!isJwtAuthMode()) {

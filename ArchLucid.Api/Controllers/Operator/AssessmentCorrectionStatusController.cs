@@ -1,5 +1,7 @@
 using ArchLucid.Api.Attributes;
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Analysis.HistoricalRevalidation;
+using ArchLucid.Host.Core.ProblemDetails;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Tenancy;
 
@@ -34,7 +36,11 @@ public sealed class AssessmentCorrectionStatusController(AssessmentCorrectionSta
         CancellationToken cancellationToken = default)
     {
         if (originalAssessmentId == Guid.Empty)
-            return BadRequest("Original assessment id is required.");
+        {
+            return this.BadRequestProblem(
+                "Original assessment id is required.",
+                ProblemTypes.ValidationFailed);
+        }
 
         AssessmentCorrectionStatusProjection.View view = await _statusService
             .GetStatusAsync(originalAssessmentId, originalDescriptorSha256, coverageComplete, cancellationToken)

@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { OperatorSectionLoadFailure } from "@/components/operator/OperatorSectionLoadFailure";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSponsorNextActionInputsQuery } from "@/hooks/use-sponsor-next-action-inputs-query";
 import { buildSponsorScorecardRecommendedActions } from "@/lib/sponsor-scorecard-recommended-actions";
@@ -42,7 +43,29 @@ export function SponsorDashboardNextActionSection(
     return recommendedActions[0] ?? null;
   }, [inputsQuery.data, summary]);
 
-  if (loading || action === null) {
+  if (loading) {
+    return null;
+  }
+
+  if (inputsQuery.isError) {
+    return (
+      <Card data-testid="sponsor-dashboard-next-action">
+        <CardHeader className="pb-2">
+          <CardTitle className={OPERATOR_TYPOGRAPHY.sectionTitle}>{v.nextActionSectionTitle}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <OperatorSectionLoadFailure
+            message="Next action recommendations are unavailable right now."
+            onRetry={() => void inputsQuery.refetch()}
+            retrying={inputsQuery.isFetching}
+            testId="sponsor-dashboard-next-action-load-failure"
+          />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (action === null) {
     return null;
   }
 
