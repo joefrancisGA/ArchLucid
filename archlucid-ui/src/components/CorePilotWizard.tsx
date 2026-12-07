@@ -182,19 +182,22 @@ export function CorePilotWizardLauncher() {
   const [dialogOpen, setDialogOpenState] = useState(urlWizardOpen);
   const [suppressFabOffer, setSuppressFabOffer] = useState(false);
   const [state, dispatch] = useReducer(corePilotWizardReducer, createInitialCorePilotWizardState());
+  const wizardUiRenderable = hydrated && !state.preferences.dontShowNavigator && !wizardHiddenForAutomation();
 
   const syncCorePilotWizardToUrl = useCallback(
     (open: boolean, stepIndex: number) => {
+      const effectiveOpen = open && wizardUiRenderable;
+
       router.replace(
         corePilotWizardHrefFromSearch(
           searchParams.toString(),
-          { open, stepIndex: open ? stepIndex : null },
+          { open: effectiveOpen, stepIndex: effectiveOpen ? stepIndex : null },
           pathname,
         ),
         { scroll: false },
       );
     },
-    [pathname, router, searchParams],
+    [pathname, router, searchParams, wizardUiRenderable],
   );
 
   const setDialogOpen = useCallback(
@@ -218,16 +221,30 @@ export function CorePilotWizardLauncher() {
   }, []);
 
   useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+
+    if (!wizardUiRenderable) {
+      setDialogOpenState(false);
+
+      if (urlWizardOpen) {
+        syncCorePilotWizardToUrl(false, state.stepIndex);
+      }
+
+      return;
+    }
+
     setDialogOpenState(urlWizardOpen);
-  }, [urlWizardOpen]);
+  }, [hydrated, state.stepIndex, syncCorePilotWizardToUrl, urlWizardOpen, wizardUiRenderable]);
 
   useEffect(() => {
-    if (urlWizardStep === null || !urlWizardOpen) {
+    if (urlWizardStep === null || !urlWizardOpen || !wizardUiRenderable) {
       return;
     }
 
     dispatch({ type: "goto", stepIndex: urlWizardStep });
-  }, [urlWizardOpen, urlWizardStep]);
+  }, [urlWizardOpen, urlWizardStep, wizardUiRenderable]);
 
   /** Persist durable preferences + checkpoints. */
   useEffect(() => {
@@ -277,7 +294,7 @@ export function CorePilotWizardLauncher() {
   const step = BLUEPRINT_STEPS[state.stepIndex] ?? BLUEPRINT_STEPS[0];
   const pct = Math.round(((state.stepIndex + 1) / CORE_PILOT_WIZARD_STEP_COUNT) * 100);
   const onLastScreen = state.stepIndex >= CORE_PILOT_WIZARD_STEP_COUNT - 1;
-  const navigatorAllowed = hydrated && !state.preferences.dontShowNavigator && !wizardHiddenForAutomation();
+  const navigatorAllowed = wizardUiRenderable;
 
   function handlePrimaryAdvance() {
     if (state.status === "completed" && state.stepIndex === CORE_PILOT_WIZARD_STEP_COUNT - 1) {

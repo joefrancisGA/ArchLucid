@@ -4,12 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const BACKUP_ENV = process.env;
 
+const changesSinceLastReviewSearch = { value: "" };
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/architecture/reviews/run-1",
+  useSearchParams: () => new URLSearchParams(changesSinceLastReviewSearch.value),
+}));
+
 import { ChangesSinceLastReviewBanner } from "./ChangesSinceLastReviewBanner";
 
 expect.extend(toHaveNoViolations);
 
 describe("ChangesSinceLastReviewBanner", () => {
   beforeEach(() => {
+    changesSinceLastReviewSearch.value = "";
     vi.resetModules();
   });
 
@@ -69,6 +77,27 @@ describe("ChangesSinceLastReviewBanner", () => {
       "href",
       "/insights/compare-two-reviews?priorRunId=claims-intake-run-v1&laterRunId=customer-intake-modernization",
     );
+  });
+
+  it("starts expanded when changesSinceLastReviewOpen=1 is present in search params", () => {
+    changesSinceLastReviewSearch.value = "changesSinceLastReviewOpen=1";
+
+    render(
+      <ChangesSinceLastReviewBanner
+        priorReviewDateLabel="May 9, 2026"
+        priorRunId="prior-run"
+        currentRunId="current-run"
+        copy={{
+          netChangeLine: "+1 new findings",
+          severityShiftLine: null,
+        }}
+      />,
+    );
+
+    const banner = screen.getByTestId("changes-since-last-review-banner");
+
+    expect(banner).toHaveAttribute("open");
+    expect(screen.getByText("+1 new findings")).toBeVisible();
   });
 
   it("has no serious axe violations when expanded", async () => {
