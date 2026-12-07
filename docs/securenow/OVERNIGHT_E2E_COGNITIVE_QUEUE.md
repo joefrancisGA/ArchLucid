@@ -36,7 +36,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append Evidence Lab “Next increments” or COG-watch while EL-3g–3i PRs are open._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 20 | A11y slice | SecureNow first-hour mock axe | `e2e-a11y-securenow-first-hour-577a` | Extends #14 home pattern |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
