@@ -94,6 +94,20 @@ describe("source-scan harness", () => {
     ).toThrow();
   });
 
+  it("flags no-substitution template module specifiers", () => {
+    const modulePath = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+    expect(() =>
+      assertNoValueImportFromModule("import Bridge from `" + modulePath + "`;", modulePath),
+    ).toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(
+        "import client = require(`" + modulePath + "`);",
+        modulePath,
+      ),
+    ).toThrow();
+  });
+
   it("flags import-equals require and parses JSX sources as TSX from the file name", () => {
     const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
 

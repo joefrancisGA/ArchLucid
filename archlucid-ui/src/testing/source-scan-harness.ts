@@ -87,14 +87,16 @@ export function expectSourceNotMatches(
   expect(source, `${label} should not match ${pattern}`).not.toMatch(pattern);
 }
 
-function moduleSpecifierText(node: ts.ImportDeclaration | ts.ExportDeclaration): string | null {
-  const specifier = node.moduleSpecifier;
-
-  if (specifier === undefined || !ts.isStringLiteral(specifier)) {
+function literalModuleText(expression: ts.Expression | undefined): string | null {
+  if (expression === undefined || !ts.isStringLiteralLike(expression)) {
     return null;
   }
 
-  return specifier.text;
+  return expression.text;
+}
+
+function moduleSpecifierText(node: ts.ImportDeclaration | ts.ExportDeclaration): string | null {
+  return literalModuleText(node.moduleSpecifier);
 }
 
 function namedImportsPullRuntime(named: ts.NamedImports): boolean {
@@ -166,15 +168,11 @@ function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
 function externalModuleReferenceText(node: ts.ImportEqualsDeclaration): string | null {
   const reference = node.moduleReference;
 
-  if (!ts.isExternalModuleReference(reference) || reference.expression === undefined) {
+  if (!ts.isExternalModuleReference(reference)) {
     return null;
   }
 
-  if (!ts.isStringLiteral(reference.expression)) {
-    return null;
-  }
-
-  return reference.expression.text;
+  return literalModuleText(reference.expression);
 }
 
 function scriptKindForScan(options: RuntimeImportScanOptions): ts.ScriptKind {
