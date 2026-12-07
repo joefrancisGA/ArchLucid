@@ -48,7 +48,8 @@ public static class OperationalPublicAccessSimulation
 
         List<string> limits = ["modeled-not-observed", "overall-service-continuity-not-established"];
         if (coverage.Classes.Count < Enum.GetValues<OperationalDependencyKind>().Length || coverage.RelationshipsTruncated
-            || coverage.Classes.Any(entry => entry.Status is not ("observed-within-scope" or "no-dependency-observed")))
+            || coverage.Classes.Any(entry => entry.Status is not (OperationalDependencyClassCoverageStatuses.ObservedWithinScope
+                or OperationalDependencyClassCoverageStatuses.NoDependencyObserved)))
         {
             limits.Add("dependency-coverage-incomplete");
         }

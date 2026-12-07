@@ -8,12 +8,14 @@ const reloadMock = vi.fn();
 const completenessState = vi.hoisted(() => ({
   loading: false,
   complete: false as boolean | null,
+  loadFailure: null as { kind: string; message: string } | null,
 }));
 
 vi.mock("@/hooks/use-pilot-roi-baseline-completeness", () => ({
   usePilotRoiBaselineCompleteness: () => ({
     loading: completenessState.loading,
     complete: completenessState.complete,
+    loadFailure: completenessState.loadFailure,
     reload: reloadMock,
   }),
 }));
@@ -38,6 +40,7 @@ describe("SponsorRoiBaselineGateNotice", () => {
   beforeEach(() => {
     completenessState.loading = false;
     completenessState.complete = false;
+    completenessState.loadFailure = null;
     reloadMock.mockReset();
   });
 
@@ -71,6 +74,26 @@ describe("SponsorRoiBaselineGateNotice", () => {
     fireEvent.click(screen.getByTestId("sponsor-roi-baseline-gate-send-anyway"));
 
     expect(screen.queryByTestId("sponsor-roi-baseline-gate-notice")).not.toBeInTheDocument();
+  });
+
+  it("announces loading with aria-busy while baseline posture is checked", () => {
+    completenessState.loading = true;
+
+    render(<SponsorRoiBaselineGateNotice isFinalized />);
+
+    const loading = screen.getByTestId("sponsor-roi-baseline-gate-loading");
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByTestId("sponsor-roi-baseline-gate-notice")).not.toBeInTheDocument();
+  });
+
+  it("shows retry affordances when the baseline probe fails", () => {
+    completenessState.loadFailure = { kind: "http", message: "unavailable" };
+    completenessState.complete = null;
+
+    render(<SponsorRoiBaselineGateNotice isFinalized />);
+
+    expect(screen.getByTestId("sponsor-roi-baseline-gate-load-failed")).toBeInTheDocument();
+    expect(screen.getByTestId("sponsor-roi-baseline-gate-retry")).toBeInTheDocument();
   });
 
   it("opens the guided baseline wizard from the secondary CTA", () => {

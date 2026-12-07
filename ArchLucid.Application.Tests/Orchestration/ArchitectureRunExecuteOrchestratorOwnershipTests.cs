@@ -343,6 +343,119 @@ public sealed class ArchitectureRunExecuteOrchestratorOwnershipTests
             "local-hold guard throws before renewal scope; ownership finally must not run");
     }
 
+    [Fact]
+    public async Task ExecuteRunAsync_records_RunFailed_baseline_audit_with_none_token_when_caller_cancelled_after_run_deleted()
+    {
+        Guid runGuid = Guid.Parse("62626262-6262-6262-6262-626262626262");
+        string runId = runGuid.ToString("N");
+        int runLoadCount = 0;
+        using CancellationTokenSource cts = new();
+        cts.Cancel();
+
+        RunRecord header = new()
+        {
+            RunId = runGuid,
+            TenantId = TestScope.TenantId,
+            WorkspaceId = TestScope.WorkspaceId,
+            ScopeProjectId = TestScope.ProjectId,
+            ProjectId = "default",
+            ArchitectureRequestId = "req-ownership-audit-cancel",
+            LegacyRunStatus = nameof(ArchitectureRunStatus.TasksGenerated),
+            PinnedPolicyPackIdsJson = "[]",
+            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+        };
+
+        Mock<IRunExecuteOwnershipLeaseService> ownership = CreateEnabledOwnershipMock(runGuid);
+
+        Mock<IRunRepository> runRepo = new();
+        runRepo
+            .Setup(r => r.GetByIdAsync(TestScope, runGuid, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                runLoadCount++;
+
+                return runLoadCount <= 2 ? header : null;
+            });
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
+
+        Mock<IArchitectureRequestRepository> requestRepo = new();
+        requestRepo
+            .Setup(r => r.GetByIdAsync("req-ownership-audit-cancel", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureRequest
+            {
+                RequestId = "req-ownership-audit-cancel",
+                Description = new string('x', 12),
+                SystemName = "OwnershipAuditCancel",
+            });
+
+        Mock<IAgentTaskRepository> taskRepo = new();
+        taskRepo
+            .Setup(t => t.GetByRunIdAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AgentTask { RunId = runId, AgentType = AgentType.Topology, TaskId = "topology-task-audit-cancel" },
+            ]);
+
+        Mock<IRequestContentSafetyPrecheck> safety = new();
+        safety
+            .Setup(s => s.EvaluateAsync(It.IsAny<ArchitectureRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RequestContentSafetyResult { IsAllowed = true });
+
+        Mock<IActorContext> actor = new();
+        actor.Setup(a => a.GetActor()).Returns("ownership-audit-cancel-test");
+
+        Mock<IBaselineMutationAuditService> baselineAudit = new();
+        baselineAudit
+            .Setup(a => a.RecordAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((string _, string _, string _, string? _, CancellationToken token) =>
+            {
+                token.ThrowIfCancellationRequested();
+
+                return Task.CompletedTask;
+            });
+
+        ArchitectureRunExecuteOrchestrator sut = ArchitectureRunExecuteOrchestratorTestFactory.Create(
+            runRepo.Object,
+            scopeProvider.Object,
+            requestRepo.Object,
+            taskRepo.Object,
+            Mock.Of<IAgentExecutor>(),
+            new ArchitectureRunExecuteOrchestratorCreateArgs
+            {
+                ActorContext = actor.Object,
+                BaselineMutationAuditService = baselineAudit.Object,
+                PostExecuteHooks = ArchitectureRunExecuteOrchestratorTestFactory.CreatePostExecuteHooks(
+                    scopeContextProvider: scopeProvider.Object,
+                    runRepository: runRepo.Object),
+                RequestContentSafetyPrecheck = safety.Object,
+                AgentExecutionOptions = Options.Create(new AgentExecutionOptions()),
+                RunExecuteOwnershipLeaseService = ownership.Object,
+                Logger = NullLogger<ArchitectureRunExecuteOrchestrator>.Instance,
+            });
+
+        Func<Task> act = () => sut.ExecuteRunAsync(runId, cts.Token);
+
+        await act.Should().ThrowAsync<RunNotFoundException>();
+
+        ownership.Verify(s => s.AcquireAsync(runGuid, It.IsAny<CancellationToken>()), Times.Once);
+        ownership.Verify(s => s.ReleaseAsync(runGuid, CancellationToken.None), Times.Once);
+        baselineAudit.Verify(
+            a => a.RecordAsync(
+                AuditEventTypes.Baseline.Architecture.RunFailed,
+                "ownership-audit-cancel-test",
+                runId,
+                "Run not found.",
+                CancellationToken.None),
+            Times.Once);
+    }
+
     private static Mock<IRunExecuteOwnershipLeaseService> CreateEnabledOwnershipMock(Guid runGuid)
     {
         Mock<IRunExecuteOwnershipLeaseService> ownership = new();

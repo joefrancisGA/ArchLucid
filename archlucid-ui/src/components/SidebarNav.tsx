@@ -119,7 +119,7 @@ export function SidebarNav() {
             <SidebarNavCluster
               row={row}
               pathname={pathname}
-              demoUi={demoUi}
+              demoUi={resolvedDemoUi}
               buyerPolishedShell={buyerPolishedShell}
               isGovernanceModeEnabled={isGovernanceModeEnabled}
               hasCommittedArchitectureReview={effectiveHasCommittedArchitectureReview}

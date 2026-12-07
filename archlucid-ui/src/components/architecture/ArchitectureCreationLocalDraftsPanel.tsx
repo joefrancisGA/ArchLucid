@@ -16,6 +16,8 @@ import {
 } from "@/lib/create-vs-review-intake-copy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { formatAbsoluteUpdatedAtTitle, formatRelativeTime } from "@/lib/relative-time";
+import { ARCHITECTURE_CREATION_LOCAL_DRAFTS_LOADING_LABEL } from "@/lib/architectures-hub-copy";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 const ARCHITECTURE_CREATION_RESUME_PREVIEW_LIMIT = 3;
@@ -38,7 +40,20 @@ export function ArchitectureCreationLocalDraftsPanel(): React.JSX.Element | null
   }, []);
 
   if (!registryHydrated) {
-    return null;
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label={ARCHITECTURE_CREATION_LOCAL_DRAFTS_LOADING_LABEL}
+        className="rounded-md border border-neutral-200 bg-neutral-50/40 p-4 dark:border-neutral-800 dark:bg-neutral-900/20"
+        data-testid="architecture-creation-resume-drafts-loading"
+      >
+        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+          {ARCHITECTURE_CREATION_LOCAL_DRAFTS_LOADING_LABEL}
+        </p>
+        <Skeleton className="mt-3 h-16 w-full max-w-xl" />
+      </div>
+    );
   }
 
   if (entries.length === 0) {

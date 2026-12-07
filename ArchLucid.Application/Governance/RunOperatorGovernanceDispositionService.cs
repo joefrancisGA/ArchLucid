@@ -78,6 +78,7 @@ public sealed class RunOperatorGovernanceDispositionService(
         string? rationale = string.IsNullOrWhiteSpace(request.Rationale) ? null : request.Rationale.Trim();
         string actor = actorUserId.Trim();
 
+        string trimmedActor = actorUserId.Trim();
         AuditEvent auditEvent = new()
         {
             OccurredUtc = occurredUtc.UtcDateTime,
@@ -86,13 +87,16 @@ public sealed class RunOperatorGovernanceDispositionService(
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
             RunId = runId,
+            ActorUserId = trimmedActor,
+            ActorUserName = trimmedActor,
+            ExplicitActor = true,
             DataJson = JsonSerializer.Serialize(
                 new
                 {
                     runId,
                     decision = decisionName,
                     rationale,
-                    actorUserId = actor,
+                    actorUserId = trimmedActor,
                     occurredUtc = occurredUtc.UtcDateTime,
                 }),
         };
@@ -194,7 +198,7 @@ public sealed class RunOperatorGovernanceDispositionService(
             Decision = request.Decision,
             Rationale = rationale,
             OccurredAtUtc = occurredUtc,
-            RecordedByUserId = actor,
+            RecordedByUserId = trimmedActor,
         };
     }
 

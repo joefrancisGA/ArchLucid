@@ -9,8 +9,6 @@ using ArchLucid.Persistence.Governance;
 
 using FluentAssertions;
 
-using Microsoft.Extensions.Logging.Abstractions;
-
 using Moq;
 
 namespace ArchLucid.Decisioning.Tests;
@@ -172,7 +170,7 @@ public sealed class PolicyPackAssignStageTests
     {
         InMemoryPolicyPackAssignmentRepository assignments = new();
         InMemoryPolicyPackChangeLogRepository audit = new();
-        PolicyPackChangeLogAppender appender = new(audit, NullLogger<PolicyPackChangeLogAppender>.Instance);
+        PolicyPackChangeLogAppender appender = new(audit);
         Mock<IPolicyPackResolverCacheInvalidator> invalidator = new();
         invalidator
             .Setup(i => i.InvalidateTenantAsync(TenantId, It.IsAny<CancellationToken>()))

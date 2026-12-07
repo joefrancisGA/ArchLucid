@@ -2,6 +2,8 @@
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY, OPERATOR_SELECTION } from "@/lib/design-tokens";
 
+import { useEffect, useState } from "react";
+
 import { FieldHelpTooltip } from "@/components/FieldHelpTooltip";
 import {
   ARCHLUCID_CTO_DEMO_STORY_CHANGED_EVENT,
@@ -23,7 +25,37 @@ export type CtoDemoStorySelectorProps = {
 
 export function CtoDemoStorySelector(props: CtoDemoStorySelectorProps): React.JSX.Element {
   const { selectedStoryId, onStoryChange } = props;
-  const activeId = selectedStoryId ?? readBuyerCtoDemoStoryId();
+  const controlled = selectedStoryId !== undefined;
+  const [uncontrolledStoryId, setUncontrolledStoryId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (controlled) {
+      return;
+    }
+
+    setUncontrolledStoryId(readBuyerCtoDemoStoryId());
+
+    const onStoryChanged = (event: Event): void => {
+      if (!(event instanceof CustomEvent) || typeof event.detail !== "object" || event.detail === null) {
+        return;
+      }
+
+      const detail = event.detail as { storyId?: unknown };
+
+      if (typeof detail.storyId === "string" && detail.storyId.trim().length > 0) {
+        setUncontrolledStoryId(detail.storyId.trim());
+      }
+    };
+
+    window.addEventListener(ARCHLUCID_CTO_DEMO_STORY_CHANGED_EVENT, onStoryChanged);
+
+    return () => {
+      window.removeEventListener(ARCHLUCID_CTO_DEMO_STORY_CHANGED_EVENT, onStoryChanged);
+    };
+  }, [controlled]);
+
+  const storySelectionReady = controlled || uncontrolledStoryId !== null;
+  const activeId = controlled ? selectedStoryId! : uncontrolledStoryId;
 
   return (
     <div data-testid="cto-demo-story-selector">
@@ -34,7 +66,7 @@ export function CtoDemoStorySelector(props: CtoDemoStorySelectorProps): React.JS
         aria-label="Demo vertical story (talk track only)"
       >
         {CTO_DEMO_STORIES.map((story) => {
-          const selected = story.id === activeId;
+          const selected = storySelectionReady && activeId !== null && story.id === activeId;
           const fullyBacked = isCtoDemoStoryFullyBacked(story.id);
 
           return (

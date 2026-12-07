@@ -7,9 +7,6 @@ import { deriveReviewDetailTabActivityAt } from "@/lib/review-detail-tab-activit
 import { resolveReviewWorkspaceLifecycle } from "@/lib/resolve-review-workspace-lifecycle";
 import { RunDetailActivityTabSectionNav } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
-import { ReviewInPipelineBanner } from "@/components/reviews/ReviewInPipelineBanner";
-import { RunDetailInFlightDeskChrome } from "@/components/reviews/RunDetailInFlightDeskChrome";
-import { ReviewDefensibilityStrip } from "@/components/reviews/ReviewDefensibilityStrip";
 import { reviewPipelineDiagnosticContextFromRunDetail } from "@/lib/review-pipeline-diagnostic-context";
 import { buildReviewDefensibilityStripProps } from "@/lib/reviews/build-review-defensibility-strip-props";
 import {
@@ -31,6 +28,7 @@ import { resolveReviewPackagePrimaryAction } from "./resolve-review-package-prim
 import { resolveRunDetailActionsSystemNameLabel } from "@/lib/run-detail-workspace-derive";
 import {
   RecurrenceSchedulePostCommitCardDeferred,
+  ReviewDefensibilityStripDeferred,
   RunDetailArchitectureGraphIsland,
   RunDetailBelowFoldDeferredSkeleton,
   RunDetailBelowFoldSectionsDeferred,
@@ -38,6 +36,7 @@ import {
   RunDetailExplanationDeferred,
   RunDetailGenerateAdrFromRunModal,
   RunDetailHolisticCriticPanelDeferred,
+  RunDetailInFlightPipelineChromeDeferred,
   RunDetailLastFailureCardDeferred,
   RunDetailManifestSummaryAlertsDeferred,
   RunDetailManifestSummarySectionDeferred,
@@ -184,16 +183,11 @@ export function resolveRunDetailTabbedWorkspace(
     ) : null;
 
   const inPipelineBannerEl = m.showProgressTracker ? (
-    <RunDetailInFlightDeskChrome
+    <RunDetailInFlightPipelineChromeDeferred
       runId={m.resolvedDetail.run.runId}
       architectureId={m.resolvedDetail.run.architectureId ?? null}
-      pipelineBanner={
-        <ReviewInPipelineBanner
-          runId={m.resolvedDetail.run.runId}
-          initialSummary={m.progressForPipelineUi}
-          diagnosticContext={reviewPipelineDiagnosticContextFromRunDetail(m.resolvedDetail.run)}
-        />
-      }
+      initialSummary={m.progressForPipelineUi}
+      diagnosticContext={reviewPipelineDiagnosticContextFromRunDetail(m.resolvedDetail.run)}
     />
   ) : null;
 
@@ -207,7 +201,7 @@ export function resolveRunDetailTabbedWorkspace(
     },
   );
   const defensibilityStripEl =
-    defensibilityStripProps !== null ? <ReviewDefensibilityStrip {...defensibilityStripProps} /> : null;
+    defensibilityStripProps !== null ? <ReviewDefensibilityStripDeferred {...defensibilityStripProps} /> : null;
 
   return {
     inPipelineBannerEl,

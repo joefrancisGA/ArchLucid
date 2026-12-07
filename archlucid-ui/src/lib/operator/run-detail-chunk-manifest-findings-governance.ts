@@ -99,4 +99,11 @@ export const RUN_DETAIL_CHUNK_MANIFEST_FINDINGS_GOVERNANCE: readonly DeferredChu
     modulePath: "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailHolisticCriticPanel",
     exportName: "RunDetailHolisticCriticPanel",
   },
+  {
+    id: "run-detail-ai-refine-panel",
+    label: "Loading AI refine panel",
+    variant: "panel",
+    modulePath: "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailAiRefinePanel",
+    exportName: "RunDetailAiRefinePanel",
+  },
 ] as const;

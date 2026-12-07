@@ -128,6 +128,21 @@ describe("CompositeAlertRulesContent", () => {
     expect(screen.getByTestId("composite-alert-rules-continue-last-viewed-open")).toBeInTheDocument();
   });
 
+  it("scrolls the composite rule row into view when the list row is activated", async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    renderWithOperatorQuery(<CompositeAlertRulesContent />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("composite-alert-rule-row-composite-1")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("composite-alert-rule-row-composite-1"));
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+  });
+
   it("renders operator selects without engineering enum suffixes", async () => {
     renderWithOperatorQuery(<CompositeAlertRulesContent />);
 

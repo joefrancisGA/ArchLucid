@@ -307,4 +307,57 @@ public sealed class RunOperatorGovernanceDispositionServiceAuditTests
             manifestHashService,
             unitOfWorkFactory,
             NullLogger<RunOperatorGovernanceDispositionService>.Instance);
+
+    [Fact]
+    public async Task RecordAsync_BindsExplicitActorFromActorUserIdParameter()
+    {
+        Guid runId = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        (Mock<IRunRepository> runRepository, Mock<IAuthorityQueryService> authority, Mock<IManifestHashService> hashes) =
+            CreateSealedRunMocks(scope, runId);
+
+        runRepository
+            .Setup(r => r.TrySetOperatorGovernanceDispositionAsync(
+                scope,
+                runId,
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .ReturnsAsync(true);
+
+        AuditEvent? captured = null;
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, CancellationToken>((evt, _) => captured = evt)
+            .Returns(Task.CompletedTask);
+
+        RunOperatorGovernanceDispositionService sut = CreateSut(
+            runRepository.Object,
+            auditService.Object,
+            authority.Object,
+            hashes.Object,
+            ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory());
+
+        await sut.RecordAsync(
+            runId,
+            new RecordRunOperatorGovernanceDispositionRequest
+            {
+                Decision = RunOperatorGovernanceDecision.Approved,
+                Rationale = "explicit actor",
+            },
+            scope,
+            "operator-from-arg",
+            false,
+            CancellationToken.None);
+
+        captured.Should().NotBeNull();
+        captured!.ExplicitActor.Should().BeTrue();
+        captured.ActorUserId.Should().Be("operator-from-arg");
+        captured.ActorUserName.Should().Be("operator-from-arg");
+    }
 }
