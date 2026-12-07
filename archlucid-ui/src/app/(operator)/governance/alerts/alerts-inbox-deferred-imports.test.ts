@@ -17,7 +17,13 @@ const deferredSource = readFileSync(join(componentsAlertsDir, "alerts-inbox-defe
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 
 const bannedChromeImports = ['@/components/alerts/AlertsGovernanceContextPanel"'] as const;
-const bannedInteractiveImports = ['@/components/alerts/AlertsInboxDialogs"'] as const;
+const bannedInteractiveImports = [
+  '@/components/alerts/AlertsInboxDialogs"',
+  '@/components/AlertRulesAlertsInboxVocabularyRail"',
+  '@/components/AlertsFindingsVocabularyRail"',
+  '@/components/alerts/AlertsInboxVocabularyRails"',
+  '@/components/alerts/AlertsInboxNextReviewFooterClient"',
+] as const;
 
 describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
   it("keeps governance context panel off AlertsHubChrome static import graph", () => {
@@ -52,6 +58,8 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
 
     expect(interactiveSource).toContain("alerts-inbox-deferred-chunks");
     expect(interactiveSource).toContain("AlertsInboxDialogsDeferred");
+    expect(interactiveSource).toContain("AlertsInboxVocabularyRailsDeferred");
+    expect(interactiveSource).toContain("AlertsInboxNextReviewFooterClientDeferred");
   });
 
   it("dynamic-imports every alerts inbox panel via manifest loaders", () => {
@@ -63,9 +71,15 @@ describe("alerts inbox deferred imports (wave 11 hub First Load)", () => {
     expect(manifestLoaderSource).toContain(
       'import("@/app/(operator)/governance/alerts/AlertsHubBuyerChrome")',
     );
+    expect(manifestLoaderSource).toContain('import("@/components/alerts/AlertsInboxVocabularyRails")');
+    expect(manifestLoaderSource).toContain(
+      'import("@/components/alerts/AlertsInboxNextReviewFooterClient")',
+    );
     expect(deferredSource).toContain("alerts-inbox-interactive-client");
     expect(deferredSource).toContain("alerts-inbox-governance-context-panel");
     expect(deferredSource).toContain("alerts-inbox-dialogs");
     expect(deferredSource).toContain("alerts-hub-buyer-chrome");
+    expect(deferredSource).toContain("alerts-inbox-vocabulary-rails");
+    expect(deferredSource).toContain("alerts-inbox-next-review-footer");
   });
 });

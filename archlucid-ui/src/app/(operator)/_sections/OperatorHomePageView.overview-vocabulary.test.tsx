@@ -172,6 +172,9 @@ vi.mock("@/app/(operator)/_sections/operator-home-page-view-deferred-chunks", as
     OperatorHomeSponsorRoiStripDeferred: OperatorHomeSponsorRoiStrip,
     OperatorHomeStickinessCockpitDeferred: OperatorHomeStickinessCockpit,
     DevTestingQuickSwitchPanelDeferred: () => null,
+    WorkspaceModeGuidedWorkingOfferHostDeferred: () => null,
+    OperatorHomeInFlightSectionDeferred: () => null,
+    UnfinishedWorkRailDeferred: () => null,
   };
 });
 

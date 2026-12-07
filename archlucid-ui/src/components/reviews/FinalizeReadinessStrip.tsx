@@ -42,7 +42,7 @@ export function FinalizeReadinessStrip(props: FinalizeReadinessStripProps): Reac
     <div
       className={cn(DESIGN_TOKENS.callout.warnShell, "mb-3 flex-col gap-2")}
       data-testid="finalize-readiness-strip"
-      role="status"
+      role="alert"
     >
       <div className="flex flex-wrap items-center gap-2">
         <p className={cn("m-0 font-medium text-al-text-primary", OPERATOR_TYPOGRAPHY.body)}>

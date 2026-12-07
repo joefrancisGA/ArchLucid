@@ -136,13 +136,17 @@ public interface ISecurityAssetAssertionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
+        // Core default cannot call Persistence-internal EnlistedConnectionTransactionPair; keep the same both-or-neither contract text.
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
         {
             throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted MarkExpiryProcessedInScopeAsync.");
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
         }
 
-        if (connection is not null)
+        if (hasConnection)
         {
             throw new NotSupportedException(
                 "Default ISecurityAssetAssertionRepository.MarkExpiryProcessedInScopeAsync cannot enlist an external transaction; use the SQL repository.");
@@ -166,13 +170,16 @@ public interface ISecurityAssetAssertionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
         {
             throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted RevokeInScopeAsync.");
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
         }
 
-        if (connection is not null)
+        if (hasConnection)
         {
             throw new NotSupportedException(
                 "Default ISecurityAssetAssertionRepository.RevokeInScopeAsync cannot enlist an external transaction; use the SQL repository.");
@@ -196,13 +203,16 @@ public interface ISecurityAssetAssertionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
         {
             throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted UpdateRenewalInScopeAsync.");
+                "connection and transaction must both be provided for enlisted writes, or both omitted.");
         }
 
-        if (connection is not null)
+        if (hasConnection)
         {
             throw new NotSupportedException(
                 "Default ISecurityAssetAssertionRepository.UpdateRenewalInScopeAsync cannot enlist an external transaction; use the SQL repository.");

@@ -39,6 +39,7 @@ vi.mock("next/navigation", () => ({
 
 import { useRunDetailFindingsToolbarState } from "@/components/findings/use-run-detail-findings-toolbar-state";
 import { REVIEW_FINDINGS_JOB_VIEW_PARAM } from "@/lib/findings/review-findings-job-view-url";
+import { REVIEW_FINDINGS_TOOLBAR_SORT_PARAM } from "@/lib/findings/review-findings-toolbar-sort-url";
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
   useSyncExternalStore(
@@ -83,6 +84,19 @@ describe("useRunDetailFindingsToolbarState", () => {
     rerender();
 
     expect(result.current.jobView).toBe("verify-hypotheses");
+  });
+
+  it("writes findings sort to the committed URL when setSort is called", () => {
+    window.history.replaceState({}, "", "/architecture/reviews/run-1?reviewTab=findings");
+
+    const { result } = renderHook(() => useRunDetailFindingsToolbarState());
+
+    act(() => {
+      result.current.setSort("severity-desc");
+    });
+
+    expect(window.location.search).toContain(`${REVIEW_FINDINGS_TOOLBAR_SORT_PARAM}=severity-desc`);
+    expect(result.current.sort).toBe("severity-desc");
   });
 
   it("does not publish the previous review toolbar onto the next review URL", () => {

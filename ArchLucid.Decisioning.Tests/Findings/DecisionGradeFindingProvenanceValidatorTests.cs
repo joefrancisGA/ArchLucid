@@ -303,12 +303,13 @@ public sealed class DecisionGradeFindingProvenanceValidatorTests
                     FindingType = "RequirementCoverageFinding",
                     EngineType = "requirement-cross-run-diff",
                     Category = "Requirement",
+                    RelatedNodeIds = ["context-1", "req-1"],
                     Payload = new RequirementCoverageFindingPayload
                     {
                         RequirementNodeCount = 2,
-                        CoveredRequirementCount = 1,
-                        UncoveredRequirementCount = 1,
-                        UncoveredRequirements = ["observability"],
+                        CoveredRequirementCount = 2,
+                        UncoveredRequirementCount = 0,
+                        UncoveredRequirements = [],
                     },
                     Trace = new ExplainabilityTrace
                     {

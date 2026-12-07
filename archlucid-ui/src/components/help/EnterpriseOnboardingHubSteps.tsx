@@ -8,6 +8,7 @@ import { StatusTag } from "@/components/ui/status-tag";
 import {
   enterpriseOnboardingHubSteps,
   isEnterpriseOnboardingInPageAnchorHref,
+  type EnterpriseOnboardingHubStep,
   type EnterpriseOnboardingHubStepLink,
 } from "@/lib/enterprise-onboarding-hub-steps";
 import { OPERATOR_LINK, OPERATOR_SHELL_SCROLL_OFFSET_CLASS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -45,6 +46,18 @@ function HubStepLink(props: {
       {link.label}
     </Link>
   );
+}
+
+function hubStepHasVisibleLinks(step: EnterpriseOnboardingHubStep): boolean {
+  const links = [step.primaryLink, ...(step.secondaryLinks ?? [])];
+
+  return links.some((link) => {
+    if (isEnterpriseOnboardingInPageAnchorHref(link.href) && link.label === step.title) {
+      return false;
+    }
+
+    return true;
+  });
 }
 
 function HubStepLinks(props: {
@@ -134,14 +147,16 @@ export function EnterpriseOnboardingHubSteps(): React.JSX.Element {
               <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.label)}>
                 Owner: {step.owner}
               </p>
-              <div className="mt-2">
-                <HubStepLinks
-                  stepTitle={step.title}
-                  primaryLink={step.primaryLink}
-                  secondaryLinks={step.secondaryLinks}
-                  emphasizeRecommended={recommendedNext}
-                />
-              </div>
+              {hubStepHasVisibleLinks(step) ? (
+                <div className="mt-2">
+                  <HubStepLinks
+                    stepTitle={step.title}
+                    primaryLink={step.primaryLink}
+                    secondaryLinks={step.secondaryLinks}
+                    emphasizeRecommended={recommendedNext}
+                  />
+                </div>
+              ) : null}
             </li>
           );
         })}

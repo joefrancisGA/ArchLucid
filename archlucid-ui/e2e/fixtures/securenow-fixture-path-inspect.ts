@@ -25,6 +25,7 @@ function fixturePathHops() {
     provenanceKind: "ObservedFact",
     hopConfidenceBand: "Possible",
     evidenceReference: `fixture-hop-${hop.hopOrdinal}`,
+    cloudResourceId: hop.hopOrdinal === 2 ? "33333333-3333-3333-3333-333333333333" : null,
   }));
 }
 
@@ -196,5 +197,20 @@ export async function registerSecureNowFixturePathInspectRoutes(page: Page): Pro
     }
 
     await route.fallback();
+  });
+}
+
+/** Register after {@link registerSecureNowFixturePathInspectRoutes} so the report handler wins. */
+export async function registerSecureNowFixturePathInspectFnd115ReportRoute(
+  page: Page,
+  reportBody: Record<string, unknown>,
+): Promise<void> {
+  await page.route((url) => url.pathname.startsWith(`${PROXY_PATHS_BASE}/report`), async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+
+    await route.fulfill({ json: reportBody });
   });
 }

@@ -6,3 +6,5 @@ export const AZURE_PERMISSIONS_HELP_SKIP_LINK_LABEL = "Skip to Azure permissions
 
 export const AZURE_PERMISSIONS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID =
   "help-azure-permissions-header-claim-discipline" as const;
+
+export const AZURE_PERMISSIONS_HELP_CLAIM_HEADING_ID = "help-azure-permissions-claim-discipline-heading" as const;

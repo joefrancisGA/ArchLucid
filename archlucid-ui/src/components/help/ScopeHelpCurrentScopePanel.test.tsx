@@ -42,6 +42,7 @@ import {
   formatScopeSwitcherTriggerLabel,
   isEffectiveDevDefaultScope,
 } from "@/lib/scope-switcher-display";
+import { SCOPE_HELP_CURRENT_SCOPE_SWITCHING_LOADING } from "@/lib/scope-help-evidence-copy";
 
 describe("ScopeHelpCurrentScopePanel", () => {
   useOperatorQueryTestLifecycle();
@@ -50,6 +51,19 @@ describe("ScopeHelpCurrentScopePanel", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ workspaces: [] }), { status: 200 })),
+    );
+  });
+
+  it("shows loading honesty while tenant workspaces are still pending (ASPECTS-FE-D-46278)", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise(() => undefined)),
+    );
+
+    renderWithOperatorQuery(<ScopeHelpCurrentScopePanel />);
+
+    expect(screen.getByTestId("scope-help-switching-state")).toHaveTextContent(
+      SCOPE_HELP_CURRENT_SCOPE_SWITCHING_LOADING,
     );
   });
 
@@ -77,6 +91,8 @@ describe("ScopeHelpCurrentScopePanel", () => {
         includeProject: true,
       }),
     );
-    expect(screen.getByTestId("scope-help-switching-state")).toHaveTextContent(/disabled for this session/i);
+    await waitFor(() => {
+      expect(screen.getByTestId("scope-help-switching-state")).toHaveTextContent(/disabled for this session/i);
+    });
   });
 });

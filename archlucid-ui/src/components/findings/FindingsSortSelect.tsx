@@ -24,7 +24,7 @@ export function FindingsSortSelect(props: {
         <option value="trust-then-severity">Trust then severity</option>
         <option value="severity-desc">Severity (high first)</option>
         <option value="severity-asc">Severity (low first)</option>
-        <option value="title-asc">Title (AΓÇôZ)</option>
+        <option value="title-asc">Title (A–Z)</option>
       </select>
     </div>
   );

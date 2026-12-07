@@ -31,6 +31,15 @@ export const GOVERNANCE_FINDINGS_FALLBACK_MAX_RUNS = 12;
 /** Maximum concurrent `getRunExplanationSummary` calls per fallback batch (TB-695). */
 export const GOVERNANCE_FINDINGS_FALLBACK_MAX_CONCURRENT = 4;
 
+export const GOVERNANCE_FINDINGS_REGISTER_FALLBACK_EMPTY_FAILURE_MESSAGE =
+  "Risk and decision registers were empty and review-trace fallback could not load findings from recent reviews." as const;
+
+export type CollectTraceRowsWithConcurrencyCapResult = {
+  readonly rows: GovernanceFindingQueueRow[];
+  readonly attemptedRunCount: number;
+  readonly succeededRunCount: number;
+};
+
 export type GovernanceFindingsFetchFailure = {
   readonly correlationId: string | null;
   readonly httpStatus: number | null;
@@ -93,7 +102,21 @@ export async function fetchGovernanceFindingQueueRows(
     const runItems = page.items ?? [];
     const slice = runItems.slice(0, GOVERNANCE_FINDINGS_FALLBACK_MAX_RUNS);
     const collected = await collectTraceRowsWithConcurrencyCap(slice);
-    const merged = dedupeGovernanceFindingRows(collected);
+    const merged = dedupeGovernanceFindingRows(collected.rows);
+
+    if (merged.length === 0 && collected.attemptedRunCount > 0 && collected.succeededRunCount === 0) {
+      return {
+        rows: [],
+        loadFailed: true,
+        failure: {
+          correlationId: null,
+          httpStatus: null,
+          errorCode: null,
+          attemptedAtUtc,
+          blockedReason: GOVERNANCE_FINDINGS_REGISTER_FALLBACK_EMPTY_FAILURE_MESSAGE,
+        },
+      };
+    }
 
     return { rows: merged, loadFailed: false, failure: null };
   } catch (error) {
@@ -173,14 +196,18 @@ export async function fetchAssignedToMeFindingQueueRows(
 export async function collectTraceRowsWithConcurrencyCap(
   runs: readonly RunSummary[],
   maxConcurrent: number = GOVERNANCE_FINDINGS_FALLBACK_MAX_CONCURRENT,
-): Promise<GovernanceFindingQueueRow[]> {
+): Promise<CollectTraceRowsWithConcurrencyCapResult> {
   const collected: GovernanceFindingQueueRow[] = [];
+  let attemptedRunCount = 0;
+  let succeededRunCount = 0;
 
   for (let startIndex = 0; startIndex < runs.length; startIndex += maxConcurrent) {
     const batch = runs.slice(startIndex, startIndex + maxConcurrent);
 
     await Promise.all(
       batch.map(async (run) => {
+        attemptedRunCount += 1;
+
         try {
           const summary = await getRunExplanationSummary(run.runId);
           const traces =
@@ -190,6 +217,7 @@ export async function collectTraceRowsWithConcurrencyCap(
             return;
           }
 
+          succeededRunCount += 1;
           collected.push(...traceRowsForRun(run, traces));
         } catch {
           /* omit runs that cannot load aggregate (permissions, draft run, etc.) */
@@ -198,5 +226,5 @@ export async function collectTraceRowsWithConcurrencyCap(
     );
   }
 
-  return collected;
+  return { rows: collected, attemptedRunCount, succeededRunCount };
 }

@@ -4,7 +4,9 @@ import { useMemo } from "react";
 
 import type { CompareEffectiveGovernanceAtCommitSnapshot } from "@/lib/compare-effective-governance-diff";
 import { useArchitectureRequestQuery } from "@/hooks/use-architecture-request-query";
+import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { evaluatePolicyPackCloudMismatchForReview } from "@/lib/review-quality/policy-pack-cloud-mismatch-for-review";
+import { architectureRequestBlockedReason } from "@/lib/runs/architecture-request-blocked-reason";
 
 import {
   ReviewDetailPolicyPackImpactCallout,
@@ -30,6 +32,16 @@ export function ReviewDetailPolicyPackImpactSection(
   const architectureRequestQuery = useArchitectureRequestQuery(requestId, {
     enabled: requestId.length > 0,
   });
+
+  const architectureRequestLoadDetail = useMemo(() => {
+    if (requestId.length === 0 || !architectureRequestQuery.isError) {
+      return null;
+    }
+
+    const failure = toApiLoadFailure(architectureRequestQuery.error);
+
+    return architectureRequestBlockedReason(failure) ?? failure.message;
+  }, [architectureRequestQuery.error, architectureRequestQuery.isError, requestId.length]);
 
   const cloudMismatchDetail = useMemo(() => {
     if (requestId.length === 0 || architectureRequestQuery.data === undefined) {
@@ -62,6 +74,7 @@ export function ReviewDetailPolicyPackImpactSection(
       effectiveGovernanceAtCommit={props.effectiveGovernanceAtCommit}
       variant={props.variant}
       cloudMismatchDetail={cloudMismatchDetail}
+      architectureRequestLoadDetail={architectureRequestLoadDetail}
     />
   );
 }

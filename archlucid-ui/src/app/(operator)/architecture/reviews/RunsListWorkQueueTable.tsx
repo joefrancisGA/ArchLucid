@@ -72,6 +72,8 @@ function activateRowKeyboard(
 }
 
 export function RunsListWorkQueueTable(props: RunsListWorkQueueTableProps): React.JSX.Element {
+  const tableColumnCount = props.showCompareSelection ? 4 : 3;
+
   return (
     <>
       {props.sections.map((section) => {
@@ -134,7 +136,11 @@ export function RunsListWorkQueueTable(props: RunsListWorkQueueTableProps): Reac
                   const describeRow = runRowAccessibleDescription(run, props.projectId, countsLine, props.buyerPolished);
 
                   return (
-                    <RunTableRowErrorBoundary key={run.runId} runId={run.runId}>
+                    <RunTableRowErrorBoundary
+                      key={run.runId}
+                      runId={run.runId}
+                      tableColumnCount={tableColumnCount}
+                    >
                       <EnterpriseTableRow
                         data-testid={`runs-row-${run.runId}`}
                         tabIndex={0}

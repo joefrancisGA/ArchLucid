@@ -1,4 +1,5 @@
-import { API_KEYS_HELP_CLAIM_DISCIPLINE } from "@/lib/api-keys-help-evidence-copy";
+import { API_KEYS_HELP_CLAIM_DISCIPLINE, API_KEYS_HELP_CLAIM_DISCIPLINE_HEADING } from "@/lib/api-keys-help-evidence-copy";
+import { API_KEYS_HELP_CLAIM_HEADING_ID } from "@/lib/api-keys-help-guide-content";
 import { DESIGN_TOKENS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -8,8 +9,15 @@ export function ApiKeysHelpClaimDisciplineStrip(): React.JSX.Element {
     <aside
       className={cn(DESIGN_TOKENS.callout.info, "p-3")}
       data-testid="help-api-keys-claim-discipline-strip"
+      aria-labelledby={API_KEYS_HELP_CLAIM_HEADING_ID}
     >
-      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>{API_KEYS_HELP_CLAIM_DISCIPLINE}</p>
+      <h2
+        id={API_KEYS_HELP_CLAIM_HEADING_ID}
+        className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.cardTitle)}
+      >
+        {API_KEYS_HELP_CLAIM_DISCIPLINE_HEADING}
+      </h2>
+      <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)}>{API_KEYS_HELP_CLAIM_DISCIPLINE}</p>
     </aside>
   );
 }

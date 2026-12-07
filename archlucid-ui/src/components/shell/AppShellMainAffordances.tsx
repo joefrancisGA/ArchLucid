@@ -2,20 +2,13 @@
 
 import { usePathname } from "next/navigation";
 
-import { ContextualPageHintStrip } from "@/components/ContextualPageHintStrip";
-import { KeyboardShortcutsDiscoverabilityCoach } from "@/components/KeyboardShortcutsDiscoverabilityCoach";
 import { OperatorRecentViewsTracker } from "@/components/operator/OperatorRecentViewsTracker";
 import { WorkingWorkspaceContinuityHydrator } from "@/components/operator/WorkingWorkspaceContinuityHydrator";
 import { BuyerGoldenJourneyLayerContextStrip } from "@/components/shell/BuyerGoldenJourneyLayerContextStrip";
-import { DemoVsLiveChromeBanner } from "@/components/usability/DemoVsLiveChromeBanner";
-import { ExplainThisViewBanner } from "@/components/usability/ExplainThisViewBanner";
-import { FirstVisitHelpAutoOpen } from "@/components/usability/FirstVisitHelpAutoOpen";
-import { PersistentWorkspaceNextActionStrip } from "@/components/usability/PersistentWorkspaceNextActionStrip";
-import { PageContextualHelpFab } from "@/components/usability/PageContextualHelpFab";
-import { CorePilotCompleteCelebrateStrip } from "@/components/usability/CorePilotCompleteCelebrateStrip";
-import { GlobalSearchShortcutCoach } from "@/components/usability/GlobalSearchShortcutCoach";
+import { AppShellMainAffordancesTeachingDeferred } from "@/components/shell/app-shell-main-affordances-deferred-chunks";
 import { GovernanceFindingsReturnStateTracker } from "@/components/usability/GovernanceFindingsReturnStateTracker";
 import { ReviewsListReturnStateTracker } from "@/components/usability/ReviewsListReturnStateTracker";
+import { useAppShellIdleOverlaysReady } from "@/hooks/use-app-shell-idle-overlays-ready";
 import { isExplicitStaticDemoMarketingBuild } from "@/lib/buyer/buyer-demo-content-gating";
 import { isPersistentWorkspaceNextActionStripPath } from "@/lib/persistent-workspace-next-action-strip-path";
 import { useTeachingChromeVisible } from "@/lib/workspace-mode/use-teaching-chrome-visible";
@@ -24,6 +17,7 @@ import { useTeachingChromeVisible } from "@/lib/workspace-mode/use-teaching-chro
 export function AppShellMainAffordances() {
   const pathname = usePathname() ?? "/";
   const teachingChromeVisible = useTeachingChromeVisible();
+  const idleReady = useAppShellIdleOverlaysReady();
   const isOperatorHome = pathname === "/";
   const isPreferencesSettingsPath = pathname === "/account/preferences";
   const isHelpTopicPath = pathname === "/help" || pathname.startsWith("/help/");
@@ -51,42 +45,22 @@ export function AppShellMainAffordances() {
   const showPersistentWorkspaceNextActionStrip = isPersistentWorkspaceNextActionStripPath(pathname);
   const staticDemoEnv = isExplicitStaticDemoMarketingBuild();
 
-  if (!teachingChromeVisible) {
-    return (
-      <>
-        <BuyerGoldenJourneyLayerContextStrip />
-        <WorkingWorkspaceContinuityHydrator />
-        <OperatorRecentViewsTracker />
-        <ReviewsListReturnStateTracker />
-        <GovernanceFindingsReturnStateTracker />
-        {staticDemoEnv ? (
-          <DemoVsLiveChromeBanner isStaticDemoEnv showWatermark className="mb-3" />
-        ) : null}
-        <PageContextualHelpFab />
-      </>
-    );
-  }
-
   return (
     <>
       <BuyerGoldenJourneyLayerContextStrip />
-      {showPersistentWorkspaceNextActionStrip && teachingChromeVisible ? (
-        <PersistentWorkspaceNextActionStrip />
-      ) : null}
-      {isOperatorHome ? <CorePilotCompleteCelebrateStrip /> : null}
-      {hideShortcutCoaches ? null : <GlobalSearchShortcutCoach />}
       <WorkingWorkspaceContinuityHydrator />
       <OperatorRecentViewsTracker />
       <ReviewsListReturnStateTracker />
       <GovernanceFindingsReturnStateTracker />
-      <FirstVisitHelpAutoOpen />
-      {hideShortcutCoaches ? null : <KeyboardShortcutsDiscoverabilityCoach />}
-      {staticDemoEnv ? (
-        <DemoVsLiveChromeBanner isStaticDemoEnv showWatermark className="mb-3" />
+      {idleReady ? (
+        <AppShellMainAffordancesTeachingDeferred
+          teachingChromeVisible={teachingChromeVisible}
+          hideShortcutCoaches={hideShortcutCoaches}
+          showPersistentWorkspaceNextActionStrip={showPersistentWorkspaceNextActionStrip}
+          isOperatorHome={isOperatorHome}
+          staticDemoEnv={staticDemoEnv}
+        />
       ) : null}
-      <ExplainThisViewBanner />
-      <ContextualPageHintStrip />
-      <PageContextualHelpFab />
     </>
   );
 }

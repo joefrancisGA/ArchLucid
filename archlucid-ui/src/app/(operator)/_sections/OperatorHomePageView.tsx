@@ -3,8 +3,6 @@
 import Link from "next/link";
 
 import { OperatorHomeDeferredOnboarding } from "@/components/operator-home/OperatorHomeDeferredOnboarding";
-import { OperatorHomeInFlightSection } from "@/components/operator-home/OperatorHomeInFlightSection";
-import { UnfinishedWorkRail } from "@/components/operator-home/UnfinishedWorkRail";
 import { OperatorHomeWorkspaceMetricsStrip } from "@/components/operator-home/OperatorHomeWorkspaceMetricsStrip";
 import { OperatorHomeWorkspaceActivityProvider } from "@/components/operator-home/operator-home-workspace-activity-context";
 import { OperatorHomeCompactStartingActionsSection } from "@/components/operator-home/OperatorHomeCompactStartingActionsSection";
@@ -15,7 +13,6 @@ import { useOperatorAttentionSummary } from "@/hooks/use-operator-attention-summ
 import {
   OperatorHomeRunsPanel,
 } from "@/components/operator-home/OperatorHomeDeferredPanels";
-import { WorkspaceModeGuidedWorkingOfferHost } from "@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorHomeBuyerChrome } from "@/components/operator-home/OperatorHomeBuyerChrome";
 import {
@@ -41,10 +38,13 @@ import { OPERATOR_ATTENTION_KIND_IDS } from "@/lib/operator/operator-attention-t
 import {
   BuyerPolishedHomeHeroSectionDeferred,
   OperatorHomeBelowFoldPanelsDeferred,
+  OperatorHomeInFlightSectionDeferred,
   OperatorHomeSponsorRoiStripDeferred,
   OperatorHomeGateDeferred,
   OperatorHomeStickinessCockpitDeferred,
   PilotCommandCenterCardDeferred,
+  UnfinishedWorkRailDeferred,
+  WorkspaceModeGuidedWorkingOfferHostDeferred,
 } from "./operator-home-page-view-deferred-chunks";
 import { OperatorHomePageHeader } from "./OperatorHomePageHeader";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
@@ -174,14 +174,16 @@ function renderOperatorHomeSection(input: RenderOperatorHomeSectionInput): React
     case "in-flight":
       return (
         <div key={input.section.id} data-testid={input.section.testId}>
-          {input.workingMode ? <OperatorHomeInFlightSection runs={input.model.runsDashboard.items} /> : null}
+          {input.workingMode ? (
+            <OperatorHomeInFlightSectionDeferred runs={input.model.runsDashboard.items} />
+          ) : null}
         </div>
       );
 
     case "unfinished":
       return (
         <div key={input.section.id} data-testid={input.section.testId}>
-          <UnfinishedWorkRail runs={input.model.runsDashboard.items} />
+          <UnfinishedWorkRailDeferred runs={input.model.runsDashboard.items} />
         </div>
       );
 
@@ -306,7 +308,7 @@ function OperatorHomePageBody(props: {
       initialHasOverviewReviewRows={overviewPhaseSignals.hasOverviewReviewRows}
       initialOpenFindingsCount={workspaceMetrics.openFindings}
     >
-      <WorkspaceModeGuidedWorkingOfferHost />
+      <WorkspaceModeGuidedWorkingOfferHostDeferred />
       {props.buyerPolishedShell ? (
         <>
           <div

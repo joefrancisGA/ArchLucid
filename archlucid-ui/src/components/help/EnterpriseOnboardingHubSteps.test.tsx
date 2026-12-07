@@ -31,6 +31,20 @@ describe("EnterpriseOnboardingHubSteps", () => {
       }
     }
   });
+
+  it("omits empty link rows when the step title already deep-links the primary anchor (ASPECTS-FE-D-46064)", () => {
+    render(<EnterpriseOnboardingHubSteps />);
+
+    for (const [index, step] of ENTERPRISE_ONBOARDING_HUB_STEPS.entries()) {
+      const row = screen.getByTestId(`enterprise-onboarding-hub-step-${index + 1}`);
+      const redundantPrimary =
+        step.primaryLink.href.startsWith("#") && step.primaryLink.label === step.title && step.secondaryLinks === undefined;
+
+      if (redundantPrimary) {
+        expect(row.querySelector(".mt-2")).toBeNull();
+      }
+    }
+  });
 });
 
 function withinRowNamedLink(row: HTMLElement, linkName: string): HTMLElement | null {

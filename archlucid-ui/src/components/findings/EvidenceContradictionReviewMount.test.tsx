@@ -31,4 +31,19 @@ describe("EvidenceContradictionReviewMount", () => {
     expect(screen.getByRole("link", { name: "Open engineering case impacts" }))
       .toHaveAttribute("href", "/api/proxy/v1/reviews/case-1/engineering-impacts");
   });
+
+  it("exposes hub/drift-style testId when callers pass run and finding identifiers", () => {
+    render(
+      <EvidenceContradictionReviewMount
+        review={review}
+        runId="run-hub"
+        findingId="finding-hub"
+        testId="infra-diagram-evidence-contradiction-review-0"
+      />,
+    );
+
+    const mount = screen.getByTestId("infra-diagram-evidence-contradiction-review-0");
+    expect(mount).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open engineering case impacts" })).toBeInTheDocument();
+  });
 });

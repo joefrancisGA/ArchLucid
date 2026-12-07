@@ -138,6 +138,7 @@ public sealed class SecurityAssetAssertionService(
             try
             {
                 await _assertionRepository.InsertAsync(record, cancellationToken);
+                // InMemory / non-enlisted UoW: commit must not be skipped when the caller cancels (INV-003 post-commit Required audit).
                 await unitOfWork.CommitAsync(CancellationToken.None);
             }
             catch
@@ -146,6 +147,7 @@ public sealed class SecurityAssetAssertionService(
                 throw;
             }
 
+            // Required audit after commit on InMemory path; do not pass caller cancellation (INV-003).
             await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
         }
 
@@ -488,6 +490,7 @@ public sealed class SecurityAssetAssertionService(
         try
         {
             await mutateAsync(unitOfWork, cancellationToken);
+            // InMemory / non-enlisted UoW: commit must not be skipped when the caller cancels (INV-003 post-commit Required audit).
             await unitOfWork.CommitAsync(CancellationToken.None);
         }
         catch
@@ -496,6 +499,7 @@ public sealed class SecurityAssetAssertionService(
             throw;
         }
 
+        // Required audit after commit on InMemory path; do not pass caller cancellation (INV-003).
         await LogRequiredAsync(auditEvent, scopedOperationLabel, CancellationToken.None);
     }
 

@@ -31,3 +31,13 @@ export const BuyerCtoDemoTourOverlayDeferred = createDeferredComponentFromManife
   "app-shell-idle-buyer-cto-demo-tour-overlay",
   { suppressLoading: true },
 );
+
+/** Same manifest ids as `app-shell-deferred-chunks` — mounted only after idle gate. */
+export const OnboardingTourDeferred = createDeferredComponentFromManifest("app-shell-onboarding-tour", {
+  suppressLoading: true,
+});
+
+export const RegistrationOnboardingTourAutoStartDeferred = createDeferredComponentFromManifest(
+  "app-shell-registration-onboarding-tour-auto-start",
+  { suppressLoading: true },
+);

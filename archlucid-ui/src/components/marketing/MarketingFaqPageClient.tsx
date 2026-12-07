@@ -100,15 +100,15 @@ export function MarketingFaqPageClient(): React.JSX.Element {
                 aria-labelledby={`marketing-faq-category-${group.category.id}`}
                 className="scroll-mt-24"
               >
-                {group.category.id === "security-trust" ? (
-                  <div className="mb-6">
-                    <MarketingFaqDiligenceCtaSection />
-                  </div>
-                ) : null}
                 <h2 id={`marketing-faq-category-${group.category.id}`} className={MARKETING_TYPOGRAPHY.sectionTitle}>
                   {group.category.title}
                 </h2>
                 <p className={cn("mt-2 text-al-text-secondary", MARKETING_TYPOGRAPHY.body)}>{group.category.intro}</p>
+                {group.category.id === "security-trust" ? (
+                  <div className="mt-6">
+                    <MarketingFaqDiligenceCtaSection />
+                  </div>
+                ) : null}
                 <div className="mt-4 space-y-3">
                   {group.items.map((item, index) => (
                     <MarketingFaqItemPanel
