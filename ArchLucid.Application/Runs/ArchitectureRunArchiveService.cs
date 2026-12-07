@@ -141,7 +141,9 @@ public sealed class ArchitectureRunArchiveService(
 
         try
         {
-            await unitOfWork.CommitAsync(cancellationToken).ConfigureAwait(false);
+            // Archive mutation already applied on the InMemory path; do not let request cancellation
+            // abort CommitAsync and skip the Required audit that follows.
+            await unitOfWork.CommitAsync(CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {

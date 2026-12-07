@@ -120,7 +120,7 @@ public sealed class ArchitectureRunArchiveServiceSameTxAuditTests
         Func<Task> act = () => sut.TryArchiveAsync(RunId, CancellationToken.None);
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(u => u.CommitAsync(CancellationToken.None), Times.Once);
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 

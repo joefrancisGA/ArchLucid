@@ -114,7 +114,8 @@ public sealed partial class CachingRunRepository
             await _inner.ArchiveUnsealedRunAsync(scope, runId, ct, connection, transaction);
 
         // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
-        if (connection is null || transaction is null)
+        // RequireBothOrNeither already paired null/non-null; connection alone is the enlistment signal.
+        if (connection is null)
             await InvalidateArchiveByIdsAsync(result);
 
         return result;
