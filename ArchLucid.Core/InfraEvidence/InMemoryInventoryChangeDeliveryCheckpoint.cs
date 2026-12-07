@@ -30,11 +30,12 @@ public sealed class InMemoryInventoryChangeDeliveryCheckpoint : IInventoryChange
                 InventoryChangeDeliveryCheckpointApplicator.Apply(_applied, observations);
             if (result.AppliedObservationIds.Count > 0)
             {
+                Dictionary<string, InventoryChangeDeliveryObservation> observationsById = observations
+                    .ToDictionary(o => o.ObservationId, StringComparer.Ordinal);
                 List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> next = new(_applied);
                 foreach (string id in result.AppliedObservationIds)
                 {
-                    InventoryChangeDeliveryObservation observation =
-                        observations.First(o => string.Equals(o.ObservationId, id, StringComparison.Ordinal));
+                    InventoryChangeDeliveryObservation observation = observationsById[id];
                     next.Add(new(
                         observation.Ordinal,
                         observation.ObservationId,

@@ -111,6 +111,23 @@ public sealed class EntraPrivilegedMfaFindingEngineTests
     }
 
     [Fact]
+    public async Task AnalyzeAsync_unparseable_conditional_access_emits_insufficient_evidence()
+    {
+        AzureExtractorPackageDownloadRecord package = CreatePackage("[]", "{not-valid-json");
+        (EntraPrivilegedMfaFindingEngine engine, FindingAnalysisContext context) =
+            CreateEngineWithContext(enabled: true, package);
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        Finding finding = findings.Should().ContainSingle().Subject;
+        finding.Title.Should().Contain("insufficient export evidence");
+        finding.Payload.Should().BeOfType<RequirementFindingPayload>()
+            .Which.RequirementText.Should().Contain("conditional-access-policies.json");
+        finding.Trace.DecisionsTaken.Should().ContainSingle()
+            .Which.Should().Contain("insufficient evidence");
+    }
+
+    [Fact]
     public async Task AnalyzeAsync_respects_policy_gate_when_sec_base_001_filtered_out()
     {
         AzureExtractorPackageDownloadRecord package = CreatePackage("[]", WeakPolicies);

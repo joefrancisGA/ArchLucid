@@ -36,10 +36,11 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
             List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> durable = LoadAppliedRows(transaction);
             InventoryChangeDeliveryCheckpointApplyResult result =
                 InventoryChangeDeliveryCheckpointApplicator.Apply(durable, observations);
+            Dictionary<string, InventoryChangeDeliveryObservation> observationsById = observations
+                .ToDictionary(o => o.ObservationId, StringComparer.Ordinal);
             foreach (string id in result.AppliedObservationIds)
             {
-                InventoryChangeDeliveryObservation observation =
-                    observations.First(o => string.Equals(o.ObservationId, id, StringComparison.Ordinal));
+                InventoryChangeDeliveryObservation observation = observationsById[id];
                 string canonical = InventoryChangeDeliveryCheckpointApplicator.CanonicalizeChange(observation.Change);
                 using SqliteCommand insert = _connection.CreateCommand();
                 insert.Transaction = transaction;

@@ -91,18 +91,22 @@ public sealed class EntraPrivilegedMfaFindingEngine(
         EntraPrivilegedMfaPackageContext package =
             EntraPrivilegedMfaPackageContextLoader.Load(download.PackageBytes);
 
+        bool conditionalAccessPoliciesCollected = package.ConditionalAccessPoliciesCollected;
         bool phishingResistantRequired = false;
 
-        if (package.ConditionalAccessPoliciesCollected)
+        if (conditionalAccessPoliciesCollected)
         {
-            EntraConditionalAccessPrivilegedMfaParser.TryRequiresPhishingResistantMfaForPrivileged(
-                package.ConditionalAccessPoliciesJson,
-                out phishingResistantRequired);
+            if (!EntraConditionalAccessPrivilegedMfaParser.TryRequiresPhishingResistantMfaForPrivileged(
+                    package.ConditionalAccessPoliciesJson,
+                    out phishingResistantRequired))
+            {
+                conditionalAccessPoliciesCollected = false;
+            }
         }
 
         EntraPrivilegedMfaEvidenceReview.Verdict verdict = EntraPrivilegedMfaEvidenceReview.Evaluate(
             package.DirectoryRoleAssignmentsCollected,
-            package.ConditionalAccessPoliciesCollected,
+            conditionalAccessPoliciesCollected,
             phishingResistantRequired);
 
         if (verdict == EntraPrivilegedMfaEvidenceReview.Verdict.Compliant)

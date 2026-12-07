@@ -89,18 +89,40 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd126"
-          for file, count in [("journal.trx", 18), ("sql.trx", 2)]:
-              rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
-              if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
-                  raise SystemExit(f"{file}: expected at least {count} executed passing tests")
-          adoption = "ArchLucid.Persistence.Tests.InfraEvidence.SqlPostureObservationLedgerTests.Explicit_adoption_requires_exact_complete_evidence_and_preserves_original_designations"
+
+          def require_passing(rows):
+              if len(rows) == 0 or any(row.get("outcome") != "Passed" for row in rows):
+                  raise SystemExit("Scoped test run has zero executed cases or a non-passing outcome")
+
+          journal_rows = ElementTree.parse(base / "journal.trx").findall(".//{*}UnitTestResult")
+          require_passing(journal_rows)
+          for suite, expected_min in [
+              ("SecureNowPostureCaptureTests.", 5),
+              ("SecureNowPostureTrendTests.", 5),
+              ("SecureNowPostureOverviewTests.", 12),
+              ("PostureObservationComparabilityTests.", 20),
+          ]:
+              cases = [row for row in journal_rows if suite in row.get("testName", "")]
+              if len(cases) < expected_min:
+                  raise SystemExit(f"{suite} needs at least {expected_min} executed cases")
+              if any(row.get("outcome") != "Passed" for row in cases):
+                  raise SystemExit(f"{suite} has non-passing cases")
+
           overview = "ArchLucid.Application.Tests.InfraEvidence.SecureNowPostureOverviewTests.Equivalent_exposure_count_is_zero_but_changed_assets_are_not_erased"
-          rows = ElementTree.parse(base / "journal.trx").findall(".//{*}UnitTestResult")
-          if sum(row.get("testName") == overview and row.get("outcome") == "Passed" for row in rows) != 1:
+          if sum(row.get("testName") == overview and row.get("outcome") == "Passed" for row in journal_rows) != 1:
               raise SystemExit("Expected the exact posture overview comparison test to execute and pass")
-          rows = ElementTree.parse(base / "sql.trx").findall(".//{*}UnitTestResult")
-          if sum(row.get("testName") == adoption and row.get("outcome") == "Passed" for row in rows) != 1:
-              raise SystemExit("Expected the exact posture baseline adoption SQL test to execute and pass")
+
+          sql_rows = ElementTree.parse(base / "sql.trx").findall(".//{*}UnitTestResult")
+          require_passing(sql_rows)
+          sql_prefix = "ArchLucid.Persistence.Tests.InfraEvidence.SqlPostureObservationLedgerTests."
+          for case in (
+              "Parallel_replay_conflicts_and_later_adoption_preserve_the_scoped_history",
+              "Explicit_adoption_requires_exact_complete_evidence_and_preserves_original_designations",
+          ):
+              matches = [row for row in sql_rows if row.get("testName") == sql_prefix + case]
+              if len(matches) != 1 or matches[0].get("outcome") != "Passed":
+                  outcomes = [row.get("outcome") for row in matches]
+                  raise SystemExit(f"{case}: expected exactly one passing result, found {outcomes}")
           rows = ElementTree.parse(base / "fnd129-replay.trx").findall(".//{*}UnitTestResult")
           prefix = "ArchLucid.Application.Tests.InfraEvidence.Fnd129SecureNowPostureSqlReplayTests."
           required_cases = (
