@@ -205,7 +205,7 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (60)
+#### QA & stabilization (58)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
