@@ -4,6 +4,7 @@ using System.Data;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -61,9 +62,7 @@ public sealed class InMemoryArchitectureShareRepository : IArchitectureShareRepo
         ArgumentException.ThrowIfNullOrWhiteSpace(record.ActorOid);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // InMemory has no ADO enlistment; optional connection/transaction are ignored.
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         _byKey[Key(scope, record.ArchitectureId, record.ActorOid)] = Clone(record);
 
@@ -82,9 +81,7 @@ public sealed class InMemoryArchitectureShareRepository : IArchitectureShareRepo
         ArgumentException.ThrowIfNullOrWhiteSpace(actorOid);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // InMemory has no ADO enlistment; optional connection/transaction are ignored.
-        _ = connection;
-        _ = transaction;
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         return Task.FromResult(_byKey.TryRemove(Key(scope, architectureId, actorOid), out _));
     }

@@ -382,11 +382,6 @@ public sealed class ArchitectureShareService(
         {
             try
             {
-                if (autoAdminShare is not null)
-                {
-                    await _shareRepository.UpsertAsync(scope, autoAdminShare, cancellationToken);
-                }
-
                 updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
                     scope,
                     architectureId,
@@ -397,6 +392,11 @@ public sealed class ArchitectureShareService(
                 {
                     await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
                     return ArchitectureShareMutationResult.ArchitectureNotFound();
+                }
+
+                if (autoAdminShare is not null)
+                {
+                    await _shareRepository.UpsertAsync(scope, autoAdminShare, cancellationToken);
                 }
 
                 await unitOfWork.CommitAsync(cancellationToken);
