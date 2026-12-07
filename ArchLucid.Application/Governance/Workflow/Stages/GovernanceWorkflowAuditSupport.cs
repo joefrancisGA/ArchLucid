@@ -63,7 +63,7 @@ public sealed class GovernanceWorkflowAuditSupport(
         if (scope.TenantId == Guid.Empty)
         {
             throw new InvalidOperationException(
-                "Ambient TenantId is empty; establish scope via IScopeContextProvider before governance stamping.");
+                $"Ambient TenantId is empty; establish scope via {nameof(IScopeContextProvider)} before governance stamping.");
         }
 
         return scope;
