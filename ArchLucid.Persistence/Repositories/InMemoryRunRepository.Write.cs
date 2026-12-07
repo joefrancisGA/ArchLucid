@@ -21,7 +21,8 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
-        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
         _ = connection;
         _ = transaction;
 
@@ -61,7 +62,8 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
-        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
         _ = connection;
         _ = transaction;
 
@@ -279,11 +281,12 @@ public sealed partial class InMemoryRunRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
-        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
-        _ = connection;
-        _ = transaction;
         ct.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(scope);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored after the pair gate.
+        _ = connection;
+        _ = transaction;
 
         if (!_store.TryGetValue(runId, out RunRecord? run))
             throw new RunConcurrencyConflictException(runId);
