@@ -17,6 +17,7 @@ from evaluate_correction_notice import (  # noqa: E402
 )
 
 CASES_PATH = Path("tests/assurance/fnd111/notice-preview-parity-cases.json")
+DISTINCT_CASES_PATH = Path("tests/assurance/fnd111/notice-preview-distinct-parity-cases.json")
 
 MATERIALITY_BY_CASE_NAME = {
     "VerifiedMaterial": Materiality.VERIFIED_MATERIAL,
@@ -55,6 +56,34 @@ class EvaluateCorrectionNoticeAdjudicationTests(unittest.TestCase):
         distinct = preview_distinct_notices(corrections)
         self.assertEqual(distinct[("tenant", "workspace", "project", "corr-1")], "review-required")
 
+
+    def test_json_oracle_matches_preview_distinct_notices(self) -> None:
+        document = json.loads(DISTINCT_CASES_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(document["schemaVersion"], 1)
+        for case_row in document["cases"]:
+            scope = (
+                case_row["tenantId"],
+                case_row["workspaceId"],
+                case_row["projectId"],
+            )
+            corrections = [
+                ReviewedCorrection(
+                    scope=scope,
+                    correction_id=case_row["correctionId"],
+                    materiality=MATERIALITY_BY_CASE_NAME[row["materiality"]],
+                    obligation=OBLIGATION_BY_CASE_NAME[row["obligation"]],
+                    scope_verified=row["scopeVerified"],
+                    human_adjudication_pending=row["humanAdjudicationPending"],
+                )
+                for row in case_row["corrections"]
+            ]
+            distinct = preview_distinct_notices(corrections)
+            key = (*scope, case_row["correctionId"])
+            self.assertEqual(
+                distinct[key],
+                case_row["expect"],
+                msg=f"Case {case_row['id']}",
+            )
 
     def test_json_oracle_matches_preview_notice(self) -> None:
         document = json.loads(CASES_PATH.read_text(encoding="utf-8"))

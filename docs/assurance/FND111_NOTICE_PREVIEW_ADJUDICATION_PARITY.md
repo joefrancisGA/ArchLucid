@@ -13,5 +13,6 @@ Engineering does **not** send live customer notices. This table pins where **`Hu
 | **Finding inspect UI** | `SecurityEvidencePathInspectPanel.test.tsx` | `linkedRunId` mounts FND-115 contradiction stub when snapshot coverage is verified. |
 | **Python regression** | `scripts/tests/test_evaluate_correction_notice_adjudication.py` | Pins `human_adjudication_pending` → `review-required`. |
 | **Shared JSON oracle** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` + Python `test_json_oracle_matches_preview_notice`. |
+| **PreviewDistinct JSON oracle** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` + Python `test_json_oracle_matches_preview_distinct_notices`. |
 
 **Owner-only (not agent):** authorized notification infra (**FND-111 4c**), live adjudication UI (**FND-109 5d**).

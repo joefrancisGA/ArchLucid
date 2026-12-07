@@ -21,4 +21,8 @@ echo "== FND-110 supersession pin (in-memory HTTP) =="
 dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'
 
+echo "== FND-118 scoped-absence offline harness =="
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd118ScopedAbsenceOracleHarnessTests'
+
 echo "Optional agent slices finished. See docs/library/RELEASE_SMOKE.md § Linux / Cloud Agent."

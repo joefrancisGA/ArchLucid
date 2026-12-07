@@ -34,10 +34,8 @@ export function fixtureFnd110AssessmentCorrectionManifestSummary() {
 export function fixtureFnd110AssessmentCorrectionStatusView() {
   return {
     originalAssessmentId: FND110_ASSESSMENT_CORRECTION_RUN_ID,
-    originalDescriptorSha256: FND110_DESCRIPTOR_SHA256,
-    displayState: "originalSealed",
-    investigationState: "originalSealed",
-    coverageComplete: true,
-    supersessions: [],
+    authoritativeAssessmentId: null,
+    state: "originalSealed",
+    history: [],
   };
 }

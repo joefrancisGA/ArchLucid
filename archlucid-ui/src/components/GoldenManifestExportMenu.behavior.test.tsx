@@ -46,4 +46,21 @@ describe("GoldenManifestExportMenu (behavior)", () => {
     );
     expect(screen.getByTestId("golden-manifest-markdown-download-button")).toBeDisabled();
   });
+
+  it("surfaces the same FND-116 export block on legacy menu layout (non-primary markdown)", () => {
+    render(
+      <GoldenManifestExportMenu
+        runId="11111111-1111-1111-1111-111111111111"
+        manifestId="manifest-1"
+        goldenManifestJson={{ decisions: [] }}
+        manifestSummary={manifestSummary}
+        exportBlockedReason={RUN_DETAIL_DELIVERABLES_EVIDENCE_CONFLICT_EXPORT_BLOCKED_LINE}
+      />,
+    );
+
+    expect(screen.getByTestId("golden-manifest-export-blocked-reason")).toHaveTextContent(
+      /unresolved evidence conflict/i,
+    );
+    expect(screen.getByTestId("golden-manifest-export-disabled-while-blocked-select")).toBeDisabled();
+  });
 });

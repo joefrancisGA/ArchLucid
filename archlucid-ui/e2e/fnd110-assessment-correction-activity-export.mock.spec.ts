@@ -48,4 +48,5 @@ test("FND-110 Activity tab loads assessment correction panel from export deep li
   await expect(panel).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("heading", { name: "Assessment correction status" })).toBeVisible();
   await expect(page.getByTestId("run-detail-assessment-correction-export-affordance")).toBeVisible();
+  await expect(page.getByText(/Original sealed assessment remains authoritative/i)).toBeVisible();
 });
