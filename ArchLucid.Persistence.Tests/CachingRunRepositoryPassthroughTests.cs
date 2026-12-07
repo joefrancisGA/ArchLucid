@@ -204,4 +204,25 @@ public sealed class CachingRunRepositoryPassthroughTests
         cache.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task SaveAsync_rejects_connection_without_transaction_before_inner()
+    {
+        RunRecord run = new()
+        {
+            RunId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ScopeProjectId = Guid.NewGuid(),
+            ProjectId = "default",
+        };
+
+        Mock<IRunRepository> inner = new(MockBehavior.Strict);
+        CachingRunRepository sut = new(inner.Object, Mock.Of<IHotPathReadCache>());
+
+        Func<Task> act = () => sut.SaveAsync(run, CancellationToken.None, Mock.Of<IDbConnection>(), null);
+
+        await act.Should().ThrowAsync<ArgumentException>().Where(ex => ex.ParamName == "transaction");
+        inner.VerifyNoOtherCalls();
+    }
+
 }

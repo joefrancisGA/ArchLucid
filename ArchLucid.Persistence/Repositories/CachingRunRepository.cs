@@ -4,6 +4,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -201,6 +202,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.SaveAsync(run, ct, connection, transaction);
 
         // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
@@ -215,6 +217,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.UpdateAsync(run, ct, connection, transaction);
 
         // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
@@ -236,6 +239,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         await _inner.MarkAuthorityPipelineCommittedAsync(
             scope,
             runId,
@@ -269,6 +273,7 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         bool updated = await _inner.TrySetOperatorGovernanceDispositionAsync(
             scope,
             runId,
