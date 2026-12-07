@@ -44,7 +44,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
 | Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
-| SecureNow question disposition (answer / ignore / reopen) | Enlisted `TryUpsertAsync` (disposition MERGE) | `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` | Yes (SQL UoW); InMemory post-commit Required audit |
+| SecureNow question disposition (answer / ignore / reopen) | Enlisted `TryUpsertAsync` (disposition MERGE) | `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` | Yes (SQL UoW); InMemory post-commit sequential residual |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 

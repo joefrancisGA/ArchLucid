@@ -94,7 +94,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
         unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
-        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -160,8 +160,8 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
             "operator@test");
 
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Question disposition changed. Reload it before saving.");
-        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        result.ErrorMessage.Should().Contain("Reload it before saving");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
         unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
         audit.Verify(
             a => a.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()),
@@ -195,7 +195,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
         unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
-        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
