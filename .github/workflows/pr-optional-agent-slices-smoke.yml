@@ -69,6 +69,10 @@ on:
       - 'scripts/tests/test_fnd086_gops18_template_shadow_sha_parity.py'
       - 'scripts/tests/test_fnd122_operational_plan_workflow_paths_ratchet.py'
       - '.github/workflows/fnd110-live-supersession-catalog.yml'
+      - 'scripts/tests/test_fnd122_oracle_schema_joint_guard.py'
+      - 'scripts/tests/test_fnd110_live_catalog_workflow_smoke.py'
+      - 'scripts/tests/test_fnd115_playwright_matrix_catalog_ratchet.py'
+      - 'scripts/tests/test_focused_api_sql_cases_count_ratchet.py'
 
 permissions:
   contents: read

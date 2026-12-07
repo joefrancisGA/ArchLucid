@@ -15,6 +15,14 @@ OFFLINE_ORACLE_PATHS = [
     Path("tests/assurance/fnd121/uncertainty-oracle-cases.json"),
 ]
 
+FND122_OFFLINE_ORACLE_PATHS = [
+    Path("tests/assurance/fnd122/rollback-readiness-negative-controls.json"),
+    Path("tests/assurance/fnd122/rollback-readiness-evaluator-cases.json"),
+    Path("tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json"),
+    Path("tests/assurance/fnd122/operational-plan-approval-scenarios.json"),
+    Path("tests/assurance/fnd122/host-review-authority-defects.json"),
+]
+
 SUPPORTED_SCHEMA_VERSIONS = {1}
 
 

@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–30 summary)
+## Agent batch lanes (10–31 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **28** | `cursor/fnd-assurance-batch28-2916` | FND-086 dual shadow runner, FND-116 SQL adjunct pairing, merge playbook, FND-122 ops discoverability |
 | **29** | `cursor/fnd-assurance-batch29-2916` | G-OPS-18 owner checklist, FND-116 commit-output SQL twin, 118–120 schema joint guard, merge hints script, PR timing notes |
 | **30** | `cursor/fnd-assurance-batch30-2916` | 118–121 schema helper, FND-116 SQL meta-smoke, diagrams catalog, FND-110 live catalog workflow, runner UTC stamps |
+| **31** | `cursor/fnd-assurance-batch31-2916` | FND-122 schema paths, FND-115 matrix ratchet, focused SQL floor, merge hints JSON, PR smoke timestamps |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -46,7 +47,7 @@ Exceeding these budgets usually indicates restore contention or shadow SHA drift
 3. Merge **bottom** open PRs to `master` first; if the child base branch was deleted, **`git merge origin/master`** on the child branch (no force-push — branch rules may forbid it) then merge or open a replacement PR.
 4. Close superseded parallel PRs (**#10057**, **#10066**) once trunk contains the same pins.
 5. After trunk moves, refresh **Current head** + batch lane table in [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
-6. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` to list open `cursor/fnd-assurance-batch*-2916` PRs before merging.
+6. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` (or `--json`) to list open `cursor/fnd-assurance-batch*-2916` PRs before merging; close superseded PRs after trunk moves.
 
 ### Assurance PR stack (legacy hint)
 

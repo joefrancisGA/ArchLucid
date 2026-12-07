@@ -86,9 +86,14 @@ jobs:
               ;;
             fnd-115-workbench-contradiction-mocks)
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-drift-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagram-reconcile'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-impacts-shell'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-create-home'"
               echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-remediation-factory-attack-path'"
               echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
               ;;
             fnd-115-contradiction-review-mock)
@@ -153,7 +158,7 @@ jobs:
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"
-              echo "# Full runner covers FND assurance agent batches 10–30 (see finish-line banner in script)."
+              echo "# Full runner covers FND assurance agent batches 10–31 (see finish-line banner in script)."
               ;;
             fnd-110-live-supersession-disposable-sql)
               echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"
@@ -164,6 +169,7 @@ jobs:
               ;;
             fnd-assurance-merge-hints)
               echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh"
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json"
               echo "python3 scripts/tests/test_fnd_assurance_merge_hints.py"
               ;;
             fnd-116-sql-pairing-evidence-summary)

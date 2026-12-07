@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch30-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch31-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -414,8 +414,28 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 2. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` and close superseded `cursor/fnd-assurance-batch*-2916` PRs once `master` contains the same harness pins.
 3. Set **Current head** to the next batch branch before starting implementation.
 4. Prefer one PR per batch to `master` — avoid deep GitHub stacks for agent batches.
+5. **Close-out:** After each merge, run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json` and close or comment on open PR numbers superseded by `master` (record in your release note or assurance thread).
+
+## Batch 31 lane (agent-owned) — `cursor/fnd-assurance-batch31-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B31-1** | FND-122 schema helper | `FND122_OFFLINE_ORACLE_PATHS` + joint guard | Five JSON fixtures guarded |
+| **B31-2** | FND-110 catalog smoke | `test_fnd110_live_catalog_workflow_smoke.py` | workflow_dispatch doc pointers |
+| **B31-3** | FND-086 new-path SHA | Extended template/runner parity test | `ef0bdc7…` in runner |
+| **B31-4** | PR smoke UTC stamps | `log_section` in PR smoke runner | Matches full runner |
+| **B31-5** | FND-115 matrix ratchet | Catalog ↔ `pr-fnd115` matrix | All nine tags in catalog |
+| **B31-6** | Focused SQL floor | `test_focused_api_sql_cases_count_ratchet.py` | ≥48 case lines |
+| **B31-7** | Merge hints `--json` | `print_fnd_assurance_merge_hints.sh` | Automation-friendly output |
+| **B31-8** | Owner runway doc | **Suggested order** below | No new product mounts |
+| **B31-9** | Close-out step | Trunk hygiene §5 | Post-merge PR cleanup |
+| **B31-10** | Index + banner **10–31** | Slice tables + optional runner | Batch 31 documented |
 
 ## Suggested order for the next agent batch
+
+**Owner / ops runway (preferred over new engineering batches):** G-OPS-18 pilot sign-off using batch 29 checklist; FND-110 live supersession on disposable staging (`fnd110-live-supersession-catalog.yml`); FND-122 custodian live rehearsal when directed.
+
+Agent hygiene only if engineering continues:
 
 1. **FND-086** owner pilot sign-off attachments (ops) using batch 29 checklist fields.
 2. **FND-110** staging execution of supersession curl + Persistence tests (ops).
