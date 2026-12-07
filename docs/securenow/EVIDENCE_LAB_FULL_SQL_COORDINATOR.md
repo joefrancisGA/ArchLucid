@@ -32,7 +32,7 @@ All eight engines use the real SQL inventory, path, and operational-finding repo
 - The ranking SQL repository contains one rank per persisted path.
 - The cut-point repository is queryable; zero cut points can be legitimate for this tiny graph and is not artificially treated as failure.
 - A second explicit invocation of every production engine must return \`Succeeded=true\`; the current coordinator returns a plain \`Task\` and does not propagate individual engine \`Succeeded=false\` results. This stage-result limitation must not be hidden.
-- Foreign tenants, workspaces and projects cannot read paths, ranks, cut points or linked findings.
+- Foreign tenants, workspaces and projects cannot read paths, ranks, cut points, linked findings, or persisted security-path **routing** rows (**increment 6b**).
 - Re-running the coordinator produces the same sorted canonical path hashes and the same number of ranks, without duplicating paths.
 
 ## Commands and environment

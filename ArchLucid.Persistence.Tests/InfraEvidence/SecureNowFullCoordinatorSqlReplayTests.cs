@@ -267,6 +267,9 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
             {
                 (await operationalFindings.ListFindingIdsByPathIdInScopeAsync(
                     foreign, path.Path.PathId)).Should().BeEmpty();
+                (await routingRepository.ListByPathIdInScopeAsync(foreign, path.Path.PathId))
+                    .Should()
+                    .BeEmpty("routing rows must not leak across tenant, workspace, or project scope");
             }
         }
 
