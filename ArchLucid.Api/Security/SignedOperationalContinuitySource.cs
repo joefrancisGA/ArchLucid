@@ -3,14 +3,18 @@ using System.Text.Json;
 using ArchLucid.Application.OperationalDependencies;
 
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Api.Security;
 
 internal sealed record OperationalContinuityAttestation(string Purpose, int SchemaVersion, DateTimeOffset IssuedAt,
-    OperationalContinuityScenarioPackage Package);
+    OperationalContinuityScenarioPackage Package, OperationalSafetyPlanningFacts? PlanningFacts = null);
 
 /// <summary>Reads a preprovisioned continuity scenario. Disabled unless the exact scope is enabled.</summary>
-internal sealed class SignedOperationalContinuitySource(IConfiguration configuration, TimeProvider clock)
+internal sealed class SignedOperationalContinuitySource(
+    IConfiguration configuration,
+    TimeProvider clock,
+    ILogger<SignedOperationalContinuitySource> logger)
     : IOperationalContinuityEvidenceSource
 {
     internal const string Section = "SecureNow:OperationalContinuityEvidence";
@@ -38,10 +42,32 @@ internal sealed class SignedOperationalContinuitySource(IConfiguration configura
                 || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId))
                 return null;
 
+            // Reject contradictory duplicates only; a single present copy is enough for fail-closed validation.
+            bool hasContradictoryPlanningFacts = proof.PlanningFacts is not null
+                && package.PlanningFacts is not null
+                && proof.PlanningFacts != package.PlanningFacts;
+            bool hasInvalidPlanningFacts =
+                !OperationalSafetyPolicyRules.IsValidPlanningFacts(proof.PlanningFacts ?? package.PlanningFacts);
+
+            if (hasContradictoryPlanningFacts || hasInvalidPlanningFacts)
+            {
+                string branch = hasContradictoryPlanningFacts ? "contradictory" : "invalid";
+                logger.LogWarning(
+                    "Rejected signed operational continuity package for tenant {TenantId} workspace {WorkspaceId} project {ProjectId} snapshot {SnapshotId}: planning-facts-{Branch}.",
+                    scope.TenantId,
+                    scope.WorkspaceId,
+                    scope.ProjectId,
+                    context.Source.SnapshotId,
+                    branch);
+                return null;
+            }
+
             ct.ThrowIfCancellationRequested();
             string id = "signed-continuity:sha256:" + verified.Digest;
+            var planningFacts = proof.PlanningFacts ?? package.PlanningFacts;
             return package with
             {
+                PlanningFacts = planningFacts,
                 Receipt = receipt with
                 {
                     Nodes = receipt.Nodes.Select((n, i) => n with { EvidenceId = $"{id}/node/{i}" }).ToArray(),

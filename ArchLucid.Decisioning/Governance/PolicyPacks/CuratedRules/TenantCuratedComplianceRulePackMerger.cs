@@ -59,7 +59,25 @@ public static class TenantCuratedComplianceRulePackMerger
         if (curatedMapped.Count == 0)
             return filePack;
 
-        Dictionary<string, ComplianceRule> byId = BuildCuratedRuleIndex(curatedMapped);
+        List<string> duplicateCuratedRuleIds = curatedMapped
+            .GroupBy(r => r.RuleId, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g => g.Key)
+            .OrderBy(id => id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (duplicateCuratedRuleIds.Count > 0)
+        {
+            string packName = doc.Pack?.Name ?? "(unknown)";
+            string packVersion = doc.Pack?.Version ?? "(unknown)";
+
+            throw new InvalidOperationException(
+                $"Curated policy pack rules metadata '{PolicyPackCuratedRulesMetadataKey.V1}' contains duplicate curated rule ids "
+                + $"for pack '{packName}' version '{packVersion}': {string.Join(", ", duplicateCuratedRuleIds)}.");
+        }
+
+        Dictionary<string, ComplianceRule> byId = curatedMapped
+            .ToDictionary(r => r.RuleId, r => r, StringComparer.OrdinalIgnoreCase);
         HashSet<string> fileRuleIds = filePack.Rules
             .Select(r => r.RuleId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -88,21 +106,5 @@ public static class TenantCuratedComplianceRulePackMerger
             SourcePath = filePack.SourcePath,
             Rules = merged,
         };
-    }
-
-    private static Dictionary<string, ComplianceRule> BuildCuratedRuleIndex(IReadOnlyList<ComplianceRule> curatedMapped)
-    {
-        Dictionary<string, ComplianceRule> byId = new(StringComparer.OrdinalIgnoreCase);
-
-        foreach (ComplianceRule rule in curatedMapped)
-        {
-            if (!byId.TryAdd(rule.RuleId, rule))
-            {
-                throw new InvalidOperationException(
-                    $"Policy pack metadata '{PolicyPackCuratedRulesMetadataKey.V1}' lists duplicate curated rule id '{rule.RuleId}'.");
-            }
-        }
-
-        return byId;
     }
 }

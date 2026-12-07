@@ -83,6 +83,8 @@ public sealed class GovernanceMutationAuditScopeTests
         Assert.Equal(scope.WorkspaceId, item.WorkspaceId);
         Assert.Equal(scope.ProjectId, item.ProjectId);
         Assert.Equal<Guid?>(runId, item.RunId);
+        Assert.True(item.ExplicitActor);
+        Assert.Equal("operator", item.ActorUserId);
     }
 
     private static IAuditService CaptureAudit(List<AuditEvent> events)

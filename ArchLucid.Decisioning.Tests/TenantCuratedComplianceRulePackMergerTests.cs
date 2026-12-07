@@ -141,7 +141,7 @@ public sealed class TenantCuratedComplianceRulePackMergerTests
 
         act.Should()
             .Throw<InvalidOperationException>()
-            .WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*duplicate curated rule id*");
+            .WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*duplicate curated rule ids*Test*1.0.0*dup*");
     }
 
     [Fact]
@@ -156,5 +156,24 @@ public sealed class TenantCuratedComplianceRulePackMergerTests
         Action act = () => TenantCuratedComplianceRulePackMerger.MergeFilePackWithCuratedFromGovernance(file, effective);
 
         act.Should().Throw<InvalidOperationException>().WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*");
+    }
+
+    [Fact]
+    public void Merge_WhenCuratedMetadataContainsDuplicateRuleIds_ThrowsInvalidOperationException()
+    {
+        DecisioningComplianceRulePack file = Pack(FileRule("a"));
+        PolicyPackContentDocument effective = new()
+        {
+            Metadata =
+            {
+                [PolicyPackCuratedRulesMetadataKey.V1] = CuratedJson(("dup", "First"), ("dup", "Second")),
+            },
+        };
+
+        Action act = () => TenantCuratedComplianceRulePackMerger.MergeFilePackWithCuratedFromGovernance(file, effective);
+
+        act.Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage($"*{PolicyPackCuratedRulesMetadataKey.V1}*duplicate curated rule ids*Test*1.0.0*dup*");
     }
 }

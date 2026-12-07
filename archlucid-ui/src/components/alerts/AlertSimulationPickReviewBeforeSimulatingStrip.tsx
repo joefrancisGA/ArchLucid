@@ -1,7 +1,6 @@
 "use client";
 
 import { AskRunIdPicker } from "@/components/AskRunIdPicker";
-import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -14,14 +13,7 @@ export type AlertSimulationPickReviewBeforeSimulatingStripProps = {
 export function AlertSimulationPickReviewBeforeSimulatingStrip(
   props: AlertSimulationPickReviewBeforeSimulatingStripProps,
 ): React.JSX.Element {
-  const workspaceRun = useWorkspaceActiveRun();
-  const workspaceRunId = (workspaceRun?.activeRunId ?? "").trim();
-  const pickerValue =
-    props.selectedReviewId.trim().length > 0
-      ? props.selectedReviewId
-      : workspaceRunId.length > 0
-        ? workspaceRunId
-        : "";
+  const pickerValue = props.selectedReviewId.trim();
 
   return (
     <section

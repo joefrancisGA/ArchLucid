@@ -22,7 +22,7 @@ import { shouldShowReviewInPipelineBanner } from "@/lib/reviews/should-show-revi
 import { cn } from "@/lib/utils";
 import type { RunSummary } from "@/types/authority";
 
-import { useReviewDetailTabNavigation } from "./ReviewDetailWorkspace";
+import { useReviewDetailTabNavigation } from "@/components/reviews/use-review-detail-tab-navigation";
 
 export const REVIEW_IN_PIPELINE_BANNER_ACTIVITY_CTA_LABEL = "View activity";
 

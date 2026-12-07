@@ -9,6 +9,7 @@ export type ImpactPreviewPageState =
   | "ready"
   | "no_candidates"
   | "no_baseline"
+  | "baseline_load_failed"
   | "permission_denied";
 
 export type ImpactPreviewRecommendation =

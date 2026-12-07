@@ -10,9 +10,15 @@ export type PilotOutcomesLoadFailureProps = {
   readonly correlationId?: string | null;
 };
 
+function resolveSponsorReportLoadCorrelationId(correlationId: string | null | undefined): string | null {
+  const trimmed = correlationId?.trim();
+
+  return trimmed !== undefined && trimmed.length > 0 ? trimmed : null;
+}
+
 /** Sponsor report load failure with retry (SPP). */
 export function PilotOutcomesLoadFailure(props: PilotOutcomesLoadFailureProps): React.JSX.Element {
-  const correlationId = props.correlationId?.trim() ?? "sponsor-report-load";
+  const correlationId = resolveSponsorReportLoadCorrelationId(props.correlationId);
 
   return (
     <div className="space-y-3" data-testid="pilot-outcomes-load-failure">

@@ -16,6 +16,7 @@ import {
   ADVISORY_SCANS_DISPOSITION_REJECT,
   ADVISORY_SCANS_DISPOSITION_REJECT_HINT,
   ADVISORY_SCANS_SAMPLE_BADGE_LABEL,
+  ADVISORY_SCANS_SAMPLE_DISPOSITION_ILLUSTRATIVE_HELPER,
   ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY,
   ADVISORY_SCANS_SAMPLE_RECOMMENDATION,
   ADVISORY_SCANS_SAMPLE_SECTION_TITLE,
@@ -116,20 +117,25 @@ export function AdvisorySampleRecommendationPreview(): React.JSX.Element {
           >
             {ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY}
           </summary>
+          <p className={cn("m-0 mt-2 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}>
+            {ADVISORY_SCANS_SAMPLE_DISPOSITION_ILLUSTRATIVE_HELPER}
+          </p>
           <ul
             className="mt-3 m-0 flex list-none flex-wrap gap-2 p-0"
             data-testid="advisory-sample-disposition-chips"
-            aria-label={ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY}
+            aria-hidden="true"
           >
             {SAMPLE_DISPOSITION_ACTIONS.map((action) => (
               <li key={action.label}>
-                <Badge
-                  variant="secondary"
+                <span
                   title={action.hint}
-                  className="border border-neutral-300 bg-neutral-200 px-3 py-1 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-50"
+                  className={cn(
+                    "inline-flex items-center rounded-md border border-dashed border-neutral-400 bg-neutral-100 px-3 py-1 text-neutral-700 dark:border-neutral-500 dark:bg-neutral-800 dark:text-neutral-200",
+                    OPERATOR_TYPOGRAPHY.helper,
+                  )}
                 >
                   {action.label}
-                </Badge>
+                </span>
               </li>
             ))}
           </ul>

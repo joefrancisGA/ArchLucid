@@ -27,6 +27,8 @@ A signed continuity assessment pins the full effective settings and contributing
 
 Planning evidence is explicitly separate from the graph's observation window. The current workbench supplies no planned window, measured downtime, projected availability, staffing confirmation, risk classification or verified rollback. Those configured constraints remain unknown rather than silently passing. Independently established facts can be evaluated by the shared deterministic evaluator. No duration or availability forecast is fabricated. FND-121 consumes the policy for portfolio selection; FND-122 owns execution approval and rollback gates.
 
+Signed FND-119 continuity attestations may optionally include the same `OperationalSafetyPlanningFacts` record at the attestation root. The reader rejects malformed intervals or contradictory package/attestation copies and passes valid facts into the continuity policy appendix. This does not authorize execution.
+
 ## Verification boundary
 
 Focused policy tests exercise default/explicit zero, precedence, schedule conflicts and freezes, independent planning evidence, replay, scope checks, validation, hard constraints versus preferences, and nonwaivable behavior. Settings tests exercise the revision comparison, bounded persistence, and required audit ordering. The current API and SQL checks must be reviewed independently of direct model tests and FND-119's hosted evidence.

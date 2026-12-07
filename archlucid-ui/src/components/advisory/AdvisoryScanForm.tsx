@@ -10,6 +10,7 @@ import { IntegrationConnectChecklist, type IntegrationConnectChecklistStep } fro
 import { RunIdPicker } from "@/components/runs/RunIdPicker";
 import { WhyDisabledCtaHint } from "@/components/usability/WhyDisabledCtaHint";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   ADVISORY_SCANS_BASELINE_REVIEW_HELPER,
   ADVISORY_SCANS_BASELINE_REVIEW_LABEL,
@@ -228,28 +229,40 @@ export function AdvisoryScanForm(props: AdvisoryScanFormProps): React.JSX.Elemen
                     {ADVISORY_SCANS_MANUAL_ID_ADMIN_SUMMARY}
                   </summary>
                   <div className="mt-3 grid gap-2">
-                    <input
-                      value={runId}
-                      onChange={(event) => {
-                        setRunId(event.target.value);
-                      }}
-                      placeholder={ADVISORY_SCANS_MANUAL_ID_TARGET_PLACEHOLDER}
-                      className={cn(
-                        "rounded-md border border-neutral-300 bg-white p-2 font-mono text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100",
-                        OPERATOR_TYPOGRAPHY.body,
-                      )}
-                    />
-                    <input
-                      value={compareToRunId}
-                      onChange={(event) => {
-                        setCompareToRunId(event.target.value);
-                      }}
-                      placeholder={ADVISORY_SCANS_MANUAL_ID_BASELINE_PLACEHOLDER}
-                      className={cn(
-                        "rounded-md border border-neutral-300 bg-white p-2 font-mono text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100",
-                        OPERATOR_TYPOGRAPHY.body,
-                      )}
-                    />
+                    <div>
+                      <Label htmlFor="advisory-scans-manual-target-run-id">
+                        {ADVISORY_SCANS_MANUAL_ID_TARGET_PLACEHOLDER}
+                      </Label>
+                      <input
+                        id="advisory-scans-manual-target-run-id"
+                        value={runId}
+                        onChange={(event) => {
+                          setRunId(event.target.value);
+                        }}
+                        placeholder={ADVISORY_SCANS_MANUAL_ID_TARGET_PLACEHOLDER}
+                        className={cn(
+                          "mt-1 w-full rounded-md border border-neutral-300 bg-white p-2 font-mono text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100",
+                          OPERATOR_TYPOGRAPHY.body,
+                        )}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="advisory-scans-manual-baseline-run-id">
+                        {ADVISORY_SCANS_MANUAL_ID_BASELINE_PLACEHOLDER}
+                      </Label>
+                      <input
+                        id="advisory-scans-manual-baseline-run-id"
+                        value={compareToRunId}
+                        onChange={(event) => {
+                          setCompareToRunId(event.target.value);
+                        }}
+                        placeholder={ADVISORY_SCANS_MANUAL_ID_BASELINE_PLACEHOLDER}
+                        className={cn(
+                          "mt-1 w-full rounded-md border border-neutral-300 bg-white p-2 font-mono text-neutral-900 dark:border-neutral-600 dark:bg-neutral-950 dark:text-neutral-100",
+                          OPERATOR_TYPOGRAPHY.body,
+                        )}
+                      />
+                    </div>
                   </div>
                 </details>
               ) : null}

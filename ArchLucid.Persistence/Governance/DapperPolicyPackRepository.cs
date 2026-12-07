@@ -131,32 +131,37 @@ public sealed class DapperPolicyPackRepository(
     }
 
     /// <inheritdoc />
+    [TenantScopeExempt(
+        TenantScopeExemptReason.Operational,
+        "Batch pack metadata lookup by PolicyPackId within the active tenant catalog.")]
     public async Task<IReadOnlyList<PolicyPack>> GetByIdsAsync(IReadOnlyCollection<Guid> policyPackIds, CancellationToken ct)
     {
         if (policyPackIds is null || policyPackIds.Count == 0)
             return Array.Empty<PolicyPack>();
 
+        ScopeContext scope = scopeContextProvider.GetCurrentScope();
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
-        return await LoadByIdsAsync(connection, policyPackIds, ct);
+        return await LoadByIdsAsync(connection, policyPackIds, scope, ct);
     }
 
-    [TenantScopeExempt(
-        TenantScopeExemptReason.Operational,
-        "Batch pack metadata lookup by PolicyPackId within the active tenant catalog; ids originate from scoped assignments.")]
     internal static async Task<IReadOnlyList<PolicyPack>> LoadByIdsAsync(
-        IDbConnection connection, IReadOnlyCollection<Guid> policyPackIds, CancellationToken ct)
+        IDbConnection connection,
+        IReadOnlyCollection<Guid> policyPackIds,
+        ScopeContext scope,
+        CancellationToken ct)
     {
         // Keep expanded GUID parameters below SQL Server limits even for large assignment catalogs.
         const int idBatchSize = 500;
 
-        const string sql = """
+        string sql = $"""
                            SELECT
                                PolicyPackId, TenantId, WorkspaceId, ProjectId,
                                Name, PackSlug, Description, PackType, DistributionScope, Status,
                                CreatedUtc, ActivatedUtc, CurrentVersion, IsDeleted, QualityDimension
                            FROM dbo.PolicyPacks
                            WHERE PolicyPackId IN @PolicyPackIds
-                             AND IsDeleted = 0;
+                             AND IsDeleted = 0
+                           {PersistenceTenantScope.AndTripleWhere(scope)};
                            """;
 
         List<PolicyPack> results = [];
@@ -165,7 +170,16 @@ public sealed class DapperPolicyPackRepository(
             ct.ThrowIfCancellationRequested();
 
             IEnumerable<PolicyPack> rows = await connection.QueryAsync<PolicyPack>(
-                new CommandDefinition(sql, new { PolicyPackIds = ids }, cancellationToken: ct));
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        PolicyPackIds = ids,
+                        ScopeTenantId = scope.TenantId,
+                        ScopeWorkspaceId = scope.WorkspaceId,
+                        ScopeProjectId = scope.ProjectId
+                    },
+                    cancellationToken: ct));
             results.AddRange(rows);
         }
 

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { RunDetailPresenterElicitationBridge } from "@/components/reviews/RunDetailPresenterElicitationBridge";
 import { hasMissingEvidenceReferenceCount } from "@/lib/findings/review-detail-findings-classification-band";
 import { resolveRunDetailVisitDefaultReviewTab, resolveRunDetailVisitDefaultFindingIdWhenUrlSilent, resolveRunDetailVisitDefaultReviewHashWhenUrlSilent } from "@/lib/reviews/first-review-spine-band";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
@@ -16,6 +15,7 @@ import { readPixelDiagramNotVerifiableSourcesFromContextSnapshot } from "@/lib/a
 import { hasAzureInventoryZipEvidence } from "@/lib/first-review/azure-inventory-zip-first-review-prompt";
 import {
   RunDetailExplanationSkeleton,
+  RunDetailPresenterElicitationBridgeDeferred,
   RunDetailTabbedSectionNavDeferred,
 } from "./RunDetailTabbedWorkspaceDeferredImports";
 import { RunDetailReviewPackageDoThisNextResolvedDeferred } from "./run-detail-page-view-deferred-chunks-review-package";
@@ -136,7 +136,7 @@ export function RunDetailTabbedWorkspaceShell(props: RunDetailTabbedWorkspaceShe
 
   return (
     <Suspense fallback={<RunDetailExplanationSkeleton />}>
-      <RunDetailPresenterElicitationBridge
+      <RunDetailPresenterElicitationBridgeDeferred
         runId={model.resolvedDetail.run.runId}
         architectureRequestId={model.resolvedDetail.run.architectureRequestId}
         parentArchitectureId={model.resolvedDetail.run.architectureId ?? null}

@@ -21,12 +21,14 @@ describe("AlertTuningPickReviewBeforeTuningStrip", () => {
 
     expect(screen.getByTestId("alert-tuning-pick-review-before-tuning-strip")).toBeInTheDocument();
     expect(screen.getByText(/Pick a review before tuning/)).toBeInTheDocument();
-    expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("run-tune-1");
+    expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("");
   });
 
-  it("forwards a picked review", () => {
+  it("forwards a picked review without auto-selecting workspace", () => {
     const onSelectReview = vi.fn();
     render(<AlertTuningPickReviewBeforeTuningStrip selectedReviewId="" onSelectReview={onSelectReview} />);
+
+    expect(onSelectReview).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByTestId("ask-run-id-picker"));
 
