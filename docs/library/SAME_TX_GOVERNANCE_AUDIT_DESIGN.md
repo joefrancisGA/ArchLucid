@@ -35,6 +35,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Finding thumbs feedback | `dbo.FindingFeedback` insert | `FindingFeedbackRecorded` | Yes (SQL UoW) — **FindingFeedbackService** |
+| Operator inferred connection confirm/dismiss | `dbo.OperatorInferredConnections` status UPDATE | `OperatorInferredConnectionConfirmed` / `OperatorInferredConnectionDismissed` | Yes (SQL UoW) — **OperatorInferredConnectionService** |
 | Operator disposition (TB-112) | `dbo.Runs` disposition columns | `RunOperatorGovernanceDispositionRecorded` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Authority manifest finalize (SQL) | `sp_FinalizeManifest` / finalize procedure + supersede | `Run.CommitCompleted` (+ lifecycle transition) | Yes (SQL UoW) — **TB-956** wave; `ManifestFinalizationService` |
 | Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
