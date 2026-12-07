@@ -194,6 +194,18 @@ public static class ExportBundleCareerPostureResolver
                 return stringNumeric != 0;
             }
 
+            if (text.Length >= 3
+                && text[0] == '0'
+                && (text[1] == 'x' || text[1] == 'X')
+                && int.TryParse(
+                    text.AsSpan(2),
+                    System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out int hexValue))
+            {
+                return hexValue != 0;
+            }
+
             if (string.Equals(text, "yes", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(text, "y", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(text, "on", StringComparison.OrdinalIgnoreCase)

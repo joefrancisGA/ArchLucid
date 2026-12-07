@@ -187,6 +187,121 @@ public sealed partial class RemediationInstanceServiceTests
     }
 
     [Fact]
+    public async Task OperationalPrepare_WhenSqlUnitOfWorkAvailable_CoCommitsBindingUpdateAndRequiredAuditBeforeCommit()
+    {
+        var f = MakeOperationalReview();
+        Guid instanceId = f.InstanceIds[0];
+
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> uow = new();
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        int commitCount = 0;
+        List<string> order = [];
+
+        uow.SetupGet(x => x.SupportsExternalTransaction).Returns(true);
+        uow.SetupGet(x => x.Connection).Returns(connection.Object);
+        uow.SetupGet(x => x.Transaction).Returns(transaction.Object);
+        uow.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                commitCount++;
+                order.Add("commit");
+            })
+            .Returns(Task.CompletedTask);
+        uow.Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        uow.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> uowFactory = new();
+        uowFactory.Setup(x => x.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(uow.Object);
+
+        f.Instances.OnEnlistedScopedUpdate = (conn, tx) =>
+        {
+            conn.Should().BeSameAs(connection.Object);
+            tx.Should().BeSameAs(transaction.Object);
+            order.Add("update");
+        };
+
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), uow.Object, It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, IArchLucidUnitOfWork, CancellationToken>((evt, _, _) =>
+            {
+                order.Add("audit");
+                f.AuditEvents.Add(evt);
+            })
+            .Returns(Task.CompletedTask);
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns((AuditEvent row, CancellationToken cancellationToken) =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                f.AuditEvents.Add(row);
+                return Task.CompletedTask;
+            });
+
+        f.Service = CreateSut(f.Instances, new(), new(), snapshotRepository: f.Snapshots,
+            audit: audit.Object, reviewAuthority: f.Authority, reviewClock: f.Clock, unitOfWorkFactory: uowFactory.Object);
+
+        var result = await f.Service.PrepareOperationalPlanStepAsync(f.Scope, f.PlanId, instanceId, "creator");
+
+        result.Succeeded.Should().BeTrue();
+        commitCount.Should().Be(1);
+        order.Should().Equal("update", "audit", "commit");
+        f.AuditEvents.Should().ContainSingle(e => e.DataJson.Contains("binding-requested", StringComparison.Ordinal));
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RemediationOperationalPlanReviewDecision
+                    && e.DataJson.Contains("binding-requested", StringComparison.Ordinal)),
+                uow.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task OperationalPrepare_WhenSqlUnitOfWorkAuditFails_RollsBackWithoutCommit()
+    {
+        var f = MakeOperationalReview();
+        Guid instanceId = f.InstanceIds[0];
+
+        Mock<IAuditService> audit = new();
+        Mock<IArchLucidUnitOfWork> uow = new();
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        int commitCount = 0;
+        int rollbackCount = 0;
+
+        uow.SetupGet(x => x.SupportsExternalTransaction).Returns(true);
+        uow.SetupGet(x => x.Connection).Returns(connection.Object);
+        uow.SetupGet(x => x.Transaction).Returns(transaction.Object);
+        uow.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commitCount++)
+            .Returns(Task.CompletedTask);
+        uow.Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => rollbackCount++)
+            .Returns(Task.CompletedTask);
+        uow.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> uowFactory = new();
+        uowFactory.Setup(x => x.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(uow.Object);
+
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), uow.Object, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit store unavailable"));
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        f.Service = CreateSut(f.Instances, new(), new(), snapshotRepository: f.Snapshots,
+            audit: audit.Object, reviewAuthority: f.Authority, reviewClock: f.Clock, unitOfWorkFactory: uowFactory.Object);
+
+        Func<Task> act = () => f.Service.PrepareOperationalPlanStepAsync(f.Scope, f.PlanId, instanceId, "creator");
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        commitCount.Should().Be(0);
+        rollbackCount.Should().Be(1);
+    }
+
+    [Fact]
     public async Task OperationalApprove_WhenSqlUnitOfWorkAuditFails_RollsBackWithoutCommit()
     {
         var f = MakeOperationalReview();

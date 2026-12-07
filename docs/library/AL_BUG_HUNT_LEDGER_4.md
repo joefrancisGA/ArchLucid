@@ -17778,6 +17778,19 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 
 ## Zone: core-authority-runs
 
+2026-12-07 thorough hunt (dry): no rotation (`shouldRotate: false`). Cheap-disproof closed five pass-39 `(candidate)` rows — **valid-no-repro** `CommittedRunEvidenceBinding.MatchesManifest` null run snapshot vs `Guid.Empty` manifest anchors (`GetValueOrDefault` parity for nullable FK columns), **invalid** `IsCommittedWithGoldenManifest` numeric ordinal `"5"` (SQL `CK_Runs_LegacyRunStatus` enum-name allowlist; regression `ResolveFromRunHeader_numeric_ordinal_committed_with_golden_manifest_returns_in_progress_not_complete_for_in_memory_rows`), **valid-no-repro** padded terminal `Failed` (`TryParseStatus` trims before terminal branch), **invalid** `RunExecuteOwnershipReconciliationService` ReadyForCommit lease gap (reconcilable set includes ReadyForCommit by design; monitor only), **valid-no-repro** em-space before dead-letter JSON (`IsDeadLettered_classifies_pipeline_dead_letter_after_leading_unicode_whitespace_before_open_brace` documents #1203 gate). Reseeded five pass-40 `(candidate)` monitors. Scoped **37/37** `FullyQualifiedName~RunAuthority`. Private beta: n/a.
+
+- [x] (valid-no-repro) `CommittedRunEvidenceBinding.MatchesManifest` — null snapshot vs empty manifest graph id — **cheap-disproof 2026-12-07 thorough hunt:** nullable FK `GetValueOrDefault` pairing is intentional.
+- [x] (invalid) `IsCommittedWithGoldenManifest` numeric ordinal committed — **cheap-disproof 2026-12-07 thorough hunt:** regression above; SQL blocks ordinals on persist.
+- [x] (valid-no-repro) `TryResolveTerminalFailurePhase` — padded `Failed` token — **cheap-disproof 2026-12-07 thorough hunt:** `TryParseStatus` trims.
+- [x] (invalid) `RunExecuteOwnershipReconciliationService` — ReadyForCommit lease reconcile — **cheap-disproof 2026-12-07 thorough hunt:** status in reconcilable set by design.
+- [x] (valid-no-repro) `RunAuthorityPipelineDeadLetterDetection` — em-space before JSON — **cheap-disproof 2026-12-07 thorough hunt:** regression #1203.
+- [ ] (candidate) `AuthorityRunLifecyclePhaseListResolver.ResolveFromRunHeader` — `Committed` without golden manifest but findings snapshot — locus: in-progress marker branch; input: committed name + findings snapshot only; wrong outcome: InProgress vs NotStarted; reachability: partial fixture rows (monitor).
+- [ ] (candidate) `RunAuthorityPipelineDeadLetterDetection.IsDeadLettered` — interior ZWSP in `failureClass` token — locus: trim on class string; input: pipeline dead-letter JSON with ZWSP inside class; wrong outcome: not dead-lettered; reachability: pasted failure JSON (monitor).
+- [ ] (candidate) `ArchitectureRunStatusTransitionTable.TryParseStatus` — `"+5"` ordinal guard — locus: plus-prefix deny; input: plus-prefixed committed ordinal; wrong outcome: parse slip; reachability: import strings (monitor).
+- [ ] (candidate) `CommittedRunEvidenceBinding.MatchesRun` — archived committed row — locus: `ArchivedUtc` guard; input: complete row with archive timestamp; wrong outcome: still matches; reachability: drain workers (monitor).
+- [ ] (candidate) `AuthorityRunLifecyclePhaseListResolver` — `Failed` with golden manifest set — locus: ordering vs committed branch; input: failed status + golden manifest id; wrong outcome: Complete leakage; reachability: list phase chip (monitor).
+
 2026-12-07 seed hunt (seed→hit): no rotation (untried catalog sample). Promoted pass-38 monitor from seed read — **proven** `IsCommittedWithGoldenManifest` compared `LegacyRunStatus` without trim while `TryParseStatus` trims whitespace, so in-memory rows with padded `" Committed "` and a golden manifest resolved to `NotStarted` instead of `Complete`, breaking `CommittedRunEvidenceBinding.MatchesRun`. Trim before committed name compare. Regression `ResolveFromRunHeader_padded_committed_with_golden_manifest_returns_complete_for_in_memory_rows`. Scoped **42/42** `AuthorityRunLifecyclePhaseListResolverTests`. Reseeded five pass-39 `(candidate)` monitors below. Private beta: No direct pilot UI change; committed-run evidence gates and list phase surfaces treat padded committed status like other trimmed legacy statuses so in-memory and import fixtures cannot appear uncommitted while carrying a golden manifest.
 
 - [x] (proven) `IsCommittedWithGoldenManifest` padded committed status — **hit 2026-12-07 seed hunt:** trim before compare; regression above.
@@ -17834,11 +17847,11 @@ Split from retired `archlucid-core` (ABQ-08). Prefix negation parity history liv
 - **aliases:** authority runs; run lifecycle; split from archlucid-core
 - **paths:** ArchLucid.Core/Runs/; ArchLucid.Core/Authority/
 - **test-filter:** FullyQualifiedName~RunAuthority
-- **hunts:** 0
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 0
-- **last-hunt:** never
-- **last-bug:** never
+- **hunts:** 2
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 1
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

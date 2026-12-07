@@ -506,6 +506,19 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 
 ## Zone: ui-lib-governance
 
+2026-12-07 thorough hunt #2 (hit): no rotation (`shouldRotate: false`). **proven** `parseAlertsInboxStatusFromSearch` treated lowercase `all` as unknown and defaulted to Open because the chip sentinel is `__all__`, not a case-fold of `All`. **proven** audit trail action/actor/q readers trimmed whitespace only so zero-width format characters from pasted IdP or email copy broke actor/action API filters. **valid-no-repro** mixed-case explicit `architectureId` vs draft run-id set — `buildGovernanceFindingsArchitectureRunIdSet` already lowercases parent keys; identity fetch uses the same trimmed scope id. **valid-no-repro** whitespace-only architecture scope href — regression `treats whitespace-only architecture id as all-architectures scope without dropping filters`. **invalid** `auditTrailClearFiltersHrefFromSearch` retaining unrelated query keys — audit clear mutate lists audit params only by design on `/governance/audit`. Regressions in `alerts-inbox-status-url.test.ts` and `audit-trail-filters-url.test.ts`. Scoped vitest **454/454** (`src/lib/governance`). Reseeded five pass-39 `(candidate)` monitors. Private beta: Invited operators using `?status=all` on alerts or pasted audit deep links with invisible format characters see all-statuses and the intended actor/action filters instead of defaulting to Open or empty API filters.
+
+- [x] (proven) `parseAlertsInboxStatusFromSearch` — lowercase `all` vs `__all__` chip — **hit 2026-12-07 thorough hunt #2:** map `all` → `__all__`; regression above.
+- [x] (proven) `parseAuditTrailActorFromSearch` — zero-width padded actor — **hit 2026-12-07 thorough hunt #2:** strip invisible format chars on action/actor/q readers; regression above.
+- [x] (valid-no-repro) `scopedArchitectureIdFromQuery` — mixed-case architecture id vs draft registry — **cheap-disproof 2026-12-07 thorough hunt #2:** draft parent compare lowercases; scope id trimmed for identity query.
+- [x] (valid-no-repro) `governanceFindingsArchitectureScopeHrefFromSearch` — padded architecture id — **cheap-disproof 2026-12-07 thorough hunt #2:** existing whitespace-only → `all` regression.
+- [x] (invalid) `auditTrailClearFiltersHrefFromSearch` — stale alerts params on audit clear — **cheap-disproof 2026-12-07 thorough hunt #2:** mutate deletes audit keys only on audit path.
+- [ ] (candidate) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
+- [ ] (candidate) `alertsInboxSeverityHrefFromSearch` — lowercase `all` severity sentinel — locus: severity parser; input: `?severity=all`; wrong outcome: falls back to all-severities default; reachability: shared alerts URL (monitor).
+- [ ] (candidate) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
+- [ ] (candidate) `auditTrailActionHrefFromSearch` — writes ZWJ-padded action without normalizing — locus: action href writer; input: padded action chip; wrong outcome: non-canonical URL until re-read; reachability: audit filter chip toggle (monitor).
+- [ ] (candidate) `governanceFindingsNlFacetsHrefFromSearch` — doubled `title` facet separators — locus: NL facet writer; input: title with comma; wrong outcome: split facet tokens; reachability: findings NL facet chips (monitor).
+
 2026-12-07 thorough hunt (hit): no rotation (`shouldRotate: false`). **proven** audit trail filter readers returned untrimmed `action`/`actor`/`q` while `parseAuditTrailRunIdFromSearch` and href writers trim, so bookmarked padded action tokens failed chip/API alignment. **proven** alerts inbox `status` and `severity` parsers required exact chip casing so lowercase deep links (`resolved`, `critical`) fell back to Open/all. **proven** `buildGovernanceFindingsArchitectureRunIdSet` compared draft `parentArchitectureId` ordinally so registry rows with different casing than the scoped URL omitted linked reviews from the architecture filter set. **valid-no-repro** `matchesManifest` — existing `normalizeScopedId` + regression `matches manifest context when run/manifest/snapshot IDs differ only by casing (FND-134)`. Regressions in `audit-trail-filters-url.test.ts`, `alerts-inbox-status-url.test.ts`, `alerts-inbox-severity-url.test.ts`, and architecture-scope casing test. Scoped vitest **452/452** (`src/lib/governance`). Private beta: Invited operators opening governance audit, alerts, or architecture-scoped findings URLs with padded or lowercase query tokens see the intended filters and linked draft reviews instead of silent fallbacks or missing rows.
 
 - [x] (proven) `parseAuditTrailActionFromSearch` padded action — **hit 2026-12-07 thorough hunt:** trim readers; actor/q parity.
@@ -513,11 +526,8 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (proven) `parseAlertsInboxStatusFromSearch` case-sensitive chips — **hit 2026-12-07 thorough hunt:** case-insensitive resolve to canonical chip value.
 - [x] (proven) `parseAlertsInboxSeverityFromSearch` lowercase severity — **hit 2026-12-07 thorough hunt:** case-insensitive resolve.
 - [x] (valid-no-repro) `matchesManifest` ordinal GUID — **cheap-disproof 2026-12-07 thorough hunt:** `normalizeScopedId`; FND-134 regression.
-- [ ] (candidate) `parseAuditTrailActorFromSearch` — zero-width padded actor email — locus: audit filter reader; input: ZWJ-padded actor; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
-- [ ] (candidate) `parseAlertsInboxStatusFromSearch` — `all` lowercase vs chip `All` — locus: status parser; input: `?status=all`; wrong outcome: falls back to Open; reachability: shared alerts URL (monitor).
-- [ ] (candidate) `scopedArchitectureIdFromQuery` — architecture GUID casing vs draft registry — locus: scope resolver; input: mixed-case `architectureId` query; wrong outcome: inconsistent with run-id set; reachability: findings queue scope chip (monitor).
-- [ ] (candidate) `governanceFindingsArchitectureScopeHrefFromSearch` — whitespace architecture id — locus: href writer; input: padded architectureId; wrong outcome: non-normalized scope param; reachability: architecture scope switch (monitor).
-- [ ] (candidate) `auditTrailClearFiltersHrefFromSearch` — leaves lowercase alerts params when clearing audit only — locus: clear mutate; input: cross-surface bookmark; wrong outcome: stale unrelated params; reachability: audit clear CTA (monitor).
+
+- [x] (superseded) pass-38 `(candidate)` queue — **superseded 2026-12-07 thorough hunt #2 (hit):** closed at zone header; see pass-39 reseed.
 
 2026-12-05 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Promoted density-sort contract `Error`/`Warning` dual-path vs assigned-to-me — **proven** `sortGovernanceFindingsRowsBySignal` `SEVERITY_RANK` omitted `error` and `warning` so working-mode findings queue ranked `Info` (rank 4) ahead of contract Error/Warning (rank 99) when density tied; added `error: 1` and `warning: 2` aligned with assigned-to-me. Cheap-disproof closed pass-6 monitors — **valid-no-repro** Critical vs High tie (`critical` 0 / `high` 1, not a tie), **valid-no-repro** descending severity inverts due (`-result` of the full compare), **invalid** unknown approval filter label (union exhaustive), **invalid** clear-all preserves architecture (documented scope), **valid-no-repro** sourceReview sort ignores severity (existing descending source-review test). Regression `ranks contract Error and Warning severity ahead of Info when density scores tie`; density-sort + assigned-to-me **10/10**. Reseeded five pass-7 `(candidate)` monitors. Private beta: Invited operators on the working-mode findings queue see contract Error and Warning findings above Info-class rows when insight density ties, matching assigned-to-me severity order, instead of Info rows ranking first.
 
@@ -619,11 +629,11 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** governance lib; findings URL helpers
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
-- **hunts:** 9
-- **bugs-found:** 5
+- **hunts:** 11
+- **bugs-found:** 10
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-12-05
-- **last-bug:** 2026-12-05
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 

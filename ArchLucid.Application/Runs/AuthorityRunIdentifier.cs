@@ -18,7 +18,9 @@ public static class AuthorityRunIdentifier
         if (string.IsNullOrWhiteSpace(runId))
             return false;
 
-        return Guid.TryParseExact(runId, "N", out runGuid) || Guid.TryParse(runId, out runGuid);
+        string trimmed = runId.Trim();
+
+        return Guid.TryParseExact(trimmed, "N", out runGuid) || Guid.TryParse(trimmed, out runGuid);
     }
 
     public static bool Matches(string routeRunId, Guid payloadRunId)
