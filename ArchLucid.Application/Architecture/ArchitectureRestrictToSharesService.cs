@@ -2,18 +2,36 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Architecture;
 
+/// <summary>
+///     Co-commits restrict-to-shares identity updates with Required durable audit (INV-003 / TB-956).
+/// </summary>
 public sealed class ArchitectureRestrictToSharesService(
     IArchitectureIdentityRepository architectureIdentityRepository,
-    IArchitectureShareRepository shareRepository) : IArchitectureRestrictToSharesService
+    IArchitectureShareRepository shareRepository,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ArchitectureShareAuditSupport auditSupport,
+    ILogger<ArchitectureRestrictToSharesService> logger) : IArchitectureRestrictToSharesService
 {
     private readonly IArchitectureIdentityRepository _architectureIdentityRepository =
         architectureIdentityRepository ?? throw new ArgumentNullException(nameof(architectureIdentityRepository));
 
     private readonly IArchitectureShareRepository _shareRepository =
         shareRepository ?? throw new ArgumentNullException(nameof(shareRepository));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ArchitectureShareAuditSupport _auditSupport =
+        auditSupport ?? throw new ArgumentNullException(nameof(auditSupport));
+
+    private readonly ILogger<ArchitectureRestrictToSharesService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task<ArchitectureRestrictToSharesSetResult> SetAsync(
         ScopeContext scope,
@@ -30,68 +48,143 @@ public sealed class ArchitectureRestrictToSharesService(
         if (!await ArchitectureExistsAsync(scope, architectureId, cancellationToken))
             return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
 
-        if (!restrictToShares)
-        {
-            bool disabled = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
-                scope,
-                architectureId,
-                restrictToShares: false,
-                cancellationToken);
-
-            if (!disabled)
-                return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
-
-            return ArchitectureRestrictToSharesSetResult.Success(
-                new ArchitectureRestrictToSharesResponse
-                {
-                    ArchitectureId = architectureId,
-                    RestrictToShares = false,
-                    ActorAdminShareInserted = false,
-                });
-        }
-
-        if (!confirmOptIn)
+        if (restrictToShares && !confirmOptIn)
             return ArchitectureRestrictToSharesSetResult.ConfirmationRequired();
 
-        if (actorUserId == Guid.Empty)
+        if (restrictToShares && actorUserId == Guid.Empty)
             return ArchitectureRestrictToSharesSetResult.ActorUserRequired();
 
-        int shareCount = await _shareRepository.CountByArchitectureIdAsync(scope, architectureId, cancellationToken);
-        bool actorAdminShareInserted = shareCount == 0;
+        string actor = grantedBy.Trim();
+        ArchitectureShareRecord? autoAdminShare = null;
+        bool actorAdminShareInserted = false;
 
-        if (actorAdminShareInserted)
+        if (restrictToShares)
         {
-            DateTime grantedUtc = TimeProvider.System.GetUtcNow().UtcDateTime;
+            int shareCount = await _shareRepository.CountByArchitectureIdAsync(scope, architectureId, cancellationToken);
+            actorAdminShareInserted = shareCount == 0;
 
-            await _shareRepository.UpsertAsync(
-                scope,
-                new ArchitectureShareRecord
+            if (actorAdminShareInserted)
+            {
+                DateTime grantedUtc = TimeProvider.System.GetUtcNow().UtcDateTime;
+
+                autoAdminShare = new ArchitectureShareRecord
                 {
                     ArchitectureId = architectureId,
                     ActorOid = ArchitectureSharePlatformUserActorOid.FromUserId(actorUserId),
                     Role = ArchitectureShareRoles.Admin,
-                    GrantedBy = grantedBy.Trim(),
+                    GrantedBy = actor,
                     GrantedUtc = grantedUtc,
-                },
-                cancellationToken);
+                };
+            }
         }
 
-        bool enabled = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
-            scope,
-            architectureId,
-            restrictToShares: true,
-            cancellationToken);
+        string operationLabel = $"ArchitectureRestrictToSharesSet:{architectureId:N}:{restrictToShares}";
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
-        if (!enabled)
-            return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                if (autoAdminShare is not null)
+                {
+                    await _shareRepository.UpsertAsync(
+                        scope,
+                        autoAdminShare,
+                        cancellationToken,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                }
+
+                bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
+                    scope,
+                    architectureId,
+                    restrictToShares,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                if (!updated)
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                    return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
+                }
+
+                await _auditSupport.LogRestrictToSharesChangedInUnitOfWorkAsync(
+                    scope,
+                    actor,
+                    architectureId,
+                    restrictToShares,
+                    unitOfWork,
+                    cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                if (autoAdminShare is not null)
+                {
+                    await _shareRepository.UpsertAsync(scope, autoAdminShare, cancellationToken);
+                }
+
+                bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
+                    scope,
+                    architectureId,
+                    restrictToShares,
+                    cancellationToken);
+
+                if (!updated)
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                    return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
+                }
+
+                // Restrict mutation already applied on the InMemory path; do not let request cancellation
+                // abort CommitAsync and skip the Required audit that follows.
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            await _auditSupport.LogRestrictToSharesChangedAsync(
+                scope,
+                actor,
+                architectureId,
+                restrictToShares,
+                CancellationToken.None);
+        }
 
         return ArchitectureRestrictToSharesSetResult.Success(
             new ArchitectureRestrictToSharesResponse
             {
                 ArchitectureId = architectureId,
-                RestrictToShares = true,
+                RestrictToShares = restrictToShares,
                 ActorAdminShareInserted = actorAdminShareInserted,
             });
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Architecture restrict-to-shares {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
     }
 
     private async Task<bool> ArchitectureExistsAsync(

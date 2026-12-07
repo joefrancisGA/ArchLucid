@@ -1,0 +1,230 @@
+using System.Data;
+
+using ArchLucid.Application.Architecture;
+using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
+using ArchLucid.Core.Persistence.Ports;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
+
+using FluentAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Moq;
+
+namespace ArchLucid.Application.Tests.Architecture;
+
+/// <summary>
+///     TB-956: co-commit <see cref="AuditEventTypes.ArchitectureRestrictToSharesEnabled" /> /
+///     <see cref="AuditEventTypes.ArchitectureRestrictToSharesDisabled" /> with identity mutate on SetAsync.
+/// </summary>
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
+public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
+{
+    private static readonly ScopeContext Scope = new()
+    {
+        TenantId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+        ProjectId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+    };
+
+    private static readonly Guid ArchitectureId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid ActorUserId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+
+    [Fact]
+    public async Task SetAsync_WhenSqlUnitOfWorkAvailable_CoCommitsRestrictFlagAndRequiredAudit()
+    {
+        (ArchitectureRestrictToSharesService sut,
+            Mock<IArchitectureIdentityRepository> identities,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order) = CreateSqlSut();
+
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                false,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("mutate"))
+            .ReturnsAsync(true);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: false,
+            confirmOptIn: false,
+            Guid.Empty,
+            "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.Success);
+        order.Should().Equal("mutate", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        (ArchitectureRestrictToSharesService sut,
+            Mock<IArchitectureIdentityRepository> identities,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            _) = CreateSqlSut(failAudit: true);
+
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                false,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .ReturnsAsync(true);
+
+        Func<Task> act = () => sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: false,
+            confirmOptIn: false,
+            Guid.Empty,
+            "jwt:actor");
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task SetAsync_WhenInMemoryRequiredAuditFails_AfterCommit_ThrowsAndLeavesRestrictCommitted()
+    {
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                false,
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .ReturnsAsync(true);
+
+        Mock<IArchitectureShareRepository> shares = new();
+
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("audit write failed"));
+
+        ArchitectureRestrictToSharesService sut = new(
+            identities.Object,
+            shares.Object,
+            factory.Object,
+            new ArchitectureShareAuditSupport(audit.Object, NullLogger<ArchitectureShareAuditSupport>.Instance),
+            NullLogger<ArchitectureRestrictToSharesService>.Instance);
+
+        Func<Task> act = () => sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: false,
+            confirmOptIn: false,
+            Guid.Empty,
+            "jwt:actor");
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+        identities.Verify(
+            repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                false,
+                It.IsAny<CancellationToken>(),
+                null,
+                null),
+            Times.Once);
+    }
+
+    private static (
+        ArchitectureRestrictToSharesService Sut,
+        Mock<IArchitectureIdentityRepository> Identities,
+        Mock<IArchLucidUnitOfWork> UnitOfWork,
+        List<string> Order) CreateSqlSut(bool failAudit = false)
+    {
+        IDbConnection connection = Mock.Of<IDbConnection>();
+        Mock<IDbTransaction> transaction = new();
+        transaction.SetupGet(t => t.Connection).Returns(connection);
+
+        List<string> order = [];
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(true);
+        unitOfWork.SetupGet(u => u.Connection).Returns(connection);
+        unitOfWork.SetupGet(u => u.Transaction).Returns(transaction.Object);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        unitOfWork
+            .Setup(u => u.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("commit"))
+            .Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        Mock<IArchitectureShareRepository> shares = new();
+
+        Mock<IAuditService> audit = new();
+
+        if (failAudit)
+        {
+            audit
+                .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("audit write failed"));
+        }
+        else
+        {
+            audit
+                .Setup(a => a.LogAsync(
+                    It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureRestrictToSharesDisabled),
+                    unitOfWork.Object,
+                    It.IsAny<CancellationToken>()))
+                .Callback(() => order.Add("audit"))
+                .Returns(Task.CompletedTask);
+        }
+
+        ArchitectureRestrictToSharesService sut = new(
+            identities.Object,
+            shares.Object,
+            factory.Object,
+            new ArchitectureShareAuditSupport(audit.Object, NullLogger<ArchitectureShareAuditSupport>.Instance),
+            NullLogger<ArchitectureRestrictToSharesService>.Instance);
+
+        return (sut, identities, unitOfWork, order);
+    }
+
+    private static Mock<IArchitectureIdentityRepository> CreateIdentityMock()
+    {
+        Mock<IArchitectureIdentityRepository> identities = new();
+        identities
+            .Setup(repository => repository.GetByIdAsync(Scope, ArchitectureId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArchitectureIdentityRecord
+            {
+                ArchitectureId = ArchitectureId,
+                TenantId = Scope.TenantId,
+                WorkspaceId = Scope.WorkspaceId,
+                ScopeProjectId = Scope.ProjectId,
+            });
+        return identities;
+    }
+}
