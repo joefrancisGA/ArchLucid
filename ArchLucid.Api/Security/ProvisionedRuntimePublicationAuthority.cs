@@ -25,6 +25,8 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
     public async Task<bool> CanPublishAsync(RuntimeObservationRequest request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        Guid configuredEvidenceRunId = TryConfiguredEvidenceRunId(request);
+
         try
         {
             if (request.TenantId == Guid.Empty || request.WorkspaceId == Guid.Empty ||
@@ -36,16 +38,16 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
             ClaimsPrincipal? principal = await identities.ResolveAsync(ct);
 
             if (principal?.Identity?.IsAuthenticated != true)
-                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "worker_identity_unavailable", ct);
+                return await DenyPublishAsync(request, configuredEvidenceRunId, "worker_identity_unavailable", ct);
 
             if (principal.Identity is not ClaimsIdentity identity)
-                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_subject_invalid", ct);
+                return await DenyPublishAsync(request, configuredEvidenceRunId, "publication_subject_invalid", ct);
 
             Claim[] subjects = identity.FindAll(ClaimTypes.NameIdentifier).ToArray();
 
             if (subjects.Length != 1 || string.IsNullOrWhiteSpace(subjects[0].Value) ||
                 string.IsNullOrWhiteSpace(subjects[0].Issuer))
-                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_subject_invalid", ct);
+                return await DenyPublishAsync(request, configuredEvidenceRunId, "publication_subject_invalid", ct);
 
             bool Grant(out Guid runId)
             {
@@ -59,7 +61,7 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
             }
 
             if (!Grant(out Guid run))
-                return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_grant_missing", ct);
+                return await DenyPublishAsync(request, configuredEvidenceRunId, "publication_grant_missing", ct);
 
             // Existing central gate establishes current server-side run entitlement and audit.
             // The separate publication grant is mandatory in addition to that read decision.
@@ -100,7 +102,7 @@ internal sealed class ProvisionedRuntimePublicationAuthority(
                 ex,
                 "Runtime publication authority fault for tenant {TenantId}; journaling deny.",
                 request.TenantId);
-            return await DenyPublishAsync(request, TryConfiguredEvidenceRunId(request), "publication_authority_fault", ct);
+            return await DenyPublishAsync(request, configuredEvidenceRunId, "publication_authority_fault", ct);
         }
     }
 
