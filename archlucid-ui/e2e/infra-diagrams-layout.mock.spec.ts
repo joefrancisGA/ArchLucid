@@ -8,6 +8,7 @@ import { MERMAID_MIN_LEGIBLE_LABEL_FONT_PX } from "@/lib/help/help-mermaid";
 import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/securenow-question-queue-empty-copy";
 
 import {
+  adjacentRgFramesForestRenderResponse,
   elevenVnetChainLegacyRenderResponse,
   elevenVnetOwnerForestRenderResponse,
   elevenVnetOwnerGraphvizFdpRenderResponse,
@@ -267,6 +268,82 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     expect(metrics).not.toBeNull();
     expect(metrics?.minNodeHeight).toBeGreaterThanOrEqual(minNodeHeightPx);
     expect(metrics?.scrollHeight).toBeGreaterThan(metrics?.clientHeight ?? 0);
+  });
+
+  test("adjacent resource-group frames stay visible with solid two-pixel strokes @idf-07", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockDiagramRoutes(page, adjacentRgFramesForestRenderResponse());
+
+    await page.goto(
+      `/governance/infrastructure/diagrams?snapshotId=${snapshotId}&mermaidMode=executive`,
+      { waitUntil: "domcontentloaded" },
+    );
+
+    await page.waitForSelector('[data-testid="architecture-diagram-svg-host"] svg', { timeout: 120_000 });
+    await commitZoomPercent(page, 100);
+
+    const metrics = await page.evaluate(() => {
+      const camera = document.querySelector('[data-testid="architecture-diagram-camera"]');
+
+      if (camera === null) {
+        return null;
+      }
+
+      const cameraRect = camera.getBoundingClientRect();
+      const frames = [...document.querySelectorAll("g.rg-frame")];
+
+      return frames.map((frame) => {
+        const frameRect = frame.getBoundingClientRect();
+        const plate = frame.querySelector("rect.rg-frame-plate");
+        const label = frame.querySelector("text.rg-frame-label");
+        const plateRect = plate?.getBoundingClientRect();
+        const labelRect = label?.getBoundingClientRect();
+        const style = window.getComputedStyle(frame);
+
+        return {
+          display: style.display,
+          visibility: style.visibility,
+          frameRect: {
+            left: frameRect.left,
+            top: frameRect.top,
+            right: frameRect.right,
+            bottom: frameRect.bottom,
+          },
+          plateStrokeWidth: plate?.getAttribute("stroke-width") ?? null,
+          plateStroke: plate?.getAttribute("stroke") ?? null,
+          plateDash: plate?.getAttribute("stroke-dasharray"),
+          labelAbovePlateTop:
+            labelRect !== undefined && plateRect !== undefined ? labelRect.top >= plateRect.top : false,
+          insideCamera:
+            frameRect.left >= cameraRect.left - 1
+            && frameRect.top >= cameraRect.top - 1
+            && frameRect.right <= cameraRect.right + 1
+            && frameRect.bottom <= cameraRect.bottom + 1,
+        };
+      });
+    });
+
+    expect(metrics).not.toBeNull();
+    expect(metrics).toHaveLength(2);
+
+    if (metrics === null) {
+      return;
+    }
+
+    for (const frame of metrics) {
+      expect(frame.display).not.toBe("none");
+      expect(frame.visibility).not.toBe("hidden");
+      expect(frame.plateStrokeWidth).toBe("2");
+      expect(frame.plateStroke?.toLowerCase()).toBe("#64748b");
+      expect(frame.plateDash).toBeNull();
+      expect(frame.labelAbovePlateTop).toBe(true);
+      expect(frame.insideCamera).toBe(true);
+    }
+
+    const sortedLeft = [...metrics].sort((left, right) => left.frameRect.left - right.frameRect.left);
+    const gap = sortedLeft[1].frameRect.left - sortedLeft[0].frameRect.right;
+
+    expect(gap).toBeGreaterThanOrEqual(40);
   });
 
   test("owner peering forest is a compact inventory-forest canvas at 100 percent zoom", async ({ page }, testInfo: TestInfo) => {
