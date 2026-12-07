@@ -123,7 +123,7 @@ test("Sealed records list and manifest detail share assessment correction run pi
 
   await page.goto("/governance/sealed-records");
   await expect(page.getByTestId("signed-records-list-table")).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("link", { name: "Open finalized record", exact: true }).click();
+  await page.getByTestId(`signed-record-open-${FND110_ASSESSMENT_CORRECTION_RUN_ID}`).click();
 
   await expect(page).toHaveURL(new RegExp(`/governance/sealed-records/${FIXTURE_MANIFEST_ID}`));
   await expect(page.getByTestId("assessment-correction-status-result")).toBeVisible({ timeout: 60_000 });

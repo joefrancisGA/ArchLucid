@@ -4,12 +4,11 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  FND115_CASE_ID,
   FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID,
-  FND115_FINDING_ID,
   FND115_CREATE_HOME_RUN_ID,
-  FND115_IMPACTS_PATH,
+  FND115_FINDING_ID,
   fixtureFnd115ContradictionCreateHomeRunDetail,
+  registerFnd115CreateHomeEngineeringRoutes,
 } from "./fixtures/fnd115-contradiction-review";
 import { waitForLiveOperatorPageHydration } from "./helpers/live-page-readiness";
 import { registerOperatorJourneyApiRoutes } from "./helpers/register-operator-api-routes";
@@ -32,34 +31,7 @@ test("Create-home review forwards graph snapshot into engineering impacts href @
       body: fixtureFnd115ContradictionCreateHomeRunDetail(),
     },
   });
-
-  await page.route(`**${engineeringCaseEndpoint}**`, async (route) => {
-    if (route.request().method() !== "GET") {
-      await route.fallback();
-      return;
-    }
-
-    await route.fulfill({
-      json: {
-        reviewCaseId: FND115_CASE_ID,
-        engineeringImpactsPath: FND115_IMPACTS_PATH,
-      },
-    });
-  });
-
-  await page.route(`**${FND115_IMPACTS_PATH}**`, async (route) => {
-    if (route.request().method() !== "GET") {
-      await route.fallback();
-      return;
-    }
-
-    await route.fulfill({
-      json: {
-        caseId: FND115_CASE_ID,
-        impactsHref: `/governance/infrastructure/engineering?caseId=${FND115_CASE_ID}`,
-      },
-    });
-  });
+  await registerFnd115CreateHomeEngineeringRoutes(page);
 
   const caseRequest = page.waitForRequest((request) => {
     if (request.method() !== "GET") {

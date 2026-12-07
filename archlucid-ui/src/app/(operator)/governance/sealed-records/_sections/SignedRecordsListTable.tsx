@@ -286,7 +286,9 @@ export function SignedRecordsListTable(props: SignedRecordsListTableProps): Reac
                 <div className="flex flex-wrap items-center gap-2">
                   {signedRecordHref !== null ? (
                     <Button asChild variant="outline" size="sm">
-                      <Link href={signedRecordHref}>{SIGNED_RECORDS_LIST_OPEN_RECORD_ACTION}</Link>
+                      <Link href={signedRecordHref} data-testid={`signed-record-open-${row.runId}`}>
+                        {SIGNED_RECORDS_LIST_OPEN_RECORD_ACTION}
+                      </Link>
                     </Button>
                   ) : (
                     <Button
