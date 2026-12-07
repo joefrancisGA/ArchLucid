@@ -500,7 +500,9 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
         public Task UpdateInstanceInScopeAsync(
             ProjectScopeKey scope,
             RemediationInstanceMutation mutation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
             int index = Instances.FindIndex(row =>

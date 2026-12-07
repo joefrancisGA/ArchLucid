@@ -30,7 +30,9 @@ public interface IRemediationInstanceRepository
     Task UpdateInstanceInScopeAsync(
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null) =>
         throw new NotSupportedException(
             "Scoped remediation updates require a repository-specific atomic implementation.");
 
