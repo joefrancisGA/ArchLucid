@@ -29,13 +29,12 @@
 | 13 | COG-watch | — | Timer dequeue | **Trunk OK** (`b0d50f054f`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 | 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — SecureNow home mock axe (**merged**) |
 | 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 RG frame ratchet (**merged**) |
-| 16 | EL-3g | `cursor/evidence-lab-sql-snapshot-counts-577a` | Timer dequeue | PR #9915 — multi-snapshot dismiss question counts |
+| 16 | EL-3g | `cursor/evidence-lab-sql-snapshot-counts-577a` | Timer dequeue | PR #9915 — multi-snapshot dismiss question counts (**open**) |
+| 17 | EL-3h | `cursor/evidence-lab-sql-multi-subscription-577a` | Timer dequeue | PR #9930 — multi-subscription pack isolation |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 17 | EL-3h | Multi-subscription disposition isolation | `evidence-lab-sql-multi-subscription-577a` | Single SQL negative test (doc 3h) |
+_Empty — append Evidence Lab “Next increments” or score-66 prompts before the next timer._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
