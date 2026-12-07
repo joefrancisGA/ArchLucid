@@ -106,6 +106,10 @@ const bannedStaticImports = [
   '@/components/runs/RunDetailLastFailureCard"',
   '@/components/reviews/ReviewWorkspaceShell"',
   '@/components/reviews/RunDetailOverviewPanelClient"',
+  '@/components/reviews/ReviewInPipelineBanner"',
+  '@/components/reviews/RunDetailInFlightDeskChrome"',
+  '@/components/reviews/RunDetailInFlightPipelineChrome"',
+  '@/components/reviews/ReviewDefensibilityStrip"',
   '@/components/runs/RunDetailSectionNav"',
   './RunDetailOperatorTechnicalForensicsPanel"',
   './RunDetailArtifactsExportsSection"',
@@ -214,6 +218,12 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredCompositionSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
     expect(deferredChunksSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
     expect(deferredChunksSource).toContain('"run-detail-presenter-elicitation-bridge"');
+    expect(deferredChunksSource).toContain("RunDetailInFlightPipelineChromeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-in-flight-pipeline-chrome"');
+    expect(deferredChunksSource).toContain("ReviewDefensibilityStripDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-defensibility-strip"');
+    expect(tabbedWorkspaceFamilySource).toContain("RunDetailInFlightPipelineChromeDeferred");
+    expect(tabbedWorkspaceFamilySource).toContain("ReviewDefensibilityStripDeferred");
     expect(deferredChunksSource).toContain("ReviewDetailWorkspaceDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOverviewPanelClientDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOperatorTechnicalForensicsPanelDeferred");

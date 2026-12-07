@@ -4,6 +4,8 @@ import type { ComponentType } from "react";
 
 import { DEFERRED_CHUNK_LOADING_SURFACE_CLASS } from "@/components/ui/deferred-chunk-loading";
 import type { RunDetailPresenterElicitationBridgeProps } from "@/components/reviews/RunDetailPresenterElicitationBridge";
+import type { RunDetailInFlightPipelineChromeProps } from "@/components/reviews/RunDetailInFlightPipelineChrome";
+import type { ReviewDefensibilityStripProps } from "@/components/reviews/ReviewDefensibilityStrip";
 import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferred-chunk-from-manifest";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +56,24 @@ export const ReviewDetailWorkspaceDeferred = createDeferredComponentFromManifest
 export const RunDetailPresenterElicitationBridgeDeferred: ComponentType<RunDetailPresenterElicitationBridgeProps> =
   createDeferredComponentFromManifest("run-detail-presenter-elicitation-bridge", {
     loadingWrapper: () => workspaceShellLoading,
+  });
+
+const inFlightPipelineChromeLoading = (
+  <div className="space-y-3" role="status" aria-label="Loading in-flight pipeline chrome">
+    <div className={cn(DEFERRED_CHUNK_LOADING_SURFACE_CLASS, "h-16")} aria-hidden />
+  </div>
+);
+
+/** PP-01 — in-flight desk chrome + pipeline banner off sync First Load JS. */
+export const RunDetailInFlightPipelineChromeDeferred: ComponentType<RunDetailInFlightPipelineChromeProps> =
+  createDeferredComponentFromManifest("run-detail-in-flight-pipeline-chrome", {
+    loadingWrapper: () => inFlightPipelineChromeLoading,
+  });
+
+/** PP-01 — defensibility strip off sync First Load JS. */
+export const ReviewDefensibilityStripDeferred: ComponentType<ReviewDefensibilityStripProps> =
+  createDeferredComponentFromManifest("run-detail-defensibility-strip", {
+    suppressLoading: true,
   });
 
 export const RunDetailOverviewPanelClientDeferred = createDeferredComponentFromManifest(

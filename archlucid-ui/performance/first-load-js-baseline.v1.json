@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-07T05:33:02.785Z",
+  "updatedUtc": "2026-12-07T06:34:41.391Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2746.6
+      "firstLoadJsKb": 2650.9
     },
     "/welcome": {
-      "firstLoadJsKb": 1779.6
+      "firstLoadJsKb": 1727.8
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1694.0
+      "firstLoadJsKb": 1696.5
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2340.6
+      "firstLoadJsKb": 2340.7
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2418.8
+      "firstLoadJsKb": 2421.3
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2523.4
+      "firstLoadJsKb": 2506.2
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 3555.7
+      "firstLoadJsKb": 2491.2
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1694.9
+      "firstLoadJsKb": 1697.4
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1695.3
+      "firstLoadJsKb": 1697.8
     }
   },
-  "notes": "PP-02: /governance/alerts First Load JS after deferring AlertsInboxInteractiveClient. Synced approval-queue/alert-rules/sponsor-dashboard/sealed-records to pre-PP measured values (already outside +25 kB vs prior RC52 baseline on this runner). PP-01 400 kB review-detail target not met; presenter bridge deferred only (~14 kB)."
+  "notes": "PP-01: /architecture/reviews/[reviewId] after extracting useReviewDetailTabNavigation and deferring in-flight pipeline chrome + defensibility strip (\u22121064.5 kB vs prior 3555.7). PP-02 alerts InteractiveClient deferral retained. Home/welcome/reviews hub also remeasured after shared-graph cut."
 }
