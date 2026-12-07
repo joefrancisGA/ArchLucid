@@ -131,16 +131,19 @@ public static class ScopeIdentityBindingValidator
             + $"{headerName} cannot be used to steer {label} scope.");
     }
 
+    // Keep in sync with DevelopmentBypassAuthenticationHandler.SchemeName (Api layer).
+    private const string DevelopmentBypassAuthenticationScheme = "DevelopmentBypass";
+
     private static bool RequiresBoundScopeClaimsForHeaders(string? authenticationType)
     {
         // DevelopmentBypass intentionally allows header steering in Development
         // (AuthSafetyGuard / production-profile lint block that mode outside Development).
-        if (string.Equals(authenticationType, "DevelopmentBypass", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(authenticationType, DevelopmentBypassAuthenticationScheme, StringComparison.OrdinalIgnoreCase))
             return false;
 
-        // Default fail-closed for every other authenticated scheme (including unknown future
-        // handlers). ApiKey/Bearer/ScimBearer/Saml2 remain covered; JWT/Negotiate/custom
-        // must not skip TB-072 header-only escalation.
+        // Fail-closed for every other case, including null/empty authentication type and
+        // unknown future handlers. ApiKey/Bearer/ScimBearer/Saml2 remain covered;
+        // JWT/Negotiate/custom must not skip TB-072 header-only escalation.
         return true;
     }
 
