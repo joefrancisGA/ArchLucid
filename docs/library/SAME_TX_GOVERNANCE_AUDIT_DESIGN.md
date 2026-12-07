@@ -58,3 +58,5 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 ## Residual dual-write
 
 Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+
+SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the unit of work can enlist. Seat reservation stays outside that transaction and is compensated only when the user row does not commit.

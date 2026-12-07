@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Filtering;
 using ArchLucid.Core.Scim.Models;
@@ -90,8 +92,15 @@ public sealed class NoOpScimUserRepository : IScimUserRepository
         bool active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        _ = connection;
+        _ = transaction;
+
         throw new NotSupportedException("SCIM user storage is not configured.");
+    }
 
     /// <inheritdoc />
     public Task PatchAsync(
@@ -103,8 +112,15 @@ public sealed class NoOpScimUserRepository : IScimUserRepository
         bool? active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        _ = connection;
+        _ = transaction;
+
         throw new NotSupportedException("SCIM user storage is not configured.");
+    }
 
     /// <inheritdoc />
     public Task DeactivateAsync(Guid tenantId, Guid id, CancellationToken cancellationToken) =>

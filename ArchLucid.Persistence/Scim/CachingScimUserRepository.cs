@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scim;
 using ArchLucid.Core.Scim.Filtering;
 using ArchLucid.Core.Scim.Models;
@@ -110,7 +112,9 @@ public sealed class CachingScimUserRepository(IScimUserRepository inner, IHotPat
         bool active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ScimUserRecord? prior = await _inner.GetByIdAsync(tenantId, id, cancellationToken);
 
@@ -123,7 +127,9 @@ public sealed class CachingScimUserRepository(IScimUserRepository inner, IHotPat
             active,
             resolvedRole,
             resolvedRoleOrigin,
-            cancellationToken);
+            cancellationToken,
+            connection,
+            transaction);
 
         await HotPathCacheEviction.RemoveScimUserAsync(
             _hotPathReadCache,
@@ -150,7 +156,9 @@ public sealed class CachingScimUserRepository(IScimUserRepository inner, IHotPat
         bool? active,
         string? resolvedRole,
         ScimResolvedRoleOrigin resolvedRoleOrigin,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ScimUserRecord? prior = await _inner.GetByIdAsync(tenantId, id, cancellationToken);
 
@@ -163,7 +171,9 @@ public sealed class CachingScimUserRepository(IScimUserRepository inner, IHotPat
             active,
             resolvedRole,
             resolvedRoleOrigin,
-            cancellationToken);
+            cancellationToken,
+            connection,
+            transaction);
 
         await HotPathCacheEviction.RemoveScimUserAsync(
             _hotPathReadCache,
