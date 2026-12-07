@@ -3,9 +3,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { useTenantBrandingAdminQuery } from "@/hooks/use-tenant-branding-admin-query";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { isNextPublicDemoMode } from "@/lib/demo-ui-env";
+import { productLineDisplayName } from "@/lib/product-line/product-line-display-name";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import {
   activateTenantBrandingDraft,
@@ -99,6 +101,7 @@ export type UseTenantBrandingAdminSettingsOptions = {
 export function useTenantBrandingAdminSettings({ canEdit }: UseTenantBrandingAdminSettingsOptions) {
   const demoMode = isNextPublicDemoMode();
   const queryClient = useQueryClient();
+  const { productLine } = useProductLine();
   const adminQuery = useTenantBrandingAdminQuery({ enabled: !demoMode });
 
   const [fields, setFields] = useState<BrandingFormFields>(() => {
@@ -202,7 +205,7 @@ export function useTenantBrandingAdminSettings({ canEdit }: UseTenantBrandingAdm
     mutationFn: revertTenantBrandingToDefaults,
     onSuccess: async (state) => {
       await applyServerState(state);
-      setSaveConfirmation("Reverted to ArchLucid defaults.");
+      setSaveConfirmation(`Reverted to ${productLineDisplayName(productLine)} defaults.`);
       setActionError(null);
     },
     onError: (error: unknown) => {

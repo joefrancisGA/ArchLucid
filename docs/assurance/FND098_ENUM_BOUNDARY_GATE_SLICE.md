@@ -11,6 +11,8 @@
 
 ## Remaining
 
+Owner/human remainder is **[G-OPS-22](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)**; follow-on engineering batches require explicit approval recorded there.
+
 - Promote `enum_boundary_policy.json` from `changed-files` to `all` only after a reviewed whole-solution ENUM001 inventory is classified into `enum_boundary_exceptions.json`.
 - Run `scripts/ci/enum_boundary_audit.py` on master/RC49 and attach SARIF/TRX evidence per `docs/architecture/ENUM_BOUNDARY_AUDIT.md`.
 - Owner command (CI uses `python3`): `python3 scripts/ci/enum_boundary_audit.py --output artifacts/enum-audit-first` then review diagnostics into `scripts/ci/data/enum_boundary_exceptions.json` and re-run with `--verify`.

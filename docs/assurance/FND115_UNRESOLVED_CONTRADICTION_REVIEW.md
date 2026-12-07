@@ -85,7 +85,7 @@ Exit 0 (`candidate-match`) is feasibility evidence only. [Azure Resource Graph i
 
 The prior controller was absent from the product capability map, so the mounted route failed closed before reaching the controller. The route now has the same governance classification as neighboring findings routes, with tenant, share, and reviewer policies unchanged.
 
-The fixture uses local artifact storage and substitutes the observation producer, run and findings inputs, and engineering repository. This exercises admission, reconciliation, retention, and HTTP read authorization. It does not prove deployed ingestion, SQL case durability or deduplication, or the browser and export paths.
+The fixture uses local artifact storage and substitutes the observation producer, run and findings inputs, and engineering repository. The mounted host replaces `Core.Persistence.Ports.IFindingsOrchestrator` so `AuthorityPipelineFindingsStage` exercises the mock snapshot (not the real engine stack). This exercises admission, reconciliation, retention, and HTTP read authorization. It does not prove deployed ingestion, SQL case durability or deduplication, or the browser and export paths. Hosted FND-061 evidence: [workflow run 47724274211](https://github.com/joefrancisGA/ArchLucid/actions/runs/47724274211) (all five theory variants **Passed**).
 
 ### Staging pilot receipt adapter
 

@@ -51,7 +51,7 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
         neighborhoods.Setup(runner => runner.CarryForwardAllAsync(
                 Scope, PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
-        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _) =
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, _) =
             await CreateVersionedCoordinatorAsync(privilege, neighborhoods, inventoryChangeJournal: null);
 
         await coordinator.ResumeJobAsync(job, CancellationToken.None);
@@ -78,7 +78,7 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
         neighborhoods.Setup(runner => runner.CarryForwardAllAsync(
                 Scope, PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(2);
-        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _) =
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, _) =
             await CreateVersionedCoordinatorAsync(privilege, neighborhoods, CreateJournal());
 
         await coordinator.ResumeJobAsync(job, CancellationToken.None);
@@ -98,16 +98,98 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
     }
 
     [Fact]
-    public async Task ResumeJobAsync_with_verified_changed_journal_runs_full_pipeline_without_carry_forward()
+    public async Task ResumeJobAsync_with_bounded_changed_journal_recomputes_neighborhood_not_full_path_engines()
     {
         Mock<IPrivilegePathEngine> privilege = new();
         SetupSuccessfulEngine(privilege);
         Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods = new();
-        InventoryChangeReceipt edge = new(
-            "edge", Guid.NewGuid(), Guid.NewGuid(), null, AzureInventoryChangeType.RelationshipAdded, ProvenanceKind.ObservedFact);
-        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _) =
+        neighborhoods.Setup(runner => runner.RecomputeNeighborhoodAsync(
+                MatchingScope(),
+                It.IsAny<AzureInventoryDiffSummaryRecord>(),
+                It.IsAny<IReadOnlyList<AzureInventoryChangeRecord>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecureNowArchitectNeighborhoodRecomputeResult { Succeeded = true });
+        InventoryChangeReceipt edge = LocalRelationshipAdded();
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, Mock<ICapabilityToFlowEngine> capability) =
             await CreateVersionedCoordinatorAsync(
                 privilege, neighborhoods, new InMemoryInventoryChangeJournal(BuildJournalPage(Observed, edge)), [edge]);
+
+        await coordinator.ResumeJobAsync(job, CancellationToken.None);
+
+        neighborhoods.Verify(
+            runner => runner.RecomputeNeighborhoodAsync(
+                MatchingScope(),
+                It.Is<AzureInventoryDiffSummaryRecord>(summary => summary.DiffId == DiffId && summary.SnapshotBId == TargetSnapshotId),
+                It.Is<IReadOnlyList<AzureInventoryChangeRecord>>(changes => changes.Count == 1),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        privilege.Verify(
+            engine => engine.RunAsync(
+                MatchingScope(),
+                TargetSnapshotId,
+                SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>(),
+                It.IsAny<PrivilegePathEngineOptions?>()),
+            Times.Never);
+        capability.Verify(
+            engine => engine.RunAsync(
+                MatchingScope(),
+                TargetSnapshotId,
+                SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        neighborhoods.Verify(
+            runner => runner.CarryForwardAllAsync(MatchingScope(), PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ResumeJobAsync_when_neighborhood_recompute_fails_falls_back_to_full_pipeline()
+    {
+        Mock<IPrivilegePathEngine> privilege = new();
+        SetupSuccessfulEngine(privilege);
+        Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods = new();
+        neighborhoods.Setup(runner => runner.RecomputeNeighborhoodAsync(
+                MatchingScope(),
+                It.IsAny<AzureInventoryDiffSummaryRecord>(),
+                It.IsAny<IReadOnlyList<AzureInventoryChangeRecord>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SecureNowArchitectNeighborhoodRecomputeResult { Succeeded = false, ErrorMessage = "seed missing" });
+        InventoryChangeReceipt edge = LocalRelationshipAdded();
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, _) =
+            await CreateVersionedCoordinatorAsync(
+                privilege, neighborhoods, new InMemoryInventoryChangeJournal(BuildJournalPage(Observed, edge)), [edge]);
+
+        await coordinator.ResumeJobAsync(job, CancellationToken.None);
+
+        neighborhoods.Verify(
+            runner => runner.RecomputeNeighborhoodAsync(
+                MatchingScope(), It.IsAny<AzureInventoryDiffSummaryRecord>(),
+                It.IsAny<IReadOnlyList<AzureInventoryChangeRecord>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        privilege.Verify(
+            engine => engine.RunAsync(
+                MatchingScope(),
+                TargetSnapshotId,
+                SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>(),
+                It.IsAny<PrivilegePathEngineOptions?>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ResumeJobAsync_when_changed_journal_requires_whole_scope_runs_full_pipeline()
+    {
+        Mock<IPrivilegePathEngine> privilege = new();
+        SetupSuccessfulEngine(privilege);
+        Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods = new();
+        InventoryChangeReceipt wide = new(
+            "wide", Guid.NewGuid(), null, null, AzureInventoryChangeType.RelationshipAdded, ProvenanceKind.ObservedFact);
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, _) =
+            await CreateVersionedCoordinatorAsync(
+                privilege, neighborhoods, new InMemoryInventoryChangeJournal(BuildJournalPage(Observed, wide)), [wide]);
 
         await coordinator.ResumeJobAsync(job, CancellationToken.None);
 
@@ -121,7 +203,11 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
                 It.IsAny<PrivilegePathEngineOptions?>()),
             Times.Once);
         neighborhoods.Verify(
-            runner => runner.CarryForwardAllAsync(MatchingScope(), PriorSnapshotId, TargetSnapshotId, It.IsAny<CancellationToken>()),
+            runner => runner.RecomputeNeighborhoodAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<AzureInventoryDiffSummaryRecord>(),
+                It.IsAny<IReadOnlyList<AzureInventoryChangeRecord>>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -132,7 +218,7 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
         SetupSuccessfulEngine(privilege);
         Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods = new();
         InventoryChangeJournalPage page = BuildJournalPage(Observed.AddMinutes(-5));
-        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _) =
+        (AzureInventorySnapshotPostMaterializeCoordinator coordinator, SecureNowAnalysisRecoveryJob job, _, _, _) =
             await CreateVersionedCoordinatorAsync(privilege, neighborhoods, new InMemoryInventoryChangeJournal(page));
 
         await coordinator.ResumeJobAsync(job, CancellationToken.None);
@@ -167,8 +253,11 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
             changes.Length,
             changes);
 
+    private static InventoryChangeReceipt LocalRelationshipAdded() =>
+        new("edge", Guid.NewGuid(), Guid.NewGuid(), null, AzureInventoryChangeType.RelationshipAdded, ProvenanceKind.ObservedFact);
+
     private static async Task<(AzureInventorySnapshotPostMaterializeCoordinator Coordinator, SecureNowAnalysisRecoveryJob Job,
-        Mock<IAnalysisRecoveryRepository> Checkpoints, ObservedPathStore Paths)> CreateVersionedCoordinatorAsync(
+        Mock<IAnalysisRecoveryRepository> Checkpoints, ObservedPathStore Paths, Mock<ICapabilityToFlowEngine> Capability)> CreateVersionedCoordinatorAsync(
         Mock<IPrivilegePathEngine> privilege,
         Mock<ISecureNowArchitectNeighborhoodRunner> neighborhoods,
         IInventoryChangeJournal? inventoryChangeJournal,
@@ -198,6 +287,15 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
             {
                 Succeeded = true,
                 DiffId = DiffId,
+                Summary = diffChanges.Count == 0
+                    ? null
+                    : new AzureInventoryDiffSummaryRecord
+                    {
+                        DiffId = DiffId,
+                        SnapshotAId = PriorSnapshotId,
+                        SnapshotBId = TargetSnapshotId,
+                        TotalChanges = diffChanges.Count,
+                    },
                 Changes = diffChanges,
                 WasExisting = false,
                 ConsumerFanOutSucceeded = true,
@@ -295,7 +393,7 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
             inputs,
             inventoryChangeJournal);
 
-        return (coordinator, job, checkpoints, paths);
+        return (coordinator, job, checkpoints, paths, capability);
     }
 
     private static SecureNowDependencyReceipt AssertReceipt(SecureNowDependencyReceipt? receipt)

@@ -72,3 +72,4 @@ adapter for that narrow target and verify it against the intended
 deployment. Do not introduce a parallel grant ledger or erase, backfill,
 or restore production data as part of this closeout. The non-production
 field validation belongs to [G-OPS-15](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution).
+Production authority naming and wiring authorization belong to **[G-OPS-21](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)** (active **FND-096** row transferred 2026-12-07).
