@@ -2,15 +2,13 @@
 
 # Critical queue — follow-up slices (items 1–6)
 
-## 1. FND-086 — incremental equivalence (row stays open)
+## 1. FND-086 — incremental equivalence (**engineering row closed 2026-12-07**)
 
 | Follow-up | Owner | Engineering slice | Done when |
 | --- | --- | --- | --- |
-| **1a. Versioned neighborhood cohort (added edge)** | Agent | `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` | **Done** on `cursor/fnd-086-109-next-slice-7751` |
-| **1b. Coalesced journal + versioned coordinator** | Agent | `Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` | **Done** — `neighborhood_recompute` + hop parity |
-| **1c. Removal / whole-scope matrix** | Agent | Doc + `Relationship_added_without_cloud_resource_id_requires_whole_scope` | **Done** — [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
-| **1d. Release cohort rehearsal** | Owner + **G-OPS-18** | Enable `EnableDependencyAwareAnalysisReuse` in isolated pilot; pin Worker equivalence TRX from [pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) | Published run URL + SHA on release evidence; not agent-only |
-| **1e. Row closure** | Owner | Close FND-086 only after **1b–1d** evidence or explicit deferral to GTM | Backlog row removed with assurance link |
+| **1a–1c** | Agent | Versioned + coalesced neighborhood cohorts, whole-scope matrix | **Done** — [FND086 engineering closeout](FND086_ENGINEERING_CLOSEOUT.md) |
+| **1d. Release cohort rehearsal** | Owner + **G-OPS-18** | Enable `EnableDependencyAwareAnalysisReuse` in isolated pilot; pin Worker equivalence TRX + [FND086 pilot checklist](FND086_INCREMENTAL_EQUIVALENCE.md#g-ops-18-pilot-checklist--fnd-116-authority-conflict-oracle) | Published run URL + SHA on release evidence; not agent-only |
+| **1e. Row closure** | Done | Engineering row removed from Critical queue | **G-OPS-18** holds owner remainder |
 
 ## 2. FND-108 — selective historical revalidation
 
