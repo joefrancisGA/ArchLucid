@@ -77,9 +77,7 @@ internal static class PublicIpAssessmentProjection
         if (address is not null)
             evidence.Add(Citation(publicIp, "ipAddress"));
 
-        string[] targetIds = GetEdges(graph, publicIp.AzureResourceId)
-            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
-            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+        string[] targetIds = ResolveAttachmentTargetIds(graph, publicIp, properties);
 
         // Attachment and public network controls describe stored configuration, not a live packet path.
         if (targetIds.Length == 1 && graph.ResourcesByArmId.TryGetValue(targetIds[0], out AzureInventoryResourceRecord? target)
@@ -142,7 +140,10 @@ internal static class PublicIpAssessmentProjection
     private static IEnumerable<AzureInventoryResourceRecord> FindAttachedNsgs(
         InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord target)
     {
-        if (!IsResourceType(target, "Microsoft.Network/networkInterfaces"))
+        // AKS node addresses use scale-set NIC ids (Microsoft.Compute/.../networkInterfaces/...),
+        // not the standalone Microsoft.Network/networkInterfaces type.
+
+        if (!IsNetworkInterface(target))
             yield break;
 
         if (TryGetNsg(graph, target.AzureResourceId) is { } directNsg)
@@ -179,6 +180,35 @@ internal static class PublicIpAssessmentProjection
         }
     }
 
+    private static string[] ResolveAttachmentTargetIds(
+        InventoryReachabilityPathGraphSnapshot graph,
+        AzureInventoryResourceRecord publicIp,
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties)
+    {
+        string[] fromEdges = GetEdges(graph, publicIp.AzureResourceId)
+            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
+            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+
+        if (fromEdges.Length > 0)
+        {
+            return fromEdges;
+        }
+
+        HashSet<string> fromProperties = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[publicIp.ResourceRowId])
+        {
+            AzureInventoryPublicIpAttachmentParentResolver.TryCollectParentArmId(
+                row.PropertyKey, row.PropertyValue, row.IsRedacted, fromProperties);
+        }
+
+        return fromProperties
+            .Where(armId => graph.ResourcesByArmId.ContainsKey(armId))
+            .OrderBy(armId => armId, StringComparer.OrdinalIgnoreCase)
+            .Take(2)
+            .ToArray();
+    }
+
     private static IEnumerable<PrivilegePathEdge> GetEdges(InventoryReachabilityPathGraphSnapshot graph, string id) =>
         graph.OutgoingEdges.TryGetValue(id, out List<PrivilegePathEdge>? edges) ? edges : [];
 
@@ -187,6 +217,10 @@ internal static class PublicIpAssessmentProjection
 
     private static bool IsResourceType(AzureInventoryResourceRecord row, string type) =>
         string.Equals(row.ResourceType, type, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNetworkInterface(AzureInventoryResourceRecord row) =>
+        IsResourceType(row, "Microsoft.Network/networkInterfaces")
+        || row.AzureResourceId.Contains("/networkInterfaces/", StringComparison.OrdinalIgnoreCase);
 
     private static PublicIpAssessmentEvidence Citation(AzureInventoryResourceRecord row, string kind) =>
         new(row.ResourceRowId, kind, nameof(ProvenanceKind.ObservedFact));

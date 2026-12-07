@@ -68,25 +68,11 @@ internal static class AzureInventorySnapshotPublicIpParentEdgeHydrator
 
         foreach (AzureInventoryResourcePropertyReadModel property in properties)
         {
-            if (property.IsRedacted || string.IsNullOrWhiteSpace(property.PropertyValue))
-            {
-                continue;
-            }
-
-            if (property.PropertyKey.Equals("ipConfiguration.id", StringComparison.OrdinalIgnoreCase))
-            {
-                string? parentArmId =
-                    AzureInventoryPublicIpConfigurationParentResolver.TryResolveParentArmId(property.PropertyValue);
-
-                if (!string.IsNullOrWhiteSpace(parentArmId))
-                {
-                    parentArmIds.Add(ArmResourceIdNormalizer.Normalize(parentArmId));
-                }
-            }
-            else if (property.PropertyKey.Equals("natGateway.id", StringComparison.OrdinalIgnoreCase))
-            {
-                parentArmIds.Add(ArmResourceIdNormalizer.Normalize(property.PropertyValue));
-            }
+            AzureInventoryPublicIpAttachmentParentResolver.TryCollectParentArmId(
+                property.PropertyKey,
+                property.PropertyValue,
+                property.IsRedacted,
+                parentArmIds);
         }
 
         return parentArmIds

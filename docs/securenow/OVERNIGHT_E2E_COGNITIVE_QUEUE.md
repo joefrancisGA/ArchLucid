@@ -13,7 +13,11 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
+<<<<<<< HEAD
 | 42 | EL-3m | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` | Multi-subscription dismiss negative authz |
+=======
+| — | — | — | *None on `master`; see Open PR below.* |
+>>>>>>> origin/master
 
 ## Completed (merged / trunk)
 
@@ -23,6 +27,13 @@
 | 38 | Housekeeping | #10067 + `FND_PR_10008_SUPERSEDED.md` |
 | 36–37, 35, 3a–3k | Prior slices | See prior merges |
 
+## Open PR (awaiting CI / merge)
+
+| # | ID | PR | Branch |
+| --- | --- | --- | --- |
+| 42 | EL-3m | #10078 | `cursor/evidence-lab-sql-multi-sub-dismiss-authz-577a` |
+| 43 | EL-6b | #10095 | `cursor/evidence-lab-full-coordinator-foreign-577a` |
+
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
@@ -30,6 +41,7 @@
 | 43 | EL-6b | `docs/securenow/EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-full-coordinator-foreign-577a` | Foreign-scope negative on full coordinator replay |
 | 39 | EL-CLI | Disposable SQL catalog CLI | `evidence-lab-sql-cli-577a` | **Owner authorization** required |
 | 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| 44 | EL-6c | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-coordinator-search-coverage-577a` | Foreign-scope search-coverage ratchet (after **#43**) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 

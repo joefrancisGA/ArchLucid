@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
@@ -223,9 +224,281 @@ public sealed class SqlInventoryChangeReconciliationTests(SqlServerPersistenceFi
         string ArmId(string name) =>
             $"/subscriptions/{subscription}/resourceGroups/fnd124/providers/Microsoft.Network/privateEndpoints/{name}";
 
-        static string[] Identities(IReadOnlyList<AzureInventoryResourceRecord> rows) =>
+            static string[] Identities(IReadOnlyList<AzureInventoryResourceRecord> rows) =>
             rows.Select(row => row.AzureResourceId).Order(StringComparer.Ordinal).ToArray();
     }
+
+    [SkippableFact]
+    public async Task Materialize_records_delivery_checkpoint_and_repair_can_re_admit_after_job_loss()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        Guid tenant = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = tenant, WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        string subscription = Guid.NewGuid().ToString("D");
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('C', 64), false, 120);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        SqlSecureNowAnalysisRecoveryJobs jobs = new(factory, new FixedPersistenceScopeContextProvider(scope));
+
+        try
+        {
+            await SeedProjectAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId);
+            Guid snapshot = await SeedSnapshotAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId, subscription,
+                new DateTime(2025, 1, 3, 0, 0, 0, DateTimeKind.Utc));
+            byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes("vault-only"));
+
+            await snapshots.MaterializeSnapshotAsync(scope, snapshot, new AzureInventorySnapshotMaterializeWriteRequest
+            {
+                AnalysisRecovery = admission,
+                DeliveryCheckpoint = InventoryChangeDeliveryObservationFactory.ForMaterializedCapture(
+                    snapshot, hash, AzureInventoryCaptureStatus.Succeeded, subscription, 1),
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                CompletenessScore = 1m,
+                ResourceCount = 1,
+                ContentHashSha256 = hash,
+                SubscriptionId = subscription,
+                Resources =
+                [
+                    new AzureInventoryResourceRecord
+                    {
+                        ResourceRowId = Guid.NewGuid(),
+                        SnapshotId = snapshot,
+                        TenantId = tenant,
+                        CloudResourceId = Guid.NewGuid(),
+                        AzureResourceId = $"/subscriptions/{subscription}/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/vault",
+                        ResourceType = "Microsoft.Network/privateEndpoints",
+                        SubscriptionId = subscription,
+                    },
+                ],
+            });
+
+            int checkpointRows = await seed.ExecuteScalarAsync<int>(
+                """
+                SELECT COUNT(*) FROM dbo.InventoryChangeDeliveryCheckpointApplied
+                WHERE TenantId = @TenantId AND ObservationId = @ObservationId;
+                """,
+                new { scope.TenantId, ObservationId = snapshot.ToString("D") });
+            Assert.Equal(1, checkpointRows);
+
+            SecureNowAnalysisRecoveryJob? admitted = await jobs.TryGetAsync(
+                ProjectScopeKey.From(scope), snapshot, CancellationToken.None);
+            Assert.NotNull(admitted);
+
+            await seed.ExecuteAsync(
+                "DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @TenantId AND SnapshotId = @SnapshotId;",
+                new { scope.TenantId, SnapshotId = snapshot });
+
+            SecureNowAnalysisRecoveryJob repaired = Assert.Single(
+                await jobs.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None));
+
+            Assert.Equal(snapshot, repaired.SnapshotId);
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.InventoryChangeDeliveryCheckpointApplied WHERE TenantId = @tenant;
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventoryResources WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    [SkippableFact]
+    public async Task Later_complete_capture_drops_resources_missing_from_authoritative_inventory()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        string subscription = Guid.NewGuid().ToString("D");
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('D', 64), false, 120);
+
+        try
+        {
+            await SeedProjectAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+            DateTime baseline = new(2025, 1, 4, 0, 0, 0, DateTimeKind.Utc);
+            Guid withRetired = await SeedSnapshotAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId,
+                subscription, baseline.AddMinutes(-5));
+            Guid current = await SeedSnapshotAsync(seed, scope.TenantId, scope.WorkspaceId, scope.ProjectId,
+                subscription, baseline);
+            string[] both = ["shared-vault", "retired-gateway"];
+            string[] currentOnly = ["shared-vault"];
+
+            await MaterializeHelper(snapshots, scope, subscription, withRetired, both, null);
+            await MaterializeHelper(snapshots, scope, subscription, current, currentOnly, admission);
+
+            SqlSecureNowAnalysisRecoveryJobs jobs = new(factory, new FixedPersistenceScopeContextProvider(scope));
+            SecureNowAnalysisRecoveryJob job = Assert.Single(
+                await jobs.ReconcileInventoryAdmissionsAsync(scope.TenantId, admission, CancellationToken.None));
+
+            Assert.Equal(current, job.SnapshotId);
+
+            IReadOnlyList<AzureInventoryResourceRecord>? rows =
+                await snapshots.ListResourcesBySnapshotIdAsync(scope, current);
+            Assert.NotNull(rows);
+            string[] identities = rows.Select(row => row.AzureResourceId).Order(StringComparer.Ordinal).ToArray();
+            Assert.DoesNotContain(identities, id => id.EndsWith("/retired-gateway", StringComparison.Ordinal));
+            Assert.Contains(identities, id => id.EndsWith("/shared-vault", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Guid tenant = scope.TenantId;
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.InventoryChangeDeliveryCheckpointApplied WHERE TenantId = @tenant;
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventoryResources WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    [SkippableFact]
+    public async Task Checkpoint_repair_does_not_admit_partial_snapshots_even_when_checkpoint_row_exists()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        Guid tenant = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = tenant, WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        string subscription = Guid.NewGuid().ToString("D");
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('D', 64), false, 120);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        var jobs = new SqlSecureNowAnalysisRecoveryJobs(factory, new FixedPersistenceScopeContextProvider(scope));
+
+        try
+        {
+            await SeedProjectAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId);
+            Guid snapshot = await SeedSnapshotAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId, subscription,
+                new DateTime(2025, 1, 5, 0, 0, 0, DateTimeKind.Utc), partial: true);
+
+            await InsertCheckpointRowAsync(seed, scope, subscription, ordinal: 1, snapshot.ToString("D"));
+
+            Assert.Empty(await jobs.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None));
+            Assert.Equal(0, await seed.ExecuteScalarAsync<int>(
+                "SELECT COUNT(*) FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;", new { tenant }));
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.InventoryChangeDeliveryCheckpointApplied WHERE TenantId = @tenant;
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    [SkippableFact]
+    public async Task Orphan_delivery_checkpoint_rows_do_not_admit_without_matching_complete_snapshot()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        await using SqlConnection seed = new(fixture.ConnectionString);
+        await seed.OpenAsync();
+        Guid tenant = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = tenant, WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        string subscription = Guid.NewGuid().ToString("D");
+        var admission = new SecureNowAnalysisRecoveryAdmission(new string('E', 64), false, 120);
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        var jobs = new SqlSecureNowAnalysisRecoveryJobs(factory, new FixedPersistenceScopeContextProvider(scope));
+
+        try
+        {
+            await SeedProjectAsync(seed, tenant, scope.WorkspaceId, scope.ProjectId);
+            string missingSnapshot = Guid.NewGuid().ToString("D");
+            await InsertCheckpointRowAsync(seed, scope, subscription, ordinal: 1, missingSnapshot);
+
+            Assert.Empty(await jobs.ReconcileInventoryAdmissionsAsync(tenant, admission, CancellationToken.None));
+        }
+        finally
+        {
+            await seed.ExecuteAsync("""
+                DELETE FROM dbo.InventoryChangeDeliveryCheckpointApplied WHERE TenantId = @tenant;
+                DELETE FROM dbo.SecureNowAnalysisRecoveryJobs WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureInventorySnapshots WHERE TenantId = @tenant;
+                DELETE FROM dbo.AzureExtractorPackages WHERE TenantId = @tenant;
+                DELETE FROM dbo.Projects WHERE TenantId = @tenant;
+                DELETE FROM dbo.TenantWorkspaces WHERE TenantId = @tenant;
+                DELETE FROM dbo.Tenants WHERE Id = @tenant;
+                """, new { tenant });
+        }
+    }
+
+    private static async Task MaterializeHelper(
+        SqlAzureInventorySnapshotRepository repository,
+        ScopeContext owner,
+        string subscriptionId,
+        Guid snapshot,
+        string[] names,
+        SecureNowAnalysisRecoveryAdmission? delivery)
+    {
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", names.Order(StringComparer.Ordinal))));
+        InventoryChangeDeliveryCheckpointWrite? checkpoint = delivery is null
+            ? null
+            : InventoryChangeDeliveryObservationFactory.ForMaterializedCapture(
+                snapshot, hash, AzureInventoryCaptureStatus.Succeeded, subscriptionId, names.Length);
+
+        await repository.MaterializeSnapshotAsync(owner, snapshot, new AzureInventorySnapshotMaterializeWriteRequest
+        {
+            AnalysisRecovery = delivery,
+            DeliveryCheckpoint = checkpoint,
+            CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+            CompletenessScore = 1m,
+            ResourceCount = names.Length,
+            ContentHashSha256 = hash,
+            SubscriptionId = subscriptionId,
+            Resources = names.Select(name => new AzureInventoryResourceRecord
+            {
+                ResourceRowId = Guid.NewGuid(),
+                SnapshotId = snapshot,
+                TenantId = owner.TenantId,
+                CloudResourceId = Guid.NewGuid(),
+                AzureResourceId =
+                    $"/subscriptions/{subscriptionId}/resourceGroups/fnd124/providers/Microsoft.Network/privateEndpoints/{name}",
+                ResourceType = "Microsoft.Network/privateEndpoints",
+                SubscriptionId = subscriptionId,
+            }).ToArray(),
+        });
+    }
+
+    private static Task InsertCheckpointRowAsync(
+        SqlConnection db,
+        ScopeContext scope,
+        string subscriptionId,
+        int ordinal,
+        string observationId) =>
+        db.ExecuteAsync("""
+            INSERT dbo.InventoryChangeDeliveryCheckpointApplied
+                (TenantId, WorkspaceId, ProjectId, SubscriptionId, Ordinal, ObservationId, Payload)
+            VALUES (@TenantId, @WorkspaceId, @ProjectId, @SubscriptionId, @Ordinal, @ObservationId, N'{}');
+            """, new
+        {
+            scope.TenantId,
+            scope.WorkspaceId,
+            scope.ProjectId,
+            SubscriptionId = subscriptionId,
+            Ordinal = ordinal,
+            ObservationId = observationId,
+        });
 
     private static Task<int> SeedProjectAsync(SqlConnection db, Guid tenant, Guid workspace, Guid project) =>
         db.ExecuteAsync("""
