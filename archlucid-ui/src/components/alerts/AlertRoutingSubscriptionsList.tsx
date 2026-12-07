@@ -7,7 +7,6 @@ import { AlertRoutingDestinationList } from "@/components/alerts/AlertRoutingDes
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { AlertRoutingContinueLastTarget } from "@/lib/resolve-continue-last-alert-routing-subscription";
-import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import type { AlertRoutingDeliveryAttempt, AlertRoutingSubscription } from "@/types/alert-routing";
 
 export type AlertRoutingSubscriptionsListProps = {

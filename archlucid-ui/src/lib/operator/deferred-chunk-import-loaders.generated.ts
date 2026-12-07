@@ -143,6 +143,12 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.RunsListAggregateErrorBoundary,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-disclosures":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient").then(
+          (module) => module.ReviewsHubDisclosuresClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-new-quick-review-advanced-config":
       return deferredChunkLoader(() =>
         import("@/components/usability/QuickReviewAdvancedConfigAccordion").then(
@@ -489,6 +495,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/runs/RunDetailTabbedSectionNav").then(
           (module) => module.RunDetailTabbedSectionNav,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-activity-tab-section-nav":
+      return deferredChunkLoader(() =>
+        import("@/components/runs/RunDetailActivityTabSectionNav").then(
+          (module) => module.RunDetailActivityTabSectionNav,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-buyer-mode-fallback-banner":
@@ -939,6 +951,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/alerts/AlertSimulationTuningSection").then(
           (module) => module.AlertSimulationTuningSection,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alert-rules-hub-vocabulary-rail":
+      return deferredChunkLoader(() =>
+        import("@/components/AlertRulesAlertsInboxVocabularyRail").then(
+          (module) => module.AlertRulesAlertsInboxVocabularyRail,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "signed-records-list-client":

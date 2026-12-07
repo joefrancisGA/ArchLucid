@@ -56,3 +56,9 @@ type RunsListAggregateErrorBoundaryProps = RunsListClientProps;
 
 export const RunsListAggregateErrorBoundaryDeferred: ComponentType<RunsListAggregateErrorBoundaryProps> =
   createDeferredComponentFromManifest("reviews-hub-list-error-boundary") as ComponentType<RunsListAggregateErrorBoundaryProps>;
+
+/** Below-fold analytics / more-ways disclosures — off reviews hub First Load JS. */
+export const ReviewsHubDisclosuresClientDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-disclosures",
+  { suppressLoading: true },
+);

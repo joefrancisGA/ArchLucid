@@ -160,6 +160,12 @@ export const RunDetailTabbedSectionNavDeferred = createDeferredComponentFromMani
   { loadingClassName: "h-10" },
 );
 
+/** Activity-tab in-page section nav — off sync First Load until Activity opens. */
+export const RunDetailActivityTabSectionNavDeferred = createDeferredComponentFromManifest(
+  "run-detail-activity-tab-section-nav",
+  { suppressLoading: true },
+);
+
 /** Perf wave 14 — create-home evidence archTab off sync First Load JS. */
 export const RunDetailCreateHomeEvidencePanelDeferred = createDeferredComponentFromManifest(
   "run-detail-create-home-evidence",

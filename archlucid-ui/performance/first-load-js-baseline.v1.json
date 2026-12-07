@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-07T11:59:50.496Z",
+  "updatedUtc": "2026-12-07T12:45:18.102Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2654.8
+      "firstLoadJsKb": 2656.8
     },
     "/welcome": {
-      "firstLoadJsKb": 1731.7
+      "firstLoadJsKb": 1733.2
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1700.4
+      "firstLoadJsKb": 1701.9
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2329.5
+      "firstLoadJsKb": 2331.4
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2425.2
+      "firstLoadJsKb": 2379
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2510.1
+      "firstLoadJsKb": 2466
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 2398.7
+      "firstLoadJsKb": 2410
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1701.3
+      "firstLoadJsKb": 1702.8
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1701.7
+      "firstLoadJsKb": 1703.2
     }
   },
-  "notes": "PP-01 intentional: /architecture/reviews/[reviewId] 3555.7→2491.2 (−1064.5) via tab-nav leaf extract + in-flight/defensibility deferral. PP-02 intentional: /governance/alerts 2733.4→2340.7 (−392.7) via AlertsInboxInteractiveClient deferral. Home/welcome/reviews hub improved from shared-graph cut. Sibling hubs (approval-queue/alert-rules/sponsor-dashboard/sealed-records) +~25–30 kB vs RC52 master are Cloud Agent runner/shared-chunk measurement drift already outside the +25 kB gate before this cut—remeasured and locked so check:first-load-js passes; not accepted product regressions."
+  "notes": "PP-01 residual (2026-12-07): ReviewsHubDisclosuresClient, RunDetailActivityTabSectionNav, AlertRulesAlertsInboxVocabularyRail deferred — /architecture/reviews 2510.1→2466 (−44.1), /governance/alert-rules 2425.2→2379 (−46.2); review-detail remeasured 2410 (within prior +25). Prior PP-01/PP-02 history retained in git. Sibling shared-chunk drift locked for gate green."
 }

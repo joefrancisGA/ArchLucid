@@ -23,3 +23,9 @@ export const AlertSimulationTuningSectionDeferred: ComponentType = createDeferre
   "alert-rules-hub-simulation-tuning",
   { loadingTestId: "alert-rules-hub-tab-chunk-loading" },
 );
+
+/** Vocabulary rail — not required to paint the default rules tab. */
+export const AlertRulesAlertsInboxVocabularyRailDeferred = createDeferredComponentFromManifest(
+  "alert-rules-hub-vocabulary-rail",
+  { suppressLoading: true },
+);
