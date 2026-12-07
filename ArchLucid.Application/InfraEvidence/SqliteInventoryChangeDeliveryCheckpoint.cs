@@ -33,7 +33,7 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
         try
         {
             List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> durable =
-                await LoadAppliedRowsAsync(transaction, cancellationToken).ConfigureAwait(false);
+                await LoadRelevantAppliedRowsAsync(transaction, observations, cancellationToken).ConfigureAwait(false);
             InventoryChangeDeliveryCheckpointApplyResult result =
                 InventoryChangeDeliveryCheckpointApplicator.Apply(durable, observations);
             Dictionary<string, InventoryChangeDeliveryObservation> observationsById = observations
@@ -78,13 +78,97 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
 
     public void Dispose() => _connection.Dispose();
 
-    private static async Task<List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow>> LoadAppliedRowsAsync(
+    /// <summary>
+    /// Loads only the committed max ordinal row plus durable rows that collide with the batch
+    /// (by ordinal or observation id), matching the Python checkpoint's per-apply query shape.
+    /// </summary>
+    private static async Task<List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow>> LoadRelevantAppliedRowsAsync(
         SqliteTransaction transaction,
+        IReadOnlyList<InventoryChangeDeliveryObservation> observations,
+        CancellationToken cancellationToken)
+    {
+        int maxOrdinal = await ReadMaxOrdinalAsync(transaction, cancellationToken).ConfigureAwait(false);
+        Dictionary<(int Ordinal, string ObservationId), InventoryChangeDeliveryCheckpointApplicator.AppliedRow> rows =
+            new();
+
+        if (observations.Count > 0)
+        {
+            foreach (InventoryChangeDeliveryCheckpointApplicator.AppliedRow row in await QueryMatchingRowsAsync(
+                         transaction, observations, cancellationToken).ConfigureAwait(false))
+            {
+                rows[(row.Ordinal, row.ObservationId)] = row;
+            }
+        }
+
+        if (maxOrdinal > 0 && !rows.Keys.Any(key => key.Ordinal == maxOrdinal))
+        {
+            InventoryChangeDeliveryCheckpointApplicator.AppliedRow? maxRow =
+                await ReadRowByOrdinalAsync(transaction, maxOrdinal, cancellationToken).ConfigureAwait(false);
+
+            if (maxRow is not null)
+                rows[(maxRow.Ordinal, maxRow.ObservationId)] = maxRow;
+        }
+
+        return rows.Values.OrderBy(static row => row.Ordinal).ToList();
+    }
+
+    private static async Task<int> ReadMaxOrdinalAsync(SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        using SqliteCommand command = transaction.Connection!.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COALESCE(MAX(ordinal), 0) FROM applied";
+        object? scalar = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return Convert.ToInt32(scalar);
+    }
+
+    private static async Task<List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow>> QueryMatchingRowsAsync(
+        SqliteTransaction transaction,
+        IReadOnlyList<InventoryChangeDeliveryObservation> observations,
+        CancellationToken cancellationToken)
+    {
+        List<string> ordinalParams = new(observations.Count);
+        List<string> idParams = new(observations.Count);
+        using SqliteCommand command = transaction.Connection!.CreateCommand();
+        command.Transaction = transaction;
+
+        for (int index = 0; index < observations.Count; index++)
+        {
+            string ordinalName = "@o" + index;
+            string idName = "@i" + index;
+            ordinalParams.Add(ordinalName);
+            idParams.Add(idName);
+            command.Parameters.AddWithValue(ordinalName, observations[index].Ordinal);
+            command.Parameters.AddWithValue(idName, observations[index].ObservationId);
+        }
+
+        command.CommandText =
+            "SELECT ordinal, observation_id, payload FROM applied WHERE ordinal IN ("
+            + string.Join(",", ordinalParams)
+            + ") OR observation_id IN ("
+            + string.Join(",", idParams)
+            + ")";
+
+        return await ReadAppliedRowsAsync(command, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<InventoryChangeDeliveryCheckpointApplicator.AppliedRow?> ReadRowByOrdinalAsync(
+        SqliteTransaction transaction,
+        int ordinal,
         CancellationToken cancellationToken)
     {
         using SqliteCommand command = transaction.Connection!.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT ordinal, observation_id, payload FROM applied ORDER BY ordinal";
+        command.CommandText = "SELECT ordinal, observation_id, payload FROM applied WHERE ordinal = @ordinal";
+        command.Parameters.AddWithValue("@ordinal", ordinal);
+        List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> rows =
+            await ReadAppliedRowsAsync(command, cancellationToken).ConfigureAwait(false);
+        return rows.Count == 0 ? null : rows[0];
+    }
+
+    private static async Task<List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow>> ReadAppliedRowsAsync(
+        SqliteCommand command,
+        CancellationToken cancellationToken)
+    {
         await using SqliteDataReader reader =
             await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         List<InventoryChangeDeliveryCheckpointApplicator.AppliedRow> rows = new();

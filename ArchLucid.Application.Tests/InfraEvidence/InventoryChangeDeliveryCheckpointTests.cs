@@ -45,6 +45,43 @@ public sealed class InventoryChangeDeliveryCheckpointTests
         Assert.Contains("unconfigured", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Sqlite_apply_stays_sequential_after_many_committed_rows_without_full_table_replay()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "fnd124-scale-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            using SqliteInventoryChangeDeliveryCheckpoint checkpoint = new(path);
+            for (int ordinal = 1; ordinal <= 40; ordinal++)
+            {
+                AssertApplyResult(
+                    await checkpoint.ApplyAsync([Obs(ordinal, "obs-" + ordinal, new { observed = ordinal })]),
+                    ordinal - 1,
+                    ordinal,
+                    ["obs-" + ordinal]);
+            }
+
+            InventoryChangeDeliveryCheckpointRejectedException gap = await Assert.ThrowsAsync<
+                InventoryChangeDeliveryCheckpointRejectedException>(() =>
+                    checkpoint.ApplyAsync([Obs(42, "obs-42", new { observed = 42 })]));
+            Assert.Equal(InventoryChangeDeliveryCheckpointRejectReason.SequenceGap, gap.Reason);
+
+            AssertApplyResult(
+                await checkpoint.ApplyAsync([Obs(41, "obs-41", new { observed = 41 })]),
+                40,
+                41,
+                ["obs-41"]);
+            Assert.Equal(41, checkpoint.ListObservationIdsOrdered().Count);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     private static async Task Assert_restart_assurance_scenario_async(
         IInventoryChangeDeliveryCheckpoint checkpoint,
         Func<IInventoryChangeDeliveryCheckpoint, IReadOnlyList<string>> listIds)
