@@ -644,4 +644,14 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(missingSource).toBeVisible();
   await expect(inferredMatch).toHaveCount(0);
   expect(writes).toEqual([confirmPath, answerPath]);
+
+  await bar.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(questionText).toHaveCount(0);
+  await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
+
+  await bar.getByRole("button", { name: "Answered", exact: true }).click();
+  await expect(questionText).toHaveText(packQuestion.questionText);
+  await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
+  await expect(answerReadback).toContainText("Stored answer: Register");
+  await expect(inferredMatch).toHaveCount(0);
 });
