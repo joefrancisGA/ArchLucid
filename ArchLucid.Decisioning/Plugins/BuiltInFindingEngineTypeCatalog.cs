@@ -60,6 +60,7 @@ public static class BuiltInFindingEngineTypeCatalog
             ["AwsCostRecommendationFindingEngine"] = "aws-cost-recommendation",
             ["GcpCostRecommendationFindingEngine"] = "gcp-cost-recommendation",
             ["AzureInventorySecurityBaselineFindingEngine"] = "azure-inventory-security-baseline",
+            ["EntraPrivilegedMfaFindingEngine"] = "entra-privileged-mfa",
             ["AwsInventorySecurityBaselineFindingEngine"] = "aws-inventory-security-baseline",
             ["GcpInventorySecurityBaselineFindingEngine"] = "gcp-inventory-security-baseline",
             ["DeclarationSecurityBaselineFindingEngine"] = "declaration-security-baseline",

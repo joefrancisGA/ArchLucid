@@ -3,7 +3,10 @@ using System.Data.Common;
 using System.Globalization;
 
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Contracts.Governance.PolicyPacks;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Governance;
+using ArchLucid.Persistence.Tests.Support;
 
 using Dapper;
 
@@ -100,6 +103,52 @@ public sealed class GovernanceScopedQueryCommandTests
     }
 
     [Fact]
+    public async Task PolicyPackMetadata_LoadByIds_applies_ambient_triple_scope_when_set()
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        Guid packId = Guid.NewGuid();
+        using CancellationTokenSource cancellation = new();
+
+        Mock<DbConnection> connection = new();
+        connection.SetupGet(c => c.State).Returns(ConnectionState.Open);
+        connection.Protected().Setup<DbCommand>("CreateDbCommand").Returns(() =>
+        {
+            SqlCommand parameterFactory = new();
+            Mock<DbCommand> command = new();
+            command.SetupProperty(c => c.CommandText);
+            command.Protected().SetupGet<DbParameterCollection>("DbParameterCollection").Returns(parameterFactory.Parameters);
+            command.Protected().Setup<DbParameter>("CreateDbParameter").Returns(() => new SqlParameter());
+            command.Protected().Setup<Task<DbDataReader>>(
+                "ExecuteDbDataReaderAsync", ItExpr.IsAny<CommandBehavior>(),
+                ItExpr.Is<CancellationToken>(token => token == cancellation.Token)).Returns(() =>
+            {
+                command.Object.CommandText.Should().Contain("TenantId = @ScopeTenantId");
+                command.Object.CommandText.Should().Contain("WorkspaceId = @ScopeWorkspaceId");
+                command.Object.CommandText.Should().Contain("ProjectId = @ScopeProjectId");
+
+                using DataTable rows = new() { Locale = CultureInfo.InvariantCulture };
+                rows.Columns.Add("PolicyPackId", typeof(Guid));
+                rows.Rows.Add(packId);
+                return Task.FromResult<DbDataReader>(rows.CreateDataReader());
+            });
+            return command.Object;
+        });
+
+        IReadOnlyList<PolicyPack> loaded = await DapperPolicyPackRepository.LoadByIdsAsync(
+            connection.Object,
+            [packId],
+            scope,
+            cancellation.Token);
+
+        loaded.Should().ContainSingle(row => row.PolicyPackId == packId);
+    }
+
+    [Fact]
     public async Task PolicyPackMetadata_BindsBoundedDistinctIdsWithoutDroppingRows()
     {
         Guid[] ids = Enumerable.Range(0, 2101).Select(_ => Guid.NewGuid()).ToArray();
@@ -142,7 +191,11 @@ public sealed class GovernanceScopedQueryCommandTests
                 return command.Object;
             });
 
-            var loaded = await DapperPolicyPackRepository.LoadByIdsAsync(connection.Object, requested, cancellation.Token);
+            var loaded = await DapperPolicyPackRepository.LoadByIdsAsync(
+                connection.Object,
+                requested,
+                PersistenceIntegrationTestScope.Empty.GetCurrentScope(),
+                cancellation.Token);
             Assert.Equal(5, queries);
             Assert.Equal(ids, observed);
             Assert.Equal(ids, loaded.Select(static row => row.PolicyPackId));

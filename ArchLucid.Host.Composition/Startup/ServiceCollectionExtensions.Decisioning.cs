@@ -103,6 +103,7 @@ public static partial class ServiceCollectionExtensions
         services.AddScoped<Di.IEffectfulFindingEngine, ArchLucid.Application.Findings.GcpInventorySecurityBaselineFindingEngine>();
         services.AddScoped<Di.IEffectfulFindingEngine, ArchLucid.Application.Findings.OpenCommitmentFindingEngine>();
         services.AddScoped<Di.IEffectfulFindingEngine, ArchLucid.Application.Findings.SecretsLifecycleFindingEngine>();
+        services.AddScoped<Di.IEffectfulFindingEngine, ArchLucid.Application.Findings.EntraPrivilegedMfaFindingEngine>();
         services.AddPortfolioRecurrenceFindingEngine();
         services.AddScoped<Di.IEffectfulFindingEngine, ArchLucid.Application.Findings.PortfolioRecurrenceFindingEngine>();
         services.AddPortfolioSharedTopologyFindingEngine();
@@ -118,6 +119,8 @@ public static partial class ServiceCollectionExtensions
         services.TryAddSingleton<IFindingSemanticSupportBandLlmJudge, NoOpFindingSemanticSupportBandLlmJudge>();
         services.Configure<ArchLucid.Application.Findings.OpenCommitmentFindingOptions>(
             configuration.GetSection(ArchLucid.Application.Findings.OpenCommitmentFindingOptions.SectionPath));
+        services.Configure<ArchLucid.Application.Findings.EntraPrivilegedMfaFindingOptions>(
+            configuration.GetSection(ArchLucid.Application.Findings.EntraPrivilegedMfaFindingOptions.SectionPath));
         services.Configure<ArchLucid.Application.Findings.PortfolioRecurrenceFindingOptions>(
             configuration.GetSection(ArchLucid.Application.Findings.PortfolioRecurrenceFindingOptions.SectionPath));
         services.Configure<ArchLucid.Application.Findings.PortfolioSharedTopologyFindingOptions>(

@@ -4,10 +4,30 @@
 
 Use `scripts/assurance/regression-evidence/fnd178-finding-identity-cohort.json` to pin an authorized cohort before enabling live V2 matching.
 
-Each entry records:
+## Manifest fields
 
-- `tenantId`, `workspaceId`, `projectId`, `runId` scope
-- `baselineIdentityAlgorithm` (must remain `adr0063-sha256-normalized-category-message-v1` until a deliberate migration)
-- `v2CandidatePath` pointing at sealed fixture or export location
+| Field | Notes |
+| --- | --- |
+| `schemaVersion` | Must be `fnd178-cohort/v1` |
+| `status` | `template` (engineering/synthetic) or `authorized` (owner-approved cohort) |
+| `cohorts[].cohortId` | Stable id for summarizer join |
+| `cohorts[].tenantId` / `workspaceId` / `projectId` / `runId` | Scope of the sealed comparison |
+| `cohorts[].baselineIdentityAlgorithm` | Must remain `adr0063-sha256-normalized-category-message-v1` until a deliberate migration |
+| `cohorts[].v2CandidatePath` | Sealed fixture or export location for V2 candidates |
+| `cohorts[].reportSha256` | SHA-256 of the pinned report JSON (`json.dumps(..., sort_keys=True, separators=(",", ":"))`) |
 
-Run comparison with existing read-only tooling (`docs/adr/FND-006-finding-identity-deduplication.md`) and attach TRX/JSON evidence. Keep V1 live unless collision and disagreement rates are reviewed.
+## Offline summarizer
+
+```bash
+python3 scripts/assurance/summarize_fnd178_finding_identity_cohort.py \
+  --manifest scripts/assurance/regression-evidence/fnd178-finding-identity-cohort.json \
+  --report scripts/assurance/regression-evidence/fnd178-synthetic-cohort-report.json
+```
+
+Report fields: `v1EqualsV2`, `disagreements`, `collisions`, `v2Unavailable`. Treat `v2Unavailable` separately — do not score it as a correct split.
+
+CI: `.github/workflows/fnd178-finding-identity-cohort.yml` runs `scripts/ci/tests/test_fnd178_cohort_manifest.py`.
+
+## Rollout rule
+
+Keep V1 live unless collision and disagreement rates are reviewed on an **authorized** cohort. The checked-in synthetic report is not customer evidence and does not authorize live V2 matching.

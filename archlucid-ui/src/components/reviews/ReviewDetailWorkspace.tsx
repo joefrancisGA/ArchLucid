@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, Fragment, useCallback, useContext, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { PinnedReviewContextPanel } from "@/components/reviews/PinnedReviewContextPanel";
 import { ReviewPresenterSurface } from "@/components/reviews/ReviewPresenterSurface";
@@ -15,19 +15,21 @@ import { useOidcSessionKeepalive } from "@/hooks/use-oidc-session-keepalive";
 import { useReviewDetailWorkspacePresenter } from "@/components/reviews/use-review-detail-workspace-presenter";
 import { useReviewDetailWorkspaceSelection } from "@/components/reviews/use-review-detail-workspace-selection";
 import { useReviewDetailWorkspaceTabs } from "@/components/reviews/use-review-detail-workspace-tabs";
-import type { ReviewDetailTabActivityAt } from "@/lib/review-detail-tab-activity";
 import {
-  type ReviewDetailTabId,
-  writeReviewDetailTabToUrl,
-  reviewDetailFindingIdClearForTabNavigation,
-  reviewDetailWorkbenchFocusForTabNavigation,
-} from "@/lib/review-detail-workspace-tabs";
+  ReviewDetailWorkspaceTabProvider,
+  useReviewDetailTabNavigation,
+} from "@/components/reviews/use-review-detail-tab-navigation";
+import type { ReviewDetailTabActivityAt } from "@/lib/review-detail-tab-activity";
+import { type ReviewDetailTabId } from "@/lib/review-detail-workspace-tabs";
 import { type ResolveReviewDetailVisibleTabsInput } from "@/lib/resolve-review-detail-visible-tabs";
 import type { ReviewWorkspaceLifecycle } from "@/lib/resolve-review-workspace-lifecycle";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { REVIEW_PRESENTER_MODE_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/reviews/review-presenter-mode-empty-not-load-failure-copy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
+
+/** Re-export leaf hook so existing `@/components/reviews/ReviewDetailWorkspace` imports keep working. */
+export { useReviewDetailTabNavigation };
 
 export type ReviewDetailTabCounts = {
   readonly findings?: number | null;
@@ -80,12 +82,6 @@ export type ReviewDetailWorkspaceProps = {
   readonly evidenceReferenceCountNotStored?: boolean;
 };
 
-type ReviewDetailWorkspaceTabContextValue = {
-  readonly navigateTab: (tab: ReviewDetailTabId) => void;
-};
-
-const ReviewDetailWorkspaceTabContext = createContext<ReviewDetailWorkspaceTabContextValue | null>(null);
-
 /** Tabbed review workspace with URL-backed `reviewTab` selection. */
 export function ReviewDetailWorkspace(props: ReviewDetailWorkspaceProps): React.JSX.Element {
   const trackPipeline = props.tabLifecycle?.showProgressTracker === true && props.tabLifecycle.runCompleted !== true;
@@ -119,7 +115,7 @@ function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React
     );
 
   const workspaceBody = (
-    <ReviewDetailWorkspaceTabContext.Provider value={{ navigateTab: tabs.navigateTab }}>
+    <ReviewDetailWorkspaceTabProvider navigateTab={tabs.navigateTab}>
       <ReviewDetailPinnedContextLayout
         pinOpen={pinContext.isOpen}
         panel={
@@ -135,7 +131,7 @@ function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React
           onEnterPresenter={presenter.enterPresenter}
         />
       </ReviewDetailPinnedContextLayout>
-    </ReviewDetailWorkspaceTabContext.Provider>
+    </ReviewDetailWorkspaceTabProvider>
   );
 
   const presenterTitle = (() => {
@@ -181,27 +177,5 @@ function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React
     >
       {workspaceBody}
     </ReviewWorkbenchSelectionProvider>
-  );
-}
-
-export function useReviewDetailTabNavigation(): (tab: ReviewDetailTabId) => void {
-  const context = useContext(ReviewDetailWorkspaceTabContext);
-
-  return useCallback(
-    (tab: ReviewDetailTabId) => {
-      if (context !== null) {
-        context.navigateTab(tab);
-
-        return;
-      }
-
-      writeReviewDetailTabToUrl(tab, {
-        hash: null,
-        findingId: reviewDetailFindingIdClearForTabNavigation(tab),
-        workbenchFocus: reviewDetailWorkbenchFocusForTabNavigation(tab),
-        presenter: null,
-      });
-    },
-    [context],
   );
 }
