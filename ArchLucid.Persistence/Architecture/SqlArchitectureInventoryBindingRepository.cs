@@ -1,8 +1,12 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 
 using Dapper;
+
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Architecture;
 
@@ -33,7 +37,7 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
               AND ArchitectureId = @ArchitectureId;
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         return await connection.QuerySingleOrDefaultAsync<ArchitectureInventoryBindingRecord>(
             new CommandDefinition(
@@ -48,7 +52,11 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
                 cancellationToken: cancellationToken));
     }
 
-    public async Task UpsertAsync(ArchitectureInventoryBindingRecord record, CancellationToken cancellationToken = default)
+    public async Task UpsertAsync(
+        ArchitectureInventoryBindingRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(record);
 
@@ -88,15 +96,23 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
                     @BoundUtc);
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, record, transaction, cancellationToken: cancellationToken));
+            return;
+        }
 
-        await connection.ExecuteAsync(new CommandDefinition(sql, record, cancellationToken: cancellationToken));
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await owned.ExecuteAsync(new CommandDefinition(sql, record, cancellationToken: cancellationToken));
     }
 
     public async Task<bool> TryDeleteByArchitectureIdAsync(
         ScopeContext scope,
         Guid architectureId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
@@ -108,19 +124,24 @@ public sealed class SqlArchitectureInventoryBindingRepository(ISqlConnectionFact
               AND ArchitectureId = @ArchitectureId;
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            scope.TenantId,
+            scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId,
+            ArchitectureId = architectureId,
+        };
 
-        int rows = await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    ArchitectureId = architectureId,
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            int enlistedRows = await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+
+            return enlistedRows > 0;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        int rows = await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
 
         return rows > 0;
     }

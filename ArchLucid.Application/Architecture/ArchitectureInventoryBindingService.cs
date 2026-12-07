@@ -1,16 +1,19 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
-using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
 
 public sealed class ArchitectureInventoryBindingService(
     IArchitectureIdentityRepository architectureIdentityRepository,
     IAzureInventorySnapshotRepository snapshotRepository,
-    IArchitectureInventoryBindingRepository bindingRepository) : IArchitectureInventoryBindingService
+    IArchitectureInventoryBindingRepository bindingRepository,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ArchitectureInventoryBindingAuditSupport auditSupport) : IArchitectureInventoryBindingService
 {
     private readonly IArchitectureIdentityRepository _architectureIdentityRepository =
         architectureIdentityRepository ?? throw new ArgumentNullException(nameof(architectureIdentityRepository));
@@ -20,6 +23,12 @@ public sealed class ArchitectureInventoryBindingService(
 
     private readonly IArchitectureInventoryBindingRepository _bindingRepository =
         bindingRepository ?? throw new ArgumentNullException(nameof(bindingRepository));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ArchitectureInventoryBindingAuditSupport _auditSupport =
+        auditSupport ?? throw new ArgumentNullException(nameof(auditSupport));
 
     public async Task<ArchitectureInventoryBindingResponse?> TryGetBindingAsync(
         ScopeContext scope,
@@ -71,6 +80,7 @@ public sealed class ArchitectureInventoryBindingService(
         if (snapshot is null)
             return ArchitectureInventoryBindingAttachResult.SnapshotNotFound();
 
+        string actor = boundBy.Trim();
         DateTime boundUtc = TimeProvider.System.GetUtcNow().UtcDateTime;
 
         ArchitectureInventoryBindingRecord record = new()
@@ -80,11 +90,57 @@ public sealed class ArchitectureInventoryBindingService(
             WorkspaceId = scope.WorkspaceId,
             ScopeProjectId = scope.ProjectId,
             SnapshotId = snapshotId,
-            BoundBy = boundBy.Trim(),
+            BoundBy = actor,
             BoundUtc = boundUtc,
         };
 
-        await _bindingRepository.UpsertAsync(record, cancellationToken);
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await _bindingRepository.UpsertAsync(
+                    record,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+                await _auditSupport.LogSnapshotBoundInUnitOfWorkAsync(
+                    scope,
+                    actor,
+                    architectureId,
+                    snapshotId,
+                    unitOfWork,
+                    cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync(cancellationToken);
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                await _bindingRepository.UpsertAsync(record, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync(cancellationToken);
+                throw;
+            }
+
+            // InMemory has no shared TX with durable audit; still fail closed after the write.
+            await _auditSupport.LogSnapshotBoundAsync(
+                scope,
+                actor,
+                architectureId,
+                snapshotId,
+                cancellationToken);
+        }
 
         ArchitectureInventoryBindingResponse response = await MapBindingAsync(
             scope,
@@ -98,14 +154,77 @@ public sealed class ArchitectureInventoryBindingService(
     public async Task<bool> TryDetachAsync(
         ScopeContext scope,
         Guid architectureId,
+        string detachedBy,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
+        if (string.IsNullOrWhiteSpace(detachedBy))
+            throw new ArgumentException("DetachedBy is required.", nameof(detachedBy));
+
         if (!await ArchitectureExistsAsync(scope, architectureId, cancellationToken))
             return false;
 
-        return await _bindingRepository.TryDeleteByArchitectureIdAsync(scope, architectureId, cancellationToken);
+        string actor = detachedBy.Trim();
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+        bool detached;
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                detached = await _bindingRepository.TryDeleteByArchitectureIdAsync(
+                    scope,
+                    architectureId,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                if (detached)
+                {
+                    await _auditSupport.LogSnapshotDetachedInUnitOfWorkAsync(
+                        scope,
+                        actor,
+                        architectureId,
+                        unitOfWork,
+                        cancellationToken);
+                }
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync(cancellationToken);
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                detached = await _bindingRepository.TryDeleteByArchitectureIdAsync(
+                    scope,
+                    architectureId,
+                    cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync(cancellationToken);
+                throw;
+            }
+
+            if (detached)
+            {
+                await _auditSupport.LogSnapshotDetachedAsync(
+                    scope,
+                    actor,
+                    architectureId,
+                    cancellationToken);
+            }
+        }
+
+        return detached;
     }
 
     private async Task<bool> ArchitectureExistsAsync(
