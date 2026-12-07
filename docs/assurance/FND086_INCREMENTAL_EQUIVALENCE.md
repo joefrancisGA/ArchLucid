@@ -75,6 +75,17 @@ When closing **FND-086 1d–1e** or filing **G-OPS-18**, attach:
 3. `tests/assurance/fnd116/SQL_PAIRING.md` row citations for any SQL integration runs executed on disposable staging.
 4. Explicit statement that `EnableDependencyAwareAnalysisReuse` was enabled only in the isolated pilot scope.
 
+### Agent-printable template (no credentials)
+
+```bash
+python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py \
+  --pilot-scope "<isolated scope>" \
+  --workflow-run-url "<pr-securenow-restart-rehearsal run URL>" \
+  --commit-sha "<full git sha>"
+```
+
+Guarded by `scripts/tests/test_fnd086_assurance_doc_smoke.py` and `test_fnd086_gops18_pilot_evidence_template.py` in optional agent slices.
+
 ### Copy-paste evidence block (owner)
 
 ```text

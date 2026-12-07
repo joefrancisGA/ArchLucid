@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–25 summary)
+## Agent batch lanes (10–26 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **23** | `cursor/fnd-assurance-batch23-2916` | (parallel) Joint/chain/materiality pins, FND-118 Python, remediation-factory — merge with 24 or land via #10057 |
 | **24** | `cursor/fnd-assurance-batch24-2916` | FND-119–122 optional/PR smoke wiring, remediation-factory + governance download mocks, oracle expansions |
 | **25** | `cursor/fnd-assurance-batch25-2916` | Preview oracle smoke, schema guards, batch-23 pin catch-up, FND-119/120 PR dotnet, queue refresh |
+| **26** | `cursor/fnd-assurance-batch26-2916` | FND-086 G-OPS-18 template + doc smoke, pinned shadow leg, FND-116 pairing clarity |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 
@@ -73,6 +74,8 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | Script | Purpose |
 | --- | --- |
 | `scripts/assurance/print_fnd116_harness_evidence.py` | Copy-paste FND-116 case list for pilot / RC notes |
+| `scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py` | G-OPS-18 / FND-086 pilot evidence block (no credentials) |
+| `scripts/tests/test_fnd086_assurance_doc_smoke.py` | FND-086 doc ↔ fixtures ↔ FND-116 pilot oracle ids |
 | `scripts/assurance/print_fnd110_live_supersession_proof_template.py` | Disposable SQL + curl placeholders (FND-110) |
 
 `pr-focused-api-sql.yml` appends FND-116 harness summary to the GitHub job summary when FND-116 SQL slices run.

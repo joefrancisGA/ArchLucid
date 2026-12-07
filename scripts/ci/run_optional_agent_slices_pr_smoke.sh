@@ -32,6 +32,10 @@ python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
 python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py
 python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py
 
+echo "== FND-086 pilot doc + template smoke =="
+python3 scripts/tests/test_fnd086_assurance_doc_smoke.py
+python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py
+
 echo "== FND-119 / FND-120 offline harness (scoped dotnet) =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests'
