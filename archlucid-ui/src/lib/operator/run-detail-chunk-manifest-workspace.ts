@@ -271,6 +271,13 @@ export const RUN_DETAIL_CHUNK_MANIFEST_WORKSPACE: readonly DeferredChunkManifest
     exportName: "RunDetailActivityTabSectionNav",
   },
   {
+    id: "run-detail-related-surfaces-disclosure",
+    label: "Loading related surfaces",
+    variant: "panel",
+    modulePath: "@/components/operator/OperatorRelatedSurfacesDisclosure",
+    exportName: "OperatorRelatedSurfacesDisclosure",
+  },
+  {
     id: "run-detail-buyer-mode-fallback-banner",
     label: "Loading buyer mode banner",
     variant: "panel",

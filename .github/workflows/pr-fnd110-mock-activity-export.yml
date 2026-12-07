@@ -1,0 +1,58 @@
+name: FND-110 mock activity export (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-fnd110-mock-activity-export.yml'
+      - 'archlucid-ui/e2e/fnd110-assessment-correction-activity-export.mock.spec.ts'
+      - 'archlucid-ui/e2e/fixtures/fnd110-assessment-correction.ts'
+      - 'archlucid-ui/e2e/helpers/register-operator-api-routes.ts'
+      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusStrip.tsx'
+      - 'archlucid-ui/src/components/governance/AssessmentCorrectionStatusPanel.tsx'
+      - 'archlucid-ui/src/lib/historical-revalidation/assessment-correction-status-run-detail.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd110-mock-activity-export-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  fnd110-activity-export:
+    name: "@fnd110-activity-export (mock)"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Run tagged FND-110 Activity export mock spec
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.mock.config.ts \
+            --project=chromium \
+            --grep @fnd110-activity-export
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd110-activity-export-playwright-report
+          path: archlucid-ui/playwright-report
+          if-no-files-found: warn

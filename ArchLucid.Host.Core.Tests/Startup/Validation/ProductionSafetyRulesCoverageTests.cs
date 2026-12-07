@@ -131,6 +131,19 @@ public sealed class ProductionSafetyRulesCoverageTests
         ProductionSafetyRules.CollectCors(configuration, wildcardErrors);
 
         wildcardErrors.Should().ContainSingle(e => e.Contains("wildcard", StringComparison.OrdinalIgnoreCase));
+
+        Dictionary<string, string?> whitespaceOnly = new()
+        {
+            ["Cors:AllowedOrigins:0"] = "   ",
+            ["Cors:AllowedOrigins:1"] = "\t",
+        };
+        IConfiguration whitespaceConfiguration =
+            new ConfigurationBuilder().AddInMemoryCollection(whitespaceOnly!).Build();
+        List<string> whitespaceErrors = [];
+
+        ProductionSafetyRules.CollectCors(whitespaceConfiguration, whitespaceErrors);
+
+        whitespaceErrors.Should().ContainSingle(e => e.Contains("Cors:AllowedOrigins", StringComparison.Ordinal));
     }
 
     [Fact]

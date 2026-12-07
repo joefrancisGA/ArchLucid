@@ -46,7 +46,7 @@ export function CloudPlatformScopePanel({
   const visibleProviders = filterCloudProvidersForProductLine(CLOUD_PROVIDER_NEUTRAL_ORDER, productLine);
 
   const toggleProvider = (providerId: CloudProviderId) => {
-    if (wouldLeaveNoVisibleCloudProviders(scope, providerId)) {
+    if (wouldLeaveNoVisibleCloudProviders(scope, providerId, visibleProviders)) {
       setEmptySelectionMessage(PREFERENCES_CLOUD_PLATFORMS_EMPTY_SELECTION_MESSAGE);
 
       return;

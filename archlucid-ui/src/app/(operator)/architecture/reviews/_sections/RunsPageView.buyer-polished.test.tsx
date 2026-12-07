@@ -78,9 +78,15 @@ vi.mock("./reviews-hub-deferred-chunks", async () => {
     ReviewsHubBeforeAfterDeltaPanelDeferred: () => null,
     ReviewsHubExploreSamplesDeferred: () => null,
     ReviewsHubPackageIncludesDeferred: () => null,
+    ReviewsHubDisclosuresClientDeferred: () => null,
+    ReviewsHubResumeDraftsDeferred: () => null,
+    ArchLucidSealedReviewBuyerPathAutoDeferred: () => null,
     ReviewsHubReviewInventoryDeferred: ReviewsHubReviewInventory,
     RunsIndexBeforeAfterPanelDeferred: () => null,
     RunsListAggregateErrorBoundaryDeferred: () => null,
+    RunsListProofHeadlineDeferred: () => null,
+    ReviewsHubContinueReviewStripDeferred: () => null,
+    OperatorHomeWorkingOpenGateStripDeferred: () => null,
   };
 });
 

@@ -23,6 +23,7 @@ export function FavoriteReviewsList(props: FavoriteReviewsListProps): React.JSX.
   const { favorites } = useFavoriteReviews();
   const { isWorkingMode } = useWorkspaceMode();
   const heading = props.heading ?? DEFAULT_HEADING;
+  const headingId = "favorite-reviews-list-heading";
   const draftRegistryEntries = listArchitectureDraftRegistryEntries();
 
   if (favorites.length === 0) {
@@ -33,9 +34,12 @@ export function FavoriteReviewsList(props: FavoriteReviewsListProps): React.JSX.
     <section
       className={cn("space-y-2", props.className)}
       data-testid="favorite-reviews-list"
-      aria-label={heading}
+      aria-labelledby={headingId}
     >
-      <h2 className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.sectionTitle)}>
+      <h2
+        id={headingId}
+        className={cn("m-0 font-semibold text-al-text-primary", OPERATOR_TYPOGRAPHY.sectionTitle)}
+      >
         {heading}
       </h2>
 

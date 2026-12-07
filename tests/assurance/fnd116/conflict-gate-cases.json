@@ -45,6 +45,64 @@
         "includesEvidenceConflictReason": true,
         "evaluateState": "incomplete"
       }
+    },
+    {
+      "id": "sealed-historical-replay-conflict",
+      "fixture": { "kind": "sealedHistoricalReplayConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "hasCommitBlockingFailures": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete",
+        "evaluateFreshness": "historical"
+      },
+      "notes": "Align with G-OPS-18 pilot evidence — docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md (copy-paste evidence block) when attaching FND-116 harness output"
+    },
+    {
+      "id": "resolved-historical-merge-stays-clear",
+      "fixture": { "kind": "resolvedAcceptPrimaryMerge" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": false,
+        "hasCommitBlockingFailures": false,
+        "canAssertAbsence": true,
+        "includesEvidenceConflictReason": false,
+        "evaluateState": "complete",
+        "evaluateFreshness": "historical"
+      }
+    },
+    {
+      "id": "storage-capture-conflict-sql-oracle-twin",
+      "fixture": { "kind": "storageResourceCoverageConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      },
+      "notes": "Portable oracle twin for Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal — see tests/assurance/fnd116/SQL_PAIRING.md"
+    },
+    {
+      "id": "commit-output-integrity-conflict-gate",
+      "fixture": { "kind": "commitBlockingEngineFailureConflict" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "hasCommitBlockingFailures": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      },
+      "notes": "Pairs Fnd116CommitConflictGateTests.Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled"
+    },
+    {
+      "id": "historical-findings-snapshot-round-trip",
+      "fixture": { "kind": "historicalSnapshotRoundTrip" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
     }
   ]
 }

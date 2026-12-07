@@ -2,6 +2,8 @@
 
 # FND-177 first evidence-read coverage slice
 
+**Engineering status (2026-12-07):** Census closeout and FND-061 filter expansion are **closed** for delivered engineering scope. Active **FND-061** / **FND-177** owner remainder only: [G-OPS-23](../../docs/go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (hosted green FND-061 on the chosen revision) and [G-OPS-24](../../docs/go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) (restore required check `FND-061 authorization-before-evidence`). Do not reopen Cursor engineering batches without a confirmed bypass or explicit owner authorization.
+
 FND-061 remains closed at its delivered scope. The 51-action [FND-061 audit refresh](https://github.com/joefrancisGA/ArchLucid/pull/8748) did not census all routes and background work.
 
 | Boundary | First-pass disposition | Remaining evidence |
@@ -23,7 +25,7 @@ FND-061 remains closed at its delivered scope. The 51-action [FND-061 audit refr
 | Authority pipeline work outbox processor | Trusted drain scope must match the outbox entry before dequeue side effects. Run header binding rejects tenant, workspace, project, run, and archived mismatches before orchestration or protected reads. Stale JSON project IDs are overwritten from authoritative run scope before ingestion. | Focused tests in `AuthorityPipelineWorkProcessorTests`; not every other outbox path or hosted lease. |
 | Deferred and recurring services | Recurrence, retrieval indexing, projection, export blob push, and authority pipeline work are sampled. | Remaining scheduled or queue consumers without a documented row; inventory shared-cache paths. |
 
-The combined [FND-061 evidence authorization workflow](../../.github/workflows/fnd061-evidence-authorization.yml) now includes `EvidenceContradictionCaseLinkControllerShareAccessTests`, engineering case-link query regressions, retention applier regressions, and `EvidenceContradictionRetentionWorkPlannerTests` alongside the existing cohort. Full merge-gate restoration for the original FND-061 named requirement remains owner-gated until hosted evidence review completes; this slice expands executable CI coverage only.
+The combined [FND-061 evidence authorization workflow](../../.github/workflows/fnd061-evidence-authorization.yml) now includes `EvidenceContradictionCaseLinkControllerShareAccessTests`, engineering case-link query regressions, retention applier regressions, and `EvidenceContradictionRetentionWorkPlannerTests` alongside the existing cohort. Merge-gate restoration is **GTM-only** (**G-OPS-23** then **G-OPS-24**); this document records engineering regressions and optional hosted pins only.
 
 ## FND-061 workflow filter expansion — hosted closure (2026-12)
 
@@ -107,7 +109,7 @@ Engineering closeout for the remaining census rows in
 | Azure / AWS / GCP inventory package download | Controller out-of-scope package IDs return 404 with no audit. Payload SQL binds tenant, workspace, project, provider (cloud) and package ID before selecting bytes (`AzureExtractorPackageRepositoryCore`, `CloudInventoryExtractorPackageRepositoryCore`). | Focused local Release harness; no hosted SQL Server proof in this slice. |
 | Redis graph projection invalidation | Subscriber evicts a scope-keyed projection cache entry only; poison JSON is ignored; foreign-project keys differ. | Does not hydrate evidence; Redis trust perimeter is infrastructure, not an operator share gate. |
 | Stripe / ITSM inbound webhooks | Censused as signature/secret actor paths with ledger or correlation tenant binding; not architecture-share evidence readers. | Existing billing/ITSM suites remain outside the FND-061 share filter unless a hydration bypass is confirmed. |
-| Warm catalog replenish + migration retrieval drainer | System-plane catalog provisioning (no evidence hydration). Migration drainer reuses `RetrievalIndexingOutboxAuthorizationTests`. | Owner merge-gate restoration still required after hosted FND-061 review. |
+| Warm catalog replenish + migration retrieval drainer | System-plane catalog provisioning (no evidence hydration). Migration drainer reuses `RetrievalIndexingOutboxAuthorizationTests`. | **G-OPS-23** / **G-OPS-24** only (hosted sign-off + merge gate). |
 
 The FND-061 workflow filter now also selects `AzureExtractorPackageDownloadAuthorizationTests`,
 `CloudInventoryExtractorPackageDownloadAuthorizationTests`,

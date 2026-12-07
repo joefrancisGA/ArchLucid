@@ -60,12 +60,14 @@ export function MarketingEarlyAccessThanks(props: MarketingEarlyAccessThanksProp
 
   return (
     <p
+      id={successStatusId}
       className={cn(
         "mx-auto mt-4 max-w-md text-center text-neutral-700 dark:text-neutral-300",
         OPERATOR_TYPOGRAPHY.body,
         props.className,
       )}
       data-testid="welcome-early-access-thanks"
+      role="status"
     >
       {props.thanksCopy}
     </p>

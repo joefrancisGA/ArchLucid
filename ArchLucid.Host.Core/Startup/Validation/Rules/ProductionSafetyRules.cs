@@ -254,18 +254,29 @@ internal static class ProductionSafetyRules
         string[]? origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
 
         if (origins is null || origins.Length == 0)
-
+        {
             errors.Add("Production requires at least one Cors:AllowedOrigins entry.");
 
-        else
+            return;
+        }
 
-            errors.AddRange(
-                from origin in origins
-                where !string.IsNullOrWhiteSpace(origin)
-                select origin.Trim()
-                into trimmed
-                where string.Equals(trimmed, "*", StringComparison.Ordinal)
-                select "Cors:AllowedOrigins must not use a wildcard '*' in Production.");
+        string[] nonEmptyOrigins = origins
+            .Where(origin => !string.IsNullOrWhiteSpace(origin))
+            .Select(origin => origin.Trim())
+            .ToArray();
+
+        if (nonEmptyOrigins.Length == 0)
+        {
+            errors.Add("Production requires at least one Cors:AllowedOrigins entry.");
+
+            return;
+        }
+
+        foreach (string trimmed in nonEmptyOrigins)
+        {
+            if (string.Equals(trimmed, "*", StringComparison.Ordinal))
+                errors.Add("Cors:AllowedOrigins must not use a wildcard '*' in Production.");
+        }
     }
 
     /// <summary>Outbound webhook HMAC when HTTP delivery is enabled (API and Worker).</summary>

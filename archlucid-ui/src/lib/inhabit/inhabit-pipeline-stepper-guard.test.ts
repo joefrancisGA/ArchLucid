@@ -29,9 +29,18 @@ describe("inhabit pipeline stepper guard (IH-069)", () => {
       join(SRC_ROOT, "components/shell/AppShellMainAffordances.tsx"),
       "utf8",
     );
+    const shellTeaching = readFileSync(
+      join(SRC_ROOT, "components/shell/AppShellMainAffordancesTeaching.tsx"),
+      "utf8",
+    );
 
     expect(headerSource).not.toContain("CorePilotChecklist");
     expect(shellAffordances).toContain("isPersistentWorkspaceNextActionStripPath(pathname)");
-    expect(shellAffordances).toContain("showPersistentWorkspaceNextActionStrip && teachingChromeVisible");
+    expect(shellAffordances).toContain("showPersistentWorkspaceNextActionStrip={showPersistentWorkspaceNextActionStrip}");
+    expect(shellAffordances).toContain("teachingChromeVisible={teachingChromeVisible}");
+    expect(shellTeaching).toContain("if (!props.teachingChromeVisible)");
+    expect(shellTeaching).toContain(
+      "props.showPersistentWorkspaceNextActionStrip ? <PersistentWorkspaceNextActionStrip />",
+    );
   });
 });

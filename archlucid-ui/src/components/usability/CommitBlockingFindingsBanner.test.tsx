@@ -40,6 +40,10 @@ describe("CommitBlockingFindingsBanner", () => {
   it("never invents a blocking finding count", () => {
     render(<CommitBlockingFindingsBanner runId="run-abc" reason="Blocked." />);
 
+    expect(screen.getByTestId("commit-blocking-findings-fnd116-oracle-hint")).toHaveTextContent(
+      "commit-output-integrity-conflict-gate",
+    );
+
     expect(screen.queryByText(/blocking finding/)).toBeNull();
   });
 });

@@ -31,7 +31,7 @@ describe("useGovernanceFindingsQuery", () => {
     vi.clearAllMocks();
   });
 
-  it("clears loadFailed while a refresh is in flight", async () => {
+  it("keeps loadFailed visible while a refresh is in flight", async () => {
     fetchGovernanceFindingQueueRowsMock
       .mockResolvedValueOnce({
         rows: [],
@@ -71,8 +71,8 @@ describe("useGovernanceFindingsQuery", () => {
 
     await waitFor(() => {
       expect(result.current.refreshing).toBe(true);
-      expect(result.current.loadFailed).toBe(false);
-      expect(result.current.loadFailure).toBeNull();
+      expect(result.current.loadFailed).toBe(true);
+      expect(result.current.loadFailure?.correlationId).toBe("corr-1");
     });
 
     await waitFor(() => {
