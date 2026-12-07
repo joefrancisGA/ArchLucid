@@ -66,6 +66,17 @@ export async function waitForSecureNowMockOperatorShellReady(
   await expect(page.getByTestId("operator-shell-access-gate-loading")).toHaveCount(0, { timeout: timeoutMs });
 }
 
-export function secureNowRemediationFactoryPathInspectHref(pathId: string): string {
-  return `${SECURENOW_REMEDIATION_FACTORY_PATH}?pathId=${encodeURIComponent(pathId)}`;
+export function secureNowRemediationFactoryPathInspectHref(
+  pathId: string,
+  options?: { readonly runId?: string },
+): string {
+  const params = new URLSearchParams({ pathId });
+
+  const runId = options?.runId?.trim() ?? "";
+
+  if (runId.length > 0) {
+    params.set("runId", runId);
+  }
+
+  return `${SECURENOW_REMEDIATION_FACTORY_PATH}?${params.toString()}`;
 }

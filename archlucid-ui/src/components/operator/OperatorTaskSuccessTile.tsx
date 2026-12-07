@@ -62,20 +62,20 @@ function OperatorTaskSuccessTileBody(props: { readonly data: OperatorTaskSuccess
       </h2>
       <dl className="mt-3 grid grid-cols-3 gap-3 text-center">
         <div>
+          <dt className={cn("uppercase text-neutral-500 dark:text-neutral-400", OPERATOR_NAV_GROUP_LABEL)}>Sessions</dt>
           <dd className="m-0 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
             {safeNonNegativeWholeDisplay(data.firstSessionCompletedTotal)}
           </dd>
-          <dt className={cn("uppercase text-neutral-500 dark:text-neutral-400", OPERATOR_NAV_GROUP_LABEL)}>Sessions</dt>
         </div>
         <div>
+          <dt className={cn("uppercase text-neutral-500 dark:text-neutral-400", OPERATOR_NAV_GROUP_LABEL)}>Finalized</dt>
           <dd className="m-0 text-2xl font-bold text-neutral-900 dark:text-neutral-100">
             {safeNonNegativeWholeDisplay(data.firstRunCommittedTotal)}
           </dd>
-          <dt className={cn("uppercase text-neutral-500 dark:text-neutral-400", OPERATOR_NAV_GROUP_LABEL)}>Finalized</dt>
         </div>
         <div>
-          <dd className="m-0 text-2xl font-bold text-neutral-900 dark:text-neutral-100">{conversion.display}</dd>
           <dt className={cn("uppercase text-neutral-500 dark:text-neutral-400", OPERATOR_NAV_GROUP_LABEL)}>Conversion</dt>
+          <dd className="m-0 text-2xl font-bold text-neutral-900 dark:text-neutral-100">{conversion.display}</dd>
           {conversion.footnote ? (
             <dd className={cn("m-0 mt-1 text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.badge)}>
               {conversion.footnote}

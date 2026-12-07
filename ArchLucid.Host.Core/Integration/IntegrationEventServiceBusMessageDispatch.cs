@@ -47,10 +47,18 @@ internal static class IntegrationEventServiceBusMessageDispatch
             return;
         }
 
+        int startIndex = IntegrationEventServiceBusApplicationProperties.TryReadHandlerDispatchStartIndex(
+            message.ApplicationProperties);
+
+        if (startIndex >= resolved.Count)
+            startIndex = 0;
+
+        int handlerIndex = startIndex;
+
         try
         {
-            foreach (IIntegrationEventHandler handler in resolved)
-                await handler.HandleAsync(message.Body, cancellationToken).ConfigureAwait(false);
+            for (; handlerIndex < resolved.Count; handlerIndex++)
+                await resolved[handlerIndex].HandleAsync(message.Body, cancellationToken).ConfigureAwait(false);
 
             await settlement.CompleteAsync(message, cancellationToken).ConfigureAwait(false);
         }
@@ -78,8 +86,27 @@ internal static class IntegrationEventServiceBusMessageDispatch
                     LogSanitizer.Sanitize(eventType),
                     message.DeliveryCount);
 
-            await settlement.AbandonAsync(message, cancellationToken).ConfigureAwait(false);
+            await settlement
+                .AbandonAsync(
+                    message,
+                    cancellationToken,
+                    TryBuildHandlerRedeliveryProperties(resolved.Count, handlerIndex))
+                .ConfigureAwait(false);
         }
+    }
+
+    internal static Dictionary<string, object>? TryBuildHandlerRedeliveryProperties(
+        int handlerCount,
+        int failedHandlerIndex)
+    {
+        if (handlerCount <= 1 || failedHandlerIndex <= 0)
+            return null;
+
+        return new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            [IntegrationEventServiceBusApplicationProperties.HandlerDispatchStartIndexPropertyName] =
+                failedHandlerIndex,
+        };
     }
 
     internal static string ResolveEventType(ServiceBusReceivedMessage message)

@@ -199,6 +199,13 @@ export const APP_SHELL_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] = [
     exportName: "AppShellMainAffordances",
   },
   {
+    id: "app-shell-main-affordances-teaching",
+    label: "Loading teaching chrome",
+    variant: "compact",
+    modulePath: "@/components/shell/AppShellMainAffordancesTeaching",
+    exportName: "AppShellMainAffordancesTeaching",
+  },
+  {
     id: "app-shell-onboarding-tour",
     label: "Loading onboarding tour",
     variant: "compact",
@@ -260,5 +267,26 @@ export const APP_SHELL_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] = [
     variant: "section",
     modulePath: "@/components/AppShellClient",
     exportName: "AppShellClient",
+  },
+  {
+    id: "app-shell-infrastructure-ask-drawer",
+    label: "Loading infrastructure ask drawer",
+    variant: "compact",
+    modulePath: "@/components/infra-evidence/InfrastructureAskDrawerHost",
+    exportName: "InfrastructureAskDrawerHost",
+  },
+  {
+    id: "app-shell-first-session-purpose-chooser",
+    label: "Loading first-session purpose chooser",
+    variant: "compact",
+    modulePath: "@/components/auth/FirstSessionPurposeChooserHost",
+    exportName: "FirstSessionPurposeChooserHost",
+  },
+  {
+    id: "app-shell-livelihood-mutation-resume",
+    label: "Loading livelihood mutation resume",
+    variant: "compact",
+    modulePath: "@/components/shell/AppShellLivelihoodMutationResumeHost",
+    exportName: "AppShellLivelihoodMutationResumeHost",
   },
 ] as const;

@@ -91,7 +91,7 @@ export function InhabitHelpCurrentDeskContextPanel(): React.JSX.Element {
             data-testid="help-inhabit-the-architecture-demo-workspace-tag"
           />
         ) : null}
-        {isWorkingWorkspaceMode(workspaceMode) ? (
+        {workspaceMounted && isWorkingWorkspaceMode(workspaceMode) ? (
           <StatusTag kind="ready" label="Working seat" data-testid="help-inhabit-the-architecture-working-seat-tag" />
         ) : null}
       </div>

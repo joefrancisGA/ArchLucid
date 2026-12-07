@@ -432,6 +432,23 @@ public sealed class ConfigurationRulesCollectCoverageTests
     }
 
     [Fact]
+    public void CosmosPolyglotRules_rejects_emulator_connection_string_in_staging_like_hosts()
+    {
+        Dictionary<string, string?> settings = new()
+        {
+            ["CosmosDb:GraphSnapshotsEnabled"] = "true",
+            ["CosmosDb:ConnectionString"] = "AccountEndpoint=https://localhost:8081/;AccountKey=dummy",
+        };
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings!).Build();
+        TestWebHostEnvironment environment = new() { EnvironmentName = Environments.Staging };
+        List<string> errors = [];
+
+        CosmosPolyglotRules.Collect(configuration, environment, errors);
+
+        errors.Should().ContainSingle(e => e.Contains("Cosmos Emulator", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void ArchLucidSecretProviderRules_requires_key_vault_in_production_like_hosts()
     {
         Dictionary<string, string?> settings = new()

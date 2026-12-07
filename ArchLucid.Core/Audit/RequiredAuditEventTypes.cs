@@ -61,6 +61,9 @@ public static class RequiredAuditEventTypes
         // SecureNow: these audit records are the source of truth for human-entered pilot evidence.
         AuditEventTypes.SecureNowInvestigationEffortInputsRecorded,
         AuditEventTypes.SecureNowPilotPathDispositionRecorded,
+        AuditEventTypes.SecureNowQuestionDispositionAnswered,
+        AuditEventTypes.SecureNowQuestionDispositionIgnored,
+        AuditEventTypes.SecureNowQuestionDispositionReopened,
         AuditEventTypes.AuthorityCommittedChainPersisted,
         AuditEventTypes.ArchitectureInventorySnapshotBound,
         AuditEventTypes.ArchitectureInventorySnapshotDetached,
@@ -84,6 +87,8 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.SecurityDeclaredConnectionRenewed,
         AuditEventTypes.SecurityDeclaredConnectionRevoked,
         AuditEventTypes.SecurityDeclaredConnectionExpired,
+        AuditEventTypes.OperationalSecurityFindingIngested,
+        AuditEventTypes.OperationalSecurityFindingDeduplicated,
     ];
 
     /// <summary>
@@ -118,6 +123,9 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.FindingAskConversationPersisted),
         nameof(AuditEventTypes.SecureNowInvestigationEffortInputsRecorded),
         nameof(AuditEventTypes.SecureNowPilotPathDispositionRecorded),
+        nameof(AuditEventTypes.SecureNowQuestionDispositionAnswered),
+        nameof(AuditEventTypes.SecureNowQuestionDispositionIgnored),
+        nameof(AuditEventTypes.SecureNowQuestionDispositionReopened),
         nameof(AuditEventTypes.AuthorityCommittedChainPersisted),
         nameof(AuditEventTypes.ArchitectureInventorySnapshotBound),
         nameof(AuditEventTypes.ArchitectureInventorySnapshotDetached),
@@ -141,6 +149,8 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.SecurityDeclaredConnectionRenewed),
         nameof(AuditEventTypes.SecurityDeclaredConnectionRevoked),
         nameof(AuditEventTypes.SecurityDeclaredConnectionExpired),
+        nameof(AuditEventTypes.OperationalSecurityFindingIngested),
+        nameof(AuditEventTypes.OperationalSecurityFindingDeduplicated),
     ];
 
     public static bool IsRequired(string? eventType)

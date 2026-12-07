@@ -98,6 +98,8 @@ export const AZURE_PERMISSIONS_HELP_JOB_MATRIX: readonly AzurePermissionsHelpJob
   },
 ] as const;
 
+export const AZURE_PERMISSIONS_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover";
+
 export const AZURE_PERMISSIONS_HELP_CLAIM_DISCIPLINE =
   "This Azure permissions guide explains read-only roles for cloud connections — connector setup orientation, not a full audit export. Open Assurance status or Cloud connections before using permission tables in procurement.";
 

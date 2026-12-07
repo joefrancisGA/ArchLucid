@@ -4,6 +4,11 @@ import {
 } from "@/lib/architecture/architecture-risk-register-page";
 
 const FILTER_PRESET_STORAGE_KEY = "archlucid.governance.filterPresets.v1";
+const RISK_REGISTER_FILTER_IDS = new Set<string>(Object.keys(RISK_REGISTER_FILTER_LABELS));
+
+function isRiskRegisterFilter(value: string): value is RiskRegisterFilter {
+  return RISK_REGISTER_FILTER_IDS.has(value);
+}
 
 export type GovernanceFindingsFilterPreset = {
   readonly id: string;
@@ -34,7 +39,8 @@ export function loadGovernanceFindingsFilterPresets(): GovernanceFindingsFilterP
         item !== null &&
         typeof (item as Record<string, unknown>).id === "string" &&
         typeof (item as Record<string, unknown>).label === "string" &&
-        typeof (item as Record<string, unknown>).filter === "string",
+        typeof (item as Record<string, unknown>).filter === "string" &&
+        isRiskRegisterFilter(String((item as Record<string, unknown>).filter)),
     );
   } catch {
     return [];

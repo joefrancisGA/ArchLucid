@@ -50,9 +50,21 @@ describe("GoldenManifestExportMenu (FC-73/75)", () => {
 
 describe("GoldenManifestExportMenu (blocked export copy)", () => {
   const source = readFileSync(join(import.meta.dirname, "GoldenManifestExportMenu.tsx"), "utf8");
+  const artifactsSource = readFileSync(
+    join(
+      import.meta.dirname,
+      "../app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailArtifactsExportsSection.tsx",
+    ),
+    "utf8",
+  );
 
   it("surfaces sponsor export blocked reasons in the UI", () => {
     expect(source).toContain("golden-manifest-export-blocked-reason");
     expect(source).toContain("exportBlockedReasonChrome");
+  });
+
+  it("receives deliverables conflict block reason from run detail artifacts exports (FND-116)", () => {
+    expect(artifactsSource).toContain("exportBlockedReason={deliverablesExportBlockedReason}");
+    expect(artifactsSource).toContain("runDetailDeliverablesEvidenceConflictExportBlockedReason");
   });
 });

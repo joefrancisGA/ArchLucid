@@ -82,11 +82,7 @@ public interface ISecurityDeclaredConnectionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
-        {
-            throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted MarkExpiryProcessedInScopeAsync.");
-        }
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(MarkExpiryProcessedInScopeAsync));
 
         if (connection is not null)
         {
@@ -119,11 +115,7 @@ public interface ISecurityDeclaredConnectionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
-        {
-            throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted RevokeInScopeAsync.");
-        }
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(RevokeInScopeAsync));
 
         if (connection is not null)
         {
@@ -153,11 +145,7 @@ public interface ISecurityDeclaredConnectionRepository
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
 
-        if (connection is null != transaction is null)
-        {
-            throw new ArgumentException(
-                "Connection and transaction must both be provided or both be null for enlisted UpdateRenewalInScopeAsync.");
-        }
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(UpdateRenewalInScopeAsync));
 
         if (connection is not null)
         {
@@ -203,6 +191,18 @@ public interface ISecurityDeclaredConnectionRepository
             await MarkExpiredAsync(scope.TenantId, asOfUtc, cancellationToken);
 
         return rows.Where(row => scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId)).ToList();
+    }
+
+    private static void RequireEnlistedConnectionTransactionPairOrNeither(
+        IDbConnection? connection,
+        IDbTransaction? transaction,
+        string enlistedMethodName)
+    {
+        if (connection is null == transaction is null)
+            return;
+
+        throw new ArgumentException(
+            $"Connection and transaction must both be provided or both be null for enlisted {enlistedMethodName}.");
     }
 }
 

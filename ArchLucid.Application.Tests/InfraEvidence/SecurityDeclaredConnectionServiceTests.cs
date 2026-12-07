@@ -263,8 +263,45 @@ public sealed class SecurityDeclaredConnectionServiceTests
             Guid tenantId,
             Guid connectionId,
             DateTime processedUtc,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(true);
+            CancellationToken cancellationToken = default)
+        {
+            lock (Records)
+            {
+                int index = Records.FindIndex(record =>
+                    record.TenantId == tenantId && record.ConnectionId == connectionId);
+
+                if (index < 0)
+                    return Task.FromResult(false);
+
+                SecurityDeclaredConnectionRecord current = Records[index];
+                if (current.ExpiryProcessedUtc is not null)
+                    return Task.FromResult(false);
+
+                Records[index] = new SecurityDeclaredConnectionRecord
+                {
+                    ConnectionId = current.ConnectionId,
+                    TenantId = current.TenantId,
+                    WorkspaceId = current.WorkspaceId,
+                    ProjectId = current.ProjectId,
+                    FromCloudResourceId = current.FromCloudResourceId,
+                    ToCloudResourceId = current.ToCloudResourceId,
+                    RelationshipType = current.RelationshipType,
+                    Rationale = current.Rationale,
+                    EvidenceReference = current.EvidenceReference,
+                    ExpirationUtc = current.ExpirationUtc,
+                    Status = current.Status,
+                    RequestedByActorKey = current.RequestedByActorKey,
+                    ApprovedByActorKey = current.ApprovedByActorKey,
+                    PayloadHashSha256 = current.PayloadHashSha256,
+                    ExpiryProcessedUtc = processedUtc,
+                    CreatedUtc = current.CreatedUtc,
+                    UpdatedUtc = processedUtc,
+                    RevokedUtc = current.RevokedUtc,
+                    RevokedByActorKey = current.RevokedByActorKey,
+                };
+                return Task.FromResult(true);
+            }
+        }
 
         public Task RevokeAsync(
             Guid tenantId,

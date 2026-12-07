@@ -1,0 +1,38 @@
+name: FND-119 Offline Continuity Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd119-offline-assurance.yml'
+      - 'tests/assurance/fnd119/**'
+      - 'ArchLucid.Application/OperationalDependencies/OperationalContinuitySimulation.cs'
+      - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd119ContinuityOracleHarnessTests.cs'
+      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalContinuitySimulationTests.cs'
+      - 'ArchLucid.Api/Security/SignedOperationalContinuitySource.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedOperationalContinuitySourceTests.cs'
+      - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
+      - 'archlucid-ui/e2e/fnd119-continuity-preview.mock.spec.ts'
+      - 'docs/assurance/FND119_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND118_FND119_OFFLINE_SLICE.md'
+      - 'docs/architecture/FND119_*.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd119-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj && dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
+      - name: Continuity oracle and simulation parity
+        run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter "FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~OperationalContinuitySimulationTests.Redundant_shared_network_attachments|FullyQualifiedName~OperationalContinuitySimulationTests.Combined_changes_can_remove|FullyQualifiedName~OperationalContinuitySimulationTests.Cycle_without"
+      - name: Signed continuity source (synthetic spool)
+        run: >
+          dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release
+          --filter "FullyQualifiedName~SignedOperationalContinuitySourceTests"

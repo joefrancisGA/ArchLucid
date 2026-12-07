@@ -40,7 +40,7 @@ export function RecurrenceScheduleWorkspaceActiveReviewStrip(
       <div className="min-w-0">
         <p className="m-0 font-medium text-al-text-primary">Schedule from workspace active review</p>
         <p className={cn("m-0 mt-1 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-          Use the finalized review you are working in as the recurrence source run.
+          Use the workspace active review you are working in as the recurrence source run.
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">

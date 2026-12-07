@@ -75,7 +75,7 @@ public sealed class NoOpSecurityDeclaredConnectionRepository : ISecurityDeclared
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Task.FromResult(true);
+        return Task.FromResult(false);
     }
 
     public Task RevokeAsync(

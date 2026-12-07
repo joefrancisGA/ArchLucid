@@ -58,7 +58,11 @@ export function recurrenceRunStatusPresentation(
     return { kind: "muted", label: "Never run" };
   }
 
-  return { kind: "muted", label: "Last run status not returned" };
+  return {
+    kind: "muted",
+    label: `Unknown last run status (${lastStatusRaw})`,
+    title: "The schedule service returned a status value this UI does not recognize.",
+  };
 }
 
 export function scheduleStatusKind(

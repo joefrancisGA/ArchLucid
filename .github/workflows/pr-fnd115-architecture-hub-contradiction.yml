@@ -1,0 +1,80 @@
+name: FND-115 architecture hub contradiction (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-fnd115-architecture-hub-contradiction.yml'
+      - 'archlucid-ui/e2e/fnd115-architecture-resource-hub-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-drift-workbench-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-diagram-reconcile-contradiction.mock.spec.ts'
+      - 'archlucid-ui/e2e/fnd115-engineering-case-deep-link.mock.spec.ts'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx'
+      - 'archlucid-ui/e2e/fixtures/fnd115-architecture-infra-mock-routes.ts'
+      - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
+      - 'archlucid-ui/e2e/helpers/securenow-mock-e2e-harness.ts'
+      - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.tsx'
+      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.tsx'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd115-architecture-hub-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Matrix keeps one workflow file while isolating flake signals per workbench (hub / diagrams / drift).
+  fnd115-workbench-contradiction:
+    name: "${{ matrix.label }}"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: "@fnd115-architecture-hub (mock)"
+            grep: "@fnd115-architecture-hub"
+          - label: "@fnd115-diagrams-workbench (mock)"
+            grep: "@fnd115-diagrams-workbench"
+          - label: "@fnd115-drift-workbench (mock)"
+            grep: "@fnd115-drift-workbench"
+          - label: "@fnd115-diagram-reconcile (mock)"
+            grep: "@fnd115-diagram-reconcile"
+          - label: "@fnd115-engineering-case-deep-link (mock)"
+            grep: "@fnd115-engineering-case-deep-link"
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Run FND-115 mock Playwright tag
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+          MOCK_E2E_SECURENOW_COUPLED: "1"
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.mock.config.ts \
+            --project=chromium \
+            --grep "${{ matrix.grep }}"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd115-${{ matrix.grep }}-playwright-report
+          path: archlucid-ui/playwright-report
+          if-no-files-found: warn
