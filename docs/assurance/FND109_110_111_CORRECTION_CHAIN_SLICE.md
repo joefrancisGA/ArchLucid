@@ -6,7 +6,7 @@
 
 | ID | Engineering slice | Canonical types |
 | --- | --- | --- |
-| **FND-109** | Per-finding semantic comparison (`HistoricalFindingMateriality`, `HistoricalFindingComparisonReport`) plus campaign rollup (`HistoricalFindingMaterialityRollup`) | `ArchLucid.Application/Analysis/HistoricalRevalidation/` |
+| **FND-109** | Per-finding semantic comparison (`HistoricalFindingMateriality`, `HistoricalFindingComparisonReport`), campaign rollup (`HistoricalFindingMaterialityRollup`), governed default criteria (`IHistoricalFindingMaterialityCriteria`, `DefaultHistoricalFindingMaterialityCriteria`), and offline adjudication gate (`HistoricalFindingMaterialityAdjudicationGate`) wired into notice triage (`HistoricalCorrectionNoticePreview`) | `ArchLucid.Application/Analysis/HistoricalRevalidation/` |
 | **FND-110** | Append-only supersession row and read-side original versus corrected display (`AssessmentCorrectionSupersession`, `AssessmentCorrectionStatusProjection`) | `ArchLucid.Core` + `ArchLucid.Application` |
 | **FND-111** | Offline notice preview and distinct-scope deduplication (`HistoricalCorrectionNoticePreview`) | `ArchLucid.Application` |
 
@@ -28,6 +28,6 @@ Python parity for notice triage remains in `scripts/assurance/evaluate_correctio
 
 ## Remaining (not closed by this slice)
 
-- **FND-109:** Governed customer-specific materiality criteria and independent human adjudication hooks for consequential uncertainty.
+- **FND-109:** Customer-specific criteria implementations beyond the conservative default, live adjudication workflow mounting, and production authority binding.
 - **FND-110:** Automatic binding from sealed manifests and architecture run detail, live `IHistoricalCampaignAuthority` successor approval source, and cross-surface export parity beyond the sealed-records panel. SQL append + required audit shipped in migration **454**; read API at `GET /v1/operator/assessment-corrections/{originalAssessmentId}` (`AssessmentCorrectionStatusController`).
 - **FND-111:** Integration with authorized notification infrastructure, delivery tracking, and obligation records (no live notices from this slice).
