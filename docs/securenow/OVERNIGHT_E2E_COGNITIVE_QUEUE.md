@@ -40,7 +40,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append EL or A11y while seven implementation PRs remain open._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 24 | SN-COG-05 | Remediation waves empty copy e2e | `sn-cog-05-waves-empty-577a` | Mock workbench `@sn-cog-05-waves-empty` |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
