@@ -180,6 +180,9 @@ vi.mock("./reviews-hub-deferred-chunks", async () => {
     ReviewsHubReviewInventoryDeferred: ReviewsHubReviewInventory,
     RunsIndexBeforeAfterPanelDeferred: () => null,
     RunsListAggregateErrorBoundaryDeferred: () => <div data-testid="runs-list-advanced" />,
+    RunsListProofHeadlineDeferred: () => null,
+    ReviewsHubContinueReviewStripDeferred: () => null,
+    OperatorHomeWorkingOpenGateStripDeferred: () => null,
   };
 });
 

@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-07T14:23:45.025Z",
+  "updatedUtc": "2026-12-07T14:50:14.853Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2656.1
+      "firstLoadJsKb": 2622
     },
     "/welcome": {
-      "firstLoadJsKb": 1736.9
+      "firstLoadJsKb": 1739
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1705.3
+      "firstLoadJsKb": 1707.5
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2334.9
+      "firstLoadJsKb": 2337
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2382.5
+      "firstLoadJsKb": 2384.6
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2440.2
+      "firstLoadJsKb": 2436.8
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 2411.8
+      "firstLoadJsKb": 2415.2
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1706.2
+      "firstLoadJsKb": 1708.4
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1706.6
+      "firstLoadJsKb": 1708.8
     }
   },
   "notes": "PP-01 residual (2026-12-07 follow-up): shell ask-drawer/first-session/livelihood hosts + hub resume-drafts/sealed-path + home guided offer + review related-surfaces deferred. /architecture/reviews 2466→2440.2 (−25.8); / −0.7 (shared-chunk already largely async). Prior residual history in git."

@@ -11,6 +11,11 @@ const componentsDir = join(shellDir, "..");
 
 const appShellSource = readFileSync(join(componentsDir, "AppShellClient.tsx"), "utf8");
 const deferredSource = readFileSync(join(shellDir, "app-shell-deferred-chunks.tsx"), "utf8");
+const idleOverlaysSource = readFileSync(join(shellDir, "AppShellIdleOverlays.tsx"), "utf8");
+const idleOverlaysDeferredSource = readFileSync(
+  join(shellDir, "app-shell-idle-overlays-deferred-chunks.tsx"),
+  "utf8",
+);
 const topBarSource = readFileSync(join(shellDir, "OperatorShellTopBar.tsx"), "utf8");
 const manifestLoaderSource = readDeferredChunkImportLoaderSource();
 
@@ -91,8 +96,12 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(appShellSource).toContain("ShellThemePreferencesAppearanceVocabularyRailDeferred");
     expect(appShellSource).toContain("FrictionlessTrialBannerDeferred");
     expect(appShellSource).toContain("AppShellMainAffordancesDeferred");
-    expect(appShellSource).toContain("OnboardingTourDeferred");
-    expect(appShellSource).toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(appShellSource).not.toContain("OnboardingTourDeferred");
+    expect(appShellSource).not.toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(idleOverlaysSource).toContain("OnboardingTourDeferred");
+    expect(idleOverlaysSource).toContain("RegistrationOnboardingTourAutoStartDeferred");
+    expect(idleOverlaysDeferredSource).toContain("app-shell-onboarding-tour");
+    expect(idleOverlaysDeferredSource).toContain("app-shell-registration-onboarding-tour-auto-start");
     expect(appShellSource).toContain("HelpSearchPanelDeferred");
     expect(appShellSource).toContain("HelpPanelDeferred");
     expect(appShellSource).toContain("SidebarNavDeferred");

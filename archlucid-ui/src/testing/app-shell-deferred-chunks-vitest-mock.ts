@@ -50,7 +50,6 @@ export async function buildAppShellDeferredChunksVitestMock(): Promise<Record<st
       shellThemePreferencesAppearanceVocabularyRail.ShellThemePreferencesAppearanceVocabularyRail,
     FrictionlessTrialBannerDeferred: nullDeferred,
     AppShellMainAffordancesDeferred: appShellMainAffordances.AppShellMainAffordances,
-    OnboardingTourDeferred: nullDeferred,
     RegistrationOnboardingTourAutoStartDeferred: nullDeferred,
     HelpSearchPanelDeferred: helpSearchPanel.HelpSearchPanel,
     HelpPanelDeferred: helpPanel.HelpPanel,

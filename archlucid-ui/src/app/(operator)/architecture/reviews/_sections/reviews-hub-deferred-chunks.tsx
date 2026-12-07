@@ -76,3 +76,21 @@ export const ArchLucidSealedReviewBuyerPathAutoDeferred: ComponentType<ArchLucid
   createDeferredComponentFromManifest("reviews-hub-sealed-review-buyer-path", {
     suppressLoading: true,
   }) as ComponentType<ArchLucidSealedReviewBuyerPathAutoProps>;
+
+/** Delta proof strip — often null until query ready; keep off hub First Load JS. */
+export const RunsListProofHeadlineDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-proof-headline",
+  { suppressLoading: true },
+);
+
+/** Continue-in-flight strip — enhancement after inventory, not title LCP. */
+export const ReviewsHubContinueReviewStripDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-continue-review-strip",
+  { suppressLoading: true },
+);
+
+/** Working-mode open-gate teaching strip — secondary to inventory. */
+export const OperatorHomeWorkingOpenGateStripDeferred = createDeferredComponentFromManifest(
+  "reviews-hub-working-open-gate-strip",
+  { suppressLoading: true },
+);
