@@ -27,7 +27,4 @@ jobs:
       - name: print_fnd110_live_supersession_proof_template.py emits curl placeholders
         run: |
           set -euo pipefail
-          out="$(python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id test-run)"
-          echo "$out" | grep -q 'curl -sS -G'
-          echo "$out" | grep -q 'assessment-corrections'
-          echo "$out" | grep -q 'originalDescriptorSha256'
+          python3 scripts/tests/test_fnd110_supersession_proof_template.py

@@ -90,7 +90,7 @@ Oracle ↔ SQL pairing when disposable API SQL is available: `tests/assurance/fn
 
 After Gate 1 produces a sealed run, optional **FND-110** supersession pin proof: [FND110_LIVE_SUPERSESSION_PROOF.md](../assurance/FND110_LIVE_SUPERSESSION_PROOF.md). Ops curl placeholders (no secrets): `python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py`.
 
-**Optional agent slices (no SQL):** FND-115 workbench contradiction mocks run in CI workflow `pr-fnd115-architecture-hub-contradiction.yml` (hub / diagrams / drift / diagram-reconcile matrix). Not part of default `release-smoke.ps1` unless you add `-RunPlaywright` with a targeted grep.
+**Optional agent slices (no SQL):** run **`bash scripts/ci/run_optional_agent_slices.sh`** from repo root (FND-116 oracle, FND-111 preview parity, FND-110 in-memory HTTP pin). FND-115 workbench contradiction mocks run in CI workflow `pr-fnd115-architecture-hub-contradiction.yml` (hub / diagrams / drift / diagram-reconcile matrix). Manual catalog: **Actions → FND assurance manual slice catalog** (`.github/workflows/fnd-assurance-manual-slice-catalog.yml`). Not part of default `release-smoke.ps1` unless you add `-RunPlaywright` with a targeted grep.
 
 **Access-path witness without local SQL:** rely on CI **`private-beta-access-on-push.yml`** (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 

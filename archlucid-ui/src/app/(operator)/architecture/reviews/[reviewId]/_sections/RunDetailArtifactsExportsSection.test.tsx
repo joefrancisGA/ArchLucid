@@ -563,6 +563,25 @@ describe("RunDetailArtifactsExportsSection", () => {
     dispatchSpy.mockRestore();
   });
 
+  it("renders terraform advisory export on legacy deliverables layout", () => {
+    render(
+      <RunDetailArtifactsExportsSection
+        manifestId="manifest-1"
+        runId="run-legacy-terraform"
+        buyerPolishedArtifactTable={false}
+        artifacts={[]}
+        artifactsFailure={null}
+        artifactsMalformed={null}
+        goldenManifestJsonForExport={null}
+        manifestSummaryForUi={manifestSummary}
+        manifestSummary={manifestSummary}
+        trustEvidenceCard={null}
+      />,
+    );
+
+    expect(screen.getByTestId("terraform-advisory-export-stub")).toBeInTheDocument();
+  });
+
   it("blocks deliverables export when analysis coverage reports unresolved evidence conflict", () => {
     render(
       <RunDetailArtifactsExportsSection
