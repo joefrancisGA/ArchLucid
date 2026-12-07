@@ -21,6 +21,7 @@ public sealed partial class ManifestFinalizationService
 {
     /// <summary>
     ///     Emits one durable audit row per superseded golden manifest (repository performs SQL transition; application owns audit semantics).
+    ///     Best-effort after SQL commit — must not fail a successful finalize when informational supersede audit is unavailable.
     /// </summary>
     private async Task EmitManifestSupersededAuditsAsync(
         ScopeContext scope,
@@ -51,7 +52,12 @@ public sealed partial class ManifestFinalizationService
             auditEvent.RunId = request.RunId;
             auditEvent.ManifestId = supersededManifestId;
 
-            await auditService.LogAsync(auditEvent, cancellationToken);
+            await DurableAuditLogRetry.TryLogAsync(
+                ct => auditService.LogAsync(auditEvent, ct),
+                _logger,
+                $"ManifestSuperseded:{supersededManifestId:N}",
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.ManifestSuperseded);
         }
     }
 
