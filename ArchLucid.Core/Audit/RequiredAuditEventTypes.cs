@@ -80,6 +80,9 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
         AuditEventTypes.AssessmentCorrectionSupersessionRecorded,
         AuditEventTypes.OperationalSafetyPolicyUpdated,
+        AuditEventTypes.OperationalSecurityExceptionCreated,
+        AuditEventTypes.OperationalSecurityExceptionRevoked,
+        AuditEventTypes.OperationalSecurityExceptionExpired,
     ];
 
     /// <summary>
@@ -133,6 +136,9 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
         nameof(AuditEventTypes.AssessmentCorrectionSupersessionRecorded),
         nameof(AuditEventTypes.OperationalSafetyPolicyUpdated),
+        nameof(AuditEventTypes.OperationalSecurityExceptionCreated),
+        nameof(AuditEventTypes.OperationalSecurityExceptionRevoked),
+        nameof(AuditEventTypes.OperationalSecurityExceptionExpired),
     ];
 
     public static bool IsRequired(string? eventType)

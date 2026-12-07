@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -5,7 +7,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public interface IOperationalSecurityExceptionRepository
 {
-    Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default);
+    Task InsertAsync(
+        OperationalSecurityExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<OperationalSecurityExceptionRecord?> TryGetByIdAsync(
         Guid tenantId,
@@ -110,8 +116,25 @@ public interface IOperationalSecurityExceptionRepository
     async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         OperationalSecurityExceptionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted MarkExpiryProcessedInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default IOperationalSecurityExceptionRepository.MarkExpiryProcessedInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         OperationalSecurityExceptionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ExceptionId, cancellationToken);
         if (current is null)
@@ -123,8 +146,25 @@ public interface IOperationalSecurityExceptionRepository
     async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         OperationalSecurityExceptionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted RevokeInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default IOperationalSecurityExceptionRepository.RevokeInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         OperationalSecurityExceptionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ExceptionId, cancellationToken);
         if (current is null)

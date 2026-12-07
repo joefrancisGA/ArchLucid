@@ -640,7 +640,9 @@ public sealed class OperationalSecurityFindingIngestServiceTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             StoredMetadata.AddRange(metadata);
@@ -668,7 +670,9 @@ public sealed class OperationalSecurityFindingIngestServiceTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             int index = StoredFindings.FindIndex(row => row.FindingId == finding.FindingId);
 

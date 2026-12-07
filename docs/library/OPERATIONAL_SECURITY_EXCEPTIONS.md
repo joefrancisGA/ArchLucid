@@ -30,6 +30,8 @@ On sweep (`IOperationalSecurityExceptionService.SweepExpiredAsync`):
 
 Expired exceptions remain listable (not hidden).
 
+Required durable audit (`OperationalSecurityExceptionCreated` / `Revoked` / `Expired`) co-commits with exception mutates and linked finding status updates on SQL unit-of-work paths per [`SAME_TX_GOVERNANCE_AUDIT_DESIGN.md`](SAME_TX_GOVERNANCE_AUDIT_DESIGN.md) (INV-003 / TB-956).
+
 ## Approval SoD
 
 `RequestedByActorKey` and `ApprovedByActorKey` must differ (same rule as remediation pattern approval).

@@ -2040,7 +2040,11 @@ public sealed partial class RemediationInstanceServiceTests
             set;
         }
 
-        public Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default) =>
+        public Task InsertAsync(
+            OperationalSecurityExceptionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
 
         public Task<OperationalSecurityExceptionRecord?> TryGetByIdAsync(

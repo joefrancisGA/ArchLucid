@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
@@ -278,7 +280,9 @@ public interface IOperationalSecurityFindingRepository
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord observation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task AppendAdvisorySourceInScopeAsync(
         ProjectScopeKey scope, Guid findingId, string key, string value,
@@ -299,15 +303,35 @@ public interface IOperationalSecurityFindingRepository
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord? observation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     async Task UpdateInScopeAsync(
         ProjectScopeKey scope,
         OperationalSecurityFindingMutation mutation,
         IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
         OperationalSecurityFindingObservationMutation? observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        ArgumentNullException.ThrowIfNull(metadata);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted UpdateInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default IOperationalSecurityFindingRepository.UpdateInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         OperationalSecurityFindingRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.FindingId, cancellationToken);
 
