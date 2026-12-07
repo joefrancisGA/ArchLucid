@@ -1032,6 +1032,11 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
+## Zone: ui-lib-remediation-factory
+
+2026-12-07 thorough hunt (hit): no rotation (`shouldRotate: false`). **proven** `buildRemediationFactoryExecutiveMetricTiles` wrote the open-findings tile href from `buildGovernanceFindingsQueueHref` without product-line remap, so SecureNow operators clicking Open findings (factory count) landed on gated `/governance/findings?filter=open` while the critical-exposure sibling already used `remediationFactoryCriticalExposureHref`. Route the tile through `remediationFactoryOpenFindingsHref(productLine)`; regression `opens the open-findings tile on the product-line findings queue`. Cheap-disproof: hunt-ready reseed stub had no locus (picker merged this zone into `ui-lib-infra-evidence` until this header was restored). Scoped vitest **160/160** metric presentation + open-findings href; zone `src/lib/remediation-factory` **1200/1201** (unrelated empty-href extra first-hour action on master). Private beta: Invited SecureNow operators who click the open-findings executive metric tile now land on the compliance findings queue instead of a gated governance path.
+
+- [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — open-findings tile href skips product-line remap — **hit 2026-12-07 thorough hunt:** `remediationFactoryOpenFindingsHref(productLine)`; regression `opens the open-findings tile on the product-line findings queue`.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect matched the Internet boundary helper only when hop node names used exact `Internet` casing, so the public-boundary sentence hid on lowercase stored labels; regression `detects Internet boundary node labels regardless of casing`. Scoped vitest 1 failed before the fix, then 48 passed. Private beta: Invited operators still see the Internet public-boundary honesty line when hop endpoints are stored with mismatched casing.
 
@@ -5450,11 +5455,11 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 628
-- **bugs-found:** 614
+- **hunts:** 629
+- **bugs-found:** 615
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-30
-- **last-bug:** 2026-11-30
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: ui-hooks-shared
