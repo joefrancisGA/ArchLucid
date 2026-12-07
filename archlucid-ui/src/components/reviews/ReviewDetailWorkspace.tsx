@@ -16,6 +16,7 @@ import { useReviewDetailWorkspacePresenter } from "@/components/reviews/use-revi
 import { useReviewDetailWorkspaceSelection } from "@/components/reviews/use-review-detail-workspace-selection";
 import { useReviewDetailWorkspaceTabs } from "@/components/reviews/use-review-detail-workspace-tabs";
 import {
+  ReviewDetailWorkspaceRouteProvider,
   ReviewDetailWorkspaceTabProvider,
   useReviewDetailTabNavigation,
 } from "@/components/reviews/use-review-detail-tab-navigation";
@@ -102,6 +103,8 @@ function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React
     activeTab: tabs.activeTab,
     initialFindingId: tabs.initialFindingId,
     workbenchFocusColumn: tabs.workbenchFocusColumn,
+    runId: props.runId,
+    parentArchitectureId: props.parentArchitectureId,
   });
   useOidcSessionKeepalive(isWorkingMode && !tabs.presenterMode);
 
@@ -170,12 +173,17 @@ function ReviewDetailWorkspaceContents(props: ReviewDetailWorkspaceProps): React
   }
 
   return (
-    <ReviewWorkbenchSelectionProvider
-      initialFocusColumn={tabs.initialWorkbenchFocus}
-      onFindingIdChange={selection.onFindingIdChange}
-      onFocusColumnChange={selection.onFocusColumnChange}
+    <ReviewDetailWorkspaceRouteProvider
+      runId={props.runId}
+      architectureId={props.parentArchitectureId ?? null}
     >
-      {workspaceBody}
-    </ReviewWorkbenchSelectionProvider>
+      <ReviewWorkbenchSelectionProvider
+        initialFocusColumn={tabs.initialWorkbenchFocus}
+        onFindingIdChange={selection.onFindingIdChange}
+        onFocusColumnChange={selection.onFocusColumnChange}
+      >
+        {workspaceBody}
+      </ReviewWorkbenchSelectionProvider>
+    </ReviewDetailWorkspaceRouteProvider>
   );
 }

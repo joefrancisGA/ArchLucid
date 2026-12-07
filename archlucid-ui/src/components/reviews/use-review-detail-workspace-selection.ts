@@ -10,6 +10,9 @@ export type UseReviewDetailWorkspaceSelectionInput = {
   readonly activeTab: ReviewDetailTabId;
   readonly initialFindingId: string | null;
   readonly workbenchFocusColumn: ReviewWorkbenchColumnId | null;
+  readonly runId: string;
+  /** Upgrades legacy flat peer URLs onto the Working nested desk (ADR 0077 / AO-33). */
+  readonly parentArchitectureId?: string | null;
 };
 
 export type UseReviewDetailWorkspaceSelectionResult = {
@@ -21,14 +24,21 @@ export function useReviewDetailWorkspaceSelection(
   input: UseReviewDetailWorkspaceSelectionInput,
 ): UseReviewDetailWorkspaceSelectionResult {
   const onFindingIdChange = useCallback((findingId: string | null) => {
-    writeReviewDetailFindingIdToUrl(findingId);
-  }, []);
+    writeReviewDetailFindingIdToUrl(findingId, {
+      runId: input.runId,
+      architectureId: input.parentArchitectureId,
+    });
+  }, [input.parentArchitectureId, input.runId]);
 
   const onFocusColumnChange = useCallback(
     (column: ReviewWorkbenchColumnId | null) => {
-      writeReviewDetailTabToUrl(input.activeTab, { workbenchFocus: column });
+      writeReviewDetailTabToUrl(input.activeTab, {
+        workbenchFocus: column,
+        runId: input.runId,
+        architectureId: input.parentArchitectureId,
+      });
     },
-    [input.activeTab],
+    [input.activeTab, input.parentArchitectureId, input.runId],
   );
 
   return { onFindingIdChange, onFocusColumnChange };

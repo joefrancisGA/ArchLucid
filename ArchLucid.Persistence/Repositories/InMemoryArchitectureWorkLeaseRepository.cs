@@ -1,5 +1,8 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -37,11 +40,15 @@ public sealed class InMemoryArchitectureWorkLeaseRepository : IArchitectureWorkL
     public Task UpsertAsync(
         ScopeContext scope,
         ArchitectureWorkLeaseRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
+
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         lock (_gate)
         {

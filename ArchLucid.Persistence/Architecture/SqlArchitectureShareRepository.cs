@@ -1,8 +1,13 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
+
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Architecture;
 
@@ -95,10 +100,13 @@ public sealed class SqlArchitectureShareRepository(ISqlConnectionFactory connect
     public async Task UpsertAsync(
         ScopeContext scope,
         ArchitectureShareRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(record);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
             MERGE dbo.ArchitectureShares AS target
@@ -140,33 +148,40 @@ public sealed class SqlArchitectureShareRepository(ISqlConnectionFactory connect
                     @GrantedUtc);
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            record.ArchitectureId,
+            ActorOid = record.ActorOid.Trim(),
+            scope.TenantId,
+            scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId,
+            record.Role,
+            record.GrantedBy,
+            record.GrantedUtc,
+        };
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    record.ArchitectureId,
-                    ActorOid = record.ActorOid.Trim(),
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    record.Role,
-                    record.GrantedBy,
-                    record.GrantedUtc,
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+            return;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     public async Task<bool> TryDeleteAsync(
         ScopeContext scope,
         Guid architectureId,
         string actorOid,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(actorOid);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = """
             DELETE s
@@ -179,21 +194,24 @@ public sealed class SqlArchitectureShareRepository(ISqlConnectionFactory connect
               AND s.ActorOid = @ActorOid;
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            scope.TenantId,
+            scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId,
+            ArchitectureId = architectureId,
+            ActorOid = actorOid.Trim(),
+        };
 
-        int rows = await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    ArchitectureId = architectureId,
-                    ActorOid = actorOid.Trim(),
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            int enlistedRows = await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+            return enlistedRows > 0;
+        }
 
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        int rows = await owned.ExecuteAsync(new CommandDefinition(sql, args, cancellationToken: cancellationToken));
         return rows > 0;
     }
 
