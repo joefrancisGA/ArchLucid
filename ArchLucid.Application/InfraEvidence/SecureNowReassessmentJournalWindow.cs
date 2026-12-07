@@ -36,7 +36,7 @@ internal sealed class SecureNowReassessmentJournalWindow(IInventoryChangeJournal
         return new(transition.Source, transition.Target, subscription, transition.Diff, transition.ObservedUtc);
     }
 
-    /// <summary>Confirms a single changed delivery chain. This never authorizes reuse without separate equivalence proof.</summary>
+    /// <summary>Confirms a single changed delivery chain. The coordinator still chooses full recompute unless the delivery is local and the diff summary matches.</summary>
     internal async Task<ChangedDeliveryBinding?> ConfirmChangedDeliveryAsync(ProjectSnapshotScopeKey target, Guid source,
         Guid subscription, Guid diff, TimeSpan maxAge, CancellationToken ct)
     {

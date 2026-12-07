@@ -64,7 +64,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository(ISqlConnectionFa
         parameters.Add("WarningCount", record.WarningCount);
         parameters.Add("CompletenessWarningsJson", record.CompletenessWarningsJson);
         parameters.Add("ErrorCount", record.ErrorCount);
-        parameters.Add("ContentHashSha256", record.ContentHashSha256);
+        parameters.Add("ContentHashSha256", record.ContentHashSha256, System.Data.DbType.Binary, size: 32);
         parameters.Add("CreatedUtc", record.CreatedUtc);
         parameters.Add("UpdatedUtc", record.UpdatedUtc);
         parameters.Add("CapturedUtc", record.CapturedUtc, System.Data.DbType.DateTime2);

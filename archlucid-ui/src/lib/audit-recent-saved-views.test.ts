@@ -4,6 +4,7 @@ import {
   clearAuditRecentSavedViews,
   readAuditRecentSavedViews,
   recordAuditRecentSavedView,
+  replaceAuditRecentSavedViews,
 } from "@/lib/audit-recent-saved-views";
 
 describe("audit-recent-saved-views", () => {
@@ -20,6 +21,13 @@ describe("audit-recent-saved-views", () => {
     expect(readAuditRecentSavedViews().map((entry) => entry.viewId)).toEqual([
       "fourth", "third", "second",
     ]);
+  });
+
+  it("replaces the recent saved view list", () => {
+    recordAuditRecentSavedView({ viewId: "view-1", name: "One" });
+    replaceAuditRecentSavedViews([{ viewId: "view-2", name: "Two" }]);
+
+    expect(readAuditRecentSavedViews().map((entry) => entry.viewId)).toEqual(["view-2"]);
   });
 
   it("records up to three recent saved views", () => {
