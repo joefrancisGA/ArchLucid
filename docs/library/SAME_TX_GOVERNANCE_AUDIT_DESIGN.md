@@ -43,6 +43,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
+| Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `AnalysisReportDocxAsync` / `AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `ResolutionAsyncBackgroundJob` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 
@@ -72,6 +73,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
+- Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
@@ -83,6 +85,6 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
 
-`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Sync architecture-package DOCX (`DocxExportController.ExportRunDocx`, export type `RunExportAuditNames.ArchitecturePackageDocx` = `architecture-package-docx`) and async DOCX background jobs (`BackgroundJobWorkUnitExecutor`, export types `RunExportAuditNames.AnalysisReportDocxAsync` = `analysis-report-docx-async` / `RunExportAuditNames.AnalysisReportConsultingDocxAsync` = `analysis-report-consulting-docx-async`, format `RunExportAuditNames.FormatDocx` = `docx`, resolution `RunExportAuditNames.ResolutionAsyncBackgroundJob` = `async-background-job`) route completion through the same `RecordAsync` path so metadata + Required audit share the SQL UoW.
+Architecture DOCX export paths are in the in-scope table (`RecordAsync` when emit is enabled). Consulting analysis metadata and sync/async DOCX completion share that co-commit path on SQL UoW.
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
