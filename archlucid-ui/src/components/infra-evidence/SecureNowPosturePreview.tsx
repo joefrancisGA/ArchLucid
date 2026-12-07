@@ -45,14 +45,19 @@ function signedCount(value: number): string {
   return value > 0 ? `+${value}` : String(value);
 }
 
+function normalizePostureReason(reason: string): string {
+  // Accept legacy snake_case aliases as kebab-case contract tokens.
+  return reason.replaceAll("_", "-");
+}
+
 function withheldComparisonCopy(view: PostureView): string {
   if (view.comparison === "incomparable") {
     return "The latest observation used a different assessment method. No change is shown.";
   }
-  switch (view.reason) {
-    case "latest_coverage_incomplete": return "Coverage from the latest observation is incomplete.";
-    case "recent_observation_missing": return "No observation is recent enough to compare.";
-    case "accepted_baseline_unavailable": return "An accepted observation is needed before a change can be measured.";
+  switch (normalizePostureReason(view.reason)) {
+    case "latest-coverage-incomplete": return "Coverage from the latest observation is incomplete.";
+    case "recent-observation-missing": return "No observation is recent enough to compare.";
+    case "accepted-baseline-unavailable": return "An accepted observation is needed before a change can be measured.";
     default: return "The available evidence does not support a change count.";
   }
 }

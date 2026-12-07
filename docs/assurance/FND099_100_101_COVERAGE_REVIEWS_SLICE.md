@@ -12,6 +12,6 @@ None of these authorize enforcement, secret reads, customer notification, or com
 
 ## Remaining
 
-- Wire reviews into SecureNow capability registry receipts (`AzureInventorySecurityBaselineFindingEngine` already consumes the classifier; `DeclarationSignalPolicyKeyMap` now maps `api-management-credential-posture` → `sec-base-001`).
+- Wire reviews into SecureNow capability registry receipts (`AzureInventorySecurityBaselineFindingEngine` already consumes the classifier; `DeclarationSignalPolicyKeyMap` maps `api-management-credential-posture` and `entra-privileged-mfa-posture` → `sec-base-001` with dual-use remarks; `EntraPrivilegedMfaFindingEngine` is registered default-off).
 - Representative subscription/pilot validation and collector down-stream completeness drills.
 - FND-102 Azure ML isolation review remains separate (Medium band).

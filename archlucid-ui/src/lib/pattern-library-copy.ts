@@ -36,6 +36,9 @@ export const PATTERN_LIBRARY_REFRESHING_LABEL = "Refreshing…";
 
 export const PATTERN_LIBRARY_LAST_UPDATED_PREFIX = "Last updated";
 
+/** Catalog aggregate freshness on pattern detail — not a per-pattern timestamp. */
+export const PATTERN_LIBRARY_LIBRARY_REFRESHED_PREFIX = "Library refreshed";
+
 export const PATTERN_LIBRARY_PRIVACY_NOTE =
   "Pattern statistics are anonymized and thresholded. Tenant-identifying data is never shown.";
 

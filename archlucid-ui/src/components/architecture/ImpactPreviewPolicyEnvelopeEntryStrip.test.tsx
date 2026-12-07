@@ -14,10 +14,27 @@ vi.mock("@/hooks/use-architecture-identity-query", () => ({
 }));
 
 describe("ImpactPreviewPolicyEnvelopeEntryStrip (SN-007)", () => {
+  it("shows loading honesty until identity resolves", () => {
+    useArchitectureIdentityQuery.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isFetched: false,
+      isError: false,
+    });
+
+    render(<ImpactPreviewPolicyEnvelopeEntryStrip architectureId="arch-1" />);
+
+    expect(screen.getByTestId("impact-preview-architecture-sketch-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("impact-preview-architecture-desk-clone-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("impact-preview-architecture-clone-snapshot")).not.toBeInTheDocument();
+  });
+
   it("shows policy envelope honesty and desk clone link when no current draft", () => {
     useArchitectureIdentityQuery.mockReturnValue({
       data: { currentDraftId: null },
       isLoading: false,
+      isFetched: true,
+      isError: false,
     });
 
     render(<ImpactPreviewPolicyEnvelopeEntryStrip architectureId="arch-1" />);
@@ -35,6 +52,8 @@ describe("ImpactPreviewPolicyEnvelopeEntryStrip (SN-007)", () => {
     useArchitectureIdentityQuery.mockReturnValue({
       data: { currentDraftId: "draft-1" },
       isLoading: false,
+      isFetched: true,
+      isError: false,
     });
 
     render(<ImpactPreviewPolicyEnvelopeEntryStrip architectureId="arch-1" />);

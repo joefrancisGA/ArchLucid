@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 import { AlertRoutingContinueLastViewedRow } from "@/components/alerts/AlertRoutingContinueLastViewedRow";
 import { AlertRoutingDestinationList } from "@/components/alerts/AlertRoutingDestinationList";
+import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { AlertRoutingContinueLastTarget } from "@/lib/resolve-continue-last-alert-routing-subscription";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";

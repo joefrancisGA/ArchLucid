@@ -1,5 +1,16 @@
 {
   "schemaVersion": "fnd178-cohort/v1",
   "status": "template",
-  "cohorts": []
+  "cohorts": [
+    {
+      "cohortId": "synthetic-read-only-fixture",
+      "tenantId": "00000000-0000-0000-0000-000000000001",
+      "workspaceId": "00000000-0000-0000-0000-000000000002",
+      "projectId": "00000000-0000-0000-0000-000000000003",
+      "runId": "00000000-0000-0000-0000-000000000004",
+      "baselineIdentityAlgorithm": "adr0063-sha256-normalized-category-message-v1",
+      "v2CandidatePath": "ArchLucid.Application.Tests/Findings/FindingCorrelationReadOnlyCohortTests.cs",
+      "reportSha256": "294fd6ff5118c53ec5c75e5e6f113cfb1c3e2253478dd1c84e7e2717dc7013e0"
+    }
+  ]
 }

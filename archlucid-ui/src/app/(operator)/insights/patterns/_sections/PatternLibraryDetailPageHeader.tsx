@@ -9,7 +9,7 @@ import { PageContextualHelpButton } from "@/components/usability/PageContextualH
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { operatorFreshnessMetadataWithClockLabel } from "@/lib/operator/operator-last-refreshed-label";
 import {
-  PATTERN_LIBRARY_LAST_UPDATED_PREFIX,
+  PATTERN_LIBRARY_LIBRARY_REFRESHED_PREFIX,
   PATTERN_LIBRARY_PRIVACY_NOTE,
   PATTERN_LIBRARY_REFRESHING_LABEL,
   PATTERN_LIBRARY_REFRESH_LABEL,
@@ -35,7 +35,7 @@ export type PatternLibraryDetailPageHeaderProps = {
 export function PatternLibraryDetailPageHeader(props: PatternLibraryDetailPageHeaderProps): React.JSX.Element {
   const lastRefreshedAt = props.lastUpdatedUtc !== null ? new Date(props.lastUpdatedUtc) : null;
   const freshnessLabel = operatorFreshnessMetadataWithClockLabel({
-    prefix: PATTERN_LIBRARY_LAST_UPDATED_PREFIX,
+    prefix: PATTERN_LIBRARY_LIBRARY_REFRESHED_PREFIX,
     lastRefreshedAt: props.refreshing ? null : lastRefreshedAt,
     refreshingLabel: props.refreshing ? PATTERN_LIBRARY_REFRESHING_LABEL : null,
   });

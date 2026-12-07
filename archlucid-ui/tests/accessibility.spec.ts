@@ -99,4 +99,40 @@ test.describe("Accessibility (axe-core, WCAG 2.1 A + AA)", () => {
       `WCAG 2.1 A/AA axe violations on SecureNow home:\n${summarizeViolations(violations)}`,
     ).toEqual([]);
   });
+
+  test("SecureNow compliance notes @securenow-compliance-notes-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/administration/securenow-compliance-notes", { waitUntil: "load" });
+    await page.getByTestId("securenow-compliance-notes-page").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-compliance-notes-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-compliance-notes-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow compliance notes:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
 });
