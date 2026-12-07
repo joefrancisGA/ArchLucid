@@ -7,6 +7,8 @@ import {
 } from "./securenow-fixture-path-inspect";
 
 export const FND115_RUN_ID = "f0011500-0000-4000-8000-000000000001";
+/** Dedicated pre-finalize architecture run for create-home mock E2E (SSR + workbench FND-115 runs stay separate). */
+export const FND115_CREATE_HOME_RUN_ID = "f0011500-0000-4000-8000-000000000003" as const;
 export const FND115_HUB_CLOUD_RESOURCE_ID = "33333333-3333-3333-3333-333333333333";
 export const FND115_FINDING_ID = "fnd115-storage-contradiction";
 export const FND115_CASE_ID = "f0011500-0000-4000-8000-000000000002";
@@ -58,6 +60,7 @@ export function fixtureFnd115ContradictionCreateHomeRunDetail() {
     ...detail,
     run: {
       ...detail.run,
+      runId: FND115_CREATE_HOME_RUN_ID,
       goldenManifestId: undefined,
       graphSnapshotId: FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID,
     },

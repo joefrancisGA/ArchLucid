@@ -128,4 +128,12 @@ test("Sealed records list and manifest detail share assessment correction run pi
   await expect(page).toHaveURL(new RegExp(`/governance/sealed-records/${FIXTURE_MANIFEST_ID}`));
   await expect(page.getByTestId("assessment-correction-status-result")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(FND110_ASSESSMENT_CORRECTION_RUN_ID)).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByTestId("assessment-correction-status-download").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("assessment-correction-status.txt");
+  const exportBody = await readFile(await download.path(), "utf8");
+  expect(exportBody).toContain("Original sealed assessment remains authoritative");
+  expect(exportBody.toLowerCase()).toContain("originalsealed");
 });

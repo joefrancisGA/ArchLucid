@@ -222,6 +222,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B17-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–17 called out |
 | **B17-10** | Index + restack note | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | Batch 17 + assurance PR stack merge order |
 
+## Batch 18 lane (agent-owned) — `cursor/fnd-assurance-batch18-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B18-1** | Diagrams workbench impacts href | `@fnd115-diagrams-workbench` | `snapshotId` on engineering impacts query |
+| **B18-2** | Dedicated create-home run id | `FND115_CREATE_HOME_RUN_ID` + mock API | Workbench FND-115 SSR uses `fixtureFnd115ContradictionRun` |
+| **B18-3** | PR smoke JSON comment | `run_optional_agent_slices_pr_smoke.sh` | Chain + notice JSON files documented in header |
+| **B18-4** | Chain RecordedRequired unverified | `correction-chain-oracle-cases.json` | `review-required` when scope not verified |
+| **B18-5** | Distinct adjudication + RecordedRequired | `notice-preview-distinct-parity-cases.json` | Pending adjudication blocks bucket |
+| **B18-6** | Hub contradiction coverage pin | `ResourceHubSnapshotEvidenceContradiction.test.tsx` | `coverage.evidenceArtifactId` matches `snapshotId` |
+| **B18-7** | PR smoke distinct JSON path | `pr-optional-agent-slices-smoke.yml` | `notice-preview-distinct-parity-cases.json` listed |
+| **B18-8** | Sealed list-detail export pin | `@fnd110-sealed-manifest-list-detail` | Download blob matches detail spec |
+| **B18-9** | Optional runner banner | `run_optional_agent_slices.sh` | Batches 10–18 called out |
+| **B18-10** | Index + FND-115 script tags | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) + `run_fnd115_workbench_contradiction_e2e.sh` | Batch 18 + create-home tag |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

@@ -18,6 +18,7 @@ on:
       - 'scripts/tests/test_notice_preview_parity.py'
       - 'scripts/tests/test_notice_preview_distinct_parity.py'
       - 'tests/assurance/fnd111/notice-preview-parity-cases.json'
+      - 'tests/assurance/fnd111/notice-preview-distinct-parity-cases.json'
       - 'scripts/tests/test_fnd116_conflict_gate_cases_smoke.py'
       - 'tests/assurance/**'
       - 'ArchLucid.Application.Tests/Analysis/HistoricalRevalidation/*OracleHarnessTests.cs'
