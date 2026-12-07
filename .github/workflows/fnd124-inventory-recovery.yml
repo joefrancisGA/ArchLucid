@@ -23,6 +23,9 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeJournalTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryAdmissionRecoveryTests.cs'
       - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeReconciliationTests.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeMaterializeDeliveryFailureTests.cs'
+      - 'docs/architecture/FND124_TRANSPORT_ADOPTION_GATE.md'
+      - 'docs/assurance/FND124_RECONCILIATION_ENGINEERING_CLOSEOUT.md'
       - 'ArchLucid.Persistence/InfraEvidence/SqlInventoryChangeDeliveryCheckpointStore.cs'
       - 'ArchLucid.Persistence/InfraEvidence/SqlScopedInventoryChangeDeliveryCheckpoint.cs'
       - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeDeliveryCheckpointTests.cs'
@@ -68,7 +71,7 @@ jobs:
       - name: Run the scoped inventory recovery SQL case
         run: >-
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SqlInventoryChangeReconciliationTests'
+          --filter 'FullyQualifiedName~SqlInventoryChange'
           --results-directory "$RUNNER_TEMP/fnd124" --logger 'trx;LogFileName=sql.trx'
       - name: Reject zero tests or skipped proofs
         shell: bash
@@ -79,7 +82,7 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd124"
-          for file, count in [("journal.trx", 16), ("sql.trx", 6)]:
+          for file, count in [("journal.trx", 16), ("sql.trx", 11)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")
