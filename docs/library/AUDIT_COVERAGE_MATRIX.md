@@ -471,7 +471,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `RunAssumptionsAcknowledged` | `RunAssumptionsAcknowledged` | `RunAssumptionAcknowledgementService` (`PUT /v1/architecture/review/{runId}/assumptions/acknowledgement`; TB-2345) |
 | `RunCoverageAcknowledged` | `RunCoverageAcknowledged` | `RunCoverageAcknowledgementService` (`RunCoverageController` PUT/PATCH acknowledgement) |
 | `ManifestGenerated` | `ManifestGenerated` | `AuthorityPipelineStagesExecutor` |
-| `ManifestFinalized` | `ManifestFinalized` | `ManifestFinalizationService` (`sp_FinalizeManifest` transactional path — see `MANIFEST_FINALIZATION_TRANSACTION.md`) |
+| `ManifestFinalized` | `ManifestFinalized` | `ManifestFinalizationService` — SQL: `sp_FinalizeManifest`; legacy sequential: same-TX when `SupportsExternalTransaction` (see `MANIFEST_FINALIZATION_TRANSACTION.md`) |
 | `RunSubmitted` | `RunSubmitted` | `RunsController` (`POST /v1/architecture/run/{runId}/execute`) |
 | `ManifestViewed` | `ManifestViewed` | `AuthorityQueryController` (`GET …/manifest` / `GET /v1/runs/{runId}/manifest`) |
 | `ReviewTrailAccessed` | `ReviewTrailAccessed` | `AuthorityQueryController` (`GET …/pipeline-timeline`, `GET /v1/runs/{runId}/review-trail`) |

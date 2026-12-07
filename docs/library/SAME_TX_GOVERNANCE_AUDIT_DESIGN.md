@@ -48,11 +48,16 @@ Contract: [`0083-promote-activate-submit-same-tx-audit.md`](../architecture/adrs
 
 ## In-memory / test path
 
-When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject and submit/promote/activate retain sequential transition-then-audit behavior (unit tests with in-memory repos).
+When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject and submit/promote/activate retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
+
+## Manifest finalize (legacy sequential)
+
+Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy sequential** path co-commits when a SQL UoW is available (enlisted `UpdateAsync`, `LogAsync(event, uow)`, enlisted outbox enqueue, then `CommitAsync`). See `ManifestFinalizationServiceSameTxAuditTests`.
 
 ## Verification
 
 - Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
+- Unit: `ManifestFinalizationServiceSameTxAuditTests` — legacy sequential path; SQL enlisted ordering; in-memory commit-then-audit ordering
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate rows after co-commit ships
 

@@ -21,7 +21,7 @@ Persist the **decision trace** and **golden manifest**, then atomically **finali
 
 ## In-memory / legacy path
 
-When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, `ManifestFinalizationService` uses sequential repository calls plus `IAuditService` and `IIntegrationEventOutboxRepository` without a shared SQL transaction (test / in-memory parity; not crash-safe across failures).
+When `FinalizeLegacyAsync` runs (in-memory UoW or enlisted sequential SQL), persistence uses repository calls plus `IIntegrationEventOutboxRepository`. **Required `ManifestFinalized`:** when `SupportsExternalTransaction` is true, co-commit via `LogAsync(event, uow)` before `CommitAsync`; when false, commit domain writes then fail-closed standalone `LogAsync` (TB-956 / `ManifestFinalizationServiceSameTxAuditTests`).
 
 ## Code map
 
