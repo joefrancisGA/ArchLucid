@@ -121,20 +121,24 @@ public sealed partial class RiskExceptionService
 
         foreach (RiskExceptionRecord record in expired)
         {
-            await auditService.LogAsync(
-                new AuditEvent
-                {
-                    EventType = AuditEventTypes.RiskExceptionExpired,
-                    ActorUserId = "system",
-                    ActorUserName = "system",
-                    TenantId = record.TenantId,
-                    WorkspaceId = record.WorkspaceId,
-                    ProjectId = record.ProjectId,
-                    RunId = record.RunId,
-                    DataJson = JsonSerializer.Serialize(
-                        new { record.RiskExceptionId, record.FindingId, record.ExpiresAtUtc },
-                        AuditJsonSerializationOptions.Instance),
-                },
+            AuditEvent expiredAudit = new()
+            {
+                EventType = AuditEventTypes.RiskExceptionExpired,
+                ActorUserId = "system",
+                ActorUserName = "system",
+                TenantId = record.TenantId,
+                WorkspaceId = record.WorkspaceId,
+                ProjectId = record.ProjectId,
+                RunId = record.RunId,
+                DataJson = JsonSerializer.Serialize(
+                    new { record.RiskExceptionId, record.FindingId, record.ExpiresAtUtc },
+                    AuditJsonSerializationOptions.Instance),
+            };
+
+            // Required (INV-003 / TB-953): fail closed after MarkExpired committed the status flip.
+            await LogRequiredAsync(
+                expiredAudit,
+                $"RiskExceptionExpired:{record.RiskExceptionId:N}",
                 cancellationToken);
         }
     }
