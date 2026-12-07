@@ -157,9 +157,58 @@ public sealed class ScopeResolutionGuardMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_staging_host_skips_internal_paths_with_mixed_case()
+    public async Task InvokeAsync_staging_host_rejects_internal_paths_without_opt_in_metadata()
     {
-        DefaultHttpContext context = CreateContext("/v1/INTERNAL/diagnostics/ping");
+        DefaultHttpContext context = CreateContext("/v1/INTERNAL/architecture/diagnostics");
+        bool nextCalled = false;
+
+        await RunMiddlewareAsync(
+            context,
+            Environments.Staging,
+            new Dictionary<string, string?>(),
+            _ =>
+            {
+                nextCalled = true;
+
+                return Task.CompletedTask;
+            });
+
+        nextCalled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_staging_host_skips_internal_paths_with_allow_unscoped_metadata()
+    {
+        DefaultHttpContext context = CreateContext("/v1/INTERNAL/analytics/cross-tenant");
+        context.SetEndpoint(new Endpoint(
+            _ => Task.CompletedTask,
+            new EndpointMetadataCollection(new AllowUnscopedRouteAttribute()),
+            "internal-cross-tenant"));
+        bool nextCalled = false;
+
+        await RunMiddlewareAsync(
+            context,
+            Environments.Staging,
+            new Dictionary<string, string?>(),
+            _ =>
+            {
+                nextCalled = true;
+
+                return Task.CompletedTask;
+            });
+
+        nextCalled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_staging_host_skips_internal_paths_with_allow_cross_tenant_metadata()
+    {
+        DefaultHttpContext context = CreateContext("/v1/internal/identity/recovery/grants");
+        context.SetEndpoint(new Endpoint(
+            _ => Task.CompletedTask,
+            new EndpointMetadataCollection(new AllowCrossTenantRouteAttribute()),
+            "platform-identity-recovery"));
         bool nextCalled = false;
 
         await RunMiddlewareAsync(

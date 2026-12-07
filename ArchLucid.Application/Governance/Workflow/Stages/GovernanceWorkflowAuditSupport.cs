@@ -31,10 +31,8 @@ public sealed class GovernanceWorkflowAuditSupport(
 
     public void StampGovernanceScope(GovernanceApprovalRequest request)
     {
-        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
-
-        if (scope.TenantId == Guid.Empty)
-            return;
+        ArgumentNullException.ThrowIfNull(request);
+        ScopeContext scope = RequireNonEmptyTenantScope();
         request.TenantId = scope.TenantId;
         request.WorkspaceId = scope.WorkspaceId;
         request.ProjectId = scope.ProjectId;
@@ -42,10 +40,8 @@ public sealed class GovernanceWorkflowAuditSupport(
 
     public void StampGovernanceScope(GovernancePromotionRecord record)
     {
-        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
-
-        if (scope.TenantId == Guid.Empty)
-            return;
+        ArgumentNullException.ThrowIfNull(record);
+        ScopeContext scope = RequireNonEmptyTenantScope();
         record.TenantId = scope.TenantId;
         record.WorkspaceId = scope.WorkspaceId;
         record.ProjectId = scope.ProjectId;
@@ -53,13 +49,24 @@ public sealed class GovernanceWorkflowAuditSupport(
 
     public void StampGovernanceScope(GovernanceEnvironmentActivation activation)
     {
-        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
-
-        if (scope.TenantId == Guid.Empty)
-            return;
+        ArgumentNullException.ThrowIfNull(activation);
+        ScopeContext scope = RequireNonEmptyTenantScope();
         activation.TenantId = scope.TenantId;
         activation.WorkspaceId = scope.WorkspaceId;
         activation.ProjectId = scope.ProjectId;
+    }
+
+    private ScopeContext RequireNonEmptyTenantScope()
+    {
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        if (scope.TenantId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "Governance scope stamping requires a non-empty ambient TenantId; refusing to leave client-supplied tenant fields unbound.");
+        }
+
+        return scope;
     }
 
     public async Task LogGovernanceDurableWithRetryAsync(

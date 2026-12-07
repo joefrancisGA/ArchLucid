@@ -58,9 +58,6 @@ internal sealed class ScopeResolutionGuardMiddleware(
         PathString pathString = NormalizeProbePath(rawPath);
         string path = pathString.Value ?? string.Empty;
 
-        if (path.Contains("/internal/", StringComparison.OrdinalIgnoreCase))
-            return true;
-
         if (IsPublicHealthProbePath(pathString))
             return true;
 
@@ -74,7 +71,11 @@ internal sealed class ScopeResolutionGuardMiddleware(
 
         Endpoint? endpoint = context.GetEndpoint();
 
+        // Platform / cross-tenant operators must opt in explicitly — path /internal/ alone is not enough (TB-304).
         if (endpoint?.Metadata.GetMetadata<AllowUnscopedRouteAttribute>() is not null)
+            return true;
+
+        if (endpoint?.Metadata.GetMetadata<AllowCrossTenantRouteAttribute>() is not null)
             return true;
 
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is not null)

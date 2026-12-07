@@ -559,6 +559,34 @@ public sealed class GovernanceWorkflowAuditSupportTests
         document.RootElement.GetProperty("requestedByActorKey").GetString().Should().Be(actorKey);
     }
 
+    [Fact]
+    public void StampGovernanceScope_throws_when_ambient_tenant_is_empty()
+    {
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext());
+        GovernanceWorkflowAuditSupport support = new(
+            Mock.Of<IAuditService>(),
+            scopeProvider.Object,
+            NullLogger<GovernanceWorkflowAuditSupport>.Instance);
+
+        Action act = () => support.StampGovernanceScope(new GovernanceApprovalRequest());
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*non-empty ambient TenantId*");
+    }
+
+    [Fact]
+    public void StampGovernanceScope_copies_ambient_scope_onto_approval_request()
+    {
+        GovernanceWorkflowAuditSupport support = CreateSupport();
+        GovernanceApprovalRequest request = new();
+
+        support.StampGovernanceScope(request);
+
+        request.TenantId.Should().Be(Scope.TenantId);
+        request.WorkspaceId.Should().Be(Scope.WorkspaceId);
+        request.ProjectId.Should().Be(Scope.ProjectId);
+    }
+
     private static GovernanceWorkflowAuditSupport CreateSupport(IAuditService? auditService = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();

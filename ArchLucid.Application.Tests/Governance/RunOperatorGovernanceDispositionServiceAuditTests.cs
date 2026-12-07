@@ -128,4 +128,74 @@ public sealed class RunOperatorGovernanceDispositionServiceAuditTests
             It.IsAny<CancellationToken>()), Times.Never);
         auditService.Verify(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Fact]
+    public async Task RecordAsync_binds_explicit_actor_from_actorUserId_parameter()
+    {
+        Guid runId = Guid.NewGuid();
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        RunRecord run = new() { RunId = runId };
+
+        Mock<IRunRepository> runRepository = new();
+        runRepository
+            .Setup(r => r.GetByIdAsync(scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(run);
+        runRepository
+            .Setup(r => r.TrySetOperatorGovernanceDispositionAsync(
+                scope,
+                runId,
+                It.IsAny<string>(),
+                It.IsAny<string?>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        string sealedHash = new('a', 64);
+        ManifestDocument goldenManifest = new()
+        {
+            RunId = runId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            ManifestHash = sealedHash,
+        };
+
+        Mock<IAuthorityQueryService> authorityQueryService = new();
+        authorityQueryService
+            .Setup(q => q.GetRunDetailForManifestCompareAsync(scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunDetailDto { Run = run, GoldenManifest = goldenManifest });
+
+        Mock<IManifestHashService> manifestHashService = new();
+        manifestHashService
+            .Setup(h => h.ComputeHash(goldenManifest))
+            .Returns(sealedHash);
+
+        AuditEvent? captured = null;
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Callback<AuditEvent, CancellationToken>((evt, _) => captured = evt)
+            .Returns(Task.CompletedTask);
+
+        RunOperatorGovernanceDispositionService sut = new(
+            runRepository.Object,
+            auditService.Object,
+            authorityQueryService.Object,
+            manifestHashService.Object,
+            NullLogger<RunOperatorGovernanceDispositionService>.Instance);
+
+        RecordRunOperatorGovernanceDispositionRequest request = new()
+        {
+            Decision = RunOperatorGovernanceDecision.Approved,
+            Rationale = "explicit actor",
+        };
+
+        await sut.RecordAsync(runId, request, scope, "operator-from-arg", false, CancellationToken.None);
+
+        captured.Should().NotBeNull();
+        captured!.ExplicitActor.Should().BeTrue();
+        captured.ActorUserId.Should().Be("operator-from-arg");
+        captured.ActorUserName.Should().Be("operator-from-arg");
+    }
 }
