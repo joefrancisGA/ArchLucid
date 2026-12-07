@@ -36,13 +36,12 @@
 | 20 | A11y slice | `cursor/e2e-a11y-securenow-first-hour-577a` | Timer dequeue | PR #9945 — SecureNow first-hour mock axe (**open**) |
 | 21 | A11y slice | `cursor/e2e-a11y-securenow-self-service-577a` | Timer dequeue | PR #9948 — SecureNow self-service mock axe (**open**) |
 | 22 | A11y slice | `cursor/e2e-a11y-securenow-pilot-decision-577a` | Timer dequeue | PR #9952 — SecureNow pilot-decision mock axe (**open**) |
-| 23 | A11y slice | `cursor/e2e-a11y-securenow-compliance-notes-577a` | Timer dequeue | PR #9955 — SecureNow compliance-notes mock axe |
+| 23 | A11y slice | `cursor/e2e-a11y-securenow-compliance-notes-577a` | Timer dequeue | PR #9955 — SecureNow compliance-notes mock axe (**open**) |
+| 24 | SN-COG-05 | `cursor/sn-cog-05-waves-empty-577a` | Timer dequeue | PR #9959 — remediation waves empty e2e |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 24 | SN-COG-05 | Remediation waves empty copy e2e | `sn-cog-05-waves-empty-577a` | Mock workbench `@sn-cog-05-waves-empty` |
+_Empty — merge or stack open PRs before more parallel slices._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
