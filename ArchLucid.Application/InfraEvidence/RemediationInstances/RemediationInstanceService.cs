@@ -8,6 +8,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
@@ -36,8 +37,10 @@ public sealed partial class RemediationInstanceService(
     IInfraEvidenceRunReadAccess? runReadAccess = null,
     IOperationalPlanReviewAuthority? operationalReviewAuthority = null,
     TimeProvider? operationalReviewClock = null,
-    ILogger<RemediationInstanceService>? operationalReviewLogger = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
+    ILogger<RemediationInstanceService>? operationalReviewLogger = null,
+    IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
 {
+    private readonly IArchLucidUnitOfWorkFactory? _unitOfWorkFactory = unitOfWorkFactory;
     private readonly IVerifiedRemediationControlAssociationRepository _associationRepository =
         associationRepository ?? throw new ArgumentNullException(nameof(associationRepository));
 
@@ -381,8 +384,36 @@ public sealed partial class RemediationInstanceService(
             CreatedUtc = utcNow,
         };
 
-        await instanceRepository.CommitApprovalInScopeAsync(
-            scope.ToProjectScopeKey(), ToMutation(updated), approvalEvidence, cancellationToken);
+        if (operationalReview is not null)
+        {
+            OperationalPlanReviewIntent reviewIntent = operationalReview.Emergency is null
+                ? OperationalPlanReviewIntent.Approve
+                : OperationalPlanReviewIntent.EmergencyApprove;
+            (CurrentOperationalPlan? finalPlan, _) = await ResolveOperationalPlanAsync(
+                scope,
+                operationalReview.Marker.PlanId,
+                actorKey,
+                reviewIntent,
+                operationalReview.Emergency,
+                cancellationToken);
+            if (finalPlan is null
+                || finalPlan.Pin.PlanId != operationalReview.Marker.PlanId
+                || finalPlan.Pin.PlanSha256 != operationalReview.Marker.PlanSha256
+                || finalPlan.Pin.DossierSha256 != operationalReview.Marker.DossierSha256)
+                return Failed("operational-approval-preconditions-no-longer-hold");
+
+            await CommitOperationalApprovalWithRequiredAuditAsync(
+                scope,
+                ToMutation(updated),
+                approvalEvidence,
+                operationalReview,
+                cancellationToken);
+        }
+        else
+        {
+            await instanceRepository.CommitApprovalInScopeAsync(
+                scope.ToProjectScopeKey(), ToMutation(updated), approvalEvidence, cancellationToken);
+        }
 
         return Succeeded(instanceId, RemediationInstanceStatus.Approved);
     }

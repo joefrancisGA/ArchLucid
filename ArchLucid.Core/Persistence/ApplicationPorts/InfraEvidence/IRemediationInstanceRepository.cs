@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -41,7 +43,9 @@ public interface IRemediationInstanceRepository
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
         RemediationEvidenceRecord evidence,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null) =>
         throw new NotSupportedException(
             "Atomic scoped remediation approval provenance is required.");
 

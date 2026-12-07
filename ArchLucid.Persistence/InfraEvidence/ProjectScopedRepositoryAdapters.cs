@@ -95,8 +95,10 @@ public sealed class ProjectScopedRemediationInstanceRepositoryAdapter(
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
         RemediationEvidenceRecord evidence,
-        CancellationToken cancellationToken = default) =>
-        inner.CommitApprovalInScopeAsync(scope, mutation, evidence, cancellationToken);
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null) =>
+        inner.CommitApprovalInScopeAsync(scope, mutation, evidence, cancellationToken, connection, transaction);
 
     public Task CommitVerificationInScopeAsync(
         ProjectScopeKey scope,

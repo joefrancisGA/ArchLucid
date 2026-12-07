@@ -40,6 +40,9 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver revoke | `dbo.RiskExceptions` status → Revoked | `RiskExceptionRevoked` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver renew | `dbo.RiskExceptions` expiry/rationale update | `RiskExceptionRenewed` | Yes (SQL UoW) — **TB-956** wave 2 |
+| Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
+
+Denial / binding-requested audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only).
 
 ## Out of scope (unchanged)
 
