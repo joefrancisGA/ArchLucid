@@ -16,7 +16,7 @@ export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_SPONSOR =
 
 /** First-review spine when no open gate is stored and evidence counts are present. */
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_GATE_CLEAR =
-  "Open the sponsor packet and download the briefing when you are ready to send." as const;
+  "Open the sponsor packet and download the briefing when ready to send." as const;
 
 export const REVIEW_COGNITIVE_LOAD_NEXT_ACTION_FINDINGS_SNAPSHOT_NOT_STORED =
   "Findings snapshot was not stored — refresh this review after the assessment finishes before you treat the gate as clear." as const;

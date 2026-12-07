@@ -57,6 +57,7 @@ import {
   ATTACK_PATH_REPORT_RANKED_SNAPSHOT_HINT,
 } from "./resolve-attack-path-report-snapshot-id";
 
+import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport";
 import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
 import { canAssertScopedAbsence } from "@/lib/analysis-coverage";
 
@@ -82,9 +83,13 @@ export function RemediationFactoryAttackPathReportSection(props: {
   readonly showRankedSnapshotHint: boolean;
   readonly partialCapture?: boolean;
   readonly partialCaptureSnapshotId?: string | null;
+  /** Optional architecture run id (URL `runId`) for FND-115 contradiction hydration. */
+  readonly linkedRunId?: string | null;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const linkedRunIdFromUrl = (searchParams.get("runId") ?? "").trim();
+  const linkedRunId = (props.linkedRunId?.trim() || linkedRunIdFromUrl).trim();
   const partialCaptureReturnPath = useMemo(() => {
     const query = searchParams.toString();
 
@@ -175,6 +180,13 @@ export function RemediationFactoryAttackPathReportSection(props: {
           <AnalysisCoverageNotice coverage={props.reportQuery.data.analysisCoverage ?? null}
             expectedEvidenceArtifactId={props.reportQuery.data.snapshotId?.toLowerCase() === props.snapshotId.toLowerCase()
               ? props.snapshotId : null} />
+          {linkedRunId.length > 0 && props.snapshotId !== null ? (
+            <InfraDiagramUnresolvedContradictionReport
+              runId={linkedRunId}
+              snapshotId={props.snapshotId}
+              coverage={props.reportQuery.data.analysisCoverage?.resourceCoverage}
+            />
+          ) : null}
           <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="attack-path-report-authority-temporal-limit">
             Path ranks describe this inventory snapshot. They do not verify an architecture finding’s evidence timing.
           </p>
