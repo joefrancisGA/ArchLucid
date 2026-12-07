@@ -13,27 +13,41 @@
 
 | # | ID | Branch | Agent / owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM (done) | PR #9839 stacked on #9828 — dismiss + compiler guard |
-| 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM (done) | PR #9837 — four checklist `#` anchors + vitest |
-| 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM (done) | PR #9849 stacked on #9836 — `@cw-question-queue-filter-empty` |
-| 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
-| — | QUEUE | `cursor/overnight-pipeline-queue-577a` | This run | PR #9835 backlog doc |
-| 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
-| 6 | SN-SELF-06–08 | — | — | **Already on trunk**; no PR (only #9837 adds SN-SELF-05 anchors) |
-| 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 checker + false-positive fix |
-| 8 | IDH ratchet | — | Timer dequeue | **Already on trunk** (owner-forest legibility mock in `infra-diagrams-layout.mock.spec.ts` + `ui-playwright-infra-diagrams-layout`); no PR |
-| 12 | CW-QQ reload | `cursor/e2e-cw-question-queue-reload-577a` | Timer dequeue | PR #9864 — post-reload Open/Answered filter assertions |
+| 25 | SN-LIFT-05 | `cursor/sn-lift-05-a11y-scope-577a` | Timer dequeue | `securenow-score-lift-05-a11y-scope-pages.md` — operator notes in a11y scope |
+
+## Completed (merged / trunk)
+
+| # | ID | PR / note |
+| --- | --- | --- |
+| 1 | EL-3d | #9839 (**merged**) |
+| 2 | SN-SELF-05 | #9837 (**merged**) |
+| 3 | E2E-QQ-FILTER | #9849 (**merged**) |
+| 4 | EL-3b/3c | #9828 (**merged**) |
+| 5 | SN-COG-04 | #9836 (**merged**) |
+| 6 | SN-SELF-06–08 | **Trunk** |
+| 7 | SN-DV-05–06 | #9848 (**merged**) |
+| 8 | IDH ratchet | **Trunk** |
+| 9 | IDG ratchet | #9873 (**merged**) |
+| 10 | EL-3e | #9881 (**merged**) |
+| 11 | EL-3f | #9898 (**merged**) |
+| 12 | CW-QQ reload | #9864 (**merged**) |
+| 13–19 | COG-watch | **Trunk** (`check_securenow_cognitive_load.py` + SN-COG-06 checker) |
+| 14 | A11y home | #9899 (**merged**) |
+| 15 | Frames | #9900 (**merged**) |
+| 16 | EL-3g | #9915 / CI fix #9962 (**merged**) |
+| 17 | EL-3h | #9930 (**merged**) |
+| 18 | EL-3i | #9940 (**merged**) |
+| 20 | A11y first-hour | #9945 (**merged**) |
+| 21 | A11y self-service | #9948 (**merged**) |
+| 22 | A11y pilot-decision | #9952 (**merged**) |
+| 23 | A11y compliance-notes | #9955 (**merged**) |
+| 24 | SN-COG-05 | #9959 (**merged**) |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 9 | IDG ratchet | `inventory-diagram-graphviz-05-owner-shape-ratchet.md` | `inventory-diagram-graphviz-ratchet-577a` | After IDH or parallel if no conflict |
-| 10 | EL-3e | Doc next: expiry transition SQL replay | `evidence-lab-sql-expiry-577a` | Single test method |
-| 11 | EL-3f | Multi-snapshot corpus negative scope | `evidence-lab-sql-multi-snapshot-577a` | One negative test |
-| 13 | COG-watch | Run + fix `python3 scripts/ci/check_securenow_cognitive_load.py` on trunk | `sn-cog-checker-fix-577a` | Warn-only CI |
-| 14 | A11y slice | `ui-playwright-accessibility` path: SecureNow Home | `e2e-a11y-securenow-home-577a` | Mock-backed axe |
-| 15 | Frames | `inventory-diagram-frames-07-visibility-ratchet.md` | `inventory-diagram-frames-ratchet-577a` | Layout mock spec |
+| 26 | SN-LIFT-06 | `securenow-score-lift-06-a11y-checker.md` | `sn-lift-06-a11y-checker-577a` | After #25 |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
@@ -53,6 +67,9 @@ Continue OVERNIGHT_E2E_COGNITIVE_QUEUE.md in joefrancisGA/ArchLucid.
 ```bash
 # Cognitive load contract
 python3 scripts/ci/check_securenow_cognitive_load.py
+
+# Accessibility scope contract
+python3 scripts/ci/check_securenow_accessibility.py
 
 # Infra diagrams layout (mock)
 cd archlucid-ui && MOCK_E2E_SKIP_NEXT_BUILD=1 MOCK_E2E_OPERATOR_PORT=3002 \
