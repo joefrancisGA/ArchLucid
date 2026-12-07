@@ -37,6 +37,8 @@
 
 **Increment 3l (multi-subscription dismiss question counts):** same two-subscription corpus as 3k; dismisses the pack on the first subscription only and asserts the first subscription's open count drops by one while the second subscription keeps the pack elicitation and original count.
 
+**Increment 3m (multi-subscription dismiss negative authorization):** extends the dismiss isolation corpus with tenant- and project-scoped negative controls mirroring increment 3j: dismissed pack rows stay tenant-scoped, foreign tenants cannot list either subscription queue, and a foreign project cannot compile the still-open second-subscription queue.
+
 **Increment 3i (identical package replay):** materializes two separate package and snapshot rows from the same in-memory ZIP bytes (distinct ids, shared payload), seeds the scoped subscription-ownership pack, and asserts \`ListQuestionsAsync\` returns matching question keys, resource identities and evidence fingerprints on both snapshots.
 
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
