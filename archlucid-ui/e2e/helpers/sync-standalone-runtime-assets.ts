@@ -7,6 +7,20 @@ import path from "node:path";
 
 import { resolveNextDistDirName } from "./next-dist-dir";
 
+/**
+ * Next standalone `server.js` serves `/_next/static` from `{cwd}/{distDir}/static`
+ * (see embedded `nextConfig.distDir`). Default `.next` builds use `.next/static`; SecureNow
+ * standalone uses `.next-security/static`.
+ */
+export function resolveStandaloneClientStaticDest(
+  standaloneRoot: string,
+  distDirName: string,
+): string {
+  const distSegment = distDirName.replace(/^\.\//, "").replace(/\/+$/, "");
+
+  return path.join(standaloneRoot, distSegment, "static");
+}
+
 export function syncStandaloneRuntimeAssets(projectRoot: string, distDirName?: string): string {
   const distDir = distDirName ?? resolveNextDistDirName();
   const standaloneRoot = path.join(projectRoot, distDir, "standalone");
@@ -20,7 +34,7 @@ export function syncStandaloneRuntimeAssets(projectRoot: string, distDirName?: s
   }
 
   const staticSrc = path.join(projectRoot, distDir, "static");
-  const staticDest = path.join(standaloneRoot, ".next", "static");
+  const staticDest = resolveStandaloneClientStaticDest(standaloneRoot, distDir);
 
   if (!fs.existsSync(staticSrc)) {
     throw new Error(`Missing ${staticSrc} after build; client assets are required for e2e.`);

@@ -13,7 +13,9 @@ import {
 } from "./fixtures/securenow-fixture-path-inspect";
 import {
   prepareSecureNowMockOperatorPage,
+  prepareSecureNowMockOperatorShellForNavigation,
   secureNowRemediationFactoryPathInspectHref,
+  waitForSecureNowMockOperatorShellReady,
 } from "./helpers/securenow-mock-e2e-harness";
 
 test("SecureNow fixture-path-01 Path inspect shows synthetic discipline @sn-fixture-path-inspect", async ({
@@ -23,12 +25,13 @@ test("SecureNow fixture-path-01 Path inspect shows synthetic discipline @sn-fixt
   test.setTimeout(120_000);
 
   await prepareSecureNowMockOperatorPage(page, baseURL!);
-
+  await prepareSecureNowMockOperatorShellForNavigation(page);
   await registerSecureNowFixturePathInspectRoutes(page);
 
   await page.goto(secureNowRemediationFactoryPathInspectHref(SECURENOW_FIXTURE_PATH_INSPECT_PATH_ID), {
     waitUntil: "domcontentloaded",
   });
+  await waitForSecureNowMockOperatorShellReady(page);
 
   const panel = page.getByTestId("security-evidence-path-inspect-panel");
   await expect(panel).toBeVisible({ timeout: 60_000 });
