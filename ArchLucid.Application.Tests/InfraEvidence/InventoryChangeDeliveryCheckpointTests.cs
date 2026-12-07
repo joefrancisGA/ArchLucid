@@ -110,6 +110,31 @@ public sealed class InventoryChangeDeliveryCheckpointTests
         }
     }
 
+    [Fact]
+    public async Task Sqlite_path_with_semicolon_cannot_inject_connection_options()
+    {
+        // Interpolated "Data Source={path}" would treat ";Mode=Memory" as a connection option.
+        string path = Path.Combine(Path.GetTempPath(), "fnd124-" + Guid.NewGuid().ToString("N") + ";Mode=Memory.db");
+        try
+        {
+            using SqliteInventoryChangeDeliveryCheckpoint checkpoint = new(path);
+            Assert.True(File.Exists(path));
+            AssertApplyResult(
+                await checkpoint.ApplyAsync([Obs(1, "obs-1", new { observed = 1 })]),
+                0,
+                1,
+                ["obs-1"]);
+            Assert.Equal(["obs-1"], checkpoint.ListObservationIdsOrdered());
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     private static async Task Assert_restart_assurance_scenario_async(
         IInventoryChangeDeliveryCheckpoint checkpoint,
         Func<IInventoryChangeDeliveryCheckpoint, IReadOnlyList<string>> listIds)

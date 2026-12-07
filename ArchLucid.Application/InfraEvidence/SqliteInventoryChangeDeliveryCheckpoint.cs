@@ -12,7 +12,9 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
     public SqliteInventoryChangeDeliveryCheckpoint(string databasePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
-        _connection = new SqliteConnection($"Data Source={databasePath}");
+        // Builder treats the whole path as DataSource so ";Mode=..." cannot inject connection options.
+        string connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ConnectionString;
+        _connection = new SqliteConnection(connectionString);
         _connection.Open();
         using SqliteCommand create = _connection.CreateCommand();
         create.CommandText =
