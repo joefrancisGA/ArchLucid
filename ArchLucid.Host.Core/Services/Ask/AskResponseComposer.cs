@@ -79,13 +79,16 @@ public sealed class AskResponseComposer(
     public async Task PersistFallbackAsync(AskPreparedContext prepared, AskResponse response, CancellationToken cancellationToken) =>
         await PersistRunScopedTurnAsync(prepared, response, parsed: null, cancellationToken);
 
+    public string BuildFindingTurnMetadata(AskResponse response, AskHistoryEvidenceScope? historyEvidence) =>
+        SerializeMetadata(response, historyEvidenceScope: historyEvidence);
+
     public Task PersistFindingTurnAsync(
         Guid threadId,
         AskResponse response,
         AskHistoryEvidenceScope? historyEvidence,
         CancellationToken cancellationToken)
     {
-        string metadataJson = SerializeMetadata(response, historyEvidenceScope: historyEvidence);
+        string metadataJson = BuildFindingTurnMetadata(response, historyEvidence);
 
         // Finding conversations are not platform reference documents. Keep the
         // durable thread, but do not publish private finding turns to the vector corpus.

@@ -1,6 +1,9 @@
 using System.Data.SqlTypes;
 
+using System.Data;
+
 using ArchLucid.Core.Conversation;
+using ArchLucid.Persistence.Transactions;
 using ArchLucid.Core.Pagination;
 
 namespace ArchLucid.Persistence.Conversation;
@@ -98,8 +101,14 @@ public sealed class InMemoryConversationThreadRepository : IConversationThreadRe
     }
 
     /// <inheritdoc />
-    public Task UpdateLastUpdatedAsync(Guid threadId, DateTime updatedUtc, CancellationToken ct)
+    public Task UpdateLastUpdatedAsync(
+        Guid threadId,
+        DateTime updatedUtc,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ct.ThrowIfCancellationRequested();
         lock (_gate)
         {
