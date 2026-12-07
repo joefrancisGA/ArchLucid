@@ -6,6 +6,7 @@ import {
   CORE_PILOT_FIRST_REVIEW_HEADING_COMPACT,
   CORE_PILOT_FIRST_REVIEW_MINIMIZED_BUTTON,
   CORE_PILOT_FIRST_SESSION_GUIDANCE_BULLETS,
+  CORE_PILOT_SPINE_CLEAR_NEXT_ACTION,
   CORE_PILOT_WORKFLOW_SUMMARY_LINE,
 } from "./core-pilot-first-review-copy";
 
@@ -30,6 +31,8 @@ describe("core-pilot-first-review-copy (buyer first-run)", () => {
     expect(CORE_PILOT_WORKFLOW_SUMMARY_LINE.toLowerCase()).toMatch(/sponsor briefing/);
     expect(CORE_PILOT_FIRST_SESSION_GUIDANCE_BULLETS[2]?.toLowerCase()).toMatch(/before seal/);
     expect(CORE_PILOT_FIRST_SESSION_GUIDANCE_BULLETS[2]?.toLowerCase()).not.toMatch(/after commit/);
+    expect(CORE_PILOT_SPINE_CLEAR_NEXT_ACTION.toLowerCase()).toMatch(/sponsor briefing/);
+    expect(CORE_PILOT_SPINE_CLEAR_NEXT_ACTION.toLowerCase()).toMatch(/deliverables/);
   });
 
   it("labels the minimized first-review control consistently", () => {
