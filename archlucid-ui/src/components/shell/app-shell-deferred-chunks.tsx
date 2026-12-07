@@ -151,7 +151,7 @@ export const CtoDemoJourneyCaptionBarDeferred = createDeferredComponentFromManif
   { suppressLoading: true },
 );
 
-/** Closed-by-default infrastructure ask drawer — off sync shell First Load JS. */
+/** Closed-by-default infrastructure ask drawer — off the synchronous shell First Load JS. */
 export const InfrastructureAskDrawerHostDeferred = createDeferredComponentFromManifest(
   "app-shell-infrastructure-ask-drawer",
   { suppressLoading: true },
