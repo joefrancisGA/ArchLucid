@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Fast subset of run_optional_agent_slices.sh for PR smoke (no Api HTTP integration).
+# JSON oracles exercised here: correction-chain-oracle-cases.json, notice-preview-parity-cases.json,
+# notice-preview-distinct-parity-cases.json, joint-materiality-notice-mini.json (via Python mirrors).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 UI="${ROOT}/archlucid-ui"
 # Tags: @fnd115-architecture-hub | @fnd115-diagrams-workbench | @fnd115-drift-workbench
 #       | @fnd115-diagram-reconcile | @fnd115-engineering-case-deep-link
+#       | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
 TAG="${1:-@fnd115-architecture-hub}"
 
 cd "$UI"

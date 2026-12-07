@@ -10,7 +10,11 @@ const { useReport, reportProps, getRunDetailMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
-  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => {
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+    readonly coverage: { evidenceArtifactId: string };
+  }) => {
     reportProps(props);
     return <div data-testid="infra-diagram-unresolved-contradiction-report" />;
   },
@@ -110,8 +114,13 @@ describe("ResourceHubSnapshotEvidenceContradiction", () => {
       expect(screen.getByTestId("infra-diagram-unresolved-contradiction-report")).toBeInTheDocument();
     });
     expect(reportProps).toHaveBeenCalled();
-    const props = reportProps.mock.calls.at(-1)?.[0] as { snapshotId: string; runId: string };
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      snapshotId: string;
+      runId: string;
+      coverage: { evidenceArtifactId: string };
+    };
     expect(props.snapshotId).toBe(snapshotId);
     expect(props.runId).toBe(runId);
+    expect(props.coverage.evidenceArtifactId).toBe(snapshotId);
   });
 });

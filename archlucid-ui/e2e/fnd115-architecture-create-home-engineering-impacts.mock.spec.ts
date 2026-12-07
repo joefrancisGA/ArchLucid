@@ -7,8 +7,8 @@ import {
   FND115_CASE_ID,
   FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID,
   FND115_FINDING_ID,
+  FND115_CREATE_HOME_RUN_ID,
   FND115_IMPACTS_PATH,
-  FND115_RUN_ID,
   fixtureFnd115ContradictionCreateHomeRunDetail,
 } from "./fixtures/fnd115-contradiction-review";
 import { waitForLiveOperatorPageHydration } from "./helpers/live-page-readiness";
@@ -22,13 +22,13 @@ test("Create-home review forwards graph snapshot into engineering impacts href @
 
   const snapshotId = FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID;
   const engineeringCaseEndpoint =
-    `/api/proxy/v1/runs/${FND115_RUN_ID}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
+    `/api/proxy/v1/runs/${FND115_CREATE_HOME_RUN_ID}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
 
   await suppressOnboardingForMockE2e(page);
 
   await registerOperatorJourneyApiRoutes(page, {
     runDetail: {
-      runId: FND115_RUN_ID,
+      runId: FND115_CREATE_HOME_RUN_ID,
       body: fixtureFnd115ContradictionCreateHomeRunDetail(),
     },
   });
@@ -72,7 +72,7 @@ test("Create-home review forwards graph snapshot into engineering impacts href @
   });
 
   await page.goto(
-    `/architecture/reviews/${FND115_RUN_ID}?fromGeneration=1&intent=create-architecture`,
+    `/architecture/reviews/${FND115_CREATE_HOME_RUN_ID}?fromGeneration=1&intent=create-architecture`,
     { waitUntil: "domcontentloaded" },
   );
 
@@ -84,7 +84,7 @@ test("Create-home review forwards graph snapshot into engineering impacts href @
   await expect(link).toBeVisible({ timeout: 60_000 });
   const href = await link.getAttribute("href");
   expect(href).toContain("/governance/infrastructure/engineering-coverage-impacts");
-  expect(href).toContain(`runId=${FND115_RUN_ID}`);
+  expect(href).toContain(`runId=${FND115_CREATE_HOME_RUN_ID}`);
   expect(href).toContain(`snapshotId=${snapshotId}`);
   expect(href).toContain(`findingId=${FND115_FINDING_ID}`);
 });
