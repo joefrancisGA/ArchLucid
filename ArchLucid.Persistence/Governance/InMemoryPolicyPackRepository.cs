@@ -1,5 +1,6 @@
 using System.Data;
 
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Persistence.Governance;
 
@@ -13,8 +14,18 @@ public sealed class InMemoryPolicyPackRepository : IPolicyPackRepository
     private const int MaxEntries = 2_000;
     private const int ListScopeCap = 500;
     private readonly Lock _gate = new();
+    private readonly IScopeContextProvider? _scopeContextProvider;
 
     private readonly List<PolicyPack> _items = [];
+
+    public InMemoryPolicyPackRepository()
+    {
+    }
+
+    public InMemoryPolicyPackRepository(IScopeContextProvider scopeContextProvider)
+    {
+        _scopeContextProvider = scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
+    }
 
     public Task CreateAsync(
         PolicyPack pack,
@@ -56,9 +67,11 @@ public sealed class InMemoryPolicyPackRepository : IPolicyPackRepository
     public Task<PolicyPack?> GetByIdAsync(Guid policyPackId, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        ScopeContext? scope = _scopeContextProvider?.GetCurrentScope();
         lock (_gate)
         {
-            PolicyPack? pack = _items.FirstOrDefault(x => x.PolicyPackId == policyPackId && !x.IsDeleted);
+            PolicyPack? pack = _items.FirstOrDefault(x =>
+                x.PolicyPackId == policyPackId && !x.IsDeleted && MatchesAmbientScope(x, scope));
             return Task.FromResult(pack is null ? null : Copy(pack));
         }
     }
@@ -70,11 +83,12 @@ public sealed class InMemoryPolicyPackRepository : IPolicyPackRepository
         if (policyPackIds is null || policyPackIds.Count == 0)
             return Task.FromResult<IReadOnlyList<PolicyPack>>(Array.Empty<PolicyPack>());
 
+        ScopeContext? scope = _scopeContextProvider?.GetCurrentScope();
         HashSet<Guid> idSet = policyPackIds.ToHashSet();
         lock (_gate)
         {
             List<PolicyPack> result = _items
-                .Where(x => idSet.Contains(x.PolicyPackId) && !x.IsDeleted)
+                .Where(x => idSet.Contains(x.PolicyPackId) && !x.IsDeleted && MatchesAmbientScope(x, scope))
                 .Select(Copy)
                 .ToList();
             return Task.FromResult<IReadOnlyList<PolicyPack>>(result);
@@ -98,6 +112,16 @@ public sealed class InMemoryPolicyPackRepository : IPolicyPackRepository
                 .ToList();
             return Task.FromResult<IReadOnlyList<PolicyPack>>(result);
         }
+    }
+
+    private static bool MatchesAmbientScope(PolicyPack pack, ScopeContext? scope)
+    {
+        if (scope is null || scope.TenantId == Guid.Empty)
+            return true;
+
+        return pack.TenantId == scope.TenantId
+               && pack.WorkspaceId == scope.WorkspaceId
+               && pack.ProjectId == scope.ProjectId;
     }
 
     private static PolicyPack Copy(PolicyPack pack) =>
