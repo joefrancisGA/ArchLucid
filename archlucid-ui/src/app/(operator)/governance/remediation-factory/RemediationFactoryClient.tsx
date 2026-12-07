@@ -322,6 +322,7 @@ export function RemediationFactoryClient() {
   const { productLine } = useProductLine();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const linkedRunIdFromUrl = (searchParams.get("runId") ?? "").trim();
   const pathname = usePathname() ?? "";
   const navHref = remediationFactoryPathForProductLine(productLine);
   const pageTitle = resolveSecureNowPageHeading(
@@ -1231,6 +1232,7 @@ export function RemediationFactoryClient() {
         selectedFinding={selectedFinding}
         selectedPath={selectedPath}
         selectPromptPreset={pathInspectSelectEmptyState}
+        linkedRunId={linkedRunIdFromUrl.length > 0 ? linkedRunIdFromUrl : undefined}
       />
 
       <section

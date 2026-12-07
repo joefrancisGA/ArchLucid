@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { CopyIdButton } from "@/components/CopyIdButton";
+import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { SecurityEvidencePathRankReasonDisclosure } from "@/components/security/SecurityEvidencePathRankReasonDisclosure";
 import { SecurityEvidencePathRankSortKeyDisclosure } from "@/components/security/SecurityEvidencePathRankSortKeyDisclosure";
@@ -28,6 +29,8 @@ import { useOperationalSecurityFindingDetailQuery } from "@/hooks/use-operationa
 import { useAgentExecutionMode } from "@/hooks/use-agent-execution-mode";
 import { useSecurityEvidencePathDetailQuery } from "@/hooks/use-security-evidence-path-detail-query";
 import { useSecurityEvidencePathRankQuery } from "@/hooks/use-security-evidence-path-rank-query";
+import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidence-path-report-query";
+import { readVerifiedSnapshotResourceCoverageFromAttackPathReport } from "@/lib/analysis-coverage";
 import { OPERATOR_TYPOGRAPHY, OPERATOR_LINK } from "@/lib/design-tokens-shell-typography";
 import type { RemediationPrioritizedFinding } from "@/lib/remediation-factory-types";
 import {
@@ -176,6 +179,50 @@ import {
   secureNowPathInspectHopEvidenceReferenceCopyValue,
   secureNowPathInspectHopEvidenceReferenceLabel,
 } from "@/lib/product-line/securenow-hop-evidence-reference-copy";
+
+function PathInspectSnapshotEvidenceContradiction(props: {
+  readonly snapshotId: string;
+  readonly linkedRunId: string;
+}): React.JSX.Element | null {
+  const snapshotId = props.snapshotId.trim();
+  const linkedRunId = props.linkedRunId.trim();
+
+  if (snapshotId.length === 0 || linkedRunId.length === 0) {
+    return null;
+  }
+
+  return (
+    <ScopedPathInspectSnapshotEvidenceContradiction snapshotId={snapshotId} linkedRunId={linkedRunId} />
+  );
+}
+
+function ScopedPathInspectSnapshotEvidenceContradiction(props: {
+  readonly snapshotId: string;
+  readonly linkedRunId: string;
+}): React.JSX.Element | null {
+  const report = useSecurityEvidencePathReportQuery(props.snapshotId);
+
+  if (report.isPending || report.isError) {
+    return null;
+  }
+
+  const resourceCoverage = readVerifiedSnapshotResourceCoverageFromAttackPathReport(
+    props.snapshotId,
+    report.data,
+  );
+
+  if (resourceCoverage == null) {
+    return null;
+  }
+
+  return (
+    <InfraDiagramUnresolvedContradictionReport
+      runId={props.linkedRunId}
+      snapshotId={props.snapshotId}
+      coverage={resourceCoverage}
+    />
+  );
+}
 
 function PathHopsTable(props: {
   readonly hops: ReadonlyArray<SecurityEvidencePathHop>;
@@ -813,6 +860,8 @@ export function SecurityEvidencePathInspectPanel(props: {
   readonly hasInventoryRows?: boolean;
   readonly selectPromptPreset?: EnterpriseCompactEmptyStateProps;
   readonly showFocusPathInspectShortcutHint?: boolean;
+  /** Optional architecture run id for FND-115 contradiction hydration on this path's snapshot. */
+  readonly linkedRunId?: string | null;
 }) {
   const selectedFinding = props.selectedFinding ?? props.selectedFindingSummary;
   const selectedPath = props.selectedPath ?? props.selectedPathSummary;
@@ -1064,6 +1113,15 @@ export function SecurityEvidencePathInspectPanel(props: {
             securityEvidencePathId={resolvedPathId}
             disabled={partialCapture}
           />
+          {props.linkedRunId != null
+          && props.linkedRunId.trim().length > 0
+          && pathQuery.data.snapshotId != null
+          && pathQuery.data.snapshotId.trim().length > 0 ? (
+            <PathInspectSnapshotEvidenceContradiction
+              snapshotId={pathQuery.data.snapshotId.trim()}
+              linkedRunId={props.linkedRunId.trim()}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <StatusTag kind="neutral" label={formatSecurityEvidencePathKindLabel(pathQuery.data.pathKind)} title={pathQuery.data.pathKind} />
             <StatusTag
