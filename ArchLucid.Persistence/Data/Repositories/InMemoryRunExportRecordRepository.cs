@@ -1,7 +1,9 @@
+using System.Data;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Metadata;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
@@ -15,8 +17,13 @@ public sealed class InMemoryRunExportRecordRepository : IRunExportRecordReposito
     private readonly Lock _gate = new();
 
     /// <inheritdoc />
-    public Task CreateAsync(RunExportRecord record, CancellationToken cancellationToken = default)
+    public Task CreateAsync(
+        RunExportRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
 
