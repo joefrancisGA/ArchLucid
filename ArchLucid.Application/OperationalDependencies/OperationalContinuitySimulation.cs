@@ -137,7 +137,7 @@ public sealed record OperationalContinuityScenarioResult(IReadOnlyList<Operation
 public sealed record OperationalContinuityResult(OperationalContinuityContext Context, OperationalContinuityStatus Status,
     bool ModeledScopeComplete, IReadOnlyList<OperationalContinuityScenarioResult> Scenarios,
     IReadOnlyList<string> EvidenceIds, IReadOnlyList<OperationalContinuityLimitation> Limitations, string DiagramMermaid,
-    string ReportMarkdown);
+    string ReportMarkdown, OperationalSafetyPlanningFacts? PlanningFacts = null);
 
 /// <summary>Isolated counterfactuals. Does not acquire evidence, write to the graph or approve a change.</summary>
 public static class OperationalContinuitySimulation

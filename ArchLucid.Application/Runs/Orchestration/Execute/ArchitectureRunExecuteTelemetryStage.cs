@@ -75,7 +75,10 @@ public sealed class ArchitectureRunExecuteTelemetryStage(
             if (ex is not RunCostBudgetExceededPartialPersistRecordedException
                 and not AgentOutputQualityGateRejectedException)
             {
-                await recordFailure(runId, actor, ex, cancellationToken).ConfigureAwait(false);
+                // Failure-envelope audit and status writes must not inherit a cancelled request
+                // token. BaselineMutationAuditService rethrows OperationCanceledException, which
+                // would hide the underlying agent failure after selective prep already wiped results.
+                await recordFailure(runId, actor, ex, CancellationToken.None).ConfigureAwait(false);
             }
 
             throw;

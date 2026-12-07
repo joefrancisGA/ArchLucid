@@ -123,6 +123,144 @@ public sealed class DraftIntakeReasoningServiceTests
     }
 
     [Fact]
+    public async Task ReasonAsync_static_prefix_is_byte_stable_across_volatile_draft_fields()
+    {
+        const string intentA = "Build a compliance workflow for internal analysts.";
+        const string intentB = "Migrate billing ledgers onto Azure SQL.";
+        const string messageA = "What should I clarify first about compliance?";
+        const string messageB = "Which ledger tables matter for migration?";
+
+        List<string> capturedUserPrompts = [];
+
+        async Task CapturePromptAsync(
+            Guid draftId,
+            Guid threadId,
+            string freeTextIntent,
+            string message)
+        {
+            DraftRequestResponse draft = new()
+            {
+                DraftId = draftId,
+                TenantId = _scope.TenantId,
+                WorkspaceId = _scope.WorkspaceId,
+                ProjectId = _scope.ProjectId,
+                CreatedByUserId = "operator@test",
+                Status = DraftRequestStatus.Drafting,
+                Document = new DraftRequestDocument
+                {
+                    FreeTextIntent = freeTextIntent,
+                },
+            };
+
+            Mock<IDraftRequestRepository> repository = new();
+            SetUpAuthorizedDraft(repository, draft);
+            repository
+                .Setup(r => r.TryBindConversationThreadAsync(draft, threadId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((DraftRequestResponse expected, Guid id, CancellationToken _) =>
+                {
+                    expected.Document.ConversationThreadId = id;
+                    return expected;
+                });
+
+            Mock<IConversationService> conversation = new();
+            conversation
+                .Setup(static c => c.GetOrCreateThreadAsync(
+                    null,
+                    It.IsAny<Guid>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<Guid>(),
+                    null,
+                    null,
+                    null,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ConversationThread
+                {
+                    ThreadId = threadId,
+                    TenantId = _scope.TenantId,
+                    WorkspaceId = _scope.WorkspaceId,
+                    ProjectId = _scope.ProjectId,
+                });
+            conversation
+                .Setup(c => c.GetVerifiedDraftHistoryAsync(It.IsAny<ScopeContext>(), threadId, It.IsAny<int>(),
+                    It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<IReadOnlySet<Guid>>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync([]);
+            conversation
+                .Setup(c => c.AppendUserMessageAsync(threadId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+            conversation
+                .Setup(c => c.AppendAssistantMessageAsync(
+                    threadId,
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            Mock<IAgentCompletionClient> llm = new();
+            llm
+                .Setup(c => c.CompleteJsonAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<int?>(),
+                    It.IsAny<float?>(),
+                    It.IsAny<CancellationToken>()))
+                .Callback<string, string, int?, float?, CancellationToken>(
+                    (_, userPrompt, _, _, _) => capturedUserPrompts.Add(userPrompt))
+                .ReturnsAsync("""{"answer":"ok"}""");
+
+            DraftIntakeReasoningService sut = new(
+                repository.Object,
+                conversation.Object,
+                llm.Object,
+                NullLogger<DraftIntakeReasoningService>.Instance,
+                CreateAccess(),
+                Mock.Of<IConversationThreadRepository>());
+
+            DraftIntakeReasonResponse? result = await sut.ReasonAsync(
+                draftId,
+                new DraftIntakeReasonRequest { Message = message },
+                _scope,
+                CancellationToken.None);
+
+            result.Should().NotBeNull();
+        }
+
+        await CapturePromptAsync(
+            Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            intentA,
+            messageA);
+        await CapturePromptAsync(
+            Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
+            intentB,
+            messageB);
+
+        capturedUserPrompts.Should().HaveCount(2);
+        string first = capturedUserPrompts[0];
+        string second = capturedUserPrompts[1];
+        string expectedPrefix = AskUserPromptStaticPrefix.IntakeUserPrefix;
+        int prefixLength = expectedPrefix.Length;
+
+        first.Should().StartWith(expectedPrefix);
+        second.Should().StartWith(expectedPrefix);
+        first[..prefixLength].Should().Be(second[..prefixLength]);
+
+        first.IndexOf(intentA, StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(prefixLength);
+        first.IndexOf(messageA, StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(prefixLength);
+        second.IndexOf(intentB, StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(prefixLength);
+        second.IndexOf(messageB, StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(prefixLength);
+    }
+
+    [Fact]
     public async Task ReasonAsync_Throws_WhenDraftStatusDoesNotAllowReasoning()
     {
         Guid draftId = Guid.Parse("66666666-6666-6666-6666-666666666666");
