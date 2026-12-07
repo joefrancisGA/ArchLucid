@@ -33,12 +33,12 @@ public sealed class SecureNowPostureOverviewTests
     }
 
     [Theory]
-    [InlineData("incomplete", "unknown", "latest_coverage_incomplete")]
-    [InlineData("projection", "incomparable", "projection_changed")]
-    [InlineData("foreign", "unknown", "observation_history_unbounded_or_foreign")]
-    [InlineData("stale", "unknown", "recent_observation_missing")]
-    [InlineData("tie", "unknown", "latest_observation_ambiguous")]
-    [InlineData("no-baseline", "unknown", "accepted_baseline_unavailable")]
+    [InlineData("incomplete", "unknown", "latest-coverage-incomplete")]
+    [InlineData("projection", "incomparable", "projection-changed")]
+    [InlineData("foreign", "unknown", "observation-history-unbounded-or-foreign")]
+    [InlineData("stale", "unknown", "recent-observation-missing")]
+    [InlineData("tie", "unknown", "latest-observation-ambiguous")]
+    [InlineData("no-baseline", "unknown", "accepted-baseline-unavailable")]
     public async Task Missing_or_incompatible_evidence_never_produces_a_delta_or_falls_back(
         string variation, string state, string reason)
     {
@@ -139,7 +139,7 @@ public sealed class SecureNowPostureOverviewTests
             .ReadAsync(Subscription, CancellationToken.None);
 
         Assert.Equal("unknown", result.Comparison);
-        Assert.Equal("latest_coverage_incomplete", result.Reason);
+        Assert.Equal("latest-coverage-incomplete", result.Reason);
         Assert.True(result.RecentSampleLimited);
         Assert.Equal(complete.CaptureId, Assert.Single(result.CompleteObservations).CaptureId);
     }

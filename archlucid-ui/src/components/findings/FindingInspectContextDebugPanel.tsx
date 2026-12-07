@@ -90,10 +90,15 @@ export function FindingInspectContextDebugPanel(props: FindingInspectContextDebu
           className="border-t border-neutral-200 px-4 py-3 dark:border-neutral-700"
         >
           {loading ? (
-            <ul className="m-0 list-none space-y-2 p-0">
-              <li className="h-16 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
-              <li className="h-16 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
-            </ul>
+            <div role="status" aria-busy="true" data-testid="finding-inspect-context-debug-loading">
+              <p className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
+                Loading evidence trace detail…
+              </p>
+              <ul className="m-0 mt-2 list-none space-y-2 p-0" aria-hidden="true">
+                <li className="h-16 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
+                <li className="h-16 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800" />
+              </ul>
+            </div>
           ) : null}
 
           {!loading && provenanceFailure !== null ? (

@@ -40,7 +40,7 @@ export function ImpactPreviewEmptyState(props: ImpactPreviewEmptyStateProps): Re
     </p>
   ) : null;
 
-  if (props.pageState === "ready") {
+  if (props.pageState === "ready" || props.pageState === "baseline_load_failed") {
     return null;
   }
 

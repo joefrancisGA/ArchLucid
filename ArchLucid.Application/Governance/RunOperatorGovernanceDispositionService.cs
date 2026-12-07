@@ -84,6 +84,7 @@ public sealed class RunOperatorGovernanceDispositionService(
         if (!updated)
             throw new KeyNotFoundException($"Run '{runId}' was not found.");
 
+        string trimmedActor = actorUserId.Trim();
         AuditEvent auditEvent = new()
         {
             OccurredUtc = occurredUtc.UtcDateTime,
@@ -92,13 +93,16 @@ public sealed class RunOperatorGovernanceDispositionService(
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
             RunId = runId,
+            ActorUserId = trimmedActor,
+            ActorUserName = trimmedActor,
+            ExplicitActor = true,
             DataJson = JsonSerializer.Serialize(
                 new
                 {
                     runId,
                     decision = decisionName,
                     rationale,
-                    actorUserId = actorUserId.Trim(),
+                    actorUserId = trimmedActor,
                     occurredUtc = occurredUtc.UtcDateTime,
                 }),
         };
@@ -116,7 +120,7 @@ public sealed class RunOperatorGovernanceDispositionService(
             Decision = request.Decision,
             Rationale = rationale,
             OccurredAtUtc = occurredUtc,
-            RecordedByUserId = actorUserId.Trim(),
+            RecordedByUserId = trimmedActor,
         };
     }
 }

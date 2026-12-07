@@ -9,6 +9,7 @@ import {
   LONG_OPERATION_HOME_PAGE_STATUS_HINT,
   LONG_OPERATION_QUEUE_STATUS_REFRESH_HINT,
 } from "@/lib/operations/long-operation-wait-copy";
+import { ARCHITECTURE_REVIEWS_HUB_PATH } from "@/lib/vocabulary/planning-reviews-vocabulary";
 import { cn } from "@/lib/utils";
 
 export type LongOperationWaitNoticeProps = {
@@ -75,10 +76,7 @@ export function LongOperationWaitNotice(props: LongOperationWaitNoticeProps): Re
       {showTimeout ? (
         <p className={cn("m-0 mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
           Recovery:{" "}
-          <Link
-            href="/architecture/reviews?projectId=default"
-            className={OPERATOR_BODY_INLINE_LINK_CLASS}
-          >
+          <Link href={ARCHITECTURE_REVIEWS_HUB_PATH} className={OPERATOR_BODY_INLINE_LINK_CLASS}>
             Reviews
           </Link>
           {" · "}

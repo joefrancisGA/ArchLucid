@@ -12,7 +12,7 @@ vi.mock("@/hooks/use-pilot-roi-baseline-completeness", () => ({
   usePilotRoiBaselineCompleteness: () => ({
     loading: false,
     complete: false,
-    loadFailed: false,
+    loadFailure: null,
     reload,
   }),
 }));

@@ -17,7 +17,7 @@ describe("useSponsorDashboardHelpWorkspaceReadiness", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: true,
-      loadFailed: false,
+      loadFailure: null,
       reload: vi.fn(),
     });
 
@@ -36,7 +36,7 @@ describe("useSponsorDashboardHelpWorkspaceReadiness", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: false,
-      loadFailed: false,
+      loadFailure: null,
       reload: vi.fn(),
     });
 

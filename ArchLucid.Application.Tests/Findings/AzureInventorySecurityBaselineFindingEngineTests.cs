@@ -6,6 +6,7 @@ using System.Text.Json;
 using ArchLucid.Application;
 using ArchLucid.Application.Exports;
 using ArchLucid.Application.Findings;
+using ArchLucid.Contracts.Analysis;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Findings.Payloads;
@@ -197,6 +198,84 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
         finding.PolicyRuleId.Should().Be("sec-base-036");
         var payload = finding.Payload.Should().BeOfType<RequirementFindingPayload>().Subject;
         payload.RequirementText.Should().Contain(value == "null" ? "Insufficient evidence" : "local authentication is enabled");
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_event_grid_disabled_local_auth_without_subscription_evidence_records_partial_coverage()
+    {
+        const string resourceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventGrid/topics/topic1";
+        string resourcesJson =
+            "[{\"resourceType\":\"Microsoft.EventGrid/topics\",\"resourceId\":\"" + resourceId
+            + "\",\"properties\":{\"disableLocalAuth\":true}}]";
+        var package = CreatePackage(resourcesJson);
+        var engineType = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, engineType.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("sec-base-036"), registry);
+        FindingAnalysisContext context = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        findings.Should().BeEmpty();
+        context.HeldCheckLedger!.HasResourceCoverageGap.Should().BeTrue();
+        ResourceAnalysisCoverageDetail? coverage = context.HeldCheckLedger.ResourceCoverage;
+        coverage.Should().NotBeNull();
+        coverage!.State.Should().Be("incomplete");
+        coverage.Rows.Should().Contain(row =>
+            row.ResourceId.Equals(resourceId, StringComparison.OrdinalIgnoreCase)
+            && row.Dimension == "event-grid-local-authentication"
+            && row.State == "partial");
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_event_grid_with_successful_subscription_companion_allows_evaluated_without_findings()
+    {
+        const string resourceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventGrid/topics/topic1";
+        string resourcesJson =
+            "[{\"resourceType\":\"Microsoft.EventGrid/topics\",\"resourceId\":\"" + resourceId
+            + "\",\"properties\":{\"disableLocalAuth\":true}}]";
+        string subscriptionsJson =
+            "[{\"sourceResourceId\":\"" + resourceId
+            + "\",\"subscriptionName\":\"orders\",\"collectionStatus\":\"Succeeded\",\"destinationKind\":\"WebHook\",\"deliveryAuthentication\":\"entra-webhook\"}]";
+        var package = CreatePackage(
+            ("resources.json", resourcesJson),
+            ("event-grid-subscriptions.json", subscriptionsJson));
+        var engineType = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, engineType.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("sec-base-036"), registry);
+        FindingAnalysisContext context = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        findings.Should().BeEmpty();
+        context.HeldCheckLedger!.HasResourceCoverageGap.Should().BeFalse();
+        ResourceAnalysisCoverageDetail? coverage = context.HeldCheckLedger.ResourceCoverage;
+        coverage.Should().NotBeNull();
+        coverage!.State.Should().Be("complete");
+        coverage.Rows.Should().ContainSingle(row =>
+            row.State == "evaluated_without_findings"
+            && row.Dimension == "event-grid-local-authentication");
     }
 
     [Theory]
@@ -393,12 +472,15 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
         return (engine, null);
     }
 
-    private static AzureExtractorPackageDownloadRecord CreatePackage(string resourcesJson)
+    private static AzureExtractorPackageDownloadRecord CreatePackage(string resourcesJson) =>
+        CreatePackage(("resources.json", resourcesJson));
+
+    private static AzureExtractorPackageDownloadRecord CreatePackage(params (string Name, string Content)[] entries)
     {
         return new AzureExtractorPackageDownloadRecord
         {
             PackageId = Guid.NewGuid(),
-            PackageBytes = BuildZip(("resources.json", resourcesJson)),
+            PackageBytes = BuildZip(entries),
         };
     }
 

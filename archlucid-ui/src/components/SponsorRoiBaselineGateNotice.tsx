@@ -34,7 +34,7 @@ export type SponsorRoiBaselineGateNoticeProps = {
 export function SponsorRoiBaselineGateNotice(
   props: SponsorRoiBaselineGateNoticeProps,
 ): React.JSX.Element | null {
-  const { loading, complete, loadFailed, reload } = usePilotRoiBaselineCompleteness();
+  const { loading, complete, loadFailure, reload } = usePilotRoiBaselineCompleteness();
   const [sendAnyway, setSendAnyway] = useState(false);
 
   useEffect(() => {
@@ -87,7 +87,7 @@ export function SponsorRoiBaselineGateNotice(
     );
   }
 
-  if (loadFailed) {
+  if (loadFailure !== null) {
     return (
       <div
         role="status"

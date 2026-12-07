@@ -79,4 +79,40 @@ describe("AssessmentCorrectionStatusPanel", () => {
     const { container } = render(<AssessmentCorrectionStatusPanel />);
     expect(container.textContent).toBe("");
   });
+
+  it("auto-loads when valid initials and autoLoad are set", async () => {
+    controls.fetch.mockResolvedValue({
+      originalAssessmentId: "11111111-1111-1111-1111-111111111111",
+      authoritativeAssessmentId: null,
+      state: "originalSealed",
+      history: [],
+    });
+
+    render(
+      <AssessmentCorrectionStatusPanel
+        initialOriginalAssessmentId="11111111-1111-1111-1111-111111111111"
+        initialOriginalDescriptorSha256={"a".repeat(64)}
+        autoLoad
+      />,
+    );
+
+    await screen.findByTestId("assessment-correction-status-result");
+    expect(controls.fetch).toHaveBeenCalledTimes(1);
+    expect(controls.fetch.mock.calls[0][0].originalAssessmentId).toBe("11111111-1111-1111-1111-111111111111");
+    expect(screen.getByRole("button", { name: "Download status export" })).toBeTruthy();
+  });
+
+  it("does not auto-load when initials fail validation", async () => {
+    render(
+      <AssessmentCorrectionStatusPanel
+        initialOriginalAssessmentId="not-a-guid"
+        initialOriginalDescriptorSha256="short"
+        autoLoad
+      />,
+    );
+
+    await waitFor(() => {
+      expect(controls.fetch).not.toHaveBeenCalled();
+    });
+  });
 });

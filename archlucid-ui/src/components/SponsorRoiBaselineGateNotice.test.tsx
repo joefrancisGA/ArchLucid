@@ -8,14 +8,14 @@ const reloadMock = vi.fn();
 const completenessState = vi.hoisted(() => ({
   loading: false,
   complete: false as boolean | null,
-  loadFailed: false,
+  loadFailure: null as { kind: string; message: string } | null,
 }));
 
 vi.mock("@/hooks/use-pilot-roi-baseline-completeness", () => ({
   usePilotRoiBaselineCompleteness: () => ({
     loading: completenessState.loading,
     complete: completenessState.complete,
-    loadFailed: completenessState.loadFailed,
+    loadFailure: completenessState.loadFailure,
     reload: reloadMock,
   }),
 }));
@@ -40,7 +40,7 @@ describe("SponsorRoiBaselineGateNotice", () => {
   beforeEach(() => {
     completenessState.loading = false;
     completenessState.complete = false;
-    completenessState.loadFailed = false;
+    completenessState.loadFailure = null;
     reloadMock.mockReset();
   });
 
@@ -87,7 +87,7 @@ describe("SponsorRoiBaselineGateNotice", () => {
   });
 
   it("shows retry affordances when the baseline probe fails", () => {
-    completenessState.loadFailed = true;
+    completenessState.loadFailure = { kind: "http", message: "unavailable" };
     completenessState.complete = null;
 
     render(<SponsorRoiBaselineGateNotice isFinalized />);
