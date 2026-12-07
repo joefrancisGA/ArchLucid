@@ -2,7 +2,7 @@
 
 # FND-075, FND-076, FND-084, FND-086 — implementation closeout (engineering)
 
-**Status (engineering, owner 2026-12-05):** Protocols, default-off flags, migrations **439/440**, disposable-SQL and focused unit/integration rehearsals are **engineering-complete** on `master`. **FND-084** is **removed from the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md)**; all remainder is **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)**. FND-075, FND-076, and FND-086 parent rows stay open for rollout receipts and follow-on scope where noted below.
+**Status (engineering):** Protocols, default-off flags, migrations **439/440**, and focused unit/integration rehearsals were **engineering-complete on `master` as of 2026-12-05**. **FND-084** is **removed from the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md)**; all remainder is **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)**. **FND-075** and **FND-076** were removed from the active backlog on **2026-12-07** per owner direction; rollout receipts stay on **G-OPS-02** and **G-OPS-18**. **FND-086** stays open for representative cohort evidence.
 
 | ID | Engineering closed at | Remainder routed to |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Record the **exact run URL, checkout SHA, and TRX/summary artifacts** when closi
 
 ## Backlog row semantics after this closeout
 
-- **FND-075 / FND-076:** **Engineering protocol slice closed**; row text for rollout and operational enablement is **G-OPS-02** and **G-OPS-18**.
+- **FND-075 / FND-076:** **Closed** on the active technical backlog (2026-12-07). Rollout and operational enablement remain **G-OPS-02** and **G-OPS-18** only.
 - **FND-084:** **Closed** — removed from active technical backlog; **G-OPS-19** owns all remainder (no open FND-084 engineering row).
 - **FND-086:** **Conservative reuse guards + synthetic/full shadow tests + Worker equivalence case closed at engineering**; broader changed-inventory reuse remains backlog.
 - **FND-125:** **Closed** — removed from active Critical queue; remainder is FND-086 selective reuse and FND-124 event orchestration.
