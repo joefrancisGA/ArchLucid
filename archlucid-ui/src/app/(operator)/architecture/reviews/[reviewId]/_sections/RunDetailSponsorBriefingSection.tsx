@@ -60,8 +60,7 @@ export function RunDetailSponsorBriefingSection(props: RunDetailSponsorBriefingS
   const urlSponsorBriefingOpen = parseSponsorBriefingOpenFromSearchParam(
     searchParams.get(RUN_DETAIL_SPONSOR_BRIEFING_OPEN_PARAM),
   );
-  // Stable SSR/client first paint — URL sync runs in useEffect (avoids hydration mismatch).
-  const [sponsorBriefingOpen, setSponsorBriefingOpenState] = useState(true);
+  const [sponsorBriefingOpen, setSponsorBriefingOpenState] = useState(urlSponsorBriefingOpen);
   const sponsorBriefingOpenRef = useRef(sponsorBriefingOpen);
   sponsorBriefingOpenRef.current = sponsorBriefingOpen;
 

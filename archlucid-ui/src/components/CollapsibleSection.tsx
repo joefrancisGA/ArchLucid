@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { DisclosureTriangleIndicator } from "@/components/DisclosureTriangleIndicator";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { useRunDetailWorkspaceDisclosureForcedOpen } from "@/lib/runs/run-detail-workspace-disclosure-context";
 import { useState, type ReactNode } from "react";
 
 type CollapsibleSectionProps = {
@@ -52,8 +53,10 @@ export function CollapsibleSection({
   children,
 }: CollapsibleSectionProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const workspaceForcedOpen = useRunDetailWorkspaceDisclosureForcedOpen();
   const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : internalOpen;
+  const open =
+    workspaceForcedOpen ?? (isControlled ? controlledOpen : internalOpen);
 
   return (
     <details

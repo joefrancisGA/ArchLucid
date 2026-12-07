@@ -27,6 +27,7 @@ import { resolveArchitectureTabCanEditSource } from "@/lib/architecture/architec
 
 import type { RunDetailPageModel } from "./run-detail-page-model";
 import { resolveReviewPackagePipelineInFlight } from "./resolve-review-package-pipeline-in-flight";
+import { resolveReviewPackagePrimaryAction } from "./resolve-review-package-primary-action";
 import { resolveRunDetailActionsSystemNameLabel } from "@/lib/run-detail-workspace-derive";
 import {
   RecurrenceSchedulePostCommitCardDeferred,
@@ -156,6 +157,21 @@ export function resolveRunDetailTabbedWorkspace(
       <RunDetailArchitectureGraphIsland model={m} context={deferredContext} />
     </div>
   );
+
+  const reviewPackageSponsorHandoffVisible =
+    m.manifestId
+      ? resolveReviewPackagePrimaryAction({
+          runId: m.resolvedDetail.run.runId,
+          manifestId: m.manifestId,
+          hasCommitBlockingFailures: findingCoverageSummary?.hasCommitBlockingFailures === true,
+          blockingFindingCount: blockingApprovalCount,
+          buyerPolishedArtifactTable: m.buyerPolishedArtifactTable,
+          operatorGovernanceDecision: m.resolvedDetail.run.operatorGovernanceDecision,
+          manifestStatus: m.manifestSummary?.status ?? null,
+          runCompleted: m.runCompleted,
+          nextAction: reviewStatusSummary.nextAction,
+        }).kind === "send-to-sponsor"
+      : false;
 
   const sampleReviewPackageSummaryEl =
     m.usedStaticDemoRun ? (
@@ -290,6 +306,7 @@ export function resolveRunDetailTabbedWorkspace(
               manifestStatus={m.manifestSummary?.status ?? null}
               runCompleted={m.runCompleted}
               nextAction={reviewStatusSummary.nextAction}
+              showSponsorHandoff={reviewPackageSponsorHandoffVisible}
               goldenManifestJsonForExport={m.goldenManifestJsonForExport}
               manifestSummary={m.manifestSummaryForUi ?? m.manifestSummary}
               trustEvidenceCard={m.resolvedDetail.trustEvidenceCard}
