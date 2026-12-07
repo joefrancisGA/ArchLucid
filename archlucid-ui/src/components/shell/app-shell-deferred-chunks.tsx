@@ -126,15 +126,6 @@ export const AppShellMainAffordancesDeferred = createDeferredComponentFromManife
   { suppressLoading: true },
 );
 
-export const OnboardingTourDeferred = createDeferredComponentFromManifest("app-shell-onboarding-tour", {
-  suppressLoading: true,
-});
-
-export const RegistrationOnboardingTourAutoStartDeferred = createDeferredComponentFromManifest(
-  "app-shell-registration-onboarding-tour-auto-start",
-  { suppressLoading: true },
-);
-
 export const HelpSearchPanelDeferred: ComponentType<React.ComponentProps<typeof HelpSearchPanel>> =
   createDeferredComponentFromManifest("app-shell-help-search-panel", { suppressLoading: true });
 

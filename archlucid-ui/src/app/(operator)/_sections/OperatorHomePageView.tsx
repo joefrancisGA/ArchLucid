@@ -3,8 +3,6 @@
 import Link from "next/link";
 
 import { OperatorHomeDeferredOnboarding } from "@/components/operator-home/OperatorHomeDeferredOnboarding";
-import { OperatorHomeInFlightSection } from "@/components/operator-home/OperatorHomeInFlightSection";
-import { UnfinishedWorkRail } from "@/components/operator-home/UnfinishedWorkRail";
 import { OperatorHomeWorkspaceMetricsStrip } from "@/components/operator-home/OperatorHomeWorkspaceMetricsStrip";
 import { OperatorHomeWorkspaceActivityProvider } from "@/components/operator-home/operator-home-workspace-activity-context";
 import { OperatorHomeCompactStartingActionsSection } from "@/components/operator-home/OperatorHomeCompactStartingActionsSection";
@@ -40,10 +38,12 @@ import { OPERATOR_ATTENTION_KIND_IDS } from "@/lib/operator/operator-attention-t
 import {
   BuyerPolishedHomeHeroSectionDeferred,
   OperatorHomeBelowFoldPanelsDeferred,
+  OperatorHomeInFlightSectionDeferred,
   OperatorHomeSponsorRoiStripDeferred,
   OperatorHomeGateDeferred,
   OperatorHomeStickinessCockpitDeferred,
   PilotCommandCenterCardDeferred,
+  UnfinishedWorkRailDeferred,
   WorkspaceModeGuidedWorkingOfferHostDeferred,
 } from "./operator-home-page-view-deferred-chunks";
 import { OperatorHomePageHeader } from "./OperatorHomePageHeader";
@@ -174,14 +174,16 @@ function renderOperatorHomeSection(input: RenderOperatorHomeSectionInput): React
     case "in-flight":
       return (
         <div key={input.section.id} data-testid={input.section.testId}>
-          {input.workingMode ? <OperatorHomeInFlightSection runs={input.model.runsDashboard.items} /> : null}
+          {input.workingMode ? (
+            <OperatorHomeInFlightSectionDeferred runs={input.model.runsDashboard.items} />
+          ) : null}
         </div>
       );
 
     case "unfinished":
       return (
         <div key={input.section.id} data-testid={input.section.testId}>
-          <UnfinishedWorkRail runs={input.model.runsDashboard.items} />
+          <UnfinishedWorkRailDeferred runs={input.model.runsDashboard.items} />
         </div>
       );
 

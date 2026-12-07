@@ -72,4 +72,25 @@ export const REVIEWS_HUB_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] =
     modulePath: "@/components/product-line/ArchLucidSealedReviewBuyerPathAuto",
     exportName: "ArchLucidSealedReviewBuyerPathAuto",
   },
+  {
+    id: "reviews-hub-proof-headline",
+    label: "Loading reviews proof headline",
+    variant: "compact",
+    modulePath: "@/components/runs/RunsListProofHeadline",
+    exportName: "RunsListProofHeadline",
+  },
+  {
+    id: "reviews-hub-continue-review-strip",
+    label: "Loading continue-review strip",
+    variant: "panel",
+    modulePath: "@/app/(operator)/architecture/reviews/_sections/ReviewsHubContinueReviewStrip",
+    exportName: "ReviewsHubContinueReviewStrip",
+  },
+  {
+    id: "reviews-hub-working-open-gate-strip",
+    label: "Loading working open-gate strip",
+    variant: "compact",
+    modulePath: "@/components/operator-home/OperatorHomeWorkingOpenGateStrip",
+    exportName: "OperatorHomeWorkingOpenGateStrip",
+  },
 ] as const;

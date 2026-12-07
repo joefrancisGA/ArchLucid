@@ -28,10 +28,8 @@ import {
   HelpPanelDeferred,
   HelpSearchPanelDeferred,
   InfrastructureAskDrawerHostDeferred,
-  OnboardingTourDeferred,
   OperatorShellAccessRedirectsHostDeferred,
   OperatorShellTopBarDeferred,
-  RegistrationOnboardingTourAutoStartDeferred,
   RouteAnnouncerDeferred,
   ShellThemePreferencesAppearanceVocabularyRailDeferred,
   SidebarNavDeferred,
@@ -422,10 +420,6 @@ function AppShellInner({ children }: AppShellClientProps) {
           onHelpGuidesOpenChange={setHelpGuidesOpen}
           onOpenGuidesPanel={openHelpGuidesPanel}
         />
-        <OnboardingTourDeferred />
-        <Suspense fallback={null}>
-          <RegistrationOnboardingTourAutoStartDeferred />
-        </Suspense>
         <AppShellIdleOverlaysDeferred />
       </TooltipProvider>
       </AppShellDeferChromeBoundary>

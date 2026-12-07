@@ -107,6 +107,18 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.WorkspaceModeGuidedWorkingOfferHost,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-in-flight-section":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/OperatorHomeInFlightSection").then(
+          (module) => module.OperatorHomeInFlightSection,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-unfinished-work-rail":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/UnfinishedWorkRail").then(
+          (module) => module.UnfinishedWorkRail,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-hub-inventory":
       return deferredChunkLoader(() =>
         import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory").then(
@@ -165,6 +177,24 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/product-line/ArchLucidSealedReviewBuyerPathAuto").then(
           (module) => module.ArchLucidSealedReviewBuyerPathAuto,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-proof-headline":
+      return deferredChunkLoader(() =>
+        import("@/components/runs/RunsListProofHeadline").then(
+          (module) => module.RunsListProofHeadline,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-continue-review-strip":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubContinueReviewStrip").then(
+          (module) => module.ReviewsHubContinueReviewStrip,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-working-open-gate-strip":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/OperatorHomeWorkingOpenGateStrip").then(
+          (module) => module.OperatorHomeWorkingOpenGateStrip,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-new-quick-review-advanced-config":
