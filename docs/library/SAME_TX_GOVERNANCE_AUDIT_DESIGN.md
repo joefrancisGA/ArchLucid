@@ -78,3 +78,6 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
 >>>>>>> origin/master
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
+
+`IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
+Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
