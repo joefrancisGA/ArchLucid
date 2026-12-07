@@ -36,6 +36,10 @@ export function ArchitectureIntelligenceRunModelGuardCallout(props: Architecture
     );
   }
 
+  if (failure === null) {
+    return null;
+  }
+
   return (
     <div className="space-y-2" data-testid="architecture-intelligence-run-model-blocked">
       <OperatorApiProblem failure={failure} />

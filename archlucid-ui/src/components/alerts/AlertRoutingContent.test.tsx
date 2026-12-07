@@ -348,4 +348,35 @@ describe("AlertRoutingContent", () => {
       "alert-routing-list-mutate-disabled-hint",
     );
   });
+
+  it("surfaces delivery history load failures when Delivery history is requested", async () => {
+    apiHoisted.listAlertRoutingSubscriptions.mockResolvedValue([
+      {
+        routingSubscriptionId: "sub-1",
+        tenantId: "tenant-1",
+        workspaceId: "workspace-1",
+        projectId: "project-1",
+        name: "Ops email",
+        channelType: "Email",
+        destination: "ops@example.com",
+        minimumSeverity: "High",
+        isEnabled: true,
+        createdUtc: "2026-01-15T12:00:00.000Z",
+        createdByActor: "alex@contoso.com",
+        lastDeliveredUtc: "2026-01-16T12:00:00.000Z",
+        metadataJson: "{}",
+      },
+    ]);
+    apiHoisted.listAlertRoutingDeliveryAttempts.mockRejectedValue(new Error("Delivery history could not be loaded."));
+
+    renderWithHub(<AlertRoutingContent />);
+
+    await screen.findByTestId("alert-routing-destination-list");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Load recent delivery attempts for this destination/i }),
+    );
+
+    expect(await screen.findByTestId("alert-routing-delivery-attempts-error-sub-1")).toBeInTheDocument();
+  });
 });
