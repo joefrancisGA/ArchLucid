@@ -3,6 +3,7 @@ using System.Text;
 
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.Mermaid;
+using ArchLucid.Application.InfraEvidence.OperatorInferredConnections;
 using ArchLucid.Application.InfraEvidence.SecureNowQuestionDispositions;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Governance;
@@ -336,6 +337,188 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
         answeredQuestion.AnswerText.Should().BeNull();
         answeredQuestion.Reason.Should().Be(SubscriptionOwnershipReason);
         answeredQuestion.EvidenceFingerprint.Should().Be(packQuestion.EvidenceFingerprint);
+    }
+
+    [SkippableFact]
+    public async Task Sql_inferred_connection_confirm_clears_compiler_question_and_preserves_pack_elicitation()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        string subscriptionId = Guid.NewGuid().ToString("D");
+        const string resourceType = "Microsoft.Web/sites";
+        string armId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg-lab/providers/Microsoft.Web/sites/app-lab";
+        byte[] zip = BuildZip(subscriptionId, armId, resourceType);
+
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        Guid packageId = Guid.NewGuid();
+        Guid snapshotId = Guid.NewGuid();
+        Guid connectionId = Guid.NewGuid();
+        DateTime createdUtc = DateTime.UtcNow;
+        const string inferredRuleName = "unresolved-host";
+        string inferredQuestionKey = $"{inferredRuleName}-{connectionId:N}@v1";
+
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureExtractorPackageRepository packages = new(factory);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        SqlCloudResourceIdentityDirectory identityDirectory = new(factory);
+        SqlSecureNowQuestionDispositionRepository dispositions = new(factory);
+        SqlOperatorInferredConnectionRepository inferredConnections = new(factory);
+
+        await packages.InsertAsync(new AzureExtractorPackageRecord
+        {
+            PackageId = packageId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            CreatedUtc = createdUtc,
+            SchemaVersion = 2,
+            ScriptVersion = "securenow-offline-test",
+            CollectionTimestampUtc = createdUtc,
+            SubscriptionId = subscriptionId,
+            OriginalFileName = "offline-test.zip",
+            ManifestJson = "{}",
+            PackageBytes = zip,
+        }, CancellationToken.None);
+
+        await snapshots.InsertHeaderAsync(new AzureInventorySnapshotRecord
+        {
+            SnapshotId = snapshotId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            PackageId = packageId,
+            SubscriptionId = subscriptionId,
+            CaptureStatus = AzureInventoryCaptureStatus.Pending,
+            CreatedUtc = createdUtc,
+            UpdatedUtc = createdUtc,
+        }, CancellationToken.None);
+
+        Mock<IAzureInventorySnapshotPostMaterializeCoordinator> noPathRunner = new();
+        noPathRunner.Setup(x => x.OnSnapshotMaterializedAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        AzureInventorySnapshotMaterializer materializer = new(
+            snapshots,
+            identityDirectory,
+            noPathRunner.Object,
+            NullLogger<AzureInventorySnapshotMaterializer>.Instance);
+
+        AzureInventorySnapshotMaterializeResult materialized =
+            await materializer.TryMaterializePackageAsync(
+                scope, snapshotId, packageId, zip,
+                AzureInventoryCaptureMethod.CustomerScript,
+                "securenow-offline-test");
+
+        materialized.Succeeded.Should().BeTrue(materialized.ErrorMessage);
+        string armIdLower = armId.ToLowerInvariant();
+
+        await inferredConnections.UpsertProposalsAsync(
+        [
+            new OperatorInferredConnectionRecord
+            {
+                ConnectionId = connectionId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                SnapshotId = snapshotId,
+                Status = OperatorInferredConnectionStatus.Proposed,
+                Source = OperatorInferredConnectionSource.Questionnaire,
+                RuleName = inferredRuleName,
+                QuestionText = "Does the fixture factory connect to the inferred host?",
+                FromArmId = armIdLower,
+                ToHost = "inferred.example.com",
+                ProposalPayloadHashSha256 = [0xab],
+                CreatedUtc = createdUtc,
+                UpdatedUtc = createdUtc,
+            },
+        ],
+            CancellationToken.None);
+
+        EffectiveGovernanceLoader governanceLoader =
+            await SeedSubscriptionOwnershipPolicyPackAsync(factory, scope, CancellationToken.None);
+        AzureInventorySnapshotGraphResolver graphResolver = new(snapshots);
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        SecureNowQuestionDispositionService questionService = new(
+            dispositions,
+            snapshots,
+            audit.Object,
+            inferredConnections,
+            governanceLoader,
+            graphResolver);
+
+        IReadOnlyList<SecureNowQuestionRecord> beforeConfirm =
+            await questionService.ListQuestionsAsync(scope, snapshotId);
+        SecureNowQuestionRecord inferredQuestion = beforeConfirm
+            .Should()
+            .ContainSingle(question => question.QuestionKey == inferredQuestionKey)
+            .Subject;
+        inferredQuestion.Source.Should().Be(SecureNowQuestionSource.InferredConnection);
+        inferredQuestion.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
+
+        SecureNowQuestionRecord packBeforeConfirm = beforeConfirm
+            .Should()
+            .ContainSingle(question => question.QuestionKey == SubscriptionOwnershipQuestionKey)
+            .Subject;
+        packBeforeConfirm.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
+
+        OperatorInferredConnectionService inferredService = new(
+            inferredConnections,
+            snapshots,
+            Mock.Of<IInferenceQuestionnaireItemGenerator>(),
+            audit.Object,
+            NullLogger<OperatorInferredConnectionService>.Instance);
+
+        OperatorInferredConnectionMutationResult confirmed = await inferredService.ConfirmAsync(
+            scope,
+            snapshotId,
+            new OperatorInferredConnectionConfirmRequest { ConnectionId = connectionId },
+            "securenow-offline-lab",
+            CancellationToken.None);
+
+        confirmed.Succeeded.Should().BeTrue();
+
+        OperatorInferredConnectionRecord? storedInferred =
+            await inferredConnections.TryGetByIdInScopeAsync(scope.ToProjectScopeKey(), connectionId, CancellationToken.None);
+        storedInferred.Should().NotBeNull();
+        storedInferred!.Status.Should().Be(OperatorInferredConnectionStatus.Confirmed);
+
+        IReadOnlyList<SecureNowQuestionRecord> afterConfirm =
+            await questionService.ListQuestionsAsync(scope, snapshotId);
+        afterConfirm.Should().NotContain(question => question.QuestionKey == inferredQuestionKey);
+
+        SecureNowQuestionRecord packAfterConfirm = afterConfirm
+            .Should()
+            .ContainSingle(question => question.QuestionKey == SubscriptionOwnershipQuestionKey)
+            .Subject;
+        packAfterConfirm.Status.Should().Be(SecureNowQuestionDispositionStatus.Open);
+        packAfterConfirm.EvidenceFingerprint.Should().Be(packBeforeConfirm.EvidenceFingerprint);
+
+        ScopeContext foreignProject = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = Guid.NewGuid(),
+        };
+        (await inferredConnections.TryGetByIdInScopeAsync(
+                foreignProject.ToProjectScopeKey(),
+                connectionId,
+                CancellationToken.None))
+            .Should()
+            .BeNull("inferred connection rows must not cross project scope");
     }
 
     private static async Task<EffectiveGovernanceLoader> SeedSubscriptionOwnershipPolicyPackAsync(

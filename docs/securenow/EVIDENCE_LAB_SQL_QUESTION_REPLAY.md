@@ -19,6 +19,8 @@
 
 **Increment 3b (policy pack + dispositions):** the same suite also materializes a scoped project \`PolicyPack\`, published \`PolicyPackVersion\`, and enabled \`PolicyPackAssignment\` in SQL, resolves them through production \`EffectiveGovernanceLoader\`, emits the \`subscription-ownership@v1\` pack elicitation, and persists a code-only pack answer (\`AnswerText\` null) through \`SqlSecureNowQuestionDispositionRepository\`. A second \`ListQuestionsAsync\` reload and a direct SQL identity readback assert status, answer code, fingerprint, and audit history without HTTP.
 
+**Increment 3c (inferred-connection confirm):** seeds a \`Proposed\` \`OperatorInferredConnection\` row in SQL, lists questions through \`SecureNowQuestionDispositionService\` with \`SqlOperatorInferredConnectionRepository\`, confirms through production \`OperatorInferredConnectionService.ConfirmAsync\`, and asserts the inferred compiler question disappears while the pack elicitation stays open. Scoped readback proves \`Confirmed\` status and blocks foreign-project access.
+
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.
 
 ## Run this test
@@ -35,12 +37,12 @@ No Azure credentials, interactive cloud logins, HTTP, paid models, CI manual tri
 
 ## What remains before full replay claims
 
-The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay inferred-connection proposals, operational findings or historical policy versions beyond the single scoped pack/disposition case above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions** on the same SQL fixture.
+The test intentionally does not execute the \`AzureInventorySnapshotPostMaterializeCoordinator\` security engines: privilege, intended reachability, toxic combination, capability-to-flow, shared-control blast radius, four-reality drift, ranking, cut-points or routing synchronization. It does not replay operational findings or historical policy versions beyond the scoped pack/disposition and inferred-confirm cases above. Increment 3 covers inventory question generation only; increment 3b adds **versioned policy-pack elicitation plus persisted human dispositions**; increment 3c adds **SQL-backed inferred-connection confirm** that clears compiler questions without HTTP.
 
 Next increments:
 - Provision a self-contained disposable SQL database for a batch CLI and enforce explicit isolation from production; migrate it using the same schema path.
 - Invoke the full production post-materialization coordinator with its real engine graph, not the no-op, and report actual path/finding outputs and errors.
-- Extend disposition replay to inferred-connection confirmations, expiry transitions, and foreign-scope negative controls on the same corpora.
+- Extend disposition replay to expiry transitions, dismiss paths, and multi-snapshot corpora with deterministic before/after question counts.
 - Validate output provenance and isolation on multi-subscription, multi-project corpora, including negative authorization tests. Add deterministic replay-of-same-package checks and complete before/after question counts.
 - Keep existing sponsor/ROI correctness, tenant/project scoping, procurement and owner-gated HOLDs. Never auto-answer or suppress questions.
 
