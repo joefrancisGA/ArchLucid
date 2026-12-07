@@ -50,7 +50,10 @@ public interface IOperatorInferredConnectionRepository
         ArgumentNullException.ThrowIfNull(mutation);
 
         // Core default cannot call Persistence-internal EnlistedConnectionTransactionPair; keep the same both-or-neither contract text.
-        if (connection is null != transaction is null)
+        bool hasConnection = connection is not null;
+        bool hasTransaction = transaction is not null;
+
+        if (hasConnection != hasTransaction)
         {
             throw new ArgumentException(
                 "connection and transaction must both be provided for enlisted writes, or both omitted.");
