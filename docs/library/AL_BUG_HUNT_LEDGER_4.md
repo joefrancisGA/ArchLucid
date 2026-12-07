@@ -31832,6 +31832,7 @@ Split from retired `archlucid-core` (ABQ-08). Faithfulness coercion / casing his
 2026-10-20 thorough hunt (hit): cloud-extractors — ListChildResourcesWithStatusAsync PartialCollection + NR-40/NR-42 partial-enumeration warnings; regressions ListChildResourcesWithStatusAsync_retains_children_and_marks_partial_when_later_page_fails, CollectAsync_warns_when_static_site_linked_backend_list_is_partially_collected, CollectAsync_warns_when_fabric_workspace_list_is_partially_collected; 21 tests passed.
 
 ## Zone: cloud-extractors
+2026-12-07 loop hunt #2 (thorough, dry): zone `cloud-extractors`; scoped tests exit 0. No failing repro this pass. Private beta: n/a.
 
 2026-11-22 seed hunt (seed-only): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Re-read `AwsResourceExplorerQueryString.ResolveForRegion`, `AwsIamRoleArn.EnsureAccountMatches`, `GcpServiceAccountEmail.EnsureProjectMatches`, `GcpAssetInventoryCollector.CollectFromRawPagesAsync`, and `GetOnlyHostedAzureArmReadClient.ListSubscriptionResourcesAsync`. Partition prefix order already checks `us-isob-`, `us-isof-`, and `eu-isoe-` before `us-iso-`. No row met the hunt-ready bar. Seeded five `(candidate)` rows below. Private beta: n/a.
 
