@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { buildAuthSignInHref } from "@/lib/navigation/auth-sign-in-href";
@@ -12,8 +12,10 @@ import { cn } from "@/lib/utils";
  */
 export function OperatorShellSignInRequired(): React.JSX.Element {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
   const returnPath =
-    typeof window !== "undefined" ? `${pathname ?? "/"}${window.location.search}` : pathname ?? "/";
+    queryString.length > 0 ? `${pathname ?? "/"}?${queryString}` : pathname ?? "/";
   const signInHref = buildAuthSignInHref({ returnPath });
 
   return (
