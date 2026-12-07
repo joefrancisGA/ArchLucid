@@ -5,6 +5,8 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Serialization;
 
+using Microsoft.Extensions.Logging;
+
 namespace ArchLucid.Application.Governance;
 
 public sealed partial class RiskExceptionService
@@ -130,27 +132,47 @@ public sealed partial class RiskExceptionService
             }
             catch
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
+                await TryRollbackAfterFailureAsync(unitOfWork, "RiskExceptionExpired");
                 throw;
             }
 
             return;
         }
 
+        IReadOnlyList<RiskExceptionRecord> expiredInMemory;
+
         try
         {
-            IReadOnlyList<RiskExceptionRecord> expired =
-                await repository.MarkExpiredAsync(tenantId, asOfUtc, cancellationToken);
+            expiredInMemory = await repository.MarkExpiredAsync(tenantId, asOfUtc, cancellationToken);
             await unitOfWork.CommitAsync(cancellationToken);
-
-            // InMemory UoW cannot enlist durable audit; expire flips already committed above.
-            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
-            await AuditExpiredAsync(expired, unitOfWork: null, cancellationToken);
         }
         catch
         {
-            await unitOfWork.RollbackAsync(cancellationToken);
+            await TryRollbackAfterFailureAsync(unitOfWork, "RiskExceptionExpired");
             throw;
+        }
+
+        // InMemory UoW cannot enlist durable audit; expire flips already committed above.
+        // Fail closed without attempting rollback after commit (INV-003).
+        await AuditExpiredAsync(expiredInMemory, unitOfWork: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Attempts rollback without masking the original mutation/audit/commit failure.
+    /// </summary>
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            // Request may already be canceled; cleanup must still be attempted.
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            logger.LogWarning(
+                rollbackError,
+                "Risk exception {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
         }
     }
 
