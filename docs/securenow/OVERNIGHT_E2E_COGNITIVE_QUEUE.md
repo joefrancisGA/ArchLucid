@@ -26,12 +26,12 @@
 | 9 | IDG ratchet | `cursor/inventory-diagram-graphviz-ratchet-577a` | Timer dequeue | PR #9873 — Graphviz `fdp` owner-shape compact forest ratchet |
 | 10 | EL-3e | `cursor/evidence-lab-sql-expiry-577a` | Timer dequeue | PR #9881 — SQL answer expiry transition (**merged**) |
 | 11 | EL-3f | `cursor/evidence-lab-sql-multi-snapshot-577a` | Timer dequeue | PR #9898 — multi-snapshot foreign-project negative scope |
+| 13 | COG-watch | — | Timer dequeue | **Trunk OK** (`b0d50f054f`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 13 | COG-watch | Run + fix `python3 scripts/ci/check_securenow_cognitive_load.py` on trunk | `sn-cog-checker-fix-577a` | Warn-only CI |
 | 14 | A11y slice | `ui-playwright-accessibility` path: SecureNow Home | `e2e-a11y-securenow-home-577a` | Mock-backed axe |
 | 15 | Frames | `inventory-diagram-frames-07-visibility-ratchet.md` | `inventory-diagram-frames-ratchet-577a` | Layout mock spec |
 
