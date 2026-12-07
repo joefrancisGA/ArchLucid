@@ -196,7 +196,11 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         if (scenario == ScenarioDossierChangedDuringReview)
         {
             StageAssessment assessment = Assert.Single(proof.Dossier.Assessments);
-            OperationalContinuityScenarioResult scenarioResult = assessment.Scenario!;
+
+            OperationalContinuityScenarioResult? maybeScenarioResult = assessment.Scenario;
+            Assert.NotNull(maybeScenarioResult);
+            OperationalContinuityScenarioResult scenarioResult = maybeScenarioResult;
+
             OperationalContinuityScenarioResult rotatedScenario = scenarioResult with
             {
                 RecoveryObjective = scenarioResult.RecoveryObjective with { CustomValue = "rotated-during-review-fixture" },
