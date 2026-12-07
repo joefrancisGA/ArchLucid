@@ -41,6 +41,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Risk waiver revoke | `dbo.RiskExceptions` status → Revoked | `RiskExceptionRevoked` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver renew | `dbo.RiskExceptions` expiry/rationale update | `RiskExceptionRenewed` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
+| Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
 
 Denial / binding-requested audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only).
 
@@ -68,6 +69,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Unit: `ManifestFinalizationServiceSameTxAuditTests` — legacy sequential path; SQL enlisted ordering; in-memory commit-then-audit ordering
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
+- Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 

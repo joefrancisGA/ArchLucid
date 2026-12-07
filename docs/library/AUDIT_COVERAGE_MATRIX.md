@@ -490,7 +490,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `RequestReleased` | `Request.Released` | `AuthorityDrivenArchitectureRunCommitOrchestrator` |
 | `ManifestSuperseded` | `ManifestSuperseded` | `ManifestFinalizationService` (post-finalize orphan Active cleanup + durable audit per superseded `ManifestId`; SQL transition via `IGoldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync`) |
 | `ManifestArchived` | `ManifestArchived` | `AdminDiagnosticsService` (`ArchiveRuns*` / cascade — batch `ManifestArchived`) |
-| `ArchitectureReviewArchived` | `ArchitectureReviewArchived` | `ArchitectureRunArchiveService` (`POST /v1/architecture/runs/{runId}/archive`) |
+| `ArchitectureReviewArchived` | `ArchitectureReviewArchived` | `ArchitectureRunArchiveService` (`POST /v1/architecture/runs/{runId}/archive`); co-committed with unsealed run archive on SQL UoW (**TB-956**) |
 | `FindingsSnapshotSealed` | `FindingsSnapshotSealed` | `AuthorityPipelineStagesExecutor` |
 | `FindingRemediated` | `FindingRemediated` | `FindingReviewTrailAppendService` (`RecordDisposition` with `Remediated` disposition); `GovernanceStickinessController` (`POST /v1/governance/findings/{findingId}/dispositions`, `POST /v1/governance/findings/bulk-disposition`) |
 | `FindingReviewApproved` | `FindingReviewApproved` | `FindingReviewTrailAppendService` |

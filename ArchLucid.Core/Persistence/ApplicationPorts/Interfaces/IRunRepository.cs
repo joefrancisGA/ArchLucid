@@ -251,7 +251,12 @@ public interface IRunRepository
         ScopeContext scope, IReadOnlyList<Guid> runIds, CancellationToken ct);
 
     /// <summary>Archives an active run in the caller's scope only while it has no golden manifest.</summary>
-    Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct);
+    Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     /// <summary>
     ///     Counts runs in <paramref name="scope" /> for <paramref name="architectureRequestId" /> that are not archived

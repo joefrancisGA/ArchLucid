@@ -3,6 +3,7 @@ using ArchLucid.Application.Common;
 using ArchLucid.Application.Runs;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Repositories;
 
@@ -145,12 +146,22 @@ public sealed class ArchitectureRunArchiveServiceTests
         actor.Setup(a => a.GetActor()).Returns("operator@test");
         actor.Setup(a => a.GetActorId()).Returns("operator@test");
 
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
         return new ArchitectureRunArchiveService(
             runs,
             scopeProvider.Object,
             auditService ?? new Mock<IAuditService>().Object,
             actor.Object,
             authorization ?? Mock.Of<IWorkOwnershipDeleteAuthorizationService>(),
+            unitOfWorkFactory.Object,
             NullLogger<ArchitectureRunArchiveService>.Instance);
     }
 }

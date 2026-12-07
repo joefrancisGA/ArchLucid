@@ -195,10 +195,16 @@ public sealed partial class InMemoryRunRepository
     }
 
     /// <inheritdoc />
-    public Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct)
+    public Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ct.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         ArchiveTransition transition = TryArchiveCurrentRun(
             runId, TimeProvider.System.UtcNowDateTime(),

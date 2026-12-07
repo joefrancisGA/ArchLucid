@@ -85,6 +85,7 @@ public sealed class AuditPathClassificationArchitectureTests
         "ArchitectureRunCreateOrchestrator",
         "ArchitectureRunBatchCreateOrchestrator",
         "ArchitectureRunExecuteOrchestrator",
+        "ArchitectureRunArchiveService",
         "TenantProvisioningService",
         "TrialLifecycleTransitionEngine",
         "TrialTenantBootstrapService",

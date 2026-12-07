@@ -1,9 +1,12 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Sql;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -106,7 +109,12 @@ public sealed partial class SqlRunRepository
     }
 
     /// <inheritdoc />
-    public Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct)
+    public Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         _ = ProjectScopeKey.From(scope);
@@ -121,14 +129,42 @@ public sealed partial class SqlRunRepository
                 scope.WorkspaceId,
                 ScopeProjectId = scope.ProjectId,
             },
-            ct);
+            ct,
+            connection,
+            transaction);
     }
 
     private async Task<RunArchiveByIdsResult> ArchiveRunsByIdsCoreAsync(
-        IReadOnlyList<Guid> distinctOrdered, string sql, object parameters, CancellationToken ct)
+        IReadOnlyList<Guid> distinctOrdered,
+        string sql,
+        object parameters,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct).ConfigureAwait(false);
-        await using SqlTransaction tran = (SqlTransaction)await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        if (connection is not null)
+        {
+            await using SqlMapper.GridReader multi = await connection.QueryMultipleAsync(
+                new CommandDefinition(sql, parameters, transaction, cancellationToken: ct)).ConfigureAwait(false);
+
+            List<ArchivedRunScopeRow> enlistedArchived =
+                (await multi.ReadAsync<ArchivedRunScopeRow>().ConfigureAwait(false)).ToList();
+            List<Guid> enlistedAlreadyArchived =
+                (await multi.ReadAsync<Guid>().ConfigureAwait(false)).ToList();
+            RunArchiveChildCascadeCounts enlistedChildCascade =
+                (await multi.ReadAsync<RunArchiveChildCascadeCounts>().ConfigureAwait(false)).Single();
+
+            return RunArchiveByIdsOutcome.Assemble(
+                distinctOrdered,
+                enlistedArchived,
+                enlistedAlreadyArchived,
+                enlistedChildCascade);
+        }
+
+        await using SqlConnection ownedConnection = await connectionFactory.CreateOpenConnectionAsync(ct).ConfigureAwait(false);
+        await using SqlTransaction tran = (SqlTransaction)await ownedConnection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
         List<ArchivedRunScopeRow> archived;
         List<Guid> alreadyArchivedRunIds;
@@ -136,7 +172,7 @@ public sealed partial class SqlRunRepository
 
         try
         {
-            await using SqlMapper.GridReader multi = await connection.QueryMultipleAsync(
+            await using SqlMapper.GridReader multi = await ownedConnection.QueryMultipleAsync(
                 new CommandDefinition(sql, parameters, tran, cancellationToken: ct)).ConfigureAwait(false);
 
             archived = (await multi.ReadAsync<ArchivedRunScopeRow>().ConfigureAwait(false)).ToList();
