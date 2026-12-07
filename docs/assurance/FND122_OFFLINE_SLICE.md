@@ -1,6 +1,6 @@
 # FND-122 offline assurance slice
 
-Engineering tracking for **FND-122** remains on the [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) until production custodian activation and infra/UI closeout. Offline assurance is recorded in [FND122 offline engineering closeout](FND122_OFFLINE_ENGINEERING_CLOSEOUT.md).
+Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122_ENGINEERING_CLOSEOUT.md) and [FND122 offline engineering closeout](FND122_OFFLINE_ENGINEERING_CLOSEOUT.md). The [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) row stays open only for production custodian activation, live rehearsal producers, and remaining mounted operator surfaces.
 
 ## Verified offline scope
 

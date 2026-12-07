@@ -132,5 +132,6 @@ public sealed class GovernanceEnvironmentCatalogControllerAuditTests
         captured!.ExplicitActor.Should().BeTrue();
         captured.ActorUserId.Should().Be(actorKey);
         captured.ActorUserName.Should().Be("Operator Display");
+        captured.EventType.Should().Be(AuditEventTypes.GovernanceEnvironmentCatalogReplaced);
     }
 }
