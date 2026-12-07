@@ -36,10 +36,13 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Operator disposition (TB-112) | `dbo.Runs` disposition columns | `RunOperatorGovernanceDispositionRecorded` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Authority manifest finalize (SQL) | `sp_FinalizeManifest` / finalize procedure + supersede | `Run.CommitCompleted` (+ lifecycle transition) | Yes (SQL UoW) — **TB-956** wave; `ManifestFinalizationService` |
+| Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
+| Risk waiver revoke | `dbo.RiskExceptions` status → Revoked | `RiskExceptionRevoked` | Yes (SQL UoW) — **TB-956** wave 2 |
+| Risk waiver renew | `dbo.RiskExceptions` expiry/rationale update | `RiskExceptionRenewed` | Yes (SQL UoW) — **TB-956** wave 2 |
 
 ## Out of scope (unchanged)
 
-- Risk waiver create/revoke (**TB-956** wave 2 residual)
+- Risk waiver `MarkExpired` housekeeping + `RiskExceptionExpired` rows (still sequential pre-flight / companion)
 - Informational audit (**TB-001**) — remains best-effort `TryLogAsync`
 - Baseline `Architecture.RunCompleted` log channel — still informational; durable `Run.CommitCompleted` echo co-commits on SQL finalize
 
@@ -49,7 +52,7 @@ Contract: [`0083-promote-activate-submit-same-tx-audit.md`](../architecture/adrs
 
 ## In-memory / test path
 
-When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject and submit/promote/activate retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
+When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject, submit/promote/activate, and risk-waiver create/revoke/renew retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
 
 ## Manifest finalize (legacy sequential)
 
@@ -59,9 +62,10 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 
 - Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Unit: `ManifestFinalizationServiceSameTxAuditTests` — legacy sequential path; SQL enlisted ordering; in-memory commit-then-audit ordering
+- Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Contract: existing parallel transition tests unchanged
-- Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate rows after co-commit ships
+- Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
 ## Residual dual-write
 
-Risk waiver create/revoke remains sequential until a later **TB-956** wave 2 slice. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to that residual path.
+Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).

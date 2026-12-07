@@ -1,10 +1,16 @@
+using System.Data;
+
 using ArchLucid.Contracts.Governance;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
 public interface IRiskExceptionRepository
 {
-    Task CreateAsync(RiskExceptionRecord record, CancellationToken cancellationToken = default);
+    Task CreateAsync(
+        RiskExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<RiskExceptionRecord?> GetByIdAsync(Guid tenantId, Guid riskExceptionId, CancellationToken cancellationToken = default);
 
@@ -26,7 +32,9 @@ public interface IRiskExceptionRepository
         Guid riskExceptionId,
         string revokedByUserId,
         DateTimeOffset revokedAtUtc,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<IReadOnlyList<RiskExceptionRecord>> MarkExpiredAsync(Guid tenantId, DateTimeOffset asOfUtc, CancellationToken cancellationToken = default);
 
@@ -37,7 +45,9 @@ public interface IRiskExceptionRepository
         string renewedByUserId,
         string? rationale,
         string? evidenceRef,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<IReadOnlyList<RiskExceptionRecord>> ListRetiredSinceUtcAsync(
         Guid tenantId,

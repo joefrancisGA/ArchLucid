@@ -1,9 +1,12 @@
+using System.Data;
+
 using ArchLucid.Application;
 using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 
@@ -47,6 +50,20 @@ public sealed class RiskExceptionServiceTests
                 Scope.ProjectId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(activeWaivers);
+    }
+
+
+    private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
     }
 
     private static Mock<IFindingInspectReadRepository> CreateInspectMock(
@@ -96,6 +113,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -144,6 +162,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -198,6 +217,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -215,7 +235,7 @@ public sealed class RiskExceptionServiceTests
         await act.Should().ThrowAsync<ConflictException>().WithMessage("*active waiver*");
 
         repository.Verify(
-            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>()),
+            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection?>(), It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -235,7 +255,7 @@ public sealed class RiskExceptionServiceTests
             .ReturnsAsync([]);
         SetupNoActiveWaivers(repository);
         repository
-            .Setup(r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection?>(), It.IsAny<IDbTransaction?>()))
             .Returns(Task.CompletedTask);
 
         RiskExceptionService sut = new(
@@ -243,6 +263,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -261,7 +282,7 @@ public sealed class RiskExceptionServiceTests
             r => r.MarkExpiredAsync(Scope.TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()),
             Times.Once);
         repository.Verify(
-            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>()),
+            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection?>(), It.IsAny<IDbTransaction?>()),
             Times.Once);
     }
 
@@ -319,6 +340,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -343,7 +365,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -387,7 +411,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()))
             .Returns(Task.CompletedTask);
         repository
             .SetupSequence(r => r.GetByIdAsync(Scope.TenantId, expiredExceptionId, It.IsAny<CancellationToken>()))
@@ -425,6 +451,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -450,7 +477,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Once);
     }
 
@@ -494,6 +523,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             inspect.Object,
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         CreateRiskExceptionRequest request = new()
@@ -511,7 +541,7 @@ public sealed class RiskExceptionServiceTests
         await act.Should().ThrowAsync<ConflictException>().WithMessage("*active waiver*");
 
         repository.Verify(
-            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>()),
+            r => r.CreateAsync(It.IsAny<RiskExceptionRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection?>(), It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -570,6 +600,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             inspect.Object,
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -594,7 +625,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -640,7 +673,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 trimmedRationale,
                 trimmedEvidenceRef,
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()))
             .Returns(Task.CompletedTask);
         repository
             .SetupSequence(r => r.GetByIdAsync(Scope.TenantId, expiredExceptionId, It.IsAny<CancellationToken>()))
@@ -679,6 +714,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -703,7 +739,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 trimmedRationale,
                 trimmedEvidenceRef,
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Once);
     }
 
@@ -770,7 +808,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 renewedRationale,
                 renewedEvidenceRef,
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()))
             .Callback(() => current = renewedRecord)
             .Returns(Task.CompletedTask);
 
@@ -784,6 +824,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -821,7 +862,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 renewedRationale,
                 renewedEvidenceRef,
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Once);
     }
 
@@ -874,6 +917,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -904,7 +948,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -957,6 +1003,7 @@ public sealed class RiskExceptionServiceTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -987,7 +1034,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -1018,6 +1067,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         RenewRiskExceptionRequest request = new()
@@ -1042,7 +1092,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<string>(),
                 It.IsAny<string?>(),
                 It.IsAny<string?>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -1078,6 +1130,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             audit.Object,
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         await sut.RevokeAsync(
@@ -1092,7 +1145,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<Guid>(),
                 It.IsAny<string>(),
                 It.IsAny<DateTimeOffset>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
         audit.VerifyNoOtherCalls();
     }
@@ -1127,6 +1182,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         Func<Task> act = () => sut.RevokeAsync(
@@ -1143,7 +1199,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<Guid>(),
                 It.IsAny<string>(),
                 It.IsAny<DateTimeOffset>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
@@ -1193,6 +1251,7 @@ public sealed class RiskExceptionServiceTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateInMemoryUnitOfWorkFactory(),
             Mock.Of<ILogger<RiskExceptionService>>());
 
         Func<Task> act = () => sut.RevokeAsync(
@@ -1212,7 +1271,9 @@ public sealed class RiskExceptionServiceTests
                 It.IsAny<Guid>(),
                 It.IsAny<string>(),
                 It.IsAny<DateTimeOffset>(),
-                It.IsAny<CancellationToken>()),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
             Times.Never);
     }
 
