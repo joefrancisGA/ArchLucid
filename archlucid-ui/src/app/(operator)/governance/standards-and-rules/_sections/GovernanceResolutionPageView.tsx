@@ -244,12 +244,7 @@ export function GovernanceResolutionPageView(props: Props) {
                 {rows.freshnessLabel}
               </OperatorPageFreshnessMetadata>
             </div>
-            <StandardsRulesSummaryStrip
-              summary={rows.summary}
-              onApplyFilter={(partial) => {
-                rows.setFilters((current) => ({ ...current, ...partial }));
-              }}
-            />
+            <StandardsRulesSummaryStrip summary={rows.summary} />
             {rows.firstUnmatchedRule !== null ? (
               <StandardsRulesApplyFirstUnmatchedStrip
                 target={rows.firstUnmatchedRule}

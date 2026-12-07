@@ -95,13 +95,30 @@ public static class AzureInventoryAzureFirewallNetworkRuleEvaluator
                 return true;
             }
 
-            if (int.TryParse(candidate, out int port) && port == destinationPort)
+            if (DestinationPortTokenMatches(candidate, destinationPort))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static bool DestinationPortTokenMatches(string token, int destinationPort)
+    {
+        string[] parts = token.Split('-');
+        if (!int.TryParse(parts[0], out int start) || start is < 0 or > 65535 || parts.Length > 2)
+        {
+            return false;
+        }
+
+        int end = start;
+        if (parts.Length == 2 && (!int.TryParse(parts[1], out end) || end < start || end > 65535))
+        {
+            return false;
+        }
+
+        return destinationPort >= start && destinationPort <= end;
     }
 
     private static bool AddressMatches(IReadOnlyList<string> prefixes, string address)

@@ -10,9 +10,6 @@ namespace ArchLucid.Cli.Tests;
 public sealed class IntegrationSimulateWebhookCommandTests
 {
     [Theory]
-    [InlineData(IntegrationEventTypes.SeatReservationReleasedV1, "No synthetic payload is wired")]
-    [InlineData(IntegrationEventTypes.TrialLifecycleEmailV1, "No synthetic payload is wired")]
-    [InlineData(IntegrationEventTypes.BillingMarketplaceWebhookReceivedV1, "No synthetic payload is wired")]
     [InlineData("unknown-event", "Unknown event type alias")]
     public async Task Invalid_or_unsupported_type_returns_structured_usage_error(string eventType, string expectedMessage)
     {

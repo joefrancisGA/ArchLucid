@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HelpSubprocessorsHeaderMetadata } from "@/app/(operator)/help/_sections/HelpSubprocessorsHeaderMetadata";
 import { HelpTopicHashScroll } from "@/app/(operator)/help/HelpTopicHashScroll";
 import { HelpTopicBreadcrumb } from "@/components/help/HelpTopicBreadcrumb";
+import { HelpTopicJobMatrixRow } from "@/components/help/HelpTopicJobMatrixRow";
 import { HelpTopicGuidePageHeader } from "@/components/help/HelpTopicGuidePageHeader";
 import { HelpTopicPrintButton } from "@/components/help/HelpTopicPrintButton";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
@@ -175,18 +176,12 @@ export function HelpSubprocessorsGuideView(
         <ul className={cn("m-0 list-none space-y-2 p-0", OPERATOR_TYPOGRAPHY.body)}>
           {SUBPROCESSORS_HELP_JOB_MATRIX.map((row) => (
             <li key={row.label} className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-              {row.isCurrent === true ? (
-                <span
-                  className="shrink-0 font-medium text-al-text-primary"
-                  data-testid="help-subprocessors-job-matrix-current"
-                >
-                  {row.label}
-                </span>
-              ) : (
-                <Link className={cn(OPERATOR_LINK.inline, "shrink-0 font-medium")} href={row.href ?? "#"}>
-                  {row.label}
-                </Link>
-              )}
+              <HelpTopicJobMatrixRow
+                label={row.label}
+                href={row.href}
+                isCurrent={row.isCurrent}
+                currentTestId={row.isCurrent === true ? "help-subprocessors-job-matrix-current" : undefined}
+              />
               <span className="text-al-text-secondary">{row.when}</span>
             </li>
           ))}

@@ -9,7 +9,7 @@
 | **FND-075** | Checkpoint/lease/recovery protocol + flags | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)** (process restart), **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** (isolated enablement) |
 | **FND-076** | v2 fingerprints, reuse guards, migration 440 | **[G-OPS-02](../go-to-market/GTM_BACKLOG.md)**, **[G-OPS-18](../go-to-market/GTM_BACKLOG.md)** |
 | **FND-084** | **Shadow observation only** — **active backlog row closed** | **[G-OPS-19](../go-to-market/GTM_BACKLOG.md)** only (staging shadow, enforcement decision, any new engineering batch) |
-| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI, and versioned neighborhood recompute for a bounded journal delivery | Representative cohort evidence remains open. Whole-scope and failed neighborhood runs still use full recomputation. |
+| **FND-086** | Conservative reuse guards, shadow suite, Worker equivalence case in CI, versioned neighborhood recompute for a bounded journal delivery, and added-edge versioned cohort test ([#9841](https://github.com/joefrancisGA/ArchLucid/pull/9841)) | Coalesced versioned cohort, release pilot evidence (**G-OPS-18**), and row closure — see [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md#1-fnd-086--incremental-equivalence-row-stays-open). |
 
 ## What each item delivered in code
 

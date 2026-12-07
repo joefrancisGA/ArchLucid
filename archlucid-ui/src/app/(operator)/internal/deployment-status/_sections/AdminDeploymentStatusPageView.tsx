@@ -127,7 +127,7 @@ export function AdminDeploymentStatusPageView(props: Props) {
 
       <DeploymentStatusSystemHealthVocabularyRail currentSurfaceId="deployment-status" />
 
-      {!showInitialLoading ? (
+      {status !== null && !m.loading ? (
         <div className="flex flex-wrap items-center gap-3" data-testid="admin-deployment-status-overall">
           <StatusTag
             kind={deploymentOverallStatusTagKind(overallTone)}

@@ -212,6 +212,21 @@ public sealed class TenantDatabaseResolverUnitTests
     }
 
     [Fact]
+    public async Task PerTenant_empty_tenant_id_throws_TenantIsolationException_on_resolve_and_readonly()
+    {
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        Mock<ITenantDatabaseBindingRepository> bindings = new(MockBehavior.Strict);
+        TenantDatabaseResolver resolver = CreatePerTenantResolver(bindings.Object, cache);
+
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.ResolveTenantConnectionStringAsync(Guid.Empty, CancellationToken.None));
+        await Assert.ThrowsAsync<TenantIsolationException>(() =>
+            resolver.TryResolveReadOnlyConnectionStringAsync(Guid.Empty, CancellationToken.None));
+
+        bindings.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task Invalidating_a_binding_discards_both_cached_routes_and_a_failed_binding_is_not_reused()
     {
         Guid tenant = Guid.NewGuid();

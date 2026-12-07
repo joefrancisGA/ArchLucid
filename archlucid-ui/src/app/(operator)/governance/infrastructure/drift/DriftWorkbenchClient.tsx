@@ -129,6 +129,7 @@ import { useInfraEvidenceResourceHubAuditLineage } from "@/hooks/use-infra-evide
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 import { isAppShellWorkspaceFooterBuildFingerprintVisible } from "@/lib/app-shell-workspace-footer-build-fingerprint-visibility";
 import { driftWorkbenchHrefFromSearch } from "@/lib/infra-evidence/infra-evidence-drift-filter-url";
+import { RESOURCE_HUB_RUN_ID_PARAM } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import { DRIFT_WORKBENCH_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/infra-evidence/drift-workbench-empty-not-failure-copy";
 import { DRIFT_WORKBENCH_EMPTY_DIFFS_NOT_FAILURE_LINE } from "@/lib/infra-evidence/drift-empty-diffs-not-failure-copy";
 import {
@@ -341,6 +342,7 @@ export function DriftWorkbenchClient() {
   const urlSecurityEvidencePathId = parseInfraEvidenceWorkbenchQueryValue(
     searchParams.get(RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM),
   );
+  const urlLinkedRunId = parseInfraEvidenceWorkbenchQueryValue(searchParams.get(RESOURCE_HUB_RUN_ID_PARAM));
   const latestCapturePartial = useLatestSnapshotCaptureIsPartial(isSecureNowProductLine(productLine));
   const tableFilterState = useMemo(() => parseDriftTableFilterState(searchParams), [searchParams]);
   const snapshotTableFilterState = useMemo(
@@ -1672,7 +1674,11 @@ export function DriftWorkbenchClient() {
               />
 
               {isSecureNowProductLine(productLine) ? (
-                <DriftSnapshotEvidenceCoverage key={`evidence-coverage:${selectedSnapshotId}`} snapshotId={selectedSnapshotId} />
+                <DriftSnapshotEvidenceCoverage
+                  key={`evidence-coverage:${selectedSnapshotId}`}
+                  snapshotId={selectedSnapshotId}
+                  linkedRunId={urlLinkedRunId}
+                />
               ) : null}
 
               <OperationalDependencyCoveragePanel key={selectedSnapshotId} source="inventory" sourceId={selectedSnapshotId} />

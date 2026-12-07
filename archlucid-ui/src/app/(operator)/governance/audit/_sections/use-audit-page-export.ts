@@ -75,6 +75,28 @@ export type UseAuditPageExportResult = {
   readonly onExportCsv: () => Promise<void>;
 };
 
+/** Working career export must wait for run summary before enabling CSV (avoids empty blockedReason while loading). */
+export function resolveAuditPageCsvExportUiAllowed(input: {
+  readonly exportDateRangeReady: boolean;
+  readonly exportRoleOk: boolean;
+  readonly workingDesk: boolean;
+  readonly scopedRunId: string;
+  readonly runSummaryQuerySuccess: boolean;
+  readonly runSummaryQueryError: boolean;
+}): boolean {
+  if (!input.exportDateRangeReady || !input.exportRoleOk) {
+    return false;
+  }
+
+  const scopedRunId = input.scopedRunId.trim();
+
+  if (input.workingDesk && scopedRunId.length > 0) {
+    return input.runSummaryQuerySuccess || input.runSummaryQueryError;
+  }
+
+  return true;
+}
+
 export function useAuditPageExport(args: UseAuditPageExportArgs): UseAuditPageExportResult {
   const { fromUtc, toUtc, scopedRunId, currentFilters, setFailure } = args;
   const { currentPrincipal } = useOperatorNavAuthority();
@@ -85,10 +107,26 @@ export function useAuditPageExport(args: UseAuditPageExportArgs): UseAuditPageEx
 
   const exportDateRangeReady = canExportAuditCsv(fromUtc, toUtc);
   const exportRoleOk = principalRolesAllowAuditCsvExport(currentPrincipal.roleClaimValues);
-  const csvExportUiAllowed = exportDateRangeReady && exportRoleOk;
+  const csvExportUiAllowed = resolveAuditPageCsvExportUiAllowed({
+    exportDateRangeReady,
+    exportRoleOk,
+    workingDesk: isWorkingMode,
+    scopedRunId,
+    runSummaryQuerySuccess: runSummaryQuery.isSuccess,
+    runSummaryQueryError: runSummaryQuery.isError,
+  });
 
   const onExportCsv = useCallback(async () => {
-    if (!canExportAuditCsv(fromUtc, toUtc) || !principalRolesAllowAuditCsvExport(currentPrincipal.roleClaimValues)) {
+    if (
+      !resolveAuditPageCsvExportUiAllowed({
+        exportDateRangeReady: canExportAuditCsv(fromUtc, toUtc),
+        exportRoleOk: principalRolesAllowAuditCsvExport(currentPrincipal.roleClaimValues),
+        workingDesk: isWorkingMode,
+        scopedRunId,
+        runSummaryQuerySuccess: runSummaryQuery.isSuccess,
+        runSummaryQueryError: runSummaryQuery.isError,
+      })
+    ) {
       return;
     }
 
@@ -146,6 +184,9 @@ export function useAuditPageExport(args: UseAuditPageExportArgs): UseAuditPageEx
     fromUtc,
     isWorkingMode,
     runSummaryQuery.data,
+    runSummaryQuery.isError,
+    runSummaryQuery.isSuccess,
+    scopedRunId,
     setFailure,
     toUtc,
   ]);

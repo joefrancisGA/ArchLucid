@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "scope": "fnd129-snapshot-writer-disposable-sql-roundtrip",
+  "repository": "joefrancisGA/ArchLucid",
+  "testedRevision": "86c8be2811b70069d03bbe66241ac16c2c64a302",
+  "mergeCommitContaining9792": "556e43afb49ecaa072db88cbdbb9c72abf0d3b66",
+  "executionHost": "cursor-cloud-agent-disposable-sql-vm",
+  "sqlFixture": "ARCHLUCID_SQL_TEST",
+  "sqlCatalog": "ArchLucidPersistenceTests",
+  "configuration": "Release",
+  "trxFile": "fractional-capture-sql.trx",
+  "trxSha256": "42aa43200d9f5e85539972761aeb703762dafdad7667f9d6faaecbe1474f98e6",
+  "executed": 2,
+  "passed": 2,
+  "failed": 0,
+  "skipped": 0,
+  "testClass": "ArchLucid.Persistence.Tests.InfraEvidence.SqlAzureInventorySnapshotRepositorySqlIntegrationTests",
+  "method": "InsertHeader_preserves_fractional_capture_timestamp",
+  "cases": [
+    {
+      "name": "InsertHeader_preserves_fractional_capture_timestamp",
+      "fractionalTicks": 12003,
+      "testId": "d60388c7-ffe9-4ece-891f-d5286586c5ad",
+      "executionId": "446d49cd-854d-4b28-8503-193fc3528593",
+      "outcome": "Passed",
+      "duration": "00:00:00.0696050"
+    },
+    {
+      "name": "InsertHeader_preserves_fractional_capture_timestamp",
+      "fractionalTicks": 20007,
+      "testId": "ad6dbe66-6c1d-c049-4974-31cc90fe4ce4",
+      "executionId": "9c27a775-16fe-41c1-b14b-afa26fec5720",
+      "outcome": "Passed",
+      "duration": "00:00:00.0049552"
+    }
+  ]
+}

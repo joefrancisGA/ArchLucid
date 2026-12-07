@@ -501,14 +501,18 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
                     ReadSnapshotIds.Add(key.SnapshotId);
                     return Paths.Where(p => p.Path.SnapshotId == key.SnapshotId).ToArray();
                 });
-            SearchCoverage.Setup(r => r.ReplaceForEngineAsync(Scope, It.IsAny<Guid>(), It.IsAny<string>(),
+            SearchCoverage.Setup(r => r.ReplaceForEngineAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<Guid>(), It.IsAny<string>(),
                     It.IsAny<IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>>(), It.IsAny<CancellationToken>()))
                 .Callback((ScopeContext _, Guid id, string _, IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows, CancellationToken _) =>
-                    Coverage.Add(id, rows))
+                    Coverage[id] = rows)
                 .Returns(Task.CompletedTask);
-            SearchCoverage.Setup(r => r.ListBySnapshotAsync(Scope, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((ScopeContext _, Guid id, CancellationToken _) => Coverage[id]);
-            Ingest.Setup(r => r.IngestBatchAsync(Scope, It.IsAny<IReadOnlyList<OperationalSecurityFindingIngestItem>>(),
+            SearchCoverage.Setup(r => r.ListBySnapshotAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((ScopeContext _, Guid id, CancellationToken _) =>
+                    Coverage.TryGetValue(id, out IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? rows) ? rows : []);
+            Ingest.Setup(r => r.IngestBatchAsync(
+                    It.Is<ScopeContext>(s => SameScope(s)), It.IsAny<IReadOnlyList<OperationalSecurityFindingIngestItem>>(),
                     Actor, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((ScopeContext _, IReadOnlyList<OperationalSecurityFindingIngestItem> rows, string _, CancellationToken _) =>
                 {
