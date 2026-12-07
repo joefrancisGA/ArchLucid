@@ -104,6 +104,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
             Mock<ISecureNowQuestionDispositionRepository> repository,
             Mock<IArchLucidUnitOfWork> unitOfWork,
             List<string> order,
+            _,
             ScopeContext scope,
             Guid snapshotId,
             SecureNowQuestionDispositionWriteRequest request) = CreateSqlWriteSut(
@@ -131,11 +132,49 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task AnswerAsync_WhenSqlTryUpsertReturnsFalse_RollsBackWithoutAuditOrCommit()
+    {
+        (SecureNowQuestionDispositionService sut,
+            Mock<ISecureNowQuestionDispositionRepository> repository,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            _,
+            Mock<IAuditService> audit,
+            ScopeContext scope,
+            Guid snapshotId,
+            SecureNowQuestionDispositionWriteRequest request) = CreateSqlWriteSut(
+            AuditEventTypes.SecureNowQuestionDispositionAnswered);
+
+        repository
+            .Setup(r => r.TryUpsertAsync(
+                It.IsAny<SecureNowQuestionDispositionRecord>(),
+                null,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .ReturnsAsync(false);
+
+        SecureNowQuestionDispositionMutationResult result = await sut.AnswerAsync(
+            scope,
+            snapshotId,
+            request with { AnswerCode = "NamePeer", AnswerText = "Confirmed." },
+            "operator@test");
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Be("Question disposition changed. Reload it before saving.");
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        audit.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task IgnoreAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
     {
         (SecureNowQuestionDispositionService sut,
             Mock<ISecureNowQuestionDispositionRepository> repository,
             Mock<IArchLucidUnitOfWork> unitOfWork,
+            _,
             _,
             ScopeContext scope,
             Guid snapshotId,
@@ -246,6 +285,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         Mock<ISecureNowQuestionDispositionRepository> Repository,
         Mock<IArchLucidUnitOfWork> UnitOfWork,
         List<string> Order,
+        Mock<IAuditService> Audit,
         ScopeContext Scope,
         Guid SnapshotId,
         SecureNowQuestionDispositionWriteRequest Request) CreateSqlWriteSut(
@@ -268,7 +308,8 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         (SecureNowQuestionDispositionService sut,
             Mock<ISecureNowQuestionDispositionRepository> repository,
             Mock<IArchLucidUnitOfWork> unitOfWork,
-            List<string> order) = CreateSqlSutCore(
+            List<string> order,
+            Mock<IAuditService> audit) = CreateSqlSutCore(
             scope,
             snapshotId,
             expectedEventType,
@@ -284,7 +325,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((SecureNowQuestionDispositionRecord?)null);
 
-        return (sut, repository, unitOfWork, order, scope, snapshotId, request);
+        return (sut, repository, unitOfWork, order, audit, scope, snapshotId, request);
     }
 
     private static (
@@ -303,7 +344,8 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         (SecureNowQuestionDispositionService sut,
             Mock<ISecureNowQuestionDispositionRepository> repository,
             Mock<IArchLucidUnitOfWork> unitOfWork,
-            List<string> order) = CreateSqlSutCore(
+            List<string> order,
+            _) = CreateSqlSutCore(
             scope,
             snapshotId,
             AuditEventTypes.SecureNowQuestionDispositionReopened,
@@ -326,7 +368,8 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         SecureNowQuestionDispositionService Sut,
         Mock<ISecureNowQuestionDispositionRepository> Repository,
         Mock<IArchLucidUnitOfWork> UnitOfWork,
-        List<string> Order) CreateSqlSutCore(
+        List<string> Order,
+        Mock<IAuditService> Audit) CreateSqlSutCore(
         ScopeContext scope,
         Guid snapshotId,
         string expectedEventType,
@@ -421,7 +464,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
             factory.Object,
             NullLogger<SecureNowQuestionDispositionService>.Instance);
 
-        return (sut, repository, unitOfWork, order);
+        return (sut, repository, unitOfWork, order, audit);
     }
 
     private static ScopeContext CreateScope() =>
