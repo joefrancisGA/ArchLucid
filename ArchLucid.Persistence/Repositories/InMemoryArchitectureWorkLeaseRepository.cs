@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 
@@ -37,11 +39,17 @@ public sealed class InMemoryArchitectureWorkLeaseRepository : IArchitectureWorkL
     public Task UpsertAsync(
         ScopeContext scope,
         ArchitectureWorkLeaseRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
+
+        // InMemory has no ADO enlistment; optional connection/transaction are ignored.
+        _ = connection;
+        _ = transaction;
 
         lock (_gate)
         {

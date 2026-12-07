@@ -1,12 +1,16 @@
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Drafts;
 using ArchLucid.Contracts.Drafts;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Repositories;
 
 using FluentAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -300,6 +304,24 @@ public sealed class ArchitectureWorkLeaseServiceTests
         result.Status.Should().Be(ArchitectureWorkLeaseAcquireStatus.DraftNotFound);
     }
 
-    private ArchitectureWorkLeaseService BuildSut() =>
-        new(_drafts.Object, _leases, _holderResolver.Object, _shareAccess.Object);
+    private ArchitectureWorkLeaseService BuildSut()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        return new(
+            _drafts.Object,
+            _leases,
+            _holderResolver.Object,
+            _shareAccess.Object,
+            Mock.Of<IAuditService>(),
+            factory.Object,
+            NullLogger<ArchitectureWorkLeaseService>.Instance);
+    }
 }

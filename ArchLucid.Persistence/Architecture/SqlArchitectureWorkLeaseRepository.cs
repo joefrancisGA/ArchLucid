@@ -1,8 +1,13 @@
+using System.Data;
+
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
+
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.Architecture;
 
@@ -53,10 +58,13 @@ public sealed class SqlArchitectureWorkLeaseRepository(ISqlConnectionFactory con
     public async Task UpsertAsync(
         ScopeContext scope,
         ArchitectureWorkLeaseRecord record,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(record);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (record.TenantId != scope.TenantId
             || record.WorkspaceId != scope.WorkspaceId
@@ -112,24 +120,30 @@ public sealed class SqlArchitectureWorkLeaseRepository(ISqlConnectionFactory con
                     source.ExpiresUtc);
             """;
 
-        using System.Data.IDbConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        object args = new
+        {
+            record.DraftId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ScopeProjectId = scope.ProjectId,
+            record.ArchitectureId,
+            record.HolderUserId,
+            AcquiredUtc = record.AcquiredUtc.UtcDateTime,
+            LastHeartbeatUtc = record.LastHeartbeatUtc.UtcDateTime,
+            ExpiresUtc = record.ExpiresUtc.UtcDateTime,
+        };
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    record.DraftId,
-                    TenantId = scope.TenantId,
-                    WorkspaceId = scope.WorkspaceId,
-                    ScopeProjectId = scope.ProjectId,
-                    record.ArchitectureId,
-                    record.HolderUserId,
-                    AcquiredUtc = record.AcquiredUtc.UtcDateTime,
-                    LastHeartbeatUtc = record.LastHeartbeatUtc.UtcDateTime,
-                    ExpiresUtc = record.ExpiresUtc.UtcDateTime,
-                },
-                cancellationToken: cancellationToken));
+        if (connection is not null)
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(sql, args, transaction, cancellationToken: cancellationToken));
+            return;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await owned.ExecuteAsync(
+            new CommandDefinition(sql, args, cancellationToken: cancellationToken));
     }
 
     public async Task<bool> TryDeleteByDraftIdForHolderAsync(
