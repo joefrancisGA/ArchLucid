@@ -98,6 +98,68 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task AnswerAsync_WhenSqlUnitOfWorkAvailable_CoCommitsUpsertAndRequiredAnsweredAudit()
+    {
+        (SecureNowQuestionDispositionService sut,
+            Mock<ISecureNowQuestionDispositionRepository> repository,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order,
+            ScopeContext scope,
+            Guid snapshotId,
+            SecureNowQuestionDispositionWriteRequest request) = CreateSqlWriteSut(
+            AuditEventTypes.SecureNowQuestionDispositionAnswered);
+
+        repository
+            .Setup(r => r.TryUpsertAsync(
+                It.IsAny<SecureNowQuestionDispositionRecord>(),
+                null,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => order.Add("upsert"))
+            .ReturnsAsync(true);
+
+        SecureNowQuestionDispositionMutationResult result = await sut.AnswerAsync(
+            scope,
+            snapshotId,
+            request with { AnswerCode = "NamePeer", AnswerText = "Confirmed." },
+            "operator@test");
+
+        result.Succeeded.Should().BeTrue(because: result.ErrorMessage);
+        order.Should().Equal("upsert", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task IgnoreAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        (SecureNowQuestionDispositionService sut,
+            Mock<ISecureNowQuestionDispositionRepository> repository,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            _,
+            ScopeContext scope,
+            Guid snapshotId,
+            SecureNowQuestionDispositionWriteRequest request) = CreateSqlWriteSut(
+            AuditEventTypes.SecureNowQuestionDispositionIgnored,
+            failAudit: true);
+
+        repository
+            .Setup(r => r.TryUpsertAsync(
+                It.IsAny<SecureNowQuestionDispositionRecord>(),
+                null,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .ReturnsAsync(true);
+
+        Func<Task> act = () => sut.IgnoreAsync(scope, snapshotId, request, "operator@test");
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task ReopenAsync_WhenInMemoryRequiredAuditFails_AfterCommit_ThrowsAndLeavesDisposition()
     {
         ScopeContext scope = CreateScope();
@@ -186,12 +248,91 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         List<string> Order,
         ScopeContext Scope,
         Guid SnapshotId,
+        SecureNowQuestionDispositionWriteRequest Request) CreateSqlWriteSut(
+        string expectedEventType,
+        bool failAudit = false)
+    {
+        ScopeContext scope = CreateScope();
+        Guid snapshotId = Guid.NewGuid();
+        SecureNowQuestionDispositionWriteRequest request = new()
+        {
+            SubscriptionId = "sub-1",
+            ResourceId = "/subscriptions/sub-1/resource",
+            QuestionKey = "unknown-evidence@v1",
+            Source = SecureNowQuestionSource.InventoryEvidence,
+            ScopeKind = SecureNowQuestionScopeKind.Resource,
+            Reason = "Same-TX write coverage.",
+            EvidenceFingerprint = "C70C7C824299E81D30618883C7BF8C4833B97799C8BBD8B92017CC6CE1E7C9AD",
+        };
+
+        (SecureNowQuestionDispositionService sut,
+            Mock<ISecureNowQuestionDispositionRepository> repository,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order) = CreateSqlSutCore(
+            scope,
+            snapshotId,
+            expectedEventType,
+            failAudit,
+            includeInventoryQuestion: true);
+
+        repository
+            .Setup(r => r.TryGetByIdentityAsync(
+                scope.TenantId,
+                "sub-1",
+                "/subscriptions/sub-1/resource",
+                "unknown-evidence@v1",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SecureNowQuestionDispositionRecord?)null);
+
+        return (sut, repository, unitOfWork, order, scope, snapshotId, request);
+    }
+
+    private static (
+        SecureNowQuestionDispositionService Sut,
+        Mock<ISecureNowQuestionDispositionRepository> Repository,
+        Mock<IArchLucidUnitOfWork> UnitOfWork,
+        List<string> Order,
+        ScopeContext Scope,
+        Guid SnapshotId,
         SecureNowQuestionDispositionRecord Existing) CreateSqlReopenSut(bool failAudit = false)
     {
         ScopeContext scope = CreateScope();
         Guid snapshotId = Guid.NewGuid();
         SecureNowQuestionDispositionRecord existing = CreateExisting(scope, snapshotId);
 
+        (SecureNowQuestionDispositionService sut,
+            Mock<ISecureNowQuestionDispositionRepository> repository,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            List<string> order) = CreateSqlSutCore(
+            scope,
+            snapshotId,
+            AuditEventTypes.SecureNowQuestionDispositionReopened,
+            failAudit,
+            includeInventoryQuestion: false);
+
+        repository
+            .Setup(r => r.TryGetByIdentityAsync(
+                scope.TenantId,
+                existing.SubscriptionId,
+                existing.ResourceId,
+                existing.QuestionKey,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        return (sut, repository, unitOfWork, order, scope, snapshotId, existing);
+    }
+
+    private static (
+        SecureNowQuestionDispositionService Sut,
+        Mock<ISecureNowQuestionDispositionRepository> Repository,
+        Mock<IArchLucidUnitOfWork> UnitOfWork,
+        List<string> Order) CreateSqlSutCore(
+        ScopeContext scope,
+        Guid snapshotId,
+        string expectedEventType,
+        bool failAudit,
+        bool includeInventoryQuestion)
+    {
         IDbConnection connection = Mock.Of<IDbConnection>();
         Mock<IDbTransaction> transaction = new();
         transaction.SetupGet(t => t.Connection).Returns(connection);
@@ -213,24 +354,46 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
 
         Mock<ISecureNowQuestionDispositionRepository> repository = new();
         repository
-            .Setup(r => r.TryGetByIdentityAsync(
+            .Setup(r => r.ListByTenantAndSubscriptionAsync(
                 scope.TenantId,
-                existing.SubscriptionId,
-                existing.ResourceId,
-                existing.QuestionKey,
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
+            .ReturnsAsync([]);
 
         Mock<IAzureInventorySnapshotRepository> snapshots = new();
         snapshots
             .Setup(s => s.TryGetBySnapshotIdAsync(scope, snapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AzureInventorySnapshotRecord
             {
-                SubscriptionId = existing.SubscriptionId,
+                SubscriptionId = "sub-1",
                 TenantId = scope.TenantId,
                 WorkspaceId = scope.WorkspaceId,
                 ProjectId = scope.ProjectId,
             });
+
+        if (includeInventoryQuestion)
+        {
+            snapshots
+                .Setup(s => s.TryGetSnapshotDetailAsync(scope, snapshotId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AzureInventorySnapshotDetailReadModel
+                {
+                    Header = new AzureInventorySnapshotRecord
+                    {
+                        SubscriptionId = "sub-1",
+                        TenantId = scope.TenantId,
+                        WorkspaceId = scope.WorkspaceId,
+                        ProjectId = scope.ProjectId,
+                    },
+                    Resources =
+                    [
+                        new AzureInventoryResourceRecord
+                        {
+                            AzureResourceId = "/subscriptions/sub-1/resource",
+                            ResourceType = "Microsoft.DataFactory/factories",
+                        },
+                    ],
+                });
+        }
 
         Mock<IAuditService> audit = new();
 
@@ -244,7 +407,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
         {
             audit
                 .Setup(a => a.LogAsync(
-                    It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.SecureNowQuestionDispositionReopened),
+                    It.Is<AuditEvent>(e => e.EventType == expectedEventType),
                     unitOfWork.Object,
                     It.IsAny<CancellationToken>()))
                 .Callback(() => order.Add("audit"))
@@ -258,7 +421,7 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
             factory.Object,
             NullLogger<SecureNowQuestionDispositionService>.Instance);
 
-        return (sut, repository, unitOfWork, order, scope, snapshotId, existing);
+        return (sut, repository, unitOfWork, order);
     }
 
     private static ScopeContext CreateScope() =>

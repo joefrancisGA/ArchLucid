@@ -30,6 +30,12 @@ public sealed class SecureNowQuestionDispositionService(
     IAzureInventorySnapshotGraphResolver? graphResolver = null,
     TimeProvider? timeProvider = null) : ISecureNowQuestionDispositionService
 {
+    private readonly ISecureNowQuestionDispositionRepository _dispositionRepository =
+        dispositionRepository ?? throw new ArgumentNullException(nameof(dispositionRepository));
+
+    private readonly IAzureInventorySnapshotRepository _snapshotRepository =
+        snapshotRepository ?? throw new ArgumentNullException(nameof(snapshotRepository));
+
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
 
@@ -70,13 +76,13 @@ public sealed class SecureNowQuestionDispositionService(
         ArgumentNullException.ThrowIfNull(scope);
 
         AzureInventorySnapshotDetailReadModel? snapshot =
-            await snapshotRepository.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken);
+            await _snapshotRepository.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken);
 
         if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.Header.SubscriptionId))
             return [];
 
         IReadOnlyList<SecureNowQuestionDispositionRecord> dispositions =
-            await dispositionRepository.ListByTenantAndSubscriptionAsync(
+            await _dispositionRepository.ListByTenantAndSubscriptionAsync(
                 scope.TenantId,
                 Normalize(snapshot.Header.SubscriptionId),
                 cancellationToken);
@@ -135,13 +141,13 @@ public sealed class SecureNowQuestionDispositionService(
         ArgumentNullException.ThrowIfNull(scope);
 
         AzureInventorySnapshotRecord? snapshot =
-            await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+            await _snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
 
         if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.SubscriptionId))
             return [];
 
         IReadOnlyList<SecureNowQuestionDispositionRecord> records =
-            await dispositionRepository.ListByTenantAndSubscriptionAsync(
+            await _dispositionRepository.ListByTenantAndSubscriptionAsync(
                 scope.TenantId,
                 Normalize(snapshot.SubscriptionId),
                 cancellationToken);
@@ -209,7 +215,7 @@ public sealed class SecureNowQuestionDispositionService(
             return Failed("Snapshot was not found.");
 
         SecureNowQuestionDispositionRecord? existing =
-            await dispositionRepository.TryGetByIdentityAsync(
+            await _dispositionRepository.TryGetByIdentityAsync(
                 scope.TenantId,
                 Normalize(request.SubscriptionId),
                 dispositionResourceId,
@@ -311,7 +317,7 @@ public sealed class SecureNowQuestionDispositionService(
         }
 
         SecureNowQuestionDispositionRecord? existing =
-            await dispositionRepository.TryGetByIdentityAsync(
+            await _dispositionRepository.TryGetByIdentityAsync(
                 scope.TenantId,
                 Normalize(request.SubscriptionId),
                 dispositionResourceId,
@@ -380,7 +386,7 @@ public sealed class SecureNowQuestionDispositionService(
             return false;
 
         AzureInventorySnapshotRecord? snapshot =
-            await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+            await _snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
         return snapshot is not null
                && string.Equals(
                    Normalize(snapshot.SubscriptionId),
@@ -556,7 +562,7 @@ public sealed class SecureNowQuestionDispositionService(
             {
                 try
                 {
-                    bool upserted = await dispositionRepository.TryUpsertAsync(
+                    bool upserted = await _dispositionRepository.TryUpsertAsync(
                         record,
                         expectedAuditEntryCount,
                         cancellationToken,
@@ -587,7 +593,7 @@ public sealed class SecureNowQuestionDispositionService(
                 return new SecureNowQuestionDispositionMutationResult { Succeeded = true, Record = record };
             }
 
-            bool upsertedInMemory = await dispositionRepository.TryUpsertAsync(
+            bool upsertedInMemory = await _dispositionRepository.TryUpsertAsync(
                 record,
                 expectedAuditEntryCount,
                 cancellationToken);
