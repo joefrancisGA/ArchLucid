@@ -22,6 +22,9 @@ const bannedStaticImports = [
   '@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory"',
   './ReviewsHubDisclosuresClient"',
   '@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient"',
+  './ReviewsHubResumeDrafts"',
+  '@/app/(operator)/architecture/reviews/_sections/ReviewsHubResumeDrafts"',
+  '@/components/product-line/ArchLucidSealedReviewBuyerPathAuto"',
 ] as const;
 
 describe("reviews hub deferred imports (TB-934)", () => {
@@ -35,6 +38,8 @@ describe("reviews hub deferred imports (TB-934)", () => {
     expect(pageViewSource).toContain("ReviewsHubReviewInventoryDeferred");
     expect(pageViewSource).toContain("RunsListAggregateErrorBoundaryDeferred");
     expect(pageViewSource).toContain("ReviewsHubDisclosuresClientDeferred");
+    expect(pageViewSource).toContain("ReviewsHubResumeDraftsDeferred");
+    expect(pageViewSource).toContain("ArchLucidSealedReviewBuyerPathAutoDeferred");
   });
 
   it("dynamic-imports deferred reviews hub panels via manifest loaders", () => {
@@ -59,5 +64,13 @@ describe("reviews hub deferred imports (TB-934)", () => {
     expect(deferredSource).toContain("reviews-hub-inventory");
     expect(deferredSource).toContain("reviews-hub-before-after-delta");
     expect(deferredSource).toContain("reviews-hub-disclosures");
+    expect(deferredSource).toContain("reviews-hub-resume-drafts");
+    expect(deferredSource).toContain("reviews-hub-sealed-review-buyer-path");
+    expect(manifestLoaderSource).toContain(
+      'import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubResumeDrafts")',
+    );
+    expect(manifestLoaderSource).toContain(
+      'import("@/components/product-line/ArchLucidSealedReviewBuyerPathAuto")',
+    );
   });
 });

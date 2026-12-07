@@ -101,6 +101,12 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.DevTestingQuickSwitchPanel,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-guided-working-offer":
+      return deferredChunkLoader(() =>
+        import("@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost").then(
+          (module) => module.WorkspaceModeGuidedWorkingOfferHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-hub-inventory":
       return deferredChunkLoader(() =>
         import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory").then(
@@ -147,6 +153,18 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient").then(
           (module) => module.ReviewsHubDisclosuresClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-resume-drafts":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubResumeDrafts").then(
+          (module) => module.ReviewsHubResumeDrafts,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-sealed-review-buyer-path":
+      return deferredChunkLoader(() =>
+        import("@/components/product-line/ArchLucidSealedReviewBuyerPathAuto").then(
+          (module) => module.ArchLucidSealedReviewBuyerPathAuto,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-new-quick-review-advanced-config":
@@ -501,6 +519,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/runs/RunDetailActivityTabSectionNav").then(
           (module) => module.RunDetailActivityTabSectionNav,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-related-surfaces-disclosure":
+      return deferredChunkLoader(() =>
+        import("@/components/operator/OperatorRelatedSurfacesDisclosure").then(
+          (module) => module.OperatorRelatedSurfacesDisclosure,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-buyer-mode-fallback-banner":
@@ -1293,6 +1317,24 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/AppShellClient").then(
           (module) => module.AppShellClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-infrastructure-ask-drawer":
+      return deferredChunkLoader(() =>
+        import("@/components/infra-evidence/InfrastructureAskDrawerHost").then(
+          (module) => module.InfrastructureAskDrawerHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-first-session-purpose-chooser":
+      return deferredChunkLoader(() =>
+        import("@/components/auth/FirstSessionPurposeChooserHost").then(
+          (module) => module.FirstSessionPurposeChooserHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-livelihood-mutation-resume":
+      return deferredChunkLoader(() =>
+        import("@/components/shell/AppShellLivelihoodMutationResumeHost").then(
+          (module) => module.AppShellLivelihoodMutationResumeHost,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "operator-shell-top-bar-global-search":

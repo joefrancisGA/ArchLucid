@@ -159,3 +159,21 @@ export const CtoDemoJourneyCaptionBarDeferred = createDeferredComponentFromManif
   "app-shell-cto-demo-journey-caption-bar",
   { suppressLoading: true },
 );
+
+/** Closed-by-default infrastructure ask drawer — off the synchronous shell First Load JS. */
+export const InfrastructureAskDrawerHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-infrastructure-ask-drawer",
+  { suppressLoading: true },
+);
+
+/** First-session purpose chooser — only mounts for eligible sessions. */
+export const FirstSessionPurposeChooserHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-first-session-purpose-chooser",
+  { suppressLoading: true },
+);
+
+/** Livelihood 401-replay chrome — usually null. */
+export const AppShellLivelihoodMutationResumeHostDeferred = createDeferredComponentFromManifest(
+  "app-shell-livelihood-mutation-resume",
+  { suppressLoading: true },
+);

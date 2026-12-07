@@ -34,6 +34,7 @@ vi.mock("./operator-home-page-view-deferred-chunks", () => ({
   OperatorHomeStickinessCockpitDeferred: () => <div data-testid="operator-home-stickiness-cockpit" />,
   OperatorHomeGateDeferred: ({ children }: { readonly children: React.ReactNode }) => <>{children}</>,
   PilotCommandCenterCardDeferred: () => null,
+  WorkspaceModeGuidedWorkingOfferHostDeferred: () => null,
 }));
 
 vi.mock("@/components/operator-home/OperatorHomeDeferredOnboarding", () => ({

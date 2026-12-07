@@ -44,6 +44,9 @@ const bannedStaticImports = [
   '@/components/shell/AppShellStatusBanners"',
   '@/components/trial/TrialLimitModal"',
   '@/components/cto-demo/CtoDemoJourneyCaptionBar"',
+  '@/components/infra-evidence/InfrastructureAskDrawerHost"',
+  '@/components/auth/FirstSessionPurposeChooserHost"',
+  '@/components/shell/AppShellLivelihoodMutationResumeHost"',
 ] as const;
 
 const bannedTopBarStaticImports = [
@@ -69,7 +72,9 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(appShellSource).toContain("DevTestingShellShortcutsDeferred");
     expect(appShellSource).toContain("AppShellTelemetryBundleDeferred");
     expect(appShellSource).toContain("AppShellSyncSessionIdleGuard");
-    expect(appShellSource).toContain("AppShellLivelihoodMutationResumeHost");
+    expect(appShellSource).toContain("AppShellLivelihoodMutationResumeHostDeferred");
+    expect(appShellSource).toContain("FirstSessionPurposeChooserHostDeferred");
+    expect(appShellSource).toContain("InfrastructureAskDrawerHostDeferred");
     expect(appShellSource).toContain("AppShellSyncKeyboardShortcutListener");
     expect(appShellSource).toContain("AppShellSyncCommandPaletteHost");
     expect(appShellSource).toContain("CommandPaletteWorkActionBridge");
@@ -94,6 +99,9 @@ describe("operator shell deferred imports (TB-2118)", () => {
     expect(appShellSource).toContain("AppShellStatusBannersDeferred");
     expect(appShellSource).toContain("TrialLimitModalHostDeferred");
     expect(appShellSource).toContain("CtoDemoJourneyCaptionBarDeferred");
+    expect(deferredSource).toContain("app-shell-infrastructure-ask-drawer");
+    expect(deferredSource).toContain("app-shell-first-session-purpose-chooser");
+    expect(deferredSource).toContain("app-shell-livelihood-mutation-resume");
     expect(appShellSource).not.toContain("next/dynamic");
   });
 

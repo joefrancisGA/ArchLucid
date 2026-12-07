@@ -24,6 +24,11 @@ export async function buildAppShellDeferredChunksVitestMock(): Promise<Record<st
   const appShellMainAffordances = await import("@/components/shell/AppShellMainAffordances");
   const helpSearchPanel = await import("@/components/HelpSearchPanel");
   const helpPanel = await import("@/components/HelpPanel");
+  const infrastructureAskDrawerHost = await import("@/components/infra-evidence/InfrastructureAskDrawerHost");
+  const firstSessionPurposeChooserHost = await import("@/components/auth/FirstSessionPurposeChooserHost");
+  const appShellLivelihoodMutationResumeHost = await import(
+    "@/components/shell/AppShellLivelihoodMutationResumeHost"
+  );
 
   return {
     OperatorShellTopBarDeferred: operatorShellTopBar.OperatorShellTopBar,
@@ -53,5 +58,9 @@ export async function buildAppShellDeferredChunksVitestMock(): Promise<Record<st
     AppShellStatusBannersDeferred: appShellStatusBanners.AppShellStatusBanners,
     TrialLimitModalHostDeferred: nullDeferred,
     CtoDemoJourneyCaptionBarDeferred: nullDeferred,
+    InfrastructureAskDrawerHostDeferred: infrastructureAskDrawerHost.InfrastructureAskDrawerHost,
+    FirstSessionPurposeChooserHostDeferred: firstSessionPurposeChooserHost.FirstSessionPurposeChooserHost,
+    AppShellLivelihoodMutationResumeHostDeferred:
+      appShellLivelihoodMutationResumeHost.AppShellLivelihoodMutationResumeHost,
   };
 }
