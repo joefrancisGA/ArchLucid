@@ -6,6 +6,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Host.Core.DataConsistency;
 
@@ -228,43 +229,63 @@ public sealed partial class DataConsistencyOrphanProbeExecutor
         int maxRows,
         CancellationToken ct)
     {
-        await using DbCommand command = connection.CreateCommand();
-        command.CommandText = DataConsistencyOrphanRemediationSql.SoftDeleteOrphanGraphSnapshotsWithOutput;
-        DbParameter maxRowsParameter = command.CreateParameter();
-        maxRowsParameter.ParameterName = "@MaxRows";
-        maxRowsParameter.Value = maxRows;
-        command.Parameters.Add(maxRowsParameter);
+        DbTransaction transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using DapperArchLucidUnitOfWork unitOfWork = new(connection, transaction);
 
-        List<string> ids = [];
-        await using DbDataReader reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        try
         {
-            ids.Add(reader.GetGuid(0).ToString("D", CultureInfo.InvariantCulture));
-        }
+            await using DbCommand command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = DataConsistencyOrphanRemediationSql.SoftDeleteOrphanGraphSnapshotsWithOutput;
+            DbParameter maxRowsParameter = command.CreateParameter();
+            maxRowsParameter.ParameterName = "@MaxRows";
+            maxRowsParameter.Value = maxRows;
+            command.Parameters.Add(maxRowsParameter);
 
-        if (ids.Count > 0)
-        {
-            _logger.LogInformation(
-                "Data consistency auto-remediation (soft delete): GraphSnapshots ({Count}): {Ids}",
-                ids.Count,
-                string.Join(", ", ids));
+            List<string> ids = [];
+            await using DbDataReader reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                ids.Add(reader.GetGuid(0).ToString("D", CultureInfo.InvariantCulture));
+            }
+
+            if (ids.Count == 0)
+            {
+                await unitOfWork.RollbackAsync(ct).ConfigureAwait(false);
+                return;
+            }
 
             using IServiceScope scope = _scopeFactory.CreateScope();
             IAuditService auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
 
             await auditService.LogAsync(
-                new AuditEvent
-                {
-                    EventType = "GraphSnapshotOrphansRemediated",
-                    DataJson = JsonSerializer.Serialize(
-                        new
-                        {
-                            dryRun = false,
-                            deletedCount = ids.Count,
-                            graphSnapshotIds = ids
-                        })
-                },
-                ct);
+                    new AuditEvent
+                    {
+                        EventType = "GraphSnapshotOrphansRemediated",
+                        DataJson = JsonSerializer.Serialize(
+                            new
+                            {
+                                dryRun = false,
+                                deletedCount = ids.Count,
+                                graphSnapshotIds = ids
+                            })
+                    },
+                    unitOfWork,
+                    ct)
+                .ConfigureAwait(false);
+
+            ct.ThrowIfCancellationRequested();
+            await unitOfWork.CommitAsync(ct).ConfigureAwait(false);
+
+            _logger.LogInformation(
+                "Data consistency auto-remediation (soft delete): GraphSnapshots ({Count}): {Ids}",
+                ids.Count,
+                string.Join(", ", ids));
+        }
+        catch
+        {
+            await unitOfWork.RollbackAsync(ct).ConfigureAwait(false);
+            throw;
         }
     }
 
