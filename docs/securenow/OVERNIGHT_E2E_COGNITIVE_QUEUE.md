@@ -18,7 +18,7 @@ _None._
 | # | ID | PR / note |
 | --- | --- | --- |
 | 37 | EL-3k | #10058 — multi-subscription answer question counts |
-| 35 | FND-closeout-doc | (this branch) — supersedes stale #10008 |
+| 35 | FND-closeout-doc | #10060 — doc closeout; stale #10008 should be closed without merge |
 | 32–34, 25–27, 1–24 | Prior slices | See prior rows |
 | 3a–3k | EL SQL replay | **Trunk** |
 
