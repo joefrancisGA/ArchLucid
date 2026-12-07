@@ -80,6 +80,10 @@ public static class RequiredAuditEventTypes
         AuditEventTypes.HistoricalReplayArtifactVerifiedForUse,
         AuditEventTypes.AssessmentCorrectionSupersessionRecorded,
         AuditEventTypes.OperationalSafetyPolicyUpdated,
+        AuditEventTypes.SecurityDeclaredConnectionCreated,
+        AuditEventTypes.SecurityDeclaredConnectionRenewed,
+        AuditEventTypes.SecurityDeclaredConnectionRevoked,
+        AuditEventTypes.SecurityDeclaredConnectionExpired,
     ];
 
     /// <summary>
@@ -133,6 +137,10 @@ public static class RequiredAuditEventTypes
         nameof(AuditEventTypes.HistoricalReplayArtifactVerifiedForUse),
         nameof(AuditEventTypes.AssessmentCorrectionSupersessionRecorded),
         nameof(AuditEventTypes.OperationalSafetyPolicyUpdated),
+        nameof(AuditEventTypes.SecurityDeclaredConnectionCreated),
+        nameof(AuditEventTypes.SecurityDeclaredConnectionRenewed),
+        nameof(AuditEventTypes.SecurityDeclaredConnectionRevoked),
+        nameof(AuditEventTypes.SecurityDeclaredConnectionExpired),
     ];
 
     public static bool IsRequired(string? eventType)

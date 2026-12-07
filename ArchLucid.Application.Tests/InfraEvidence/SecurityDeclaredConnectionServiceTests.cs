@@ -3,6 +3,7 @@ using ArchLucid.Application.InfraEvidence.SecurityDeclaredConnections;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -126,9 +127,19 @@ public sealed class SecurityDeclaredConnectionServiceTests
             .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
         return new SecurityDeclaredConnectionService(
             repository,
             auditService.Object,
+            unitOfWorkFactory.Object,
             NullLogger<SecurityDeclaredConnectionService>.Instance);
     }
 
@@ -179,7 +190,11 @@ public sealed class SecurityDeclaredConnectionServiceTests
     {
         public List<SecurityDeclaredConnectionRecord> Records { get; } = [];
 
-        public Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default)
+        public Task<bool> TryInsertActiveAsync(
+            SecurityDeclaredConnectionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             lock (Records)
             {

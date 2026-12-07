@@ -4,7 +4,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpSecurityDeclaredConnectionRepository : ISecurityDeclaredConnectionRepository
 {
-    public Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default)
+    public Task<bool> TryInsertActiveAsync(
+        SecurityDeclaredConnectionRecord record,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

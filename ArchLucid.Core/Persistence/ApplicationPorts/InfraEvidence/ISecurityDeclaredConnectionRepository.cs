@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.InfraEvidence;
 
@@ -5,7 +7,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public interface ISecurityDeclaredConnectionRepository
 {
-    Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default);
+    Task<bool> TryInsertActiveAsync(
+        SecurityDeclaredConnectionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<SecurityDeclaredConnectionRecord?> TryGetByIdAsync(
         Guid tenantId,
@@ -69,8 +75,25 @@ public interface ISecurityDeclaredConnectionRepository
     async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted MarkExpiryProcessedInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.MarkExpiryProcessedInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
         if (current is null)
@@ -89,8 +112,25 @@ public interface ISecurityDeclaredConnectionRepository
     async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted RevokeInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.RevokeInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
         if (current is null)
@@ -106,8 +146,25 @@ public interface ISecurityDeclaredConnectionRepository
     async Task UpdateRenewalInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRenewalMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        if (connection is null != transaction is null)
+        {
+            throw new ArgumentException(
+                "Connection and transaction must both be provided or both be null for enlisted UpdateRenewalInScopeAsync.");
+        }
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.UpdateRenewalInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
         if (current is null)

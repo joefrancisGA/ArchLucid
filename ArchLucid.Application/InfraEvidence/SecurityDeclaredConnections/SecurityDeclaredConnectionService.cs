@@ -2,19 +2,36 @@ using System.Text.Json;
 
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
-using ArchLucid.Persistence.Serialization;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.InfraEvidence.SecurityDeclaredConnections;
 
+/// <summary>
+///     Co-commits <c>dbo.SecurityDeclaredConnections</c> mutates with Required declared-connection audit (INV-003 / TB-956).
+/// </summary>
 public sealed class SecurityDeclaredConnectionService(
     ISecurityDeclaredConnectionRepository connectionRepository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<SecurityDeclaredConnectionService> logger) : ISecurityDeclaredConnectionService
 {
+    private readonly ISecurityDeclaredConnectionRepository _connectionRepository =
+        connectionRepository ?? throw new ArgumentNullException(nameof(connectionRepository));
+
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<SecurityDeclaredConnectionService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
+
     public async Task<SecurityDeclaredConnectionCreateResult> CreateAsync(
         ScopeContext scope,
         SecurityDeclaredConnectionCreateRequest request,
@@ -57,22 +74,73 @@ public sealed class SecurityDeclaredConnectionService(
             UpdatedUtc = utcNow,
         };
 
-        if (!await connectionRepository.TryInsertActiveAsync(record, cancellationToken))
-        {
-            return new SecurityDeclaredConnectionCreateResult
-            {
-                Succeeded = false,
-                ErrorMessage = "An active declared connection already exists for this source, target, and relationship type.",
-            };
-        }
-
-        await LogAuditAsync(
+        string actorKey = request.ApprovedByActorKey.Trim();
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            request.ApprovedByActorKey.Trim(),
+            actorKey,
             AuditEventTypes.SecurityDeclaredConnectionCreated,
             connectionId,
             request,
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityDeclaredConnectionCreated}:{connectionId:N}";
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                bool inserted = await _connectionRepository.TryInsertActiveAsync(
+                    record,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                if (!inserted)
+                {
+                    await unitOfWork.RollbackAsync(CancellationToken.None);
+                    return new SecurityDeclaredConnectionCreateResult
+                    {
+                        Succeeded = false,
+                        ErrorMessage = "An active declared connection already exists for this source, target, and relationship type.",
+                    };
+                }
+
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                bool inserted = await _connectionRepository.TryInsertActiveAsync(record, cancellationToken);
+                if (!inserted)
+                {
+                    await unitOfWork.RollbackAsync(CancellationToken.None);
+                    return new SecurityDeclaredConnectionCreateResult
+                    {
+                        Succeeded = false,
+                        ErrorMessage = "An active declared connection already exists for this source, target, and relationship type.",
+                    };
+                }
+
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+        }
 
         return new SecurityDeclaredConnectionCreateResult
         {
@@ -111,7 +179,7 @@ public sealed class SecurityDeclaredConnectionService(
         }
 
         SecurityDeclaredConnectionRecord? existing =
-            await connectionRepository.TryGetByIdInScopeAsync(
+            await _connectionRepository.TryGetByIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 connectionId,
                 cancellationToken);
@@ -135,52 +203,53 @@ public sealed class SecurityDeclaredConnectionService(
             };
         }
 
-        SecurityDeclaredConnectionRecord renewed = new()
+        string approvedByActorKey = request.ApprovedByActorKey.Trim();
+        SecurityDeclaredConnectionRenewalMutation mutation = new()
         {
             ConnectionId = existing.ConnectionId,
-            TenantId = existing.TenantId,
-            WorkspaceId = existing.WorkspaceId,
-            ProjectId = existing.ProjectId,
-            FromCloudResourceId = existing.FromCloudResourceId,
-            ToCloudResourceId = existing.ToCloudResourceId,
-            RelationshipType = existing.RelationshipType,
-            Rationale = existing.Rationale,
-            EvidenceReference = existing.EvidenceReference,
             ExpirationUtc = request.ExpirationUtc,
-            Status = SecurityDeclaredConnectionStatus.Active,
-            RequestedByActorKey = existing.RequestedByActorKey,
-            ApprovedByActorKey = request.ApprovedByActorKey.Trim(),
+            ApprovedByActorKey = approvedByActorKey,
             PayloadHashSha256 = SecurityDeclaredConnectionGuard.ComputeRenewalPayloadHash(
                 existing,
                 request.ExpirationUtc,
                 request.RenewedByActorKey,
                 request.ApprovedByActorKey),
-            ExpiryProcessedUtc = null,
-            CreatedUtc = existing.CreatedUtc,
             UpdatedUtc = utcNow,
-            RevokedUtc = null,
-            RevokedByActorKey = null,
         };
 
-        await connectionRepository.UpdateRenewalInScopeAsync(
-            scope.ToProjectScopeKey(),
-            new SecurityDeclaredConnectionRenewalMutation
-            {
-                ConnectionId = renewed.ConnectionId,
-                ExpirationUtc = renewed.ExpirationUtc,
-                ApprovedByActorKey = renewed.ApprovedByActorKey,
-                PayloadHashSha256 = renewed.PayloadHashSha256,
-                UpdatedUtc = renewed.UpdatedUtc,
-            },
-            cancellationToken);
-
-        await LogAuditAsync(
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            request.ApprovedByActorKey.Trim(),
+            approvedByActorKey,
             AuditEventTypes.SecurityDeclaredConnectionRenewed,
             connectionId,
             request,
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityDeclaredConnectionRenewed}:{connectionId:N}";
+
+        await CommitScopedMutationWithRequiredAuditAsync(
+            scope,
+            operationLabel,
+            auditEvent,
+            cancellationToken,
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await _connectionRepository.UpdateRenewalInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await _connectionRepository.UpdateRenewalInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    ct);
+            });
 
         return new SecurityDeclaredConnectionRenewResult
         {
@@ -215,7 +284,7 @@ public sealed class SecurityDeclaredConnectionService(
         }
 
         SecurityDeclaredConnectionRecord? existing =
-            await connectionRepository.TryGetByIdInScopeAsync(
+            await _connectionRepository.TryGetByIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 connectionId,
                 cancellationToken);
@@ -239,23 +308,47 @@ public sealed class SecurityDeclaredConnectionService(
         }
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
-        await connectionRepository.RevokeInScopeAsync(
-            scope.ToProjectScopeKey(),
-            new SecurityDeclaredConnectionRevokeMutation
-            {
-                ConnectionId = connectionId,
-                RevokedByActorKey = revokedByActorKey.Trim(),
-                RevokedUtc = utcNow,
-            },
-            cancellationToken);
+        string actorKey = revokedByActorKey.Trim();
+        SecurityDeclaredConnectionRevokeMutation mutation = new()
+        {
+            ConnectionId = connectionId,
+            RevokedByActorKey = actorKey,
+            RevokedUtc = utcNow,
+        };
 
-        await LogAuditAsync(
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            revokedByActorKey.Trim(),
+            actorKey,
             AuditEventTypes.SecurityDeclaredConnectionRevoked,
             connectionId,
             new { ConnectionId = connectionId },
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityDeclaredConnectionRevoked}:{connectionId:N}";
+
+        await CommitScopedMutationWithRequiredAuditAsync(
+            scope,
+            operationLabel,
+            auditEvent,
+            cancellationToken,
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await _connectionRepository.RevokeInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await _connectionRepository.RevokeInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    ct);
+            });
 
         return new SecurityDeclaredConnectionRevokeResult
         {
@@ -271,7 +364,7 @@ public sealed class SecurityDeclaredConnectionService(
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
         IReadOnlyList<SecurityDeclaredConnectionRecord> records =
-            await connectionRepository.ListByScopeAsync(
+            await _connectionRepository.ListByScopeAsync(
                 scope.ToProjectScopeKey(),
                 cancellationToken);
 
@@ -321,7 +414,7 @@ public sealed class SecurityDeclaredConnectionService(
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
         IReadOnlyList<SecurityDeclaredConnectionRecord> expired =
-            await connectionRepository.MarkExpiredInScopeAsync(scope.ToProjectScopeKey(), utcNow, cancellationToken);
+            await _connectionRepository.MarkExpiredInScopeAsync(scope.ToProjectScopeKey(), utcNow, cancellationToken);
 
         foreach (SecurityDeclaredConnectionRecord record in expired)
         {
@@ -330,26 +423,48 @@ public sealed class SecurityDeclaredConnectionService(
                 continue;
             }
 
-            await connectionRepository.MarkExpiryProcessedInScopeAsync(
-                scope.ToProjectScopeKey(),
-                new SecurityDeclaredConnectionExpiryProcessedMutation
-                {
-                    ConnectionId = record.ConnectionId,
-                    ProcessedUtc = utcNow,
-                },
-                cancellationToken);
+            SecurityDeclaredConnectionExpiryProcessedMutation mutation = new()
+            {
+                ConnectionId = record.ConnectionId,
+                ProcessedUtc = utcNow,
+            };
 
-            await LogAuditAsync(
+            AuditEvent auditEvent = BuildAuditEvent(
                 scope,
                 SecureNowArchitectConstants.SystemActorId,
                 AuditEventTypes.SecurityDeclaredConnectionExpired,
                 record.ConnectionId,
                 new { ConnectionId = record.ConnectionId },
-                cancellationToken,
                 explicitActor: true);
+
+            string operationLabel = $"{AuditEventTypes.SecurityDeclaredConnectionExpired}:{record.ConnectionId:N}";
+
+            await CommitScopedMutationWithRequiredAuditAsync(
+                scope,
+                operationLabel,
+                auditEvent,
+                cancellationToken,
+                async (unitOfWork, ct) =>
+                {
+                    if (unitOfWork.SupportsExternalTransaction)
+                    {
+                        await _connectionRepository.MarkExpiryProcessedInScopeAsync(
+                            scope.ToProjectScopeKey(),
+                            mutation,
+                            ct,
+                            unitOfWork.Connection,
+                            unitOfWork.Transaction);
+                        return;
+                    }
+
+                    await _connectionRepository.MarkExpiryProcessedInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct);
+                });
         }
 
-        logger.LogInformation(
+        _logger.LogInformation(
             "Declared connection expiry sweep processed {ExpiredCount} rows for TenantId={TenantId}.",
             expired.Count,
             scope.TenantId);
@@ -360,29 +475,104 @@ public sealed class SecurityDeclaredConnectionService(
         };
     }
 
-    private async Task LogAuditAsync(
+    private async Task CommitScopedMutationWithRequiredAuditAsync(
+        ScopeContext scope,
+        string operationLabel,
+        AuditEvent auditEvent,
+        CancellationToken cancellationToken,
+        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync)
+    {
+        _ = scope;
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await mutateAsync(unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await mutateAsync(unitOfWork, cancellationToken);
+            await unitOfWork.CommitAsync(CancellationToken.None);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            throw;
+        }
+
+        await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+    }
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Declared connection {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private static AuditEvent BuildAuditEvent(
         ScopeContext scope,
         string actorId,
         string eventType,
         Guid connectionId,
         object payload,
-        CancellationToken cancellationToken,
-        bool explicitActor = false)
-    {
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = eventType,
-                ActorUserId = actorId,
-                ActorUserName = actorId,
-                ExplicitActor = explicitActor,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(
-                    new { connectionId, payload },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
-    }
+        bool explicitActor) =>
+        new()
+        {
+            EventType = eventType,
+            ActorUserId = actorId,
+            ActorUserName = actorId,
+            ExplicitActor = explicitActor,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(
+                new { connectionId, payload },
+                AuditJsonSerializationOptions.Instance),
+        };
 }

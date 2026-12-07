@@ -1,6 +1,9 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -9,7 +12,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactory connectionFactory)
     : ISecurityDeclaredConnectionRepository
 {
-    public async Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default)
+    public async Task<bool> TryInsertActiveAsync(
+        SecurityDeclaredConnectionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         const string sql = """
                            INSERT INTO dbo.SecurityDeclaredConnections
@@ -34,11 +41,26 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
                                  AND ExpirationUtc > @CreatedUtc);
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
-        int inserted = await conn.ExecuteAsync(
-            new CommandDefinition(sql, MapParameters(record), cancellationToken: cancellationToken));
-        return inserted == 1;
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        try
+        {
+            int inserted = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    MapParameters(record),
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+            return inserted == 1;
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task<SecurityDeclaredConnectionRecord?> TryGetByIdAsync(
@@ -333,8 +355,14 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
     public async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityDeclaredConnections
                            SET ExpiryProcessedUtc = @ProcessedUtc, UpdatedUtc = @ProcessedUtc
@@ -345,23 +373,33 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
                              AND ExpiryProcessedUtc IS NULL;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ConnectionId,
-                    mutation.ProcessedUtc,
-                },
-                cancellationToken: cancellationToken));
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ConnectionId,
+                        mutation.ProcessedUtc,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped declared connection expiry mutation did not update exactly one record.");
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped declared connection expiry mutation did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task RevokeAsync(
@@ -400,8 +438,14 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
     public async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityDeclaredConnections
                            SET Status = @RevokedStatus,
@@ -415,26 +459,36 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
                              AND Status = @ActiveStatus;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ConnectionId,
-                    RevokedStatus = (int)SecurityDeclaredConnectionStatus.Revoked,
-                    ActiveStatus = (int)SecurityDeclaredConnectionStatus.Active,
-                    mutation.RevokedUtc,
-                    mutation.RevokedByActorKey,
-                },
-                cancellationToken: cancellationToken));
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ConnectionId,
+                        RevokedStatus = (int)SecurityDeclaredConnectionStatus.Revoked,
+                        ActiveStatus = (int)SecurityDeclaredConnectionStatus.Active,
+                        mutation.RevokedUtc,
+                        mutation.RevokedByActorKey,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped declared connection revoke did not update exactly one record.");
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped declared connection revoke did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task UpdateRenewalAsync(
@@ -474,8 +528,14 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
     public async Task UpdateRenewalInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRenewalMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityDeclaredConnections
                            SET ExpirationUtc = @ExpirationUtc,
@@ -490,27 +550,37 @@ public sealed class SqlSecurityDeclaredConnectionRepository(ISqlConnectionFactor
                              AND Status = @ActiveStatus;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.ConnectionId,
-                    mutation.ExpirationUtc,
-                    mutation.ApprovedByActorKey,
-                    mutation.PayloadHashSha256,
-                    mutation.UpdatedUtc,
-                    ActiveStatus = (int)SecurityDeclaredConnectionStatus.Active,
-                },
-                cancellationToken: cancellationToken));
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.ConnectionId,
+                        mutation.ExpirationUtc,
+                        mutation.ApprovedByActorKey,
+                        mutation.PayloadHashSha256,
+                        mutation.UpdatedUtc,
+                        ActiveStatus = (int)SecurityDeclaredConnectionStatus.Active,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped declared connection renewal did not update exactly one record.");
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped declared connection renewal did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     private static object MapParameters(SecurityDeclaredConnectionRecord record) =>
