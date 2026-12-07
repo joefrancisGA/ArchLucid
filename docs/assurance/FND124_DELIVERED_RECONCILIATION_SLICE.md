@@ -1,6 +1,6 @@
 # FND-124 — delivered reconciliation slice (engineering — not row closure)
 
-This page records the bounded delivery that is already on `master` for inventory change journaling, missing-admission repair, and disposable SQL verification. Reconciliation engineering closeout: [FND124_RECONCILIATION_ENGINEERING_CLOSEOUT.md](FND124_RECONCILIATION_ENGINEERING_CLOSEOUT.md). It does **not** claim production Event Grid/Event Hubs ingestion, multi-diff coalescing, or full **FND-124** row closure.
+This page records the bounded delivery that is already on `master` for inventory change journaling, missing-admission repair, and disposable SQL verification. Engineering row closure: [FND124 engineering closeout](FND124_ENGINEERING_CLOSEOUT.md). Owner remainder: **G-ASSURANCE-25**, **G-OPS-26**, **G-ASSURANCE-26**.
 
 ## Delivered
 
@@ -22,9 +22,8 @@ This page records the bounded delivery that is already on `master` for inventory
 dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release --filter "FullyQualifiedName~SqlInventoryChangeReconciliationTests"
 ```
 
-## Remaining under FND-124 (backlog row stays Critical)
+## Owner remainder (GTM — engineering row closed)
 
-- Azure transport adapters per [transport adoption gate](../architecture/FND124_TRANSPORT_ADOPTION_GATE.md).
-- End-to-end event-triggered reassessment orchestration beyond capture + admission repair (**FND-125** / **FND-086**).
-- Multi-diff production coalescing in admission (shadow regressions exist; live coalesced chains remain open).
-- Representative hosted staging with checkpoint **Enabled** per [hosted enablement checklist](FND124_CHECKPOINT_HOSTED_ENABLEMENT.md).
+- **G-ASSURANCE-25** — transport adoption evidence and adapter decision.
+- **G-OPS-26** — staging validation with checkpoint **Enabled** per [hosted enablement checklist](FND124_CHECKPOINT_HOSTED_ENABLEMENT.md).
+- **G-ASSURANCE-26** — production coalescing + E2E event-triggered selective reassessment authorization.
