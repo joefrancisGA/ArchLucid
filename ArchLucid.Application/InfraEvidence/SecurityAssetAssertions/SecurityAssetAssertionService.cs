@@ -5,6 +5,7 @@ using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
 
@@ -12,12 +13,31 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 
+/// <summary>
+///     Co-commits <c>dbo.SecurityAssetAssertions</c> mutates with Required asset-assertion audit (INV-003 / TB-956).
+/// </summary>
 public sealed class SecurityAssetAssertionService(
     ISecurityAssetAssertionRepository assertionRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<SecurityAssetAssertionService> logger) : ISecurityAssetAssertionService
 {
+    private readonly ISecurityAssetAssertionRepository _assertionRepository =
+        assertionRepository ?? throw new ArgumentNullException(nameof(assertionRepository));
+
+    private readonly IProjectScopedOperationalSecurityFindingRepository _findingRepository =
+        findingRepository ?? throw new ArgumentNullException(nameof(findingRepository));
+
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<SecurityAssetAssertionService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
+
     public async Task<SecurityAssetAssertionCreateResult> CreateAsync(
         ScopeContext scope,
         SecurityAssetAssertionCreateRequest request,
@@ -38,7 +58,7 @@ public sealed class SecurityAssetAssertionService(
         }
 
         IReadOnlyList<SecurityAssetAssertionRecord> scopedAssertions =
-            await assertionRepository.ListByScopeAsync(scope.ToProjectScopeKey(), cancellationToken);
+            await _assertionRepository.ListByScopeAsync(scope.ToProjectScopeKey(), cancellationToken);
 
         bool existingActive = scopedAssertions.Any(assertion =>
             assertion.CloudResourceId == request.CloudResourceId
@@ -81,15 +101,53 @@ public sealed class SecurityAssetAssertionService(
             UpdatedUtc = utcNow,
         };
 
-        await assertionRepository.InsertAsync(record, cancellationToken);
-
-        await LogAuditAsync(
+        string actorKey = request.ApprovedByActorKey.Trim();
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            request.ApprovedByActorKey.Trim(),
+            actorKey,
             AuditEventTypes.SecurityAssetAssertionCreated,
             assertionId,
             request,
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityAssetAssertionCreated}:{assertionId:N}";
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await _assertionRepository.InsertAsync(
+                    record,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                await _assertionRepository.InsertAsync(record, cancellationToken);
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+        }
 
         return new SecurityAssetAssertionCreateResult
         {
@@ -128,7 +186,7 @@ public sealed class SecurityAssetAssertionService(
         }
 
         SecurityAssetAssertionRecord? existing =
-            await assertionRepository.TryGetByIdInScopeAsync(
+            await _assertionRepository.TryGetByIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 assertionId,
                 cancellationToken);
@@ -151,23 +209,10 @@ public sealed class SecurityAssetAssertionService(
             };
         }
 
-        SecurityAssetAssertionRecord renewed = new()
+        SecurityAssetAssertionRenewalMutation mutation = new()
         {
             AssertionId = existing.AssertionId,
-            TenantId = existing.TenantId,
-            WorkspaceId = existing.WorkspaceId,
-            ProjectId = existing.ProjectId,
-            CloudResourceId = existing.CloudResourceId,
-            DataSensitivity = existing.DataSensitivity,
-            RegulatoryClass = existing.RegulatoryClass,
-            DeploymentEnvironment = existing.DeploymentEnvironment,
-            BusinessCriticality = existing.BusinessCriticality,
-            IsRevenueImpact = existing.IsRevenueImpact,
-            IsPatientImpact = existing.IsPatientImpact,
-            Rationale = existing.Rationale,
-            EvidenceReference = existing.EvidenceReference,
             ExpirationUtc = request.ExpirationUtc,
-            Status = SecurityAssetAssertionStatus.Active,
             RequestedByActorKey = request.RenewedByActorKey.Trim(),
             ApprovedByActorKey = request.ApprovedByActorKey.Trim(),
             PayloadHashSha256 = SecurityAssetAssertionGuard.ComputeRenewalPayloadHash(
@@ -175,31 +220,43 @@ public sealed class SecurityAssetAssertionService(
                 request.ExpirationUtc,
                 request.RenewedByActorKey,
                 request.ApprovedByActorKey),
-            ExpiryProcessedUtc = null,
-            CreatedUtc = existing.CreatedUtc,
             UpdatedUtc = utcNow,
         };
 
-        await assertionRepository.UpdateRenewalInScopeAsync(
-            scope.ToProjectScopeKey(),
-            new SecurityAssetAssertionRenewalMutation
-            {
-                AssertionId = renewed.AssertionId,
-                ExpirationUtc = renewed.ExpirationUtc,
-                RequestedByActorKey = renewed.RequestedByActorKey,
-                ApprovedByActorKey = renewed.ApprovedByActorKey,
-                PayloadHashSha256 = renewed.PayloadHashSha256,
-                UpdatedUtc = renewed.UpdatedUtc,
-            },
-            cancellationToken);
-
-        await LogAuditAsync(
+        string actorKey = request.ApprovedByActorKey.Trim();
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            request.ApprovedByActorKey.Trim(),
+            actorKey,
             AuditEventTypes.SecurityAssetAssertionRenewed,
             assertionId,
             request,
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityAssetAssertionRenewed}:{assertionId:N}";
+
+        await CommitScopedMutationWithRequiredAuditAsync(
+            scope,
+            operationLabel,
+            auditEvent,
+            cancellationToken,
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await _assertionRepository.UpdateRenewalInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await _assertionRepository.UpdateRenewalInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    ct);
+            });
 
         return new SecurityAssetAssertionRenewResult { Succeeded = true };
     }
@@ -231,7 +288,7 @@ public sealed class SecurityAssetAssertionService(
         }
 
         SecurityAssetAssertionRecord? existing =
-            await assertionRepository.TryGetByIdInScopeAsync(
+            await _assertionRepository.TryGetByIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 assertionId,
                 cancellationToken);
@@ -255,23 +312,47 @@ public sealed class SecurityAssetAssertionService(
         }
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
-        await assertionRepository.RevokeInScopeAsync(
-            scope.ToProjectScopeKey(),
-            new SecurityAssetAssertionRevokeMutation
-            {
-                AssertionId = assertionId,
-                RevokedByActorKey = revokedByActorKey.Trim(),
-                RevokedUtc = utcNow,
-            },
-            cancellationToken);
+        string actorKey = revokedByActorKey.Trim();
+        SecurityAssetAssertionRevokeMutation mutation = new()
+        {
+            AssertionId = assertionId,
+            RevokedByActorKey = actorKey,
+            RevokedUtc = utcNow,
+        };
 
-        await LogAuditAsync(
+        AuditEvent auditEvent = BuildAuditEvent(
             scope,
-            revokedByActorKey.Trim(),
+            actorKey,
             AuditEventTypes.SecurityAssetAssertionRevoked,
             assertionId,
             existing,
-            cancellationToken);
+            explicitActor: false);
+
+        string operationLabel = $"{AuditEventTypes.SecurityAssetAssertionRevoked}:{assertionId:N}";
+
+        await CommitScopedMutationWithRequiredAuditAsync(
+            scope,
+            operationLabel,
+            auditEvent,
+            cancellationToken,
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await _assertionRepository.RevokeInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await _assertionRepository.RevokeInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    mutation,
+                    ct);
+            });
 
         return new SecurityAssetAssertionRevokeResult { Succeeded = true };
     }
@@ -284,7 +365,7 @@ public sealed class SecurityAssetAssertionService(
 
         await SweepExpiredAsync(scope, cancellationToken);
 
-        return await assertionRepository.ListByScopeAsync(
+        return await _assertionRepository.ListByScopeAsync(
             scope.ToProjectScopeKey(),
             cancellationToken);
     }
@@ -298,7 +379,7 @@ public sealed class SecurityAssetAssertionService(
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
 
         IReadOnlyList<SecurityAssetAssertionRecord> expiredRecords =
-            await assertionRepository.MarkExpiredInScopeAsync(
+            await _assertionRepository.MarkExpiredInScopeAsync(
                 scope.ToProjectScopeKey(),
                 utcNow,
                 cancellationToken);
@@ -320,28 +401,50 @@ public sealed class SecurityAssetAssertionService(
 
             observationsCreated += created;
 
-            await assertionRepository.MarkExpiryProcessedInScopeAsync(
-                scope.ToProjectScopeKey(),
-                new SecurityAssetAssertionExpiryProcessedMutation
-                {
-                    AssertionId = expired.AssertionId,
-                    ProcessedUtc = utcNow,
-                },
-                cancellationToken);
+            SecurityAssetAssertionExpiryProcessedMutation mutation = new()
+            {
+                AssertionId = expired.AssertionId,
+                ProcessedUtc = utcNow,
+            };
 
-            await LogAuditAsync(
+            AuditEvent auditEvent = BuildAuditEvent(
                 scope,
                 SecureNowArchitectConstants.SystemActorId,
                 AuditEventTypes.SecurityAssetAssertionExpired,
                 expired.AssertionId,
                 expired,
-                cancellationToken,
                 explicitActor: true);
+
+            string operationLabel = $"{AuditEventTypes.SecurityAssetAssertionExpired}:{expired.AssertionId:N}";
+
+            await CommitScopedMutationWithRequiredAuditAsync(
+                scope,
+                operationLabel,
+                auditEvent,
+                cancellationToken,
+                async (unitOfWork, ct) =>
+                {
+                    if (unitOfWork.SupportsExternalTransaction)
+                    {
+                        await _assertionRepository.MarkExpiryProcessedInScopeAsync(
+                            scope.ToProjectScopeKey(),
+                            mutation,
+                            ct,
+                            unitOfWork.Connection,
+                            unitOfWork.Transaction);
+                        return;
+                    }
+
+                    await _assertionRepository.MarkExpiryProcessedInScopeAsync(
+                        scope.ToProjectScopeKey(),
+                        mutation,
+                        ct);
+                });
         }
 
         if (expiredRecords.Count > 0)
         {
-            logger.LogInformation(
+            _logger.LogInformation(
                 "Security asset assertion expiry sweep processed {ExpiredCount} assertions for tenant {TenantId}.",
                 expiredRecords.Count,
                 scope.TenantId);
@@ -354,6 +457,107 @@ public sealed class SecurityAssetAssertionService(
         };
     }
 
+    private async Task CommitScopedMutationWithRequiredAuditAsync(
+        ScopeContext scope,
+        string operationLabel,
+        AuditEvent auditEvent,
+        CancellationToken cancellationToken,
+        Func<IArchLucidUnitOfWork, CancellationToken, Task> mutateAsync)
+    {
+        _ = scope;
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await mutateAsync(unitOfWork, cancellationToken);
+                await LogRequiredAsync(auditEvent, operationLabel, unitOfWork, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            return;
+        }
+
+        try
+        {
+            await mutateAsync(unitOfWork, cancellationToken);
+            await unitOfWork.CommitAsync(CancellationToken.None);
+        }
+        catch
+        {
+            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+            throw;
+        }
+
+        await LogRequiredAsync(auditEvent, operationLabel, CancellationToken.None);
+    }
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private Task LogRequiredAsync(
+        AuditEvent auditEvent,
+        string operationLabel,
+        CancellationToken cancellationToken) =>
+        DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, ct),
+            _logger,
+            operationLabel,
+            cancellationToken,
+            auditEventTypeForMetrics: auditEvent.EventType);
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Asset assertion {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private static AuditEvent BuildAuditEvent(
+        ScopeContext scope,
+        string actorId,
+        string eventType,
+        Guid assertionId,
+        object payload,
+        bool explicitActor) =>
+        new()
+        {
+            EventType = eventType,
+            ActorUserId = actorId,
+            ActorUserName = actorId,
+            ExplicitActor = explicitActor,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(
+                new { assertionId, payload },
+                AuditJsonSerializationOptions.Instance),
+        };
+
     private async Task<int> CreateExpiryObservationsAsync(
         ScopeContext scope,
         SecurityAssetAssertionRecord expired,
@@ -361,7 +565,7 @@ public sealed class SecurityAssetAssertionService(
         CancellationToken cancellationToken)
     {
         IReadOnlyList<OperationalSecurityFindingRecord> findings =
-            await findingRepository.ListByCloudResourceIdInScopeAsync(
+            await _findingRepository.ListByCloudResourceIdInScopeAsync(
                 scope.ToProjectScopeKey(),
                 expired.CloudResourceId,
                 cancellationToken);
@@ -380,7 +584,7 @@ public sealed class SecurityAssetAssertionService(
             byte[] observationHash = SecurityAssetAssertionGuard.ComputeExpiryObservationHash(
                 expired.AssertionId, finding.FindingId);
             IReadOnlyList<OperationalSecurityFindingObservationRecord> observations =
-                await findingRepository.ListObservationsByFindingInScopeAsync(scope.ToProjectScopeKey(), finding.FindingId, cancellationToken);
+                await _findingRepository.ListObservationsByFindingInScopeAsync(scope.ToProjectScopeKey(), finding.FindingId, cancellationToken);
 
             if (observations.Any(observation =>
                     string.Equals(
@@ -412,7 +616,7 @@ public sealed class SecurityAssetAssertionService(
 
             OperationalSecurityFindingRecord updated = CloneFinding(finding, utcNow);
 
-            await findingRepository.UpdateInScopeAsync(
+            await _findingRepository.UpdateInScopeAsync(
                 scope.ToProjectScopeKey(),
                 ToMutation(updated),
                 [],
@@ -507,30 +711,4 @@ public sealed class SecurityAssetAssertionService(
             CreatedUtc = source.CreatedUtc,
             UpdatedUtc = utcNow,
         };
-
-    private async Task LogAuditAsync(
-        ScopeContext scope,
-        string actorId,
-        string eventType,
-        Guid assertionId,
-        object payload,
-        CancellationToken cancellationToken,
-        bool explicitActor = false)
-    {
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = eventType,
-                ActorUserId = actorId,
-                ActorUserName = actorId,
-                ExplicitActor = explicitActor,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(
-                    new { assertionId, payload },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
-    }
 }
