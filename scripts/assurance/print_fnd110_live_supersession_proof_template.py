@@ -56,9 +56,18 @@ def main() -> int:
              --data-urlencode "originalDescriptorSha256={args.descriptor_sha256}" \\
              --data-urlencode "coverageComplete=true"
 
-        3. Record
+        3. FND-116 authority oracle (offline; attach log excerpt)
+           dotnet test ArchLucid.Application.Tests -c Release \\
+             --filter 'FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests|FullyQualifiedName~Fnd116MountedExportConflictGateTests|FullyQualifiedName~Fnd116CommitConflictGateTests'
+
+        4. Disposable SQL persistence (same catalog as curl proof)
+           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \\
+             --filter 'FullyQualifiedName~SqlAssessmentCorrectionSupersessionStoreTests'
+
+        5. Record
            - Attach response JSON, run id, descriptor pin, and workflow/commit SHA.
-           - Pair with SqlAssessmentCorrectionSupersessionStoreTests output on same catalog when run.
+           - Pair Persistence + Api HTTP tests on the same disposable catalog when run.
+           - If incremental reuse pilot couples: also attach G-OPS-18 block from print_fnd086_gops18_pilot_evidence_template.py
 
         See docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md for full checklist.
         """

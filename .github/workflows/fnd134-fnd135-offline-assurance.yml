@@ -1,0 +1,45 @@
+name: FND-134 / FND-135 Offline Temporal Assurance
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd134-fnd135-offline-assurance.yml'
+      - '.github/workflows/fnd134-*.yml'
+      - '.github/workflows/fnd135-*.yml'
+      - 'scripts/assurance/evaluate_temporal_coherence.py'
+      - 'scripts/ci/tests/test_evaluate_temporal_coherence.py'
+      - 'scripts/tests/test_fnd134_fnd135_offline_assurance_smoke.py'
+      - 'tests/assurance/fnd135/**'
+      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134*.cs'
+      - 'ArchLucid.Application.Tests/Fnd135TemporalGraphAndExportTests.cs'
+      - 'ArchLucid.Api.Tests/Fnd134TemporalFindingsSqlIntegrationTests.cs'
+      - 'docs/assurance/FND134*.md'
+      - 'docs/assurance/FND135*.md'
+      - 'docs/assurance/TEMPORAL_EVIDENCE_DECISION_BOUNDARY.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  temporal-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Pinned JSON fixture smoke
+        run: python3 scripts/tests/test_fnd134_fnd135_offline_assurance_smoke.py
+      - name: FND-135 temporal coherence (Python)
+        run: python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_temporal_coherence.py -v
+      - name: FND-134 CSV, inspection, bulk keyset (dotnet)
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~Fnd134TemporalFindingsCsvTests|FullyQualifiedName~Fnd135FindingConclusionSurfacesTests|FullyQualifiedName~Fnd134BulkExportMetadataTests|FullyQualifiedName~Fnd135TemporalGraphAndExportTests'
+      - name: FND-131 retained-path temporal adapters (dotnet)
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~TemporalPathEvidenceTests|FullyQualifiedName~TemporalPathConclusionReviewTests|FullyQualifiedName~TemporalEvidenceDecisionTests'

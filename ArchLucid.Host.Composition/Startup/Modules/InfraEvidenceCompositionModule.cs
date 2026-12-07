@@ -57,7 +57,16 @@ public static class InfraEvidenceCompositionModule
             SqlScopedInventoryChangeDeliveryCheckpoint? sql =
                 provider.GetService<SqlScopedInventoryChangeDeliveryCheckpoint>();
 
-            return sql ?? provider.GetRequiredService<UnconfiguredInventoryChangeDeliveryCheckpoint>();
+            if (sql is null)
+            {
+                throw new InvalidOperationException(
+                    $"{InventoryChangeDeliveryCheckpointOptions.SectionName}:Enabled is set to true, but no " +
+                    $"{nameof(SqlScopedInventoryChangeDeliveryCheckpoint)} is registered. " +
+                    $"Register {nameof(SqlScopedInventoryChangeDeliveryCheckpoint)} (and its required SQL dependencies) " +
+                    $"or set {InventoryChangeDeliveryCheckpointOptions.SectionName}:Enabled to false.");
+            }
+
+            return sql;
         });
         services.AddScoped<IAdvisoryTerraformRepresentationService, AdvisoryTerraformRepresentationService>();
         services.AddScoped<IAzureInventoryBaselineService, AzureInventoryBaselineService>();

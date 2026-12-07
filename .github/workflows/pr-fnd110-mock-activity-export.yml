@@ -40,6 +40,10 @@ jobs:
             grep: "@fnd110-deliverables-correction-export"
           - label: "@fnd110-overview-correction-strip (mock)"
             grep: "@fnd110-overview-correction-strip"
+          - label: "@fnd110-governance-correction-export (mock)"
+            grep: "@fnd110-governance-correction-export"
+          - label: "@fnd110-evidence-correction-export (mock)"
+            grep: "@fnd110-evidence-correction-export"
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45

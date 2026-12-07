@@ -24,8 +24,11 @@ Pinned changed control-state fixture (forces `recompute_complete_domain`, not ca
 
 ```bash
 python3 scripts/assurance/verify_incremental_equivalence.py \
-  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json
+  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json \
+  --case-sha256 7c81dcaea7d0a95055f16c83c9386e165fdfe25738cd96c963c316cbdfbe1134
 ```
+
+PR smoke also runs `scripts/tests/test_fnd086_control_change_shadow_smoke.py`, which derives the digest at runtime.
 
 The first run warms the incremental input from the before snapshot. A changed complete domain is recomputed conservatively, and an identical complete domain can reuse its result. A full observation is independently executed from the after snapshot and shares neither the old result nor a cached walk. Both encoded receipts bind the same target evidence, policy, configuration and engine version through the existing [FND-078 paired evaluator](FND078_PAIRED_ENGINE_EVALUATION.md). A separate bounded transitive closure checks both observations. Pair agreement alone never establishes truth.
 
@@ -74,6 +77,17 @@ When closing **FND-086 1d–1e** or filing **G-OPS-18**, attach:
 2. FND-116 oracle command output (harness + mounted export tests above).
 3. `tests/assurance/fnd116/SQL_PAIRING.md` row citations for any SQL integration runs executed on disposable staging.
 4. Explicit statement that `EnableDependencyAwareAnalysisReuse` was enabled only in the isolated pilot scope.
+
+### Agent-printable template (no credentials)
+
+```bash
+python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py \
+  --pilot-scope "<isolated scope>" \
+  --workflow-run-url "<pr-securenow-restart-rehearsal run URL>" \
+  --commit-sha "<full git sha>"
+```
+
+Guarded by `scripts/tests/test_fnd086_assurance_doc_smoke.py` and `test_fnd086_gops18_pilot_evidence_template.py` in optional agent slices.
 
 ### Copy-paste evidence block (owner)
 

@@ -21,7 +21,7 @@ Authoritative slice index: [FND124 delivered reconciliation slice](FND124_DELIVE
 | Follow-up | Tracking |
 | --- | --- |
 | Record transport-gap evidence; decide Event Grid/Event Hubs adapter | **G-ASSURANCE-25** |
-| Staging SQL host: enable delivery checkpoint + durable recovery per checklist | **G-OPS-26** |
+| Staging SQL host: enable delivery checkpoint + durable recovery per checklist | **G-OPS-28** |
 | Multi-diff production coalescing + E2E event-triggered selective reassessment | **G-ASSURANCE-26** (authorize any new engineering batch) |
 
 No production `InventoryChangeDeliveryCheckpoint:Enabled=true` or Azure transport wiring is authorized by this closeout.

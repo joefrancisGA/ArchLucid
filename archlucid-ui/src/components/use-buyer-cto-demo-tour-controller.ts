@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { replaceIfHrefChanged } from "@/lib/navigation/replace-if-href-changed";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 
 import { runBuyerCtoDemoSmokeCheck, type CtoDemoSmokeCheckResult } from "@/lib/buyer/buyer-cto-demo-smoke-check";
 import { findCtoDemoStory } from "@/lib/buyer/buyer-cto-demo-story-registry";
@@ -71,6 +71,15 @@ export function useBuyerCtoDemoTourController() {
     setActive(true);
     setCollapsed(false);
     writeBuyerCtoDemoTourCollapsed(false);
+  }, []);
+
+  const setCollapsedPersisted = useCallback((value: SetStateAction<boolean>) => {
+    setCollapsed((current) => {
+      const next = typeof value === "function" ? value(current) : value;
+      writeBuyerCtoDemoTourCollapsed(next);
+
+      return next;
+    });
   }, []);
 
   const endTour = useCallback(() => {
@@ -315,7 +324,7 @@ export function useBuyerCtoDemoTourController() {
     toggleExploreMode,
     togglePresenterLayer,
     endTour,
-    setCollapsed,
+    setCollapsed: setCollapsedPersisted,
     setPreflightAcknowledged,
     setPresenterNotesVisible,
     setPresenterNotesFullScript,

@@ -1,4 +1,6 @@
-# FND-124 — delivered reconciliation slice (engineering — not row closure)
+# FND-124 — delivered reconciliation slice (engineering evidence)
+
+**Engineering row closed:** [FND124 engineering closeout](FND124_ENGINEERING_CLOSEOUT.md). Owner/staging remainder → **G-ASSURANCE-25**, **G-OPS-28**, **G-ASSURANCE-26**.
 
 This page records the bounded delivery that is already on `master` for inventory change journaling, missing-admission repair, and disposable SQL verification. Engineering row closure: [FND124 engineering closeout](FND124_ENGINEERING_CLOSEOUT.md). Owner remainder: **G-ASSURANCE-25**, **G-OPS-26**, **G-ASSURANCE-26**.
 

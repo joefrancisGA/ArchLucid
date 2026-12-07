@@ -35,7 +35,8 @@ export function RunsListCompareSelectionBar(props: RunsListCompareSelectionBarPr
         props.className,
       )}
       data-testid="runs-list-compare-selection-bar"
-      role="status"
+      role="toolbar"
+      aria-label="Compare reviews selection"
     >
       <span className={cn(OPERATOR_TYPOGRAPHY.body, "text-al-text-primary")}>
         {count} review{count === 1 ? "" : "s"} selected
