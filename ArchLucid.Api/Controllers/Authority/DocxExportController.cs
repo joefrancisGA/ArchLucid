@@ -299,7 +299,8 @@ public sealed partial class DocxExportController(
                 },
                 notes: $"byteCount={result.Content.Length}",
                 emitArchitectureDocxExportGeneratedAudit: true,
-                ct);
+                manifestId: manifest.ManifestId,
+                cancellationToken: ct);
 
             return File(result.Content, result.ContentType, result.FileName);
         }

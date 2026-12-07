@@ -9,9 +9,11 @@ import {
   matchesSelectedCoverageArtifact,
   type ResourceAnalysisCoverageDetail,
 } from "@/lib/analysis-coverage";
-import { selectScopedEvidenceContradictionReviews } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import { resolveFindingsSnapshotInsightDensityView } from "@/lib/findings/findings-snapshot-insight-density";
-import type { ScopedEvidenceContradictionReviewItem } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
+import {
+  selectScopedEvidenceContradictionReviews,
+  type ScopedEvidenceContradictionReviewItem,
+} from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 
 export type InfraDiagramUnresolvedContradictionReportProps = {
   readonly runId: string;

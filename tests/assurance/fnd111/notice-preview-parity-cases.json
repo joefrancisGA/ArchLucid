@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "verified-material-recorded-none",
+      "materiality": "VerifiedMaterial",
+      "obligation": "RecordedNone",
+      "scopeVerified": true,
+      "humanAdjudicationPending": false,
+      "expect": "notice-required"
+    },
+    {
+      "id": "verified-no-change-recorded-none",
+      "materiality": "VerifiedNoChange",
+      "obligation": "RecordedNone",
+      "scopeVerified": true,
+      "humanAdjudicationPending": false,
+      "expect": "log-only"
+    },
+    {
+      "id": "verified-no-change-recorded-required",
+      "materiality": "VerifiedNoChange",
+      "obligation": "RecordedRequired",
+      "scopeVerified": true,
+      "humanAdjudicationPending": false,
+      "expect": "notice-required"
+    },
+    {
+      "id": "verified-no-change-unresolved",
+      "materiality": "VerifiedNoChange",
+      "obligation": "Unresolved",
+      "scopeVerified": true,
+      "humanAdjudicationPending": false,
+      "expect": "review-required"
+    },
+    {
+      "id": "inconclusive-recorded-none",
+      "materiality": "Inconclusive",
+      "obligation": "RecordedNone",
+      "scopeVerified": true,
+      "humanAdjudicationPending": false,
+      "expect": "review-required"
+    },
+    {
+      "id": "scope-not-verified",
+      "materiality": "VerifiedMaterial",
+      "obligation": "RecordedNone",
+      "scopeVerified": false,
+      "humanAdjudicationPending": false,
+      "expect": "review-required"
+    },
+    {
+      "id": "adjudication-pending-blocks-notice",
+      "materiality": "VerifiedMaterial",
+      "obligation": "RecordedNone",
+      "scopeVerified": true,
+      "humanAdjudicationPending": true,
+      "expect": "review-required"
+    }
+  ]
+}

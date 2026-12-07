@@ -62,6 +62,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp1", RunId = runId });
 
@@ -95,6 +96,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         audit.Verify(
@@ -145,6 +147,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.Is<PersistedAnalysisExportRequest>(p => p.TemplateProfile == "sponsor"),
                 "byteCount=1",
                 true,
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp2", RunId = runId });
 

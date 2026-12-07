@@ -96,6 +96,7 @@ public sealed class DocxExportControllerAuditTests
                 It.IsAny<PersistedAnalysisExportRequest?>(),
                 It.IsAny<string?>(),
                 true,
+                manifestId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = Guid.NewGuid().ToString("N") });
 
@@ -161,6 +162,7 @@ public sealed class DocxExportControllerAuditTests
                 It.Is<string>(notes =>
                     notes == $"byteCount={payload.Length}"),
                 true,
+                manifestId,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -239,6 +241,7 @@ public sealed class DocxExportControllerAuditTests
                 It.IsAny<PersistedAnalysisExportRequest?>(),
                 It.IsAny<string?>(),
                 true,
+                manifestId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = Guid.NewGuid().ToString("N") });
 
@@ -318,6 +321,7 @@ public sealed class DocxExportControllerAuditTests
                 It.Is<string>(notes =>
                     notes == $"byteCount={payload.Length}"),
                 true,
+                manifestId,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

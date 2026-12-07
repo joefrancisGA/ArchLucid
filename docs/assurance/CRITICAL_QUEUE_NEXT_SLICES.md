@@ -43,7 +43,7 @@
 | **4c. Authorized notification infra** | Owner / platform | Delivery tracking, obligation records, tenant dedupe — **no live notices** from engineering slices |
 | **4d. Materiality + adjudication gate before send** | Done (agent) | `Preview`, `PreviewDistinct`, and `scripts/assurance/evaluate_correction_notice.py` block `notice-required` when adjudication is pending |
 
-**Next engineering pick:** **4d** — wire adjudication gate before any send path (after offline **4b**).
+**Next engineering pick:** **4c** — authorized notification infra (owner); engineering does not send live notices.
 
 ## 5. FND-109 — materiality (remainder)
 
@@ -60,37 +60,43 @@
 
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
-| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Done (agent slice)** — shared mount on workbenches; `runId` deep links on hub/drift; engineering case impacts link on `EvidenceContradictionReviewMount` when authorized |
-| **FND-116** | Cross-product conflict regression harness | Agent | **Done (agent slice)** — JSON oracle includes historical snapshot round-trip; UI `hasUnresolvedConflictRow` + coverage export negative control regressions |
+| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Done (agent slice)** — shared mount on workbenches; hub/diagrams/drift/diagram-reconcile/reviews/path inspect; `runId` deep links; engineering case link on `EvidenceContradictionReviewMount` when authorized |
+| **FND-116** | Cross-product conflict regression harness | Agent | **Done (agent slice)** — JSON oracle (historical snapshot round-trip, sealed replay, commit-block predicates); `Fnd116MountedExportConflictGateTests` + mounted export negative controls |
 | **FND-118** | Representative production collection + scoped-absence receipts | Owner (live collectors) | **Agent slice closed** — JSON oracle, UI labels, PR workflow — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md); live collection remains open |
 
 **Next engineering pick:** **FND-111 4c** (owner notice delivery) or **FND-118** scoped-absence receipts where agent-owned; **FND-108** blocked on **G-OPS-21**.
 
 ---
 
-## Re-rank note (2026-12-07) — `cursor/release-agent-all-ten-2916`
+## Current head (2026-12-07) — `cursor/fnd116-115-sn-ci-2916`
 
-Agentable Critical-queue items for **FND-110 / FND-115 / FND-116** are largely emptying after this batch; re-rank below is slice order only (not merge authorization, production enablement, or assessment scores).
+Consolidated status after FND-116/115/110/111 engineering slices on this branch (not merge authorization).
 
-**Shipped this batch**
+**Shipped**
 
-- **FND-110:** run-detail `runId` supersession contract (**3c**); deliverables-row correction-status export parity (**3d**).
-- **FND-115:** additional workbench mounts (remediation-factory attack-path, SecureNow path inspect panel).
-- **FND-116:** cross-product conflict gate JSON oracle harness alongside existing merge harness.
-- **Smoke:** finalization-owned chain audit / shared audit attribute alignment (trust-spine compile hygiene).
+| Area | Evidence |
+| --- | --- |
+| **FND-116** | JSON oracle (incl. `commit-output-integrity-conflict-gate`); mounted export gates; `SQL_PAIRING.md`; deliverables conflict block |
+| **FND-115** | Hub / diagrams / drift / diagram-reconcile mocks + parity vitest; finding inspect + remediation path inspect covered in tests |
+| **FND-110** | `Fnd110AssessmentCorrectionPinHttpIntegrationTests` + run-detail / Activity export; [FND110_LIVE_SUPERSESSION_PROOF.md](FND110_LIVE_SUPERSESSION_PROOF.md); `@fnd110-activity-export` |
+| **FND-109** | [FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md](FND109_CUSTOMER_CRITERIA_HOOKPOINTS.md) (5c hookpoints doc) |
+| **UI** | `GoldenManifestExportMenu.behavior.test.tsx` pins deliverables `exportBlockedReason` wiring |
+| **FND-111** | **4d** adjudication gate; **4c** guard tests; [FND111_NOTICE_PREVIEW_ADJUDICATION_PARITY.md](FND111_NOTICE_PREVIEW_ADJUDICATION_PARITY.md) |
+| **FND-086 / G-OPS-18** | Pilot evidence attachment bullets in [FND086_INCREMENTAL_EQUIVALENCE.md](FND086_INCREMENTAL_EQUIVALENCE.md) |
+| **CI** | `pr-securenow-mock-path-inspect.yml`, `pr-fnd110-mock-activity-export.yml`, `pr-fnd115-architecture-hub-contradiction.yml` |
 
-**Next top agentable slices (ranked)**
+**Next agentable (ranked)**
 
-1. **FND-086 1d–1e** — neighborhood reuse pilot evidence when **G-OPS-18** row is executable in-repo (engineering already shipped; closure ties to pilot receipt).
-2. **FND-110** — any remaining correction-chain mounts called out in [FND109_110_111](FND109_110_111_CORRECTION_CHAIN_SLICE.md) after run-detail/sealed-list parity.
-3. **FND-111 4c** — customer notice delivery (owner); **4d** adjudication gate on `PreviewDistinct` + offline Python oracle **shipped**.
+1. **FND-086 1d–1e** — neighborhood reuse pilot evidence when **G-OPS-18** row is executable in-repo (closure ties to pilot receipt).
+2. **FND-110** — owner live supersession proof on disposable SQL; any remaining correction-chain mounts in [FND109_110_111](FND109_110_111_CORRECTION_CHAIN_SLICE.md).
+3. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
 
-**Paused / owner-only (not agent batches)**
+**Paused / owner-only**
 
-- **FND-108** **2b–2d** until **G-OPS-21** / **G-OPS-15** retention authority (**2c** resumes after **2b**).
-- **FND-086** **1d–1e** — **G-OPS-18** pilot rehearsal + row closure.
-- **FND-109 5c–5d**, **FND-111 4c**, **FND-118** live collection — governance / owner.
-- **G-OPS-20** — FND-115 disposable storage-version preflight (human Azure operator); does not unblock UI mounts but gates staging pilot honesty.
+- **FND-108** **2b–2d** until **G-OPS-21** — see [FND108_HOST_ADAPTER_SLICE.md](FND108_HOST_ADAPTER_SLICE.md).
+- **FND-086** **1d–1e** — **G-OPS-18** pilot + row closure.
+- **FND-111 4c** delivery infra; **FND-109 5c–5d**; **FND-118** live collection.
+- **G-OPS-20** — disposable storage-version preflight (human Azure); **not** an engineering batch.
 
 ## Suggested order for the next agent batch
 

@@ -1,15 +1,20 @@
+using System.Data;
+
 using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Application.InfraEvidence.SecureNowQuestionDispositions;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Moq;
-using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -603,7 +608,7 @@ public async Task Foreign_snapshot_cannot_read_or_write()
                     },
                 ],
             });
-        SecureNowQuestionDispositionService sut = new(repository, snapshots.Object, new Mock<IAuditService>().Object);
+        SecureNowQuestionDispositionService sut = CreateSut(repository, snapshots: snapshots);
 
         IReadOnlyList<SecureNowQuestionRecord> questions =
             await sut.ListQuestionsAsync(Scope, SnapshotId);
@@ -653,11 +658,7 @@ public async Task Foreign_snapshot_cannot_read_or_write()
                     },
                 ],
             });
-        Mock<IAuditService> audit = new();
-        SecureNowQuestionDispositionService sut = new(
-            repository,
-            snapshots.Object,
-            audit.Object);
+        SecureNowQuestionDispositionService sut = CreateSut(repository, snapshots: snapshots);
 
         IReadOnlyList<SecureNowQuestionRecord> questions =
             await sut.ListQuestionsAsync(Scope, SnapshotId);
@@ -808,7 +809,9 @@ public async Task Foreign_snapshot_cannot_read_or_write()
         repository.Setup(repo => repo.TryUpsertAsync(
                 It.Is<SecureNowQuestionDispositionRecord>(row => row.AuditEntries.Count == 2),
                 1,
-                CancellationToken.None))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<System.Data.IDbConnection?>(),
+                It.IsAny<System.Data.IDbTransaction?>()))
             .ReturnsAsync(false);
         SecureNowQuestionDispositionService sut = CreateSut(repository.Object);
 
@@ -823,8 +826,14 @@ public async Task Foreign_snapshot_cannot_read_or_write()
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().Be("Question disposition changed. Reload it before saving.");
-        repository.Verify(repo => repo.TryUpsertAsync(
-            It.IsAny<SecureNowQuestionDispositionRecord>(), 1, CancellationToken.None), Times.Once);
+        repository.Verify(
+            repo => repo.TryUpsertAsync(
+                It.IsAny<SecureNowQuestionDispositionRecord>(),
+                1,
+                It.IsAny<CancellationToken>(),
+                It.IsAny<System.Data.IDbConnection?>(),
+                It.IsAny<System.Data.IDbTransaction?>()),
+            Times.Once);
     }
 
     private static SecureNowQuestionDispositionService CreateSut(
@@ -835,51 +844,57 @@ public async Task Foreign_snapshot_cannot_read_or_write()
         bool includePackElicitation = false,
         bool inferredConnectionsUnavailable = false,
         IReadOnlyList<OperatorInferredConnectionRecord>? inferredConnections = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Mock<IAzureInventorySnapshotRepository>? snapshots = null)
     {
-        Mock<IAzureInventorySnapshotRepository> snapshots = new();
-        snapshots
-            .Setup(item => item.TryGetBySnapshotIdAsync(
-                Scope,
-                It.IsAny<Guid>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-                (ScopeContext _, Guid _, CancellationToken _) => snapshotOwned
-                    ? new AzureInventorySnapshotRecord
-                    {
-                        SubscriptionId = "sub-1",
-                        TenantId = Scope.TenantId,
-                        WorkspaceId = Scope.WorkspaceId,
-                        ProjectId = Scope.ProjectId,
-                    }
-                    : null);
-        snapshots
-            .Setup(item => item.TryGetSnapshotDetailAsync(
-                Scope,
-                It.IsAny<Guid>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(
-                (ScopeContext _, Guid _, CancellationToken _) => snapshotOwned
-                    ? new AzureInventorySnapshotDetailReadModel
-                    {
-                        Header = new AzureInventorySnapshotRecord
+        bool useCallerSnapshots = snapshots is not null;
+        snapshots ??= new Mock<IAzureInventorySnapshotRepository>();
+
+        if (!useCallerSnapshots)
+        {
+            snapshots
+                .Setup(item => item.TryGetBySnapshotIdAsync(
+                    Scope,
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(
+                    (ScopeContext _, Guid _, CancellationToken _) => snapshotOwned
+                        ? new AzureInventorySnapshotRecord
                         {
                             SubscriptionId = "sub-1",
                             TenantId = Scope.TenantId,
                             WorkspaceId = Scope.WorkspaceId,
                             ProjectId = Scope.ProjectId,
-                        },
-                        Resources = includeQuestion && includeInventoryQuestion
-                            ? [
-                                new AzureInventoryResourceRecord
-                                {
-                                    AzureResourceId = "/subscriptions/sub-1/resource",
-                                    ResourceType = "Microsoft.DataFactory/factories",
-                                },
-                            ]
-                            : [],
-                    }
-                    : null);
+                        }
+                        : null);
+            snapshots
+                .Setup(item => item.TryGetSnapshotDetailAsync(
+                    Scope,
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(
+                    (ScopeContext _, Guid _, CancellationToken _) => snapshotOwned
+                        ? new AzureInventorySnapshotDetailReadModel
+                        {
+                            Header = new AzureInventorySnapshotRecord
+                            {
+                                SubscriptionId = "sub-1",
+                                TenantId = Scope.TenantId,
+                                WorkspaceId = Scope.WorkspaceId,
+                                ProjectId = Scope.ProjectId,
+                            },
+                            Resources = includeQuestion && includeInventoryQuestion
+                                ? [
+                                    new AzureInventoryResourceRecord
+                                    {
+                                        AzureResourceId = "/subscriptions/sub-1/resource",
+                                        ResourceType = "Microsoft.DataFactory/factories",
+                                    },
+                                ]
+                                : [],
+                        }
+                        : null);
+        }
 
         Mock<IEffectiveGovernanceLoader>? governanceLoader = null;
         Mock<IAzureInventorySnapshotGraphResolver>? graphResolver = null;
@@ -917,6 +932,23 @@ public async Task Foreign_snapshot_cannot_read_or_write()
         audit
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
+        audit
+            .Setup(item => item.LogAsync(
+                It.IsAny<AuditEvent>(),
+                It.IsAny<IArchLucidUnitOfWork>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory
+            .Setup(factory => factory.CreateAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(unitOfWork.Object);
 
         Mock<IOperatorInferredConnectionRepository>? inferredConnectionsMock = null;
 
@@ -945,6 +977,8 @@ public async Task Foreign_snapshot_cannot_read_or_write()
             repository,
             snapshots.Object,
             audit.Object,
+            unitOfWorkFactory.Object,
+            NullLogger<SecureNowQuestionDispositionService>.Instance,
             inferredConnectionsMock?.Object,
             governanceLoader?.Object,
             graphResolver?.Object,
@@ -997,7 +1031,9 @@ public async Task Foreign_snapshot_cannot_read_or_write()
         public async Task<bool> TryUpsertAsync(
             SecureNowQuestionDispositionRecord record,
             int? expectedAuditEntryCount,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            IDbConnection? connection = null,
+            IDbTransaction? transaction = null)
         {
             SecureNowQuestionDispositionRecord? previous = await TryGetByIdentityAsync(
                 record.TenantId, record.SubscriptionId, record.ResourceId, record.QuestionKey, cancellationToken);

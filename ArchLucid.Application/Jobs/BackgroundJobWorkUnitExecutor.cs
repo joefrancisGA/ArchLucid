@@ -159,6 +159,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
             RunExportAuditNames.AnalysisReportDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
             BackgroundJobDocxExportAuditMapper.FromAnalysisPayload(unit.Payload),
             bytes.Length,
             templateProfile: null,
@@ -207,6 +208,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
             RunExportAuditNames.AnalysisReportConsultingDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
             BackgroundJobDocxExportAuditMapper.FromConsultingPayload(p),
             bytes.Length,
             templateProfile: p.TemplateProfile,
@@ -219,6 +221,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         string exportType,
         string fileName,
         string? manifestVersion,
+        Guid? manifestId,
         PersistedAnalysisExportRequest analysisRequest,
         int byteCount,
         string? templateProfile,
@@ -237,6 +240,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
             analysisRequest,
             notes: $"byteCount={byteCount}",
             emitArchitectureDocxExportGeneratedAudit: true,
+            manifestId,
             cancellationToken);
     }
 }

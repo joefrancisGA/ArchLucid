@@ -1,0 +1,64 @@
+name: FND assurance manual slice catalog
+
+# Docs-only catalog: lists workflow_dispatch-friendly assurance slices for operators.
+# Does not replace pr-* regression workflows.
+
+on:
+  workflow_dispatch:
+    inputs:
+      slice:
+        description: Slice to document (see job log)
+        required: true
+        type: choice
+        options:
+          - fnd-116-conflict-gate-oracle
+          - fnd-111-notice-preview-parity
+          - fnd-110-supersession-pin
+          - fnd-115-workbench-contradiction-mocks
+          - optional-agent-slices-script
+          - fnd-116-sql-pairing-evidence-summary
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Print slice commands
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Emit selected slice commands (no secrets)
+        run: |
+          set -euo pipefail
+          slice="${{ inputs.slice }}"
+          echo "Selected slice: ${slice}"
+          case "${slice}" in
+            fnd-116-conflict-gate-oracle)
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests'"
+              echo "python3 scripts/assurance/print_fnd116_harness_evidence.py --workflow-sha ${GITHUB_SHA}"
+              ;;
+            fnd-111-notice-preview-parity)
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~HistoricalCorrectionNoticePreviewParityHarnessTests'"
+              echo "python3 scripts/tests/test_evaluate_correction_notice_adjudication.py"
+              ;;
+            fnd-110-supersession-pin)
+              echo "dotnet test ArchLucid.Api.Tests -c Release --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'"
+              echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py"
+              ;;
+            fnd-115-workbench-contradiction-mocks)
+              echo "See .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
+              ;;
+            optional-agent-slices-script)
+              echo "bash scripts/ci/run_optional_agent_slices.sh"
+              ;;
+            fnd-116-sql-pairing-evidence-summary)
+              echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"
+              echo "Local: python3 scripts/assurance/print_fnd116_harness_evidence.py --workflow-sha <sha>"
+              ;;
+            *)
+              echo "Unknown slice"
+              exit 1
+              ;;
+          esac
