@@ -147,13 +147,13 @@ public sealed class DocxExportControllerAuditTests
         runExportAudit.Verify(
             s => s.RecordAsync(
                 runId.ToString("N"),
-                RunExportTypeNames.ArchitecturePackageDocx,
-                RunExportTypeNames.FormatDocx,
+                RunExportAuditNames.ArchitecturePackageDocx,
+                RunExportAuditNames.FormatDocx,
                 "x.docx",
                 null,
                 null,
                 false,
-                RunExportTypeNames.ResolutionArchitecturePackageSync,
+                RunExportAuditNames.ResolutionArchitecturePackageSync,
                 "v12",
                 It.Is<PersistedAnalysisExportRequest>(r =>
                     r.CompareRunId == null

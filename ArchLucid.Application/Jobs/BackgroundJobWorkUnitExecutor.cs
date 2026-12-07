@@ -156,7 +156,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         byte[] bytes = await _docxExportService.GenerateDocxAsync(await _architectureAnalysisService.BuildAsync(request, cancellationToken), cancellationToken);
         await RecordAsyncDocxExportAsync(
             unit.Payload.RunId,
-            RunExportTypeNames.AnalysisReportDocxAsync,
+            RunExportAuditNames.AnalysisReportDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
             BackgroundJobDocxExportAuditMapper.FromAnalysisPayload(unit.Payload),
@@ -204,7 +204,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         byte[] bytes = await _consultingDocxExportService.GenerateDocxAsync(report, branding, cancellationToken);
         await RecordAsyncDocxExportAsync(
             p.RunId,
-            RunExportTypeNames.AnalysisReportConsultingDocxAsync,
+            RunExportAuditNames.AnalysisReportConsultingDocxAsync,
             unit.FileName,
             detail.Run.CurrentManifestVersion,
             BackgroundJobDocxExportAuditMapper.FromConsultingPayload(p),
@@ -227,12 +227,12 @@ public sealed class BackgroundJobWorkUnitExecutor(
         await _runExportAuditService.RecordAsync(
             runId,
             exportType,
-            RunExportTypeNames.FormatDocx,
+            RunExportAuditNames.FormatDocx,
             fileName,
             templateProfile,
             templateProfileDisplayName: null,
             wasAutoSelected: false,
-            resolutionReason: RunExportTypeNames.ResolutionAsyncBackgroundJob,
+            resolutionReason: RunExportAuditNames.ResolutionAsyncBackgroundJob,
             manifestVersion,
             analysisRequest,
             notes: $"byteCount={byteCount}",

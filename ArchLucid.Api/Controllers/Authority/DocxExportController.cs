@@ -284,13 +284,13 @@ public sealed partial class DocxExportController(
             // notes follows the async DOCX convention (byteCount only); manifestVersion is the structured column.
             await _runExportAuditService.RecordAsync(
                 runId.ToString("N"),
-                RunExportTypeNames.ArchitecturePackageDocx,
-                RunExportTypeNames.FormatDocx,
+                RunExportAuditNames.ArchitecturePackageDocx,
+                RunExportAuditNames.FormatDocx,
                 result.FileName,
                 templateProfile: null,
                 templateProfileDisplayName: null,
                 wasAutoSelected: false,
-                resolutionReason: RunExportTypeNames.ResolutionArchitecturePackageSync,
+                resolutionReason: RunExportAuditNames.ResolutionArchitecturePackageSync,
                 manifestVersion: manifest.Metadata.Version,
                 analysisRequest: new PersistedAnalysisExportRequest
                 {

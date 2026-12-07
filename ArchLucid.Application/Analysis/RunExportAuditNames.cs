@@ -4,7 +4,7 @@ namespace ArchLucid.Application.Analysis;
 ///     Stable taxonomic strings for <see cref="IRunExportAuditService.RecordAsync" /> exportType /
 ///     format / resolutionReason values (DOCX sync + async paths).
 /// </summary>
-public static class RunExportTypeNames
+public static class RunExportAuditNames
 {
     public const string FormatDocx = "docx";
 
