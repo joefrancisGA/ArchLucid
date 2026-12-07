@@ -20,7 +20,6 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Diagnostics;
-using ArchLucid.Core.Feedback;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
@@ -59,8 +58,7 @@ public sealed partial class RunsController(
     IActorContext actorContext,
     IAuditService auditService,
     IAuthorityQueryService authorityQuery,
-    IFindingFeedbackRepository findingFeedbackRepository,
-    FindingInstrumentationAuditSupport findingInstrumentationAudit,
+    IFindingFeedbackService findingFeedbackService,
     IRunRepository runRepository,
     IRunDetailQueryService runDetailQueryService,
     IManifestHashService manifestHashService,
@@ -74,11 +72,8 @@ public sealed partial class RunsController(
     private readonly IAuthorityQueryService authorityQuery =
         authorityQuery ?? throw new ArgumentNullException(nameof(authorityQuery));
 
-    private readonly IFindingFeedbackRepository findingFeedbackRepository =
-        findingFeedbackRepository ?? throw new ArgumentNullException(nameof(findingFeedbackRepository));
-
-    private readonly FindingInstrumentationAuditSupport findingInstrumentationAudit =
-        findingInstrumentationAudit ?? throw new ArgumentNullException(nameof(findingInstrumentationAudit));
+    private readonly IFindingFeedbackService findingFeedbackService =
+        findingFeedbackService ?? throw new ArgumentNullException(nameof(findingFeedbackService));
 
     private readonly IRunRepository _runRepository =
         runRepository ?? throw new ArgumentNullException(nameof(runRepository));

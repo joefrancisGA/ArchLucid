@@ -69,6 +69,28 @@ describe("governance-findings-architecture-scope (AO-28)", () => {
     ).toEqual({ architectureId: null, explicit: true });
   });
 
+  it("matches draft registry parents when architecture id casing differs from the URL scope", () => {
+    const upperArchitectureId = architectureId.toUpperCase();
+    const runIds = buildGovernanceFindingsArchitectureRunIdSet({
+      architectureId,
+      architectureReviews: [],
+      draftRegistryEntries: [
+        {
+          draftId: "draft-1",
+          displayName: "Draft",
+          customerStatus: "Drafting",
+          ownerLabel: "You",
+          lastUpdatedUtc: "2026-01-01T00:00:00Z",
+          linkedReviewId: "run-b",
+          serverUpdatedUtc: "2026-01-01T00:00:00Z",
+          parentArchitectureId: upperArchitectureId,
+        },
+      ],
+    });
+
+    expect(matchesGovernanceFindingsArchitectureScope(row("run-b"), runIds)).toBe(true);
+  });
+
   it("filters rows to architecture-linked review run ids", () => {
     const runIds = buildGovernanceFindingsArchitectureRunIdSet({
       architectureId,

@@ -112,11 +112,29 @@ public sealed partial class ScimUserService
             string? groupRole = await ResolveRoleAsync(tenantId, id, cancellationToken);
             ResolveRoleChoices choices = DecideResolvedRole(existing, manualFromBody, groupRole);
 
-            if (choices.ShouldEmitManualOverriddenAudit)
-                await EmitRoleOverriddenAuditAsync(tenantId, existing, choices.FinalRole, cancellationToken);
-
-            await _users.ReplaceAsync(tenantId, id, externalId, userName, displayName, active, choices.FinalRole, choices.FinalOrigin, cancellationToken);
+            bool roleOverrideAuditCoCommitted = await WriteUserWithRoleOverrideAuditAsync(
+                tenantId,
+                id,
+                choices.ShouldEmitManualOverriddenAudit,
+                existing,
+                choices.FinalRole,
+                (connection, transaction, ct) => _users.ReplaceAsync(
+                    tenantId,
+                    id,
+                    externalId,
+                    userName,
+                    displayName,
+                    active,
+                    choices.FinalRole,
+                    choices.FinalOrigin,
+                    ct,
+                    connection,
+                    transaction),
+                cancellationToken);
             userRowUpdated = true;
+
+            if (choices.ShouldEmitManualOverriddenAudit && !roleOverrideAuditCoCommitted)
+                await EmitRoleOverriddenAuditAsync(tenantId, existing, choices.FinalRole, cancellationToken);
             await LogAsync(tenantId, AuditEventTypes.ScimUserUpdated, $"{{\"userId\":\"{id:D}\",\"externalId\":\"{JsonEncoded(externalId)}\"}}", cancellationToken);
         }
         catch

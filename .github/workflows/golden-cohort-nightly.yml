@@ -2,8 +2,8 @@
 # ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED is "true".
 #
 # PR path keeps only the merge-required job: cohort-real-llm-gate (~20s budget probe + fixture check).
-# cohort-contract, faithfulness, RAG signal, simulator drift, and real-mode eval run on schedule /
-# workflow_dispatch, not on pull_request (queue relief; live invoke stays off PRs).
+# cohort-contract, faithfulness, RAG signal, simulator drift, the Authority contract, and real-mode eval
+# run on schedule / workflow_dispatch, not on pull_request (queue relief; live invoke stays off PRs).
 #
 # Optional real-LLM **gate** (cohort-real-llm-gate job): budget probe + fixture presence check only —
 # no live OpenAI invoke in CI. **`cohort-real-llm-live`** runs (**a**) **workflow_dispatch** with
@@ -190,6 +190,41 @@ jobs:
             docs/quality/golden-cohort-drift-latest.md
             docs/quality/golden-cohort-drift-actuals.json
             docs/quality/archive/*.md
+          if-no-files-found: warn
+
+  # Authority evidence beside the November Simulator lock. Does not compare or rewrite cohort.json.
+  # Stays off the simulator-drift job so a red legacy lock cannot hide this result.
+  cohort-authority-contract:
+    needs: cohort-contract
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build API tests (Release)
+        run: dotnet build ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release -p:TreatWarningsAsErrors=true
+
+      - name: Authority cohort contract
+        run: >-
+          exec bash scripts/ci/run_disposable_api_sql_smoke.sh
+          "$RUNNER_TEMP/golden-cohort-authority-contract"
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_app_and_database_are_reported_without_claiming_coverage_or_missing_sql
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_optional_inventory_holds_the_named_check_without_inventing_a_finding
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Missing_policy_required_inventory_fails_before_a_manifest_can_be_sealed
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Pinned_typed_inventory_produces_a_scoped_cited_finding_and_verified_seal
+          --case ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: golden-cohort-authority-contract
+          path: ${{ runner.temp }}/golden-cohort-authority-contract/summary.json
           if-no-files-found: warn
 
   cohort-real-llm-gate:

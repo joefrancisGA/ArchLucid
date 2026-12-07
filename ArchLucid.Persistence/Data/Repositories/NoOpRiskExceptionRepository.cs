@@ -1,5 +1,4 @@
 using System.Data;
-using System.Data;
 
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Persistence.Transactions;

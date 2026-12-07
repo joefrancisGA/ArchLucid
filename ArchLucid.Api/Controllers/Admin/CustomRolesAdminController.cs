@@ -187,6 +187,7 @@ public sealed class CustomRolesAdminController(
     [HttpPost("{roleId:guid}/assign")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [MutatingAuditExcluded("Audit: CustomRoleService.AssignAsync co-commits IdentityCustomRoleAssigned Required audit.")]
     public async Task<IActionResult> AssignAsync(
         Guid roleId,
         [FromBody] CustomRoleAssignRequest? body,
@@ -198,26 +199,6 @@ public sealed class CustomRolesAdminController(
         try
         {
             await _customRoleService.AssignAsync(roleId, body.UserId, cancellationToken);
-
-            ScopeContext scope = _scopeProvider.GetCurrentScope();
-
-            AuditEvent assignedAudit = new()
-            {
-                EventType = AuditEventTypes.IdentityCustomRoleAssigned,
-                ActorUserId = _actorContext.GetActorId(),
-                ActorUserName = _actorContext.GetActor(),
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(new { roleId, userId = body.UserId }),
-            };
-
-            await DurableAuditLogRetry.LogOrThrowAsync(
-                ct => _auditService.LogAsync(assignedAudit, ct),
-                _logger,
-                $"IdentityCustomRoleAssigned:{roleId:N}",
-                cancellationToken,
-                auditEventTypeForMetrics: assignedAudit.EventType);
 
             return NoContent();
         }

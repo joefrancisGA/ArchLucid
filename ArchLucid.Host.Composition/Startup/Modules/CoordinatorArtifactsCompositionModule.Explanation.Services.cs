@@ -93,7 +93,7 @@ partial class CoordinatorArtifactsCompositionModule
         services.AddScoped<AskComparisonNarrativeBuilder>();
         services.AddScoped<AskResponseComposer>();
         services.AddScoped<FindingInstrumentationAuditSupport>();
-        services.AddScoped<IFindingAskConversationPersistService, FindingAskConversationPersistService>();
+        services.AddScoped<IFindingFeedbackService, FindingFeedbackService>();
         services.AddScoped<IAskService, AskService>();
         services.AddScoped<IDraftIntakeReasoningService, DraftIntakeReasoningService>();
         services.AddScoped<IDraftSemanticAdmissionEvaluator, HostDraftSemanticAdmissionEvaluator>();

@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Authorization;
 using ArchLucid.Persistence.Caching;
 
@@ -105,12 +107,19 @@ public sealed class CachingCustomRoleRepository(ICustomRoleRepository inner, IHo
     }
 
     /// <inheritdoc />
-    public async Task AssignAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken)
+    public async Task AssignAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(assignment);
 
-        await _inner.AssignAsync(assignment, cancellationToken);
+        await _inner.AssignAsync(assignment, cancellationToken, connection, transaction);
 
+        // Always invalidate after the write — including enlisted UoW callers. Dropping the entry
+        // mid-transaction only forces a miss; READ COMMITTED readers will not observe the
+        // uncommitted assignment, and skipping here left hot-path caches stale after commit.
         if (assignment.TenantId != Guid.Empty)
         {
             await HotPathCacheEviction.InvalidateCustomRoleTenantAsync(

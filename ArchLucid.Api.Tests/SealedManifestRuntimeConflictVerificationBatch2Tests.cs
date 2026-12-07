@@ -101,10 +101,7 @@ public sealed class SealedManifestRuntimeConflictVerificationBatch2Tests
             actor.Object,
             Mock.Of<IAuditService>(),
             SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
-            Mock.Of<IFindingFeedbackRepository>(),
-            new FindingInstrumentationAuditSupport(
-                Mock.Of<IAuditService>(),
-                NullLogger<FindingInstrumentationAuditSupport>.Instance),
+            Mock.Of<IFindingFeedbackService>(),
             Mock.Of<IRunRepository>(),
             SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
             SealedManifestHashTestSupport.CreateManifestHashService(),

@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace ArchLucid.Core.Authorization;
 
 public interface ICustomRoleRepository
@@ -17,7 +19,15 @@ public interface ICustomRoleRepository
         Guid userId,
         CancellationToken cancellationToken);
 
-    Task AssignAsync(UserCustomRoleAssignmentRecord assignment, CancellationToken cancellationToken);
+    /// <summary>
+    ///     Inserts the assignment. Pass both <paramref name="connection" /> and
+    ///     <paramref name="transaction" /> to enlist, or omit both for an owned connection.
+    /// </summary>
+    Task AssignAsync(
+        UserCustomRoleAssignmentRecord assignment,
+        CancellationToken cancellationToken,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task RemoveAssignmentAsync(Guid tenantId, Guid userId, Guid customRoleId, CancellationToken cancellationToken);
 

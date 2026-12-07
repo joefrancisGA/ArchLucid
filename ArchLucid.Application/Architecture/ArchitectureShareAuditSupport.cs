@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +32,24 @@ public sealed class ArchitectureShareAuditSupport(
             AuditEventTypes.ArchitectureShareGranted,
             new { architectureId, targetActorOid, role },
             $"ArchitectureShareGranted:{architectureId:N}:{targetActorOid}",
+            unitOfWork: null,
+            cancellationToken);
+
+    public Task LogShareGrantedInUnitOfWorkAsync(
+        ScopeContext scope,
+        string actor,
+        Guid architectureId,
+        string targetActorOid,
+        string role,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        LogRequiredAsync(
+            scope,
+            actor,
+            AuditEventTypes.ArchitectureShareGranted,
+            new { architectureId, targetActorOid, role },
+            $"ArchitectureShareGranted:{architectureId:N}:{targetActorOid}",
+            unitOfWork,
             cancellationToken);
 
     public Task LogShareRevokedAsync(
@@ -45,6 +64,23 @@ public sealed class ArchitectureShareAuditSupport(
             AuditEventTypes.ArchitectureShareRevoked,
             new { architectureId, targetActorOid },
             $"ArchitectureShareRevoked:{architectureId:N}:{targetActorOid}",
+            unitOfWork: null,
+            cancellationToken);
+
+    public Task LogShareRevokedInUnitOfWorkAsync(
+        ScopeContext scope,
+        string actor,
+        Guid architectureId,
+        string targetActorOid,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        LogRequiredAsync(
+            scope,
+            actor,
+            AuditEventTypes.ArchitectureShareRevoked,
+            new { architectureId, targetActorOid },
+            $"ArchitectureShareRevoked:{architectureId:N}:{targetActorOid}",
+            unitOfWork,
             cancellationToken);
 
     public Task LogRestrictToSharesChangedAsync(
@@ -61,6 +97,25 @@ public sealed class ArchitectureShareAuditSupport(
                 : AuditEventTypes.ArchitectureRestrictToSharesDisabled,
             new { architectureId, restrictToShares },
             $"ArchitectureRestrictToShares:{architectureId:N}:{restrictToShares}",
+            unitOfWork: null,
+            cancellationToken);
+
+    public Task LogRestrictToSharesChangedInUnitOfWorkAsync(
+        ScopeContext scope,
+        string actor,
+        Guid architectureId,
+        bool restrictToShares,
+        IArchLucidUnitOfWork unitOfWork,
+        CancellationToken cancellationToken) =>
+        LogRequiredAsync(
+            scope,
+            actor,
+            restrictToShares
+                ? AuditEventTypes.ArchitectureRestrictToSharesEnabled
+                : AuditEventTypes.ArchitectureRestrictToSharesDisabled,
+            new { architectureId, restrictToShares },
+            $"ArchitectureRestrictToShares:{architectureId:N}:{restrictToShares}",
+            unitOfWork,
             cancellationToken);
 
     private Task LogRequiredAsync(
@@ -69,6 +124,7 @@ public sealed class ArchitectureShareAuditSupport(
         string eventType,
         object payload,
         string operationLabel,
+        IArchLucidUnitOfWork? unitOfWork,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -78,7 +134,9 @@ public sealed class ArchitectureShareAuditSupport(
         AuditEvent auditEvent = scope.CreateAuditEvent(eventType, actor, actor, JsonSerializer.Serialize(payload));
 
         return DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
+            ct => unitOfWork is null
+                ? _auditService.LogAsync(auditEvent, ct)
+                : _auditService.LogAsync(auditEvent, unitOfWork, ct),
             _logger,
             operationLabel,
             cancellationToken,
