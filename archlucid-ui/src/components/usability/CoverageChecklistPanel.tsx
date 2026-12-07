@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import type { ReactElement } from "react";
 
 import { SeverityTag } from "@/components/ui/severity-tag";
-import { EvidenceContradictionEngineeringCaseLink } from "@/components/findings/EvidenceContradictionEngineeringCaseLink";
 import { EvidenceContradictionReviewMount } from "@/components/findings/EvidenceContradictionReviewMount";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
@@ -73,12 +72,12 @@ export function CoverageChecklistPanel(props: CoverageChecklistPanelProps): Reac
                 : FINDINGS_SNAPSHOT_CHECKLIST_RECOMMENDATION_NOT_STORED}
             </p>
             {item.contradiction !== undefined ? (
-              <>
-                <EvidenceContradictionReviewMount review={item.contradiction} className="mt-2" />
-                {props.runId !== undefined ? (
-                  <EvidenceContradictionEngineeringCaseLink runId={props.runId} findingId={item.findingId} />
-                ) : null}
-              </>
+              <EvidenceContradictionReviewMount
+                review={item.contradiction}
+                runId={props.runId}
+                findingId={item.findingId}
+                className="mt-2"
+              />
             ) : null}
           </li>
         ))}

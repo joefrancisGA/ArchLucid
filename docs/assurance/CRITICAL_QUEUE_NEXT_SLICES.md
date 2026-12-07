@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | **3a. SQL + read API + sealed-records panel** | Done | [FND109_110_111 correction slice](FND109_110_111_CORRECTION_CHAIN_SLICE.md) |
 | **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | `HistoricalCampaignSupersessionApprovalReader` + `HistoricalProductDefectCampaignAuthority` store read | **Done** |
-| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Done (contract)** — UI bind ships `assessmentId={routeRunId}` + sealed `manifestHash`; `AssessmentCorrectionSupersession.OriginalAssessmentId` documented as architecture `Run.RunId`; projection test keys on that Guid. Live SQL staging proof remains optional ops. |
+| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Done (contract)** — run detail strip + sealed-records scoped list + manifest detail auto-load via `resolveRunDetailAssessmentCorrectionPin` / `sealedAssessmentCorrectionPinReady`. Live SQL staging proof remains optional ops. |
 | **3d. Export parity** | Agent | Align correction status export across workbench surfaces | **Done (UI)** — auto-loaded run-detail panel plus deliverables-row affordance (`RunDetailAssessmentCorrectionStatusArtifactsAffordance`) reuses panel download / `triggerAssessmentCorrectionStatusExportDownload` (no duplicate fetch; tabbed Activity deep-link with export param). |
 
 **Next engineering pick:** agent slices **3c–3d** closed; row stays open for optional live SQL supersession proof only (ops).
@@ -41,7 +41,7 @@
 | **4a. Offline notice triage** | Done | `HistoricalCorrectionNoticePreview` |
 | **4b. Campaign assessment hook** | Agent | `HistoricalCorrectionMaterialityAssessment` (public API; coordinator wiring deferred) | **Done** offline |
 | **4c. Authorized notification infra** | Owner / platform | Delivery tracking, obligation records, tenant dedupe — **no live notices** from engineering slices |
-| **4d. Materiality + adjudication gate before send** | Agent after **4b** | Block `notice-required` when `HumanAdjudicationPending` (wired in `Preview` / `PreviewDistinct` + Python mirror + regressions) | **Done** |
+| **4d. Materiality + adjudication gate before send** | Done (agent) | `Preview`, `PreviewDistinct`, and `scripts/assurance/evaluate_correction_notice.py` block `notice-required` when adjudication is pending |
 
 **Next engineering pick:** **4c** — authorized notification infra (owner); engineering does not send live notices.
 
@@ -60,11 +60,11 @@
 
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
-| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial→expanded** — drift, diagrams, reviews, resource hub, remediation-factory attack-path, and SecureNow **path inspect** panel mount shared report when `runId` / `linkedRunId` present |
-| **FND-116** | Cross-product conflict regression harness | Agent | **Expanded** — JSON oracle adds sealed historical replay + commit-block predicates; `Fnd116MountedExportConflictGateTests` + UI `fnd116-mounted-export-negative-controls` pin mounted export posture while conflict remains |
-| **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
+| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Done (agent slice)** — shared mount on workbenches; hub/diagrams/drift/diagram-reconcile/reviews/path inspect; `runId` deep links; engineering case link on `EvidenceContradictionReviewMount` when authorized |
+| **FND-116** | Cross-product conflict regression harness | Agent | **Done (agent slice)** — JSON oracle (historical snapshot round-trip, sealed replay, commit-block predicates); `Fnd116MountedExportConflictGateTests` + mounted export negative controls |
+| **FND-118** | Representative production collection + scoped-absence receipts | Owner (live collectors) | **Agent slice closed** — JSON oracle, UI labels, PR workflow — [FND118_ENGINEERING_CLOSEOUT](FND118_ENGINEERING_CLOSEOUT.md); live collection remains open |
 
-**Next engineering pick:** **FND-116** harness remainder, then **FND-115** bind/evidence + export regression (scoped UI; no new backend).
+**Next engineering pick:** **FND-111 4c** (owner notice delivery) or **FND-118** scoped-absence receipts where agent-owned; **FND-108** blocked on **G-OPS-21**.
 
 ---
 
@@ -87,9 +87,9 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **FND-110** — owner executes live supersession proof checklist on disposable SQL.
-2. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
-3. **FND-115** — drift / reviews / remediation-factory contradiction mount parity (hub + diagrams + path inspect covered).
+1. **FND-086 1d–1e** — neighborhood reuse pilot evidence when **G-OPS-18** row is executable in-repo (closure ties to pilot receipt).
+2. **FND-110** — owner live supersession proof on disposable SQL; any remaining correction-chain mounts in [FND109_110_111](FND109_110_111_CORRECTION_CHAIN_SLICE.md).
+3. **FND-116** — run / extend `pr-focused-api-sql` pairing when staging is available.
 
 **Paused / owner-only**
 
@@ -98,7 +98,11 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 - **FND-111 4c** delivery infra; **FND-109 5c–5d**; **FND-118** live collection.
 - **G-OPS-20** — disposable storage-version preflight (human Azure); **not** an engineering batch.
 
-Do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering work.
+## Suggested order for the next agent batch
+
+1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
+2. **FND-110** correction-chain remainder from slice doc (if any mounts still open after sealed manifest/list auto-bind).
+3. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
 
 ## GTM gates (not engineering batches)
 

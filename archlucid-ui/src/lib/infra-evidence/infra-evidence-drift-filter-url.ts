@@ -15,6 +15,7 @@ import {
   DRIFT_WORKBENCH_CHANGE_ID_PARAM,
   DRIFT_WORKBENCH_CLOUD_RESOURCE_ID_PARAM,
   DRIFT_WORKBENCH_DIFF_ID_PARAM,
+  DRIFT_WORKBENCH_RUN_ID_PARAM,
   DRIFT_WORKBENCH_SNAPSHOT_ID_PARAM,
   parseInfraEvidenceWorkbenchQueryValue,
   type InfraEvidenceWorkbenchContext,
@@ -23,6 +24,7 @@ import {
   RESOURCE_HUB_ASSESSMENT_ID_PARAM,
   RESOURCE_HUB_AUDIT_SNAPSHOT_ID_PARAM,
   RESOURCE_HUB_CONTROL_ID_PARAM,
+  RESOURCE_HUB_RUN_ID_PARAM,
   RESOURCE_HUB_SECURITY_EVIDENCE_PATH_ID_PARAM,
 } from "@/lib/infra-evidence/infra-evidence-hub-filter-url";
 import { applyOperatorUrlSelectionSwitch } from "@/lib/operator/operator-url-selection-switch";
@@ -50,6 +52,8 @@ export function driftWorkbenchHrefFromSearch(
   const cloudResourceId = readDriftWorkbenchParam(searchParams, DRIFT_WORKBENCH_CLOUD_RESOURCE_ID_PARAM, patch.cloudResourceId);
   const changeId = readDriftWorkbenchParam(searchParams, DRIFT_WORKBENCH_CHANGE_ID_PARAM, patch.changeId);
   const diffId = readDriftWorkbenchParam(searchParams, DRIFT_WORKBENCH_DIFF_ID_PARAM, patch.diffId);
+  const runId = readDriftWorkbenchParam(searchParams, DRIFT_WORKBENCH_RUN_ID_PARAM, patch.runId)
+    || readDriftWorkbenchParam(searchParams, RESOURCE_HUB_RUN_ID_PARAM, patch.runId);
   const assessmentId = readDriftWorkbenchParam(searchParams, RESOURCE_HUB_ASSESSMENT_ID_PARAM, patch.assessmentId);
   const auditEvidenceSnapshotId = readDriftWorkbenchParam(
     searchParams,
@@ -67,6 +71,7 @@ export function driftWorkbenchHrefFromSearch(
     cloudResourceId: cloudResourceId.length > 0 ? cloudResourceId : null,
     changeId: changeId.length > 0 ? changeId : null,
     diffId: diffId.length > 0 ? diffId : null,
+    runId: runId.length > 0 ? runId : null,
     assessmentId: assessmentId.length > 0 ? assessmentId : null,
     auditEvidenceSnapshotId: auditEvidenceSnapshotId.length > 0 ? auditEvidenceSnapshotId : null,
     controlId: controlId.length > 0 ? controlId : null,

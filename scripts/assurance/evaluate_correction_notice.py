@@ -51,18 +51,16 @@ def preview_distinct_notices(corrections):
                 or not isinstance(correction.correction_id, str) or not correction.correction_id.strip()):
             raise ValueError("Each correction requires an independently verified exact scope and identity")
         key = (*correction.scope, correction.correction_id)
-        result.setdefault(key, set()).add(
-            (correction.materiality, correction.obligation, correction.human_adjudication_pending))
-    distinct: dict[tuple[str, ...], str] = {}
-    for key, inputs in sorted(result.items()):
-        if len(inputs) != 1:
-            distinct[key] = "review-required"
-            continue
-        materiality, obligation, human_adjudication_pending = next(iter(inputs))
-        distinct[key] = preview_notice(
-            materiality,
-            obligation,
+        result.setdefault(key, {"inputs": set(), "pending": False})
+        result[key]["inputs"].add((correction.materiality, correction.obligation))
+        if correction.human_adjudication_pending:
+            result[key]["pending"] = True
+    return {
+        key: preview_notice(
+            *next(iter(bucket["inputs"])),
             scope_verified=True,
-            human_adjudication_pending=human_adjudication_pending,
+            human_adjudication_pending=bucket["pending"],
         )
-    return distinct
+        if len(bucket["inputs"]) == 1 else "review-required"
+        for key, bucket in sorted(result.items())
+    }

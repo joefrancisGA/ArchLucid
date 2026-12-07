@@ -50,7 +50,7 @@ public static class HistoricalCorrectionNoticePreview
     public static IReadOnlyDictionary<string, string> PreviewDistinct(IReadOnlyList<ReviewedCorrection> corrections)
     {
         ArgumentNullException.ThrowIfNull(corrections);
-        Dictionary<string, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation, bool HumanAdjudicationPending)>> grouped =
+        Dictionary<string, (HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation)> Inputs, bool HumanAdjudicationPending)> grouped =
             new(StringComparer.Ordinal);
 
         foreach (ReviewedCorrection correction in corrections)
@@ -64,27 +64,35 @@ public static class HistoricalCorrectionNoticePreview
                     nameof(corrections));
 
             string key = $"{correction.Scope.TenantId:D}|{correction.Scope.WorkspaceId:D}|{correction.Scope.ProjectId:D}|{correction.CorrectionId.Trim()}";
-            if (!grouped.TryGetValue(key, out HashSet<(HistoricalCorrectionMateriality, HistoricalCorrectionNoticeObligation, bool)>? inputs))
+            if (!grouped.TryGetValue(key, out (HashSet<(HistoricalCorrectionMateriality, HistoricalCorrectionNoticeObligation)> Inputs, bool HumanAdjudicationPending) bucket))
             {
-                inputs = [];
-                grouped[key] = inputs;
+                bucket = ([], false);
+                grouped[key] = bucket;
             }
 
-            inputs.Add((correction.Materiality, correction.Obligation, correction.HumanAdjudicationPending));
+            bucket.Inputs.Add((correction.Materiality, correction.Obligation));
+            if (correction.HumanAdjudicationPending)
+                bucket.HumanAdjudicationPending = true;
+
+            grouped[key] = bucket;
         }
 
         Dictionary<string, string> result = new(StringComparer.Ordinal);
-        foreach ((string key, HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation, bool HumanAdjudicationPending)> inputs) in
+        foreach ((string key, (HashSet<(HistoricalCorrectionMateriality Materiality, HistoricalCorrectionNoticeObligation Obligation)> Inputs, bool HumanAdjudicationPending) bucket) in
                  grouped.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (inputs.Count != 1)
+            if (bucket.Inputs.Count != 1)
             {
                 result[key] = ReviewRequired;
                 continue;
             }
 
-            (HistoricalCorrectionMateriality materiality, HistoricalCorrectionNoticeObligation obligation, bool humanAdjudicationPending) = inputs.First();
-            result[key] = Preview(materiality, obligation, scopeVerified: true, humanAdjudicationPending);
+            (HistoricalCorrectionMateriality materiality, HistoricalCorrectionNoticeObligation obligation) = bucket.Inputs.First();
+            result[key] = Preview(
+                materiality,
+                obligation,
+                scopeVerified: true,
+                bucket.HumanAdjudicationPending);
         }
 
         return result;

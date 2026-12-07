@@ -93,6 +93,16 @@
         "evaluateState": "incomplete"
       },
       "notes": "Pairs Fnd116CommitConflictGateTests.Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled"
+    },
+    {
+      "id": "historical-findings-snapshot-round-trip",
+      "fixture": { "kind": "historicalSnapshotRoundTrip" },
+      "expect": {
+        "hasUnresolvedEvidenceConflict": true,
+        "canAssertAbsence": false,
+        "includesEvidenceConflictReason": true,
+        "evaluateState": "incomplete"
+      }
     }
   ]
 }

@@ -9,6 +9,18 @@ public sealed class HistoricalCorrectionNoticePreviewTests
     private static readonly ProjectScopeKey Scope =
         ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
 
+    [Fact]
+    public void Preview_blocks_notice_required_when_human_adjudication_is_pending()
+    {
+        Assert.Equal(
+            HistoricalCorrectionNoticePreview.ReviewRequired,
+            HistoricalCorrectionNoticePreview.Preview(
+                HistoricalCorrectionMateriality.VerifiedMaterial,
+                HistoricalCorrectionNoticeObligation.RecordedRequired,
+                scopeVerified: true,
+                humanAdjudicationPending: true));
+    }
+
     [Theory]
     [InlineData(HistoricalCorrectionMateriality.VerifiedMaterial, HistoricalCorrectionNoticeObligation.RecordedNone, true,
         HistoricalCorrectionNoticePreview.NoticeRequired)]
@@ -58,7 +70,7 @@ public sealed class HistoricalCorrectionNoticePreviewTests
     {
         HistoricalCorrectionNoticePreview.ReviewedCorrection pending = new(
             Scope,
-            "corr-pending",
+            "corr-1",
             HistoricalCorrectionMateriality.VerifiedMaterial,
             HistoricalCorrectionNoticeObligation.RecordedNone,
             ScopeVerified: true,

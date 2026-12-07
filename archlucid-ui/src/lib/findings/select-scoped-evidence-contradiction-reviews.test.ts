@@ -33,7 +33,7 @@ describe("selectScopedEvidenceContradictionReviews", () => {
           contradiction: review,
         },
       ]),
-    ).toEqual([review]);
+    ).toEqual([{ findingId: "chk-2", review }]);
   });
 
   it("keeps finding ids on checklist rows for case-link mounts", () => {
