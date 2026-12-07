@@ -4,6 +4,7 @@ using System.Security.Claims;
 using ArchLucid.Api.Filters;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Tenancy;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
@@ -40,7 +41,7 @@ public sealed class TrialLimitAuthorizationPipelineTests
     [SkippableFact]
     public async Task Authorization_handler_skips_gate_when_endpoint_has_skip_attribute()
     {
-        DefaultHttpContext http = BuildHttpContextWithServices(gateThrows: false);
+        DefaultHttpContext http = BuildHttpContextWithServices(gateThrows: true, out Mock<ITenantRepository> tenants);
         Endpoint endpoint = new(
             _ => Task.CompletedTask,
             new EndpointMetadataCollection(new SkipTrialWriteLimitAttribute()),
@@ -54,6 +55,9 @@ public sealed class TrialLimitAuthorizationPipelineTests
         await handler.HandleAsync(authContext);
 
         authContext.HasSucceeded.Should().BeTrue();
+        tenants.Verify(
+            t => t.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [SkippableFact]
@@ -125,15 +129,25 @@ public sealed class TrialLimitAuthorizationPipelineTests
             http.RequestServices.GetRequiredService<ArchLucid.Core.Audit.IAuditService>());
 
         audit.Verify(
-            a => a.LogAsync(It.IsAny<ArchLucid.Core.Audit.AuditEvent>(), It.IsAny<CancellationToken>()),
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e =>
+                    e.EventType == AuditEventTypes.TrialLimitExceeded
+                    && e.DataJson != null
+                    && e.DataJson.Contains(nameof(TrialLimitReason.RunsExceeded), StringComparison.Ordinal)),
+                It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     private static DefaultHttpContext BuildHttpContextWithServices(bool gateThrows)
     {
+        return BuildHttpContextWithServices(gateThrows, out _);
+    }
+
+    private static DefaultHttpContext BuildHttpContextWithServices(bool gateThrows, out Mock<ITenantRepository> tenants)
+    {
         ServiceCollection services = new();
         Guid tenantId = Guid.NewGuid();
-        Mock<ITenantRepository> tenants = new();
+        tenants = new Mock<ITenantRepository>();
         ScopeContext scope = new()
         {
             TenantId = tenantId,

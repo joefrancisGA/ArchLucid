@@ -41,7 +41,7 @@ public sealed class GovernancePreviewControllerMissingRunTests
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RunNotFoundException(runId.ToString("D")));
 
-        Mock<IAuthorityQueryService> authority = new();
+        Mock<IAuthorityQueryService> authority = new(MockBehavior.Strict);
         authority
             .Setup(query => query.GetRunDetailForManifestCompareAsync(
                 Scope,
@@ -61,6 +61,7 @@ public sealed class GovernancePreviewControllerMissingRunTests
             CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        authority.VerifyAll();
         preview.VerifyAll();
     }
 
