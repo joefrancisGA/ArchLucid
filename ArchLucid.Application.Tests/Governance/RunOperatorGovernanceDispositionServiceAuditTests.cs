@@ -130,7 +130,7 @@ public sealed class RunOperatorGovernanceDispositionServiceAuditTests
     }
 
     [Fact]
-    public async Task RecordAsync_binds_explicit_actor_from_actorUserId_parameter()
+    public async Task RecordAsync_BindsExplicitActorFromActorUserIdParameter()
     {
         Guid runId = Guid.NewGuid();
         ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
