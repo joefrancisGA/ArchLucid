@@ -290,6 +290,59 @@ public sealed class PrivilegePathEngineTests
     }
 
     [Fact]
+    public async Task RunAsync_finding_ingest_failure_marks_stage_unsuccessful()
+    {
+        Guid storageRowId = Guid.NewGuid();
+        Guid managedIdentityRowId = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot = BuildManagedIdentityBlobReaderSnapshot(
+            storageRowId,
+            managedIdentityRowId);
+
+        InMemorySecurityEvidencePathRepository pathRepository = new();
+        Mock<IOperationalSecurityFindingIngestService> ingest = new(MockBehavior.Strict);
+        ingest.Setup(service => service.IngestBatchAsync(
+                scope,
+                It.IsAny<IReadOnlyList<OperationalSecurityFindingIngestItem>>(),
+                SecureNowArchitectConstants.SystemActorId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalSecurityFindingBatchIngestResult
+            {
+                FailedCount = 1,
+                IngestedCount = 0,
+                Items =
+                [
+                    new OperationalSecurityFindingIngestItemResult
+                    {
+                        Index = 0,
+                        Succeeded = false,
+                        ErrorMessage = "forced ingest failure",
+                    },
+                ],
+            });
+
+        PrivilegePathEngine sut = new(
+            CreateSnapshotRepository(snapshot, scope).Object,
+            pathRepository,
+            ingest.Object,
+            NullLogger<PrivilegePathEngine>.Instance,
+            new NoOpSecurityEvidencePathSearchCoverageRepository());
+
+        PrivilegePathEngineResult result = await sut.RunAsync(
+            scope,
+            SnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Finding ingest failed");
+        result.PathsPersisted.Should().BeGreaterThan(0);
+        result.FindingsIngested.Should().Be(0);
+        pathRepository.StoredPaths.Should().NotBeEmpty();
+        ingest.VerifyAll();
+    }
+
+    [Fact]
     public async Task RunAsync_foreign_tenant_returns_not_found()
     {
         ScopeContext ownerScope = CreateScope();
@@ -531,20 +584,26 @@ public sealed class PrivilegePathEngineTests
         AzureInventorySnapshotDetailReadModel snapshot,
         ScopeContext scope,
         InMemorySecurityEvidencePathRepository pathRepository,
-        OperationalSecurityFindingIngestService ingestService,
+        IOperationalSecurityFindingIngestService ingestService,
         ISecurityEvidencePathSearchCoverageRepository? coverage = null)
+    {
+        return new PrivilegePathEngine(
+            CreateSnapshotRepository(snapshot, scope).Object,
+            pathRepository,
+            ingestService,
+            NullLogger<PrivilegePathEngine>.Instance,
+            coverage ?? new NoOpSecurityEvidencePathSearchCoverageRepository());
+    }
+
+    private static Mock<IAzureInventorySnapshotRepository> CreateSnapshotRepository(
+        AzureInventorySnapshotDetailReadModel snapshot,
+        ScopeContext scope)
     {
         Mock<IAzureInventorySnapshotRepository> snapshotRepository = new();
         snapshotRepository
             .Setup(repository => repository.TryGetSnapshotDetailAsync(scope, SnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(snapshot);
-
-        return new PrivilegePathEngine(
-            snapshotRepository.Object,
-            pathRepository,
-            ingestService,
-            NullLogger<PrivilegePathEngine>.Instance,
-            coverage ?? new NoOpSecurityEvidencePathSearchCoverageRepository());
+        return snapshotRepository;
     }
 
     private static OperationalSecurityFindingIngestService CreateIngestService(

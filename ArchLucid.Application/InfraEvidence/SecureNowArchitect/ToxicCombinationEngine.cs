@@ -1,4 +1,3 @@
-using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -218,7 +217,8 @@ public sealed class ToxicCombinationEngine(
 
         return new PrivilegePathEngineResult
         {
-            Succeeded = AnalysisRecoveryFenceContext.Current?.ObservationUtc is null || ingestResult.FailedCount == 0,
+            Succeeded = SecureNowFindingIngestOutcome.IsBatchSucceeded(ingestResult),
+            ErrorMessage = SecureNowFindingIngestOutcome.PartialFailureMessage(ingestResult),
             PathsDiscovered = candidates.Count,
             PathsPersisted = pathsPersisted,
             FindingsIngested = ingestResult.IngestedCount,
