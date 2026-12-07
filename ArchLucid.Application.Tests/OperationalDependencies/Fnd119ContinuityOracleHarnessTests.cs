@@ -1,0 +1,243 @@
+using System.Text.Json;
+
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
+using ArchLucid.Application.OperationalDependencies;
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
+
+namespace ArchLucid.Application.Tests.OperationalDependencies;
+
+/// <summary>
+/// FND-119 JSON oracle harness: independently authored cases pin read-only continuity simulation outcomes
+/// for redundant attachments and combined identity/network counterfactuals.
+/// </summary>
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
+public sealed class Fnd119ContinuityOracleHarnessTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 15, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Pinned_continuity_oracle_matches_Evaluate_outcomes()
+    {
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(FindFixture()));
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+
+        foreach (JsonElement caseRow in document.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            string id = caseRow.GetProperty("id").GetString()!;
+            JsonElement expect = caseRow.GetProperty("expect");
+            ContinuityHarness harness = BuildHarness(caseRow.GetProperty("fixture"));
+            IReadOnlyList<OperationalContinuityChange> actions = ResolveActions(
+                caseRow.GetProperty("actions"),
+                harness);
+
+            object? result = OperationalContinuitySimulation.Evaluate(
+                harness.Graph,
+                harness.Request,
+                harness.Coverage,
+                actions,
+                harness.Receipt,
+                Now);
+
+            Assert.Equal(expect.GetProperty("resultKind").GetString(), result switch
+            {
+                OperationalContinuityResult => "continuity",
+                _ => result?.GetType().Name ?? "null",
+            });
+
+            var continuity = Assert.IsType<OperationalContinuityResult>(result);
+            OperationalContinuityScenarioResult scenario = Assert.Single(
+                continuity.Scenarios,
+                row => row.Changes.Count == actions.Count);
+
+            string serviceId = expect.GetProperty("serviceId").GetString()!;
+            OperationalContinuityServiceResult service = Assert.Single(
+                scenario.Services,
+                row => row.Id == serviceId);
+
+            Assert.Equal(expect.GetProperty("serviceChange").GetString(), (string)service.Change);
+            Assert.Equal(expect.GetProperty("minimumNewCriticalOutages").GetInt32(), scenario.MinimumNewCriticalOutages);
+
+            if (expect.TryGetProperty("reportContainsModeledOutage", out JsonElement containsOutage)
+                && containsOutage.GetBoolean())
+            {
+                Assert.Contains("new-modeled-outage", continuity.ReportMarkdown, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    private static IReadOnlyList<OperationalContinuityChange> ResolveActions(
+        JsonElement actionsElement,
+        ContinuityHarness harness) =>
+        actionsElement.EnumerateArray().Select(element => element.GetString() switch
+        {
+            "remove-primary-subnet" => harness.RemovePrimarySubnet ?? throw new InvalidOperationException("Primary subnet action missing."),
+            "remove-backup-subnet" => harness.RemoveBackupSubnet ?? throw new InvalidOperationException("Backup subnet action missing."),
+            "revoke-workload-grant" => harness.RevokeWorkloadGrant ?? throw new InvalidOperationException("Workload grant action missing."),
+            "remove-private-link" => harness.RemovePrivateLink ?? throw new InvalidOperationException("Private link action missing."),
+            var action => throw new InvalidOperationException($"Unknown FND-119 action '{action}'."),
+        }).ToArray();
+
+    private static ContinuityHarness BuildHarness(JsonElement fixture) =>
+        fixture.GetProperty("kind").GetString() switch
+        {
+            "redundantNetworkAttachments" => ContinuityHarness.RedundantNetworkAttachments(Now),
+            "identityAndNetworkRoute" => ContinuityHarness.IdentityAndNetworkRoute(Now),
+            var kind => throw new InvalidOperationException($"Unknown FND-119 fixture kind '{kind}'."),
+        };
+
+    private sealed record ContinuityHarness(
+        OperationalDependencyGraph Graph,
+        OperationalDependencyCoverageRequest Request,
+        OperationalDependencyCoverageAssessment Coverage,
+        OperationalContinuityReceipt Receipt,
+        OperationalContinuityChange? RemovePrimarySubnet,
+        OperationalContinuityChange? RemoveBackupSubnet,
+        OperationalContinuityChange? RevokeWorkloadGrant,
+        OperationalContinuityChange? RemovePrivateLink)
+    {
+        public static ContinuityHarness RedundantNetworkAttachments(DateTimeOffset now)
+        {
+            OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            OperationalDependencySnapshot source = new(
+                OperationalDependencySource.AzureInventory,
+                Guid.NewGuid(),
+                "1",
+                now.AddMinutes(-3).UtcDateTime);
+            const string primaryEdge = "network-primary";
+            const string backupEdge = "network-backup";
+            const string primaryControl = "attach-subnet-primary";
+            const string backupControl = "attach-subnet-backup";
+            OperationalDependencyGraph graph = new(scope, source,
+            [
+                new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
+                new("subnet-primary", "Primary subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+                new("subnet-backup", "Backup subnet", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+            ],
+            [
+                Edge(source, "orders", "subnet-primary", OperationalDependencyKind.NetworkAttachment, primaryEdge),
+                Edge(source, "orders", "subnet-backup", OperationalDependencyKind.NetworkAttachment, backupEdge),
+            ]);
+            OperationalDependencyCoverageRequest request = OperationalDependencyCoverageRequest.TryCreate(
+                "orders", "production", now.AddMinutes(-5), now, null)!;
+            OperationalDependencyCoverageAssessment coverage =
+                OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
+            OperationalContinuityContext context = new(
+                scope, source, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
+            OperationalContinuityChange removePrimary = new(
+                OperationalContinuityChangeKind.SharedNetworkDependency, "orders", primaryEdge, primaryControl);
+            OperationalContinuityChange removeBackup = new(
+                OperationalContinuityChangeKind.SharedNetworkDependency, "orders", backupEdge, backupControl);
+            OperationalContinuityReceipt receipt = new(
+                context,
+                now.AddMinutes(-2),
+                now.AddMinutes(2),
+                true,
+                [
+                    new("orders", OperationalAvailability.Available, "orders-network-baseline"),
+                    new("subnet-primary", OperationalAvailability.Available, "primary-baseline"),
+                    new("subnet-backup", OperationalAvailability.Available, "backup-baseline"),
+                ],
+                [
+                    new("orders", "redundant-subnets",
+                    [
+                        new(primaryEdge, "orders", "subnet-primary", OperationalContinuityChangeKind.SharedNetworkDependency, primaryControl, false),
+                        new(backupEdge, "orders", "subnet-backup", OperationalContinuityChangeKind.SharedNetworkDependency, backupControl, false),
+                    ],
+                    AlternativesAccountedFor: true,
+                    FailoverExercised: true,
+                    CapacityVerified: true,
+                    "subnet-failover-evidence"),
+                ],
+                new OperationalContinuityObjective(0, 300, "network-objective"));
+
+            return new(
+                graph,
+                request,
+                coverage,
+                receipt,
+                removePrimary,
+                removeBackup,
+                RevokeWorkloadGrant: null,
+                RemovePrivateLink: null);
+        }
+
+        public static ContinuityHarness IdentityAndNetworkRoute(DateTimeOffset now)
+        {
+            OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+            OperationalDependencySnapshot source = new(
+                OperationalDependencySource.AzureInventory,
+                Guid.NewGuid(),
+                "1",
+                now.AddMinutes(-3).UtcDateTime);
+            const string identityEdge = "identity-edge";
+            const string networkEdge = "network-edge";
+            OperationalContinuityChange revoke = new(
+                OperationalContinuityChangeKind.IdentityGrant, "orders", identityEdge, "grant-accounts-read");
+            OperationalContinuityChange remove = new(
+                OperationalContinuityChangeKind.SharedNetworkDependency, "orders", networkEdge, "link-private");
+            OperationalDependencyGraph graph = new(scope, source,
+            [
+                new("orders", "Orders", OperationalDependencyNodeKind.Application, OperationalDependencyCriticality.Critical),
+                new("workload-identity", "Workload identity", OperationalDependencyNodeKind.Identity, OperationalDependencyCriticality.Standard),
+                new("private-link", "Private link", OperationalDependencyNodeKind.Network, OperationalDependencyCriticality.Standard),
+            ],
+            [
+                Edge(source, "orders", "workload-identity", OperationalDependencyKind.Identity, identityEdge),
+                Edge(source, "orders", "private-link", OperationalDependencyKind.NetworkAttachment, networkEdge),
+            ]);
+            OperationalDependencyCoverageRequest request = OperationalDependencyCoverageRequest.TryCreate(
+                "orders", "production", now.AddMinutes(-5), now, null)!;
+            OperationalDependencyCoverageAssessment coverage =
+                OperationalDependencyCoverageEvaluator.Evaluate(graph, request, CancellationToken.None)!.Assessment!;
+            OperationalContinuityContext context = new(
+                scope, source, request.ServiceId, request.Environment, request.FromUtc, request.ToUtc);
+            OperationalContinuityReceipt receipt = new(
+                context,
+                now.AddMinutes(-2),
+                now.AddMinutes(2),
+                true,
+                [
+                    new("orders", OperationalAvailability.Available, "observed-orders"),
+                    new("workload-identity", OperationalAvailability.Available, "observed-workload-identity"),
+                    new("private-link", OperationalAvailability.Available, "observed-private-link"),
+                ],
+                [
+                    new("orders", "data-route",
+                    [
+                        new(identityEdge, "orders", "workload-identity", OperationalContinuityChangeKind.IdentityGrant, revoke.ControlId, false),
+                        new(networkEdge, "orders", "private-link", OperationalContinuityChangeKind.SharedNetworkDependency, remove.ControlId, false),
+                    ],
+                    true, true, true, "route-alternatives"),
+                ],
+                new OperationalContinuityObjective(1, 300, "objective-ticket"));
+
+            return new(graph, request, coverage, receipt, null, null, revoke, remove);
+        }
+
+        private static OperationalDependencyEdge Edge(
+            OperationalDependencySnapshot source,
+            string from,
+            string to,
+            OperationalDependencyKind kind,
+            string recordId) =>
+            new(from, to, kind, new(), new OperationalDependencyEvidence(
+                source, recordId, kind.ToString(), ProvenanceKind.ObservedFact, null));
+    }
+
+    private static string FindFixture()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string path = Path.Combine(dir.FullName, "tests", "assurance", "fnd119", "continuity-oracle-cases.json");
+
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("FND-119 continuity oracle fixture is absent.");
+    }
+}
