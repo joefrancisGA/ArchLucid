@@ -20,6 +20,12 @@ namespace ArchLucid.Application.Tests.Jobs;
 [Trait("Category", "Unit")]
 public sealed class BackgroundJobWorkUnitExecutorTests
 {
+    private static readonly Guid AnalysisDocxGoldenManifestId =
+        Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd01");
+
+    private static readonly Guid ConsultingDocxGoldenManifestId =
+        Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddd02");
+
     [Fact]
     public async Task ExecuteAsync_AnalysisDocx_RecordsRunExportWithRequiredAudit()
     {
@@ -34,6 +40,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                         RunId = runId,
                         Status = ArchitectureRunStatus.Committed,
                         CurrentManifestVersion = "manifest-v1",
+                        GoldenManifestId = AnalysisDocxGoldenManifestId,
                     }
                 });
 
@@ -62,7 +69,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
-                It.IsAny<Guid?>(),
+                AnalysisDocxGoldenManifestId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp1", RunId = runId });
 
@@ -96,7 +103,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.IsAny<PersistedAnalysisExportRequest>(),
                 "byteCount=3",
                 true,
-                It.IsAny<Guid?>(),
+                AnalysisDocxGoldenManifestId,
                 It.IsAny<CancellationToken>()),
             Times.Once);
         audit.Verify(
@@ -118,6 +125,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                         RunId = runId,
                         Status = ArchitectureRunStatus.Committed,
                         CurrentManifestVersion = "manifest-c1",
+                        GoldenManifestId = ConsultingDocxGoldenManifestId,
                     }
                 });
 
@@ -147,7 +155,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.Is<PersistedAnalysisExportRequest>(p => p.TemplateProfile == "sponsor"),
                 "byteCount=1",
                 true,
-                It.IsAny<Guid?>(),
+                ConsultingDocxGoldenManifestId,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp2", RunId = runId });
 

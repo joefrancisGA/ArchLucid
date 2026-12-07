@@ -100,12 +100,10 @@ public sealed partial class AnalysisReportsController
             PersistedAnalysisExportRequest persistedRequest =
                 ConsultingDocxExportAuditMapper.ToPersistedRequest(request);
 
-            const string consultingDocxExportType = "analysis-report-consulting-docx";
-
             await runExportAuditService.RecordAsync(
                 runId,
-                consultingDocxExportType,
-                "docx",
+                RunExportAuditNames.AnalysisReportConsultingDocx,
+                RunExportAuditNames.FormatDocx,
                 $"analysis-report-consulting-{runId}.docx",
                 resolvedProfile.SelectedProfileName,
                 resolvedProfile.SelectedProfileDisplayName,

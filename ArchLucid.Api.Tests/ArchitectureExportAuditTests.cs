@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 
 using ArchLucid.Api.Tests.TestDtos;
+using ArchLucid.Application.Analysis;
 
 using FluentAssertions;
 
@@ -52,8 +53,8 @@ public sealed class ArchitectureExportAuditTests(ArchLucidApiFactory factory) : 
 
         RunExportRecordDto export = payload.Exports.First();
         export.RunId.Should().Be(finalized.RunId);
-        export.ExportType.Should().Be("analysis-report-consulting-docx");
-        export.Format.Should().Be("docx");
+        export.ExportType.Should().Be(RunExportAuditNames.AnalysisReportConsultingDocx);
+        export.Format.Should().Be(RunExportAuditNames.FormatDocx);
         export.TemplateProfile.Should().NotBeNullOrWhiteSpace();
         export.WasAutoSelected.Should().BeTrue();
         export.IncludedEvidence.Should().BeTrue();

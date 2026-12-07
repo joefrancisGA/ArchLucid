@@ -77,8 +77,6 @@ public sealed class ExportReplayService(
     private readonly IArchitectureInventoryBindingRepository _architectureInventoryBindingRepository =
         architectureInventoryBindingRepository ?? throw new ArgumentNullException(nameof(architectureInventoryBindingRepository));
 
-    private const string ExportTypeConsultingDocx = "analysis-report-consulting-docx";
-
     /// <summary>
     ///     Standard (non-consulting) analysis DOCX exports; must match the <see cref = "RunExportRecord.ExportType"/>
     ///     stored when those exports are audited.
@@ -167,7 +165,7 @@ public sealed class ExportReplayService(
         ArchitectureAnalysisReport report = await architectureAnalysisService.BuildAsync(analysisRequest, cancellationToken);
         return record.ExportType switch
         {
-            ExportTypeConsultingDocx => await ReplayConsultingDocxAsync(record, persistedRequest, report, request.RecordReplayExport, cancellationToken),
+            RunExportAuditNames.AnalysisReportConsultingDocx => await ReplayConsultingDocxAsync(record, persistedRequest, report, request.RecordReplayExport, cancellationToken),
             ExportTypeAnalysisDocx => await ReplayAnalysisDocxAsync(record, persistedRequest, report, request.RecordReplayExport, cancellationToken),
             _ => throw new InvalidOperationException($"Replay is not supported for export type '{record.ExportType}'.")
         };
