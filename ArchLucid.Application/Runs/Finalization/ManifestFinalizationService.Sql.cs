@@ -156,6 +156,14 @@ public sealed partial class ManifestFinalizationService
             await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, connection, transaction,
                 cancellationToken);
 
+        // Working career Required chain audit co-commits with finalize rows (INV-003 / TB-956).
+        await EmitAuthorityCommittedChainRequiredAuditAsync(
+            request,
+            persisted,
+            uow,
+            enlistInUnitOfWork: true,
+            cancellationToken);
+
         await uow.CommitAsync(cancellationToken);
 
         foreach (Guid supersededManifestId in supersededManifestIds)

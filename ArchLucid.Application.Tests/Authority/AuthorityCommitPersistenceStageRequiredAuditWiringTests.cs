@@ -7,20 +7,58 @@ namespace ArchLucid.Application.Tests.Authority;
 public sealed class AuthorityCommitPersistenceStageRequiredAuditWiringTests
 {
     [Fact]
-    public void AuthorityCommitPersistenceStage_uses_LogRequiredAsync_not_TryLogAsync()
+    public void AuthorityCommitPersistenceStage_requests_finalization_owned_Required_chain_audit()
     {
         string repoRoot = FindRepoRoot();
-        string path = Path.Combine(
+        string stagePath = Path.Combine(
             repoRoot,
             "ArchLucid.Application",
             "Runs",
             "Orchestration",
             "Commit",
             "AuthorityCommitPersistenceStage.cs");
-        string text = File.ReadAllText(path);
+        string stageText = File.ReadAllText(stagePath);
 
-        text.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
-        text.Should().NotContain("AuthorityCommittedChainDurableAudit.TryLogAsync(");
+        stageText.Should().Contain("EmitAuthorityCommittedChainRequiredAudit = emitAuthorityCommittedChain");
+        stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
+        stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.TryLogAsync(");
+        stageText.Should().NotContain("AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(");
+    }
+
+    [Fact]
+    public void ManifestFinalizationService_enlists_Required_chain_audit_before_sql_commit()
+    {
+        string repoRoot = FindRepoRoot();
+        string sqlPath = Path.Combine(
+            repoRoot,
+            "ArchLucid.Application",
+            "Runs",
+            "Finalization",
+            "ManifestFinalizationService.Sql.cs");
+        string legacyPath = Path.Combine(
+            repoRoot,
+            "ArchLucid.Application",
+            "Runs",
+            "Finalization",
+            "ManifestFinalizationService.Legacy.cs");
+        string helperPath = Path.Combine(
+            repoRoot,
+            "ArchLucid.Application",
+            "Runs",
+            "Finalization",
+            "ManifestFinalizationService.AuthorityChainAudit.cs");
+
+        string sqlText = File.ReadAllText(sqlPath);
+        string legacyText = File.ReadAllText(legacyPath);
+        string helperText = File.ReadAllText(helperPath);
+
+        sqlText.Should().Contain("EmitAuthorityCommittedChainRequiredAuditAsync(");
+        sqlText.Should().Contain("enlistInUnitOfWork: true");
+        legacyText.Should().Contain("EmitAuthorityCommittedChainRequiredAuditAsync(");
+        legacyText.Should().Contain("enlistInUnitOfWork: false");
+        helperText.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(");
+        helperText.Should().Contain("AuthorityCommittedChainDurableAudit.LogRequiredAsync(");
+        helperText.Should().Contain("\"authority-career-commit\"");
     }
 
     private static string FindRepoRoot()
