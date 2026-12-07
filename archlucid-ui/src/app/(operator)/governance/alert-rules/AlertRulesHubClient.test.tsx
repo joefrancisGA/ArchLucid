@@ -42,6 +42,9 @@ vi.mock(
     AlertRoutingContentDeferred: () => <div data-testid="stub-routing" />,
     CompositeAlertRulesContentDeferred: () => <div data-testid="stub-composite" />,
     AlertSimulationTuningSectionDeferred: () => <div data-testid="stub-simulation" />,
+    AlertRulesAlertsInboxVocabularyRailDeferred: () => (
+      <div data-testid="stub-vocabulary-rail" />
+    ),
   }),
 );
 

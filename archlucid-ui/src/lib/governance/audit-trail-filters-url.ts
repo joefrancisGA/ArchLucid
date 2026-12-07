@@ -3,6 +3,7 @@ import { AUDIT_TRAIL_CURSOR_PARAM } from "@/lib/governance/audit-trail-cursor-ur
 import { AUDIT_TRAIL_FROM_PARAM, AUDIT_TRAIL_TO_PARAM } from "@/lib/governance/audit-trail-custom-date-url";
 import { AUDIT_TRAIL_DATE_RANGE_PARAM } from "@/lib/governance/audit-trail-date-range-url";
 import { AUDIT_TRAIL_RUN_ID_PARAM } from "@/lib/governance/audit-trail-run-id-url";
+import { normalizeGovernanceFilterSearchToken } from "@/lib/governance/governance-filter-search-token";
 import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-from-search";
 
 export const AUDIT_TRAIL_ACTION_PARAM = "action";
@@ -14,7 +15,7 @@ export function parseAuditTrailActionFromSearch(raw: string | null | undefined):
     return "";
   }
 
-  return raw.trim();
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function parseAuditTrailActorFromSearch(raw: string | null | undefined): string {
@@ -22,7 +23,7 @@ export function parseAuditTrailActorFromSearch(raw: string | null | undefined): 
     return "";
   }
 
-  return raw.trim();
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefined): string {
@@ -30,7 +31,7 @@ export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefi
     return "";
   }
 
-  return raw.trim();
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function auditTrailActionHrefFromSearch(

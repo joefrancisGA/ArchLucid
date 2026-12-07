@@ -9471,6 +9471,21 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: tenant-data-export
+2026-12-07 dry hunt #995: cheap-disproof export cancel monitors — **valid-no-repro** HTML/PDF/run export cooperative cancel (host-cancel class; prior dry rows). Private beta: n/a.
+
+2026-12-07 dry hunt #996: cheap-disproof **invalid** mixed-case blob suffix and **valid-no-repro** `+2` sample row (signed decimal blocks). Scoped export filter 47/47 Application posture tests. Private beta: n/a.
+
+2026-12-07 seed hunt #3 (hit): **proven** non-finite numeric strings (`Infinity`, `NaN`) on `is_sample_run` fell through `TryParseJsonBoolean` as false and skipped the sample workspace block. Fail-closed on non-finite `double.TryParse` results; regression Infinity/NaN snake_case tests. Private beta: sample export gate blocks non-finite string sample flags.
+
+2026-12-07 seed hunt #2 (hit): no rotation (`shouldRotate: false`; prior hit same day). **proven** `AuthorityRunIdentifier.TryParse` did not trim route values so padded valid N-format run ids failed the export controller gate while `runId.Trim()` downstream expected success. Trim at shared parse boundary; regression `TryParse_accepts_padded_n_format_run_id`. Private beta: padded run export URLs no longer 404 before sealed read.
+
+- [x] (proven) `AuthorityRunIdentifier.TryParse` — padded route run id — **hit 2026-12-07 seed hunt #2:** trim in TryParse; regression above.
+
+2026-12-07 seed hunt (seed→hit): no rotation (`shouldRotate: false`). Promoted pass from seed read — **proven** `ExportBundleCareerPostureResolver.TryParseJsonBoolean` skipped non-decimal integer strings such as `0x1`/`0X1` on `is_sample_run`, letting career-complete deltas bypass the sample workspace export block. Hex-prefix integer parse before synonym fall-through; regression `ResolveFromDeltasJson_blocks_when_is_sample_run_string_is_hex_one`. Cheap-disproof closed dry #994 `+2` monitor (**valid-no-repro:** signed decimal branch blocks). Reseeded five pass monitors. Scoped **2/2** hex regression + export posture family. Private beta: Invited operators cannot export career-complete proof packets from sample workspaces when deltas use hex-encoded sample flags.
+
+- [x] (proven) `TryParseJsonBoolean` — hex `0x1` on `is_sample_run` — **hit 2026-12-07 seed hunt:** hex parse branch; regression above.
+- [x] (valid-no-repro) `TryParseJsonBoolean` — `"+2"` sample gate bypass — **cheap-disproof 2026-12-07 seed hunt:** plus-prefixed decimal already blocks.
+
 2026-12-02 seed hunt (seed-only export dry #994): no rotation (shouldRotate: false; low-yield streak 3/3 on tenant-data-export — **rotation on next pick**).
 Cheap-disproof closed five dry #993 (candidate) monitors: valid-no-repro PDF BuildPdfExportAsync forwards cancellationToken (dry #990); valid-no-repro ExportRunSummary guard (dry #990); valid-no-repro JSON "2e0" blocks sample (regression scientific-integer-two); valid-no-repro CompareExportRecordsSummary left guard (dry #975); valid-no-repro async DNS cancel propagates (seed #966). Scoped zone filter 38/38. Private beta: n/a.
 

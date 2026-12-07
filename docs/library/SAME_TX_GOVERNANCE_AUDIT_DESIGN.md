@@ -41,8 +41,9 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Risk waiver revoke | `dbo.RiskExceptions` status → Revoked | `RiskExceptionRevoked` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver renew | `dbo.RiskExceptions` expiry/rationale update | `RiskExceptionRenewed` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
+| Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 
-Denial / binding-requested audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only).
+Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 
 ## Out of scope (unchanged)
 
@@ -68,6 +69,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `GovernanceWorkflowServiceSameTxAuditTests` — mocks SQL UoW; asserts `LogAsync(event, uow)` before `CommitAsync`; rollback on audit failure
 - Unit: `ManifestFinalizationServiceSameTxAuditTests` — legacy sequential path; SQL enlisted ordering; in-memory commit-then-audit ordering
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
+- Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
@@ -79,6 +81,6 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
 
-`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) still audit without a metadata row until a follow-on tranche.
+`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) route completion through the same `RecordAsync` path (export types `analysis-report-docx-async` / `analysis-report-consulting-docx-async`) so metadata + Required audit share the SQL UoW.
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).

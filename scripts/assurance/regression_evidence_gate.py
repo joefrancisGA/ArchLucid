@@ -114,9 +114,22 @@ def ensure_blobs(repo: Path, revision: str, names: tuple[str, ...], fetch_missin
         result = git(repo, "cat-file", "--batch-check=%(objecttype)",
                      stdin=("\n".join(objects) + "\n").encode("ascii"))
         observed = result.stdout.splitlines()
-        if result.returncode != 0 or len(observed) != len(objects):
-            raise ValueError("pinned source object availability could not be checked")
-        return [pin for pin, kind in zip(objects, observed, strict=True) if kind != b"blob"]
+
+        if len(observed) == len(objects):
+            return [pin for pin, kind in zip(objects, observed, strict=True) if kind != b"blob"]
+
+        stderr = result.stderr or b""
+        # GIT_NO_LAZY_FETCH blocks implicit promisor fetches; treat unpinned blobs as absent until explicit fetch.
+        promisor_blob_unavailable = (
+            b"lazy fetching disabled" in stderr
+            or b"could not fetch" in stderr
+            or b"promisor remote" in stderr
+        )
+
+        if promisor_blob_unavailable:
+            return list(objects)
+
+        raise ValueError("pinned source object availability could not be checked")
 
     absent = missing()
     if absent and fetch_missing:

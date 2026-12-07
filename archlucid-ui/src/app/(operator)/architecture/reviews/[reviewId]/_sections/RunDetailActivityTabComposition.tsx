@@ -3,13 +3,13 @@ import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
 import { OPERATOR_LAYOUT, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { RunDetailActivityTabSectionNav } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
 import { resolveReviewFailureRecordedAtUtc } from "@/components/resolve-run-detail-last-failure-summary";
 import type { RunDetailDeferredSectionContext, RunDetailPageModel } from "./run-detail-page-model";
 import { resolveLibReviewProvenanceHref } from "@/lib/architecture/lib-open-review-href";
 import { isReviewPipelineTerminalFailure } from "@/lib/review-pipeline-terminal-state";
 import {
+  RunDetailActivityTabSectionNavDeferred,
   RunDetailBelowFoldDeferredSkeleton,
   RunDetailBelowFoldSectionsDeferred,
   RunDetailLastFailureCardDeferred,
@@ -37,7 +37,7 @@ export function composeRunDetailActivityTab(
   return (
     <div className={cn("flex flex-col xl:flex-row xl:items-start", OPERATOR_LAYOUT.unrelatedClusterGap, "xl:gap-6")}>
       <div className="min-w-0 flex-1 space-y-4">
-        <RunDetailActivityTabSectionNav
+        <RunDetailActivityTabSectionNavDeferred
           hasManifestId={Boolean(m.manifestId)}
           showFailureDetails={!doThisNextOwnsFailureRecovery}
           placement="inline-top"
@@ -112,7 +112,7 @@ export function composeRunDetailActivityTab(
         </Suspense>
       </section>
       </div>
-      <RunDetailActivityTabSectionNav
+      <RunDetailActivityTabSectionNavDeferred
         hasManifestId={Boolean(m.manifestId)}
         showFailureDetails={!doThisNextOwnsFailureRecovery}
         placement="sidebar"

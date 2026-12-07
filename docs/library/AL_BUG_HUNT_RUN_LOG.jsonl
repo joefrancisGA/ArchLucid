@@ -6461,3 +6461,14 @@
 {"at":"2026-12-07T12:19:04.0000000Z","zoneId":"ui-review-detail-workspace","outcome":"hit","productLine":"archlucid-ui","paths":["archlucid-ui/src/lib/review-detail-workspace-tabs.ts","archlucid-ui/src/components/reviews/use-review-detail-workspace-selection.ts","archlucid-ui/src/components/reviews/use-review-detail-tab-navigation.tsx","archlucid-ui/src/components/reviews/ReviewDetailWorkspace.tsx"],"severity":"medium","defectClass":"other"}
 {"at":"2026-12-07T12:24:26.0000000Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-ui","paths":["archlucid-ui/src/lib/governance/"],"severity":"medium","defectClass":"other"}
 {"at":"2026-12-07T12:31:00.0000000Z","zoneId":"core-authority-runs","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Core/Runs/AuthorityRunLifecyclePhaseListResolver.cs"],"severity":"medium","defectClass":"other"}
+{"at":"2026-12-07T12:43:28.2763639Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/governance/"]}
+{"at":"2026-12-07T12:48:24.6882672Z","zoneId":"core-authority-runs","outcome":"dry","productLine":"archlucid-shared","paths":["ArchLucid.Core/Runs/"]}
+{"at":"2026-12-07T12:55:38.8797277Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Exports/"]}
+{"at":"2026-12-07T12:59:02.5441550Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Runs/AuthorityRunIdentifier.cs"]}
+{"at":"2026-12-07T13:03:04.4478717Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Exports/"]}
+{"at":"2026-12-07T13:03:31.8962544Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/governance/"]}
+{"at":"2026-12-07T13:04:01.6003362Z","zoneId":"ui-lib-governance","outcome":"hit","productLine":"archlucid-shared","paths":["archlucid-ui/src/lib/governance/"]}
+{"at":"2026-12-07T13:04:20.1834415Z","zoneId":"ui-lib-governance","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T13:04:32.8386532Z","zoneId":"core-authority-runs","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T13:04:46.7457450Z","zoneId":"tenant-data-export","outcome":"dry","productLine":"archlucid-shared"}
+{"at":"2026-12-07T13:05:01.0964912Z","zoneId":"tenant-data-export","outcome":"dry","productLine":"archlucid-shared"}

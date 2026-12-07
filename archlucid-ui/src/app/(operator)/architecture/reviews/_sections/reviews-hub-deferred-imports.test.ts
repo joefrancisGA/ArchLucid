@@ -20,6 +20,8 @@ const bannedStaticImports = [
   '@/components/runs/RunsIndexBeforeAfterPanel"',
   '@/components/runs/RunsListAggregateErrorBoundary"',
   '@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory"',
+  './ReviewsHubDisclosuresClient"',
+  '@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient"',
 ] as const;
 
 describe("reviews hub deferred imports (TB-934)", () => {
@@ -32,6 +34,7 @@ describe("reviews hub deferred imports (TB-934)", () => {
     expect(pageViewSource).toContain("OperatorWelcomeOnboardingDeferred");
     expect(pageViewSource).toContain("ReviewsHubReviewInventoryDeferred");
     expect(pageViewSource).toContain("RunsListAggregateErrorBoundaryDeferred");
+    expect(pageViewSource).toContain("ReviewsHubDisclosuresClientDeferred");
   });
 
   it("dynamic-imports deferred reviews hub panels via manifest loaders", () => {
@@ -50,7 +53,11 @@ describe("reviews hub deferred imports (TB-934)", () => {
     expect(manifestLoaderSource).toContain(
       'import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory")',
     );
+    expect(manifestLoaderSource).toContain(
+      'import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient")',
+    );
     expect(deferredSource).toContain("reviews-hub-inventory");
     expect(deferredSource).toContain("reviews-hub-before-after-delta");
+    expect(deferredSource).toContain("reviews-hub-disclosures");
   });
 });

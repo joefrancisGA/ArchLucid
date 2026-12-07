@@ -21,13 +21,21 @@ namespace ArchLucid.Application.Tests.Jobs;
 public sealed class BackgroundJobWorkUnitExecutorTests
 {
     [Fact]
-    public async Task ExecuteAsync_AnalysisDocx_LogsArchitectureDocxExportGenerated()
+    public async Task ExecuteAsync_AnalysisDocx_RecordsRunExportWithRequiredAudit()
     {
         const string runId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         Mock<IRunDetailQueryService> runDetail = new();
         runDetail.Setup(r => r.GetRunDetailAsync(runId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
-                new ArchitectureRunDetail { Run = new ArchitectureRun { RunId = runId, Status = ArchitectureRunStatus.Committed } });
+                new ArchitectureRunDetail
+                {
+                    Run = new ArchitectureRun
+                    {
+                        RunId = runId,
+                        Status = ArchitectureRunStatus.Committed,
+                        CurrentManifestVersion = "manifest-v1",
+                    }
+                });
 
         Mock<IArchitectureAnalysisService> analysis = new();
         ArchitectureAnalysisReport report = new();
@@ -39,19 +47,31 @@ public sealed class BackgroundJobWorkUnitExecutorTests
 
         Mock<IArchitectureAnalysisConsultingDocxExportService> consulting = new();
         Mock<IAuditService> audit = new();
-        Mock<ITenantDeletionService> tenantDeletion = new();
-        Mock<IItsmOutboundIssueCreationService> itsmOutbound = new();
+        Mock<IRunExportAuditService> runExportAudit = new();
+        runExportAudit
+            .Setup(s => s.RecordAsync(
+                runId,
+                "analysis-report-docx-async",
+                "docx",
+                "out.docx",
+                null,
+                null,
+                false,
+                "async-background-job",
+                "manifest-v1",
+                It.IsAny<PersistedAnalysisExportRequest>(),
+                "byteCount=3",
+                true,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp1", RunId = runId });
 
-        BackgroundJobWorkUnitExecutor sut = new(
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
             runDetail.Object,
             analysis.Object,
             docx.Object,
             consulting.Object,
             audit.Object,
-            tenantDeletion.Object,
-            itsmOutbound.Object,
-            Mock.Of<IFindingVerificationService>(),
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+            runExportAudit.Object);
 
         AnalysisReportDocxWorkUnit unit = new(
             new AnalysisReportDocxJobPayload { RunId = runId },
@@ -61,26 +81,43 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         BackgroundJobFile file = await sut.ExecuteAsync(unit, CancellationToken.None);
 
         file.Bytes.Should().Equal(1, 2, 3);
-        audit.Verify(
-            a => a.LogAsync(
-                It.Is<AuditEvent>(e =>
-                    e.EventType == AuditEventTypes.ArchitectureDocxExportGenerated &&
-                    e.RunId == Guid.ParseExact(runId, "N") &&
-                    !string.IsNullOrWhiteSpace(e.CorrelationId) &&
-                    e.CorrelationId.StartsWith("analysis-report-docx-async:", StringComparison.Ordinal) &&
-                    e.OccurredUtc <= TimeProvider.System.UtcNowDateTime()),
+        runExportAudit.Verify(
+            s => s.RecordAsync(
+                runId,
+                "analysis-report-docx-async",
+                "docx",
+                "out.docx",
+                null,
+                null,
+                false,
+                "async-background-job",
+                "manifest-v1",
+                It.IsAny<PersistedAnalysisExportRequest>(),
+                "byteCount=3",
+                true,
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        audit.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task ExecuteAsync_ConsultingDocx_LogsArchitectureDocxExportGenerated()
+    public async Task ExecuteAsync_ConsultingDocx_RecordsRunExportWithRequiredAudit()
     {
         const string runId = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         Mock<IRunDetailQueryService> runDetail = new();
         runDetail.Setup(r => r.GetRunDetailAsync(runId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
-                new ArchitectureRunDetail { Run = new ArchitectureRun { RunId = runId, Status = ArchitectureRunStatus.Committed } });
+                new ArchitectureRunDetail
+                {
+                    Run = new ArchitectureRun
+                    {
+                        RunId = runId,
+                        Status = ArchitectureRunStatus.Committed,
+                        CurrentManifestVersion = "manifest-c1",
+                    }
+                });
 
         Mock<IArchitectureAnalysisService> analysis = new();
         ArchitectureAnalysisReport report = new();
@@ -93,49 +130,51 @@ public sealed class BackgroundJobWorkUnitExecutorTests
             .ReturnsAsync([9]);
 
         Mock<IAuditService> audit = new();
-        Mock<ITenantDeletionService> tenantDeletion = new();
-        Mock<IItsmOutboundIssueCreationService> itsmOutbound = new();
+        Mock<IRunExportAuditService> runExportAudit = new();
+        runExportAudit
+            .Setup(s => s.RecordAsync(
+                runId,
+                "analysis-report-consulting-docx-async",
+                "docx",
+                "consult.docx",
+                "sponsor",
+                null,
+                false,
+                "async-background-job",
+                "manifest-c1",
+                It.Is<PersistedAnalysisExportRequest>(p => p.TemplateProfile == "sponsor"),
+                "byteCount=1",
+                true,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunExportRecord { ExportRecordId = "exp2", RunId = runId });
 
-        BackgroundJobWorkUnitExecutor sut = new(
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
             runDetail.Object,
             analysis.Object,
             docx.Object,
             consulting.Object,
             audit.Object,
-            tenantDeletion.Object,
-            itsmOutbound.Object,
-            Mock.Of<IFindingVerificationService>(),
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+            runExportAudit.Object);
 
         ConsultingDocxWorkUnit unit = new(
-            new ConsultingDocxJobPayload { RunId = runId },
+            new ConsultingDocxJobPayload { RunId = runId, TemplateProfile = "sponsor" },
             "consult.docx",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
         BackgroundJobFile file = await sut.ExecuteAsync(unit, CancellationToken.None);
 
         file.Bytes.Should().Equal(9);
+        runExportAudit.VerifyAll();
         audit.Verify(
-            a => a.LogAsync(
-                It.Is<AuditEvent>(e =>
-                    e.EventType == AuditEventTypes.ArchitectureDocxExportGenerated &&
-                    !string.IsNullOrWhiteSpace(e.CorrelationId) &&
-                    e.CorrelationId.StartsWith("analysis-report-consulting-docx-async:", StringComparison.Ordinal)),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
     public async Task ExecuteAsync_TenantDeletion_ReturnsJsonResult()
     {
         Guid tenantId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-        Mock<IRunDetailQueryService> runDetail = new();
-        Mock<IArchitectureAnalysisService> analysis = new();
-        Mock<IArchitectureAnalysisDocxExportService> docx = new();
-        Mock<IArchitectureAnalysisConsultingDocxExportService> consulting = new();
-        Mock<IAuditService> audit = new();
         Mock<ITenantDeletionService> tenantDeletion = new();
-        Mock<IItsmOutboundIssueCreationService> itsmOutbound = new();
         tenantDeletion
             .Setup(t => t.DeleteTenantAsync(tenantId, It.IsAny<TenantDeletionInvocation>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(
@@ -150,16 +189,14 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                     }
                 });
 
-        BackgroundJobWorkUnitExecutor sut = new(
-            runDetail.Object,
-            analysis.Object,
-            docx.Object,
-            consulting.Object,
-            audit.Object,
-            tenantDeletion.Object,
-            itsmOutbound.Object,
-            Mock.Of<IFindingVerificationService>(),
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
+            Mock.Of<IRunDetailQueryService>(),
+            Mock.Of<IArchitectureAnalysisService>(),
+            Mock.Of<IArchitectureAnalysisDocxExportService>(),
+            Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
+            tenantDeletion.Object);
 
         TenantDeletionWorkUnit unit = new(
             new TenantDeletionJobPayload(tenantId, "actor-id", "actor-name", "corr-1"));
@@ -174,12 +211,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
     [Fact]
     public async Task ExecuteAsync_ItsmOutboundCreateSucceeded_ReturnsJsonResultAndLogsAudit()
     {
-        Mock<IRunDetailQueryService> runDetail = new();
-        Mock<IArchitectureAnalysisService> analysis = new();
-        Mock<IArchitectureAnalysisDocxExportService> docx = new();
-        Mock<IArchitectureAnalysisConsultingDocxExportService> consulting = new();
         Mock<IAuditService> audit = new();
-        Mock<ITenantDeletionService> tenantDeletion = new();
         Mock<IItsmOutboundIssueCreationService> itsmOutbound = new();
 
         Guid tenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -201,16 +233,14 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(createResult);
 
-        BackgroundJobWorkUnitExecutor sut = new(
-            runDetail.Object,
-            analysis.Object,
-            docx.Object,
-            consulting.Object,
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
+            Mock.Of<IRunDetailQueryService>(),
+            Mock.Of<IArchitectureAnalysisService>(),
+            Mock.Of<IArchitectureAnalysisDocxExportService>(),
+            Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
             audit.Object,
-            tenantDeletion.Object,
-            itsmOutbound.Object,
-            Mock.Of<IFindingVerificationService>(),
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+            Mock.Of<IRunExportAuditService>(),
+            itsmOutbound: itsmOutbound.Object);
 
         ItsmOutboundCreateWorkUnit unit = new(
             new ItsmOutboundCreateJobPayload(
@@ -249,14 +279,7 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         int? statusCode = kind == ItsmOutboundCreateTerminalKind.VendorError ? 503 : null;
         string? externalKey = kind == ItsmOutboundCreateTerminalKind.CorrelationPersistenceFailed ? "42" : null;
 
-        Mock<IRunDetailQueryService> runDetail = new();
-        Mock<IArchitectureAnalysisService> analysis = new();
-        Mock<IArchitectureAnalysisDocxExportService> docx = new();
-        Mock<IArchitectureAnalysisConsultingDocxExportService> consulting = new();
-        Mock<IAuditService> audit = new();
-        Mock<ITenantDeletionService> tenantDeletion = new();
         Mock<IItsmOutboundIssueCreationService> itsmOutbound = new();
-
         itsmOutbound
             .Setup(s => s.TryCreateForFindingAsync(
                 provider,
@@ -276,16 +299,14 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                     ]
                 });
 
-        BackgroundJobWorkUnitExecutor sut = new(
-            runDetail.Object,
-            analysis.Object,
-            docx.Object,
-            consulting.Object,
-            audit.Object,
-            tenantDeletion.Object,
-            itsmOutbound.Object,
-            Mock.Of<IFindingVerificationService>(),
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
+            Mock.Of<IRunDetailQueryService>(),
+            Mock.Of<IArchitectureAnalysisService>(),
+            Mock.Of<IArchitectureAnalysisDocxExportService>(),
+            Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
+            itsmOutbound: itsmOutbound.Object);
 
         ItsmOutboundCreateWorkUnit unit = new(
             new ItsmOutboundCreateJobPayload(
@@ -337,16 +358,14 @@ public sealed class BackgroundJobWorkUnitExecutorTests
                     },
                 });
 
-        BackgroundJobWorkUnitExecutor sut = new(
+        BackgroundJobWorkUnitExecutor sut = CreateSut(
             Mock.Of<IRunDetailQueryService>(),
             Mock.Of<IArchitectureAnalysisService>(),
             Mock.Of<IArchitectureAnalysisDocxExportService>(),
             Mock.Of<IArchitectureAnalysisConsultingDocxExportService>(),
             Mock.Of<IAuditService>(),
-            Mock.Of<ITenantDeletionService>(),
-            Mock.Of<IItsmOutboundIssueCreationService>(),
-            findingVerification.Object,
-            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
+            Mock.Of<IRunExportAuditService>(),
+            findingVerification: findingVerification.Object);
 
         FindingVerificationWorkUnit unit = new(
             new FindingVerificationJobPayload(
@@ -370,4 +389,26 @@ public sealed class BackgroundJobWorkUnitExecutorTests
         parsed!.ReportId.Should().Be(reportId);
         parsed.RunId.Should().Be(runId);
     }
+
+    private static BackgroundJobWorkUnitExecutor CreateSut(
+        IRunDetailQueryService runDetail,
+        IArchitectureAnalysisService analysis,
+        IArchitectureAnalysisDocxExportService docx,
+        IArchitectureAnalysisConsultingDocxExportService consulting,
+        IAuditService audit,
+        IRunExportAuditService runExportAudit,
+        ITenantDeletionService? tenantDeletion = null,
+        IItsmOutboundIssueCreationService? itsmOutbound = null,
+        IFindingVerificationService? findingVerification = null) =>
+        new(
+            runDetail,
+            analysis,
+            docx,
+            consulting,
+            audit,
+            runExportAudit,
+            tenantDeletion ?? Mock.Of<ITenantDeletionService>(),
+            itsmOutbound ?? Mock.Of<IItsmOutboundIssueCreationService>(),
+            findingVerification ?? Mock.Of<IFindingVerificationService>(),
+            Mock.Of<IBackgroundJobWorkUnitScopeResolver>());
 }

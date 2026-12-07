@@ -1,12 +1,16 @@
 using System.Text.Json;
 
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace ArchLucid.Persistence.InfraEvidence;
 
@@ -43,10 +47,14 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
     public async Task UpdateInstanceInScopeAsync(
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
+        cancellationToken.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         if (mutation.ExpectedRowVersion is not { Length: 8 })
             throw new InvalidOperationException(
@@ -56,12 +64,29 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
             throw new InvalidOperationException(
                 "Approving a remediation instance requires an atomic provenance commit.");
 
+        if (connection is null)
+        {
+            await using SqlConnection ownedConnection =
+                await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            await ExecuteUpdateInstanceInScopeAsync(
+                ownedConnection, null, scope, mutation, cancellationToken);
+            return;
+        }
+
+        await ExecuteUpdateInstanceInScopeAsync(connection, transaction!, scope, mutation, cancellationToken);
+    }
+
+    private static async Task ExecuteUpdateInstanceInScopeAsync(
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        ProjectScopeKey scope,
+        RemediationInstanceMutation mutation,
+        CancellationToken cancellationToken)
+    {
         // Database-enforced scoped CAS; the app role cannot issue raw instance UPDATE.
         const string sql = "dbo.uspRemediationUpdateScoped";
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        int affected = await conn.QuerySingleAsync<int>(
+        int affected = await connection.QuerySingleAsync<int>(
             new CommandDefinition(
                 sql,
                 new
@@ -91,7 +116,8 @@ public sealed partial class SqlRemediationInstanceRepository(ISqlConnectionFacto
                     mutation.VerifiedUtc,
                     mutation.ClosedUtc,
                 },
-                commandType: System.Data.CommandType.StoredProcedure,
+                transaction: transaction,
+                commandType: CommandType.StoredProcedure,
                 cancellationToken: cancellationToken));
 
         if (affected != 1)
