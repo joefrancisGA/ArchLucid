@@ -186,7 +186,8 @@ public sealed class ReplayRunCommitStage(
         AuthorityChainKeying chainKeying = new(manifestId, contextSnapshotId, graphSnapshotId, findingsSnapshotId, authorityDecisionTraceId);
         await using IArchLucidUnitOfWork uow = await _unitOfWorkFactory.CreateAsync(cancellationToken);
         AuthorityManifestPersistResult chainPersisted;
-        string actor = _actorContext.GetActor();
+        string actorId = _actorContext.GetActorId();
+        string actorDisplayName = _actorContext.GetActor();
 
         try
         {
@@ -208,7 +209,8 @@ public sealed class ReplayRunCommitStage(
                 await AuthorityCommittedChainDurableAudit.LogRequiredInUnitOfWorkAsync(
                     _auditService,
                     _scopeContextProvider,
-                    actor,
+                    actorId,
+                    actorDisplayName,
                     _logger,
                     replayGuid,
                     request.SystemName,
@@ -246,7 +248,8 @@ public sealed class ReplayRunCommitStage(
             await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
                 _auditService,
                 _scopeContextProvider,
-                actor,
+                actorId,
+                actorDisplayName,
                 _logger,
                 replayGuid,
                 request.SystemName,

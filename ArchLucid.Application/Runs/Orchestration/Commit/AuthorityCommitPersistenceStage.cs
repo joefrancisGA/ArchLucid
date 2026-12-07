@@ -109,11 +109,14 @@ public sealed class AuthorityCommitPersistenceStage(
         Guid runGuid,
         RunRecord runRecord,
         ArchitectureRequest request,
-        string actor,
+        string actorDisplayName,
+        string actorId,
         ReadyForCommitRun readyForCommitRun,
         AuthorityCommitDecisionMaterializationResult materialization,
         CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorDisplayName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
         ManifestFinalizationResult finalization;
         try
         {
@@ -141,8 +144,8 @@ public sealed class AuthorityCommitPersistenceStage(
                     RunId = runGuid,
                     ExpectedFindingsSnapshotId = runRecord.FindingsSnapshotId!.Value,
                     ExpectedArtifactBundleId = runRecord.ArtifactBundleId,
-                    ActorUserId = actor,
-                    ActorUserName = actor,
+                    ActorUserId = actorId,
+                    ActorUserName = actorDisplayName,
                     CorrelationId = null,
                     ManifestModel = materialization.ManifestModel,
                     Contract = materialization.Contract,
@@ -183,7 +186,7 @@ public sealed class AuthorityCommitPersistenceStage(
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await _failureRecorder.RecordFailureAsync(actor, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
+            await _failureRecorder.RecordFailureAsync(actorDisplayName, runId, $"Persist failed: {ex.GetType().Name}", cancellationToken);
             throw;
         }
 
@@ -192,12 +195,15 @@ public sealed class AuthorityCommitPersistenceStage(
         Cm.GoldenManifest contract = materialization.Contract;
         DecisionTrace trace = materialization.Trace;
 
-        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actor, cancellationToken))
+        // Working mode is keyed by canonical actor id (jwt oid), not display name — same as
+        // FinalizeReadinessService / career artifact gates (ADR 0075).
+        if (await _userWorkspaceModeReader.IsWorkingDeskAsync(actorId, cancellationToken))
         {
             await AuthorityCommittedChainDurableAudit.LogRequiredAsync(
                 _auditService,
                 _scopeContextProvider,
-                actor,
+                actorId,
+                actorDisplayName,
                 _logger,
                 runGuid,
                 contract.SystemName,
@@ -211,7 +217,7 @@ public sealed class AuthorityCommitPersistenceStage(
         {
             await _baselineMutationAudit.RecordAsync(
                 AuditEventTypes.Baseline.Architecture.RunCompleted,
-                actor,
+                actorDisplayName,
                 runId,
                 $"ManifestVersion={contract.Metadata.ManifestVersion}; SystemName={contract.SystemName}; WarningCount={persisted.Warnings.Count}; CommitPath=authority",
                 cancellationToken);
@@ -241,8 +247,8 @@ public sealed class AuthorityCommitPersistenceStage(
             {
                 AuditEvent requestReleased = commitScope.CreateAuditEvent(
                     AuditEventTypes.RequestReleased,
-                    actor,
-                    actor,
+                    actorId,
+                    actorDisplayName,
                     JsonSerializer.Serialize(
                         new
                         {
