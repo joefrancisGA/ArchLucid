@@ -1,4 +1,5 @@
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
 using static ArchLucid.Application.InfraEvidence.SecureNowPostureTrend;
@@ -87,6 +88,20 @@ public sealed class SecureNowPostureTrendTests
         ArgumentException error = Assert.Throws<ArgumentException>(() =>
             Assess(Subscription, Baseline, [Initial], Start, TimeSpan.Zero, TimeSpan.FromDays(1)));
         Assert.Contains("bounded window", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Unexpected_core_status_maps_to_unknown_without_throwing()
+    {
+        Assert.Equal(Status.Unknown, MapStatus((SecureNowPostureDeterioration.Status)42));
+    }
+
+    [Fact]
+    public void Reason_tokens_normalize_snake_case_aliases_to_kebab_case()
+    {
+        Assert.Equal("recent-observation-missing", SecureNowPostureReasonTokens.Canonical("recent_observation_missing"));
+        Assert.Equal("comparable", SecureNowPostureReasonTokens.Canonical("comparable"));
+        Assert.Equal(string.Empty, SecureNowPostureReasonTokens.Canonical(null));
     }
 
     private static Result AtDay(int day, Observation[] history, int window, int gap) =>

@@ -34,7 +34,8 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         ct.ThrowIfCancellationRequested();
         if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
-            return new("unknown", "observation-history-unbounded-or-foreign", null, null, null, null, false, []);
+            return new("unknown", SecureNowPostureReasonTokens.Canonical("observation-history-unbounded-or-foreign"),
+                null, null, null, null, false, []);
 
         var validBaseline = accepted is not null && accepted.AcceptedUtc <= now &&
             accepted.Observation.EffectiveUtc <= accepted.AcceptedUtc && accepted.Observation.Complete ? accepted : null;
@@ -57,8 +58,10 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
             .Take(MaxDisplayedObservations)
             .Select(item => new Observation(item.CaptureId, item.EffectiveUtc, item.ProjectionSha256, item.Exposures.Length))
             .ToArray();
-        return new(state, comparison.State == SecureNowPostureTrend.Status.Known ? "comparable" : comparison.Reason,
-            baseline, comparison.ExposureCount, comparison.BaselineDelta,
+        string reason = comparison.State == SecureNowPostureTrend.Status.Known
+            ? "comparable"
+            : SecureNowPostureReasonTokens.Canonical(comparison.Reason);
+        return new(state, reason, baseline, comparison.ExposureCount, comparison.BaselineDelta,
             comparison.State == SecureNowPostureTrend.Status.Known ? comparison.NewlyExposedAssets.Length : null,
             history.Length > MaxDisplayedObservations, candidates);
     }

@@ -42,15 +42,16 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
         Map(SecureNowPostureDeterioration.Evaluate(subscription, accepted, history, asOfUtc, window, maxGap));
 
     private static Result Map(SecureNowPostureDeterioration.Result assess) => new(
-        MapStatus(assess.State), assess.Reason, assess.LatestCapture, assess.BaselineDesignation,
-        assess.AbsoluteExposure, assess.BaselineDelta, assess.WindowDelta, assess.ChangePerDay,
-        assess.ObservedAboveBaselineSpan, assess.NewlyExposedAssets);
+        MapStatus(assess.State), SecureNowPostureReasonTokens.Canonical(assess.Reason), assess.LatestCapture,
+        assess.BaselineDesignation, assess.AbsoluteExposure, assess.BaselineDelta, assess.WindowDelta,
+        assess.ChangePerDay, assess.ObservedAboveBaselineSpan, assess.NewlyExposedAssets);
 
-    private static Status MapStatus(SecureNowPostureDeterioration.Status state) => state switch
+    /// <summary>Forward-compatible: unknown Core statuses degrade to Unknown instead of failing the request.</summary>
+    internal static Status MapStatus(SecureNowPostureDeterioration.Status state) => state switch
     {
         SecureNowPostureDeterioration.Status.Known => Status.Known,
         SecureNowPostureDeterioration.Status.Unknown => Status.Unknown,
         SecureNowPostureDeterioration.Status.Incomparable => Status.Incomparable,
-        _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
+        _ => Status.Unknown,
     };
 }
