@@ -60,6 +60,7 @@ public sealed class RequiredAuditEventTypesTests
             AuditEventTypes.ManifestFinalized,
             AuditEventTypes.IdentityCustomRoleAssigned,
             AuditEventTypes.ArchitectureDocxExportGenerated,
+            AuditEventTypes.ArchitectureReviewArchived,
         ]);
     }
 }
