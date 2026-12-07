@@ -93,6 +93,7 @@ public sealed class ArchitectureRestrictToSharesService(
                         architectureId,
                         restrictToShares,
                         autoAdminShare,
+                        bootstrapShareBeforeIdentity: false,
                         cancellationToken,
                         unitOfWork.Connection,
                         unitOfWork.Transaction);
@@ -128,6 +129,7 @@ public sealed class ArchitectureRestrictToSharesService(
                         architectureId,
                         restrictToShares,
                         autoAdminShare,
+                        bootstrapShareBeforeIdentity: true,
                         cancellationToken,
                         connection: null,
                         transaction: null);
@@ -148,6 +150,7 @@ public sealed class ArchitectureRestrictToSharesService(
                 throw;
             }
 
+            // Fail-closed Required audit after domain commit; intentional CancellationToken.None (INV-003).
             await _auditSupport.LogRestrictToSharesChangedAsync(
                 scope,
                 actor,
@@ -170,12 +173,37 @@ public sealed class ArchitectureRestrictToSharesService(
         Guid architectureId,
         bool restrictToShares,
         ArchitectureShareRecord? autoAdminShare,
+        bool bootstrapShareBeforeIdentity,
         CancellationToken cancellationToken,
         IDbConnection? connection,
         IDbTransaction? transaction)
     {
-        // Identity update first: if the architecture disappeared after the pre-check, return NotFound
-        // without inserting a bootstrap admin share. Caller owns rollback.
+        if (bootstrapShareBeforeIdentity && autoAdminShare is not null)
+        {
+            // InMemory / non-enlisted: persist bootstrap admin share before enabling restrict so a failed
+            // Upsert cannot leave restrict enabled without any admin share (lockout).
+            await _shareRepository.UpsertAsync(
+                scope,
+                autoAdminShare,
+                cancellationToken,
+                connection,
+                transaction);
+
+            bool updatedAfterShare = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
+                scope,
+                architectureId,
+                restrictToShares,
+                cancellationToken,
+                connection,
+                transaction);
+
+            if (!updatedAfterShare)
+                return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
+
+            return null;
+        }
+
+        // SQL enlisted: identity first so a missing architecture does not leave an orphan bootstrap share.
         bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
             scope,
             architectureId,
@@ -204,6 +232,7 @@ public sealed class ArchitectureRestrictToSharesService(
     {
         try
         {
+            // Rollback must complete even when the caller's token is cancelled.
             await unitOfWork.RollbackAsync(CancellationToken.None);
         }
         catch (Exception rollbackError)

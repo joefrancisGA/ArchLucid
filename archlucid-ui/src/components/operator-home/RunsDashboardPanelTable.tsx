@@ -9,6 +9,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import {
   BUYER_RUNS_DASHBOARD_NO_APPROVED_PACKAGES,
+  BUYER_RUNS_DASHBOARD_NO_UNDER_MONITORING_PACKAGES,
 } from "@/lib/buyer/buyer-polish-copy";
 import type { PrimaryReviewExploreLink } from "@/lib/buyer/buyer-safe-review-navigation";
 import { RUNS_DASHBOARD_LABELS } from "@/lib/i18n";
@@ -206,7 +207,7 @@ export function RunsDashboardPanelTable({
             archivedFieldSupported={archivedFieldSupported}
             restoreBusyRequestId={restoreBusyRequestId}
             contentTestId="runs-dashboard-tab-outcomes"
-            statusFilterEmptyMessage={BUYER_RUNS_DASHBOARD_NO_APPROVED_PACKAGES}
+            statusFilterEmptyMessage={BUYER_RUNS_DASHBOARD_NO_UNDER_MONITORING_PACKAGES}
             onRestoreArchivedRequest={onRestoreArchivedRequest}
             pagePrimaryOwnedElsewhere={hideHeading}
           />

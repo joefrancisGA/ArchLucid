@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-119 continuity preview reader oracle: coverage must not reclassify on scope mismatch; valid signed scenario appends modeled continuity.",
+  "cases": [
+    {
+      "id": "wrong-scope-preserves-coverage",
+      "fixture": { "kind": "identityAndNetworkRoute" },
+      "receiptModifier": "environment-mismatch",
+      "actions": ["revoke-workload-grant"],
+      "expect": {
+        "coverageUnchanged": true
+      }
+    },
+    {
+      "id": "combined-actions-append-modeled-continuity",
+      "fixture": { "kind": "identityAndNetworkRoute" },
+      "actions": ["revoke-workload-grant", "remove-private-link"],
+      "expect": {
+        "coverageUnchanged": false,
+        "reportContains": "new-modeled-outage",
+        "diagramContains": "Modeled operational continuity (not observed)"
+      }
+    }
+  ]
+}

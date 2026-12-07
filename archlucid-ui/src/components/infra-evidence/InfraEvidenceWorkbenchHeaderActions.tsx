@@ -23,6 +23,7 @@ export function InfraEvidenceWorkbenchHeaderActions(
 ): React.JSX.Element {
   const {
     shortcutsTestId,
+    shortcuts,
     scopeStatusBadge,
     extraShortcutHints,
     showShortcutHints = true,
@@ -40,6 +41,11 @@ export function InfraEvidenceWorkbenchHeaderActions(
       {showShortcutHints ? (
         <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
           <ShortcutHint shortcut="F1" /> page help; <ShortcutHint shortcut="Ctrl+K" /> search
+          {shortcuts?.map((entry) => (
+            <span key={entry.key}>
+              ; <ShortcutHint shortcut={entry.key} /> {entry.label}
+            </span>
+          ))}
           {extraShortcutHints}
         </p>
       ) : null}

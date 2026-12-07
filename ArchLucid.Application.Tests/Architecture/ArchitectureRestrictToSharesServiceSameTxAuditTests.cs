@@ -209,6 +209,151 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task SetAsync_WhenInMemoryEnableBootstrapsAdminShare_UpsertsShareBeforeIdentityMutate()
+    {
+        List<string> order = [];
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        Mock<IArchitectureShareRepository> shares = new();
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        shares
+            .Setup(repository => repository.UpsertAsync(
+                Scope,
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .Callback(() => order.Add("share"))
+            .Returns(Task.CompletedTask);
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                true,
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .Callback(() => order.Add("mutate"))
+            .ReturnsAsync(true);
+
+        ArchitectureRestrictToSharesService sut = CreateInMemorySut(identities, shares, out _);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: true,
+            confirmOptIn: true,
+            ActorUserId,
+            "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.Success);
+        order.Should().Equal("share", "mutate");
+    }
+
+    [Fact]
+    public async Task SetAsync_WhenInMemoryBootstrapUpsertFails_DoesNotEnableRestrict()
+    {
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        Mock<IArchitectureShareRepository> shares = new();
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        shares
+            .Setup(repository => repository.UpsertAsync(
+                Scope,
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .ThrowsAsync(new InvalidOperationException("share upsert failed"));
+
+        ArchitectureRestrictToSharesService sut = CreateInMemorySut(identities, shares, out Mock<IArchLucidUnitOfWork> unitOfWork);
+
+        Func<Task> act = () => sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: true,
+            confirmOptIn: true,
+            ActorUserId,
+            "jwt:actor");
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("share upsert failed");
+        identities.Verify(
+            repository => repository.TrySetRestrictToSharesAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
+            Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task SetAsync_WhenInMemoryBootstrapUpsertSucceedsBeforeIdentityMiss_UpsertCalledFirst()
+    {
+        List<string> order = [];
+        Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
+        Mock<IArchitectureShareRepository> shares = new();
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        shares
+            .Setup(repository => repository.UpsertAsync(
+                Scope,
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .Callback(() => order.Add("share"))
+            .Returns(Task.CompletedTask);
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                true,
+                It.IsAny<CancellationToken>(),
+                null,
+                null))
+            .Callback(() => order.Add("mutate"))
+            .ReturnsAsync(false);
+
+        ArchitectureRestrictToSharesService sut = CreateInMemorySut(identities, shares, out Mock<IArchLucidUnitOfWork> unitOfWork);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: true,
+            confirmOptIn: true,
+            ActorUserId,
+            "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.ArchitectureNotFound);
+        order.Should().Equal("share", "mutate");
+        shares.Verify(
+            repository => repository.UpsertAsync(
+                Scope,
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                null,
+                null),
+            Times.Once);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task SetAsync_WhenInMemoryRequiredAuditFails_AfterCommit_ThrowsAndLeavesRestrictCommitted()
     {
         Mock<IArchitectureIdentityRepository> identities = CreateIdentityMock();
@@ -265,6 +410,33 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
                 null,
                 null),
             Times.Once);
+    }
+
+    private static ArchitectureRestrictToSharesService CreateInMemorySut(
+        Mock<IArchitectureIdentityRepository> identities,
+        Mock<IArchitectureShareRepository> shares,
+        out Mock<IArchLucidUnitOfWork> unitOfWork)
+    {
+        unitOfWork = new Mock<IArchLucidUnitOfWork>();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        return new ArchitectureRestrictToSharesService(
+            identities.Object,
+            shares.Object,
+            factory.Object,
+            new ArchitectureShareAuditSupport(audit.Object, NullLogger<ArchitectureShareAuditSupport>.Instance),
+            NullLogger<ArchitectureRestrictToSharesService>.Instance);
     }
 
     private static (

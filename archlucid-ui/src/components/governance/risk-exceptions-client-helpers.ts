@@ -36,7 +36,7 @@ export function toDatetimeLocalInputValue(isoUtc: string): string {
 
   const pad = (value: number): string => String(value).padStart(2, "0");
 
-  return `${parsed.getUTCFullYear()}-${pad(parsed.getUTCMonth() + 1)}-${pad(parsed.getUTCDate())}T${pad(parsed.getUTCHours())}:${pad(parsed.getUTCMinutes())}`;
+  return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}T${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
 }
 
 export function matchesRiskExceptionRunScope(record: RiskExceptionRecord, scopedRunId: string): boolean {

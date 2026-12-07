@@ -48,9 +48,9 @@ export function useGovernanceFindingsQuery(enabled = true): GovernanceFindingsQu
 
   return {
     rows: query.data?.rows ?? [],
-    loading: query.isPending || refreshing,
-    loadFailed: refreshing ? false : (query.data?.loadFailed ?? false),
-    loadFailure: refreshing ? null : (query.data?.failure ?? null),
+    loading: query.isPending,
+    loadFailed: query.data?.loadFailed ?? false,
+    loadFailure: query.data?.failure ?? null,
     refresh,
     dataUpdatedAt: query.dataUpdatedAt,
     refreshing,

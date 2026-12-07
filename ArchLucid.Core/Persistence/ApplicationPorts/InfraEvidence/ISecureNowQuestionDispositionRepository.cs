@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace ArchLucid.Persistence.InfraEvidence;
 
 public interface ISecureNowQuestionDispositionRepository
@@ -14,8 +16,17 @@ public interface ISecureNowQuestionDispositionRepository
         string questionKey,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    ///     Upserts a disposition row with optimistic concurrency on audit entry count.
+    /// </summary>
+    /// <remarks>
+    ///     Optional <paramref name="connection" /> / <paramref name="transaction" /> must be provided as a pair.
+    ///     When both are set, SQL enlists into the caller's unit of work and does not self-begin or self-commit.
+    /// </remarks>
     Task<bool> TryUpsertAsync(
         SecureNowQuestionDispositionRecord record,
         int? expectedAuditEntryCount,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 }

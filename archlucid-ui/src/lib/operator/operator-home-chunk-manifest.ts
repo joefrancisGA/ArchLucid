@@ -107,4 +107,25 @@ export const OPERATOR_HOME_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[]
     modulePath: "@/components/dev-testing/DevTestingQuickSwitchPanel",
     exportName: "DevTestingQuickSwitchPanel",
   },
+  {
+    id: "operator-home-guided-working-offer",
+    label: "Loading guided working offer",
+    variant: "panel",
+    modulePath: "@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost",
+    exportName: "WorkspaceModeGuidedWorkingOfferHost",
+  },
+  {
+    id: "operator-home-in-flight-section",
+    label: "Loading in-flight reviews",
+    variant: "panel",
+    modulePath: "@/components/operator-home/OperatorHomeInFlightSection",
+    exportName: "OperatorHomeInFlightSection",
+  },
+  {
+    id: "operator-home-unfinished-work-rail",
+    label: "Loading unfinished work",
+    variant: "panel",
+    modulePath: "@/components/operator-home/UnfinishedWorkRail",
+    exportName: "UnfinishedWorkRail",
+  },
 ] as const;
