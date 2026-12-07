@@ -27,6 +27,7 @@
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
+| 43 | EL-6b | `docs/securenow/EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-full-coordinator-foreign-577a` | Foreign-scope negative on full coordinator replay |
 | 39 | EL-CLI | Disposable SQL catalog CLI | `evidence-lab-sql-cli-577a` | **Owner authorization** required |
 | 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
 
