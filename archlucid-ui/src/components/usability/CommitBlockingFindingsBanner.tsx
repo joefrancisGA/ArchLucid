@@ -47,6 +47,13 @@ export function CommitBlockingFindingsBanner(props: CommitBlockingFindingsBanner
           Open the Findings tab
         </Link>
       </p>
+      <p
+        className={cn("m-0 mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="commit-blocking-findings-fnd116-oracle-hint"
+      >
+        Finalize and deliverables export honor the FND-116 conflict gate oracle (including{" "}
+        <code className="text-xs">commit-output-integrity-conflict-gate</code> when engine failures block commit).
+      </p>
     </OperatorWarningCallout>
   );
 }
