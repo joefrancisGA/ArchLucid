@@ -19,13 +19,13 @@
 | 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
 | — | QUEUE | `cursor/overnight-pipeline-queue-577a` | This run | PR #9835 backlog doc |
 | 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
+| 6 | SN-SELF-06–08 | — | — | **Already on trunk**; no PR (only #9837 adds SN-SELF-05 anchors) |
+| 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 checker + false-positive fix |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 6 | SN-SELF-06–08 | score66 self-service prompts 06–08 | `securenow-self-06-577a` … | After SN-SELF-05 |
-| 7 | SN-DV-05–06 | `securenow-decision-velocity-05-stall-map.md` | `sn-dv-stall-map-577a` | Stall map links only |
 | 8 | IDH ratchet | `inventory-diagram-human-03-owner-mmd-ratchet.md` | `inventory-diagram-human-ratchet-577a` | `chromium-infra-diagrams-layout` green |
 | 9 | IDG ratchet | `inventory-diagram-graphviz-05-owner-shape-ratchet.md` | `inventory-diagram-graphviz-ratchet-577a` | After IDH or parallel if no conflict |
 | 10 | EL-3e | Doc next: expiry transition SQL replay | `evidence-lab-sql-expiry-577a` | Single test method |
