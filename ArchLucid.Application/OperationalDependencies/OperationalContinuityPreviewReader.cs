@@ -45,12 +45,13 @@ public sealed class OperationalContinuityPreviewReader(
         if (preview is null)
             return coverage;
 
-        // Signed sources already reject malformed facts; this keeps the same fail-closed rule for any other reader.
+        // Signed sources already reject malformed facts; keep the same fail-closed rule for any other reader:
+        // invalid planning facts reject the entire continuity preview, not only the facts attachment.
         if (package.PlanningFacts is not null
             && !OperationalSafetyPolicyRules.IsValidPlanningFacts(package.PlanningFacts))
         {
             _logger.LogWarning(
-                "Dropping operational continuity planning facts for service {ServiceId}: IsValidPlanningFacts returned false.",
+                "Rejecting operational continuity preview for service {ServiceId}: planning facts failed IsValidPlanningFacts.",
                 request.ServiceId);
             return coverage;
         }

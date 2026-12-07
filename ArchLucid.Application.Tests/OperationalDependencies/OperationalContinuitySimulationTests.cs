@@ -244,7 +244,9 @@ public sealed class OperationalContinuitySimulationTests
             x => x.Log(
                 LogLevel.Warning,
                 It.IsAny<EventId>(),
-                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("IsValidPlanningFacts", StringComparison.Ordinal)),
+                It.Is<It.IsAnyType>((state, _) =>
+                    state.ToString()!.Contains("Rejecting operational continuity preview", StringComparison.Ordinal)
+                    && state.ToString()!.Contains("IsValidPlanningFacts", StringComparison.Ordinal)),
                 It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);
