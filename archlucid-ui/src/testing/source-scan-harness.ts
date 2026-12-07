@@ -97,7 +97,7 @@ function moduleSpecifierText(node: ts.ImportDeclaration | ts.ExportDeclaration):
   return specifier.text;
 }
 
-function namedImportHasValueSpecifier(named: ts.NamedImports): boolean {
+function namedImportsPullRuntime(named: ts.NamedImports): boolean {
   // `import {} from` still evaluates the module for side effects.
   if (named.elements.length === 0) {
     return true;
@@ -132,10 +132,10 @@ function importDeclarationPullsRuntime(node: ts.ImportDeclaration): boolean {
     return true;
   }
 
-  return namedImportHasValueSpecifier(bindings);
+  return namedImportsPullRuntime(bindings);
 }
 
-function namedExportHasValueSpecifier(named: ts.NamedExports): boolean {
+function namedExportsPullRuntime(named: ts.NamedExports): boolean {
   // `export {} from` still evaluates the module.
   if (named.elements.length === 0) {
     return true;
@@ -160,7 +160,7 @@ function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
     return true;
   }
 
-  return namedExportHasValueSpecifier(clause);
+  return namedExportsPullRuntime(clause);
 }
 
 function externalModuleReferenceText(node: ts.ImportEqualsDeclaration): string | null {

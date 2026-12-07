@@ -20,7 +20,7 @@ export type RunDetailInFlightPipelineChromeProps = {
  */
 export function RunDetailInFlightPipelineChrome(
   props: RunDetailInFlightPipelineChromeProps,
-): ReactElement | null {
+): ReactElement {
   return (
     <RunDetailInFlightDeskChrome
       runId={props.runId}

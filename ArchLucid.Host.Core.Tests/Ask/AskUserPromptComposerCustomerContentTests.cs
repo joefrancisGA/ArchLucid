@@ -51,11 +51,8 @@ public sealed class AskUserPromptComposerCustomerContentTests
             historyText: "User: turn-b",
             question: "Question B about run bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb?");
 
-        string firstPrefix = first[..AskUserPromptStaticPrefix.ArchitectUserPrefix.Length];
-        string secondPrefix = second[..AskUserPromptStaticPrefix.ArchitectUserPrefix.Length];
-
-        firstPrefix.Should().Be(AskUserPromptStaticPrefix.ArchitectUserPrefix);
-        secondPrefix.Should().Be(AskUserPromptStaticPrefix.ArchitectUserPrefix);
+        first.Should().StartWith(AskUserPromptStaticPrefix.ArchitectUserPrefix);
+        second.Should().StartWith(AskUserPromptStaticPrefix.ArchitectUserPrefix);
 
         first.IndexOf("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", StringComparison.Ordinal)
             .Should()
