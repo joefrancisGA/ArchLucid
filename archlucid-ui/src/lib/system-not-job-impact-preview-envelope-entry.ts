@@ -23,6 +23,9 @@ export const SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_HELPER =
 export const SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_DESK_CTA_LABEL =
   "Open architecture desk for labeled clone sketch" as const;
 
+export const SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_LOADING_LABEL =
+  "Loading architecture sketch options…" as const;
+
 export const SYSTEM_NOT_JOB_IMPACT_PREVIEW_CHEAP_PATH_OWNER = "SN-008" as const;
 
 export function architectureDeskCloneSketchHref(architectureId: string): string {

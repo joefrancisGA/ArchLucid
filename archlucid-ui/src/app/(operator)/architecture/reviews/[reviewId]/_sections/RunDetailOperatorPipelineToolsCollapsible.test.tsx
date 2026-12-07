@@ -7,6 +7,14 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock("./run-detail-page-view-deferred-chunks-diagnostics", async () => {
+  const { RunDetailAiRefinePanel } = await import("./RunDetailAiRefinePanel");
+
+  return {
+    RunDetailAiRefinePanelDeferred: RunDetailAiRefinePanel,
+  };
+});
+
 import { RunDetailOperatorPipelineToolsCollapsible } from "./RunDetailOperatorPipelineToolsCollapsible";
 
 vi.mock("@/hooks/use-llm-monthly-budget-execution-gate", () => ({

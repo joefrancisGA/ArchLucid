@@ -12,7 +12,7 @@ public static class AuthSafetyGuard
     ///     <see cref="Environments.Development" /> (see <see cref="IHostEnvironment.IsDevelopment()" />).
     /// </summary>
     public const string DevelopmentBypassOutsideDevelopmentMessage =
-        "DevelopmentBypass auth mode is not allowed outside Development environments. "
+        "DevelopmentBypass auth mode is only allowed when ASP.NET environment is Development. "
         + "Set ArchLucidAuth:Mode to ApiKey or JwtBearer.";
 
     /// <summary>
@@ -20,11 +20,11 @@ public static class AuthSafetyGuard
     ///     the API host would otherwise register <c>DevelopmentBypassAuthenticationHandler</c> as the default scheme.
     /// </summary>
     public const string AuthModeJwtOrApiKeyRequiredOutsideDevelopmentMessage =
-        "ArchLucidAuth:Mode must be JwtBearer or ApiKey outside Development environments. "
+        "ArchLucidAuth:Mode must be JwtBearer or ApiKey when ASP.NET environment is not Development. "
         + "Any other value (including omitting Mode) registers DevelopmentBypass authentication, which is not permitted.";
 
     private const string DevelopmentBypassAllNotAllowedOutsideDevelopmentMessage =
-        "Authentication:ApiKey:DevelopmentBypassAll is not permitted outside Development environments. "
+        "Authentication:ApiKey:DevelopmentBypassAll is not permitted when ASP.NET environment is not Development. "
         + "Set Authentication:ApiKey:DevelopmentBypassAll to false.";
 
     /// <summary>

@@ -101,7 +101,6 @@ export function CompositeAlertRulesTable(props: CompositeAlertRulesTableProps): 
     conditionsTabHref,
     onRevealCreatePanel,
     onOpenRule,
-    onRememberRule,
   } = props;
 
   return (
@@ -199,7 +198,7 @@ export function CompositeAlertRulesTable(props: CompositeAlertRulesTableProps): 
               data-testid={`composite-alert-rule-row-${r.compositeRuleId}`}
               data-composite-alert-rule-id={r.compositeRuleId}
               onClick={() => {
-                onRememberRule(r.compositeRuleId);
+                onOpenRule(r.compositeRuleId);
               }}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">

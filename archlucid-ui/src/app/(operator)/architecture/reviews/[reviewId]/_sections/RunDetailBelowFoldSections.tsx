@@ -48,6 +48,7 @@ import {
 import { isReviewPipelineTerminalFailure } from "@/lib/review-pipeline-terminal-state";
 import type { RunDetailDeferredSectionContext, RunDetailPageModel } from "./run-detail-page-model";
 import { resolveReviewPackagePipelineInFlight } from "./resolve-review-package-pipeline-in-flight";
+import { RunDetailAssessmentCorrectionStatusStrip } from "./RunDetailAssessmentCorrectionStatusStrip";
 
 export type RunDetailBelowFoldSectionsProps = {
   readonly model: RunDetailPageModel;
@@ -149,6 +150,20 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
       <GovernanceModePresentationGate>
         <RunDetailAuthorityChainSectionDeferred run={m.resolvedDetail.run} manifestId={m.manifestId} />
       </GovernanceModePresentationGate>
+
+      {m.manifestId ? (
+        <GovernanceModePresentationGate>
+          <RunDetailAssessmentCorrectionStatusStrip
+            manifestId={m.manifestId}
+            assessmentId={m.routeRunId}
+            descriptorSha256={
+              m.manifestSummaryForUi?.manifestHash?.trim()
+              || m.manifestSummary?.manifestHash?.trim()
+              || null
+            }
+          />
+        </GovernanceModePresentationGate>
+      ) : null}
 
       <GovernanceModePresentationGate>
         {m.resolvedDetail.run.operatorGovernanceDecision ? (

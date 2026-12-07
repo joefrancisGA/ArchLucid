@@ -58,9 +58,6 @@ internal sealed class ScopeResolutionGuardMiddleware(
         PathString pathString = NormalizeProbePath(rawPath);
         string path = pathString.Value ?? string.Empty;
 
-        if (path.Contains("/internal/", StringComparison.OrdinalIgnoreCase))
-            return true;
-
         if (IsPublicHealthProbePath(pathString))
             return true;
 
@@ -74,6 +71,8 @@ internal sealed class ScopeResolutionGuardMiddleware(
 
         Endpoint? endpoint = context.GetEndpoint();
 
+        // Only AllowUnscopedRoute skips scope resolution. AllowCrossTenantRoute relaxes
+        // tenant-binding elsewhere and must not silently disable this guard (TB-304).
         if (endpoint?.Metadata.GetMetadata<AllowUnscopedRouteAttribute>() is not null)
             return true;
 

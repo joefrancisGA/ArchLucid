@@ -53,6 +53,9 @@ public static class ProductionDangerousMisconfigurationLint
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
+        if (string.IsNullOrWhiteSpace(aspNetCoreEnvironmentName))
+            throw new ArgumentException("ASP.NET Core environment name is required.", nameof(aspNetCoreEnvironmentName));
+
         string trimmedAsp = aspNetCoreEnvironmentName.Trim();
         string? arch = ReadArchLucidEnvironment(configuration)?.Trim();
 

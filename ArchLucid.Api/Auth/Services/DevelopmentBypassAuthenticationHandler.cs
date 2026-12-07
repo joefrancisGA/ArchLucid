@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 
 using ArchLucid.Api.Auth.Models;
+using ArchLucid.Core.Auth;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 
@@ -19,7 +20,7 @@ public class DevelopmentBypassAuthenticationHandler(
     IHostEnvironment hostEnvironment)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string SchemeName = "DevelopmentBypass";
+    public const string SchemeName = DevelopmentBypassAuthenticationDefaults.AuthenticationScheme;
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {

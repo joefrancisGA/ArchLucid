@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
+
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { StatusTag } from "@/components/ui/status-tag";
 import {
   GOVERNANCE_INFRASTRUCTURE_RESOURCES_INVENTORY_LATEST_SNAPSHOT_LABEL,
   GOVERNANCE_INFRASTRUCTURE_RESOURCES_INVENTORY_PINNED_SNAPSHOT_LABEL,
 } from "@/lib/governance/governance-infrastructure-copy";
-import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { resolveLibReviewWorkspaceHref } from "@/lib/architecture/lib-open-review-href";
+import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 function formatSnapshotShortId(snapshotId: string): string {
@@ -71,7 +74,12 @@ export function ResourceHubSnapshotScopeStrip(props: ResourceHubSnapshotScopeStr
             )}
             data-testid="infra-resource-hub-run-id"
           >
-            {formatSnapshotShortId(runId)}
+            <Link
+              className={cn(OPERATOR_LINK.inline, "font-mono text-xs")}
+              href={resolveLibReviewWorkspaceHref({ runId })}
+            >
+              {formatSnapshotShortId(runId)}
+            </Link>
             <CopyIdButton value={runId} aria-label="Copy architecture review run id" />
           </span>
         </>

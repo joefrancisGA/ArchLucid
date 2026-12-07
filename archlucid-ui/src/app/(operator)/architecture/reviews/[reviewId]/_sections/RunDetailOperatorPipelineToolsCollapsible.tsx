@@ -5,7 +5,6 @@ import type { ReactElement } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { RunDetailAiRefinePanel } from "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailAiRefinePanel";
 import { AiBudgetSpendNotice } from "@/components/ai-budget/AiBudgetSpendNotice";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { Button } from "@/components/ui/button";
@@ -18,6 +17,8 @@ import {
   runDetailRefineWithAiDisclosureHrefFromSearch,
 } from "@/lib/runs/run-detail-refine-with-ai-disclosure-url";
 import { cn } from "@/lib/utils";
+
+import { RunDetailAiRefinePanelDeferred } from "./run-detail-page-view-deferred-chunks-diagnostics";
 
 type RunDetailOperatorPipelineToolsCollapsibleProps = {
   readonly runId: string;
@@ -112,7 +113,7 @@ export function RunDetailOperatorPipelineToolsCollapsible(
           testId="run-detail-refine-ai-budget-notice"
         />
 
-        <RunDetailAiRefinePanel runId={runId} />
+        <RunDetailAiRefinePanelDeferred runId={runId} />
 
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" size="sm" asChild>

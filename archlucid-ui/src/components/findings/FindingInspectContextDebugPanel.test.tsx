@@ -78,6 +78,11 @@ describe("FindingInspectContextDebugPanel", () => {
 
     fireEvent.click(screen.getByLabelText("Evidence trace detail"));
 
+    const loading = screen.getByTestId("finding-inspect-context-debug-loading");
+    expect(loading).toHaveAttribute("role", "status");
+    expect(loading).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText(/Loading evidence trace detail/i)).toBeInTheDocument();
+
     await waitFor(() => {
       expect(getFindingProvenance).toHaveBeenCalledWith("customer-intake-modernization", "sensitive-data-minimization-risk");
     });

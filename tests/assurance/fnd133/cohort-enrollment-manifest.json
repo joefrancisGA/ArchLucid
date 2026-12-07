@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-133 offline enrollment allowlist and expected shadow pass semantics for policy-pin drift against stored tickets.",
+  "allowlistedTargets": [
+    {
+      "id": "eligible-transitional",
+      "alert": "00000009-0000-0000-0000-000000000007",
+      "service": "checkout",
+      "resource": "00000009-0000-0000-0000-000000000004",
+      "change": "00000009-0000-0000-0000-000000000005",
+      "revision": "00000009-0000-0000-0000-000000000006",
+      "expectCoalescingEligible": true
+    }
+  ],
+  "expectedPassRows": [
+    {
+      "id": "stored-pin-matches",
+      "effectivePolicyPin": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "storedTicketPolicyPin": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "preview": "WouldCoalesce",
+      "expect": {
+        "coalescingPreviewAuthorized": true,
+        "reason": "stored-policy-pin-matches"
+      }
+    },
+    {
+      "id": "policy-pin-drift",
+      "effectivePolicyPin": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "storedTicketPolicyPin": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "preview": "WouldCoalesce",
+      "expect": {
+        "coalescingPreviewAuthorized": false,
+        "reason": "stored-policy-pin-drift"
+      }
+    },
+    {
+      "id": "fresh-ticket",
+      "effectivePolicyPin": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "storedTicketPolicyPin": null,
+      "preview": "WouldCoalesce",
+      "expect": {
+        "coalescingPreviewAuthorized": true,
+        "reason": "no-prior-ticket"
+      }
+    }
+  ]
+}

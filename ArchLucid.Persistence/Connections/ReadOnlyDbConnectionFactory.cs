@@ -87,8 +87,9 @@ public sealed class ReadOnlyDbConnectionFactory : IReadOnlyDbConnectionFactory
 
         Guid tenantId = _scopeContextProvider.GetCurrentScope().TenantId;
 
+        // Per-tenant topology: empty scope must not fall through to primary/system catalog reads.
         if (tenantId == Guid.Empty)
-            return null;
+            throw new TenantIsolationException("Read-only SQL routing requires an explicit tenant.");
 
         string? candidate = await _tenantDatabaseResolver.TryResolveReadOnlyConnectionStringAsync(tenantId, cancellationToken);
         if (candidate is not null)
