@@ -22,4 +22,9 @@ python3 scripts/tests/test_print_fnd116_harness_evidence.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 
+echo "== FND-110 manifest wire contract (narrow Api HTTP) =="
+dotnet restore ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj
+dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests.GetStatus_json_shape_matches_manifest_detail_consumer_contract'
+
 echo "Optional agent slices PR smoke finished."

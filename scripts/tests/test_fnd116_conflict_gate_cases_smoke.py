@@ -18,15 +18,28 @@ class Fnd116ConflictGateCasesSmokeTests(unittest.TestCase):
         self.assertGreater(len(document["cases"]), 0)
 
         ids: set[str] = set()
+        allowed_kinds = {
+            "secureNowSynthetic",
+            "architectureFindingMergeConflict",
+            "resolvedAcceptPrimaryMerge",
+            "storageResourceCoverageConflict",
+            "sealedHistoricalReplayConflict",
+            "commitBlockingEngineFailureConflict",
+            "historicalSnapshotRoundTrip",
+        }
 
         for case_row in document["cases"]:
             case_id = case_row["id"]
             self.assertIsInstance(case_id, str)
             self.assertTrue(case_id.strip())
+            self.assertNotIn(case_id, ids, msg=f"Duplicate oracle id '{case_id}'")
             ids.add(case_id)
             self.assertIn("fixture", case_row)
             self.assertIn("expect", case_row)
-            self.assertIn("kind", case_row["fixture"])
+            kind = case_row["fixture"]["kind"]
+            self.assertIn(kind, allowed_kinds, msg=f"Undocumented fixture kind '{kind}'")
+
+        self.assertEqual(len(ids), len(document["cases"]))
 
         completed = subprocess.run(
             [

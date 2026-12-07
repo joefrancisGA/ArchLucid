@@ -13,6 +13,7 @@ from evaluate_correction_notice import (  # noqa: E402
     NoticeObligation,
     ReviewedCorrection,
     preview_distinct_notices,
+    preview_notice,
 )
 from evaluate_materiality_assessment import (  # noqa: E402
     CampaignMateriality,
@@ -58,24 +59,37 @@ class CorrectionChainOracleTests(unittest.TestCase):
             self.assertEqual(case_row["expectHumanAdjudicationPending"], pending, msg=case_id)
             self.assertEqual(case_row["expectNotice"], notice, msg=case_id)
 
-            scope = (
-                case_row["tenantId"],
-                case_row["workspaceId"],
-                case_row["projectId"],
-            )
-            distinct = preview_distinct_notices([
-                ReviewedCorrection(
-                    scope=scope,
-                    correction_id="campaign-correction-oracle",
-                    materiality=MATERIALITY_BY_ENUM[case_row["expectMateriality"]],
-                    obligation=OBLIGATION_BY_CASE_NAME[case_row["obligation"]],
-                    scope_verified=case_row["scopeVerified"],
-                    human_adjudication_pending=pending,
-                ),
-            ])
+            materiality_enum = MATERIALITY_BY_ENUM[case_row["expectMateriality"]]
+            obligation_enum = OBLIGATION_BY_CASE_NAME[case_row["obligation"]]
+            scope_verified = case_row["scopeVerified"]
 
-            bucket = next(iter(distinct.values()))
-            self.assertEqual(case_row["expectPreviewDistinctBucket"], bucket, msg=case_id)
+            if scope_verified:
+                scope = (
+                    case_row["tenantId"],
+                    case_row["workspaceId"],
+                    case_row["projectId"],
+                )
+                distinct = preview_distinct_notices([
+                    ReviewedCorrection(
+                        scope=scope,
+                        correction_id="campaign-correction-oracle",
+                        materiality=materiality_enum,
+                        obligation=obligation_enum,
+                        scope_verified=True,
+                        human_adjudication_pending=pending,
+                    ),
+                ])
+
+                bucket = next(iter(distinct.values()))
+                self.assertEqual(case_row["expectPreviewDistinctBucket"], bucket, msg=case_id)
+            else:
+                offline_notice = preview_notice(
+                    materiality_enum,
+                    obligation_enum,
+                    scope_verified=False,
+                    human_adjudication_pending=pending,
+                )
+                self.assertEqual(case_row["expectNotice"], offline_notice, msg=case_id)
 
     def test_assess_and_distinct_agree_on_notice_for_material_escalation(self) -> None:
         materiality, pending, notice, _ = assess_campaign(
