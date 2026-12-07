@@ -1,7 +1,10 @@
+using System.Data;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -10,7 +13,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory connectionFactory)
     : ISecurityAssetAssertionRepository
 {
-    public async Task InsertAsync(SecurityAssetAssertionRecord record, CancellationToken cancellationToken = default)
+    public async Task InsertAsync(
+        SecurityAssetAssertionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         const string sql = """
                            INSERT INTO dbo.SecurityAssetAssertions
@@ -27,10 +34,25 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
                                 @ExpiryProcessedUtc, @CreatedUtc, @UpdatedUtc, @RevokedUtc, @RevokedByActorKey);
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
-        await conn.ExecuteAsync(
-            new CommandDefinition(sql, MapParameters(record), cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        try
+        {
+            await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    MapParameters(record),
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task<SecurityAssetAssertionRecord?> TryGetByIdAsync(
@@ -391,8 +413,14 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
     public async Task MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityAssetAssertions
                            SET ExpiryProcessedUtc = @ProcessedUtc, UpdatedUtc = @ProcessedUtc
@@ -403,22 +431,33 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
                              AND ExpiryProcessedUtc IS NULL;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.AssertionId,
-                    mutation.ProcessedUtc,
-                },
-                cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped asset assertion expiry mutation did not update exactly one record.");
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.AssertionId,
+                        mutation.ProcessedUtc,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped asset assertion expiry mutation did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task RevokeAsync(
@@ -457,8 +496,14 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
     public async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityAssetAssertions
                            SET Status = @RevokedStatus,
@@ -472,25 +517,36 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
                              AND Status = @ActiveStatus;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.AssertionId,
-                    mutation.RevokedUtc,
-                    mutation.RevokedByActorKey,
-                    ActiveStatus = (int)SecurityAssetAssertionStatus.Active,
-                    RevokedStatus = (int)SecurityAssetAssertionStatus.Revoked,
-                },
-                cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped asset assertion revoke did not update exactly one record.");
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.AssertionId,
+                        mutation.RevokedUtc,
+                        mutation.RevokedByActorKey,
+                        ActiveStatus = (int)SecurityAssetAssertionStatus.Active,
+                        RevokedStatus = (int)SecurityAssetAssertionStatus.Revoked,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped asset assertion revoke did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     public async Task UpdateRenewalAsync(
@@ -532,8 +588,14 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
     public async Task UpdateRenewalInScopeAsync(
         ProjectScopeKey scope,
         SecurityAssetAssertionRenewalMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         const string sql = """
                            UPDATE dbo.SecurityAssetAssertions
                            SET ExpirationUtc = @ExpirationUtc,
@@ -549,27 +611,38 @@ public sealed class SqlSecurityAssetAssertionRepository(ISqlConnectionFactory co
                              AND Status = @ActiveStatus;
                            """;
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        int affected = await conn.ExecuteAsync(
-            new CommandDefinition(
-                sql,
-                new
-                {
-                    scope.TenantId,
-                    scope.WorkspaceId,
-                    scope.ProjectId,
-                    mutation.AssertionId,
-                    mutation.ExpirationUtc,
-                    mutation.RequestedByActorKey,
-                    mutation.ApprovedByActorKey,
-                    mutation.PayloadHashSha256,
-                    mutation.UpdatedUtc,
-                    ActiveStatus = (int)SecurityAssetAssertionStatus.Active,
-                },
-                cancellationToken: cancellationToken));
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
-        if (affected != 1)
-            throw new InvalidOperationException("Scoped asset assertion renewal did not update exactly one record.");
+        try
+        {
+            int affected = await conn.ExecuteAsync(
+                new CommandDefinition(
+                    sql,
+                    new
+                    {
+                        scope.TenantId,
+                        scope.WorkspaceId,
+                        scope.ProjectId,
+                        mutation.AssertionId,
+                        mutation.ExpirationUtc,
+                        mutation.RequestedByActorKey,
+                        mutation.ApprovedByActorKey,
+                        mutation.PayloadHashSha256,
+                        mutation.UpdatedUtc,
+                        ActiveStatus = (int)SecurityAssetAssertionStatus.Active,
+                    },
+                    transaction: transaction,
+                    cancellationToken: cancellationToken));
+
+            if (affected != 1)
+                throw new InvalidOperationException("Scoped asset assertion renewal did not update exactly one record.");
+        }
+        finally
+        {
+            if (ownsConnection)
+                conn.Dispose();
+        }
     }
 
     private static object MapParameters(SecurityAssetAssertionRecord record) =>

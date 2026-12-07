@@ -97,7 +97,9 @@ public interface IProjectScopedOperationalSecurityFindingRepository
         OperationalSecurityFindingMutation mutation,
         IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
         OperationalSecurityFindingObservationMutation? observation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 }
 
 public interface IProjectScopedRemediationInstanceRepository

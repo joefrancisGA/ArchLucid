@@ -4,7 +4,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpOperationalSecurityExceptionRepository : IOperationalSecurityExceptionRepository
 {
-    public Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default)
+    public Task InsertAsync(
+        OperationalSecurityExceptionRecord record,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 

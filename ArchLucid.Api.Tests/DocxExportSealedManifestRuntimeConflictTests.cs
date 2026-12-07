@@ -4,6 +4,7 @@ using ArchLucid.Api.Controllers.Authority;
 using ArchLucid.Api.Support;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Explanation;
 using ArchLucid.ArtifactSynthesis.Packaging;
 using ArchLucid.Contracts.Architecture;
@@ -243,7 +244,7 @@ public sealed class DocxExportSealedManifestRuntimeConflictTests
             Mock.Of<IGraphSnapshotRepository>(),
             DocxExportControllerTestSupport.CreateAgentExecutionTraceRepository(),
             configuration,
-            Mock.Of<IAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
             NullLogger<DocxExportController>.Instance,
             Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
             Mock.Of<IArchitectureInventoryBindingRepository>(),

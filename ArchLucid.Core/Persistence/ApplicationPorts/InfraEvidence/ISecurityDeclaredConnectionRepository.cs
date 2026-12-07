@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.InfraEvidence;
 
@@ -5,7 +7,11 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 public interface ISecurityDeclaredConnectionRepository
 {
-    Task<bool> TryInsertActiveAsync(SecurityDeclaredConnectionRecord record, CancellationToken cancellationToken = default);
+    Task<bool> TryInsertActiveAsync(
+        SecurityDeclaredConnectionRecord record,
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     Task<SecurityDeclaredConnectionRecord?> TryGetByIdAsync(
         Guid tenantId,
@@ -60,23 +66,36 @@ public interface ISecurityDeclaredConnectionRepository
         DateTime asOfUtc,
         CancellationToken cancellationToken = default);
 
-    Task MarkExpiryProcessedAsync(
+    Task<bool> MarkExpiryProcessedAsync(
         Guid tenantId,
         Guid connectionId,
         DateTime processedUtc,
         CancellationToken cancellationToken = default);
 
-    async Task MarkExpiryProcessedInScopeAsync(
+    async Task<bool> MarkExpiryProcessedInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionExpiryProcessedMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(MarkExpiryProcessedInScopeAsync));
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.MarkExpiryProcessedInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
-        if (current is null)
-            return;
+        if (current is null || current.ExpiryProcessedUtc is not null)
+            return false;
 
-        await MarkExpiryProcessedAsync(scope.TenantId, mutation.ConnectionId, mutation.ProcessedUtc, cancellationToken);
+        return await MarkExpiryProcessedAsync(scope.TenantId, mutation.ConnectionId, mutation.ProcessedUtc, cancellationToken);
     }
 
     Task RevokeAsync(
@@ -89,8 +108,21 @@ public interface ISecurityDeclaredConnectionRepository
     async Task RevokeInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRevokeMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(RevokeInScopeAsync));
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.RevokeInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
         if (current is null)
@@ -106,8 +138,21 @@ public interface ISecurityDeclaredConnectionRepository
     async Task UpdateRenewalInScopeAsync(
         ProjectScopeKey scope,
         SecurityDeclaredConnectionRenewalMutation mutation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(mutation);
+
+        RequireEnlistedConnectionTransactionPairOrNeither(connection, transaction, nameof(UpdateRenewalInScopeAsync));
+
+        if (connection is not null)
+        {
+            throw new NotSupportedException(
+                "Default ISecurityDeclaredConnectionRepository.UpdateRenewalInScopeAsync cannot enlist an external transaction; use the SQL repository.");
+        }
+
         SecurityDeclaredConnectionRecord? current =
             await TryGetByIdInScopeAsync(scope, mutation.ConnectionId, cancellationToken);
         if (current is null)
@@ -146,6 +191,18 @@ public interface ISecurityDeclaredConnectionRepository
             await MarkExpiredAsync(scope.TenantId, asOfUtc, cancellationToken);
 
         return rows.Where(row => scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId)).ToList();
+    }
+
+    private static void RequireEnlistedConnectionTransactionPairOrNeither(
+        IDbConnection? connection,
+        IDbTransaction? transaction,
+        string enlistedMethodName)
+    {
+        if (connection is null == transaction is null)
+            return;
+
+        throw new ArgumentException(
+            $"Connection and transaction must both be provided or both be null for enlisted {enlistedMethodName}.");
     }
 }
 
