@@ -9,12 +9,18 @@ export const AUDIT_TRAIL_ACTION_PARAM = "action";
 export const AUDIT_TRAIL_ACTOR_PARAM = "actor";
 export const AUDIT_TRAIL_SEARCH_PARAM = "q";
 
+const AUDIT_TRAIL_FILTER_INVISIBLE_FORMAT_CHARS = /[\u200B-\u200D\u2060\uFEFF]/gu;
+
+function normalizeAuditTrailFilterToken(raw: string): string {
+  return raw.replace(AUDIT_TRAIL_FILTER_INVISIBLE_FORMAT_CHARS, "").trim();
+}
+
 export function parseAuditTrailActionFromSearch(raw: string | null | undefined): string {
   if (raw === null || raw === undefined) {
     return "";
   }
 
-  return raw.trim();
+  return normalizeAuditTrailFilterToken(raw);
 }
 
 export function parseAuditTrailActorFromSearch(raw: string | null | undefined): string {
@@ -22,7 +28,7 @@ export function parseAuditTrailActorFromSearch(raw: string | null | undefined): 
     return "";
   }
 
-  return raw.trim();
+  return normalizeAuditTrailFilterToken(raw);
 }
 
 export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefined): string {
@@ -30,7 +36,7 @@ export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefi
     return "";
   }
 
-  return raw.trim();
+  return normalizeAuditTrailFilterToken(raw);
 }
 
 export function auditTrailActionHrefFromSearch(

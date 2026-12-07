@@ -7,4 +7,8 @@ describe("alerts-inbox-status-url", () => {
     expect(parseAlertsInboxStatusFromSearch("resolved")).toBe("Resolved");
     expect(parseAlertsInboxStatusFromSearch("acknowledged")).toBe("Acknowledged");
   });
+
+  it("maps lowercase all to the all-statuses chip value instead of defaulting to Open", () => {
+    expect(parseAlertsInboxStatusFromSearch("all")).toBe("__all__");
+  });
 });

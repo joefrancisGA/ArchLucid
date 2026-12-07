@@ -31,6 +31,10 @@ function resolveAlertsInboxStatusChipValue(raw: string): AlertsInboxStatusChipVa
     return null;
   }
 
+  if (normalized === "all") {
+    return ALERTS_INBOX_ALL_STATUSES_VALUE;
+  }
+
   for (const option of ALERTS_INBOX_STATUS_CHIP_OPTIONS) {
     if (option.toLowerCase() === normalized) {
       return option;
