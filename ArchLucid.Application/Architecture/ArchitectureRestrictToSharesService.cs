@@ -95,12 +95,13 @@ public sealed class ArchitectureRestrictToSharesService(
                         autoAdminShare,
                         cancellationToken,
                         unitOfWork.Connection,
-                        unitOfWork.Transaction,
-                        unitOfWork,
-                        operationLabel);
+                        unitOfWork.Transaction);
 
                 if (notFound is not null)
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
                     return notFound;
+                }
 
                 await _auditSupport.LogRestrictToSharesChangedInUnitOfWorkAsync(
                     scope,
@@ -129,12 +130,13 @@ public sealed class ArchitectureRestrictToSharesService(
                         autoAdminShare,
                         cancellationToken,
                         connection: null,
-                        transaction: null,
-                        unitOfWork,
-                        operationLabel);
+                        transaction: null);
 
                 if (notFound is not null)
+                {
+                    await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
                     return notFound;
+                }
 
                 // Restrict mutation already applied on the InMemory path; do not let request cancellation
                 // abort CommitAsync and skip the Required audit that follows.
@@ -170,12 +172,10 @@ public sealed class ArchitectureRestrictToSharesService(
         ArchitectureShareRecord? autoAdminShare,
         CancellationToken cancellationToken,
         IDbConnection? connection,
-        IDbTransaction? transaction,
-        IArchLucidUnitOfWork unitOfWork,
-        string operationLabel)
+        IDbTransaction? transaction)
     {
         // Identity update first: if the architecture disappeared after the pre-check, return NotFound
-        // without inserting a bootstrap admin share.
+        // without inserting a bootstrap admin share. Caller owns rollback.
         bool updated = await _architectureIdentityRepository.TrySetRestrictToSharesAsync(
             scope,
             architectureId,
@@ -185,10 +185,7 @@ public sealed class ArchitectureRestrictToSharesService(
             transaction);
 
         if (!updated)
-        {
-            await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
             return ArchitectureRestrictToSharesSetResult.ArchitectureNotFound();
-        }
 
         if (autoAdminShare is not null)
         {

@@ -130,6 +130,53 @@ public sealed class ArchitectureRestrictToSharesServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task SetAsync_WhenSqlIdentityMutateMisses_DoesNotUpsertBootstrapShare()
+    {
+        (ArchitectureRestrictToSharesService sut,
+            Mock<IArchitectureIdentityRepository> identities,
+            Mock<IArchitectureShareRepository> shares,
+            Mock<IArchLucidUnitOfWork> unitOfWork,
+            _) = CreateSqlSut(expectEnabledAudit: true);
+
+        shares
+            .Setup(repository => repository.CountByArchitectureIdAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        identities
+            .Setup(repository => repository.TrySetRestrictToSharesAsync(
+                Scope,
+                ArchitectureId,
+                true,
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .ReturnsAsync(false);
+
+        ArchitectureRestrictToSharesSetResult result = await sut.SetAsync(
+            Scope,
+            ArchitectureId,
+            restrictToShares: true,
+            confirmOptIn: true,
+            ActorUserId,
+            "jwt:actor");
+
+        result.Status.Should().Be(ArchitectureRestrictToSharesSetStatus.ArchitectureNotFound);
+        shares.Verify(
+            repository => repository.UpsertAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<ArchitectureShareRecord>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection?>(),
+                It.IsAny<IDbTransaction?>()),
+            Times.Never);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task SetAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
     {
         (ArchitectureRestrictToSharesService sut,
