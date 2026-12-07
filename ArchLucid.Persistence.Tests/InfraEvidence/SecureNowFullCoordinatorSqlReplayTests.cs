@@ -15,6 +15,7 @@ using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -75,14 +76,8 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         SqlRemediationPatternRepository remediationPatterns = new(factory);
         SqlAzureInventoryDiffRepository diffs = new(factory);
 
-        Mock<IAuditService> audit = new();
-        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        OperationalSecurityFindingIngestService findingIngest = new(
-            operationalFindings,
-            audit.Object,
-            new InMemoryArchLucidUnitOfWorkFactory(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+        OperationalSecurityFindingIngestService findingIngest =
+            OperationalSecurityFindingIngestTestFactory.Create(operationalFindings);
 
         // All eight production security engines use real, SQL-backed path/finding
         // repositories. Empty approval/assertion inputs are legitimate for a new
