@@ -41,7 +41,7 @@ public static class OperationalDependencyCoverageCompletenessHonesty
             }
         }
 
-        if (assessment.Relationships.Any(edge => edge.Status == "verified")
+        if (assessment.Relationships.Any(edge => edge.Status == OperationalDependencyCoverageEdgeStatuses.Verified)
             && assessment.Classes.Any(c => c.Status is OperationalDependencyClassCoverageStatuses.Unknown
                 or OperationalDependencyClassCoverageStatuses.Partial
                 or OperationalDependencyClassCoverageStatuses.Conflicting))

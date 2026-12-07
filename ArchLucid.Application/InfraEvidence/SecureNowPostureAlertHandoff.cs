@@ -25,7 +25,8 @@ internal static class SecureNowPostureAlertHandoff
         var signal = new PostureAlertPreview.Observation(assessment.Scope,
             Subject(assessment.SubscriptionId, baseline), policy.Revision, projection, capture,
             new DateTimeOffset(observed), CoverageComplete: true, AbsoluteExposure: exposure, BaselineDelta: delta,
-            ConfirmedCritical: false, trend.WindowDelta, trend.ChangePerDay, trend.ObservedAboveBaselineSpan);
+            ConfirmedCritical: false, WindowDelta: trend.WindowDelta, ChangePerDay: trend.ChangePerDay,
+            ObservedAboveBaselineSpan: trend.ObservedAboveBaselineSpan);
         return PostureAlertPreview.Evaluate(assessment.Scope, policy, signal, previous, nowUtc);
     }
 
