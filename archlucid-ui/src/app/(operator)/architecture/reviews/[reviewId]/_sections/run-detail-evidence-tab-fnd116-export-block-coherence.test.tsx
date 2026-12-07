@@ -1,9 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { RUN_DETAIL_DELIVERABLES_EVIDENCE_CONFLICT_EXPORT_BLOCKED_LINE } from "@/lib/runs/run-detail-deliverables-evidence-conflict-export-blocked-reason";
-
 import { RunDetailArtifactsExportsSection } from "./RunDetailArtifactsExportsSection";
+import {
+  RUN_DETAIL_FND116_CONFLICT_ANALYSIS_COVERAGE,
+  assertRunDetailTabFnd116ExportBlockCoherence,
+  runDetailFnd116CoherenceManifestSummary,
+} from "./run-detail-fnd116-export-block-coherence-test-helpers";
 
 vi.mock("@/hooks/use-health-ready-summary-query", () => ({
   useHealthReadySummaryQuery: () => ({ data: null, isLoading: false, isError: false }),
@@ -13,18 +16,7 @@ vi.mock("@/hooks/useProductionDeskChrome", () => ({
   useProductionDeskChrome: () => false,
 }));
 
-const manifestSummary = {
-  manifestId: "manifest-evidence",
-  runId: "run-evidence-fnd116",
-  createdUtc: "2026-01-01T00:00:00Z",
-  manifestHash: "e".repeat(64),
-  ruleSetId: "pack",
-  ruleSetVersion: "1",
-  decisionCount: 1,
-  warningCount: 0,
-  unresolvedIssueCount: 0,
-  status: "Committed",
-};
+const manifestSummary = runDetailFnd116CoherenceManifestSummary("manifest-evidence", "run-evidence-fnd116");
 
 vi.mock("@/components/GoldenManifestExportMenu", () => ({
   GoldenManifestExportMenu: (props: { exportBlockedReason?: string | null }) => (
@@ -47,17 +39,10 @@ describe("Evidence tab deliverables FND-116 export block coherence", () => {
         manifestSummary={manifestSummary}
         trustEvidenceCard={null}
         pagePrimaryOwnedElsewhere
-        analysisCoverage={{
-          reasonCodes: ["unresolved_evidence_conflict"],
-          evidenceArtifactId: "snap-evidence",
-          state: "complete",
-        }}
+        analysisCoverage={RUN_DETAIL_FND116_CONFLICT_ANALYSIS_COVERAGE}
       />,
     );
 
-    expect(screen.getByTestId("run-detail-review-export-blocked-reason")).toHaveTextContent(
-      RUN_DETAIL_DELIVERABLES_EVIDENCE_CONFLICT_EXPORT_BLOCKED_LINE,
-    );
-    expect(screen.getByTestId("evidence-tab-golden-export-block")).toHaveTextContent(/unresolved evidence conflict/i);
+    assertRunDetailTabFnd116ExportBlockCoherence(screen, "evidence-tab-golden-export-block");
   });
 });

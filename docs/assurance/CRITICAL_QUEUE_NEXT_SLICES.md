@@ -147,6 +147,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B12-9** | Impacts shell vitest | `EngineeringCoverageGapImpactsShellClient.test.tsx` | Return href only with snapshot pin |
 | **B12-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B12 rows documented |
 
+## Batch 13 lane (agent-owned) — `cursor/fnd-assurance-batch13-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B13-1** | Diagram-reconcile + reviews graph snapshot pins | `DiagramReconcileWorkbenchClient.test.tsx`, `load-scoped-contradiction-checklist.test.ts` | `snapshotId` / `graphSnapshotId` forwarded |
+| **B13-2** | Remediation path inspect snapshot pin | `SecurityEvidencePathInspectPanel.fnd115-snapshot-pin.test.tsx` | `snapshotId` + `linkedRunId` on contradiction stub |
+| **B13-3** | Chain oracle inconclusive + unresolved obligation | `correction-chain-oracle-cases.json` | Assess + distinct buckets pinned |
+| **B13-4** | PreviewDistinct Python parity | `test_notice_preview_distinct_parity.py` | Matches C# distinct oracle JSON |
+| **B13-5** | Joint FND-109/111 in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Joint + distinct Python legs run |
+| **B13-6** | FND-115 impacts-shell CI matrix | `pr-fnd115-architecture-hub-contradiction.yml` | `@fnd115-engineering-impacts-shell` job (batch 12 tag; batch 13 verifies matrix) |
+| **B13-7** | FND-116 tab coherence helper | `run-detail-fnd116-export-block-coherence-test-helpers.tsx` | Activity/Evidence/Governance tests share asserts |
+| **B13-8** | Manifest list ↔ detail pin coherence | `fnd110-manifest-list-detail-pin-coherence.test.ts` | Shared assessment id + descriptor rules |
+| **B13-9** | PreviewDistinct + print FND-116 in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Distinct dotnet harness + print script |
+| **B13-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B13 rows documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

@@ -144,10 +144,9 @@ describe("DiagramReconcileWorkbenchClient", () => {
     render(<DiagramReconcileWorkbenchClient />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("diagram-reconcile-fnd115-contradiction-stub")).toHaveAttribute(
-        "data-run-id",
-        "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-      );
+      const stub = screen.getByTestId("diagram-reconcile-fnd115-contradiction-stub");
+      expect(stub).toHaveAttribute("data-run-id", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+      expect(stub).toHaveAttribute("data-snapshot-id", "11111111-1111-1111-1111-111111111111");
     });
   });
   it("uses omission copy for missing correspondence values", () => {
