@@ -194,7 +194,7 @@ Retention tiering (hot / warm / cold) and operational guidance: **`docs/AUDIT_RE
 | Run export ZIP push to customer Azure Blob (SAS) | `RunExportBlobPushService` (queued from `ArtifactExportController`) | `RunExportBlobPushSucceeded`, `RunExportBlobPushFailed` | RunId | `statusCode`, `bytes` on HTTP outcome; `{ error }` on thrown exception |
 | Architecture analysis report (primary JSON build) | `AnalysisReportsController` | `ArchitectureAnalysisReportGenerated` | RunId when parseable | section flags, `manifestVersion`, `warningCount` |
 | Bulk findings CSV export | `RunQueryController` (`GET …/architecture/run/{runId}/findings/export/csv`) | `FindingsListAccessed` | RunId when route id parses as GUID | `{ format: csv, findingCount }` |
-| Architecture DOCX exports (package download; consulting analysis metadata row; async DOCX jobs) | `DocxExportController`; `RunExportAuditService` (sync consulting path; not export-replay persist); `BackgroundJobWorkUnitExecutor` | `ArchitectureDocxExportGenerated` | RunId, ManifestId when known | `runId`, `compareWithRunId` / `exportRecordId` / `exportChannel`, `byteCount` |
+| Architecture DOCX exports (package download; consulting analysis metadata row; async DOCX jobs) | `DocxExportController`; `RunExportAuditService` (sync consulting path — co-commits metadata row + Required audit on SQL UoW; not export-replay persist); `BackgroundJobWorkUnitExecutor` (audit-only async DOCX; residual dual-write) | `ArchitectureDocxExportGenerated` | RunId, ManifestId when known | `runId`, `compareWithRunId` / `exportRecordId` / `exportChannel`, `byteCount` |
 | Architecture request file import (TOML/JSON draft) | `ImportRequestFileService` (`POST …/architecture/request/import`, `ImportRequestFileController`) | `RequestFileImported` | Tenant/Workspace/Project from ambient scope | `importId`, `requestId`, `format`, `sourceFileName` (JSON payload); correlation id when HTTP trace present |
 | Azure extractor ZIP ingest | `AzureExtractorIngestService` (`POST …/azure-extractor/upload`, `AzureExtractorUploadController`) | `AzureExtractorPackageUploaded`, `AzureExtractorPackageParseFailed`, `AzureExtractorPackageSchemaRejected`, `AzureExtractorPackageIngestSucceeded` | Tenant/Workspace/Project; optional `RunId` on success event | `originalFileName`, `sizeBytes` on upload; `reason` on failures; `packageId` plus citation summary on success |
 | Azure extractor ZIP download | `AzureExtractorUploadController` (`GET …/azure-extractor/packages/{packageId}`) | `AzureExtractorPackageDownloaded` | Tenant/Workspace/Project; optional `RunId` | `packageId`, `runId`, `originalFileName`, `sizeBytes` |
@@ -865,7 +865,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `MarketingPricingQuoteRequestClosed` | `Marketing.PricingQuoteRequestClosed` | `MarketingPricingQuoteFollowUpAdminController` (`POST /v1/admin/marketing/pricing-quote-requests/{id}/close`) |
 | `IdentityCustomRoleCreated` | `Identity.CustomRoleCreated` | `CustomRolesAdminController` (`POST /v1/admin/roles`) |
 | `IdentityCustomRoleUpdated` | `Identity.CustomRoleUpdated` | `CustomRolesAdminController` (`PUT /v1/admin/roles/{roleId}`) |
-| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRolesAdminController` (`POST /v1/admin/roles/{roleId}/assign`) |
+| `IdentityCustomRoleAssigned` | `Identity.CustomRoleAssigned` | `CustomRoleService.AssignAsync` (`POST /v1/admin/roles/{roleId}/assign`; Required audit co-commits with assignment) |
 | `FirstRealValueRunStarted` | `FirstRealValueRunStarted` | `RunsController` (pilot real execute) |
 | `FirstRealValueRunCompleted` | `FirstRealValueRunCompleted` | `RunsController` (pilot real execute success) |
 | `FirstRealValueRunFellBackToSimulator` | `FirstRealValueRunFellBackToSimulator` | `ArchitectureApplicationService` (pilot seed after real-mode fallback) |
@@ -920,7 +920,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `GovernanceApprovalChangesRequested` | `GovernanceApprovalChangesRequested` | `GovernanceWorkflowReviewStage`, `SlackInteractivityController`, `TeamsInteractivityController` |
 | `GovernanceTeamsInteractivityDispatched` | `GovernanceTeamsInteractivityDispatched` | `TeamsInteractivityController` (`POST /v1/integrations/webhooks/teams/interactivity`) |
 | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicyUpdated` | `OperationalSafetyPolicySettings` (`PUT /v1/admin/settings/operational-safety`) |
-| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (operational plan review) |
+| `RemediationOperationalPlanReviewDecision` | `RemediationInstance.OperationalPlanReviewDecision` | `RemediationInstanceService` (operational plan review; **approval-commit-requested** co-commits with scoped approval on SQL UoW; deny/binding paths sequential) |
 
 When adding a Core constant, add a row here and bump `audit-core-const-count`.
 

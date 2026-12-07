@@ -14,6 +14,19 @@ vi.mock("@/lib/proxy-json-client", () => ({
   proxyJsonGet: vi.fn(),
 }));
 
+vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
+  InfraDiagramUnresolvedContradictionReport: (props: {
+    readonly runId: string;
+    readonly snapshotId: string;
+  }) => (
+    <div
+      data-testid="attack-path-fnd115-contradiction-stub"
+      data-run-id={props.runId}
+      data-snapshot-id={props.snapshotId}
+    />
+  ),
+}));
+
 const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const confirmedPathId = "11111111-1111-1111-1111-111111111111";
 const possiblePathId = "22222222-2222-2222-2222-222222222222";
@@ -449,5 +462,56 @@ describe("RemediationFactoryAttackPathReportSection", () => {
     expect(screen.getByTestId("analysis-coverage")).toHaveTextContent(/failed/i);
     expect(screen.getByTestId(`security-evidence-ranked-path-row-${confirmedPathId}`)).toBeInTheDocument();
     expect(screen.getByTestId("attack-path-report-section")).not.toHaveTextContent("No vulnerable paths were found");
+  });
+
+  it("mounts FND-115 contradiction report when linkedRunId is provided", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        linkedRunId="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            analysisCoverage: {
+              state: "incomplete",
+              canAssertAbsence: false,
+              freshness: "historical",
+              reasonCodes: ["unresolved_evidence_conflict"],
+              resourceCoverage: {
+                schema: 1,
+                evidenceArtifactId: snapshotId,
+                state: "incomplete",
+                rows: [{
+                  resourceId: "/recorded/resource",
+                  resourceName: "Recorded storage account",
+                  resourceType: "Microsoft.Storage/storageAccounts",
+                  dimension: "AllowBlobPublicAccess",
+                  state: "partial",
+                  reason: "unresolved_evidence_conflict",
+                  findingCount: null,
+                }],
+                counts: { partial: 1 },
+                omittedRows: 0,
+              },
+            },
+            vulnerableAttackPaths: [],
+            unevaluatedGroups: [],
+          },
+        }}
+      />,
+    );
+
+    const stub = screen.getByTestId("attack-path-fnd115-contradiction-stub");
+    expect(stub.getAttribute("data-run-id")).toBe("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    expect(stub.getAttribute("data-snapshot-id")).toBe(snapshotId);
   });
 });

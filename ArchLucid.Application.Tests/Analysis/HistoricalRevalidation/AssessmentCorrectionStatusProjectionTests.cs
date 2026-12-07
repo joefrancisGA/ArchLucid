@@ -3,6 +3,8 @@ using ArchLucid.Core.Analysis.HistoricalRevalidation;
 
 namespace ArchLucid.Application.Tests.Analysis.HistoricalRevalidation;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class AssessmentCorrectionStatusProjectionTests
 {
     private static readonly DateTimeOffset At = DateTimeOffset.UnixEpoch;
@@ -59,6 +61,31 @@ public sealed class AssessmentCorrectionStatusProjectionTests
             original, digest, [first, second], coverageComplete: true);
         Assert.Equal(AssessmentCorrectionStatusProjection.DisplayState.Ambiguous, view.State);
         Assert.Null(view.AuthoritativeAssessmentId);
+    }
+
+    [Fact]
+    public void Projection_keys_on_architecture_run_id_used_as_original_assessment_id()
+    {
+        // FND-110 3c: run-detail auto-bind passes routeRunId as OriginalAssessmentId — store/projection must key that Guid.
+        Guid architectureRunId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        Guid otherAssessmentId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+        string digest = new string('f', 64);
+        AssessmentCorrectionSupersession forRun = Create(
+            architectureRunId,
+            Guid.NewGuid(),
+            digest,
+            AssessmentCorrectionInvestigationState.ApprovedSuccessor,
+            Guid.NewGuid());
+
+        AssessmentCorrectionStatusProjection.View matched = AssessmentCorrectionStatusProjection.Project(
+            architectureRunId, digest, [forRun], coverageComplete: true);
+        Assert.Equal(AssessmentCorrectionStatusProjection.DisplayState.AuthoritativeCorrected, matched.State);
+        Assert.Equal(architectureRunId, matched.OriginalAssessmentId);
+
+        AssessmentCorrectionStatusProjection.View missed = AssessmentCorrectionStatusProjection.Project(
+            otherAssessmentId, digest, [forRun], coverageComplete: true);
+        Assert.Equal(AssessmentCorrectionStatusProjection.DisplayState.OriginalSealed, missed.State);
+        Assert.Equal(otherAssessmentId, missed.OriginalAssessmentId);
     }
 
     private static AssessmentCorrectionSupersession Create(

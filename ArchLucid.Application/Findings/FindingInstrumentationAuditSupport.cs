@@ -85,6 +85,28 @@ public sealed class FindingInstrumentationAuditSupport(
         Guid threadId,
         CancellationToken cancellationToken)
     {
+        AuditEvent auditEvent = CreateAskConversationPersistedAuditEvent(
+            scope,
+            actor,
+            findingId,
+            runId,
+            threadId);
+
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => _auditService.LogAsync(auditEvent, ct),
+            _logger,
+            $"FindingAskConversationPersisted:{LogSanitizer.Sanitize(findingId)}",
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.FindingAskConversationPersisted);
+    }
+
+    public static AuditEvent CreateAskConversationPersistedAuditEvent(
+        ScopeContext scope,
+        string actor,
+        string findingId,
+        Guid? runId,
+        Guid threadId)
+    {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         ArgumentException.ThrowIfNullOrWhiteSpace(findingId);
@@ -105,12 +127,7 @@ public sealed class FindingInstrumentationAuditSupport(
             dataJson);
         auditEvent.RunId = runId;
 
-        await DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(auditEvent, ct),
-            _logger,
-            $"FindingAskConversationPersisted:{LogSanitizer.Sanitize(findingId)}",
-            cancellationToken,
-            auditEventTypeForMetrics: AuditEventTypes.FindingAskConversationPersisted);
+        return auditEvent;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Diagnostics.CodeAnalysis;
 
 using ArchLucid.Core.Conversation;
@@ -5,6 +6,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -25,8 +27,13 @@ public sealed class DapperConversationMessageRepository(
     [TenantScopeExempt(
         TenantScopeExemptReason.Operational,
         "Denormalized scope lookup on ConversationThreads by ThreadId before message insert.")]
-    public async Task AddAsync(ConversationMessage message, CancellationToken ct)
+    public async Task AddAsync(
+        ConversationMessage message,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ArgumentNullException.ThrowIfNull(message);
         ScopeContext scope = scopeContextProvider.GetCurrentScope();
         string scopeSql = $"""
@@ -49,8 +56,26 @@ public sealed class DapperConversationMessageRepository(
                            );
                            """;
 
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
+        if (connection is not null)
+        {
+            await AddAsyncOnConnectionAsync(message, scope, scopeSql, sql, connection, transaction!, ct);
 
+            return;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(ct);
+        await AddAsyncOnConnectionAsync(message, scope, scopeSql, sql, owned, transaction: null, ct);
+    }
+
+    private static async Task AddAsyncOnConnectionAsync(
+        ConversationMessage message,
+        ScopeContext scope,
+        string scopeSql,
+        string insertSql,
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        CancellationToken ct)
+    {
         ConversationThreadDenormScopeRow? scopeHdr =
             await connection.QuerySingleOrDefaultAsync<ConversationThreadDenormScopeRow>(
                 new CommandDefinition(
@@ -62,6 +87,7 @@ public sealed class DapperConversationMessageRepository(
                         ScopeWorkspaceId = scope.WorkspaceId,
                         ScopeProjectId = scope.ProjectId
                     },
+                    transaction,
                     cancellationToken: ct));
 
         if (scopeHdr?.TenantId is null || scopeHdr.WorkspaceId is null || scopeHdr.ProjectId is null)
@@ -71,7 +97,7 @@ public sealed class DapperConversationMessageRepository(
 
         await connection.ExecuteAsync(
             new CommandDefinition(
-                sql,
+                insertSql,
                 new
                 {
                     message.MessageId,
@@ -84,6 +110,7 @@ public sealed class DapperConversationMessageRepository(
                     WorkspaceId = scopeHdr.WorkspaceId!.Value,
                     ProjectId = scopeHdr.ProjectId!.Value
                 },
+                transaction,
                 cancellationToken: ct));
     }
 

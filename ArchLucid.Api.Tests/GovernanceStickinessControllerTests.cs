@@ -42,6 +42,19 @@ namespace ArchLucid.Api.Tests;
 [Trait("Suite", "Core")]
 public sealed class GovernanceStickinessControllerTests
 {
+    private static ArchLucid.Core.Transactions.IArchLucidUnitOfWorkFactory CreateRiskExceptionUnitOfWorkFactory()
+    {
+        Mock<ArchLucid.Core.Transactions.IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<ArchLucid.Core.Transactions.IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+        return factory.Object;
+    }
+
     private static readonly ScopeContext Scope = new()
     {
         TenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
@@ -2461,6 +2474,7 @@ public sealed class GovernanceStickinessControllerTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -3060,6 +3074,7 @@ public sealed class GovernanceStickinessControllerTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -3150,6 +3165,7 @@ public sealed class GovernanceStickinessControllerTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -3249,6 +3265,7 @@ public sealed class GovernanceStickinessControllerTests
             trail.Object,
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -3304,6 +3321,7 @@ public sealed class GovernanceStickinessControllerTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -5359,6 +5377,7 @@ public sealed class GovernanceStickinessControllerTests
             trail.Object,
             findingInspect.Object,
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -5453,6 +5472,7 @@ public sealed class GovernanceStickinessControllerTests
             trail.Object,
             findingInspect.Object,
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -5507,6 +5527,7 @@ public sealed class GovernanceStickinessControllerTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();
@@ -5559,6 +5580,7 @@ public sealed class GovernanceStickinessControllerTests
             Mock.Of<IFindingReviewTrailRepository>(),
             Mock.Of<IFindingInspectReadRepository>(),
             Mock.Of<IAuditService>(),
+            CreateRiskExceptionUnitOfWorkFactory(),
             Mock.Of<Microsoft.Extensions.Logging.ILogger<RiskExceptionService>>());
 
         Mock<IRiskExceptionService> riskExceptions = new();

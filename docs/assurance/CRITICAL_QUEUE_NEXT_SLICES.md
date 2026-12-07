@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | **3a. SQL + read API + sealed-records panel** | Done | [FND109_110_111 correction slice](FND109_110_111_CORRECTION_CHAIN_SLICE.md) |
 | **3b. Live `IHistoricalCampaignAuthority` successor approval** | Agent | `HistoricalCampaignSupersessionApprovalReader` + `HistoricalProductDefectCampaignAuthority` store read | **Done** |
-| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Partial→shipped UI bind** — `RunDetailBelowFoldSections` passes `assessmentId={routeRunId}` + `descriptorSha256={manifestSummary.manifestHash}` into `RunDetailAssessmentCorrectionStatusStrip` when sealed summary is present; honesty strip remains when hash missing. **Open residual:** confirm supersession rows key on architecture run id (not a separate assessment GUID) in live SQL. |
+| **3c. Manifest / run-detail auto-bind** | Agent | Bind sealed manifest + architecture run detail without operator-pasted assessment id | **Done (contract)** — UI bind ships `assessmentId={routeRunId}` + sealed `manifestHash`; `AssessmentCorrectionSupersession.OriginalAssessmentId` documented as architecture `Run.RunId`; projection test keys on that Guid. Live SQL staging proof remains optional ops. |
 | **3d. Export parity** | Agent | Align correction status export across workbench surfaces | **Partial** — auto-loaded run-detail panel reuses `formatAssessmentCorrectionStatusExport` download on the panel (same as sealed records). **Open:** dedicated export affordance on run-detail artifacts row only if product requires parity beyond the panel button. |
 
 **Next engineering pick:** finish **3c** sealed-assessment pin on run detail API/UI contract, then any remaining **3d** surface parity.
@@ -60,8 +60,8 @@
 
 | ID | Follow-up | Owner | Notes |
 | --- | --- | --- | --- |
-| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial** — drift workbench mounts `InfraDiagramUnresolvedContradictionReport` when `runId` + coverage conflict; diagrams/reviews already wired |
-| **FND-116** | Cross-product conflict regression harness | Agent | Reuse SecureNow synthetic worlds + decision gates |
+| **FND-115** | Mount unresolved contradiction report on Architecture / SecureNow workbenches | Agent (UI) | **Partial→expanded** — drift, diagrams, reviews, resource hub, and remediation-factory attack-path (when `runId` / `linkedRunId` present) mount shared report |
+| **FND-116** | Cross-product conflict regression harness | Agent | **Partial** — `Fnd116CrossProductConflictHarnessTests` asserts SecureNow synthetic + Architecture merge conflicts share `unresolved_evidence_conflict` hold; remaining: sealed historical replay + mounted API/UI export scenarios |
 | **FND-118** | Representative production collection + scoped-absence receipts | Owner | Synthetic closeout done — [FND118](../architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md) |
 
 **Next engineering pick:** **FND-115** UI mount (scoped panel, no new backend).

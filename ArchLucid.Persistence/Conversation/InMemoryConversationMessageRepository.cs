@@ -1,6 +1,8 @@
+using System.Data;
 using System.Data.SqlTypes;
 
 using ArchLucid.Core.Conversation;
+using ArchLucid.Persistence.Transactions;
 using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Persistence.Conversation;
@@ -16,8 +18,13 @@ public sealed class InMemoryConversationMessageRepository(IConversationThreadRep
     private readonly List<ConversationMessage> _messages = [];
 
     /// <inheritdoc />
-    public Task AddAsync(ConversationMessage message, CancellationToken ct)
+    public Task AddAsync(
+        ConversationMessage message,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
         ArgumentNullException.ThrowIfNull(message);
         ct.ThrowIfCancellationRequested();
         lock (_gate)

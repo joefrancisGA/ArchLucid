@@ -13,6 +13,9 @@ describe("SecureNow accessibility page", () => {
     expect(screen.getByTestId("securenow-accessibility-claim-discipline")).toHaveTextContent(
       "This page does not record assistive-technology user testing.",
     );
+    expect(screen.getByTestId("securenow-accessibility-operator-notes-scope")).toHaveTextContent(
+      "Operator notes pages are in the same WCAG 2.2 AA target. That target is not a certification.",
+    );
     expect(screen.getByRole("link", { name: "Report an accessibility barrier" })).toHaveAttribute(
       "href",
       "mailto:accessibility@archlucid.net",

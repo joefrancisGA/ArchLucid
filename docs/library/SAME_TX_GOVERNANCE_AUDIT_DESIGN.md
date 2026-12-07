@@ -40,6 +40,9 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver revoke | `dbo.RiskExceptions` status → Revoked | `RiskExceptionRevoked` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Risk waiver renew | `dbo.RiskExceptions` expiry/rationale update | `RiskExceptionRenewed` | Yes (SQL UoW) — **TB-956** wave 2 |
+| Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
+
+Denial / binding-requested audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only).
 
 ## Out of scope (unchanged)
 
@@ -73,5 +76,9 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 Draft Keep-mine (`DraftIntakeForceOverwriteApplied`) co-commits on SQL UoW when `SupportsExternalTransaction` is true.
 
 SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the unit of work can enlist. Seat reservation stays outside that transaction and is compensated only when the user row does not commit.
+
+`IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
+
+`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) still audit without a metadata row until a follow-on tranche.
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).

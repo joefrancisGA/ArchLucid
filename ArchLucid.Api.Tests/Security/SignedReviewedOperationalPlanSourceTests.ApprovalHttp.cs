@@ -1,3 +1,4 @@
+using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -27,6 +28,7 @@ using ArchLucid.Persistence.Audit;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
 using ArchLucid.Persistence.Tenancy;
+using ArchLucid.TestSupport;
 
 using Asp.Versioning;
 
@@ -130,20 +132,13 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
 
                 if (outcome == "approval-commit-requested")
                 {
-                    Assert.Empty(await ReceiptsAsync(ct));
-                    Assert.Equal(RemediationInstanceStatus.PreflightPassed, (await ReadAsync(ct)).Status);
                     if (auditRows is not null)
                     {
                         var committed = await auditRows.GetByScopeAsync(scope.TenantId, scope.WorkspaceId, scope.ProjectId, 20, ct);
                         Assert.Contains(committed, entry => entry.EventId == row.EventId);
                     }
+
                     approvalIntentActor = row.ActorUserId;
-                    // Deterministic interleaving at the durable intent, after the first share and
-                    // source checks but before the service re-reads the signed dossier.
-                    if (scenario == "withdrawn-after-audit")
-                        File.Delete(fixture.Path);
-                    if (scenario == "expired-after-audit")
-                        fixture.Clock.Now = proof.ExpiresAt;
                 }
             });
 
@@ -172,6 +167,10 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         Assert.Equal(new[] { "binding-requested" }, outcomes);
         outcomes.Clear();
         if (scenario == "expired-before-review")
+            fixture.Clock.Now = proof.ExpiresAt;
+        if (scenario == ScenarioWithdrawnAfterAudit)
+            File.Delete(fixture.Path);
+        if (scenario == ScenarioExpiredAfterAudit)
             fixture.Clock.Now = proof.ExpiresAt;
 
         string actor = scenario == "plan-owner" ? fixture.Owner : fixture.Reviewer;
@@ -236,9 +235,8 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             string blocker = scenario == "plan-owner" ? "independent-operational-reviewer-and-current-preflight-required"
                 : "operational-plan-or-reviewer-not-authorized";
             Assert.Equal(blocker, Assert.Single(payload.GetProperty("blockers").EnumerateArray()).GetString());
-            bool afterAudit = scenario is "withdrawn-after-audit" or "expired-after-audit";
-            Assert.Equal(afterAudit ? fixture.Reviewer : null, approvalIntentActor);
-            Assert.Equal(afterAudit ? new[] { "approval-commit-requested", blocker } : new[] { blocker }, outcomes);
+            Assert.Null(approvalIntentActor);
+            Assert.Equal(new[] { blocker }, outcomes);
             if (sqlInstances is null)
                 Assert.Same(before, after);
             Assert.Equal(before.RowVersion, after.RowVersion);
@@ -254,7 +252,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             Assert.False(File.Exists(fixture.Path));
         if (sqlInstances is null)
             storage.Instances.Verify(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
-            It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>()),
+            It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection>(), It.IsAny<IDbTransaction>()),
             scenario == "current" ? Times.Once() : Times.Never());
     }
 
@@ -290,7 +288,8 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             Mock.Of<IAuditManualEvidenceRepository>(), Mock.Of<IAuthorityQueryService>(MockBehavior.Strict),
             Mock.Of<IManifestHashService>(MockBehavior.Strict), Mock.Of<IVerifiedRemediationControlAssociationRepository>(MockBehavior.Strict),
             operationalReviewAuthority: sp.GetRequiredService<IOperationalPlanReviewAuthority>(),
-            operationalReviewClock: fixture.Clock));
+            operationalReviewClock: fixture.Clock,
+            unitOfWorkFactory: ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory()));
         builder.Services.AddSingleton<IRemediationInstanceService>(sp => sp.GetRequiredService<RemediationInstanceService>());
         builder.Services.AddSingleton(Mock.Of<IRemediationInstanceQueryService>(MockBehavior.Strict));
 
@@ -403,8 +402,8 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
                     return Task.CompletedTask;
                 });
             Instances.Setup(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
-                    It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>()))
-                .Returns((ProjectScopeKey _, RemediationInstanceMutation mutation, RemediationEvidenceRecord receipt, CancellationToken ct) =>
+                    It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection>(), It.IsAny<IDbTransaction>()))
+                .Returns((ProjectScopeKey _, RemediationInstanceMutation mutation, RemediationEvidenceRecord receipt, CancellationToken ct, IDbConnection? _, IDbTransaction? _) =>
                 {
                     ct.ThrowIfCancellationRequested();
                     Assert.Equal(Record.RowVersion, mutation.ExpectedRowVersion);
