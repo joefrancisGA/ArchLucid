@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { SECURENOW_SELF_SERVICE_STEPS } from "@/lib/product-line/securenow-self-service-copy";
+
 import { SecureNowSelfServicePageView } from "./SecureNowSelfServicePageView";
 
 const mockUseSecureNowCollectionSetupInput = vi.fn(() => ({
@@ -53,16 +55,10 @@ describe("SecureNowSelfServicePageView", () => {
 
     expect(screen.getByTestId("securenow-self-service-page")).toBeInTheDocument();
     expect(screen.getByTestId("securenow-self-service-collection-setup")).toBeInTheDocument();
-    for (const title of [
-      "Collection missing or stale",
-      "Connector will not finish",
-      "No ranked path, or not verified",
-      "Still stuck",
-    ]) {
-      expect(screen.getByText(title)).toBeInTheDocument();
-    }
-    for (const id of ["collection", "connector", "ranking", "email"]) {
-      expect(document.getElementById(id)).toBeInTheDocument();
+    for (const step of SECURENOW_SELF_SERVICE_STEPS) {
+      expect(screen.getByText(step.title)).toBeInTheDocument();
+      expect(document.getElementById(step.id)).toBeInTheDocument();
+      expect(document.getElementById(step.id)).toHaveTextContent(step.title);
     }
     expect(screen.getByRole("link", { name: "Open Priorities & waves" })).toHaveAttribute(
       "href",
