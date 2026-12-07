@@ -4,8 +4,6 @@ using System.Text.Json;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Core.Governance.PolicyPacks;
 
-using Microsoft.Extensions.Logging;
-
 namespace ArchLucid.Decisioning.Governance.PolicyPacks.Stages;
 
 /// <summary>Append-only policy pack change log writes shared across mutation stages.</summary>
@@ -28,8 +26,7 @@ public interface IPolicyPackChangeLogAppender
 
 /// <inheritdoc cref="IPolicyPackChangeLogAppender" />
 public sealed class PolicyPackChangeLogAppender(
-    IPolicyPackChangeLogRepository changeLogRepository,
-    ILogger<PolicyPackChangeLogAppender> logger) : IPolicyPackChangeLogAppender
+    IPolicyPackChangeLogRepository changeLogRepository) : IPolicyPackChangeLogAppender
 {
     internal static readonly JsonSerializerOptions ChangeLogJsonOptions = new()
     {
@@ -39,9 +36,6 @@ public sealed class PolicyPackChangeLogAppender(
 
     private readonly IPolicyPackChangeLogRepository _changeLogRepository =
         changeLogRepository ?? throw new ArgumentNullException(nameof(changeLogRepository));
-
-    private readonly ILogger<PolicyPackChangeLogAppender> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task AppendAsync(
         Guid policyPackId,
@@ -75,17 +69,6 @@ public sealed class PolicyPackChangeLogAppender(
             SummaryText = summaryText,
         };
 
-        try
-        {
-            await _changeLogRepository.AppendAsync(entry, ct, connection, transaction);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "Policy pack change log append failed for PolicyPackId={PolicyPackId}, ChangeType={ChangeType}. Primary mutation already completed.",
-                policyPackId,
-                changeType);
-        }
+        await _changeLogRepository.AppendAsync(entry, ct, connection, transaction);
     }
 }

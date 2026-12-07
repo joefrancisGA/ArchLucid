@@ -72,7 +72,7 @@ public static class TenantCuratedComplianceRulePackMerger
             string packVersion = doc.Pack?.Version ?? "(unknown)";
 
             throw new InvalidOperationException(
-                $"Curated policy pack rules metadata '{PolicyPackCuratedRulesMetadataKey.V1}' contains duplicate rule ids "
+                $"Curated policy pack rules metadata '{PolicyPackCuratedRulesMetadataKey.V1}' contains duplicate curated rule ids "
                 + $"for pack '{packName}' version '{packVersion}': {string.Join(", ", duplicateCuratedRuleIds)}.");
         }
 

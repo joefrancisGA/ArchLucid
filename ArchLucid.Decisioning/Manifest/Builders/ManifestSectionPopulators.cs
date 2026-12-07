@@ -20,4 +20,10 @@ internal static class ManifestSectionPopulatorSupport
         manifest.Warnings.Add(
             $"Manifest section '{section}' skipped finding '{finding.FindingId}' ({finding.Title}): typed payload could not be resolved.");
     }
+
+    internal static void WarnMissingAcceptedFinding(ManifestDocument manifest, string findingId, string section)
+    {
+        manifest.Warnings.Add(
+            $"Manifest section '{section}' skipped accepted finding id '{findingId}': finding was not present in the findings snapshot.");
+    }
 }
