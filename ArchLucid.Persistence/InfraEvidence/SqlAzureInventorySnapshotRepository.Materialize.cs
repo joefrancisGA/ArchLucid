@@ -37,6 +37,9 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             if (writeRequest.AnalysisRecovery is not null && await IsRecoveryCaptureReplayAsync(
                 sqlConn, tx, scope, snapshotId, writeRequest.ContentHashSha256, cancellationToken))
             {
+                await ApplyDeliveryCheckpointIfRequestedAsync(
+                    sqlConn, tx, scope, writeRequest, cancellationToken);
+
                 tx.Commit();
 
                 return;
@@ -454,6 +457,8 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                 await AdmitRecoveryWithCaptureAsync(sqlConn, tx, scope, snapshotId, recovery, cancellationToken);
             }
 
+            await ApplyDeliveryCheckpointIfRequestedAsync(sqlConn, tx, scope, writeRequest, cancellationToken);
+
             cancellationToken.ThrowIfCancellationRequested();
             tx.Commit();
         }
@@ -484,6 +489,27 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             throw new InvalidOperationException("A recoverable inventory capture cannot change its pinned content.");
 
         return replay == 1;
+    }
+
+    private static async Task ApplyDeliveryCheckpointIfRequestedAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        ScopeContext scope,
+        AzureInventorySnapshotMaterializeWriteRequest writeRequest,
+        CancellationToken cancellationToken)
+    {
+        if (writeRequest.DeliveryCheckpoint is not { } checkpoint)
+            return;
+
+        InventoryChangeDeliveryStreamKey stream = InventoryChangeDeliveryStreamKey.FromScope(
+            scope.TenantId, scope.WorkspaceId, scope.ProjectId, writeRequest.SubscriptionId);
+
+        await SqlInventoryChangeDeliveryCheckpointStore.ApplyWriteAsync(
+            connection,
+            transaction,
+            stream,
+            [checkpoint],
+            cancellationToken);
     }
 
     private static Task AdmitRecoveryWithCaptureAsync(

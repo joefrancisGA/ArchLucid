@@ -25,6 +25,8 @@ Living register for **architecture-critical** surfaces that share the same revie
 
 ## Wave 1 verification (2026-12-07)
 
+Commands run on Cloud Agent (`origin/master` tip after fetch):
+
 ```bash
 dotnet test ArchLucid.Persistence.Tests --filter 'FullyQualifiedName~SqlCatalogRoutingGuardUnitTests|FullyQualifiedName~ScopedRoutingSqlConnectionFactory'
 dotnet test ArchLucid.Api.Tests --filter 'FullyQualifiedName~ScopeResolutionGuard|FullyQualifiedName~RouteTenantScopeBindingFilter'

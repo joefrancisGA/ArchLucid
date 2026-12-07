@@ -252,4 +252,35 @@ public sealed partial class SqlLlmTenantWalletRepository
 
         return found == true;
     }
+
+    public async Task<decimal?> TryGetConsumeLedgerBalanceAfterAsync(
+        Guid tenantId,
+        Guid correlationId,
+        CancellationToken cancellationToken = default)
+    {
+        using IDbConnection connection = await _connectionFactory
+            .CreateOpenConnectionAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        const string sql = """
+                           SELECT TOP (1) BalanceAfterUsd
+                           FROM dbo.LlmTenantWalletLedger
+                           WHERE TenantId = @TenantId
+                             AND CorrelationId = @CorrelationId
+                             AND EntryType = @EntryType
+                           ORDER BY LedgerId DESC;
+                           """;
+
+        return await connection.ExecuteScalarAsync<decimal?>(
+            new CommandDefinition(
+                sql,
+                new
+                {
+                    TenantId = tenantId,
+                    CorrelationId = correlationId,
+                    EntryType = LlmTenantWalletLedgerEntryTypes.Consume,
+                },
+                cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+    }
 }

@@ -9219,6 +9219,18 @@ BEGIN
 END;
 GO
 
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_LlmTenantWalletLedger_Consume_CorrelationId'
+      AND object_id = OBJECT_ID(N'dbo.LlmTenantWalletLedger'))
+BEGIN
+    CREATE UNIQUE NONCLUSTERED INDEX UX_LlmTenantWalletLedger_Consume_CorrelationId
+        ON dbo.LlmTenantWalletLedger (TenantId, CorrelationId)
+        WHERE EntryType = N'Consume';
+END;
+GO
+
 IF OBJECT_ID(N'dbo.StripeWebhookIdempotency', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.StripeWebhookIdempotency
@@ -14262,6 +14274,25 @@ BEGIN
     );
     CREATE INDEX IX_SecureNowAnalysisRecoveryJobs_Pending
         ON dbo.SecureNowAnalysisRecoveryJobs (TenantId, AdmittedUtc, SnapshotId) WHERE Outcome IS NULL;
+END;
+GO
+
+IF OBJECT_ID(N'dbo.InventoryChangeDeliveryCheckpointApplied', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.InventoryChangeDeliveryCheckpointApplied
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        SubscriptionId NVARCHAR(128) NOT NULL,
+        Ordinal INT NOT NULL,
+        ObservationId NVARCHAR(128) NOT NULL,
+        Payload NVARCHAR(MAX) NOT NULL,
+        CONSTRAINT PK_InventoryChangeDeliveryCheckpointApplied
+            PRIMARY KEY (TenantId, WorkspaceId, ProjectId, SubscriptionId, Ordinal),
+        CONSTRAINT UQ_InventoryChangeDeliveryCheckpointApplied_Observation
+            UNIQUE (TenantId, WorkspaceId, ProjectId, SubscriptionId, ObservationId)
+    );
 END;
 GO
 

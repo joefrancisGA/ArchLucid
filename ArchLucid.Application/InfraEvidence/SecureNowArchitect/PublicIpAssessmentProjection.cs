@@ -142,7 +142,10 @@ internal static class PublicIpAssessmentProjection
     private static IEnumerable<AzureInventoryResourceRecord> FindAttachedNsgs(
         InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord target)
     {
-        if (!IsResourceType(target, "Microsoft.Network/networkInterfaces"))
+        // AKS node addresses use scale-set NIC ids (Microsoft.Compute/.../networkInterfaces/...),
+        // not the standalone Microsoft.Network/networkInterfaces type.
+
+        if (!IsNetworkInterface(target))
             yield break;
 
         if (TryGetNsg(graph, target.AzureResourceId) is { } directNsg)
@@ -187,6 +190,10 @@ internal static class PublicIpAssessmentProjection
 
     private static bool IsResourceType(AzureInventoryResourceRecord row, string type) =>
         string.Equals(row.ResourceType, type, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNetworkInterface(AzureInventoryResourceRecord row) =>
+        IsResourceType(row, "Microsoft.Network/networkInterfaces")
+        || row.AzureResourceId.Contains("/networkInterfaces/", StringComparison.OrdinalIgnoreCase);
 
     private static PublicIpAssessmentEvidence Citation(AzureInventoryResourceRecord row, string kind) =>
         new(row.ResourceRowId, kind, nameof(ProvenanceKind.ObservedFact));

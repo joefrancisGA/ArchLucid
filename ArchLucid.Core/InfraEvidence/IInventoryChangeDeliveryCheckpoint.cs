@@ -7,6 +7,7 @@ namespace ArchLucid.Core.InfraEvidence;
 public interface IInventoryChangeDeliveryCheckpoint
 {
     Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
+        InventoryChangeDeliveryStreamKey stream,
         IReadOnlyList<InventoryChangeDeliveryObservation> observations,
         CancellationToken cancellationToken = default);
 }

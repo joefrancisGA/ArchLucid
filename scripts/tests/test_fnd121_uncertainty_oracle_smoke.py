@@ -2,8 +2,16 @@
 """FND-121: uncertainty-oracle-cases.json schema smoke (ids, required expect keys)."""
 
 import json
+import sys
 import unittest
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from fnd_offline_oracle_schema_guard import (  # noqa: E402
+    assert_supported_schema,
+    load_oracle_document,
+)
 
 
 CASES_PATH = Path("tests/assurance/fnd121/uncertainty-oracle-cases.json")
@@ -17,8 +25,8 @@ REQUIRED_EXPECT_KEYS = {
 
 class Fnd121UncertaintyOracleSmokeTests(unittest.TestCase):
     def test_schema_and_unique_case_ids(self) -> None:
-        document = json.loads(CASES_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        document = load_oracle_document(CASES_PATH)
+        assert_supported_schema(document)
         cases = document["cases"]
         self.assertIsInstance(cases, list)
         self.assertGreaterEqual(len(cases), 5)

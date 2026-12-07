@@ -24,10 +24,13 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
     }
 
     public async Task<InventoryChangeDeliveryCheckpointApplyResult> ApplyAsync(
+        InventoryChangeDeliveryStreamKey stream,
         IReadOnlyList<InventoryChangeDeliveryObservation> observations,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(observations);
+        _ = stream;
         cancellationToken.ThrowIfCancellationRequested();
 
         await using SqliteTransaction transaction =
