@@ -33,12 +33,11 @@
 | 17 | EL-3h | `cursor/evidence-lab-sql-multi-subscription-577a` | Timer dequeue | PR #9930 — multi-subscription pack isolation (**open**) |
 | 18 | EL-3i | `cursor/evidence-lab-sql-same-package-577a` | Timer dequeue | PR #9940 — identical package byte replay queues (**open**) |
 | 19 | COG-watch | — | Timer dequeue | **Trunk OK** (`51c4509d5c`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
+| 20 | A11y slice | `cursor/e2e-a11y-securenow-first-hour-577a` | Timer dequeue | PR #9945 — SecureNow first-hour mock axe |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 20 | A11y slice | SecureNow first-hour mock axe | `e2e-a11y-securenow-first-hour-577a` | Extends #14 home pattern |
+_Empty — append Evidence Lab increments or another A11y slice while EL-3g–3i PRs are open._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
