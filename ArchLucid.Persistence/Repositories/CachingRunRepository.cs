@@ -258,7 +258,9 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         bool updated = await _inner.TrySetOperatorGovernanceDispositionAsync(
             scope,
@@ -267,9 +269,12 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             rationale,
             actorUserId,
             occurredUtc,
-            ct);
+            ct,
+            connection,
+            transaction);
 
-        if (updated)
+        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
+        if (updated && transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
 
         return updated;

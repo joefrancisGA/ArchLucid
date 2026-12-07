@@ -324,7 +324,9 @@ public interface IRunRepository
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct);
+        CancellationToken ct,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null);
 
     /// <summary>Lists non-archived runs for <paramref name="architectureId" />, newest <c>CreatedUtc</c> first.</summary>
     Task<IReadOnlyList<RunRecord>> ListByArchitectureIdAsync(

@@ -217,25 +217,41 @@ public sealed partial class SqlRunRepository
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         PersistenceTenantScope.RequireScopedTenant(scope);
 
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);
 
-        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct).ConfigureAwait(false);
+        object args = RunRecordParameters.ForOperatorGovernanceDisposition(
+            scope,
+            runId,
+            decision,
+            rationale,
+            actorUserId,
+            occurredUtc);
 
-        int rows = await connection.ExecuteAsync(
+        if (connection is not null)
+        {
+            int enlistedRows = await connection.ExecuteAsync(
+                new CommandDefinition(
+                    RunRepositorySql.UpdateOperatorGovernanceDisposition,
+                    args,
+                    transaction,
+                    cancellationToken: ct)).ConfigureAwait(false);
+
+            return enlistedRows > 0;
+        }
+
+        await using SqlConnection owned = await connectionFactory.CreateOpenConnectionAsync(ct).ConfigureAwait(false);
+
+        int rows = await owned.ExecuteAsync(
             new CommandDefinition(
                 RunRepositorySql.UpdateOperatorGovernanceDisposition,
-                RunRecordParameters.ForOperatorGovernanceDisposition(
-                    scope,
-                    runId,
-                    decision,
-                    rationale,
-                    actorUserId,
-                    occurredUtc),
+                args,
                 cancellationToken: ct)).ConfigureAwait(false);
 
         return rows > 0;

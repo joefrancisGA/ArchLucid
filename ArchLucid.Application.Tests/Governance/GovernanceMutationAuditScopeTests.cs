@@ -70,6 +70,7 @@ public sealed class GovernanceMutationAuditScopeTests
         RunOperatorGovernanceDispositionService service = new(repository.Object, CaptureAudit(events),
             PolicyPackGovernanceDryRunSealedManifestTestSupport.CreateAuthorityQueryServiceForAnyRun(scope),
             PolicyPackGovernanceDryRunSealedManifestTestSupport.CreateManifestHashService(),
+            ArchLucid.TestSupport.ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory(),
             NullLogger<RunOperatorGovernanceDispositionService>.Instance);
 
         await service.RecordAsync(runId, new RecordRunOperatorGovernanceDispositionRequest

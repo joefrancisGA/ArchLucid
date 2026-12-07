@@ -314,10 +314,14 @@ public sealed partial class InMemoryRunRepository
         string? rationale,
         string actorUserId,
         DateTime occurredUtc,
-        CancellationToken ct)
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ct.ThrowIfCancellationRequested();
+        _ = connection;
+        _ = transaction;
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);
 
         while (true)

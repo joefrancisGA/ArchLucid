@@ -34,10 +34,11 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Submit | `GovernanceApprovalRequests` create | `GovernanceApprovalSubmitted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
+| Operator disposition (TB-112) | `dbo.Runs` disposition columns | `RunOperatorGovernanceDispositionRecorded` | Yes (SQL UoW) — **TB-956** wave 2 |
 
 ## Out of scope (unchanged)
 
-- Risk waiver create/revoke (**TB-956** wave 2)
+- Risk waiver create/revoke (**TB-956** wave 2 residual)
 - Informational audit (**TB-001**) — remains best-effort `TryLogAsync`
 - Baseline mutation audit rows — informational companion; recorded after successful UoW commit
 
@@ -57,4 +58,4 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 
 ## Residual dual-write
 
-Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+Risk waiver create/revoke remains sequential until a later **TB-956** wave 2 slice. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to that residual path.
