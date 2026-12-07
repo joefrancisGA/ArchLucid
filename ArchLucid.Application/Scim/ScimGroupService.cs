@@ -54,6 +54,7 @@ public sealed class ScimGroupService(
 
         await CommitRequiredAsync(
             tenantId,
+            id,
             AuditEventTypes.ScimGroupMembershipChanged,
             dataJson,
             (unitOfWork, ct) => _groups.ReplaceAsync(
@@ -83,6 +84,7 @@ public sealed class ScimGroupService(
 
         await CommitRequiredAsync(
             tenantId,
+            id,
             AuditEventTypes.ScimGroupMembershipChanged,
             dataJson,
             (unitOfWork, ct) => _groups.SetMembersAsync(
@@ -97,12 +99,13 @@ public sealed class ScimGroupService(
 
     private async Task CommitRequiredAsync(
         Guid tenantId,
+        Guid groupId,
         string eventType,
         string dataJson,
         Func<IArchLucidUnitOfWork?, CancellationToken, Task> mutateAsync,
         CancellationToken cancellationToken)
     {
-        string operationLabel = $"{eventType}:{tenantId:N}";
+        string operationLabel = $"{eventType}:{tenantId:N}:{groupId:N}";
         await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
 
         if (unitOfWork.SupportsExternalTransaction)

@@ -74,6 +74,60 @@ public sealed class ScimGroupServiceSameTxAuditTests
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task ReplaceAsync_WhenSqlUnitOfWorkAvailable_CoCommitsReplaceAndRequiredAudit()
+    {
+        (ScimGroupService sut, Mock<IScimGroupRepository> groups, Mock<IArchLucidUnitOfWork> unitOfWork, List<string> sequence) =
+            CreateSqlSut();
+
+        groups
+            .Setup(repository => repository.ReplaceAsync(
+                TenantId,
+                GroupId,
+                "g-ext",
+                "Engineers",
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Callback(() => sequence.Add("replace"))
+            .Returns(Task.CompletedTask);
+
+        JsonElement resource = JsonDocument.Parse(
+            """{"displayName":"Engineers","externalId":"g-ext"}""").RootElement;
+
+        await sut.ReplaceAsync(TenantId, GroupId, resource, CancellationToken.None);
+
+        sequence.Should().Equal("replace", "audit", "commit");
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_WhenSqlRequiredAuditFails_RollsBackWithoutCommit()
+    {
+        (ScimGroupService sut, Mock<IScimGroupRepository> groups, Mock<IArchLucidUnitOfWork> unitOfWork, _) =
+            CreateSqlSut(failAudit: true);
+
+        groups
+            .Setup(repository => repository.ReplaceAsync(
+                TenantId,
+                GroupId,
+                "g-ext",
+                "Engineers",
+                It.IsAny<CancellationToken>(),
+                unitOfWork.Object.Connection,
+                unitOfWork.Object.Transaction))
+            .Returns(Task.CompletedTask);
+
+        JsonElement resource = JsonDocument.Parse(
+            """{"displayName":"Engineers","externalId":"g-ext"}""").RootElement;
+
+        Func<Task> act = () => sut.ReplaceAsync(TenantId, GroupId, resource, CancellationToken.None);
+
+        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static (
         ScimGroupService Sut,
         Mock<IScimGroupRepository> Groups,

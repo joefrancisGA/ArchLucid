@@ -17,16 +17,25 @@ internal static class EnlistedConnectionTransactionPair
         if (connection is null && transaction is null)
             return;
 
-        if (connection is null || transaction is null)
+        if (connection is null)
         {
             throw new ArgumentException(
-                "connection and transaction must both be provided for enlisted writes, or both omitted.");
+                "connection and transaction must both be provided for enlisted writes, or both omitted.",
+                nameof(connection));
+        }
+
+        if (transaction is null)
+        {
+            throw new ArgumentException(
+                "connection and transaction must both be provided for enlisted writes, or both omitted.",
+                nameof(transaction));
         }
 
         if (!ReferenceEquals(transaction.Connection, connection))
         {
             throw new ArgumentException(
-                "transaction must belong to the provided connection for enlisted writes.");
+                "transaction must belong to the provided connection for enlisted writes.",
+                nameof(transaction));
         }
     }
 }
