@@ -41,6 +41,7 @@ export function ReviewPackagePrimaryActionTabAware(
       commitBlockedReason={props.commitBlockedReason}
       commitBlockedBlocks={props.commitBlockedBlocks}
       demoted={props.demoted === true || props.pagePrimaryOwnedElsewhere === true}
+      parentArchitectureId={props.parentArchitectureId ?? null}
     />
   );
 }
