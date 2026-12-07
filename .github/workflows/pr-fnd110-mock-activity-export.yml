@@ -38,6 +38,8 @@ jobs:
             grep: "@fnd110-sealed-manifest-list-detail"
           - label: "@fnd110-deliverables-correction-export (mock)"
             grep: "@fnd110-deliverables-correction-export"
+          - label: "@fnd110-overview-correction-strip (mock)"
+            grep: "@fnd110-overview-correction-strip"
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45

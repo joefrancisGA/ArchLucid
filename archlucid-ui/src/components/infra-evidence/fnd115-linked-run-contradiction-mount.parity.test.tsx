@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DriftSnapshotEvidenceCoverage } from "@/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage";
 import { ResourceHubSnapshotEvidenceContradiction } from "@/app/(operator)/governance/infrastructure/resources/[cloudResourceId]/ResourceHubSnapshotEvidenceContradiction";
 
-const { useReport } = vi.hoisted(() => ({ useReport: vi.fn() }));
+const { useReport, reportProps } = vi.hoisted(() => ({
+  useReport: vi.fn(),
+  reportProps: vi.fn(),
+}));
 
 vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
   useSecurityEvidencePathReportQuery: useReport,
@@ -14,13 +17,17 @@ vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport",
   InfraDiagramUnresolvedContradictionReport: (props: {
     readonly runId: string;
     readonly snapshotId: string;
-  }) => (
-    <div
-      data-testid="fnd115-contradiction-mount-stub"
-      data-run-id={props.runId}
-      data-snapshot-id={props.snapshotId}
-    />
-  ),
+    readonly coverage: { evidenceArtifactId?: string } | null;
+  }) => {
+    reportProps(props);
+    return (
+      <div
+        data-testid="fnd115-contradiction-mount-stub"
+        data-run-id={props.runId}
+        data-snapshot-id={props.snapshotId}
+      />
+    );
+  },
 }));
 
 const pin = "11111111-1111-1111-1111-111111111111";
@@ -59,6 +66,7 @@ function verifiedReport(snapshotId: string) {
 describe("FND-115 linked runId contradiction mount parity", () => {
   beforeEach(() => {
     useReport.mockReset();
+    reportProps.mockReset();
     useReport.mockReturnValue(verifiedReport(pin));
   });
 
@@ -69,6 +77,10 @@ describe("FND-115 linked runId contradiction mount parity", () => {
     const stub = screen.getByTestId("fnd115-contradiction-mount-stub");
     expect(stub).toHaveAttribute("data-run-id", runId);
     expect(stub).toHaveAttribute("data-snapshot-id", pin);
+    const driftProps = reportProps.mock.calls.at(-1)?.[0] as {
+      coverage: { evidenceArtifactId?: string } | null;
+    };
+    expect(driftProps.coverage?.evidenceArtifactId).toBe(pin);
   });
 
   it("ResourceHubSnapshotEvidenceContradiction mounts when runId and snapshotId are set", () => {
@@ -77,6 +89,10 @@ describe("FND-115 linked runId contradiction mount parity", () => {
     const stub = screen.getByTestId("fnd115-contradiction-mount-stub");
     expect(stub).toHaveAttribute("data-run-id", runId);
     expect(stub).toHaveAttribute("data-snapshot-id", pin);
+    const hubProps = reportProps.mock.calls.at(-1)?.[0] as {
+      coverage: { evidenceArtifactId?: string } | null;
+    };
+    expect(hubProps.coverage?.evidenceArtifactId).toBe(pin);
   });
 
   it("ResourceHubSnapshotEvidenceContradiction stays null without runId", () => {

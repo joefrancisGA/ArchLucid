@@ -30,10 +30,25 @@ OBLIGATION_BY_ENUM = {
 }
 
 
+def _assert_schema(document: object) -> None:
+    if not isinstance(document, dict):
+        raise AssertionError("document must be an object")
+    version = document.get("schemaVersion")
+    if version != 1:
+        raise AssertionError(f"unsupported schemaVersion {version!r}")
+
+
 class NoticePreviewDistinctParityTests(unittest.TestCase):
+    def test_rejects_unsupported_schema_version(self) -> None:
+        document = json.loads(DISTINCT_CASES.read_text(encoding="utf-8"))
+        document["schemaVersion"] = 99
+
+        with self.assertRaises(AssertionError):
+            _assert_schema(document)
+
     def test_json_oracle_matches_preview_distinct(self) -> None:
         document = json.loads(DISTINCT_CASES.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        _assert_schema(document)
 
         for case_row in document["cases"]:
             case_id = case_row["id"]
