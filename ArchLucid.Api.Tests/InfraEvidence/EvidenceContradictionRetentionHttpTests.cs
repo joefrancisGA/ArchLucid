@@ -16,8 +16,9 @@ using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.InfraEvidence.AnalyticalCapabilities;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
-using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+
+using IFindingsOrchestrator = ArchLucid.Core.Persistence.Ports.IFindingsOrchestrator;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Interfaces;
