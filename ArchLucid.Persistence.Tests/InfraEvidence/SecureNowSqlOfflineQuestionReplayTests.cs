@@ -309,6 +309,158 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
     }
 
     [SkippableFact]
+    public async Task Sql_multi_snapshot_pack_dismiss_matches_before_and_after_question_counts()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        string subscriptionId = Guid.NewGuid().ToString("D");
+        const string resourceType = "Microsoft.Web/sites";
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        DateTime createdUtc = DateTime.UtcNow;
+
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureExtractorPackageRepository packages = new(factory);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        SqlCloudResourceIdentityDirectory identityDirectory = new(factory);
+        SqlSecureNowQuestionDispositionRepository dispositions = new(factory);
+
+        Mock<IAzureInventorySnapshotPostMaterializeCoordinator> noPathRunner = new();
+        noPathRunner.Setup(x => x.OnSnapshotMaterializedAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        AzureInventorySnapshotMaterializer materializer = new(
+            snapshots,
+            identityDirectory,
+            noPathRunner.Object,
+            NullLogger<AzureInventorySnapshotMaterializer>.Instance);
+
+        async Task<Guid> MaterializeSnapshotAsync(string siteName)
+        {
+            string armId =
+                $"/subscriptions/{subscriptionId}/resourceGroups/rg-lab/providers/Microsoft.Web/sites/{siteName}";
+            byte[] zip = BuildZip(subscriptionId, armId, resourceType);
+            Guid packageId = Guid.NewGuid();
+            Guid snapshotId = Guid.NewGuid();
+
+            await packages.InsertAsync(new AzureExtractorPackageRecord
+            {
+                PackageId = packageId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                CreatedUtc = createdUtc,
+                SchemaVersion = 2,
+                ScriptVersion = "securenow-offline-test",
+                CollectionTimestampUtc = createdUtc,
+                SubscriptionId = subscriptionId,
+                OriginalFileName = $"{siteName}.zip",
+                ManifestJson = "{}",
+                PackageBytes = zip,
+            }, CancellationToken.None);
+
+            await snapshots.InsertHeaderAsync(new AzureInventorySnapshotRecord
+            {
+                SnapshotId = snapshotId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                PackageId = packageId,
+                SubscriptionId = subscriptionId,
+                CaptureStatus = AzureInventoryCaptureStatus.Pending,
+                CreatedUtc = createdUtc,
+                UpdatedUtc = createdUtc,
+            }, CancellationToken.None);
+
+            AzureInventorySnapshotMaterializeResult materializeResult =
+                await materializer.TryMaterializePackageAsync(
+                    scope,
+                    snapshotId,
+                    packageId,
+                    zip,
+                    AzureInventoryCaptureMethod.CustomerScript,
+                    "securenow-offline-test");
+
+            materializeResult.Succeeded.Should().BeTrue(materializeResult.ErrorMessage);
+
+            return snapshotId;
+        }
+
+        Guid firstSnapshotId = await MaterializeSnapshotAsync("app-lab-one");
+        Guid secondSnapshotId = await MaterializeSnapshotAsync("app-lab-two");
+
+        EffectiveGovernanceLoader governanceLoader =
+            await SeedSubscriptionOwnershipPolicyPackAsync(factory, scope, CancellationToken.None);
+        AzureInventorySnapshotGraphResolver graphResolver = new(snapshots);
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        SecureNowQuestionDispositionService service = new(
+            dispositions,
+            snapshots,
+            audit.Object,
+            inferredConnectionRepository: null,
+            effectiveGovernanceLoader: governanceLoader,
+            graphResolver: graphResolver);
+
+        IReadOnlyList<SecureNowQuestionRecord> beforeFirst =
+            await service.ListQuestionsAsync(scope, firstSnapshotId);
+        IReadOnlyList<SecureNowQuestionRecord> beforeSecond =
+            await service.ListQuestionsAsync(scope, secondSnapshotId);
+
+        const int expectedOpenQuestionCount = 2;
+        beforeFirst.Should().HaveCount(expectedOpenQuestionCount);
+        beforeSecond.Should().HaveCount(expectedOpenQuestionCount);
+        beforeFirst.Should().Contain(question => question.QuestionKey == SubscriptionOwnershipQuestionKey);
+        beforeSecond.Should().Contain(question => question.QuestionKey == SubscriptionOwnershipQuestionKey);
+
+        SecureNowQuestionRecord packQuestion = beforeFirst
+            .Should()
+            .ContainSingle(question => question.QuestionKey == SubscriptionOwnershipQuestionKey)
+            .Subject;
+
+        SecureNowQuestionDispositionMutationResult dismissed = await service.IgnoreAsync(
+            scope,
+            firstSnapshotId,
+            new SecureNowQuestionDispositionWriteRequest
+            {
+                SubscriptionId = subscriptionId,
+                ResourceId = string.Empty,
+                QuestionKey = packQuestion.QuestionKey,
+                Source = SecureNowQuestionSource.PolicyPack,
+                ScopeKind = SecureNowQuestionScopeKind.Subscription,
+                AnswerCode = null,
+                AnswerText = null,
+                Reason = SubscriptionOwnershipDismissReason,
+                EvidenceFingerprint = packQuestion.EvidenceFingerprint,
+            },
+            "securenow-offline-lab");
+
+        dismissed.Succeeded.Should().BeTrue(dismissed.ErrorMessage);
+
+        IReadOnlyList<SecureNowQuestionRecord> afterFirst =
+            await service.ListQuestionsAsync(scope, firstSnapshotId);
+        IReadOnlyList<SecureNowQuestionRecord> afterSecond =
+            await service.ListQuestionsAsync(scope, secondSnapshotId);
+
+        const int expectedAfterDismissCount = expectedOpenQuestionCount - 1;
+        afterFirst.Should().HaveCount(expectedAfterDismissCount);
+        afterSecond.Should().HaveCount(expectedAfterDismissCount);
+        afterFirst.Should().NotContain(question => question.QuestionKey == SubscriptionOwnershipQuestionKey);
+        afterSecond.Should().NotContain(question => question.QuestionKey == SubscriptionOwnershipQuestionKey);
+    }
+
+    [SkippableFact]
     public async Task Sql_policy_pack_elicitation_and_code_only_disposition_survive_sql_readback_and_reload()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
