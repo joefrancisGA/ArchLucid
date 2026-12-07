@@ -81,6 +81,6 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
 
-`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) still audit without a metadata row until a follow-on tranche.
+`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) route completion through the same `RecordAsync` path (export types `analysis-report-docx-async` / `analysis-report-consulting-docx-async`) so metadata + Required audit share the SQL UoW.
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
