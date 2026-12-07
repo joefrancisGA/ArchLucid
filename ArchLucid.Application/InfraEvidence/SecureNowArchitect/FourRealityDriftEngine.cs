@@ -1,4 +1,3 @@
-using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Architecture;
@@ -272,7 +271,8 @@ public sealed class FourRealityDriftEngine(
 
         return new PrivilegePathEngineResult
         {
-            Succeeded = AnalysisRecoveryFenceContext.Current?.ObservationUtc is null || ingestResult.FailedCount == 0,
+            Succeeded = SecureNowFindingIngestOutcome.IsBatchSucceeded(ingestResult),
+            ErrorMessage = SecureNowFindingIngestOutcome.PartialFailureMessage(ingestResult),
             PathsDiscovered = candidates.Count,
             PathsPersisted = pathsPersisted,
             FindingsIngested = ingestResult.IngestedCount,

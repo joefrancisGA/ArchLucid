@@ -42,6 +42,56 @@ public sealed class SecurityEvidencePathSearchContinuationTests
     }
 
     [Fact]
+    public void LimitHitMerger_keeps_first_page_fan_out_when_continuation_only_hits_max_paths()
+    {
+        IReadOnlyList<SecurityEvidencePathSearchLimitHit> mergedHits =
+            SecurityEvidencePathSearchLimitHitMerger.Merge(
+                [
+                    new SecurityEvidencePathSearchLimitHit
+                    {
+                        Kind = SecurityEvidencePathSearchLimitKind.MaxFanOut,
+                        LimitValue = 2,
+                        PathsEmitted = 4,
+                    },
+                    new SecurityEvidencePathSearchLimitHit
+                    {
+                        Kind = SecurityEvidencePathSearchLimitKind.MaxPaths,
+                        LimitValue = PrivilegePathEngineOptions.DefaultMaxPaths,
+                        PathsEmitted = 4,
+                    },
+                ],
+                [
+                    new SecurityEvidencePathSearchLimitHit
+                    {
+                        Kind = SecurityEvidencePathSearchLimitKind.MaxPaths,
+                        LimitValue = PrivilegePathEngineOptions.ContinuationMaxPaths,
+                        PathsEmitted = 50,
+                    },
+                ]);
+
+        mergedHits.Should().Contain(hit => hit.Kind == SecurityEvidencePathSearchLimitKind.MaxFanOut && hit.LimitValue == 2);
+        mergedHits.Should().Contain(hit => hit.Kind == SecurityEvidencePathSearchLimitKind.MaxPaths);
+    }
+
+    [Fact]
+    public void LimitHitMerger_drops_first_page_max_paths_when_continuation_clears_path_cap()
+    {
+        IReadOnlyList<SecurityEvidencePathSearchLimitHit> mergedHits =
+            SecurityEvidencePathSearchLimitHitMerger.Merge(
+                [
+                    new SecurityEvidencePathSearchLimitHit
+                    {
+                        Kind = SecurityEvidencePathSearchLimitKind.MaxPaths,
+                        LimitValue = PrivilegePathEngineOptions.DefaultMaxPaths,
+                        PathsEmitted = 20,
+                    },
+                ],
+                []);
+
+        mergedHits.Should().BeEmpty();
+    }
+
+    [Fact]
     public void ApplyIfNeeded_does_not_continue_when_explicit_options_are_used()
     {
         InventoryPrivilegePathGraphSnapshot graph = BuildManyPrivilegePaths(25);
