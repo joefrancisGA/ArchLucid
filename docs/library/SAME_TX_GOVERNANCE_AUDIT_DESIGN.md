@@ -58,3 +58,5 @@ When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject
 ## Residual dual-write
 
 Operator disposition and waiver paths remain sequential until **TB-956** wave 2. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to out-of-scope paths.
+
+`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) still audit without a metadata row until a follow-on tranche.

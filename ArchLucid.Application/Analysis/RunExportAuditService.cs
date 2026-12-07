@@ -2,8 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
+using ArchLucid.Application.Common;
 using ArchLucid.Contracts.Metadata;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Serialization;
 
@@ -19,6 +21,7 @@ namespace ArchLucid.Application.Analysis;
 public sealed class RunExportAuditService(
     IRunExportRecordRepository repository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<RunExportAuditService> logger) : IRunExportAuditService
 {
     private static readonly JsonSerializerOptions AnalysisRequestPersistJsonOptions = new(JsonSerializerDefaults.Web)
@@ -27,6 +30,8 @@ public sealed class RunExportAuditService(
     };
     private readonly IRunExportRecordRepository _repository = repository ?? throw new ArgumentNullException(nameof(repository));
     private readonly IAuditService _auditService = auditService ?? throw new ArgumentNullException(nameof(auditService));
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
     private readonly ILogger<RunExportAuditService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     public async Task<RunExportRecord> RecordAsync(string runId, string exportType, string format, string fileName, string? templateProfile,
@@ -88,36 +93,69 @@ public sealed class RunExportAuditService(
             CompareRunId = analysisRequest?.CompareRunId,
             CreatedUtc = TimeProvider.System.UtcNowDateTime()
         };
-        await _repository.CreateAsync(record, cancellationToken);
-        RunExportRecordScopedReadNormalizer.NormalizeInPlace(record);
-        if (!emitArchitectureDocxExportGeneratedAudit)
-            return record;
-        Guid? auditRunId = TryParseRunGuid(runId);
-        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
-        AuditEvent exportGeneratedAudit = new()
-        {
-            OccurredUtc = occurredUtc,
-            EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
-            RunId = auditRunId,
-            DataJson = JsonSerializer.Serialize(
-                new
-                {
-                    runId,
-                    exportRecordId = record.ExportRecordId,
-                    exportType = record.ExportType,
-                    fileName = record.FileName,
-                    templateProfile = record.TemplateProfile,
-                    manifestVersion = record.ManifestVersion,
-                    compareWithRunId = analysisRequest?.CompareRunId
-                }, AuditJsonSerializationOptions.Instance)
-        };
 
-        await DurableAuditLogRetry.LogOrThrowAsync(
-            ct => _auditService.LogAsync(exportGeneratedAudit, ct),
-            _logger,
-            $"ArchitectureDocxExportGenerated:{runId}",
-            cancellationToken,
-            auditEventTypeForMetrics: AuditEventTypes.ArchitectureDocxExportGenerated);
+        if (!emitArchitectureDocxExportGeneratedAudit)
+        {
+            await _repository.CreateAsync(record, cancellationToken);
+            RunExportRecordScopedReadNormalizer.NormalizeInPlace(record);
+
+            return record;
+        }
+
+        AuditEvent exportGeneratedAudit = BuildArchitectureDocxExportGeneratedAudit(runId, record, analysisRequest);
+        string operationLabel = $"ArchitectureDocxExportGenerated:{runId}";
+
+        await using IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken);
+
+        if (unitOfWork.SupportsExternalTransaction)
+        {
+            try
+            {
+                await _repository.CreateAsync(
+                    record,
+                    cancellationToken,
+                    unitOfWork.Connection,
+                    unitOfWork.Transaction);
+
+                await DurableAuditLogRetry.LogOrThrowAsync(
+                    ct => _auditService.LogAsync(exportGeneratedAudit, unitOfWork, ct),
+                    _logger,
+                    operationLabel,
+                    cancellationToken,
+                    auditEventTypeForMetrics: AuditEventTypes.ArchitectureDocxExportGenerated);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+        }
+        else
+        {
+            try
+            {
+                await _repository.CreateAsync(record, cancellationToken);
+                await unitOfWork.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await TryRollbackAfterFailureAsync(unitOfWork, operationLabel);
+
+                throw;
+            }
+
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => _auditService.LogAsync(exportGeneratedAudit, ct),
+                _logger,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.ArchitectureDocxExportGenerated);
+        }
+
+        RunExportRecordScopedReadNormalizer.NormalizeInPlace(record);
 
         return record;
     }
@@ -154,6 +192,48 @@ public sealed class RunExportAuditService(
                         errorMessage
                     }, AuditJsonSerializationOptions.Instance)
             }, cancellationToken);
+    }
+
+    private async Task TryRollbackAfterFailureAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "Run export audit {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private static AuditEvent BuildArchitectureDocxExportGeneratedAudit(
+        string runId,
+        RunExportRecord record,
+        PersistedAnalysisExportRequest? analysisRequest)
+    {
+        Guid? auditRunId = TryParseRunGuid(runId);
+        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
+
+        return new AuditEvent
+        {
+            OccurredUtc = occurredUtc,
+            EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
+            RunId = auditRunId,
+            DataJson = JsonSerializer.Serialize(
+                new
+                {
+                    runId,
+                    exportRecordId = record.ExportRecordId,
+                    exportType = record.ExportType,
+                    fileName = record.FileName,
+                    templateProfile = record.TemplateProfile,
+                    manifestVersion = record.ManifestVersion,
+                    compareWithRunId = analysisRequest?.CompareRunId
+                }, AuditJsonSerializationOptions.Instance)
+        };
     }
 
     private static string? SerializeAnalysisRequestForPersist(PersistedAnalysisExportRequest? analysisRequest)
