@@ -47,7 +47,8 @@ py -3 scripts/assurance/verify_incremental_equivalence.py `
 
 | Workflow | Covers |
 | --- | --- |
-| [pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) | FND-075 SecureNow restart + FND-076 reuse + **FND-086** `Actual_worker_checks_negative_reuse_against_independent_full_captures` |
+| [pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml) | FND-075 SecureNow restart + FND-076 reuse + **FND-086** `Actual_worker_checks_negative_reuse_against_independent_full_captures` (PR path-scoped) |
+| [g-ops-02-securenow-worker-restart](../../.github/workflows/g-ops-02-securenow-worker-restart.yml) | **G-OPS-02** owner `workflow_dispatch` receipt on arbitrary SHA — [runbook](../runbooks/G_OPS_02_SECURENOW_WORKER_RESTART_REHEARSAL.md) |
 | [fnd083-audited-lineage-rehearsal](../../.github/workflows/fnd083-audited-lineage-rehearsal.yml) | Shared planner + recovery observation |
 | [fnd084-authority-lineage-sql](../../.github/workflows/fnd084-authority-lineage-sql.yml) | FND-084 SQL lineage + shadow adapter + recovery |
 | [fnd125-journal-window](../../.github/workflows/fnd125-journal-window.yml) | FND-125 journal window unit suite |
