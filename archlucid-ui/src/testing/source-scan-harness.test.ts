@@ -60,6 +60,23 @@ describe("source-scan harness", () => {
     ).toThrow();
   });
 
+  it("flags empty named imports and allows per-specifier type re-exports", () => {
+    const modulePath = "@/components/reviews/RunDetailPresenterElicitationBridge";
+
+    expect(() =>
+      assertNoValueImportFromModule(`import {} from "${modulePath}";`, modulePath),
+    ).toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(`export { type BridgeProps } from "${modulePath}";`, modulePath),
+    ).not.toThrow();
+    expect(() =>
+      assertNoValueImportFromModule(
+        `export { type BridgeProps, Bridge } from "${modulePath}";`,
+        modulePath,
+      ),
+    ).toThrow();
+  });
+
   it("allows type-only named specifiers and rejects mixed type and value specifiers", () => {
     const modulePath = "@/components/alerts/AlertsInboxInteractiveClient";
 

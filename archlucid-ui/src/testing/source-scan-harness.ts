@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import ts from "typescript";
+import * as ts from "typescript";
 import { expect } from "vitest";
 
 import {
@@ -98,6 +98,11 @@ function moduleSpecifierText(node: ts.ImportDeclaration | ts.ExportDeclaration):
 }
 
 function namedImportHasValueSpecifier(named: ts.NamedImports): boolean {
+  // `import {} from` still evaluates the module for side effects.
+  if (named.elements.length === 0) {
+    return true;
+  }
+
   return named.elements.some((element) => element.isTypeOnly !== true);
 }
 
@@ -130,13 +135,32 @@ function importDeclarationPullsRuntime(node: ts.ImportDeclaration): boolean {
   return namedImportHasValueSpecifier(bindings);
 }
 
+function namedExportHasValueSpecifier(named: ts.NamedExports): boolean {
+  // `export {} from` still evaluates the module.
+  if (named.elements.length === 0) {
+    return true;
+  }
+
+  return named.elements.some((element) => element.isTypeOnly !== true);
+}
+
 /** True when a re-export can pull the module into the runtime graph. */
 function exportDeclarationPullsRuntime(node: ts.ExportDeclaration): boolean {
   if (node.moduleSpecifier === undefined) {
     return false;
   }
 
-  return node.isTypeOnly !== true;
+  if (node.isTypeOnly === true) {
+    return false;
+  }
+
+  const clause = node.exportClause;
+
+  if (clause === undefined || ts.isNamespaceExport(clause)) {
+    return true;
+  }
+
+  return namedExportHasValueSpecifier(clause);
 }
 
 /**
