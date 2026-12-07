@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -19,6 +19,13 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { GraphMode } from "@/app/(operator)/insights/evidence-graph/_sections/graph-page-helpers";
 
 const GRAPH_DEPTH_CHIP_OPTIONS = [1, 2, 3] as const;
+
+const GRAPH_DEPTH_INPUT_MIN = GRAPH_DEPTH_CHIP_OPTIONS[0];
+const GRAPH_DEPTH_INPUT_MAX = GRAPH_DEPTH_CHIP_OPTIONS[GRAPH_DEPTH_CHIP_OPTIONS.length - 1];
+
+function clampGraphDepthInput(value: number): number {
+  return Math.min(GRAPH_DEPTH_INPUT_MAX, Math.max(GRAPH_DEPTH_INPUT_MIN, Math.floor(value)));
+}
 
 export type GraphModeAuxiliaryFieldsProps = {
   mode: GraphMode;
@@ -46,6 +53,11 @@ export function GraphModeAuxiliaryFields(props: GraphModeAuxiliaryFieldsProps) {
   const pathname = usePathname() ?? EVIDENCE_GRAPH_PATH;
   const searchParams = useSearchParams();
   const currentSearch = searchParams.toString();
+  const [depthDraft, setDepthDraft] = useState(String(depth));
+
+  useEffect(() => {
+    setDepthDraft(String(depth));
+  }, [depth]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -64,9 +76,32 @@ export function GraphModeAuxiliaryFields(props: GraphModeAuxiliaryFieldsProps) {
     };
   }, [currentSearch, decisionId, mode, nodeId, pathname, router]);
 
+  const commitDepthToUrl = useCallback(
+    (nextDepth: number) => {
+      router.replace(graphNeighborhoodDepthHrefFromSearch(currentSearch, nextDepth, pathname), { scroll: false });
+    },
+    [currentSearch, pathname, router],
+  );
+
   const onDepthChipSelect = (nextDepth: number): void => {
-    onDepthChange(nextDepth);
-    router.replace(graphNeighborhoodDepthHrefFromSearch(currentSearch, nextDepth, pathname), { scroll: false });
+    const clamped = clampGraphDepthInput(nextDepth);
+    setDepthDraft(String(clamped));
+    onDepthChange(clamped);
+    commitDepthToUrl(clamped);
+  };
+
+  const commitDepthDraft = (): void => {
+    const parsed = Number(depthDraft.trim());
+
+    if (!Number.isFinite(parsed)) {
+      setDepthDraft(String(depth));
+      return;
+    }
+
+    const clamped = clampGraphDepthInput(parsed);
+    setDepthDraft(String(clamped));
+    onDepthChange(clamped);
+    commitDepthToUrl(clamped);
   };
 
   if (mode === "decision-subgraph") {
@@ -103,10 +138,17 @@ export function GraphModeAuxiliaryFields(props: GraphModeAuxiliaryFieldsProps) {
             <Input
               id="graph-depth"
               type="number"
-              min={0}
-              max={10}
-              value={depth}
-              onChange={(e) => onDepthChipSelect(Number(e.target.value))}
+              min={GRAPH_DEPTH_INPUT_MIN}
+              max={GRAPH_DEPTH_INPUT_MAX}
+              value={depthDraft}
+              onChange={(e) => setDepthDraft(e.target.value)}
+              onBlur={commitDepthDraft}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  commitDepthDraft();
+                }
+              }}
               className="mt-1.5 w-20"
             />
           </div>

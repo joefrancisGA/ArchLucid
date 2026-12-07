@@ -14,6 +14,7 @@ import {
 import { AUTH_BOOTSTRAP_CLAIM_DISCIPLINE } from "@/lib/auth-bootstrap-evidence-copy";
 import { TRUST_CENTER_PUBLIC_LAYOUT } from "@/lib/trust-center-public-layout";
 
+import { PostAuthBootstrapBreadcrumb } from "./PostAuthBootstrapBreadcrumb";
 import { PostAuthBootstrapClaimOrientationStrip } from "./PostAuthBootstrapClaimOrientationStrip";
 
 type PostAuthBootstrapBuyerChromeProps = {
@@ -48,6 +49,9 @@ export function PostAuthBootstrapBuyerChrome({ children }: PostAuthBootstrapBuye
             )}
           >
             <div data-testid="post-auth-bootstrap-orientation-top">
+              <div className="mb-4 text-left">
+                <PostAuthBootstrapBreadcrumb />
+              </div>
               <PageHeaderClaimDiscipline
                 text={AUTH_BOOTSTRAP_CLAIM_DISCIPLINE}
                 testId="post-auth-bootstrap-claim-discipline"
