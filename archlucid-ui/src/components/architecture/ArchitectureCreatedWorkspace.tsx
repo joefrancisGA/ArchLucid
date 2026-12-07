@@ -115,6 +115,7 @@ export type ArchitectureCreatedWorkspaceProps = {
   readonly canEditDiagram: boolean;
   readonly findings: readonly QuickDecisionFinding[];
   readonly scopedEvidenceContradictionReviews?: readonly ScopedEvidenceContradictionReviewItem[];
+  readonly evidenceGraphSnapshotId?: string | null;
   readonly findingsTriageVisibleCount?: number;
   readonly panels: ArchitectureCreatedWorkspacePanels;
   readonly correctionHref: string | null;
@@ -435,6 +436,7 @@ export function ArchitectureCreatedWorkspace(props: ArchitectureCreatedWorkspace
                 runId={props.baseline.runId}
                 findings={props.findings}
                 scopedEvidenceContradictionReviews={props.scopedEvidenceContradictionReviews}
+                evidenceGraphSnapshotId={props.evidenceGraphSnapshotId}
                 diagramNodes={diagramNodes}
                 onHighlightedNodeIdChange={setHighlightedNodeId}
                 diagram={

@@ -82,6 +82,21 @@
       "expectHumanAdjudicationPending": false,
       "expectNotice": "review-required",
       "expectPreviewDistinctBucket": "review-required"
+    },
+    {
+      "id": "chain-recorded-required-notice",
+      "tenantId": "11111111-1111-1111-1111-111111111306",
+      "workspaceId": "22222222-2222-2222-2222-222222222306",
+      "projectId": "33333333-3333-3333-3333-333333333306",
+      "original": [{ "findingId": "severe", "severity": "Info" }],
+      "corrected": [{ "findingId": "severe", "severity": "Critical" }],
+      "hasComparableEvidenceCoverage": true,
+      "obligation": "RecordedRequired",
+      "scopeVerified": true,
+      "expectMateriality": "VerifiedMaterial",
+      "expectHumanAdjudicationPending": true,
+      "expectNotice": "review-required",
+      "expectPreviewDistinctBucket": "review-required"
     }
   ]
 }

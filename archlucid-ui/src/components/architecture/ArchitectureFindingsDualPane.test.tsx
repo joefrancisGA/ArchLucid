@@ -22,6 +22,15 @@ vi.mock("@/hooks/use-working-back-locator", () => ({
   }),
 }));
 
+const engineeringCaseLinkArgs = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+
+vi.mock("@/lib/findings/use-evidence-contradiction-engineering-case-link", () => ({
+  useEvidenceContradictionEngineeringCaseLink: (...args: unknown[]) => {
+    engineeringCaseLinkArgs.calls.push(args);
+    return { href: null, loading: false };
+  },
+}));
+
 function makeFinding(
   overrides: Partial<QuickDecisionFinding> & Pick<QuickDecisionFinding, "findingId" | "title">,
 ): QuickDecisionFinding {
@@ -44,6 +53,7 @@ function makeFinding(
 describe("ArchitectureFindingsDualPane", () => {
   beforeEach(() => {
     searchParamsHarness.query = "";
+    engineeringCaseLinkArgs.calls.length = 0;
     window.history.replaceState({}, "", "/architecture/reviews/run-dual");
   });
 
@@ -234,6 +244,29 @@ describe("ArchitectureFindingsDualPane", () => {
       "aria-pressed",
       "false",
     );
+  });
+
+  it("threads evidenceGraphSnapshotId into contradiction mount engineering link inputs", () => {
+    const graphSnapshotId = "fca1a8eb-f9a3-45d7-a515-7abf3ad2a93b";
+    const review = {
+      observations: [
+        { value: "true", source: "capture-a", evidenceReference: "receipt-a", provenance: "ObservedFact" },
+        { value: "false", source: "capture-b", evidenceReference: "receipt-b", provenance: "ObservedFact" },
+      ],
+      nextStep: "Compare receipts.",
+    };
+
+    render(
+      <ArchitectureFindingsDualPane
+        runId="run-create-home"
+        findings={[]}
+        evidenceGraphSnapshotId={graphSnapshotId}
+        scopedEvidenceContradictionReviews={[{ findingId: "scoped-conflict", review }]}
+        diagram={<div>Diagram</div>}
+      />,
+    );
+
+    expect(engineeringCaseLinkArgs.calls[0]).toEqual(["run-create-home", "scoped-conflict", graphSnapshotId]);
   });
 
   it("mounts FND-115 contradiction review beside the diagram without implying exposure", () => {

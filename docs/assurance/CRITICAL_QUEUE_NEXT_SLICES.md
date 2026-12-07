@@ -162,6 +162,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B13-9** | PreviewDistinct + print FND-116 in PR smoke | `run_optional_agent_slices_pr_smoke.sh` | Distinct dotnet harness + print script |
 | **B13-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B13 rows documented |
 
+## Batch 14 lane (agent-owned) — `cursor/fnd-assurance-batch14-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B14-1** | Diagrams workbench snapshot pin | `DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx` | `runId` + `snapshotId` on contradiction report |
+| **B14-2** | Attack-path report snapshot pin | `RemediationFactoryAttackPathReportSection.fnd115-snapshot-pin.test.tsx` | `linkedRunId` + `snapshotId` stub attrs |
+| **B14-3** | Chain `RecordedRequired` row | `correction-chain-oracle-cases.json` | Notice/distinct buckets pinned |
+| **B14-4** | Notice preview Python parity | `test_notice_preview_parity.py` | Matches `notice-preview-parity-cases.json` |
+| **B14-5** | Full optional runner parity | `run_optional_agent_slices.sh` | Preview + distinct Python legs documented |
+| **B14-6** | Create-home graph snapshot → mount | `ArchitectureFindingsDualPane` + dual-pane vitest | `evidenceGraphSnapshotId` threaded |
+| **B14-7** | FND-116 helper fixture test | `run-detail-fnd116-export-block-coherence-test-helpers.test.tsx` | Shared coverage pins blocked line |
+| **B14-8** | Sealed list ↔ detail E2E | `@fnd110-sealed-manifest-list-detail` Playwright | Same run pin on list navigation |
+| **B14-9** | PR smoke path filters | `pr-optional-agent-slices-smoke.yml` | `fnd111` parity JSON + preview scripts |
+| **B14-10** | Index linkage | [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) | B14 rows documented |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).
