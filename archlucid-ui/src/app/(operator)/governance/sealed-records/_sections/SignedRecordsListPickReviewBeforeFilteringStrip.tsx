@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { AskRunIdPicker } from "@/components/AskRunIdPicker";
 import { useWorkspaceActiveRun } from "@/components/WorkspaceActiveRunContext";
@@ -25,15 +25,27 @@ export function SignedRecordsListPickReviewBeforeFilteringStrip(
         ? workspaceRunId
         : "";
 
+  const onSelectReviewRef = useRef(props.onSelectReview);
+  onSelectReviewRef.current = props.onSelectReview;
+  const autoPickedWorkspaceRunIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (props.selectedReviewId.trim().length > 0) {
       return;
     }
 
-    if (workspaceRunId.length > 0) {
-      props.onSelectReview(workspaceRunId);
+    if (workspaceRunId.length === 0) {
+      autoPickedWorkspaceRunIdRef.current = null;
+      return;
     }
-  }, [props.onSelectReview, props.selectedReviewId, workspaceRunId]);
+
+    if (autoPickedWorkspaceRunIdRef.current === workspaceRunId) {
+      return;
+    }
+
+    autoPickedWorkspaceRunIdRef.current = workspaceRunId;
+    onSelectReviewRef.current(workspaceRunId);
+  }, [props.selectedReviewId, workspaceRunId]);
 
   return (
     <section

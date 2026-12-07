@@ -1,27 +1,29 @@
+"use client";
+
 import Link from "next/link";
 
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import {
   GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_TITLE,
   GOVERNANCE_INFRASTRUCTURE_TERRAFORM_PAGE_TITLE,
 } from "@/lib/governance/governance-infrastructure-copy";
-import { GOVERNANCE_INFRASTRUCTURE_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
-import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { infrastructureOverviewPathForProductLine } from "@/lib/product-line/securenow-infrastructure-routes";
 import { cn } from "@/lib/utils";
 
 /** Terraform mapping workbench breadcrumb (ITE). */
-export function TerraformBreadcrumb(): React.JSX.Element | null {
+export function TerraformBreadcrumb(): React.JSX.Element {
   const { productLine } = useProductLine();
-
-  if (productLine === "security") {
-    return null;
-  }
+  const infrastructureOverviewPath = infrastructureOverviewPathForProductLine(productLine);
 
   return (
     <nav aria-label="Breadcrumb" data-testid="infra-terraform-breadcrumb">
       <ol className={cn("m-0 flex flex-wrap items-center gap-1 p-0 list-none", OPERATOR_TYPOGRAPHY.helper)}>
         <li>
-          <Link href={GOVERNANCE_INFRASTRUCTURE_PATH} className={cn("text-al-link hover:underline", OPERATOR_LINK.inline)}>
+          <Link
+            href={infrastructureOverviewPath}
+            className={cn("text-al-link hover:underline", OPERATOR_LINK.inline)}
+          >
             {GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PAGE_TITLE}
           </Link>
         </li>

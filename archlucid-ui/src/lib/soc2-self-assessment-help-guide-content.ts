@@ -28,6 +28,7 @@ export type Soc2SelfAssessmentHelpJobMatrixRow = {
   readonly label: string;
   readonly when: string;
   readonly href?: string;
+  readonly isCurrent?: boolean;
 };
 
 /** Explicit job split vs CAIQ, Trust Center, and procurement (TB-1749). */
@@ -35,6 +36,7 @@ export const SOC2_SELF_ASSESSMENT_HELP_JOB_MATRIX: readonly Soc2SelfAssessmentHe
   {
     label: "This SOC 2 self-assessment",
     when: "TSC control readiness mapping and gap register",
+    isCurrent: true,
   },
   {
     label: "CAIQ / SIG questionnaires",
