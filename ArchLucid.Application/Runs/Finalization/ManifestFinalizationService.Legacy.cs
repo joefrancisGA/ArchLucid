@@ -1,5 +1,7 @@
+using System.Data;
 using System.Text.Json;
 
+using ArchLucid.Application.Common;
 using ArchLucid.Application.Integration;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Audit;
@@ -18,7 +20,7 @@ namespace ArchLucid.Application.Runs.Finalization;
 
 public sealed partial class ManifestFinalizationService
 {
-    private async Task<ManifestFinalizationResult> FinalizeLegacyAsync(ScopeContext scope, ManifestFinalizationRequest request, IArchLucidUnitOfWork uow,
+    internal async Task<ManifestFinalizationResult> FinalizeLegacyAsync(ScopeContext scope, ManifestFinalizationRequest request, IArchLucidUnitOfWork uow,
         CancellationToken cancellationToken)
     {
         RunRecord? header = await runRepository.GetByIdAsync(scope, request.RunId, cancellationToken);
@@ -54,14 +56,21 @@ public sealed partial class ManifestFinalizationService
                 throw new InvalidOperationException("Artifact bundle on the run record does not match the expected bundle for finalization.");
         }
 
-        ManifestDocument persisted = await PersistPipelineArtifactsForFinalizationAsync(scope, request, cancellationToken);
+        IDbConnection? enlistConnection = uow.SupportsExternalTransaction ? uow.Connection : null;
+        IDbTransaction? enlistTransaction = uow.SupportsExternalTransaction ? uow.Transaction : null;
+
+        ManifestDocument persisted = await PersistPipelineArtifactsForFinalizationAsync(
+            scope,
+            request,
+            cancellationToken,
+            enlistConnection,
+            enlistTransaction);
         RuleAuditTracePayload audit = request.Trace.RequireRuleAudit();
         header.LegacyRunStatus = nameof(ArchitectureRunStatus.Committed);
         header.CurrentManifestVersion = request.Contract.Metadata.ManifestVersion;
         header.GoldenManifestId = persisted.ManifestId;
         header.DecisionTraceId = audit.DecisionTraceId;
         header.CompletedUtc ??= TimeProvider.System.UtcNowDateTime();
-        await runRepository.UpdateAsync(header, cancellationToken);
 
         AuditEvent finalized = scope.CreateAuditEvent(
             AuditEventTypes.ManifestFinalized,
@@ -79,12 +88,7 @@ public sealed partial class ManifestFinalizationService
         finalized.ManifestId = persisted.ManifestId;
         finalized.CorrelationId = request.CorrelationId;
 
-        await DurableAuditLogRetry.LogOrThrowAsync(
-            ct => auditService.LogAsync(finalized, ct),
-            _logger,
-            $"ManifestFinalized:{request.RunId:N}",
-            cancellationToken,
-            auditEventTypeForMetrics: AuditEventTypes.ManifestFinalized);
+        string operationLabel = $"ManifestFinalized:{request.RunId:N}";
         string? verifiedManifestHash = await RunIntegrationEventManifestHashResolver.TryResolveVerifiedManifestHashAsync(
             request.RunId,
             scope,
@@ -111,9 +115,53 @@ public sealed partial class ManifestFinalizationService
         };
         byte[] utf8 = JsonSerializer.SerializeToUtf8Bytes(outboxPayload, IntegrationEventJson.Options);
         string messageId = $"{request.RunId:N}:{IntegrationEventTypes.ManifestFinalizedV1}";
-        await integrationEventOutbox.EnqueueAsync(request.RunId, IntegrationEventTypes.ManifestFinalizedV1, messageId, utf8, scope.TenantId, scope.WorkspaceId,
-            scope.ProjectId, cancellationToken);
-        await uow.CommitAsync(cancellationToken);
+
+        if (uow.SupportsExternalTransaction)
+        {
+            await runRepository.UpdateAsync(header, cancellationToken, enlistConnection, enlistTransaction);
+
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => auditService.LogAsync(finalized, uow, ct),
+                _logger,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.ManifestFinalized);
+
+            await integrationEventOutbox.EnqueueAsync(
+                request.RunId,
+                IntegrationEventTypes.ManifestFinalizedV1,
+                messageId,
+                utf8,
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                enlistConnection!,
+                enlistTransaction!,
+                cancellationToken);
+
+            await uow.CommitAsync(cancellationToken);
+        }
+        else
+        {
+            await runRepository.UpdateAsync(header, cancellationToken);
+            await integrationEventOutbox.EnqueueAsync(
+                request.RunId,
+                IntegrationEventTypes.ManifestFinalizedV1,
+                messageId,
+                utf8,
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => auditService.LogAsync(finalized, ct),
+                _logger,
+                operationLabel,
+                cancellationToken,
+                auditEventTypeForMetrics: AuditEventTypes.ManifestFinalized);
+        }
 
         IReadOnlyList<Guid> supersededManifestIds =
             await goldenManifestRepository.SupersedeUnreferencedActiveGoldenManifestsAsync(scope, persisted.ManifestId, null, null, cancellationToken);
