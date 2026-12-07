@@ -26,7 +26,14 @@ export function ReviewShareCollaboratorStrip(props: ReviewShareCollaboratorStrip
         href={inviteHref}
         className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
         data-testid="review-invite-collaborator-link"
+        aria-disabled={props.canInviteReviewer === false}
+        tabIndex={props.canInviteReviewer === false ? -1 : undefined}
         title={props.canInviteReviewer === false ? "Workspace admin access required to send invitations" : undefined}
+        onClick={(event) => {
+          if (props.canInviteReviewer === false) {
+            event.preventDefault();
+          }
+        }}
       >
         <Users className="h-4 w-4" aria-hidden />
         Invite reviewer

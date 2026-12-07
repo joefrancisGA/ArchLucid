@@ -83,6 +83,14 @@ public sealed class Fnd118ScopedAbsenceOracleHarnessTests
                 OperationalDependencyGraph graph = GraphWithDnsEdge();
                 return (graph, [ValidAbsentCheck(graph)]);
             }
+            case "secureNowOfflineReplayAbsentCheck":
+            {
+                OperationalDependencyGraph graph = EmptyGraph();
+
+                return (graph, [ValidAbsentCheck(graph) with { EvidenceRecordId = "securenow-offline-replay-receipt" }]);
+            }
+            case "secureNowOfflineReplayNoChecks":
+                return (EmptyGraph(), []);
             default:
                 throw new InvalidOperationException($"Unknown FND-118 fixture kind '{fixture.GetProperty("kind").GetString()}'.");
         }

@@ -4,14 +4,13 @@ import Link from "next/link";
 import { CircleHelp } from "lucide-react";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
-import { InfrastructureAskDrawerHost } from "@/components/infra-evidence/InfrastructureAskDrawerHost";
-
 import { ArchLucidWordmarkLink } from "@/components/ArchLucidWordmarkLink";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { OperatorShellStatusQueryGate } from "@/components/shell/OperatorShellStatusQueryGate";
 import {
   AppShellIdleOverlaysDeferred,
   AppShellKeyboardShortcutBoundaryDeferred,
+  AppShellLivelihoodMutationResumeHostDeferred,
   AppShellMainAffordancesDeferred,
   AppShellMainContentGateDeferred,
   AppShellStatusBannersDeferred,
@@ -24,22 +23,20 @@ import {
   CtoDemoJourneyCaptionBarDeferred,
   DevTestingShellShortcutsDeferred,
   DevTestingQuickSwitchPanelDeferred,
+  FirstSessionPurposeChooserHostDeferred,
   FrictionlessTrialBannerDeferred,
   HelpPanelDeferred,
   HelpSearchPanelDeferred,
-  OnboardingTourDeferred,
+  InfrastructureAskDrawerHostDeferred,
   OperatorShellAccessRedirectsHostDeferred,
   OperatorShellTopBarDeferred,
-  RegistrationOnboardingTourAutoStartDeferred,
   RouteAnnouncerDeferred,
   ShellThemePreferencesAppearanceVocabularyRailDeferred,
   SidebarNavDeferred,
   SyncActiveRunFromPathnameDeferred,
   TrialLimitModalHostDeferred,
 } from "@/components/shell/app-shell-deferred-chunks";
-import { AppShellLivelihoodMutationResumeHost } from "@/components/shell/AppShellLivelihoodMutationResumeHost";
 import { OperatorSampleWorkspaceDoorPinHost } from "@/components/shell/OperatorSampleWorkspaceDoorPinHost";
-import { FirstSessionPurposeChooserHost } from "@/components/auth/FirstSessionPurposeChooserHost";
 import { OperatorWorkspaceScopeBootstrapHost } from "@/components/shell/OperatorWorkspaceScopeBootstrapHost";
 import { AppShellSyncCommandPaletteHost } from "@/components/shell/AppShellSyncCommandPaletteHost";
 import { AppShellSyncKeyboardShortcutListener } from "@/components/shell/AppShellSyncKeyboardShortcutListener";
@@ -241,9 +238,9 @@ function AppShellInner({ children }: AppShellClientProps) {
           {!deferChrome ? <OperatorShellAccessRedirectsHostDeferred /> : null}
           <AppShellTelemetryBundleDeferred />
           <AppShellSyncSessionIdleGuard />
-          <AppShellLivelihoodMutationResumeHost />
+          <AppShellLivelihoodMutationResumeHostDeferred />
           <OperatorWorkspaceScopeBootstrapHost />
-          <FirstSessionPurposeChooserHost />
+          <FirstSessionPurposeChooserHostDeferred />
           <OperatorSampleWorkspaceDoorPinHost />
           <CommandPaletteWorkActionBridge />
           <AppShellSyncCommandPaletteHost />
@@ -353,9 +350,9 @@ function AppShellInner({ children }: AppShellClientProps) {
       <DevTestingShellShortcutsDeferred />
       <DevTestingQuickSwitchPanelDeferred />
       <AppShellSyncSessionIdleGuard />
-      <AppShellLivelihoodMutationResumeHost />
+      <AppShellLivelihoodMutationResumeHostDeferred />
       <OperatorWorkspaceScopeBootstrapHost />
-      <FirstSessionPurposeChooserHost />
+      <FirstSessionPurposeChooserHostDeferred />
       <OperatorSampleWorkspaceDoorPinHost />
       <CommandPaletteWorkActionBridge />
       <AppShellSyncCommandPaletteHost />
@@ -413,7 +410,7 @@ function AppShellInner({ children }: AppShellClientProps) {
         <RouteAnnouncerDeferred />
         <TrialLimitModalHostDeferred />
         <Suspense fallback={null}>
-          <InfrastructureAskDrawerHost />
+          <InfrastructureAskDrawerHostDeferred />
         </Suspense>
         <AppShellHelpOverlays
           helpDocSearchOpen={helpDocSearchOpen}
@@ -423,10 +420,6 @@ function AppShellInner({ children }: AppShellClientProps) {
           onHelpGuidesOpenChange={setHelpGuidesOpen}
           onOpenGuidesPanel={openHelpGuidesPanel}
         />
-        <OnboardingTourDeferred />
-        <Suspense fallback={null}>
-          <RegistrationOnboardingTourAutoStartDeferred />
-        </Suspense>
         <AppShellIdleOverlaysDeferred />
       </TooltipProvider>
       </AppShellDeferChromeBoundary>

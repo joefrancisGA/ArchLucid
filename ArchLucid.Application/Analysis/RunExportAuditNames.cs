@@ -6,15 +6,15 @@ namespace ArchLucid.Application.Analysis;
 /// </summary>
 public static class RunExportAuditNames
 {
-    public const string FormatDocx = "docx";
+    public static readonly string FormatDocx = "docx";
 
-    public const string ArchitecturePackageDocx = "architecture-package-docx";
+    public static readonly string ArchitecturePackageDocx = "architecture-package-docx";
 
-    public const string AnalysisReportDocxAsync = "analysis-report-docx-async";
+    public static readonly string AnalysisReportDocxAsync = "analysis-report-docx-async";
 
-    public const string AnalysisReportConsultingDocxAsync = "analysis-report-consulting-docx-async";
+    public static readonly string AnalysisReportConsultingDocxAsync = "analysis-report-consulting-docx-async";
 
-    public const string ResolutionArchitecturePackageSync = "architecture-package-sync";
+    public static readonly string ResolutionArchitecturePackageSync = "architecture-package-sync";
 
-    public const string ResolutionAsyncBackgroundJob = "async-background-job";
+    public static readonly string ResolutionAsyncBackgroundJob = "async-background-job";
 }

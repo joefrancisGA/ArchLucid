@@ -1,5 +1,6 @@
 using ArchLucid.Api.Controllers.Authority;
 using ArchLucid.Application;
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Explanation;
 using ArchLucid.ArtifactSynthesis.Docx;
 using ArchLucid.Contracts.Architecture;
@@ -81,7 +82,7 @@ public sealed class DocxExportControllerCareerHonestyTests
             Mock.Of<IGraphSnapshotRepository>(),
             DocxExportControllerTestSupport.CreateAgentExecutionTraceRepository(),
             configuration,
-            Mock.Of<ArchLucid.Application.Analysis.IRunExportAuditService>(),
+            Mock.Of<IRunExportAuditService>(),
             NullLogger<DocxExportController>.Instance,
             Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
             Mock.Of<ArchLucid.Core.Persistence.ApplicationPorts.Architecture.IArchitectureInventoryBindingRepository>(),

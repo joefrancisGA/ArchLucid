@@ -229,9 +229,10 @@ public sealed class RequirementCrossRunDiffFindingEngineTests
         RequirementCoverageFindingPayload payload =
             findings[0].Payload.Should().BeOfType<RequirementCoverageFindingPayload>().Which;
         payload.RequirementNodeCount.Should().Be(2);
-        payload.CoveredRequirementCount.Should().Be(1);
-        payload.UncoveredRequirementCount.Should().Be(1);
-        payload.UncoveredRequirements.Should().Equal("encryption");
+        payload.CoveredRequirementCount.Should().Be(2);
+        payload.UncoveredRequirementCount.Should().Be(0);
+        payload.UncoveredRequirements.Should().BeEmpty();
+        findings[0].Trace!.Notes.Should().Contain(n => n.Contains("encryption", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

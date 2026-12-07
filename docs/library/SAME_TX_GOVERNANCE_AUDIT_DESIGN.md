@@ -43,7 +43,8 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
-| Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `AnalysisReportDocxAsync` / `AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `ResolutionAsyncBackgroundJob` |
+| Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `RunExportAuditNames.AnalysisReportDocxAsync` / `RunExportAuditNames.AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `RunExportAuditNames.ResolutionAsyncBackgroundJob` |
+| Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 
@@ -72,6 +73,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
+- Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
 - Contract: existing parallel transition tests unchanged
@@ -90,3 +92,5 @@ Architecture DOCX export paths are in the in-scope table (`RecordAsync` when emi
 `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`).
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
+
+Required historical replay completion/assurance/verified-for-use events (`HistoricalRecordedReplayCompleted`, `HistoricalIndependentAssuranceCompleted`, `HistoricalReplayArtifactVerifiedForUse`) remain **sequential audit-only** until a narrow SQL-enlistable durable marker exists beside the audit row (for example campaign `HistoricalRevalidationResults`, corrected-output retention, or production erasure completion). Trust-spine overnight tranche 42 stopped without outbox/DTF redesign; see FND-096 §Remaining production engineering.

@@ -30,11 +30,13 @@ export function RunDetailCareerArtifactHonestyStrip(
     return null;
   }
 
+  const hasBlockedReasons = verdict.blockedReasons.length > 0;
+
   return (
     <div
       className={cn(DESIGN_TOKENS.callout.info, "space-y-2 p-4", className)}
       data-testid="run-detail-career-artifact-honesty-strip"
-      role="status"
+      role={hasBlockedReasons ? "alert" : "status"}
     >
       {verdict.blockedReasons.map((reason) => (
         <p

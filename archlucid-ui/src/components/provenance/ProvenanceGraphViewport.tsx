@@ -64,7 +64,7 @@ export function ProvenanceGraphViewport(props: ProvenanceGraphViewportProps): Re
     return (
       <p
         className={cn("text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}
-        data-testid="provenance-graph-empty"
+        data-testid="provenance-graph-empty-no-linkage"
       >
         No provenance linkage points recorded for this review.
       </p>
@@ -75,7 +75,7 @@ export function ProvenanceGraphViewport(props: ProvenanceGraphViewportProps): Re
     return (
       <p
         className={cn("text-neutral-500 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}
-        data-testid="provenance-graph-empty"
+        data-testid="provenance-graph-empty-filtered"
       >
         No graph nodes match the current filters.
       </p>

@@ -61,6 +61,23 @@ describe("GoldenManifestExportMenu (behavior)", () => {
     expect(screen.getByTestId("golden-manifest-export-blocked-reason")).toHaveTextContent(
       /unresolved evidence conflict/i,
     );
-    expect(screen.getByTestId("golden-manifest-export-disabled-while-blocked-select")).toBeDisabled();
+    expect(screen.getByTestId("golden-manifest-export-more-formats-trigger")).toBeDisabled();
+    expect(screen.getByTestId("golden-manifest-export-disabled-while-blocked-select")).toHaveTextContent(
+      /disabled/i,
+    );
+  });
+
+  it("does not surface exportBlockedReason when export is not blocked (negative control)", () => {
+    render(
+      <GoldenManifestExportMenu
+        runId="11111111-1111-1111-1111-111111111111"
+        manifestId="manifest-1"
+        goldenManifestJson={{ decisions: [] }}
+        manifestSummary={manifestSummary}
+        exportBlockedReason={null}
+      />,
+    );
+
+    expect(screen.queryByTestId("golden-manifest-export-blocked-reason")).not.toBeInTheDocument();
   });
 });

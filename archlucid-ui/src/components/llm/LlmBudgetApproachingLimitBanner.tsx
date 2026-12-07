@@ -58,7 +58,7 @@ export function LlmBudgetApproachingLimitBanner() {
         "mb-4 flex flex-wrap items-start justify-between gap-3 rounded-md border border-amber-600/40 bg-al-surface-raised px-4 py-3 text-al-text-primary shadow-sm dark:border-amber-700/50",
         OPERATOR_TYPOGRAPHY.body,
       )}
-      role="alert"
+      role="status"
       data-testid="llm-budget-approaching-limit-banner"
     >
       <div>

@@ -15,7 +15,7 @@ vi.mock("@/components/usability/PageContextualHelpButton", () => ({
 import { InfraEvidenceWorkbenchHeaderActions } from "@/components/infra-evidence/InfraEvidenceWorkbenchHeaderActions";
 
 describe("InfraEvidenceWorkbenchHeaderActions", () => {
-  it("keeps page shortcut tips out of the workbench header", () => {
+  it("renders page shortcut tips when the workbench passes page shortcuts (ASPECTS-FE-D-46326)", () => {
     render(
       <InfraEvidenceWorkbenchHeaderActions
         shortcutsTestId="infra-resource-explorer-page-shortcuts"
@@ -31,5 +31,6 @@ describe("InfraEvidenceWorkbenchHeaderActions", () => {
 
     expect(screen.getByTestId("infra-resource-explorer-page-shortcuts")).toBeInTheDocument();
     expect(screen.getByText(/page help/)).toBeInTheDocument();
+    expect(screen.getByText(/Apply filters/)).toBeInTheDocument();
   });
 });

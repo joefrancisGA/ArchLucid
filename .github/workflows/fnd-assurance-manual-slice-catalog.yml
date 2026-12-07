@@ -4,6 +4,15 @@ name: FND assurance manual slice catalog
 # Does not replace pr-* regression workflows.
 
 on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/fnd-assurance-manual-slice-catalog.yml'
+      - 'docs/assurance/FND_ASSURANCE_AGENT_SLICES.md'
+      - 'scripts/ci/run_optional_agent_slices.sh'
+      - 'scripts/ci/run_fnd115_workbench_contradiction_e2e.sh'
+      - 'scripts/assurance/print_fnd116_harness_evidence.py'
+      - 'scripts/tests/test_print_fnd116_harness_evidence.py'
   workflow_dispatch:
     inputs:
       slice:
@@ -22,8 +31,20 @@ permissions:
   contents: read
 
 jobs:
+  assurance-docs-smoke:
+    name: Assurance doc/script smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: print_fnd116_harness_evidence.py matches JSON oracle
+        run: python3 scripts/tests/test_print_fnd116_harness_evidence.py
+
   catalog:
     name: Print slice commands
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -48,7 +69,8 @@ jobs:
               echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py"
               ;;
             fnd-115-workbench-contradiction-mocks)
-              echo "See .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
+              echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
               ;;
             optional-agent-slices-script)
               echo "bash scripts/ci/run_optional_agent_slices.sh"

@@ -101,6 +101,24 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.DevTestingQuickSwitchPanel,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-guided-working-offer":
+      return deferredChunkLoader(() =>
+        import("@/components/workspace-mode/WorkspaceModeGuidedWorkingOfferHost").then(
+          (module) => module.WorkspaceModeGuidedWorkingOfferHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-in-flight-section":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/OperatorHomeInFlightSection").then(
+          (module) => module.OperatorHomeInFlightSection,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "operator-home-unfinished-work-rail":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/UnfinishedWorkRail").then(
+          (module) => module.UnfinishedWorkRail,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-hub-inventory":
       return deferredChunkLoader(() =>
         import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubReviewInventory").then(
@@ -147,6 +165,36 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubDisclosuresClient").then(
           (module) => module.ReviewsHubDisclosuresClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-resume-drafts":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubResumeDrafts").then(
+          (module) => module.ReviewsHubResumeDrafts,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-sealed-review-buyer-path":
+      return deferredChunkLoader(() =>
+        import("@/components/product-line/ArchLucidSealedReviewBuyerPathAuto").then(
+          (module) => module.ArchLucidSealedReviewBuyerPathAuto,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-proof-headline":
+      return deferredChunkLoader(() =>
+        import("@/components/runs/RunsListProofHeadline").then(
+          (module) => module.RunsListProofHeadline,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-continue-review-strip":
+      return deferredChunkLoader(() =>
+        import("@/app/(operator)/architecture/reviews/_sections/ReviewsHubContinueReviewStrip").then(
+          (module) => module.ReviewsHubContinueReviewStrip,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "reviews-hub-working-open-gate-strip":
+      return deferredChunkLoader(() =>
+        import("@/components/operator-home/OperatorHomeWorkingOpenGateStrip").then(
+          (module) => module.OperatorHomeWorkingOpenGateStrip,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "reviews-new-quick-review-advanced-config":
@@ -501,6 +549,12 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/runs/RunDetailActivityTabSectionNav").then(
           (module) => module.RunDetailActivityTabSectionNav,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "run-detail-related-surfaces-disclosure":
+      return deferredChunkLoader(() =>
+        import("@/components/operator/OperatorRelatedSurfacesDisclosure").then(
+          (module) => module.OperatorRelatedSurfacesDisclosure,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "run-detail-buyer-mode-fallback-banner":
@@ -1073,6 +1127,18 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.AlertsHubBuyerChrome,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-inbox-vocabulary-rails":
+      return deferredChunkLoader(() =>
+        import("@/components/alerts/AlertsInboxVocabularyRails").then(
+          (module) => module.AlertsInboxVocabularyRails,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "alerts-inbox-next-review-footer":
+      return deferredChunkLoader(() =>
+        import("@/components/alerts/AlertsInboxNextReviewFooterClient").then(
+          (module) => module.AlertsInboxNextReviewFooterClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "app-shell-workspace-footer":
       return deferredChunkLoader(() =>
         import("@/components/shell/AppShellWorkspaceFooter").then(
@@ -1241,6 +1307,12 @@ export function resolveDeferredChunkImportLoader(
           (module) => module.AppShellMainAffordances,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-main-affordances-teaching":
+      return deferredChunkLoader(() =>
+        import("@/components/shell/AppShellMainAffordancesTeaching").then(
+          (module) => module.AppShellMainAffordancesTeaching,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "app-shell-onboarding-tour":
       return deferredChunkLoader(() =>
         import("@/components/OnboardingTour").then(
@@ -1293,6 +1365,24 @@ export function resolveDeferredChunkImportLoader(
       return deferredChunkLoader(() =>
         import("@/components/AppShellClient").then(
           (module) => module.AppShellClient,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-infrastructure-ask-drawer":
+      return deferredChunkLoader(() =>
+        import("@/components/infra-evidence/InfrastructureAskDrawerHost").then(
+          (module) => module.InfrastructureAskDrawerHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-first-session-purpose-chooser":
+      return deferredChunkLoader(() =>
+        import("@/components/auth/FirstSessionPurposeChooserHost").then(
+          (module) => module.FirstSessionPurposeChooserHost,
+        ),
+      ) as () => Promise<ComponentType<Record<string, unknown>>>;
+    case "app-shell-livelihood-mutation-resume":
+      return deferredChunkLoader(() =>
+        import("@/components/shell/AppShellLivelihoodMutationResumeHost").then(
+          (module) => module.AppShellLivelihoodMutationResumeHost,
         ),
       ) as () => Promise<ComponentType<Record<string, unknown>>>;
     case "operator-shell-top-bar-global-search":

@@ -5,12 +5,13 @@ import Link from "next/link";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { IntegrationConnectChecklist } from "@/components/integrations/IntegrationConnectChecklist";
 import { AlertsInboxPickReviewBeforeTriageStrip } from "@/components/alerts/AlertsInboxPickReviewBeforeTriageStrip";
-import { AlertsInboxNextReviewFooterClient } from "@/components/alerts/AlertsInboxNextReviewFooterClient";
 import { AlertsInboxAlertListSection } from "@/components/alerts/AlertsInboxAlertListSection";
 import { AlertsInboxControls } from "@/components/alerts/AlertsInboxControls";
-import { AlertsInboxDialogsDeferred } from "@/components/alerts/alerts-inbox-deferred-chunks";
-import { AlertRulesAlertsInboxVocabularyRail } from "@/components/AlertRulesAlertsInboxVocabularyRail";
-import { AlertsFindingsVocabularyRail } from "@/components/AlertsFindingsVocabularyRail";
+import {
+  AlertsInboxDialogsDeferred,
+  AlertsInboxNextReviewFooterClientDeferred,
+  AlertsInboxVocabularyRailsDeferred,
+} from "@/components/alerts/alerts-inbox-deferred-chunks";
 import { AlertsInboxPageIntro } from "@/components/alerts/AlertsInboxPageIntro";
 import { AlertsInboxSummaryRow } from "@/components/alerts/AlertsInboxSummaryRow";
 import { useAlertsInboxController } from "@/components/alerts/use-alerts-inbox-controller";
@@ -67,12 +68,7 @@ export function AlertsInboxInteractiveClient({ initialModel = null }: AlertsInbo
         }}
       />
 
-      {!controller.buyerPolishedShell ? (
-        <>
-          <AlertRulesAlertsInboxVocabularyRail currentSurfaceId="alerts-inbox" />
-          <AlertsFindingsVocabularyRail currentSurfaceId="alerts-inbox" />
-        </>
-      ) : null}
+      {!controller.buyerPolishedShell ? <AlertsInboxVocabularyRailsDeferred /> : null}
 
       <AlertsInboxSummaryRow
         summary={controller.summaryCounts}
@@ -176,7 +172,7 @@ export function AlertsInboxInteractiveClient({ initialModel = null }: AlertsInbo
       ) : null}
 
       {controller.scopedRunFilterActive ? (
-        <AlertsInboxNextReviewFooterClient runId={controller.scopedRunId} />
+        <AlertsInboxNextReviewFooterClientDeferred runId={controller.scopedRunId} />
       ) : null}
     </OperatorPageContainer>
   );

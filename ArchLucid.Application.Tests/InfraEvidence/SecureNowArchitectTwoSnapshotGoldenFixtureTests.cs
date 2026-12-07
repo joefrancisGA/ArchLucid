@@ -13,6 +13,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
+using ArchLucid.Persistence.Transactions;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 /// <summary>
@@ -220,6 +222,7 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
         return new OperationalSecurityFindingIngestService(
             repository,
             auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
     }
 
@@ -399,7 +402,9 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             return Task.CompletedTask;
@@ -409,7 +414,9 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 }

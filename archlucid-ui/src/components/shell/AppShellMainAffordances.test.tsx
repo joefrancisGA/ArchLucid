@@ -14,6 +14,10 @@ vi.mock("@/lib/workspace-mode/use-teaching-chrome-visible", () => ({
   useTeachingChromeVisible: () => teachingChromeVisibleMock.value,
 }));
 
+vi.mock("@/hooks/use-app-shell-idle-overlays-ready", () => ({
+  useAppShellIdleOverlaysReady: () => true,
+}));
+
 vi.mock("@/lib/buyer/buyer-demo-content-gating", () => ({
   isExplicitStaticDemoMarketingBuild: () => false,
 }));
@@ -30,9 +34,27 @@ vi.mock("@/components/operator/OperatorRecentViewsTracker", () => ({
   OperatorRecentViewsTracker: () => null,
 }));
 
+vi.mock("@/components/operator/WorkingWorkspaceContinuityHydrator", () => ({
+  WorkingWorkspaceContinuityHydrator: () => null,
+}));
+
 vi.mock("@/components/usability/ReviewsListReturnStateTracker", () => ({
   ReviewsListReturnStateTracker: () => null,
 }));
+
+vi.mock("@/components/usability/GovernanceFindingsReturnStateTracker", () => ({
+  GovernanceFindingsReturnStateTracker: () => null,
+}));
+
+vi.mock("@/components/shell/app-shell-main-affordances-deferred-chunks", async () => {
+  const { AppShellMainAffordancesTeaching } = await import(
+    "@/components/shell/AppShellMainAffordancesTeaching"
+  );
+
+  return {
+    AppShellMainAffordancesTeachingDeferred: AppShellMainAffordancesTeaching,
+  };
+});
 
 vi.mock("@/components/usability/PersistentWorkspaceNextActionStrip", () => ({
   PersistentWorkspaceNextActionStrip: () => <div data-testid="persistent-workspace-next-action-strip" />,

@@ -1,3 +1,5 @@
+using System.Data;
+
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
@@ -5,6 +7,7 @@ using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -505,26 +508,52 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(finding);
         ArgumentNullException.ThrowIfNull(observation);
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        using System.Data.IDbTransaction tx = conn.BeginTransaction();
-        await SqlAnalysisRecoveryFence.DemandAsync(conn, tx, finding.TenantId, finding.WorkspaceId, finding.ProjectId, cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbTransaction? tx = transaction;
+
+        if (ownsConnection)
+            tx = conn.BeginTransaction();
 
         try
         {
-            await InsertFindingAsync(conn, tx, finding, cancellationToken);
-            await UpsertMetadataAsync(conn, tx, metadata, cancellationToken);
-            await InsertObservationAsync(conn, tx, observation, cancellationToken);
-            tx.Commit();
+            await SqlAnalysisRecoveryFence.DemandAsync(
+                conn,
+                tx!,
+                finding.TenantId,
+                finding.WorkspaceId,
+                finding.ProjectId,
+                cancellationToken);
+            await InsertFindingAsync(conn, tx!, finding, cancellationToken);
+            await UpsertMetadataAsync(conn, tx!, metadata, cancellationToken);
+            await InsertObservationAsync(conn, tx!, observation, cancellationToken);
+
+            if (ownsConnection)
+                tx!.Commit();
         }
         catch
         {
-            tx.Rollback();
+            if (ownsConnection)
+                tx!.Rollback();
+
             throw;
+        }
+        finally
+        {
+            if (ownsConnection)
+            {
+                tx!.Dispose();
+                conn.Dispose();
+            }
         }
     }
 
@@ -532,27 +561,46 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         OperationalSecurityFindingRecord finding,
         IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
         OperationalSecurityFindingObservationRecord? observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(finding);
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        using System.Data.IDbTransaction tx = conn.BeginTransaction();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbTransaction? tx = transaction;
+
+        if (ownsConnection)
+            tx = conn.BeginTransaction();
 
         try
         {
-            await UpdateFindingAsync(conn, tx, finding, cancellationToken);
-            await UpsertMetadataAsync(conn, tx, metadata, cancellationToken);
+            await UpdateFindingAsync(conn, tx!, finding, cancellationToken);
+            await UpsertMetadataAsync(conn, tx!, metadata, cancellationToken);
 
             if (observation is not null)
-                await InsertObservationAsync(conn, tx, observation, cancellationToken);
+                await InsertObservationAsync(conn, tx!, observation, cancellationToken);
 
-            tx.Commit();
+            if (ownsConnection)
+                tx!.Commit();
         }
         catch
         {
-            tx.Rollback();
+            if (ownsConnection)
+                tx!.Rollback();
+
             throw;
+        }
+        finally
+        {
+            if (ownsConnection)
+            {
+                tx!.Dispose();
+                conn.Dispose();
+            }
         }
     }
 
@@ -561,7 +609,9 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         OperationalSecurityFindingMutation mutation,
         IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
         OperationalSecurityFindingObservationMutation? observation,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(mutation);
@@ -573,12 +623,25 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
         if (observation is not null && observation.FindingId != mutation.FindingId)
             throw new InvalidOperationException("Operational finding observation mutation targets a different finding.");
 
-        using System.Data.IDbConnection conn = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-        using System.Data.IDbTransaction tx = conn.BeginTransaction();
-        await SqlAnalysisRecoveryFence.DemandAsync(conn, tx, scope.TenantId, scope.WorkspaceId, scope.ProjectId, cancellationToken);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        bool ownsConnection = connection is null;
+        IDbConnection conn = connection ?? await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+        IDbTransaction? tx = transaction;
+
+        if (ownsConnection)
+            tx = conn.BeginTransaction();
 
         try
         {
+            await SqlAnalysisRecoveryFence.DemandAsync(
+                conn,
+                tx!,
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                cancellationToken);
+
             const string updateSql = """
                                      UPDATE dbo.OperationalSecurityFindings
                                      SET CloudResourceId = @CloudResourceId,
@@ -722,12 +785,23 @@ public sealed partial class SqlOperationalSecurityFindingRepository(ISqlConnecti
                         cancellationToken: cancellationToken));
             }
 
-            tx.Commit();
+            if (ownsConnection)
+                tx!.Commit();
         }
         catch
         {
-            tx.Rollback();
+            if (ownsConnection)
+                tx!.Rollback();
+
             throw;
+        }
+        finally
+        {
+            if (ownsConnection)
+            {
+                tx!.Dispose();
+                conn.Dispose();
+            }
         }
     }
 
