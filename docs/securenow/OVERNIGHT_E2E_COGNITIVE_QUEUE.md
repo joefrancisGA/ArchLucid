@@ -38,7 +38,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append Evidence Lab or A11y slices while EL / mock-a11y PRs are open._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 22 | A11y slice | SecureNow pilot-decision mock axe | `e2e-a11y-securenow-pilot-decision-577a` | `/administration/securenow-pilot-decision` |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
