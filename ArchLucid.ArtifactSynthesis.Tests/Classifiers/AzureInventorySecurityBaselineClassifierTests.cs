@@ -89,6 +89,7 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
         findings.Should().ContainSingle();
         findings[0].ControlFamily.Should().Be("api-management-credential-posture");
         findings[0].Message.Should().Contain("inline secrets");
+        findings[0].InlineNamedValueNames.Should().Equal("inline-issuer");
     }
 
     [Fact]
