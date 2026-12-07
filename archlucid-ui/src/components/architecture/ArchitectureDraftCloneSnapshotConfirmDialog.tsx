@@ -8,7 +8,10 @@ import { useDraftBranchQuotaQuery } from "@/hooks/use-draft-branch-quota-query";
 import { useEffectiveWorkingCareerRehearsalDoor } from "@/hooks/use-effective-working-career-rehearsal-door";
 import {
   resolveSystemNotJobCloneFromSnapshotConfirmCopy,
+  SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_ACTION,
   SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_CANCEL_ACTION,
+  SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_DOOR_PENDING_DESCRIPTION,
+  SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_TITLE,
 } from "@/lib/system-not-job-clone-from-snapshot-entry";
 import { resolveDraftBranchWhatIfCostCapChrome } from "@/lib/system-not-job-what-if-cost-cap-chrome";
 
@@ -34,25 +37,25 @@ export function ArchitectureDraftCloneSnapshotConfirmDialog(
     quotaLoading: quotaQuery.isLoading,
     quotaFailed: quotaQuery.isError,
   });
-  const copy = resolveSystemNotJobCloneFromSnapshotConfirmCopy({
-    effectiveDoor: doorMounted ? effectiveDoor : "rehearsal",
-  });
+  const copy = doorMounted
+    ? resolveSystemNotJobCloneFromSnapshotConfirmCopy({ effectiveDoor })
+    : null;
 
   return (
     <ConfirmationDialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title={copy.title}
-      description={copy.description}
-      confirmLabel={copy.confirmLabel}
+      title={copy?.title ?? SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_TITLE}
+      description={copy?.description ?? SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_DOOR_PENDING_DESCRIPTION}
+      confirmLabel={copy?.confirmLabel ?? SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_ACTION}
       cancelLabel={SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_CANCEL_ACTION}
       variant="default"
       busy={props.busy}
-      confirmDisabled={capChrome.confirmDisabled}
+      confirmDisabled={!doorMounted || capChrome.confirmDisabled}
       extraContent={
         <>
           <span data-testid={ARCHITECTURE_DRAFT_CLONE_SNAPSHOT_CONFIRM_TEST_ID} className="sr-only">
-            {copy.description}
+            {copy?.description ?? SYSTEM_NOT_JOB_CLONE_FROM_SNAPSHOT_CONFIRM_DOOR_PENDING_DESCRIPTION}
           </span>
           <ArchitectureWhatIfCostCapChrome chrome={capChrome} quotaLoading={quotaQuery.isLoading} />
         </>
