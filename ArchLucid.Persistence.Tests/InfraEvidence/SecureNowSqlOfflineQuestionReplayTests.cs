@@ -13,6 +13,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Governance.PolicyPacks;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Decisioning.Governance.PolicyPacks;
 using ArchLucid.Decisioning.Governance.Resolution;
 using ArchLucid.Persistence.Connections;
@@ -135,8 +136,10 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             subscriptionId,
             It.IsAny<CancellationToken>()), Times.Once);
 
-        SecureNowQuestionDispositionService service = new(
-            dispositions, snapshots, Mock.Of<IAuditService>());
+        SecureNowQuestionDispositionService service = CreateDispositionService(
+            dispositions,
+            snapshots,
+            Mock.Of<IAuditService>());
 
         IReadOnlyList<SecureNowQuestionRecord> actual =
             await service.ListQuestionsAsync(scope, snapshotId);
@@ -275,7 +278,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
         Guid firstSnapshotId = await MaterializeSnapshotAsync("app-lab-one");
         Guid secondSnapshotId = await MaterializeSnapshotAsync("app-lab-two");
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             Mock.Of<IAuditService>());
@@ -405,7 +408,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
@@ -564,7 +567,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
@@ -727,7 +730,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             await SeedSubscriptionOwnershipPolicyPackAsync(factory, scope, CancellationToken.None);
         AzureInventorySnapshotGraphResolver graphResolver = new(snapshots);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             Mock.Of<IAuditService>(),
@@ -844,7 +847,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
@@ -1004,7 +1007,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
@@ -1206,13 +1209,13 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService questionService = new(
+        SecureNowQuestionDispositionService questionService = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
-            inferredConnections,
-            governanceLoader,
-            graphResolver);
+            inferredConnectionRepository: inferredConnections,
+            effectiveGovernanceLoader: governanceLoader,
+            graphResolver: graphResolver);
 
         IReadOnlyList<SecureNowQuestionRecord> beforeConfirm =
             await questionService.ListQuestionsAsync(scope, snapshotId);
@@ -1361,7 +1364,7 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
             .Setup(item => item.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        SecureNowQuestionDispositionService service = new(
+        SecureNowQuestionDispositionService service = CreateDispositionService(
             dispositions,
             snapshots,
             audit.Object,
@@ -1577,4 +1580,33 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
         using StreamWriter writer = new(archive.CreateEntry(entry).Open(), new UTF8Encoding(false));
         writer.Write(text);
     }
+
+    private static SecureNowQuestionDispositionService CreateDispositionService(
+        ISecureNowQuestionDispositionRepository dispositions,
+        IAzureInventorySnapshotRepository snapshots,
+        IAuditService audit,
+        IOperatorInferredConnectionRepository? inferredConnectionRepository = null,
+        ArchLucid.Core.Persistence.Ports.IEffectiveGovernanceLoader? effectiveGovernanceLoader = null,
+        IAzureInventorySnapshotGraphResolver? graphResolver = null)
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> factory = new();
+        factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
+        return new SecureNowQuestionDispositionService(
+            dispositions,
+            snapshots,
+            audit,
+            factory.Object,
+            NullLogger<SecureNowQuestionDispositionService>.Instance,
+            inferredConnectionRepository,
+            effectiveGovernanceLoader,
+            graphResolver);
+    }
+
 }

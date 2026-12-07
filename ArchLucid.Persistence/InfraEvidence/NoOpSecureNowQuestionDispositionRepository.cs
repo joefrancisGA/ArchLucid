@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace ArchLucid.Persistence.InfraEvidence;
 
 public sealed class NoOpSecureNowQuestionDispositionRepository : ISecureNowQuestionDispositionRepository
@@ -27,8 +29,11 @@ public sealed class NoOpSecureNowQuestionDispositionRepository : ISecureNowQuest
     public Task<bool> TryUpsertAsync(
         SecureNowQuestionDispositionRecord record,
         int? expectedAuditEntryCount,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
+        ArgumentNullException.ThrowIfNull(record);
         cancellationToken.ThrowIfCancellationRequested();
 
         return Task.FromResult(true);

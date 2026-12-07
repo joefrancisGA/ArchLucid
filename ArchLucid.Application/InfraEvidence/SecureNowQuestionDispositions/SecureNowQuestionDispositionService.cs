@@ -5,23 +5,40 @@ using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Serialization;
-using ArchLucid.Core.InfraEvidence;
+
+using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowQuestionDispositions;
 
+/// <summary>
+///     Co-commits SecureNow question disposition upserts with Required durable audit (INV-003 / TB-956).
+/// </summary>
 public sealed class SecureNowQuestionDispositionService(
     ISecureNowQuestionDispositionRepository dispositionRepository,
     IAzureInventorySnapshotRepository snapshotRepository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
+    ILogger<SecureNowQuestionDispositionService> logger,
     IOperatorInferredConnectionRepository? inferredConnectionRepository = null,
     IEffectiveGovernanceLoader? effectiveGovernanceLoader = null,
     IAzureInventorySnapshotGraphResolver? graphResolver = null,
     TimeProvider? timeProvider = null) : ISecureNowQuestionDispositionService
 {
+    private readonly IAuditService _auditService =
+        auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IArchLucidUnitOfWorkFactory _unitOfWorkFactory =
+        unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+
+    private readonly ILogger<SecureNowQuestionDispositionService> _logger =
+        logger ?? throw new ArgumentNullException(nameof(logger));
+
     private readonly TimeProvider clock = timeProvider ?? TimeProvider.System;
     private readonly SecureNowQuestionCompiler questionCompiler = new();
     private readonly SecureNowPackQuestionCandidateBuilder packQuestionCandidateBuilder = new();
@@ -236,11 +253,15 @@ public sealed class SecureNowQuestionDispositionService(
                 .ToList(),
         };
 
-        if (!await dispositionRepository.TryUpsertAsync(reopened, existing.AuditEntries.Count, cancellationToken))
-            return Failed("Question disposition changed. Reload it before saving.");
-
-        await WriteAuditAsync(scope, snapshotId, actorKey, "Reopened", reopened, request.Reason, cancellationToken);
-        return new SecureNowQuestionDispositionMutationResult { Succeeded = true, Record = reopened };
+        return await CommitDispositionWithRequiredAuditAsync(
+            scope,
+            snapshotId,
+            actorKey,
+            AuditEventTypes.SecureNowQuestionDispositionReopened,
+            reopened,
+            existing.AuditEntries.Count,
+            request.Reason,
+            cancellationToken);
     }
 
     private async Task<SecureNowQuestionDispositionMutationResult> WriteAsync(
@@ -338,11 +359,15 @@ public sealed class SecureNowQuestionDispositionService(
                 .ToList(),
         };
 
-        if (!await dispositionRepository.TryUpsertAsync(record, existing?.AuditEntries.Count, cancellationToken))
-            return Failed("Question disposition changed. Reload it before saving.");
-
-        await WriteAuditAsync(scope, snapshotId, actorKey, status.ToString(), record, request.Reason, cancellationToken);
-        return new SecureNowQuestionDispositionMutationResult { Succeeded = true, Record = record };
+        return await CommitDispositionWithRequiredAuditAsync(
+            scope,
+            snapshotId,
+            actorKey,
+            ResolveRequiredEventType(status),
+            record,
+            existing?.AuditEntries.Count,
+            request.Reason,
+            cancellationToken);
     }
 
     private async Task<bool> OwnsSnapshotAsync(
@@ -509,38 +534,143 @@ public sealed class SecureNowQuestionDispositionService(
         return null;
     }
 
-    private async Task WriteAuditAsync(
+    private async Task<SecureNowQuestionDispositionMutationResult> CommitDispositionWithRequiredAuditAsync(
         ScopeContext scope,
         Guid snapshotId,
         string actorKey,
-        string action,
+        string eventType,
         SecureNowQuestionDispositionRecord record,
+        int? expectedAuditEntryCount,
         string reason,
         CancellationToken cancellationToken)
     {
-        await auditService.LogAsync(
-            new AuditEvent
+        ArgumentException.ThrowIfNullOrWhiteSpace(eventType);
+
+        AuditEvent auditEvent = BuildAuditEvent(scope, snapshotId, actorKey, eventType, record, reason);
+        string operationLabel =
+            $"{eventType}:{record.DispositionId:N}";
+
+        await using (IArchLucidUnitOfWork unitOfWork = await _unitOfWorkFactory.CreateAsync(cancellationToken))
+        {
+            if (unitOfWork.SupportsExternalTransaction)
             {
-                EventType = $"SecureNowQuestionDisposition.{action}",
-                ActorUserId = actorKey.Trim(),
-                ActorUserName = actorKey.Trim(),
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                DataJson = JsonSerializer.Serialize(
-                    new
+                try
+                {
+                    bool upserted = await dispositionRepository.TryUpsertAsync(
+                        record,
+                        expectedAuditEntryCount,
+                        cancellationToken,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+
+                    if (!upserted)
                     {
-                        snapshotId,
-                        record.DispositionId,
-                        record.SubscriptionId,
-                        record.ResourceId,
-                        record.QuestionKey,
-                        reason,
-                    },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
+                        await TryRollbackAsync(unitOfWork, operationLabel);
+                        return Failed("Question disposition changed. Reload it before saving.");
+                    }
+
+                    await DurableAuditLogRetry.LogOrThrowAsync(
+                        ct => _auditService.LogAsync(auditEvent, unitOfWork, ct),
+                        _logger,
+                        operationLabel,
+                        cancellationToken,
+                        auditEventTypeForMetrics: eventType);
+
+                    await unitOfWork.CommitAsync(cancellationToken);
+                }
+                catch
+                {
+                    await TryRollbackAsync(unitOfWork, operationLabel);
+                    throw;
+                }
+
+                return new SecureNowQuestionDispositionMutationResult { Succeeded = true, Record = record };
+            }
+
+            bool upsertedInMemory = await dispositionRepository.TryUpsertAsync(
+                record,
+                expectedAuditEntryCount,
+                cancellationToken);
+
+            if (!upsertedInMemory)
+                return Failed("Question disposition changed. Reload it before saving.");
+
+            try
+            {
+                // Disposition row already applied on the InMemory path; do not let request cancellation
+                // abort CommitAsync and skip the Required audit that follows.
+                await unitOfWork.CommitAsync(CancellationToken.None);
+            }
+            catch
+            {
+                await TryRollbackAsync(unitOfWork, operationLabel);
+                throw;
+            }
+
+            await DurableAuditLogRetry.LogOrThrowAsync(
+                ct => _auditService.LogAsync(auditEvent, ct),
+                _logger,
+                operationLabel,
+                CancellationToken.None,
+                auditEventTypeForMetrics: eventType);
+
+            return new SecureNowQuestionDispositionMutationResult { Succeeded = true, Record = record };
+        }
     }
+
+    private async Task TryRollbackAsync(IArchLucidUnitOfWork unitOfWork, string operationLabel)
+    {
+        try
+        {
+            await unitOfWork.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception rollbackError)
+        {
+            _logger.LogWarning(
+                rollbackError,
+                "SecureNow question disposition {Operation} rollback failed; propagating the original failure.",
+                operationLabel);
+        }
+    }
+
+    private static AuditEvent BuildAuditEvent(
+        ScopeContext scope,
+        Guid snapshotId,
+        string actorKey,
+        string eventType,
+        SecureNowQuestionDispositionRecord record,
+        string reason) =>
+        new()
+        {
+            EventType = eventType,
+            ActorUserId = actorKey.Trim(),
+            ActorUserName = actorKey.Trim(),
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            DataJson = JsonSerializer.Serialize(
+                new
+                {
+                    snapshotId,
+                    record.DispositionId,
+                    record.SubscriptionId,
+                    record.ResourceId,
+                    record.QuestionKey,
+                    reason,
+                },
+                AuditJsonSerializationOptions.Instance),
+        };
+
+    private static string ResolveRequiredEventType(SecureNowQuestionDispositionStatus status) =>
+        status switch
+        {
+            SecureNowQuestionDispositionStatus.Answered =>
+                AuditEventTypes.SecureNowQuestionDispositionAnswered,
+            SecureNowQuestionDispositionStatus.Ignored =>
+                AuditEventTypes.SecureNowQuestionDispositionIgnored,
+            _ => throw new InvalidOperationException(
+                $"Status '{status}' does not map to a Required SecureNow question disposition audit type."),
+        };
 
     private static SecureNowQuestionDispositionMutationResult Failed(string errorMessage) =>
         new() { Succeeded = false, ErrorMessage = errorMessage };

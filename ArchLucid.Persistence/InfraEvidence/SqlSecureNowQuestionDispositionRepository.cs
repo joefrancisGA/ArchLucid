@@ -1,9 +1,11 @@
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Serialization;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -74,7 +76,40 @@ public sealed class SqlSecureNowQuestionDispositionRepository(ISqlConnectionFact
     public async Task<bool> TryUpsertAsync(
         SecureNowQuestionDispositionRecord record,
         int? expectedAuditEntryCount,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        cancellationToken.ThrowIfCancellationRequested();
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
+        if (connection is null)
+        {
+            using IDbConnection owned =
+                await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await ExecuteUpsertAsync(
+                owned,
+                transaction: null,
+                record,
+                expectedAuditEntryCount,
+                cancellationToken);
+        }
+
+        return await ExecuteUpsertAsync(
+            connection,
+            transaction,
+            record,
+            expectedAuditEntryCount,
+            cancellationToken);
+    }
+
+    private static async Task<bool> ExecuteUpsertAsync(
+        IDbConnection connection,
+        IDbTransaction? transaction,
+        SecureNowQuestionDispositionRecord record,
+        int? expectedAuditEntryCount,
+        CancellationToken cancellationToken)
     {
         const string sql = """
                            MERGE dbo.SecureNowQuestionDispositions WITH (HOLDLOCK) AS target
@@ -118,10 +153,12 @@ public sealed class SqlSecureNowQuestionDispositionRepository(ISqlConnectionFact
                                @EvidenceFingerprint, @ActorKey, @UpdatedUtc, @AuditEntriesJson);
                            """;
 
-        using System.Data.IDbConnection connection =
-            await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
         int changed = await connection.ExecuteAsync(
-            new CommandDefinition(sql, MapParameters(record, expectedAuditEntryCount), cancellationToken: cancellationToken));
+            new CommandDefinition(
+                sql,
+                MapParameters(record, expectedAuditEntryCount),
+                transaction: transaction,
+                cancellationToken: cancellationToken));
         return changed == 1;
     }
 
