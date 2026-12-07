@@ -36,7 +36,9 @@ internal sealed class SignedOperationalContinuitySource(IConfiguration configura
                 || receipt.Nodes.Any(n => n is null || string.IsNullOrWhiteSpace(n.EvidenceId))
                 || receipt.Groups.Any(g => g is null || string.IsNullOrWhiteSpace(g.EvidenceId))
                 || receipt.Objective is { } objective && string.IsNullOrWhiteSpace(objective.EvidenceId)
-                || package.PlanningFacts is not null && proof.PlanningFacts != package.PlanningFacts
+                // Reject contradictory duplicates only; a single present copy is enough for fail-closed validation.
+                || proof.PlanningFacts is not null && package.PlanningFacts is not null
+                    && proof.PlanningFacts != package.PlanningFacts
                 || !OperationalSafetyPolicyRules.IsValidPlanningFacts(proof.PlanningFacts ?? package.PlanningFacts))
                 return null;
 

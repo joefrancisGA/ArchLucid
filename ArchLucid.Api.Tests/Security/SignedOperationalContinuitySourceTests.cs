@@ -180,6 +180,8 @@ public sealed class SignedOperationalContinuitySourceTests
 
     [Theory]
     [InlineData("signed-planning-facts")]
+    [InlineData("package-only-planning-facts")]
+    [InlineData("attestation-root-only-planning-facts")]
     [InlineData("planning-facts-package-mismatch")]
     [InlineData("planning-facts-malformed-window")]
     public async Task Provisioned_continuity_rejects_or_applies_independently_signed_planning_facts(string variant)
@@ -205,11 +207,16 @@ public sealed class SignedOperationalContinuitySourceTests
         {
             ProposedWindow = new(now.AddHours(2).ToOffset(TimeSpan.FromHours(1)), now.AddHours(4)),
         };
-        var package = variant == "planning-facts-package-mismatch"
-            ? new OperationalContinuityScenarioPackage(receipt, changes, mismatch)
-            : new OperationalContinuityScenarioPackage(receipt, changes, facts);
+        OperationalSafetyPlanningFacts? packageFacts = variant switch
+        {
+            "attestation-root-only-planning-facts" => null,
+            "planning-facts-package-mismatch" => mismatch,
+            _ => facts,
+        };
+        var package = new OperationalContinuityScenarioPackage(receipt, changes, packageFacts);
         OperationalSafetyPlanningFacts? attestationFacts = variant switch
         {
+            "package-only-planning-facts" => null,
             "planning-facts-package-mismatch" => facts,
             "planning-facts-malformed-window" => malformed,
             _ => facts,
@@ -239,7 +246,8 @@ public sealed class SignedOperationalContinuitySourceTests
             var clock = new TestClock(now);
             var source = new SignedOperationalContinuitySource(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), clock);
             var packageResult = await source.ReadAsync(context, CancellationToken.None);
-            if (variant == "signed-planning-facts")
+            if (variant is "signed-planning-facts" or "package-only-planning-facts"
+                or "attestation-root-only-planning-facts")
             {
                 Assert.NotNull(packageResult);
                 Assert.Equal(facts, packageResult.PlanningFacts);

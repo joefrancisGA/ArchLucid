@@ -217,8 +217,10 @@ class OperationalImpactTests(unittest.TestCase):
                 if "currentCompared" in expected:
                     self.assertEqual(expected["currentCompared"], calibration["windows"]["current"]["compared"])
                 if "driftBps" in expected:
-                    self.assertIsNone(expected["driftBps"]) if expected["driftBps"] is None else self.assertEqual(
-                        expected["driftBps"], calibration["driftBps"])
+                    if expected["driftBps"] is None:
+                        self.assertIsNone(calibration["driftBps"])
+                    else:
+                        self.assertEqual(expected["driftBps"], calibration["driftBps"])
                 self.assertEqual(expected["status"], report["status"])
                 if "observedSafetyHoldCount" in expected:
                     self.assertEqual(expected["observedSafetyHoldCount"], len(report["observedSafetyHolds"]))

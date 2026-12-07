@@ -81,12 +81,12 @@ def recollect_partial_refresh_timeline(
     """Pinned partial-refresh timeline; unstable rows requeue at the tail without starving siblings."""
     if not scope:
         raise ValueError("fair requeue timeline requires a non-empty scope")
-    events = list(timeline)
+    events = deque(timeline)
 
     def read(subject: str) -> bool:
         if not events:
             return False
-        expected_subject, stable = events.pop(0)
+        expected_subject, stable = events.popleft()
         if expected_subject != subject:
             raise ValueError(f"timeline expected dequeue of {expected_subject!r}, got {subject!r}")
         return stable
