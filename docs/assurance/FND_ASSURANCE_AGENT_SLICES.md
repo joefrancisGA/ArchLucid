@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–21 summary)
+## Agent batch lanes (10–22 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **19** | `cursor/fnd-assurance-batch19-2916` | Diagram-reconcile href pin, create-home route helper, hub hook vitest, sealed list `data-testid` |
 | **20** | `cursor/fnd-assurance-batch20-2916` | Deep-link popup snapshotId, mock `runId` option, distinct unverified guard, diagrams snapshot pin |
 | **21** | `cursor/fnd-assurance-batch21-2916` | Diagrams coverage pin, impacts shell positive E2E, contradiction-review CI, materiality/joint oracles, deliverables export |
+| **22** | `cursor/fnd-assurance-batch22-2916` | Oracle schema guards, linked-run coverage, Path inspect href pins, Overview correction strip E2E |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
 

@@ -282,6 +282,21 @@ Full optional runner: `bash scripts/ci/run_optional_agent_slices.sh` (includes B
 | **B21-9** | FND-115 vitest path filters | `pr-fnd115-architecture-hub-contradiction.yml` | Diagrams/attack-path/path-inspect pins |
 | **B21-10** | Fixture export + index | `registerFnd115EngineeringCaseRoutes` + slice index | Batch 21 documented; runner banner 10–21 |
 
+## Batch 22 lane (agent-owned) — `cursor/fnd-assurance-batch22-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B22-1** | PreviewDistinct schema guard | `test_notice_preview_distinct_parity.py` | Rejects unsupported `schemaVersion` |
+| **B22-2** | Materiality + chain schema guards | `test_evaluate_materiality_assessment.py`, `test_correction_chain_oracle.py` | Negative `schemaVersion` controls |
+| **B22-3** | Linked-run mount coverage | `fnd115-linked-run-contradiction-mount.parity.test.tsx` | `coverage.evidenceArtifactId` on drift + hub |
+| **B22-4** | Impacts shell `findingId` E2E | `@fnd115-engineering-impacts-shell` | Return href includes `findingId` |
+| **B22-5** | Path inspect engineering href pins | `@sn-fixture-path-inspect` | Impacts link includes `snapshotId` + `findingId` |
+| **B22-6** | Distinct inconclusive row | `notice-preview-distinct-parity-cases.json` | `review-required` bucket |
+| **B22-7** | Joint scope-unverified material | `joint-materiality-notice-mini.json` | Severity change + `scopeVerified: false` |
+| **B22-8** | FND-110 Overview strip E2E | `@fnd110-overview-correction-strip` | Panel auto-load on `reviewTab=overview` |
+| **B22-9** | CI + manual catalog | PR path filters + `fnd-assurance-manual-slice-catalog.yml` | New dispatch options + workflow paths |
+| **B22-10** | Index + runner banner | Slice index + `run_optional_agent_slices.sh` | Batch 22 documented; banner **10–22** |
+
 ## Suggested order for the next agent batch
 
 1. **FND-086** pilot-close slices that do not require **G-OPS-18** human rehearsal (docs/runbook receipts only where automatable).

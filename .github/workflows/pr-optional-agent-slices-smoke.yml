@@ -9,6 +9,8 @@ on:
       - 'scripts/ci/run_optional_agent_slices.sh'
       - 'scripts/assurance/**'
       - 'scripts/tests/test_evaluate_materiality_assessment.py'
+      - 'tests/assurance/fnd109/materiality-assessment-oracle-cases.json'
+      - 'tests/assurance/fnd109_111/joint-materiality-notice-mini.json'
       - 'scripts/tests/test_evaluate_correction_notice_adjudication.py'
       - 'scripts/tests/test_print_fnd116_harness_evidence.py'
       - 'scripts/tests/test_fnd116_sql_pairing_doc.py'

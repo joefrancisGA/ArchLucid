@@ -16,7 +16,9 @@ import {
   registerSecureNowFixturePathInspectFnd115ReportRoute,
   registerSecureNowFixturePathInspectRoutes,
   SECURENOW_FIXTURE_PATH_INSPECT_PATH_ID,
+  SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID,
 } from "./fixtures/securenow-fixture-path-inspect";
+import { FND115_FINDING_ID } from "./fixtures/fnd115-contradiction-review";
 import {
   prepareSecureNowMockOperatorPage,
   prepareSecureNowMockOperatorShellForNavigation,
@@ -77,7 +79,12 @@ test("SecureNow Path inspect with runId deep link surfaces contradiction review 
 
   await expect(page.getByTestId("infra-diagram-evidence-contradiction-review-0")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Ask an authorized reviewer to compare both scoped receipts.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open engineering case impacts" })).toBeVisible();
+  const engineeringImpactsLink = page.getByRole("link", { name: "Open engineering case impacts" });
+  await expect(engineeringImpactsLink).toBeVisible();
+  const engineeringHref = await engineeringImpactsLink.getAttribute("href");
+  expect(engineeringHref).toContain(`runId=${FND115_RUN_ID}`);
+  expect(engineeringHref).toContain(`snapshotId=${SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID}`);
+  expect(engineeringHref).toContain(`findingId=${FND115_FINDING_ID}`);
 
   const resourceEvidenceLink = panel.getByTestId("security-evidence-path-hop-resource-evidence");
   await expect(resourceEvidenceLink).toBeVisible();

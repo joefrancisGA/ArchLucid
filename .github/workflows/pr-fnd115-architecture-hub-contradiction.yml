@@ -31,6 +31,7 @@ on:
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/resources/**/ResourceHubSnapshotEvidenceContradiction.engineering-impacts-shell-href.test.tsx'
       - 'archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.fnd115-contradiction-report-pin.test.tsx'
+      - 'archlucid-ui/src/components/infra-evidence/fnd115-linked-run-contradiction-mount.parity.test.tsx'
 
 permissions:
   contents: read
