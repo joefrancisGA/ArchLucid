@@ -38,6 +38,7 @@ export function buildGovernanceFindingsArchitectureRunIdSet(input: {
 }): ReadonlySet<string> {
   const runIds = new Set<string>();
   const normalizedArchitectureId = input.architectureId.trim();
+  const normalizedArchitectureIdKey = normalizedArchitectureId.toLowerCase();
 
   for (const review of input.architectureReviews) {
     const runId = review.runId.trim();
@@ -51,7 +52,11 @@ export function buildGovernanceFindingsArchitectureRunIdSet(input: {
     const parentArchitectureId = entry.parentArchitectureId?.trim() ?? "";
     const linkedReviewId = entry.linkedReviewId?.trim() ?? "";
 
-    if (parentArchitectureId === normalizedArchitectureId && linkedReviewId.length > 0) {
+    if (
+      parentArchitectureId.length > 0
+      && parentArchitectureId.toLowerCase() === normalizedArchitectureIdKey
+      && linkedReviewId.length > 0
+    ) {
       runIds.add(linkedReviewId);
     }
   }
