@@ -234,8 +234,20 @@ function createSourceFileForImportScan(
   return ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, false, scriptKind);
 }
 
+/**
+ * `createSourceFile` attaches parse diagnostics at runtime; TS 6+ public
+ * `SourceFile` typings omit the field, so read it through a narrow view.
+ */
+type SourceFileWithParseDiagnostics = ts.SourceFile & {
+  readonly parseDiagnostics: readonly ts.Diagnostic[];
+};
+
+function parseDiagnosticsFor(sourceFile: ts.SourceFile): readonly ts.Diagnostic[] {
+  return (sourceFile as SourceFileWithParseDiagnostics).parseDiagnostics;
+}
+
 function formatFirstParseDiagnostic(sourceFile: ts.SourceFile): string {
-  const diagnostic = sourceFile.parseDiagnostics[0];
+  const diagnostic = parseDiagnosticsFor(sourceFile)[0];
 
   if (diagnostic === undefined) {
     return "unknown parse error";
@@ -254,7 +266,7 @@ export function assertSourceParsesForImportScan(
 ): ts.SourceFile {
   const sourceFile = createSourceFileForImportScan(sourceText, options);
 
-  if (sourceFile.parseDiagnostics.length > 0) {
+  if (parseDiagnosticsFor(sourceFile).length > 0) {
     expect.fail(`import-guard source must parse (${formatFirstParseDiagnostic(sourceFile)})`);
   }
 

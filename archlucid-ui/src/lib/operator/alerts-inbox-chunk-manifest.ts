@@ -23,4 +23,11 @@ export const ALERTS_INBOX_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry[] 
     modulePath: "@/components/alerts/AlertsInboxDialogs",
     exportName: "AlertsInboxDialogs",
   },
+  {
+    id: "alerts-hub-buyer-chrome",
+    label: "Loading alerts buyer chrome",
+    variant: "panel",
+    modulePath: "@/app/(operator)/governance/alerts/AlertsHubBuyerChrome",
+    exportName: "AlertsHubBuyerChrome",
+  },
 ] as const;

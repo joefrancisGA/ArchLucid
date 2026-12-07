@@ -76,6 +76,42 @@ export const ReviewDefensibilityStripDeferred: ComponentType<ReviewDefensibility
     suppressLoading: true,
   });
 
+/** Residual FLJS — first-screen proof status (pilot deltas query) off sync graph. */
+export const RunDetailFirstScreenProofStatusClientDeferred = createDeferredComponentFromManifest(
+  "run-detail-first-screen-proof-status",
+  { suppressLoading: true },
+);
+
+/** Residual FLJS — working-architecture identity / honesty chrome. */
+export const RunDetailWorkingArchitectureIdentityChromeDeferred =
+  createDeferredComponentFromManifest("run-detail-working-architecture-identity-chrome", {
+    suppressLoading: true,
+  });
+
+/** Residual FLJS — buyer orientation strip. */
+export const RunDetailBuyerChromeDeferred = createDeferredComponentFromManifest(
+  "run-detail-buyer-chrome",
+  { suppressLoading: true },
+);
+
+/** Residual FLJS — next-review footer (runs list fetch). */
+export const RunDetailNextReviewFooterClientDeferred = createDeferredComponentFromManifest(
+  "run-detail-next-review-footer",
+  { suppressLoading: true },
+);
+
+/** Residual FLJS — related-surfaces architecture intelligence strip. */
+export const ArchitectureIntelligenceReviewToolStripDeferred = createDeferredComponentFromManifest(
+  "run-detail-architecture-intelligence-tool-strip",
+  { suppressLoading: true },
+);
+
+/** Residual FLJS — related-surfaces signed-records vocabulary rail. */
+export const SignedRecordsReviewDetailVocabularyRailDeferred = createDeferredComponentFromManifest(
+  "run-detail-signed-records-vocabulary-rail",
+  { suppressLoading: true },
+);
+
 export const RunDetailOverviewPanelClientDeferred = createDeferredComponentFromManifest(
   "run-detail-overview-panel",
   { loadingClassName: "h-48" },
