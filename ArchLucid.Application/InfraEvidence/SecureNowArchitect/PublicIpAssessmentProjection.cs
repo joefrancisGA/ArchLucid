@@ -163,8 +163,23 @@ internal static class PublicIpAssessmentProjection
             yield break;
         }
 
-        if (!IsLoadBalancerOrApplicationGateway(target))
+        if (IsNatGateway(target))
+        {
+            foreach (string subnetArmId in ReadNatGatewaySubnetArmIds(properties, target))
+            {
+                if (TryGetNsg(graph, subnetArmId) is { } natSubnetNsg)
+                {
+                    yield return natSubnetNsg;
+                }
+            }
+
             yield break;
+        }
+
+        if (!IsLoadBalancerOrApplicationGateway(target) && !IsAzureFirewall(target))
+        {
+            yield break;
+        }
 
         foreach (string subnetArmId in ReadFrontendSubnetArmIds(properties, target))
         {
@@ -214,6 +229,49 @@ internal static class PublicIpAssessmentProjection
     private static bool IsLoadBalancerOrApplicationGateway(AzureInventoryResourceRecord row) =>
         row.ResourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase)
         || row.ResourceType.Contains("applicationGateways", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNatGateway(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("natGateways", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsAzureFirewall(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> ReadNatGatewaySubnetArmIds(
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties,
+        AzureInventoryResourceRecord target)
+    {
+        Dictionary<string, string> propertyBag = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[target.ResourceRowId])
+        {
+            if (row.IsRedacted || string.IsNullOrWhiteSpace(row.PropertyValue))
+            {
+                continue;
+            }
+
+            propertyBag[row.PropertyKey] = row.PropertyValue;
+        }
+
+        HashSet<string> subnetArmIds = new(StringComparer.OrdinalIgnoreCase);
+
+        if (propertyBag.TryGetValue("subnets", out string? subnetsJson))
+        {
+            foreach (string subnetId in AzureInventoryJsonArmIdArrayReader.ReadArmIds(subnetsJson))
+            {
+                subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+            }
+        }
+
+        foreach (string subnetId in AzureInventoryIndexedPropertyValueReader.ReadValues(propertyBag, "subnet.id"))
+        {
+            subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+        }
+
+        foreach (string subnetArmId in subnetArmIds)
+        {
+            yield return subnetArmId;
+        }
+    }
 
     private static AzureInventoryResourceRecord? TryGetNsg(InventoryReachabilityPathGraphSnapshot graph, string id)
     {
