@@ -124,7 +124,7 @@ function removeHeldFindingsFromSemanticContext(
   return heldIds.size === 0 ? findings : findings.filter(finding => !heldIds.has(findingKey(finding)));
 }
 
-/** GUID/context ids may differ only by casing across API and browser shells. */
+/** Trimmed, case-insensitive equality for scoped ids (run, manifest, findings snapshot, etc.). */
 function sameScopedId(left: string | null | undefined, right: string | null | undefined): boolean {
   const leftId = left?.trim() ?? "";
   const rightId = right?.trim() ?? "";

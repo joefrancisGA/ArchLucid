@@ -2,7 +2,7 @@ using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Application.InfraEvidence.RemediationInstances.RemediationTimingReadiness;
-using static ArchLucid.Application.Tests.InfraEvidence.OperationalPlanPreflightTests;
+using static ArchLucid.Application.Tests.InfraEvidence.OperationalPlanTestFixture;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 

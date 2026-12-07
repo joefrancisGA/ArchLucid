@@ -41,31 +41,33 @@ def recollect(scope: str, dependency: str, attempts: Iterable[Sample], *, maximu
 
 @dataclass(frozen=True)
 class QueueResult:
+    """Presence-only fair-requeue outcome. ``state`` is ``\"present\"`` or ``None`` (never ``\"absent\"``)."""
+
     decision: str
     attempts: int
     dequeue_order: tuple[str, ...]
     state: str | None
 
 
-def recollect_with_fair_requeue(
+def recollect_presence_with_fair_requeue(
     initial_queue: Iterable[str],
     *,
     maximum: int,
-    read: Callable[[str], bool],
+    is_present: Callable[[str], bool],
 ) -> QueueResult:
-    """Mirror TemporalRecollectionRunner fair requeue when a read is partial or unstable."""
+    """Fair-requeue presence check: unstable/missing reads requeue; success only reports state ``present``."""
     if type(maximum) is not int or maximum < 1:
-        raise ValueError("fair requeue recollection requires an attempt budget where maximum is an int >= 1")
+        raise ValueError("fair requeue presence recollection requires an attempt budget where maximum is an int >= 1")
     pending = deque(subject for subject in initial_queue if subject)
     if not pending:
-        raise ValueError("fair requeue recollection requires at least one pending subject")
+        raise ValueError("fair requeue presence recollection requires at least one pending subject")
     order: list[str] = []
     attempts = 0
     while attempts < maximum and pending:
         subject = pending.popleft()
         attempts += 1
         order.append(subject)
-        if read(subject):
+        if is_present(subject):
             return QueueResult("observed", attempts, tuple(order), "present")
         pending.append(subject)
     return QueueResult("unknown", attempts, tuple(order), None)
@@ -78,12 +80,12 @@ def recollect_partial_refresh_timeline(
     *,
     maximum: int,
 ) -> QueueResult:
-    """Pinned partial-refresh timeline; unstable rows requeue at the tail without starving siblings."""
+    """Pinned partial-refresh presence timeline; unstable rows requeue at the tail without starving siblings."""
     if not scope:
         raise ValueError("fair requeue timeline requires a non-empty scope")
     events = deque(timeline)
 
-    def read(subject: str) -> bool:
+    def is_present(subject: str) -> bool:
         if not events:
             return False
         expected_subject, stable = events.popleft()
@@ -91,4 +93,4 @@ def recollect_partial_refresh_timeline(
             raise ValueError(f"timeline expected dequeue of {expected_subject!r}, got {subject!r}")
         return stable
 
-    return recollect_with_fair_requeue(initial_queue, maximum=maximum, read=read)
+    return recollect_presence_with_fair_requeue(initial_queue, maximum=maximum, is_present=is_present)
