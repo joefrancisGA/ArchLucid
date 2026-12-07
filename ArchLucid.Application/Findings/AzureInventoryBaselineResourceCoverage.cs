@@ -129,7 +129,6 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         {
             EventGridEvidenceCompletenessReview.Verdict.SatisfiedForReviewedScope => Execution.Completed,
             EventGridEvidenceCompletenessReview.Verdict.LocalAuthenticationNonCompliant => Execution.Completed,
-            _ when localAuthUnderstood => Execution.Partial,
             _ => Execution.Partial,
         };
 

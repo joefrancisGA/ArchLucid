@@ -39,17 +39,20 @@ public sealed class SqliteInventoryChangeDeliveryCheckpoint : IInventoryChangeDe
             Dictionary<string, InventoryChangeDeliveryObservation> observationsById =
                 InventoryChangeDeliveryCheckpointApplicator.IndexAppliedObservations(
                     observations, result.AppliedObservationIds);
+            using SqliteCommand insert = _connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT INTO applied VALUES (@ordinal, @id, @payload)";
+            SqliteParameter ordinal = insert.Parameters.Add("@ordinal", SqliteType.Integer);
+            SqliteParameter observationId = insert.Parameters.Add("@id", SqliteType.Text);
+            SqliteParameter payload = insert.Parameters.Add("@payload", SqliteType.Text);
+
             foreach (string id in result.AppliedObservationIds)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 InventoryChangeDeliveryObservation observation = observationsById[id];
-                string canonical = InventoryChangeDeliveryCheckpointApplicator.CanonicalizeChange(observation.Change);
-                using SqliteCommand insert = _connection.CreateCommand();
-                insert.Transaction = transaction;
-                insert.CommandText = "INSERT INTO applied VALUES (@ordinal, @id, @payload)";
-                insert.Parameters.AddWithValue("@ordinal", observation.Ordinal);
-                insert.Parameters.AddWithValue("@id", observation.ObservationId);
-                insert.Parameters.AddWithValue("@payload", canonical);
+                ordinal.Value = observation.Ordinal;
+                observationId.Value = observation.ObservationId;
+                payload.Value = InventoryChangeDeliveryCheckpointApplicator.CanonicalizeChange(observation.Change);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
