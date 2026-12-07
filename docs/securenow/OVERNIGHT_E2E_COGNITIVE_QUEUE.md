@@ -13,26 +13,28 @@
 
 | # | ID | Branch | Agent / owner | Acceptance |
 | --- | --- | --- | --- | --- |
-| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM (done) | PR #9839 stacked on #9828 — dismiss + compiler guard |
+| 1 | EL-3d | `cursor/evidence-lab-sql-dismiss-577a` | Cloud VM (done) | PR #9839 — pack dismiss (**merged**) |
 | 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM (done) | PR #9837 — four checklist `#` anchors + vitest |
 | 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM (done) | PR #9849 stacked on #9836 — `@cw-question-queue-filter-empty` |
 | 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
 | — | QUEUE | `cursor/overnight-pipeline-queue-577a` | This run | PR #9835 backlog doc |
 | 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
 | 6 | SN-SELF-06–08 | — | — | **Already on trunk**; no PR (only #9837 adds SN-SELF-05 anchors) |
-| 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 checker + false-positive fix |
+| 7 | SN-DV-05–06 | `cursor/sn-dv-stall-map-577a` | Timer dequeue | PR #9848 — SN-DV-06 (**merged**) |
 | 8 | IDH ratchet | — | Timer dequeue | **Already on trunk** (owner-forest legibility mock in `infra-diagrams-layout.mock.spec.ts` + `ui-playwright-infra-diagrams-layout`); no PR |
 | 12 | CW-QQ reload | `cursor/e2e-cw-question-queue-reload-577a` | Timer dequeue | PR #9864 — post-reload Open/Answered filter assertions (**merged**) |
-| 9 | IDG ratchet | `cursor/inventory-diagram-graphviz-ratchet-577a` | Timer dequeue | PR #9873 — Graphviz `fdp` owner-shape compact forest ratchet |
-| 10 | EL-3e | `cursor/evidence-lab-sql-expiry-577a` | Timer dequeue | PR #9881 — SQL answer expiry transition (**merged**) |
-| 11 | EL-3f | `cursor/evidence-lab-sql-multi-snapshot-577a` | Timer dequeue | PR #9898 — multi-snapshot foreign-project negative scope |
+| 9 | IDG ratchet | `cursor/inventory-diagram-graphviz-ratchet-577a` | Timer dequeue | PR #9873 — Graphviz fdp owner-shape (**merged**) |
+| 10 | EL-3e | `cursor/evidence-lab-sql-expiry-577a` | Timer dequeue | PR #9881 — SQL answer expiry (**merged**) |
+| 11 | EL-3f | `cursor/evidence-lab-sql-multi-snapshot-577a` | Timer dequeue | PR #9898 — multi-snapshot negative scope (**merged**) |
 | 13 | COG-watch | — | Timer dequeue | **Trunk OK** (`b0d50f054f`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
-| 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — mock axe on SecureNow operator home |
-| 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 adjacent RG frame Playwright ratchet |
+| 14 | A11y slice | `cursor/e2e-a11y-securenow-home-577a` | Timer dequeue | PR #9899 — SecureNow home mock axe (**merged**) |
+| 15 | Frames | `cursor/inventory-diagram-frames-ratchet-577a` | Timer dequeue | PR #9900 — IDF-07 RG frame ratchet (**merged**) |
 
 ## Queued (dequeue in order)
 
-_Empty — add new rows before the next overnight timer, or dequeue follow-ups from merged Active PRs._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 16 | EL-3g | Multi-snapshot pack dismiss before/after question counts | `evidence-lab-sql-snapshot-counts-577a` | Single SQL test (doc increment 3g) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
