@@ -45,6 +45,10 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
 | Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `RunExportAuditNames.AnalysisReportDocxAsync` / `RunExportAuditNames.AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `RunExportAuditNames.ResolutionAsyncBackgroundJob` |
+| Declared connection create | `dbo.SecurityDeclaredConnections` insert | `SecurityDeclaredConnectionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection renew | `dbo.SecurityDeclaredConnections` renewal columns | `SecurityDeclaredConnectionRenewed` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection revoke | `dbo.SecurityDeclaredConnections` status → Revoked | `SecurityDeclaredConnectionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection expiry processed | `dbo.SecurityDeclaredConnections` `ExpiryProcessedUtc` | `SecurityDeclaredConnectionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `SecurityDeclaredConnectionService.SweepExpiredAsync` |
 | Operational security finding ingest | `dbo.OperationalSecurityFindings` insert/update (+ metadata/observation) | `OperationalSecurityFindingIngested`, `OperationalSecurityFindingDeduplicated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityFindingIngestService` |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
@@ -74,6 +78,7 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
+- Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/revoke co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
