@@ -78,6 +78,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonArrayProperty(propertiesElement, properties, "routes");
         }
 
+        if (resourceType.Contains("storageAccounts", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
+        }
+
         if (resourceType.EndsWith("/virtualNetworks", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonArrayProperty(propertiesElement, properties, "subnets");
@@ -359,6 +365,20 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         properties[propertyName] = arrayElement.GetRawText();
+    }
+
+    private static void AddJsonObjectProperty(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties,
+        string propertyName)
+    {
+        if (!propertiesElement.TryGetProperty(propertyName, out JsonElement objectElement)
+            || objectElement.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        properties[propertyName] = objectElement.GetRawText();
     }
 
     private static void AddVirtualMachineNetworkProfileProperties(
