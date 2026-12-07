@@ -57,6 +57,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational security exception create | `dbo.OperationalSecurityExceptions` insert (+ linked finding `Exception` status when `FindingId` set) | `OperationalSecurityExceptionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
 | Operational security exception revoke | `dbo.OperationalSecurityExceptions` status → Revoked (+ finding reopen when last active waiver ends) | `OperationalSecurityExceptionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
 | Operational security exception expiry processed | `dbo.OperationalSecurityExceptions` `ExpiryProcessedUtc` (+ finding reopen observation when applicable) | `OperationalSecurityExceptionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `OperationalSecurityExceptionService.SweepExpiredAsync` |
+| SecureNow question disposition (answer / ignore / reopen) | Enlisted `TryUpsertAsync` (disposition MERGE) | `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecureNowQuestionDispositionService`; InMemory post-commit sequential residual |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 
@@ -72,7 +73,7 @@ Contract: [`0083-promote-activate-submit-same-tx-audit.md`](../architecture/adrs
 
 ## In-memory / test path
 
-When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject, submit/promote/activate, and risk-waiver create/revoke/renew retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`.
+When `IArchLucidUnitOfWork.SupportsExternalTransaction` is false, approve/reject, submit/promote/activate, and risk-waiver create/revoke/renew retain sequential transition-then-audit behavior (unit tests with in-memory repos). The same rule applies to **`ManifestFinalizationService.FinalizeLegacyAsync`**: in-memory/tests commit the run header and outbox enqueue first, then fail-closed `ManifestFinalized` via standalone `LogAsync`. **`SecureNowQuestionDispositionService`** follows the same split: production SQL co-commits answer/ignore/reopen Required audits with enlisted `TryUpsertAsync`; InMemory commits the disposition row first, then writes Required audit via standalone `LogAsync` (post-commit residual).
 
 ## Manifest finalize (legacy sequential)
 
@@ -88,12 +89,9 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/revoke co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecurityAssetAssertionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
-- Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
-<<<<<<< HEAD
+- Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit; rollback on optimistic MERGE conflict (`TryUpsertAsync` false) without audit/commit; rollback on audit failure; InMemory post-commit ordering
 - Unit: `OperationalSecurityExceptionServiceSameTxAuditTests` — create/revoke/expiry-processed co-commit ordering + rollback on audit failure when SQL UoW is available
-=======
 - Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
->>>>>>> origin/master
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
@@ -109,7 +107,7 @@ Architecture DOCX export paths are in the in-scope table (`RecordAsync` when emi
 
 `ArchitectureRestrictToSharesEnabled` / `Disabled` co-commit on both the live PATCH path (`ArchitectureShareService.PatchRestrictToSharesAsync`) and the alternate `ArchitectureRestrictToSharesService.SetAsync` entry when the unit of work can enlist.
 
-`SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`).
+`SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`). When enlistment is unavailable, Required audits remain post-commit sequential residual (same as other TB-956 InMemory paths above).
 
 Risk waiver `MarkExpired` remains sequential housekeeping. Monitoring and fail-closed behavior from **TB-953**/**TB-955** still apply to any remaining sequential paths (for example InMemory post-commit Required audit).
 
