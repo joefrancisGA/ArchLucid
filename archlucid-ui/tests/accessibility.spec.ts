@@ -99,4 +99,149 @@ test.describe("Accessibility (axe-core, WCAG 2.1 A + AA)", () => {
       `WCAG 2.1 A/AA axe violations on SecureNow home:\n${summarizeViolations(violations)}`,
     ).toEqual([]);
   });
+
+  test("SecureNow compliance notes @securenow-compliance-notes-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/administration/securenow-compliance-notes", { waitUntil: "load" });
+    await page.getByTestId("securenow-compliance-notes-page").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-compliance-notes-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-compliance-notes-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow compliance notes:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
+
+  test("SecureNow first hour @securenow-first-hour-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/administration/securenow-first-hour", { waitUntil: "load" });
+    await page.getByTestId("securenow-first-useful-answer").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-first-hour-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-first-hour-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow first hour:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
+
+  test("SecureNow self-service @securenow-self-service-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/administration/securenow-self-service", { waitUntil: "load" });
+    await page.getByTestId("securenow-self-service-page").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-self-service-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-self-service-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow self-service:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
+
+
+  test("SecureNow pilot decision @securenow-pilot-decision-a11y", async ({ page, baseURL }, testInfo) => {
+    await page.context().addCookies([
+      { name: PRODUCT_LINE_COOKIE, value: "security", url: baseURL! },
+    ]);
+    await page.addInitScript(() => {
+      localStorage.setItem("hasSeenOnboarding", "true");
+      localStorage.setItem("archlucid-onboarding-tour-completed", "1");
+    });
+
+    await page.goto("/administration/securenow-pilot-decision", { waitUntil: "load" });
+    await page.getByTestId("securenow-pilot-decision-page").waitFor({ state: "visible", timeout: 60_000 });
+
+    const results = await new AxeBuilder({ page })
+      .withTags([...wcag21LevelAaTags])
+      .analyze();
+
+    const violations = results.violations;
+
+    if (violations.length > 0) {
+      await testInfo.attach("securenow-pilot-decision-axe-violations.json", {
+        body: JSON.stringify(violations, undefined, 2),
+        contentType: "application/json",
+      });
+
+      await testInfo.attach("securenow-pilot-decision-axe-report.txt", {
+        body: summarizeViolations(violations),
+        contentType: "text/plain",
+      });
+    }
+
+    expect(
+      violations,
+      `WCAG 2.1 A/AA axe violations on SecureNow pilot decision:\n${summarizeViolations(violations)}`,
+    ).toEqual([]);
+  });
 });

@@ -1,6 +1,7 @@
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 
@@ -13,4 +14,5 @@ public sealed partial class RiskExceptionService(
     IFindingReviewTrailRepository findingReviewTrailRepository,
     IFindingInspectReadRepository findingInspectReadRepository,
     IAuditService auditService,
+    IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<RiskExceptionService> logger) : IRiskExceptionService;

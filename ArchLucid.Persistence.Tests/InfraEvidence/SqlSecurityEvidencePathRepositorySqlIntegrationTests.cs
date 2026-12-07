@@ -292,9 +292,10 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
         first.Created.Should().BeTrue();
         first.PathId.Should().Be(pathId);
 
+        Guid secondPathId = Guid.NewGuid();
         SecurityEvidencePathInsertResult second = await repository.InsertIfNotExistsAsync(
-            CreatePathHeader(Guid.NewGuid(), TenantA, snapshotId, utcNow),
-            hops,
+            CreatePathHeader(secondPathId, TenantA, snapshotId, utcNow),
+            CreateHops(secondPathId, TenantA, PathConfidenceBand.HighlyLikely),
             CancellationToken.None);
 
         second.Created.Should().BeFalse();
@@ -467,7 +468,8 @@ public sealed class SqlSecurityEvidencePathRepositorySqlIntegrationTests(SqlServ
                 CreateHop(pathId, TenantA, 1, PathConfidenceBand.Possible, ProvenanceKind.DerivedFact),
             ]),
         ]);
-        await insert.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>();
+        await insert.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*Duplicate HopOrdinal*");
         (await repository.TryGetByIdAsync(TenantA, pathId)).Should().BeNull();
     }
 

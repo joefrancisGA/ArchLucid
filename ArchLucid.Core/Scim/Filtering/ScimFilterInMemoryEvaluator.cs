@@ -16,7 +16,7 @@ public static class ScimFilterInMemoryEvaluator
             ScimNotNode n => !Evaluate(user, n.Inner),
             ScimAndNode a => Evaluate(user, a.Left) && Evaluate(user, a.Right),
             ScimOrNode o => Evaluate(user, o.Left) || Evaluate(user, o.Right),
-            ScimPresentNode p => GetString(user, p.AttributePath) is not null,
+            ScimPresentNode p => TryGetString(user, p.AttributePath) is not null,
             ScimComparisonNode c => Compare(user, c),
             _ => false
         };
@@ -27,7 +27,7 @@ public static class ScimFilterInMemoryEvaluator
         if (string.Equals(c.AttributePath, "active", StringComparison.OrdinalIgnoreCase))
             return CompareActive(user, c);
 
-        string? left = GetString(user, c.AttributePath);
+        string? left = TryGetString(user, c.AttributePath);
         StringComparison comparison = ScimUserFilterAttributeSemantics.StringComparisonFor(c.AttributePath);
 
         if (string.Equals(c.Operator, "pr", StringComparison.Ordinal))
@@ -84,7 +84,7 @@ public static class ScimFilterInMemoryEvaluator
         return string.Compare(left, right, comparison) < 0;
     }
 
-    private static string? GetString(ScimUserRecord user, string path)
+    private static string? TryGetString(ScimUserRecord user, string path)
     {
         string p = path.Trim();
 
@@ -103,6 +103,9 @@ public static class ScimFilterInMemoryEvaluator
         if (string.Equals(p, "active", StringComparison.OrdinalIgnoreCase))
             return user.Active ? "true" : "false";
 
-        return string.Equals(p, "id", StringComparison.OrdinalIgnoreCase) ? user.Id.ToString("D") : null;
+        if (string.Equals(p, "id", StringComparison.OrdinalIgnoreCase))
+            return user.Id.ToString("D");
+
+        throw new ScimFilterSqlException($"Unknown attribute '{path}' for in-memory filter evaluation.");
     }
 }

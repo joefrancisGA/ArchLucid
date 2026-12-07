@@ -11,6 +11,7 @@ import {
   ADVISORY_SCANS_HOW_IT_WORKS_BODY,
   ADVISORY_SCANS_LAST_LOADED_PREFIX,
   ADVISORY_SCANS_LIST_HEADING,
+  ADVISORY_SCANS_SAMPLE_DISPOSITION_ILLUSTRATIVE_HELPER,
   ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY,
   ADVISORY_SCANS_SAMPLE_SECTION_TITLE,
   ADVISORY_SCANS_VIEW_SAMPLE_LABEL,
@@ -181,7 +182,8 @@ describe("AdvisoryScansContent", () => {
 
     expect(dispositionDisclosure).not.toHaveAttribute("open");
     expect(screen.getByText(ADVISORY_SCANS_SAMPLE_DISPOSITION_SUMMARY)).toBeInTheDocument();
-    expect(screen.getByTestId("advisory-sample-disposition-chips")).toBeInTheDocument();
+    expect(screen.getByText(ADVISORY_SCANS_SAMPLE_DISPOSITION_ILLUSTRATIVE_HELPER)).toBeInTheDocument();
+    expect(screen.getByTestId("advisory-sample-disposition-chips")).toHaveAttribute("aria-hidden", "true");
     expect(
       screen.queryByRole("button", { name: /Accept|Defer|Reject|Mark implemented/i }),
     ).not.toBeInTheDocument();

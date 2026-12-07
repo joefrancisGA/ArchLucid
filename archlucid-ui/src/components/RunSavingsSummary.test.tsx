@@ -20,11 +20,13 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: true,
       complete: null,
+      loadFailure: null,
       reload: vi.fn(),
     });
 
     render(<RunSavingsSummary model={model} isFinalized />);
 
+    expect(screen.getByText(/loading savings estimate/i)).toHaveAttribute("role", "status");
     expect(screen.getByTestId("run-savings-summary-loading")).toBeInTheDocument();
     expect(screen.queryByText("$900")).not.toBeInTheDocument();
     expect(screen.queryByTestId("run-savings-summary-amount")).not.toBeInTheDocument();
@@ -34,6 +36,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: false,
+      loadFailure: null,
       reload: vi.fn(),
     });
 
@@ -47,6 +50,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: null,
+      loadFailure: null,
       reload: vi.fn(),
     });
 
@@ -60,6 +64,7 @@ describe("RunSavingsSummary", () => {
     vi.mocked(usePilotRoiBaselineCompleteness).mockReturnValue({
       loading: false,
       complete: true,
+      loadFailure: null,
       reload: vi.fn(),
     });
 

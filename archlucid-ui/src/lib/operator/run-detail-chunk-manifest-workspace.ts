@@ -2,6 +2,70 @@ import type { DeferredChunkManifestEntry } from "@/lib/operator/deferred-chunk-m
 
 export const RUN_DETAIL_CHUNK_MANIFEST_WORKSPACE: readonly DeferredChunkManifestEntry[] = [
   {
+    id: "run-detail-presenter-elicitation-bridge",
+    label: "Loading elicitation bridge",
+    variant: "section",
+    modulePath: "@/components/reviews/RunDetailPresenterElicitationBridge",
+    exportName: "RunDetailPresenterElicitationBridge",
+  },
+  {
+    id: "run-detail-in-flight-pipeline-chrome",
+    label: "Loading in-flight pipeline chrome",
+    variant: "section",
+    modulePath: "@/components/reviews/RunDetailInFlightPipelineChrome",
+    exportName: "RunDetailInFlightPipelineChrome",
+  },
+  {
+    id: "run-detail-defensibility-strip",
+    label: "Loading defensibility strip",
+    variant: "panel",
+    modulePath: "@/components/reviews/ReviewDefensibilityStrip",
+    exportName: "ReviewDefensibilityStrip",
+  },
+  {
+    id: "run-detail-first-screen-proof-status",
+    label: "Loading first-screen proof status",
+    variant: "panel",
+    modulePath: "@/components/reviews/RunDetailFirstScreenProofStatusClient",
+    exportName: "RunDetailFirstScreenProofStatusClient",
+  },
+  {
+    id: "run-detail-working-architecture-identity-chrome",
+    label: "Loading working-architecture identity chrome",
+    variant: "section",
+    modulePath:
+      "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailWorkingArchitectureIdentityChrome",
+    exportName: "RunDetailWorkingArchitectureIdentityChrome",
+  },
+  {
+    id: "run-detail-buyer-chrome",
+    label: "Loading buyer orientation chrome",
+    variant: "panel",
+    modulePath: "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailBuyerChrome",
+    exportName: "RunDetailBuyerChrome",
+  },
+  {
+    id: "run-detail-next-review-footer",
+    label: "Loading next-review footer",
+    variant: "panel",
+    modulePath: "@/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailNextReviewFooterClient",
+    exportName: "RunDetailNextReviewFooterClient",
+  },
+  {
+    id: "run-detail-architecture-intelligence-tool-strip",
+    label: "Loading architecture intelligence tool strip",
+    variant: "panel",
+    modulePath: "@/components/ArchitectureIntelligenceReviewToolStrip",
+    exportName: "ArchitectureIntelligenceReviewToolStrip",
+  },
+  {
+    id: "run-detail-signed-records-vocabulary-rail",
+    label: "Loading signed-records vocabulary rail",
+    variant: "panel",
+    modulePath: "@/components/SignedRecordsReviewDetailVocabularyRail",
+    exportName: "SignedRecordsReviewDetailVocabularyRail",
+  },
+  {
     id: "run-detail-review-workspace-shell",
     label: "Loading review workspace",
     variant: "section",

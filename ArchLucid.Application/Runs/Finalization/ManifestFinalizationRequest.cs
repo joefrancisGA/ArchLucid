@@ -136,4 +136,15 @@ public sealed class ManifestFinalizationRequest
         get;
         init;
     }
+
+    /// <summary>
+    ///     When true, append Required <c>AuthorityCommittedChainPersisted</c> for Working career commit
+    ///     (INV-003). SQL finalization enlists the audit on the same UoW before commit; InMemory emits
+    ///     fail-closed after the owned commit.
+    /// </summary>
+    public bool EmitAuthorityCommittedChainRequiredAudit
+    {
+        get;
+        init;
+    }
 }

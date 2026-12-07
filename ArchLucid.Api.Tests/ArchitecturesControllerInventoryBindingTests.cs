@@ -5,14 +5,12 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
-using ArchLucid.TestSupport.SealedManifest;
 
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -35,7 +33,6 @@ public sealed class ArchitecturesControllerInventoryBindingTests
     private readonly Mock<IScopeContextProvider> _scopeProvider = new();
     private readonly Mock<IActorContext> _actorContext = new();
     private readonly Mock<IAuditService> _auditService = new();
-    private readonly ArchitectureInventoryBindingAuditSupport _bindingAuditSupport;
     private readonly Mock<IArchitectureIdentityService> _identityService = new();
     private readonly Mock<IArchitectureInventoryBindingService> _bindingService = new();
     private readonly Mock<IArchitectureSealDeltaService> _sealDeltaService = new();
@@ -47,9 +44,6 @@ public sealed class ArchitecturesControllerInventoryBindingTests
         _scopeProvider.Setup(static s => s.GetCurrentScope()).Returns(Scope);
         _actorContext.Setup(static a => a.GetActor()).Returns("actor@example.com");
         _actorContext.Setup(static a => a.GetActorId()).Returns("jwt:tenant:actor");
-        _bindingAuditSupport = new ArchitectureInventoryBindingAuditSupport(
-            _auditService.Object,
-            NullLogger<ArchitectureInventoryBindingAuditSupport>.Instance);
     }
 
     [Fact]
@@ -112,7 +106,7 @@ public sealed class ArchitecturesControllerInventoryBindingTests
     }
 
     [Fact]
-    public async Task AttachInventoryBinding_Success_Returns200AndAudits()
+    public async Task AttachInventoryBinding_Success_Returns200WithoutControllerAudit()
     {
         ArchitectureInventoryBindingResponse response = new()
         {
@@ -143,12 +137,12 @@ public sealed class ArchitecturesControllerInventoryBindingTests
         ok.Value.Should().BeSameAs(response);
 
         _auditService.Verify(
-            s => s.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureInventorySnapshotBound), It.IsAny<CancellationToken>()),
-            Times.Once);
+            s => s.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task DetachInventoryBinding_Success_AuditsDetach()
+    public async Task DetachInventoryBinding_Success_DelegatesActorToService()
     {
         ArchitectureInventoryBindingResponse bound = new()
         {
@@ -161,7 +155,7 @@ public sealed class ArchitecturesControllerInventoryBindingTests
             .Setup(s => s.TryGetBindingAsync(Scope, ArchitectureId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(bound);
         _bindingService
-            .Setup(s => s.TryDetachAsync(Scope, ArchitectureId, It.IsAny<CancellationToken>()))
+            .Setup(s => s.TryDetachAsync(Scope, ArchitectureId, "actor@example.com", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         ArchitecturesController sut = BuildSut();
@@ -170,42 +164,12 @@ public sealed class ArchitecturesControllerInventoryBindingTests
 
         result.Should().BeOfType<NoContentResult>();
 
-        _auditService.Verify(
-            s => s.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureInventorySnapshotDetached), It.IsAny<CancellationToken>()),
+        _bindingService.Verify(
+            s => s.TryDetachAsync(Scope, ArchitectureId, "actor@example.com", It.IsAny<CancellationToken>()),
             Times.Once);
-    }
-
-    [Fact]
-    public async Task AttachInventoryBinding_AuditFailure_PropagatesWithoutSilentBind()
-    {
-        ArchitectureInventoryBindingResponse response = new()
-        {
-            ArchitectureId = ArchitectureId,
-            IsBound = true,
-            SnapshotId = SnapshotId,
-        };
-
-        _bindingService
-            .Setup(s => s.AttachAsync(
-                Scope,
-                ArchitectureId,
-                SnapshotId,
-                "actor@example.com",
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ArchitectureInventoryBindingAttachResult.Success(response));
-
-        _auditService
-            .Setup(s => s.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("audit store unavailable"));
-
-        ArchitecturesController sut = BuildSut();
-
-        Func<Task> act = () => sut.AttachInventoryBinding(
-            ArchitectureId,
-            new AttachArchitectureInventoryBindingRequest { SnapshotId = SnapshotId },
-            CancellationToken.None);
-
-        await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+        _auditService.Verify(
+            s => s.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
