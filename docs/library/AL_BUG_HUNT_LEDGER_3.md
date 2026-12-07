@@ -519,7 +519,7 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (invalid) `auditTrailClearFiltersHrefFromSearch` — stale alerts params on audit clear — **cheap-disproof 2026-12-07 thorough hunt #2:** mutate deletes audit keys only on audit path.
 - [x] (proven) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
 - [ ] (candidate) `alertsInboxSeverityHrefFromSearch` — lowercase `all` severity sentinel — locus: severity parser; input: `?severity=all`; wrong outcome: falls back to all-severities default; reachability: shared alerts URL (monitor).
-- [ ] (candidate) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
+- [x] (proven) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
 - [ ] (candidate) `auditTrailActionHrefFromSearch` — writes ZWJ-padded action without normalizing — locus: action href writer; input: padded action chip; wrong outcome: non-canonical URL until re-read; reachability: audit filter chip toggle (monitor).
 - [ ] (candidate) `governanceFindingsNlFacetsHrefFromSearch` — doubled `title` facet separators — locus: NL facet writer; input: title with comma; wrong outcome: split facet tokens; reachability: findings NL facet chips (monitor).
 
