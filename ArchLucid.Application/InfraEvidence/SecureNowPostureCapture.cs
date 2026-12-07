@@ -69,16 +69,27 @@ public sealed class SecureNowPostureCapture(SecureNowDependencyInputs inputs, IS
             coverageDetail is { State: AnalysisCoverageStates.Complete or AnalysisCoverageStates.NotApplicable };
         var (exposures, resolved) = ProjectPaths(key, verified.Rows, inventory.Resources);
 
-        // The tracked metric is a count of exact assets with supported intended-exposure paths.
-        // Model/settings/capture changes start a different projection rather than fabricating a score delta.
-        string projection = AnalysisDependencyFingerprint.Digest(new
-        {
-            PostureLedger.Format, verified.Receipt.AlgorithmSetVersion, verified.Receipt.SettingsSha256,
-            verified.Receipt.Configuration, verified.Capture.CaptureMethod, verified.Capture.CaptureVersion,
-            verified.Capture.CollectorVersion, verified.Receipt.ResourceAnalysisCoverageModuleBuildId,
-        });
+        string settingsSha256 = verified.Receipt.SettingsSha256!;
+        string algorithmSetVersion = verified.Receipt.AlgorithmSetVersion!;
+        string coverageModule = CoverageModuleBuildLabel(verified.Receipt.ResourceAnalysisCoverageModuleBuildId);
+        var comparison = new PostureProjectionComponents(
+            ScoreModelId: "securenow.intended-exposure-count",
+            ComparisonPolicyId: $"settings:{settingsSha256}",
+            ExposureIdentityId: "path-terminal-asset-v1",
+            CriticalityMethodId: "unavailable",
+            CoverageSemanticsId: $"coverage:{coverageModule}");
+        var binding = new PostureCaptureBinding(
+            algorithmSetVersion,
+            settingsSha256,
+            verified.Receipt.Configuration ?? string.Empty,
+            verified.Capture.CaptureMethod.ToString(),
+            verified.Capture.CaptureVersion ?? string.Empty,
+            verified.Capture.CollectorVersion ?? string.Empty,
+            coverageModule);
+        string projection = PostureObservationProjection.Digest(comparison, binding, PostureLedger.FormatCurrent);
         return await ledger.AppendAsync(project, new(snapshotId, subscription, DateTime.SpecifyKind(captured, DateTimeKind.Utc),
-            projection, AnalysisDependencyFingerprint.Digest(verified.Receipt), complete && resolved, exposures), ct);
+            projection, AnalysisDependencyFingerprint.Digest(verified.Receipt), complete && resolved, exposures,
+            PostureLedger.FormatCurrent, comparison, binding), ct);
     }
 
     internal static (PostureLedger.Exposure[] Exposures, bool Complete) ProjectPaths(ProjectSnapshotScopeKey key,
@@ -104,9 +115,12 @@ public sealed class SecureNowPostureCapture(SecureNowDependencyInputs inputs, IS
                 continue;
             }
 
-            result.Add(new(asset.Value, [row.Path.PathId]));
+            result.Add(new(asset.Value, [row.Path.PathId], PostureLedger.IntendedExposureScenarioId));
         }
 
         return (result.ToArray(), complete);
     }
+
+    private static string CoverageModuleBuildLabel(Guid? moduleBuildId) =>
+        moduleBuildId is { } value && value != Guid.Empty ? value.ToString("D") : "unknown";
 }
