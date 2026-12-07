@@ -68,8 +68,13 @@ describe("DriftSnapshotEvidenceCoverage contradiction snapshot pin", () => {
       expect(screen.getByTestId("drift-contradiction-report-stub")).toBeInTheDocument();
     });
 
-    const props = reportProps.mock.calls.at(-1)?.[0] as { snapshotId: string; runId: string };
+    const props = reportProps.mock.calls.at(-1)?.[0] as {
+      snapshotId: string;
+      runId: string;
+      coverage: { evidenceArtifactId: string };
+    };
     expect(props.snapshotId).toBe(snapshotId);
     expect(props.runId).toBe(linkedRunId);
+    expect(props.coverage.evidenceArtifactId).toBe(snapshotId);
   });
 });

@@ -31,6 +31,8 @@ jobs:
             grep: "@fnd110-activity-export"
           - label: "@fnd110-sealed-manifest (mock)"
             grep: "@fnd110-sealed-manifest"
+          - label: "@fnd110-sealed-manifest-list-detail (mock)"
+            grep: "@fnd110-sealed-manifest-list-detail"
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45

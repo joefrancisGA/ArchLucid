@@ -39,5 +39,5 @@ python3 scripts/tests/test_fnd109_111_materiality_notice_joint.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 
-echo "Optional agent slices finished (FND assurance agent batches 10–16 legs: materiality/chain/notice preview, FND-116 gate + print smoke, FND-110 HTTP pin, FND-118 harness, joint FND-109/111)."
+echo "Optional agent slices finished (FND assurance agent batches 10–17 legs: materiality/chain/notice preview, FND-116 gate + print smoke, FND-110 HTTP pin, FND-118 harness, joint FND-109/111)."
 echo "Index: docs/assurance/FND_ASSURANCE_AGENT_SLICES.md · CRITICAL_QUEUE_NEXT_SLICES.md · RELEASE_SMOKE.md."

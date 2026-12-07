@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–16 summary)
+## Agent batch lanes (10–17 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -13,8 +13,13 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **14** | `cursor/fnd-assurance-batch14-2916` | Diagrams/attack-path pins, notice preview script split, create-home `graphSnapshotId` |
 | **15** | `cursor/fnd-assurance-batch15-2916` | RecordedRequired chain row, joint notice cases, engineering shell href pins, FND-110 Playwright matrix |
 | **16** | `cursor/fnd-assurance-batch16-2916` | Drift shell href vitest, chain VerifiedNoChange + RecordedRequired, FND-116 schema guard, sealed list E2E hardening |
+| **17** | `cursor/fnd-assurance-batch17-2916` | Hub/drift/create-home Playwright href pins, chain unverified no-change, notice adjudication row, FND-110 list-detail matrix |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+
+### Assurance PR stack (merge order hint)
+
+When GitHub accepts parent head branches, merge or rebase **bottom-up**: batch **10 → 11 → … → 17** (`cursor/fnd-assurance-batch{N}-2916`), or restack children onto `master` after integration. Forge stack parents (`stack_on`) may not match git bases when parent branches were missing at PR creation—verify each PR base before merge.
 
 ## One-shot shell runner (no SQL)
 
@@ -33,7 +38,7 @@ From repo root (matches `pr-fnd115-architecture-hub-contradiction.yml` tags):
 ```bash
 bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'
 # other tags: @fnd115-diagrams-workbench | @fnd115-drift-workbench | @fnd115-diagram-reconcile
-# | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell
+# | @fnd115-engineering-case-deep-link | @fnd115-engineering-impacts-shell | @fnd115-architecture-create-home
 ```
 
 ## JSON oracles

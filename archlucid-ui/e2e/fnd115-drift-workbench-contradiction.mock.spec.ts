@@ -85,4 +85,11 @@ test("Drift workbench surfaces FND-115 contradiction when runId and snapshot ali
 
   await expect(page.getByTestId("infra-diagram-evidence-contradiction-review-0")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByText("Ask an authorized reviewer to compare both scoped receipts.")).toBeVisible();
+
+  const link = page.getByRole("link", { name: "Open engineering case impacts" });
+  await expect(link).toBeVisible({ timeout: 30_000 });
+  const href = await link.getAttribute("href");
+  expect(href).toContain("/governance/infrastructure/engineering-coverage-impacts");
+  expect(href).toContain(`runId=${FND115_RUN_ID}`);
+  expect(href).toContain(`snapshotId=${snapshotId}`);
 });

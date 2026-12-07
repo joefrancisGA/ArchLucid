@@ -12,6 +12,9 @@ export const FND115_FINDING_ID = "fnd115-storage-contradiction";
 export const FND115_CASE_ID = "f0011500-0000-4000-8000-000000000002";
 export const FND115_IMPACTS_PATH = `/v1/internal/engineering/coverage-gaps/${FND115_CASE_ID}/impacts`;
 
+/** Matches `FND115_ARCHITECTURE_SNAPSHOT_ID` in architecture-infra fixtures (create-home graph pin). */
+export const FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID = "11111111-1111-1111-1111-111111111111" as const;
+
 export function fixtureFnd115ContradictionRun() {
   const detail = fixtureRunDetail();
   return {
@@ -44,6 +47,23 @@ export function fixtureFnd115ContradictionRun() {
         },
       }],
     },
+  };
+}
+
+/** Pre-finalize architecture run with graph snapshot + scoped contradiction (create-home chrome). */
+export function fixtureFnd115ContradictionCreateHomeRunDetail() {
+  const detail = fixtureFnd115ContradictionRun();
+
+  return {
+    ...detail,
+    run: {
+      ...detail.run,
+      goldenManifestId: undefined,
+      graphSnapshotId: FND115_CREATE_HOME_GRAPH_SNAPSHOT_ID,
+    },
+    goldenManifest: undefined,
+    artifactBundle: undefined,
+    authorityLifecyclePhase: "Complete",
   };
 }
 
