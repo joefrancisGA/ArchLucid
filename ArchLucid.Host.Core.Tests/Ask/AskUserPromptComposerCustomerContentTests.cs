@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ArchLucid.Host.Core.Services.Ask;
 
 using FluentAssertions;
@@ -32,6 +35,42 @@ public sealed class AskUserPromptComposerCustomerContentTests
         questionIndex.Should().BeGreaterThan(beginIndex);
         endIndex.Should().BeGreaterThan(questionIndex);
         prompt.Should().Contain("chunk from repo README");
+    }
+
+    [Fact]
+    public void BuildUserPrompt_static_prefix_is_byte_stable_across_volatile_customer_fields()
+    {
+        string first = AskUserPromptComposer.BuildUserPrompt(
+            contextJson: """{"runId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","tenantId":"tenant-a"}""",
+            retrievalContext: "retrieval-hit-a",
+            retrievalDegraded: false,
+            historyText: "User: turn-a",
+            question: "Question A about run aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa?");
+
+        string second = AskUserPromptComposer.BuildUserPrompt(
+            contextJson: """{"runId":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","tenantId":"tenant-b"}""",
+            retrievalContext: "retrieval-hit-b",
+            retrievalDegraded: false,
+            historyText: "User: turn-b",
+            question: "Question B about run bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb?");
+
+        string firstPrefix = first[..AskUserPromptStaticPrefix.ArchitectUserPrefix.Length];
+        string secondPrefix = second[..AskUserPromptStaticPrefix.ArchitectUserPrefix.Length];
+
+        firstPrefix.Should().Be(AskUserPromptStaticPrefix.ArchitectUserPrefix);
+        SHA256.HashData(Encoding.UTF8.GetBytes(firstPrefix))
+            .Should()
+            .Equal(SHA256.HashData(Encoding.UTF8.GetBytes(secondPrefix)));
+
+        first.IndexOf("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
+        second.IndexOf("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
+        first.IndexOf("tenant-a", StringComparison.Ordinal)
+            .Should()
+            .BeGreaterThan(AskUserPromptStaticPrefix.ArchitectUserPrefix.Length);
     }
 
     [Fact]

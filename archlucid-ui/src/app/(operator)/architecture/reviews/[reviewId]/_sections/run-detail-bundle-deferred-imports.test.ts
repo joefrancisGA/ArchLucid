@@ -84,6 +84,7 @@ const tabbedDeferredChunksSource = readFileSync(
 );
 
 const bannedStaticImports = [
+  '@/components/reviews/RunDetailPresenterElicitationBridge"',
   '@/components/runs/RunEstimatedLlmCostCard"',
   '@/components/runs/RunAgentResultsSummaryCard"',
   '@/components/reviews/ReviewAgentExecutionLogSection"',
@@ -192,7 +193,9 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredChunksSource).toContain('"run-detail-golden-sponsor-walkthrough"');
     expect(deferredCompositionSource).toContain("RunDetailWorkspaceShell");
     expect(deferredCompositionSource).not.toContain("./RunDetailWorkspaceChrome");
-    expect(deferredCompositionSource).toContain("RunDetailPresenterElicitationBridge");
+    expect(deferredCompositionSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
+    expect(deferredChunksSource).toContain("RunDetailPresenterElicitationBridgeDeferred");
+    expect(deferredChunksSource).toContain('"run-detail-presenter-elicitation-bridge"');
     expect(deferredChunksSource).toContain("ReviewDetailWorkspaceDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOverviewPanelClientDeferred");
     expect(deferredCompositionSource).toContain("RunDetailOperatorTechnicalForensicsPanelDeferred");

@@ -47,6 +47,14 @@ export const ReviewDetailWorkspaceDeferred = createDeferredComponentFromManifest
   },
 );
 
+/** PP-01 — presenter/room elicitation bridge + ReviewDetailWorkspace off sync First Load JS. */
+export const RunDetailPresenterElicitationBridgeDeferred = createDeferredComponentFromManifest(
+  "run-detail-presenter-elicitation-bridge",
+  {
+    loadingWrapper: () => workspaceShellLoading,
+  },
+);
+
 export const RunDetailOverviewPanelClientDeferred = createDeferredComponentFromManifest(
   "run-detail-overview-panel",
   { loadingClassName: "h-48" },

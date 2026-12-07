@@ -1,6 +1,7 @@
 export {
   RecurrenceSchedulePostCommitCardDeferred,
   ReviewDetailWorkspaceDeferred,
+  RunDetailPresenterElicitationBridgeDeferred,
   RunDetailColdOpenOrientationDeferred,
   RunDetailExplanationConfidenceBannerDeferred,
   RunDetailGenerateAdrFromRunModal,
