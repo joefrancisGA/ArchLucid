@@ -203,8 +203,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
     {
         await _inner.SaveAsync(run, ct, connection, transaction);
 
-        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
-        if (connection is null && transaction is null)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
             await EvictCachedRunAsync(ScopeForRun(run), run.RunId, CancellationToken.None);
     }
 
@@ -217,8 +217,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
     {
         await _inner.UpdateAsync(run, ct, connection, transaction);
 
-        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
-        if (connection is null && transaction is null)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
         {
             ScopeContext scope = ScopeForRun(run);
             await HotPathCacheEviction.RemoveRunAsync(_hotPathReadCache, scope, run.RunId, CancellationToken.None);
@@ -245,8 +245,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             connection,
             transaction);
 
-        // Skip mid-transaction eviction when enlisted; either non-null means same-TX write.
-        if (connection is null && transaction is null)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (connection is null || transaction is null)
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
     }
 
@@ -280,9 +280,8 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
             connection,
             transaction);
 
-        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
-        // SQL RequireBothOrNeither forbids connection-only / transaction-only; either non-null means enlisted.
-        if (updated && connection is null && transaction is null)
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        if (updated && (connection is null || transaction is null))
             await EvictCachedRunAsync(scope, runId, CancellationToken.None);
 
         return updated;
