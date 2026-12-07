@@ -86,6 +86,15 @@ public sealed class SecureNowPostureDeteriorationTests
         foreign.AbsoluteExposure.Should().BeNull();
     }
 
+    [Fact]
+    public void Unbounded_window_is_rejected_before_comparison()
+    {
+        Action act = () => ValidateEvaluationWindow(Start, TimeSpan.FromDays(731), TimeSpan.FromDays(1));
+
+        act.Should().Throw<ArgumentException>()
+            .WithMessage("Provide a UTC evaluation time and a bounded window and observation gap.");
+    }
+
     private static Result AtDay(int day, Observation[] history, int window, int gap) =>
         Evaluate(Subscription, Baseline, history, Start.AddDays(day), TimeSpan.FromDays(window), TimeSpan.FromDays(gap));
 

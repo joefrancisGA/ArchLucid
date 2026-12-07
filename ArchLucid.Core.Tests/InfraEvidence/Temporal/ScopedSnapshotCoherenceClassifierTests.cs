@@ -55,6 +55,18 @@ public sealed class ScopedSnapshotCoherenceClassifierTests
     }
 
     [Fact]
+    public void Unknown_when_contributor_subject_is_missing()
+    {
+        TemporalObservation missingSubject = Contributor("missing-subject", 0, 20, observedMinute: 5) with { Subject = null! };
+
+        ScopedSnapshotCoherenceAssessment assessment =
+            ScopedSnapshotCoherenceClassifier.Classify(Scope, Window, true, [missingSubject]);
+
+        assessment.Band.Should().Be(ScopedSnapshotCoherenceBand.Unknown);
+        assessment.Reason.Should().Be("invalid-contributors");
+    }
+
+    [Fact]
     public void Unknown_when_versions_missing_or_observation_times_cannot_establish_validity()
     {
         var missingVersion = Contributor("missing-version", 0, 20, observedMinute: 5) with { ResourceVersion = null };

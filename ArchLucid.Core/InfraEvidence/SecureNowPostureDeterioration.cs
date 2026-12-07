@@ -13,7 +13,7 @@ public static class SecureNowPostureDeterioration
         IReadOnlyList<PostureLedger.Observation> history, DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
     {
         ArgumentNullException.ThrowIfNull(history);
-        Validate(asOfUtc, window, maxGap);
+        ValidateEvaluationWindow(asOfUtc, window, maxGap);
         if (subscription == Guid.Empty)
             throw new ArgumentException("An exact subscription is required.", nameof(subscription));
 
@@ -77,7 +77,7 @@ public static class SecureNowPostureDeterioration
     private static Result Unavailable(Status state, string reason, Guid? capture, Guid? designation, int? count = null) =>
         new(state, reason, capture, designation, count, null, null, null, null, []);
 
-    private static void Validate(DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
+    public static void ValidateEvaluationWindow(DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
     {
         if (asOfUtc.Kind != DateTimeKind.Utc || window <= TimeSpan.Zero || window > TimeSpan.FromDays(730) ||
             maxGap <= TimeSpan.Zero || maxGap > window || asOfUtc.Ticks < window.Ticks + maxGap.Ticks)

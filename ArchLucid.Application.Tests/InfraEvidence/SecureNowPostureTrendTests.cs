@@ -81,6 +81,14 @@ public sealed class SecureNowPostureTrendTests
         Assert.Null(foreign.ExposureCount);
     }
 
+    [Fact]
+    public void Assess_uses_the_shared_evaluation_window_guard()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            Assess(Subscription, Baseline, [Initial], Start, TimeSpan.Zero, TimeSpan.FromDays(1)));
+        Assert.Contains("bounded window", error.Message, StringComparison.Ordinal);
+    }
+
     private static Result AtDay(int day, Observation[] history, int window, int gap) =>
         Assess(Subscription, Baseline, history, Start.AddDays(day), TimeSpan.FromDays(window), TimeSpan.FromDays(gap));
 

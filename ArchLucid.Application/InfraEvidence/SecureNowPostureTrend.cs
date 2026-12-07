@@ -24,7 +24,7 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
     internal async Task<ScopedResult> ReadScopedAsync(Guid subscriptionId, Guid designation, DateTime asOfUtc,
         TimeSpan window, TimeSpan maxGap, CancellationToken ct)
     {
-        Validate(asOfUtc, window, maxGap);
+        SecureNowPostureDeterioration.ValidateEvaluationWindow(asOfUtc, window, maxGap);
         ProjectScopeKey scope = ProjectScopeKey.From(scopes.GetCurrentScope());
         var baseline = await ledger.ReadAcceptanceAsync(scope, subscriptionId, designation, ct);
         var observations = await ledger.ListAsync(scope, subscriptionId, asOfUtc - window - maxGap,
@@ -53,11 +53,4 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
         SecureNowPostureDeterioration.Status.Incomparable => Status.Incomparable,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
     };
-
-    private static void Validate(DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
-    {
-        if (asOfUtc.Kind != DateTimeKind.Utc || window <= TimeSpan.Zero || window > TimeSpan.FromDays(730) ||
-            maxGap <= TimeSpan.Zero || maxGap > window || asOfUtc.Ticks < window.Ticks + maxGap.Ticks)
-            throw new ArgumentException("Provide a UTC evaluation time and a bounded window and observation gap.");
-    }
 }

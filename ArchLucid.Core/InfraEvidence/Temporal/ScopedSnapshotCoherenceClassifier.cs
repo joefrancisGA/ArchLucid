@@ -26,7 +26,7 @@ public static class ScopedSnapshotCoherenceClassifier
             return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], "invalid-collection-window");
 
         if (contributors.Count is 0 or > TemporalEvidenceLimits.MaximumRequirements ||
-            contributors.Any(o => o is null || o.Scope != scope))
+            contributors.Any(o => o is null || o.Scope != scope || o.Subject is null))
             return new(ScopedSnapshotCoherenceBand.Unknown, null, null, [], "invalid-contributors");
 
         var subjects = contributors.Select(o => o.Subject).ToArray();
