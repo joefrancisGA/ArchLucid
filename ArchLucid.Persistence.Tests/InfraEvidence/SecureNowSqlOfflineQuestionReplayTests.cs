@@ -186,6 +186,129 @@ public sealed class SecureNowSqlOfflineQuestionReplayTests(SqlServerPersistenceF
     }
 
     [SkippableFact]
+    public async Task Sql_multi_snapshot_corpus_blocks_foreign_scope_from_both_question_queues()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        string subscriptionId = Guid.NewGuid().ToString("D");
+        const string resourceType = "Microsoft.Web/sites";
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+        DateTime createdUtc = DateTime.UtcNow;
+
+        SqlConnectionFactory factory = new(fixture.ConnectionString);
+        SqlAzureExtractorPackageRepository packages = new(factory);
+        SqlAzureInventorySnapshotRepository snapshots = new(factory);
+        SqlCloudResourceIdentityDirectory identityDirectory = new(factory);
+        SqlSecureNowQuestionDispositionRepository dispositions = new(factory);
+
+        Mock<IAzureInventorySnapshotPostMaterializeCoordinator> noPathRunner = new();
+        noPathRunner.Setup(x => x.OnSnapshotMaterializedAsync(
+                It.IsAny<ScopeContext>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        AzureInventorySnapshotMaterializer materializer = new(
+            snapshots,
+            identityDirectory,
+            noPathRunner.Object,
+            NullLogger<AzureInventorySnapshotMaterializer>.Instance);
+
+        async Task<Guid> MaterializeSnapshotAsync(string siteName)
+        {
+            string armId =
+                $"/subscriptions/{subscriptionId}/resourceGroups/rg-lab/providers/Microsoft.Web/sites/{siteName}";
+            byte[] zip = BuildZip(subscriptionId, armId, resourceType);
+            Guid packageId = Guid.NewGuid();
+            Guid snapshotId = Guid.NewGuid();
+
+            await packages.InsertAsync(new AzureExtractorPackageRecord
+            {
+                PackageId = packageId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                CreatedUtc = createdUtc,
+                SchemaVersion = 2,
+                ScriptVersion = "securenow-offline-test",
+                CollectionTimestampUtc = createdUtc,
+                SubscriptionId = subscriptionId,
+                OriginalFileName = $"{siteName}.zip",
+                ManifestJson = "{}",
+                PackageBytes = zip,
+            }, CancellationToken.None);
+
+            await snapshots.InsertHeaderAsync(new AzureInventorySnapshotRecord
+            {
+                SnapshotId = snapshotId,
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                PackageId = packageId,
+                SubscriptionId = subscriptionId,
+                CaptureStatus = AzureInventoryCaptureStatus.Pending,
+                CreatedUtc = createdUtc,
+                UpdatedUtc = createdUtc,
+            }, CancellationToken.None);
+
+            AzureInventorySnapshotMaterializeResult materializeResult =
+                await materializer.TryMaterializePackageAsync(
+                    scope,
+                    snapshotId,
+                    packageId,
+                    zip,
+                    AzureInventoryCaptureMethod.CustomerScript,
+                    "securenow-offline-test");
+
+            materializeResult.Succeeded.Should().BeTrue(materializeResult.ErrorMessage);
+            materializeResult.ResourceCount.Should().Be(1);
+
+            return snapshotId;
+        }
+
+        Guid firstSnapshotId = await MaterializeSnapshotAsync("app-lab-one");
+        Guid secondSnapshotId = await MaterializeSnapshotAsync("app-lab-two");
+
+        SecureNowQuestionDispositionService service = new(
+            dispositions,
+            snapshots,
+            Mock.Of<IAuditService>());
+
+        IReadOnlyList<SecureNowQuestionRecord> firstQueue =
+            await service.ListQuestionsAsync(scope, firstSnapshotId);
+        IReadOnlyList<SecureNowQuestionRecord> secondQueue =
+            await service.ListQuestionsAsync(scope, secondSnapshotId);
+
+        firstQueue.Should().ContainSingle();
+        secondQueue.Should().ContainSingle();
+        firstQueue[0].EvidenceFingerprint.Should().NotBe(secondQueue[0].EvidenceFingerprint);
+
+        ScopeContext foreignProject = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = Guid.NewGuid(),
+        };
+
+        foreach (Guid snapshotId in new[] { firstSnapshotId, secondSnapshotId })
+        {
+            (await snapshots.TryGetCanonicalSnapshotDetailAsync(foreignProject, snapshotId))
+                .Should()
+                .BeNull("multi-snapshot corpus rows must not leak across project scope");
+
+            (await service.ListQuestionsAsync(foreignProject, snapshotId))
+                .Should()
+                .BeEmpty("a foreign project cannot compile either snapshot question queue");
+        }
+    }
+
+    [SkippableFact]
     public async Task Sql_policy_pack_elicitation_and_code_only_disposition_survive_sql_readback_and_reload()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
