@@ -101,4 +101,120 @@ public sealed class AuthorityAnalysisCoverageTests
         Assert.Single(snapshot.Findings);
         Assert.DoesNotContain("sensitive-data", System.Text.Json.JsonSerializer.Serialize(result), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Unresolved_FindingMergeConflict_blocks_absence_and_commit()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            CreatedUtc = AsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings =
+            [
+                new Finding
+                {
+                    FindingType = AuthorityAnalysisCoverage.MergeConflictFindingType,
+                },
+            ],
+        };
+
+        Assert.True(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+        Assert.False(AuthorityAnalysisCoverage.Evaluate(snapshot).CanAssertAbsence);
+    }
+
+    [Fact]
+    public void Resolved_FindingMergeConflict_with_AcceptPrimary_does_not_block()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            CreatedUtc = AsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings =
+            [
+                new Finding
+                {
+                    FindingType = AuthorityAnalysisCoverage.ResolvedMergeConflictFindingType,
+                    Properties =
+                    {
+                        [AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty] =
+                            nameof(FindingMergeConflictResolutionAction.AcceptPrimary),
+                    },
+                },
+            ],
+        };
+
+        Assert.False(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.False(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.Evaluate(snapshot).CanAssertAbsence);
+    }
+
+    [Fact]
+    public void Resolved_FindingMergeConflict_without_supported_action_still_blocks()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            CreatedUtc = AsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            Findings =
+            [
+                new Finding
+                {
+                    FindingType = AuthorityAnalysisCoverage.ResolvedMergeConflictFindingType,
+                    Properties =
+                    {
+                        [AuthorityAnalysisCoverage.MergeConflictResolutionActionProperty] = "KeepBoth",
+                    },
+                },
+            ],
+        };
+
+        Assert.True(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.IsUnresolvedMergeConflictRow(snapshot.Findings[0]));
+    }
+
+    [Fact]
+    public void Scoped_EvidenceContradiction_on_checklist_blocks_commit()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            CreatedUtc = AsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            ChecklistCoverage =
+            [
+                new Finding
+                {
+                    FindingType = AuthorityAnalysisCoverage.ScopedContradictionFindingType,
+                    PolicyRuleId = AuthorityAnalysisCoverage.ScopedContradictionRuleId,
+                },
+            ],
+        };
+
+        Assert.True(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+    }
+
+    [Fact]
+    public void Merge_conflict_engine_failure_blocks_even_when_findings_list_is_clean()
+    {
+        FindingsSnapshot snapshot = new()
+        {
+            CreatedUtc = AsOf,
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+            EngineFailures =
+            [
+                new FindingEngineFailure
+                {
+                    EngineType = AuthorityAnalysisCoverage.MergeConflictEngineType,
+                    Category = "Security",
+                    ErrorMessage = "conflict",
+                    ExceptionType = "FindingMergeConflict",
+                },
+            ],
+        };
+
+        Assert.True(AuthorityAnalysisCoverage.HasUnresolvedEvidenceConflict(snapshot));
+        Assert.True(AuthorityAnalysisCoverage.HasCommitBlockingFailures(snapshot));
+        Assert.False(AuthorityAnalysisCoverage.Evaluate(snapshot).CanAssertAbsence);
+    }
 }
