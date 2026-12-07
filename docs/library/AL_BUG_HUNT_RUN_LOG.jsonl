@@ -6465,3 +6465,4 @@
 {"at":"2026-12-07T12:48:24.6882672Z","zoneId":"core-authority-runs","outcome":"dry","productLine":"archlucid-shared","paths":["ArchLucid.Core/Runs/"]}
 {"at":"2026-12-07T12:55:38.8797277Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Exports/"]}
 {"at":"2026-12-07T12:59:02.5441550Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Runs/AuthorityRunIdentifier.cs"]}
+{"at":"2026-12-07T13:03:04.4478717Z","zoneId":"tenant-data-export","outcome":"hit","productLine":"archlucid-shared","paths":["ArchLucid.Application/Exports/"]}

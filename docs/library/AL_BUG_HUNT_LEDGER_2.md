@@ -9471,6 +9471,8 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: tenant-data-export
+2026-12-07 seed hunt #3 (hit): **proven** non-finite numeric strings (`Infinity`, `NaN`) on `is_sample_run` fell through `TryParseJsonBoolean` as false and skipped the sample workspace block. Fail-closed on non-finite `double.TryParse` results; regression Infinity/NaN snake_case tests. Private beta: sample export gate blocks non-finite string sample flags.
+
 2026-12-07 seed hunt #2 (hit): no rotation (`shouldRotate: false`; prior hit same day). **proven** `AuthorityRunIdentifier.TryParse` did not trim route values so padded valid N-format run ids failed the export controller gate while `runId.Trim()` downstream expected success. Trim at shared parse boundary; regression `TryParse_accepts_padded_n_format_run_id`. Private beta: padded run export URLs no longer 404 before sealed read.
 
 - [x] (proven) `AuthorityRunIdentifier.TryParse` — padded route run id — **hit 2026-12-07 seed hunt #2:** trim in TryParse; regression above.
