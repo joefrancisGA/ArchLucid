@@ -60,14 +60,15 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         string cacheKey = CacheKeyPrefix + tenantId.ToString("D");
         string? template = snapshot.TenantCatalogConnectionStringTemplate?.Trim();
 
+        // Fail closed before cache reuse so a cleared/null template cannot keep serving a prior hit.
+        if (string.IsNullOrEmpty(template))
+            throw new InvalidOperationException(
+                "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
+
         if (await TryGetValidatedCachedAsync(cacheKey, template, tenantId, cancellationToken) is { } cachedHit)
             return cachedHit;
 
         TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
-
-        if (string.IsNullOrEmpty(template))
-            throw new InvalidOperationException(
-                "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
 
         string resolved = SqlTenantCatalogConnectionStringFactory.FromTemplate(template, row.SqlLogicalDatabaseName);
 
@@ -99,14 +100,15 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         RequireProductTenant(tenantId);
         string cacheKey = ReadOnlyCacheKeyPrefix + tenantId.ToString("D");
 
+        // Catalog template is the per-tenant topology gate even for read-only opens; check before cache.
+        if (string.IsNullOrWhiteSpace(snapshot.TenantCatalogConnectionStringTemplate))
+            throw new InvalidOperationException(
+                "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
+
         if (await TryGetValidatedCachedAsync(cacheKey, template, tenantId, cancellationToken) is { } cachedHit)
             return cachedHit;
 
         TenantDatabaseBindingRecord row = await RequireActiveBindingAsync(tenantId, cancellationToken);
-
-        if (string.IsNullOrWhiteSpace(snapshot.TenantCatalogConnectionStringTemplate))
-            throw new InvalidOperationException(
-                "ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate is required when SqlTopology:Mode is SystemWithPerTenantCatalogs.");
 
         string resolved = SqlTenantCatalogConnectionStringFactory.FromTemplate(template, row.SqlLogicalDatabaseName);
         int seconds = Math.Clamp(snapshot.TenantBindingCacheSeconds, 1, 600);
@@ -124,6 +126,9 @@ public sealed class TenantDatabaseResolver : ITenantDatabaseResolver
         Guid tenantId,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(template))
+            return null;
+
         if (!_cache.TryGetValue(cacheKey, out CachedConnectionString? cached)
             || cached is null
             || cached.Template != template)

@@ -187,6 +187,54 @@ public sealed class TenantDatabaseResolverUnitTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PerTenant_cleared_catalog_template_fails_closed_even_with_warm_cache(bool readOnly)
+    {
+        Guid tenantId = Guid.NewGuid();
+        ITenantDatabaseBindingRepository bindings = new RecordingBindingsRepository(new TenantDatabaseBindingRecord
+        {
+            TenantId = tenantId,
+            SqlLogicalDatabaseName = "TenantCatalog",
+            ProvisioningState = TenantDatabaseProvisioningState.Active,
+        });
+        using MemoryCache cache = new(new MemoryCacheOptions());
+        SqlTopologyOptions topology = new()
+        {
+            Mode = SqlTopologyMode.SystemWithPerTenantCatalogs,
+            TenantCatalogConnectionStringTemplate = "Server=primary;Database=placeholder",
+        };
+        ArchLucidPersistenceOptions persistence = new()
+        {
+            ReadOnlyConnectionStringTemplate = "Server=replica;Database=placeholder;Application Intent=ReadOnly",
+        };
+        TenantDatabaseResolver resolver = new(
+            bindings,
+            cache,
+            new StubOptionsMonitor<SqlTopologyOptions>(topology),
+            new StubOptionsMonitor<ArchLucidPersistenceOptions>(persistence),
+            "Server=system;Database=SystemCatalog");
+
+        if (readOnly)
+            (await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None)).Should().NotBeNullOrWhiteSpace();
+        else
+            (await resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None)).Should().NotBeNullOrWhiteSpace();
+
+        topology.TenantCatalogConnectionStringTemplate = " ";
+
+        Func<Task> act = async () =>
+        {
+            if (readOnly)
+                _ = await resolver.TryResolveReadOnlyConnectionStringAsync(tenantId, CancellationToken.None);
+            else
+                _ = await resolver.ResolveTenantConnectionStringAsync(tenantId, CancellationToken.None);
+        };
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*TenantCatalogConnectionStringTemplate is required*");
+    }
+
+    [Theory]
     [InlineData("missing")]
     [InlineData("pending")]
     [InlineData("foreign")]
