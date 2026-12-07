@@ -184,7 +184,7 @@ public sealed class RunOperatorGovernanceDispositionService(
                 catch (Exception rollbackEx)
                 {
                     throw new AggregateException(
-                        "Disposition InMemory unit-of-work failed, and rollback also failed.",
+                        "Disposition non-enlisted unit-of-work failed, and rollback also failed.",
                         ex,
                         rollbackEx);
                 }
