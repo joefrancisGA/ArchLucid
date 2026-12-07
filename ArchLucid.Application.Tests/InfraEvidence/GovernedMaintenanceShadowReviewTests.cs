@@ -161,6 +161,25 @@ public sealed class GovernedMaintenanceShadowReviewTests
     }
 
     [Fact]
+    public void Policy_pin_classifier_rejects_blank_effective_pin_and_matches_canonical_case()
+    {
+        const string pin = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        Ticket ticket = new("subject", Id(8), Id(10), pin.ToUpperInvariant(), Id(11), Start, Start.AddMinutes(2));
+
+        GovernedMaintenanceShadowTicketBinding.Classification blank =
+            GovernedMaintenanceShadowTicketBinding.Classify("   ", null, Disposition.WouldCoalesce);
+        Assert.False(blank.CoalescingPreviewAuthorized);
+        Assert.Equal("effective-policy-pin-invalid", blank.Reason);
+
+        GovernedMaintenanceShadowTicketBinding.Classification cased = GovernedMaintenanceShadowTicketBinding.Classify(
+            "  " + pin.ToUpperInvariant() + "  ",
+            ticket,
+            Disposition.WouldCoalesce);
+        Assert.True(cased.CoalescingPreviewAuthorized);
+        Assert.Equal("stored-policy-pin-matches", cased.Reason);
+    }
+
+    [Fact]
     public async Task Policy_pin_drift_on_a_stored_ticket_reassesses_instead_of_authorizing_coalescing()
     {
         var f = new Fixture();
