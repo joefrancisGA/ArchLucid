@@ -3,6 +3,10 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 
+using Microsoft.Extensions.Logging;
+
+using Moq;
+
 using DependencyNode = ArchLucid.Application.OperationalDependencies.OperationalDependencyNode;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
@@ -278,6 +282,35 @@ public sealed class OperationalContinuitySimulationTests
         }, [Revoke]));
         var wrongReader = new OperationalContinuityPreviewReader(wrongScope, new PreviewClock(Now));
         Assert.Same(fixture.Coverage, await wrongReader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Malformed_planning_facts_do_not_enter_the_continuity_preview()
+    {
+        var fixture = new Fixture();
+        var malformed = new OperationalSafetyPlanningFacts(
+            ProposedWindow: new OperationalPolicyWindow(Now, Now));
+        var recipe = new PreviewSource(new OperationalContinuityScenarioPackage(fixture.Receipt, [Revoke], malformed));
+        Mock<ILogger<OperationalContinuityPreviewReader>> logger = new();
+        var reader = new OperationalContinuityPreviewReader(recipe, new PreviewClock(Now), logger: logger.Object);
+
+        var result = await reader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None);
+
+        Assert.Same(fixture.Coverage, result);
+        string tenantId = fixture.Graph.Scope.TenantId.ToString();
+        string snapshotId = fixture.Graph.Snapshot.SnapshotId.ToString();
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) =>
+                    state.ToString()!.Contains("Rejecting operational continuity preview", StringComparison.Ordinal)
+                    && state.ToString()!.Contains("planning-facts-invalid", StringComparison.Ordinal)
+                    && state.ToString()!.Contains(tenantId, StringComparison.Ordinal)
+                    && state.ToString()!.Contains(snapshotId, StringComparison.Ordinal)),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     private sealed class PreviewSource(OperationalContinuityScenarioPackage? package) : IOperationalContinuityEvidenceSource
