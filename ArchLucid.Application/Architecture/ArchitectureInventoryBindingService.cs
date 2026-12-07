@@ -67,7 +67,7 @@ public sealed class ArchitectureInventoryBindingService(
         ArgumentNullException.ThrowIfNull(scope);
 
         if (string.IsNullOrWhiteSpace(boundBy))
-            throw new ArgumentException("BoundBy is required.", nameof(boundBy));
+            throw new ArgumentException("boundBy is required.", nameof(boundBy));
 
         if (!await ArchitectureExistsAsync(scope, architectureId, cancellationToken))
             return ArchitectureInventoryBindingAttachResult.ArchitectureNotFound();
@@ -160,7 +160,7 @@ public sealed class ArchitectureInventoryBindingService(
         ArgumentNullException.ThrowIfNull(scope);
 
         if (string.IsNullOrWhiteSpace(detachedBy))
-            throw new ArgumentException("DetachedBy is required.", nameof(detachedBy));
+            throw new ArgumentException("detachedBy is required.", nameof(detachedBy));
 
         if (!await ArchitectureExistsAsync(scope, architectureId, cancellationToken))
             return false;
