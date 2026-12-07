@@ -17,12 +17,13 @@
 | 2 | SN-SELF-05 | `cursor/securenow-self-05-anchors-577a` | Cloud VM | `.cursor/prompts/securenow-self-05-anchors.md` + vitest |
 | 3 | E2E-QQ-FILTER | `cursor/e2e-question-queue-filter-empty-577a` | Cloud VM | SN-COG-04 copy + `@cw-question-queue-filter-empty` Playwright |
 | 4 | EL-3b/3c | `cursor/evidence-lab-qq-sql-disposition-577a` | This run | PR #9828 SQL replay 3b/3c |
+| — | QUEUE | `cursor/overnight-pipeline-queue-577a` | This run | PR #9835 backlog doc |
+| 5 | SN-COG-04 | `cursor/sn-cog-04-question-empty-577a` | This run | PR #9836 (rebase e2e agent if duplicate) |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 5 | SN-COG-04 | `securenow-cognitive-load-04-question-empty.md` | `sn-cog-04-question-empty-577a` | Skip if E2E-QQ-FILTER merged |
 | 6 | SN-SELF-06–08 | score66 self-service prompts 06–08 | `securenow-self-06-577a` … | After SN-SELF-05 |
 | 7 | SN-DV-05–06 | `securenow-decision-velocity-05-stall-map.md` | `sn-dv-stall-map-577a` | Stall map links only |
 | 8 | IDH ratchet | `inventory-diagram-human-03-owner-mmd-ratchet.md` | `inventory-diagram-human-ratchet-577a` | `chromium-infra-diagrams-layout` green |
