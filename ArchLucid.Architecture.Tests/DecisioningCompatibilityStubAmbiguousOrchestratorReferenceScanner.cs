@@ -10,15 +10,15 @@ namespace ArchLucid.Architecture.Tests;
 internal static class DecisioningCompatibilityStubAmbiguousOrchestratorReferenceScanner
 {
     private static readonly Regex NamespaceImportPorts = new(
-        @"^\s*using\s+ArchLucid\.Core\.Persistence\.Ports\s*;\s*$",
+        @"^\s*using\s+(?:global::)?ArchLucid\.Core\.Persistence\.Ports\s*;\s*(?://.*)?$",
         RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Regex CanonicalPortAliasImport = new(
-        @"^\s*using\s+IFindingsOrchestrator\s*=\s*ArchLucid\.Core\.Persistence\.Ports\.IFindingsOrchestrator\s*;\s*$",
+        @"^\s*using\s+IFindingsOrchestrator\s*=\s*(?:global::)?ArchLucid\.Core\.Persistence\.Ports\.IFindingsOrchestrator\s*;\s*(?://.*)?$",
         RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Regex BareOrchestratorReference = new(
-        @"(?<!ArchLucid\.Core\.Persistence\.Ports\.)(?<![\w.])IFindingsOrchestrator\b",
+        @"(?<!ArchLucid\.Core\.Persistence\.Ports\.)(?<!global::ArchLucid\.Core\.Persistence\.Ports\.)(?<![\w.])IFindingsOrchestrator\b",
         RegexOptions.Compiled);
 
     internal readonly record struct Violation(string RelativePath, int Line, string Snippet);
