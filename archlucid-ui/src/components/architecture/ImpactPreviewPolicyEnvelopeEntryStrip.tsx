@@ -8,6 +8,7 @@ import { useArchitectureIdentityQuery } from "@/hooks/use-architecture-identity-
 import {
   SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_DESK_CTA_LABEL,
   SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_HELPER,
+  SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_LOADING_LABEL,
   SYSTEM_NOT_JOB_IMPACT_PREVIEW_POLICY_ENVELOPE_BODY,
   SYSTEM_NOT_JOB_IMPACT_PREVIEW_POLICY_ENVELOPE_HEADING,
   SYSTEM_NOT_JOB_IMPACT_PREVIEW_PRODUCTION_DISCLAIMER,
@@ -28,6 +29,7 @@ export function ImpactPreviewPolicyEnvelopeEntryStrip(
 ): React.JSX.Element {
   const architectureId = props.architectureId.trim();
   const identityQuery = useArchitectureIdentityQuery(architectureId, architectureId.length > 0);
+  const identityResolved = !identityQuery.isLoading && (identityQuery.isFetched || identityQuery.isError);
   const currentDraftId = identityQuery.data?.currentDraftId?.trim() ?? "";
   const deskHref = architectureDeskCloneSketchHref(architectureId);
 
@@ -56,7 +58,15 @@ export function ImpactPreviewPolicyEnvelopeEntryStrip(
           {SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_HELPER}
         </p>
 
-        {currentDraftId.length > 0 ? (
+        {!identityResolved ? (
+          <p
+            className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}
+            role="status"
+            data-testid="impact-preview-architecture-sketch-loading"
+          >
+            {SYSTEM_NOT_JOB_IMPACT_PREVIEW_ARCHITECTURE_SKETCH_LOADING_LABEL}
+          </p>
+        ) : currentDraftId.length > 0 ? (
           <ArchitectureDraftCloneSnapshotControl
             draftId={currentDraftId}
             parentArchitectureId={architectureId}

@@ -3,6 +3,7 @@ using System.Text.Json;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.Governance;
@@ -35,10 +36,7 @@ public sealed partial class RiskExceptionService
             request.FindingId.Trim(),
             cancellationToken);
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(scope.TenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(scope.TenantId, now, cancellationToken);
 
         RiskExceptionRecord? existingActive = await FindActiveWaiverForFindingAsync(
             scope,
@@ -51,6 +49,7 @@ public sealed partial class RiskExceptionService
             throw new ConflictException("An active waiver already exists for this finding.");
         }
 
+        string actor = createdByUserId.Trim();
         RiskExceptionRecord record = new()
         {
             RiskExceptionId = Guid.NewGuid(),
@@ -66,16 +65,14 @@ public sealed partial class RiskExceptionService
             ExpiresAtUtc = request.ExpiresAtUtc,
             Status = RiskExceptionStatus.Active,
             CreatedAtUtc = now,
-            CreatedByUserId = createdByUserId.Trim(),
+            CreatedByUserId = actor,
         };
-
-        await repository.CreateAsync(record, cancellationToken);
 
         AuditEvent createdAudit = new()
         {
             EventType = AuditEventTypes.RiskExceptionCreated,
-            ActorUserId = createdByUserId.Trim(),
-            ActorUserName = createdByUserId.Trim(),
+            ActorUserId = actor,
+            ActorUserName = actor,
             TenantId = scope.TenantId,
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
@@ -85,7 +82,25 @@ public sealed partial class RiskExceptionService
                 AuditJsonSerializationOptions.Instance),
         };
 
-        await LogRequiredAsync(createdAudit, $"RiskExceptionCreated:{record.RiskExceptionId:N}", cancellationToken);
+        string operationLabel = $"RiskExceptionCreated:{record.RiskExceptionId:N}";
+        await CommitMutationWithRequiredAuditAsync(
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await repository.CreateAsync(
+                        record,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await repository.CreateAsync(record, ct);
+            },
+            createdAudit,
+            operationLabel,
+            cancellationToken);
 
         return record;
     }
@@ -121,10 +136,7 @@ public sealed partial class RiskExceptionService
             throw new ConflictException("Revoked risk exceptions cannot be renewed.");
         }
 
-        IReadOnlyList<RiskExceptionRecord> expired =
-            await repository.MarkExpiredAsync(tenantId, now, cancellationToken);
-
-        await AuditExpiredAsync(expired, cancellationToken);
+        await MarkAndAuditExpiredAsync(tenantId, now, cancellationToken);
 
         ScopeContext scope = BuildScopeFromRiskException(existing);
 
@@ -150,35 +162,55 @@ public sealed partial class RiskExceptionService
         if (IsIdenticalRenewal(existing, request.ExpiresAtUtc, rationale, evidenceRef))
             return existing;
 
-        await repository.RenewAsync(
-            tenantId,
-            riskExceptionId,
-            request.ExpiresAtUtc,
-            renewedByUserId.Trim(),
-            rationale,
-            evidenceRef,
+        string actor = renewedByUserId.Trim();
+
+        await CommitMutationWithRequiredAuditAsync(
+            async (unitOfWork, ct) =>
+            {
+                if (unitOfWork.SupportsExternalTransaction)
+                {
+                    await repository.RenewAsync(
+                        tenantId,
+                        riskExceptionId,
+                        request.ExpiresAtUtc,
+                        actor,
+                        rationale,
+                        evidenceRef,
+                        ct,
+                        unitOfWork.Connection,
+                        unitOfWork.Transaction);
+                    return;
+                }
+
+                await repository.RenewAsync(
+                    tenantId,
+                    riskExceptionId,
+                    request.ExpiresAtUtc,
+                    actor,
+                    rationale,
+                    evidenceRef,
+                    ct);
+            },
+            new AuditEvent
+            {
+                EventType = AuditEventTypes.RiskExceptionRenewed,
+                ActorUserId = actor,
+                ActorUserName = actor,
+                TenantId = tenantId,
+                WorkspaceId = existing.WorkspaceId,
+                ProjectId = existing.ProjectId,
+                RunId = existing.RunId,
+                DataJson = JsonSerializer.Serialize(
+                    new { riskExceptionId, existing.FindingId, ExpiresAtUtc = request.ExpiresAtUtc },
+                    AuditJsonSerializationOptions.Instance),
+            },
+            $"RiskExceptionRenewed:{riskExceptionId:N}",
             cancellationToken);
 
         RiskExceptionRecord? record = await repository.GetByIdAsync(tenantId, riskExceptionId, cancellationToken);
 
         if (record is null)
             throw new InvalidOperationException("Risk exception was not found after renewal.");
-
-        AuditEvent renewedAudit = new()
-        {
-            EventType = AuditEventTypes.RiskExceptionRenewed,
-            ActorUserId = renewedByUserId.Trim(),
-            ActorUserName = renewedByUserId.Trim(),
-            TenantId = tenantId,
-            WorkspaceId = record.WorkspaceId,
-            ProjectId = record.ProjectId,
-            RunId = record.RunId,
-            DataJson = JsonSerializer.Serialize(
-                new { riskExceptionId, record.FindingId, record.ExpiresAtUtc },
-                AuditJsonSerializationOptions.Instance),
-        };
-
-        await LogRequiredAsync(renewedAudit, $"RiskExceptionRenewed:{riskExceptionId:N}", cancellationToken);
 
         return record;
     }

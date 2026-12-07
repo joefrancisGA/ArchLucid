@@ -18,6 +18,11 @@ interface RoiTelemetry {
   averageTimeToCommitMs: number;
 }
 
+const VALUE_REALIZATION_LOADING_STATUS = "Loading Value Realization metrics…";
+
+const VALUE_REALIZATION_EMPTY_STATUS =
+  "No credible value realization metrics yet. Finalize architecture packages to accumulate review telemetry, then revisit this panel.";
+
 export function ValueRealizationDashboard() {
   const { data: telemetry, isPending, isError, error } = useArchitectureTelemetryRoiQuery();
   const failure: ApiLoadFailureState | null = isError ? toApiLoadFailure(error) : null;
@@ -28,7 +33,17 @@ export function ValueRealizationDashboard() {
   }, []);
 
   if (isPending) {
-    return <div className={cn("text-neutral-500", OPERATOR_TYPOGRAPHY.body)}>Loading Value Realization metrics...</div>;
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-live="polite"
+        data-testid="value-realization-loading"
+        className={cn("text-neutral-500", OPERATOR_TYPOGRAPHY.body)}
+      >
+        {VALUE_REALIZATION_LOADING_STATUS}
+      </div>
+    );
   }
 
   if (failure) {
@@ -69,7 +84,18 @@ export function ValueRealizationDashboard() {
   const hasAnyCredibleMetric = totalReviews >= 1 || safeHours > 0 || hasAvgCommit;
 
   if (!hasAnyCredibleMetric) {
-    return null;
+    return (
+      <Card className="mb-6" data-testid="value-realization-empty">
+        <CardHeader>
+          <CardTitle className="text-lg">Value Realization</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p role="status" className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}>
+            {VALUE_REALIZATION_EMPTY_STATUS}
+          </p>
+        </CardContent>
+      </Card>
+    );
   }
 
   const impliedUsd = safeHours > 0 && Number.isFinite(hourlyUsd) && !Number.isNaN(hourlyUsd) ? safeHours * hourlyUsd : 0;

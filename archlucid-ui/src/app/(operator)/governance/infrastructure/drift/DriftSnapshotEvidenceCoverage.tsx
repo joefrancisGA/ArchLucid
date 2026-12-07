@@ -6,6 +6,7 @@ import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-ev
 import { AnalysisCoverageNotice } from "@/components/ui/analysis-coverage-notice";
 import { Button } from "@/components/ui/button";
 import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidence-path-report-query";
+import { isVerifiedSecurityEvidencePathReportForSnapshot } from "@/lib/analysis-coverage";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
 export function DriftSnapshotEvidenceCoverage(props: {
@@ -36,13 +37,9 @@ function ScopedSnapshotEvidenceCoverage(props: { readonly snapshotId: string; re
     return <p role="status" className={OPERATOR_TYPOGRAPHY.helper}>Loading recorded evidence coverage…</p>;
   }
 
-  const expectedId = snapshotId.trim().toLowerCase();
   const coverage = report.data?.analysisCoverage;
-  const artifactId = coverage?.resourceCoverage?.evidenceArtifactId;
 
-  if (report.isError || report.data?.snapshotId.trim().toLowerCase() !== expectedId
-    || !coverage || (coverage.resourceCoverage && (typeof artifactId !== "string"
-      || artifactId.trim().toLowerCase() !== expectedId))) {
+  if (report.isError || !isVerifiedSecurityEvidencePathReportForSnapshot(snapshotId, report.data)) {
     return <p role="status" className={OPERATOR_TYPOGRAPHY.helper}>
       Recorded evidence coverage could not be verified for this selection.
     </p>;
@@ -52,12 +49,12 @@ function ScopedSnapshotEvidenceCoverage(props: { readonly snapshotId: string; re
 
   return (
     <div className="space-y-3">
-      <AnalysisCoverageNotice coverage={coverage} expectedEvidenceArtifactId={snapshotId} />
+      <AnalysisCoverageNotice coverage={coverage!} expectedEvidenceArtifactId={snapshotId} />
       {linkedRunId.length > 0 ? (
         <InfraDiagramUnresolvedContradictionReport
           runId={linkedRunId}
           snapshotId={snapshotId}
-          coverage={coverage.resourceCoverage}
+          coverage={coverage?.resourceCoverage}
         />
       ) : null}
     </div>

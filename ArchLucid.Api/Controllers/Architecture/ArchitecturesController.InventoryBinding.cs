@@ -51,7 +51,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureInventoryBindingAuditSupport logs ArchitectureInventorySnapshotBound via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit owned by ArchitectureInventoryBindingService: Required ArchitectureInventorySnapshotBound via ArchitectureInventoryBindingAuditSupport (same-TX when UoW SupportsExternalTransaction).")]
     [RequiresGovernanceScopePostureSealedManifest("Inventory binding mutates architecture identity against committed run.")]
     public async Task<IActionResult> AttachInventoryBinding(
         Guid architectureId,
@@ -99,13 +99,6 @@ public sealed partial class ArchitecturesController
                 ProblemTypes.ResourceNotFound);
         }
 
-        await _architectureInventoryBindingAuditSupport.LogSnapshotBoundAsync(
-            scope,
-            _actorContext.GetActor(),
-            architectureId,
-            body.SnapshotId,
-            cancellationToken);
-
         return Ok(attachResult.Response);
     }
 
@@ -115,7 +108,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureInventoryBindingAuditSupport logs ArchitectureInventorySnapshotDetached via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit owned by ArchitectureInventoryBindingService: Required ArchitectureInventorySnapshotDetached via ArchitectureInventoryBindingAuditSupport (same-TX when UoW SupportsExternalTransaction).")]
     [RequiresGovernanceScopePostureSealedManifest("Inventory detach mutates architecture identity against committed run.")]
     public async Task<IActionResult> DetachInventoryBinding(Guid architectureId, CancellationToken cancellationToken)
     {
@@ -145,18 +138,10 @@ public sealed partial class ArchitecturesController
                 ProblemTypes.ResourceNotFound);
         }
 
-        bool detached = await _architectureInventoryBindingService.TryDetachAsync(
+        await _architectureInventoryBindingService.TryDetachAsync(
             scope,
             architectureId,
-            cancellationToken);
-
-        if (!detached)
-            return NoContent();
-
-        await _architectureInventoryBindingAuditSupport.LogSnapshotDetachedAsync(
-            scope,
             _actorContext.GetActor(),
-            architectureId,
             cancellationToken);
 
         return NoContent();

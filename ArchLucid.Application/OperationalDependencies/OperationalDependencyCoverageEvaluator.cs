@@ -17,10 +17,6 @@ public static class OperationalDependencyCoverageEvaluator
 {
     private const int MaximumTargets = 500;
     private const int MaximumRelationships = 500;
-    private const string Unknown = "unknown";
-    private const string Verified = "verified";
-    private const string Inferred = "inferred";
-    private const string Stale = "stale";
 
     public static OperationalDependencyCoverageResponse? Evaluate(OperationalDependencyGraph graph,
         OperationalDependencyCoverageRequest? request, CancellationToken cancellationToken = default) =>
@@ -64,8 +60,15 @@ public static class OperationalDependencyCoverageEvaluator
             bool conflict = negative && (presentCheck || candidates[kind].Any(edge => IsInWindow(edge.Evidence.Source, request)));
             bool scopedAbsence = negative && !conflict;
             List<string> reasons = ClassReasons(graph, request, kind, candidates[kind].Any(), hasFreshEvidence, qualified.Length, conflict);
-            classes.Add(new OperationalDependencyClassCoverage(kind.ToString(), conflict ? "conflicting" : scopedAbsence ? "no-dependency-observed"
-                    : presentCheck ? "observed-within-scope" : hasFreshEvidence ? "partial" : Unknown,
+            classes.Add(new OperationalDependencyClassCoverage(kind.ToString(), conflict
+                    ? OperationalDependencyClassCoverageStatuses.Conflicting
+                    : scopedAbsence
+                        ? OperationalDependencyClassCoverageStatuses.NoDependencyObserved
+                        : presentCheck
+                            ? OperationalDependencyClassCoverageStatuses.ObservedWithinScope
+                            : hasFreshEvidence
+                                ? OperationalDependencyClassCoverageStatuses.Partial
+                                : OperationalDependencyClassCoverageStatuses.Unknown,
                 scopedAbsence, reasons.AsReadOnly(), VerificationFor(kind),
                 qualified.Select(check => new OperationalDependencyCoverageCitation(check.Source.SnapshotId,
                     check.EvidenceRecordId, "bounded-source-check", check.Outcome.ToString(), null)).ToArray()));
@@ -93,7 +96,7 @@ public static class OperationalDependencyCoverageEvaluator
         return new OperationalDependencyCoverageResponse(targets, targetsTruncated, assessment with
         {
             DiagramMermaid = OperationalDependencyCoveragePresentation.Diagram(assessment),
-            ReportMarkdown = OperationalDependencyCoveragePresentation.Report(assessment),
+            ReportMarkdown = OperationalDependencyCoveragePresentation.Report(assessment, targetsTruncated, graph.Discovery),
         });
     }
 
@@ -137,17 +140,18 @@ public static class OperationalDependencyCoverageEvaluator
         OperationalDependencyCoverageRequest request, bool conflict)
     {
         if (AsUtc(edge.Evidence.Source.RecordedUtc) is null)
-            return (Unknown, "source-observation-time-unavailable");
+            return (OperationalDependencyCoverageEdgeStatuses.Unknown, "source-observation-time-unavailable");
         if (!IsInWindow(edge.Evidence.Source, request))
-            return (Stale, "outside-window-or-past-source-freshness-limit");
+            return (OperationalDependencyCoverageEdgeStatuses.Stale, "outside-window-or-past-source-freshness-limit");
         if (conflict)
-            return (Unknown, "conflicts-with-an-independent-scoped-check");
+            return (OperationalDependencyCoverageEdgeStatuses.Unknown, "conflicts-with-an-independent-scoped-check");
         return edge.Evidence.Provenance switch
         {
-            ProvenanceKind.ObservedFact => (Verified, "recorded-observation-not-class-completeness"),
+            ProvenanceKind.ObservedFact => (OperationalDependencyCoverageEdgeStatuses.Verified, "recorded-observation-not-class-completeness"),
             ProvenanceKind.HumanAssertion or ProvenanceKind.DerivedFact
-                or ProvenanceKind.DeterministicInference or ProvenanceKind.AiInference => (Inferred, "not-an-independent-observation"),
-            _ => (Unknown, "source-relationship-provenance-not-established"),
+                or ProvenanceKind.DeterministicInference or ProvenanceKind.AiInference =>
+                (OperationalDependencyCoverageEdgeStatuses.Inferred, "not-an-independent-observation"),
+            _ => (OperationalDependencyCoverageEdgeStatuses.Unknown, "source-relationship-provenance-not-established"),
         };
     }
 

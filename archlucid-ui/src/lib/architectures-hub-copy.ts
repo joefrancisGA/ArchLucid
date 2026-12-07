@@ -62,7 +62,13 @@ export const ARCHITECTURES_HUB_EMPTY_FILTER_TITLE = "No architecture drafts matc
 export const ARCHITECTURES_HUB_EMPTY_FILTER_BODY =
   "Try clearing search or choosing a different filter." as const;
 
+export const ARCHITECTURES_HUB_EMPTY_FILTER_CLEAR_SEARCH_ACTION = "Clear search" as const;
+
+export const ARCHITECTURES_HUB_EMPTY_FILTER_RESET_FILTERS_ACTION = "Reset filters" as const;
+
 export const ARCHITECTURES_HUB_LIST_LOADING_LABEL = "Loading architecture drafts…" as const;
+
+export const ARCHITECTURE_CREATION_LOCAL_DRAFTS_LOADING_LABEL = "Loading saved architecture drafts…" as const;
 
 export const ARCHITECTURES_HUB_TABLE_ACTIONS_COLUMN = "Actions" as const;
 

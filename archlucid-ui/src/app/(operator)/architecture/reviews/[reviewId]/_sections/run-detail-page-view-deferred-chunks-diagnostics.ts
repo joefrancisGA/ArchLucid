@@ -7,6 +7,12 @@ export const RunDetailHolisticCriticPanelDeferred = createDeferredComponentFromM
   { suppressLoading: true },
 );
 
+/** Nested deferral — AI refine panel inside below-fold pipeline tools. */
+export const RunDetailAiRefinePanelDeferred = createDeferredComponentFromManifest(
+  "run-detail-ai-refine-panel",
+  { suppressLoading: true },
+);
+
 export const RunDetailEstimatedLlmCostCardDeferred = createDeferredComponentFromManifest(
   "run-detail-estimated-llm-cost-card",
   { suppressLoading: true },

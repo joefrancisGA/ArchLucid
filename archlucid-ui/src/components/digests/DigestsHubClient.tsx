@@ -146,16 +146,12 @@ export function DigestsHubClient(): ReactElement {
   const onSelectTab = useCallback(
     (id: string) => {
       const tabId: DigestsHubTabId = digestsHubTabFromLocation(hubPathname, id);
-      const params = new URLSearchParams();
+      const params = new URLSearchParams(searchParams.toString());
       params.set(TAB_PARAM, tabId);
-
-      if (scopedRunId.length > 0) {
-        params.set("runId", scopedRunId);
-      }
 
       router.push(`${hubPathname}?${params.toString()}`);
     },
-    [hubPathname, router, scopedRunId],
+    [hubPathname, router, searchParams],
   );
 
   const onHealthLoaded = useCallback((snap: WeeklyDigestHealthDto | null) => {
