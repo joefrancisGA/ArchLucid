@@ -9473,6 +9473,7 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: tenant-data-export
+2026-12-07 batch-50 hunt #7 (seed, dry): picker `tenant-data-export`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-07 dry hunt #995: cheap-disproof export cancel monitors — **valid-no-repro** HTML/PDF/run export cooperative cancel (host-cancel class; prior dry rows). Private beta: n/a.
 
 2026-12-07 dry hunt #996: cheap-disproof **invalid** mixed-case blob suffix and **valid-no-repro** `+2` sample row (signed decimal blocks). Scoped export filter 47/47 Application posture tests. Private beta: n/a.
