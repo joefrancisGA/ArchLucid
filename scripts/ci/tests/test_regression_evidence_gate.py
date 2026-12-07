@@ -164,7 +164,7 @@ class CriticalEvidenceTests(TestCase):
             gate.require_revision(checkout, pinned, False)
         gate.require_revision(checkout, pinned, True)
         sources = ("first.txt", "second.txt")
-        with self.assertRaisesRegex(ValueError, "source blobs are unavailable"):
+        with self.assertRaisesRegex(ValueError, "one or more pinned source blobs are unavailable"):
             gate.ensure_blobs(checkout, pinned, sources, False)
         with patch.object(gate, "fetch_objects", wraps=gate.fetch_objects) as fetch:
             self.assertTrue(gate.ensure_blobs(checkout, pinned, sources, True))

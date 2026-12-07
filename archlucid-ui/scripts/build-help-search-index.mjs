@@ -214,6 +214,60 @@ function normalizeWorkingHelpDeskSearchExcerpt(docPath, text) {
 }
 
 /**
+ * Repairs UTF-8 punctuation that was decoded as Windows-1252 mojibake in curated docs.
+ * Keep aligned with `src/lib/utf8-mojibake-repair.ts` and `Utf8MojibakeRepair.cs`.
+ * @param {string} text
+ */
+function repairUtf8MojibakeForExcerpt(text) {
+  let result = text.replaceAll("Â·", "·").replaceAll("Â§", "§");
+
+  if (!result.includes("â")) {
+    return result;
+  }
+
+  let repaired = "";
+  let index = 0;
+
+  while (index < result.length) {
+    if (index + 2 < result.length && result[index] === "â") {
+      if (result[index + 1] === "€") {
+        const third = result[index + 2];
+
+        if (third === "\u201C" || third === "\u0093") {
+          repaired += "–";
+          index += 3;
+
+          continue;
+        }
+
+        if (third === "\u201D" || third === "\u0094") {
+          repaired += "—";
+          index += 3;
+
+          continue;
+        }
+      }
+
+      if (result[index + 1] === "†" && index + 2 < result.length) {
+        const third = result[index + 2];
+
+        if (third === "'" || third === "\u2019") {
+          repaired += "→";
+          index += 3;
+
+          continue;
+        }
+      }
+    }
+
+    repaired += result[index] ?? "";
+    index += 1;
+  }
+
+  return repaired;
+}
+
+/**
  * Mirrors `help-product-language.ts` for build-time help search excerpts.
  * @param {string} text
  */
@@ -242,7 +296,7 @@ function applyHelpProductLanguageToExcerpt(text) {
     .replace(/\]\(\/runs\/new\)/g, "](/reviews/new)")
     .replace(/\[(\/runs\/[^\]]+)\]/g, (_match, path) => `[${path.replace(/^\/runs\//, "/reviews/")}]`);
 
-  return stripProductReleaseVersionLabels(result);
+  return repairUtf8MojibakeForExcerpt(stripProductReleaseVersionLabels(result));
 }
 
 /**
