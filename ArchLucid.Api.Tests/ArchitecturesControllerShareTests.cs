@@ -63,7 +63,7 @@ public sealed class ArchitecturesControllerShareTests
     }
 
     [Fact]
-    public async Task PutArchitectureShare_Success_Returns200AndAudits()
+    public async Task PutArchitectureShare_Success_Returns200AndDelegatesRequiredAuditToService()
     {
         ArchitectureShareListResponse response = new()
         {
@@ -95,11 +95,19 @@ public sealed class ArchitecturesControllerShareTests
         OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().BeSameAs(response);
 
-        _auditService.Verify(
-            s => s.LogAsync(
-                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.ArchitectureShareGranted),
+        // Required ArchitectureShareGranted audit co-commits inside ArchitectureShareService (INV-003).
+        _shareService.Verify(
+            s => s.PutShareAsync(
+                Scope,
+                ArchitectureId,
+                It.IsAny<PutArchitectureShareRequest>(),
+                "actor@example.com",
+                "jwt:tenant:actor",
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        _auditService.Verify(
+            s => s.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]

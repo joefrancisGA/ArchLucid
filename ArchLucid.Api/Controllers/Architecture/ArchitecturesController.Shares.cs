@@ -2,7 +2,6 @@ using ArchLucid.Api.Attributes;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
-using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Scoping;
 
@@ -57,7 +56,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureShareAuditSupport logs ArchitectureShareGranted via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureShareService co-commits ArchitectureShareGranted Required audit.")]
     [RequiresGovernanceScopePostureSealedManifest("Share grant mutates architecture identity under committed run.")]
     public Task<IActionResult> PutArchitectureShare(
         Guid architectureId,
@@ -121,14 +120,6 @@ public sealed partial class ArchitecturesController
             return this.BadRequestProblem(result.ValidationMessage!, ProblemTypes.ValidationFailed);
         }
 
-        await _architectureShareAuditSupport.LogShareGrantedAsync(
-            scope,
-            actor,
-            architectureId,
-            body.ActorOid,
-            body.Role,
-            cancellationToken);
-
         return Ok(result.Response);
     }
 
@@ -140,7 +131,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureShareAuditSupport logs ArchitectureShareRevoked via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureShareService co-commits ArchitectureShareRevoked Required audit.")]
     [RequiresGovernanceScopePostureSealedManifest("Share revoke mutates architecture identity under committed run.")]
     public Task<IActionResult> RevokeArchitectureShare(
         Guid architectureId,
@@ -196,13 +187,6 @@ public sealed partial class ArchitecturesController
             return this.BadRequestProblem(result.ValidationMessage!, ProblemTypes.ValidationFailed);
         }
 
-        await _architectureShareAuditSupport.LogShareRevokedAsync(
-            scope,
-            actor,
-            architectureId,
-            targetActorOid,
-            cancellationToken);
-
         return Ok(result.Response);
     }
 
@@ -214,7 +198,7 @@ public sealed partial class ArchitecturesController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: ArchitectureShareAuditSupport logs restrict-to-shares changes via LogOrThrowAsync.")]
+    [MutatingAuditExcluded("Audit: ArchitectureShareService co-commits restrict-to-shares Required audit.")]
     [RequiresGovernanceScopePostureSealedManifest("Restrict-to-shares mutates architecture identity under committed run.")]
     public async Task<IActionResult> PatchArchitectureRestrictToShares(
         Guid architectureId,
@@ -266,13 +250,6 @@ public sealed partial class ArchitecturesController
         {
             return this.BadRequestProblem(result.ValidationMessage!, ProblemTypes.ValidationFailed);
         }
-
-        await _architectureShareAuditSupport.LogRestrictToSharesChangedAsync(
-            scope,
-            actor,
-            architectureId,
-            body.RestrictToShares,
-            cancellationToken);
 
         return Ok(result.Response);
     }

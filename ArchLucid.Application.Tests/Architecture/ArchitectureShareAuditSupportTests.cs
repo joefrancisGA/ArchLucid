@@ -2,6 +2,7 @@ using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 
 using FluentAssertions;
 
@@ -69,5 +70,37 @@ public sealed class ArchitectureShareAuditSupportTests
             CancellationToken.None);
 
         await act.Should().ThrowAsync<DurableAuditWriteFailedException>();
+    }
+
+    [Fact]
+    public async Task LogShareGrantedInUnitOfWorkAsync_enlists_audit_on_unit_of_work()
+    {
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        Mock<IAuditService> audit = new();
+        audit
+            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), unitOfWork.Object, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        ArchitectureShareAuditSupport sut = new(audit.Object, NullLogger<ArchitectureShareAuditSupport>.Instance);
+
+        await sut.LogShareGrantedInUnitOfWorkAsync(
+            Scope,
+            "owner@example.com",
+            Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            "jwt:tenant:target-actor",
+            ArchitectureShareRoles.View,
+            unitOfWork.Object,
+            CancellationToken.None);
+
+        audit.Verify(
+            service => service.LogAsync(
+                It.Is<AuditEvent>(eventRecord =>
+                    eventRecord.EventType == AuditEventTypes.ArchitectureShareGranted),
+                unitOfWork.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        audit.Verify(
+            service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 }
