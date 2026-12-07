@@ -136,17 +136,6 @@ function normalizeScopedId(id: string | null | undefined): string {
   return id?.trim().toLowerCase() ?? "";
 }
 
-/** Case-insensitive equality for scoped ids after shared normalization. */
-function sameScopedId(left: string | null | undefined, right: string | null | undefined): boolean {
-  const leftId = normalizeScopedId(left);
-  const rightId = normalizeScopedId(right);
-  if (!leftId || !rightId) {
-    return false;
-  }
-
-  return leftId === rightId;
-}
-
 function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: DecisionRegisterExportContext): boolean {
   const contextRunId = normalizeScopedId(context?.runId);
   const contextManifestId = normalizeScopedId(context?.manifestId);
@@ -156,10 +145,10 @@ function matchesManifest(decision: ArchitectureDecisionRegisterEntry, context?: 
     return false;
   }
 
-  // Context IDs are already normalized; sameScopedId still normalizes decision IDs once each.
-  return sameScopedId(decision.runId, contextRunId)
-    && sameScopedId(decision.manifestId, contextManifestId)
-    && sameScopedId(decision.findingsSnapshotId, contextFindingsSnapshotId);
+  // Context IDs are already normalized; compare each decision ID after a single normalize pass.
+  return normalizeScopedId(decision.runId) === contextRunId
+    && normalizeScopedId(decision.manifestId) === contextManifestId
+    && normalizeScopedId(decision.findingsSnapshotId) === contextFindingsSnapshotId;
 }
 
 export function mapDecisionRegisterExportRows(

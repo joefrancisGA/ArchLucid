@@ -1,5 +1,8 @@
 using ArchLucid.Contracts.InfraEvidence;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 namespace ArchLucid.Application.OperationalDependencies;
 
 public sealed record OperationalContinuityScenarioPackage(OperationalContinuityReceipt Receipt,
@@ -12,9 +15,15 @@ public interface IOperationalContinuityEvidenceSource
 }
 
 /// <summary>Projects a separately provisioned scenario into the existing coverage artifacts.</summary>
-public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvidenceSource source, TimeProvider clock,
-    OperationalSafetyPolicySettings? safetySettings = null)
+public sealed class OperationalContinuityPreviewReader(
+    IOperationalContinuityEvidenceSource source,
+    TimeProvider clock,
+    OperationalSafetyPolicySettings? safetySettings = null,
+    ILogger<OperationalContinuityPreviewReader>? logger = null)
 {
+    private readonly ILogger<OperationalContinuityPreviewReader> _logger =
+        logger ?? NullLogger<OperationalContinuityPreviewReader>.Instance;
+
     public async Task<OperationalDependencyCoverageAssessment> AppendAsync(OperationalDependencyGraph graph,
         OperationalDependencyCoverageRequest request, OperationalDependencyCoverageAssessment coverage, CancellationToken ct)
     {
@@ -39,7 +48,12 @@ public sealed class OperationalContinuityPreviewReader(IOperationalContinuityEvi
         // Signed sources already reject malformed facts; this keeps the same fail-closed rule for any other reader.
         if (package.PlanningFacts is not null
             && !OperationalSafetyPolicyRules.IsValidPlanningFacts(package.PlanningFacts))
+        {
+            _logger.LogWarning(
+                "Dropping operational continuity planning facts for service {ServiceId}: IsValidPlanningFacts returned false.",
+                request.ServiceId);
             return coverage;
+        }
 
         if (package.PlanningFacts is not null)
             preview = preview with { PlanningFacts = package.PlanningFacts };

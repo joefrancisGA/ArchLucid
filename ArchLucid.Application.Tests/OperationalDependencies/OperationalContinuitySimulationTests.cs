@@ -3,6 +3,10 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 
+using Microsoft.Extensions.Logging;
+
+using Moq;
+
 using DependencyNode = ArchLucid.Application.OperationalDependencies.OperationalDependencyNode;
 
 namespace ArchLucid.Application.Tests.OperationalDependencies;
@@ -230,11 +234,20 @@ public sealed class OperationalContinuitySimulationTests
         var malformed = new OperationalSafetyPlanningFacts(
             ProposedWindow: new OperationalPolicyWindow(Now, Now));
         var recipe = new PreviewSource(new OperationalContinuityScenarioPackage(fixture.Receipt, [Revoke], malformed));
-        var reader = new OperationalContinuityPreviewReader(recipe, new PreviewClock(Now));
+        Mock<ILogger<OperationalContinuityPreviewReader>> logger = new();
+        var reader = new OperationalContinuityPreviewReader(recipe, new PreviewClock(Now), logger: logger.Object);
 
         var result = await reader.AppendAsync(fixture.Graph, fixture.Request, fixture.Coverage, CancellationToken.None);
 
         Assert.Same(fixture.Coverage, result);
+        logger.Verify(
+            x => x.Log(
+                LogLevel.Warning,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("IsValidPlanningFacts", StringComparison.Ordinal)),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     private sealed class PreviewSource(OperationalContinuityScenarioPackage? package) : IOperationalContinuityEvidenceSource

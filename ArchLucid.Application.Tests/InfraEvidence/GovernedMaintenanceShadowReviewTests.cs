@@ -180,6 +180,23 @@ public sealed class GovernedMaintenanceShadowReviewTests
     }
 
     [Fact]
+    public void Policy_pin_classifier_rejects_non_coalescing_preview_and_invalid_stored_pin()
+    {
+        const string pin = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+        GovernedMaintenanceShadowTicketBinding.Classification notCoalescing =
+            GovernedMaintenanceShadowTicketBinding.Classify(pin, null, Disposition.Reassess);
+        Assert.False(notCoalescing.CoalescingPreviewAuthorized);
+        Assert.Equal("preview-not-coalescing", notCoalescing.Reason);
+
+        Ticket badStored = new("subject", Id(8), Id(10), "not-a-pin", Id(11), Start, Start.AddMinutes(2));
+        GovernedMaintenanceShadowTicketBinding.Classification storedInvalid =
+            GovernedMaintenanceShadowTicketBinding.Classify(pin, badStored, Disposition.WouldCoalesce);
+        Assert.False(storedInvalid.CoalescingPreviewAuthorized);
+        Assert.Equal("stored-policy-pin-invalid", storedInvalid.Reason);
+    }
+
+    [Fact]
     public async Task Policy_pin_drift_on_a_stored_ticket_reassesses_instead_of_authorizing_coalescing()
     {
         var f = new Fixture();

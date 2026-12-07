@@ -95,7 +95,9 @@ def recollect_partial_refresh_timeline(
         expected_subject, stable = events.popleft()
         expected = expected_subject.strip() if isinstance(expected_subject, str) else ""
         if expected != subject:
-            raise ValueError(f"timeline expected dequeue of {expected!r}, got {subject!r}")
+            raise ValueError(
+                f"timeline for scope {scope!r} expected dequeue of {expected!r}, got {subject!r}"
+            )
         return stable
 
     return recollect_presence_with_fair_requeue(initial_queue, maximum=maximum, is_present=is_present)
