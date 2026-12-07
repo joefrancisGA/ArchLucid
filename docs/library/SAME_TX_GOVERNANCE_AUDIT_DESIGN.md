@@ -57,7 +57,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational security exception create | `dbo.OperationalSecurityExceptions` insert (+ linked finding `Exception` status when `FindingId` set) | `OperationalSecurityExceptionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
 | Operational security exception revoke | `dbo.OperationalSecurityExceptions` status → Revoked (+ finding reopen when last active waiver ends) | `OperationalSecurityExceptionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `OperationalSecurityExceptionService` |
 | Operational security exception expiry processed | `dbo.OperationalSecurityExceptions` `ExpiryProcessedUtc` (+ finding reopen observation when applicable) | `OperationalSecurityExceptionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `OperationalSecurityExceptionService.SweepExpiredAsync` |
-| SecureNow question disposition (answer / ignore / reopen) | Enlisted `TryUpsertAsync` (disposition MERGE) | `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` | Yes (SQL UoW); InMemory post-commit sequential residual |
+| SecureNow question disposition (answer / ignore / reopen) | Enlisted `TryUpsertAsync` (disposition MERGE) | `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecureNowQuestionDispositionService`; InMemory post-commit sequential residual |
 
 Denial-only operational review audits and non-managed legacy approval remain sequential (no durable state pairing or informational-only). Expired review window after `binding-requested` keeps sequential deny audit without instance update.
 

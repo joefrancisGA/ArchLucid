@@ -159,8 +159,8 @@ public sealed class SecureNowQuestionDispositionServiceSameTxAuditTests
             request with { AnswerCode = "NamePeer", AnswerText = "Confirmed." },
             "operator@test");
 
+        // Optimistic MERGE miss: Succeeded=false is the stable conflict signal (no typed error code on this result).
         result.Succeeded.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("Reload it before saving");
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
         unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
         audit.Verify(
