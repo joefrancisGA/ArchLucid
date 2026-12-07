@@ -42,6 +42,11 @@ internal static class ReachabilityPathMaterializer
 
     private static PathConfidenceBand MapConfidenceBand(PrivilegePathEdge hop)
     {
+        if (hop.ProvenanceKind == ProvenanceKind.AiInference)
+        {
+            return PathConfidenceBand.Possible;
+        }
+
         if (hop.EdgeType == SecureNowArchitectConstants.InsufficientEvidenceNsgHopEdgeType
             || hop.EdgeType == SecureNowArchitectConstants.InsufficientEvidenceDnsHopEdgeType
             || hop.EdgeType == SecureNowArchitectConstants.InsufficientEvidenceCustomDnsResolverHopEdgeType
