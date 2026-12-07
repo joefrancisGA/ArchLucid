@@ -20,6 +20,7 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
         _ = connection;
         _ = transaction;
 
@@ -59,6 +60,7 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         ct.ThrowIfCancellationRequested();
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
         _ = connection;
         _ = transaction;
 
@@ -276,6 +278,7 @@ public sealed partial class InMemoryRunRepository
         IDbConnection? connection = null,
         IDbTransaction? transaction = null)
     {
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
         _ = connection;
         _ = transaction;
         ct.ThrowIfCancellationRequested();
@@ -320,6 +323,7 @@ public sealed partial class InMemoryRunRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
         ct.ThrowIfCancellationRequested();
+        // InMemory has no SQL enlistment; optional UoW connection/transaction are intentionally ignored.
         _ = connection;
         _ = transaction;
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);

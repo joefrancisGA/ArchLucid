@@ -7,6 +7,7 @@ using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Sql;
+using ArchLucid.Persistence.Transactions;
 
 using Dapper;
 
@@ -25,6 +26,7 @@ public sealed partial class SqlRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         PersistenceTenantScope.RequireEntityTenant(run.TenantId);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = RunRepositorySql.Insert;
 
@@ -77,6 +79,7 @@ public sealed partial class SqlRunRepository
     {
         ArgumentNullException.ThrowIfNull(run);
         PersistenceTenantScope.RequireEntityTenant(run.TenantId);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         const string sql = RunRepositorySql.Update;
 
@@ -188,6 +191,8 @@ public sealed partial class SqlRunRepository
             GoldenManifestId = goldenManifestId,
         };
 
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+
         CommandDefinition command = new(
             RunRepositorySql.MarkAuthorityPipelineCommitted,
             args,
@@ -223,6 +228,7 @@ public sealed partial class SqlRunRepository
     {
         ArgumentNullException.ThrowIfNull(scope);
         PersistenceTenantScope.RequireScopedTenant(scope);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
 
         RunRepositoryCore.ValidateOperatorGovernanceDispositionArgs(runId, decision, actorUserId);
 

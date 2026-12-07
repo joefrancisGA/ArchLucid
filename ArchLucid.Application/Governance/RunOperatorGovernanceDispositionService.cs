@@ -127,9 +127,20 @@ public sealed class RunOperatorGovernanceDispositionService(
 
                 await unitOfWork.CommitAsync(cancellationToken);
             }
-            catch
+            catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
+                try
+                {
+                    await unitOfWork.RollbackAsync(cancellationToken);
+                }
+                catch (Exception rollbackEx)
+                {
+                    throw new AggregateException(
+                        "Disposition SQL unit-of-work failed, and rollback also failed.",
+                        ex,
+                        rollbackEx);
+                }
+
                 throw;
             }
 
@@ -153,13 +164,25 @@ public sealed class RunOperatorGovernanceDispositionService(
 
                 await unitOfWork.CommitAsync(cancellationToken);
             }
-            catch
+            catch (Exception ex)
             {
-                await unitOfWork.RollbackAsync(cancellationToken);
+                try
+                {
+                    await unitOfWork.RollbackAsync(cancellationToken);
+                }
+                catch (Exception rollbackEx)
+                {
+                    throw new AggregateException(
+                        "Disposition InMemory unit-of-work failed, and rollback also failed.",
+                        ex,
+                        rollbackEx);
+                }
+
                 throw;
             }
 
-            // InMemory has no shared TX with durable audit; still fail closed after the write.
+            // InMemory UoW cannot enlist durable audit; disposition row is already committed above.
+            // Still fail closed to the caller when Required audit cannot be recorded (INV-003).
             await DurableAuditLogRetry.LogOrThrowAsync(
                 ct => _auditService.LogAsync(auditEvent, ct),
                 _logger,

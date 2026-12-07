@@ -203,7 +203,9 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
     {
         await _inner.SaveAsync(run, ct, connection, transaction);
 
-        await EvictCachedRunAsync(ScopeForRun(run), run.RunId, transaction is null ? CancellationToken.None : ct);
+        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
+        if (connection is null && transaction is null)
+            await EvictCachedRunAsync(ScopeForRun(run), run.RunId, CancellationToken.None);
     }
 
     /// <inheritdoc />
@@ -215,9 +217,13 @@ public sealed partial class CachingRunRepository(IRunRepository inner, IHotPathR
     {
         await _inner.UpdateAsync(run, ct, connection, transaction);
 
-        ScopeContext scope = ScopeForRun(run);
-        await HotPathCacheEviction.RemoveRunAsync(_hotPathReadCache, scope, run.RunId, CancellationToken.None);
-        await HotPathCacheEviction.InvalidateRunListScopeAsync(_hotPathReadCache, scope, CancellationToken.None);
+        // Skip mid-transaction eviction when enlisted; caller evicts after CommitAsync.
+        if (connection is null && transaction is null)
+        {
+            ScopeContext scope = ScopeForRun(run);
+            await HotPathCacheEviction.RemoveRunAsync(_hotPathReadCache, scope, run.RunId, CancellationToken.None);
+            await HotPathCacheEviction.InvalidateRunListScopeAsync(_hotPathReadCache, scope, CancellationToken.None);
+        }
     }
 
     /// <inheritdoc />
