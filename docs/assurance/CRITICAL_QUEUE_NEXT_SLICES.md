@@ -68,7 +68,7 @@
 
 ---
 
-## Current head (2026-12-07) — `cursor/fnd-assurance-batch28-2916`
+## Current head (2026-12-07) — `cursor/fnd-assurance-batch29-2916`
 
 Agent-owned assurance slice catalog: [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) (optional scripts, JSON oracles, PR workflows — not merge authorization).
 
@@ -89,10 +89,10 @@ Consolidated status after FND-116/115/110/111 engineering slices on this branch 
 
 **Next agentable (ranked)**
 
-1. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal (`print_fnd086_gops18_pilot_evidence_template.py`); agent shadow legs on trunk.
-2. **FND-116** — dedicated Api.Tests SQL twin for `commit-output-integrity-conflict-gate` (adjunct PreSeal row documented in batch 28).
-3. **FND-110** — optional live supersession proof on disposable SQL (`FND110_LIVE_SUPERSESSION_PROOF.md` + Persistence store tests).
-4. **FND-122** — production custodian activation / live rehearsal (row open); offline harness agent-closed.
+1. **FND-086 1d–1e** — owner **G-OPS-18** pilot rehearsal (post-rehearsal checklist on `print_fnd086_gops18_pilot_evidence_template.py`); attach shadow TRX on sign-off.
+2. **FND-110** — execute live supersession proof on disposable staging (manual catalog `fnd-110-live-supersession-disposable-sql`); agent mounts closed.
+3. **FND-122** — production custodian activation / live rehearsal (row open); offline harness agent-closed.
+4. **FND-118** — owner live collection receipts (engineering oracle closed).
 5. **FND-108** — agent **2c** after **G-OPS-21** (paused).
 
 **Paused / owner-only**
@@ -378,11 +378,26 @@ Stack after batch 25 lands (or stack on **#10062** until **#10059** merges).
 | **B28-9** | SQL pairing tests | `test_fnd116_sql_pairing_doc.py` | PreSeal in focused cases |
 | **B28-10** | Index + banner **10–28** | Slice tables + optional runner | Batch 28 documented |
 
+## Batch 29 lane (agent-owned) — `cursor/fnd-assurance-batch29-2916`
+
+| # | Slice | Workflow / harness | Done when |
+| --- | --- | --- | --- |
+| **B29-1** | G-OPS-18 owner checklist | `print_fnd086_gops18_pilot_evidence_template.py` | Post-rehearsal placeholders + smoke |
+| **B29-2** | FND-116 commit-output SQL twin | `Fnd116CommitOutputIntegritySqlIntegrationTests` + focused cases | Oracle id ↔ disposable SQL |
+| **B29-3** | FND-110 live catalog | `fnd-110-live-supersession-disposable-sql` | Operator dispatch commands |
+| **B29-4** | FND-121 PR smoke parity | `test_optional_agent_slices_pr_smoke_parity.py` | 119/120/121 filters in both runners |
+| **B29-5** | FND-118–120 joint guard | `test_fnd118_119_120_oracle_schema_joint_guard.py` | Shared schemaVersion ratchet |
+| **B29-6** | FND-115 diagrams CI paths | `pr-optional-agent-slices-smoke.yml` | E2e-only diffs trigger smoke |
+| **B29-7** | FND-122 discovery meta-smoke | `test_fnd122_offline_discovery_meta_smoke.py` | Rollback + ops workflow linked |
+| **B29-8** | PR timing notes | `run_optional_agent_slices_pr_smoke.sh` summary | Soft budget in job summary |
+| **B29-9** | Merge hints script | `print_fnd_assurance_merge_hints.sh` | Read-only PR list + playbook |
+| **B29-10** | Index + banner **10–29** | Slice tables + optional runner | Batch 29 documented |
+
 ## Suggested order for the next agent batch
 
-1. **FND-116** commit-output SQL twin row in `focused-api-sql-cases.txt` when disposable SQL case is authored.
-2. **FND-110** optional live supersession execution on staging (ops), not new UI mounts.
-3. **FND-122** operational-plan workflow discoverability in UI runbooks (docs only).
+1. **FND-086** owner pilot sign-off attachments (ops) using batch 29 checklist fields.
+2. **FND-110** staging execution of supersession curl + Persistence tests (ops).
+3. **FND-122** live custodian rehearsal when owner directs backlog row.
 4. Do not reopen **FND-108** agent execution until **G-OPS-21**; do not schedule assessment GTM cohort rows **M-90 / M-44 / M-91 / M-92** or V1.1 assurance **G-REAL-05 / G-ASSURANCE-02** as engineering batches.
 
 ## GTM gates (not engineering batches)

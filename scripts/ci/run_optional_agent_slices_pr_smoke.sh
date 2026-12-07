@@ -37,6 +37,10 @@ python3 scripts/tests/test_fnd086_assurance_doc_smoke.py
 python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py
 python3 scripts/tests/test_fnd086_control_change_shadow_smoke.py
 python3 scripts/tests/test_assurance_batch_lane_index_ratchet.py
+python3 scripts/tests/test_fnd118_119_120_oracle_schema_joint_guard.py
+python3 scripts/tests/test_fnd122_offline_discovery_meta_smoke.py
+python3 scripts/tests/test_optional_agent_slices_pr_smoke_parity.py
+python3 scripts/tests/test_fnd_assurance_merge_hints.py
 
 echo "== FND-116 commit conflict gate (Application.Tests) =="
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
@@ -52,3 +56,14 @@ dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj -c Release --no-resto
   --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests.GetStatus_json_shape_matches_manifest_detail_consumer_contract'
 
 echo "Optional agent slices PR smoke finished."
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  {
+    echo ""
+    echo "### Optional slices timing (informational — not a gate)"
+    echo "| Runner | Typical ubuntu-latest budget |"
+    echo "| --- | --- |"
+    echo "| \`run_optional_agent_slices_pr_smoke.sh\` | ~12–18 min |"
+    echo "| \`run_optional_agent_slices.sh\` (full, incl. FND-086 shadows) | ~25–45 min |"
+    echo "Exceeding budget suggests hung dotnet restore or shadow fixture drift — inspect job logs before retrying."
+  } >>"$GITHUB_STEP_SUMMARY"
+fi

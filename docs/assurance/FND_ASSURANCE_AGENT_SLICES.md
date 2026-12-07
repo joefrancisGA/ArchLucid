@@ -2,7 +2,7 @@
 
 Read-only index for engineering agents and Cloud Agent pre-push checks. Not a merge authorization or production enablement plan.
 
-## Agent batch lanes (10–28 summary)
+## Agent batch lanes (10–29 summary)
 
 | Batch | Branch prefix | Primary themes |
 | --- | --- | --- |
@@ -25,8 +25,18 @@ Read-only index for engineering agents and Cloud Agent pre-push checks. Not a me
 | **26** | `cursor/fnd-assurance-batch26-2916` | FND-086 G-OPS-18 template + doc smoke, pinned shadow leg, FND-116 pairing clarity |
 | **27** | `cursor/fnd-assurance-batch27-2916` | Control-change shadow, commit conflict gate dotnet, index ratchet, FND-121 PR smoke |
 | **28** | `cursor/fnd-assurance-batch28-2916` | FND-086 dual shadow runner, FND-116 SQL adjunct pairing, merge playbook, FND-122 ops discoverability |
+| **29** | `cursor/fnd-assurance-batch29-2916` | G-OPS-18 owner checklist, FND-116 commit-output SQL twin, 118–120 schema joint guard, merge hints script, PR timing notes |
 
 Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+
+### Optional runner timing (informational)
+
+| Script | Typical ubuntu-latest wall-clock | Notes |
+| --- | --- | --- |
+| `run_optional_agent_slices_pr_smoke.sh` | ~12–18 min | PR path-filter job; no FND-086 shadow legs |
+| `run_optional_agent_slices.sh` | ~25–45 min | Includes two pinned FND-086 `verify_incremental_equivalence` shadows |
+
+Exceeding these budgets usually indicates restore contention or shadow SHA drift — not an automatic failure.
 
 ### Assurance PR merge playbook (2026-12-07)
 
@@ -35,6 +45,7 @@ Authoritative per-slice tables: [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_N
 3. Merge **bottom** open PRs to `master` first; if the child base branch was deleted, **`git merge origin/master`** on the child branch (no force-push — branch rules may forbid it) then merge or open a replacement PR.
 4. Close superseded parallel PRs (**#10057**, **#10066**) once trunk contains the same pins.
 5. After trunk moves, refresh **Current head** + batch lane table in [CRITICAL_QUEUE_NEXT_SLICES.md](CRITICAL_QUEUE_NEXT_SLICES.md).
+6. Run `bash scripts/assurance/print_fnd_assurance_merge_hints.sh` to list open `cursor/fnd-assurance-batch*-2916` PRs before merging.
 
 ### Assurance PR stack (legacy hint)
 
@@ -87,6 +98,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | `scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py` | G-OPS-18 / FND-086 pilot evidence block (no credentials) |
 | `scripts/tests/test_fnd086_assurance_doc_smoke.py` | FND-086 doc ↔ fixtures ↔ FND-116 pilot oracle ids |
 | `scripts/assurance/print_fnd110_live_supersession_proof_template.py` | Disposable SQL + curl placeholders (FND-110) |
+| `scripts/assurance/print_fnd_assurance_merge_hints.sh` | Open assurance batch PR list + merge order reminder |
 
 `pr-focused-api-sql.yml` appends FND-116 harness summary to the GitHub job summary when FND-116 SQL slices run.
 
