@@ -39,7 +39,15 @@ export async function readOwnerShapeCompactMetrics(
         return null;
       }
 
-      const toSvg = svgScreenCtm.inverse().multiply(elementScreenCtm);
+      let toSvg: DOMMatrix;
+      try {
+        toSvg = svgScreenCtm.inverse().multiply(elementScreenCtm);
+      } catch {
+        // `inverse()` can throw if the matrix is non-invertible or during transient render states.
+        // Returning null keeps the helper robust inside `page.evaluate`.
+        return null;
+      }
+
       const corners: Array<readonly [number, number]> = [
         [local.x, local.y],
         [local.x + local.width, local.y],
