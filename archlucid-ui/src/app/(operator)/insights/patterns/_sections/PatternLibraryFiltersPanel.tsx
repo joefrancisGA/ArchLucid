@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { buyerFilterChipClass } from "@/lib/buyer/buyer-shell-home-present";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import {
+  patternLibraryChipHrefSearchFromCommittedAndPendingQuery,
   patternLibraryDomainHrefFromSearch,
   patternLibraryPlatformHrefFromSearch,
   patternLibraryTypeHrefFromSearch,
@@ -115,6 +116,10 @@ function updateFilter<K extends keyof PatternLibraryFiltersState>(
 
 export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProps): React.JSX.Element {
   const { filters, onChange } = props;
+  const chipHrefSearch = patternLibraryChipHrefSearchFromCommittedAndPendingQuery(
+    props.currentSearch,
+    props.searchQuery,
+  );
 
   return (
     <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950" data-testid="pattern-library-filters">
@@ -149,7 +154,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {DOMAIN_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryDomainHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryDomainHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.domain === option, false)}
               aria-current={filters.domain === option ? "page" : undefined}
@@ -167,7 +172,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {PLATFORM_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryPlatformHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryPlatformHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.platform === option, false)}
               aria-current={filters.platform === option ? "page" : undefined}
@@ -185,7 +190,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {TYPE_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryTypeHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryTypeHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.patternType === option, false)}
               aria-current={filters.patternType === option ? "page" : undefined}
@@ -206,7 +211,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {RISK_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryRiskHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryRiskHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.risk === option, false)}
               aria-current={filters.risk === option ? "page" : undefined}
@@ -227,7 +232,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {ADOPTION_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryAdoptionHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryAdoptionHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.adoption === option, false)}
               aria-current={filters.adoption === option ? "page" : undefined}
@@ -248,7 +253,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {GOVERNANCE_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryGovernanceHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryGovernanceHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.governance === option, false)}
               aria-current={filters.governance === option ? "page" : undefined}
@@ -269,7 +274,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {SOURCE_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryDataSourceHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryDataSourceHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.dataSource === option, false)}
               aria-current={filters.dataSource === option ? "page" : undefined}
@@ -290,7 +295,7 @@ export function PatternLibraryFiltersPanel(props: PatternLibraryFiltersPanelProp
           {TIME_CHIP_OPTIONS.map((option) => (
             <FilterChip
               key={option}
-              href={patternLibraryTimeRangeHrefFromSearch(props.currentSearch, option)}
+              href={patternLibraryTimeRangeHrefFromSearch(chipHrefSearch, option)}
               scroll={false}
               className={buyerFilterChipClass(filters.timeRange === option, false)}
               aria-current={filters.timeRange === option ? "page" : undefined}

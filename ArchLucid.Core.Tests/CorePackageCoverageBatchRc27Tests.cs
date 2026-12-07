@@ -155,6 +155,9 @@ public sealed class CorePackageCoverageBatchRc27Tests
     [InlineData(IntegrationEventTypes.FindingVerificationCompletedV1)]
     [InlineData(IntegrationEventTypes.ComplianceDriftEscalatedV1)]
     [InlineData(IntegrationEventTypes.DataConsistencyCheckCompletedV1)]
+    [InlineData(IntegrationEventTypes.SeatReservationReleasedV1)]
+    [InlineData(IntegrationEventTypes.TrialLifecycleEmailV1)]
+    [InlineData(IntegrationEventTypes.BillingMarketplaceWebhookReceivedV1)]
     public void CreatePayload_and_CreatePayloadUtf8_support_wired_event_types(string eventType)
     {
         object payload = IntegrationWebhookPayloadSamples.CreatePayload(eventType);
@@ -166,19 +169,6 @@ public sealed class CorePackageCoverageBatchRc27Tests
         using JsonDocument document = JsonDocument.Parse(utf8);
         document.RootElement.TryGetProperty("schemaVersion", out JsonElement schemaVersion).Should().BeTrue();
         schemaVersion.GetInt32().Should().Be(1);
-    }
-
-    [Theory]
-    [InlineData(IntegrationEventTypes.SeatReservationReleasedV1)]
-    [InlineData(IntegrationEventTypes.TrialLifecycleEmailV1)]
-    [InlineData(IntegrationEventTypes.BillingMarketplaceWebhookReceivedV1)]
-    public void CreatePayload_throws_for_unsupported_known_types(string eventType)
-    {
-        Action act = () => IntegrationWebhookPayloadSamples.CreatePayload(eventType);
-
-        act.Should().Throw<ArgumentException>()
-            .WithParameterName("resolvedEventType")
-            .WithMessage("*No synthetic payload is wired*");
     }
 
     [Theory]

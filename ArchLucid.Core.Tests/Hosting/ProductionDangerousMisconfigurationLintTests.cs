@@ -195,4 +195,56 @@ public sealed class ProductionDangerousMisconfigurationLintTests
         warnings.Should()
             .Contain(w => w.RuleName == ProductionLikeHostingMisconfigurationAdvisorRuleNames.TelemetryExportRequiredMissing);
     }
+
+    [Fact]
+    public void AppliesDangerousFailFast_whitespace_aspnet_environment_throws()
+    {
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase))
+            .Build();
+
+        Action act = () => ProductionDangerousMisconfigurationLint.AppliesDangerousFailFast("   ", configuration);
+
+        act.Should().Throw<ArgumentException>().WithParameterName("aspNetCoreEnvironmentName");
+    }
+
+    [Fact]
+    public void DescribeFailFastFindings_otlp_endpoint_with_enabled_false_still_requires_other_sink()
+    {
+        Dictionary<string, string?> data = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ProductionValidation:RequireTelemetryExport"] = "true",
+            ["Observability:Otlp:Endpoint"] = "https://otlp.example",
+            ["Observability:Otlp:Enabled"] = "false",
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+
+        IReadOnlyList<HostingMisconfigurationWarning> warnings =
+            ProductionDangerousMisconfigurationLint.DescribeFailFastFindings(configuration, Environments.Production);
+
+        warnings.Should()
+            .Contain(w => w.RuleName == ProductionLikeHostingMisconfigurationAdvisorRuleNames.TelemetryExportRequiredMissing);
+    }
+
+    [Fact]
+    public void DescribeFailFastFindings_real_mode_echo_client_skips_redaction_rule()
+    {
+        Dictionary<string, string?> data = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["AgentExecution:Mode"] = "Real",
+            ["AgentExecution:CompletionClient"] = "Echo",
+            ["LlmPromptRedaction:Enabled"] = "false",
+        };
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+
+        IReadOnlyList<HostingMisconfigurationWarning> warnings =
+            ProductionDangerousMisconfigurationLint.DescribeFailFastFindings(configuration, Environments.Production);
+
+        warnings.Should()
+            .NotContain(
+                w => w.RuleName
+                    == ProductionLikeHostingMisconfigurationAdvisorRuleNames.LlmPromptRedactionRequiredForRealMode);
+    }
 }
