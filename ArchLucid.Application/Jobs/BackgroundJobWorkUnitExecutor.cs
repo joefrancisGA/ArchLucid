@@ -8,7 +8,6 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.Jobs;
 
@@ -21,6 +20,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
     IArchitectureAnalysisDocxExportService docxExportService,
     IArchitectureAnalysisConsultingDocxExportService consultingDocxExportService,
     IAuditService auditService,
+    IRunExportAuditService runExportAuditService,
     ITenantDeletionService tenantDeletionService,
     IItsmOutboundIssueCreationService itsmOutboundIssueCreationService,
     IFindingVerificationService findingVerificationService,
@@ -38,6 +38,9 @@ public sealed class BackgroundJobWorkUnitExecutor(
         consultingDocxExportService ?? throw new ArgumentNullException(nameof(consultingDocxExportService));
 
     private readonly IAuditService _auditService = auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IRunExportAuditService _runExportAuditService =
+        runExportAuditService ?? throw new ArgumentNullException(nameof(runExportAuditService));
 
     private readonly ITenantDeletionService _tenantDeletionService =
         tenantDeletionService ?? throw new ArgumentNullException(nameof(tenantDeletionService));
@@ -151,7 +154,15 @@ public sealed class BackgroundJobWorkUnitExecutor(
             throw new InvalidOperationException($"Run '{unit.Payload.RunId}' was not found.");
         request.PreloadedRunDetail = detail;
         byte[] bytes = await _docxExportService.GenerateDocxAsync(await _architectureAnalysisService.BuildAsync(request, cancellationToken), cancellationToken);
-        await LogArchitectureDocxExportGeneratedAsync(unit.Payload.RunId, "analysis-report-docx-async", bytes.Length, unit.FileName, cancellationToken);
+        await RecordAsyncDocxExportAsync(
+            unit.Payload.RunId,
+            "analysis-report-docx-async",
+            unit.FileName,
+            detail.Run.CurrentManifestVersion,
+            BackgroundJobDocxExportAuditMapper.FromAnalysisPayload(unit.Payload),
+            bytes.Length,
+            templateProfile: null,
+            cancellationToken);
         return new BackgroundJobFile(unit.FileName, unit.ContentType, bytes);
     }
 
@@ -191,32 +202,41 @@ public sealed class BackgroundJobWorkUnitExecutor(
             throw new InvalidOperationException(brandingError);
 
         byte[] bytes = await _consultingDocxExportService.GenerateDocxAsync(report, branding, cancellationToken);
-        await LogArchitectureDocxExportGeneratedAsync(p.RunId, "analysis-report-consulting-docx-async", bytes.Length, unit.FileName, cancellationToken);
+        await RecordAsyncDocxExportAsync(
+            p.RunId,
+            "analysis-report-consulting-docx-async",
+            unit.FileName,
+            detail.Run.CurrentManifestVersion,
+            BackgroundJobDocxExportAuditMapper.FromConsultingPayload(p),
+            bytes.Length,
+            templateProfile: p.TemplateProfile,
+            cancellationToken);
         return new BackgroundJobFile(unit.FileName, unit.ContentType, bytes);
     }
 
-    private async Task LogArchitectureDocxExportGeneratedAsync(string runId, string exportChannel, int byteCount, string fileName,
+    private async Task RecordAsyncDocxExportAsync(
+        string runId,
+        string exportType,
+        string fileName,
+        string? manifestVersion,
+        PersistedAnalysisExportRequest analysisRequest,
+        int byteCount,
+        string? templateProfile,
         CancellationToken cancellationToken)
     {
-        Guid correlationSuffix = Guid.NewGuid();
-        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
-        Guid? auditRunId = TryParseRunGuid(runId);
-        await _auditService.LogAsync(
-            new AuditEvent
-            {
-                OccurredUtc = occurredUtc,
-                EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
-                CorrelationId = $"{exportChannel}:{runId}:{correlationSuffix:N}",
-                RunId = auditRunId,
-                DataJson = JsonSerializer.Serialize(new { runId, exportChannel, byteCount, fileName }, AuditJsonSerializationOptions.Instance)
-            }, cancellationToken);
-    }
-
-    private static Guid? TryParseRunGuid(string runId)
-    {
-        if (Guid.TryParseExact(runId, "N", out Guid guid) || Guid.TryParse(runId, out guid))
-            return guid;
-
-        return null;
+        await _runExportAuditService.RecordAsync(
+            runId,
+            exportType,
+            "docx",
+            fileName,
+            templateProfile,
+            templateProfileDisplayName: null,
+            wasAutoSelected: false,
+            resolutionReason: "async-background-job",
+            manifestVersion,
+            analysisRequest,
+            notes: $"byteCount={byteCount}",
+            emitArchitectureDocxExportGeneratedAudit: true,
+            cancellationToken);
     }
 }
