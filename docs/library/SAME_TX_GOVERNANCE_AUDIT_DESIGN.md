@@ -35,6 +35,7 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Promote | `GovernancePromotionRecords` create (+ optional approval → Promoted) | `GovernanceManifestPromoted` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Activate | `GovernanceEnvironmentActivations` create | `GovernanceEnvironmentActivated` | Yes (SQL UoW) — **ADR 0083 / LP-09** |
 | Finding thumbs feedback | `dbo.FindingFeedback` insert | `FindingFeedbackRecorded` | Yes (SQL UoW) — **FindingFeedbackService** |
+| Operator inferred connection confirm/dismiss | `dbo.OperatorInferredConnections` status UPDATE | `OperatorInferredConnectionConfirmed` / `OperatorInferredConnectionDismissed` | Yes (SQL UoW) — **OperatorInferredConnectionService** |
 | Operator disposition (TB-112) | `dbo.Runs` disposition columns | `RunOperatorGovernanceDispositionRecorded` | Yes (SQL UoW) — **TB-956** wave 2 |
 | Authority manifest finalize (SQL) | `sp_FinalizeManifest` / finalize procedure + supersede | `Run.CommitCompleted` (+ lifecycle transition) | Yes (SQL UoW) — **TB-956** wave; `ManifestFinalizationService` |
 | Risk waiver create | `dbo.RiskExceptions` insert | `RiskExceptionCreated` | Yes (SQL UoW) — **TB-956** wave 2 |
@@ -43,6 +44,11 @@ Transactional **audit outbox** is deferred — not needed while `AppendAsync` su
 | Operational step approve | `CommitApprovalInScopeAsync` (managed operational binding) | `RemediationOperationalPlanReviewDecision` (`approval-commit-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Operational step bind (prepare) | `UpdateInScopeAsync` (managed operational binding attachment) | `RemediationOperationalPlanReviewDecision` (`binding-requested`) | Yes (SQL UoW) — **trust-spine / TB-956 wave** |
 | Architecture review archive | `ArchiveUnsealedRunAsync` (scoped unsealed run) | `ArchitectureReviewArchived` | Yes (SQL UoW) — **trust-spine / TB-956 wave**; `ArchitectureRunArchiveService` |
+| Architecture DOCX (sync package + async jobs) | `RunExportRecords` insert via `RunExportAuditService.RecordAsync` (`DocxExportController.ExportRunDocx`, `BackgroundJobWorkUnitExecutor`) | `ArchitectureDocxExportGenerated` | Yes (SQL UoW) — **TB-956** (t33 async, t36 sync package); export types `RunExportAuditNames.ArchitecturePackageDocx` / `RunExportAuditNames.AnalysisReportDocxAsync` / `RunExportAuditNames.AnalysisReportConsultingDocxAsync`, format `RunExportAuditNames.FormatDocx`, resolution `RunExportAuditNames.ResolutionArchitecturePackageSync` or `RunExportAuditNames.ResolutionAsyncBackgroundJob` |
+| Declared connection create | `dbo.SecurityDeclaredConnections` insert | `SecurityDeclaredConnectionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection renew | `dbo.SecurityDeclaredConnections` renewal columns | `SecurityDeclaredConnectionRenewed` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection revoke | `dbo.SecurityDeclaredConnections` status → Revoked | `SecurityDeclaredConnectionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityDeclaredConnectionService` |
+| Declared connection expiry processed | `dbo.SecurityDeclaredConnections` `ExpiryProcessedUtc` | `SecurityDeclaredConnectionExpired` | Yes (SQL UoW) per row after status flip — **trust-spine / TB-956**; `SecurityDeclaredConnectionService.SweepExpiredAsync` |
 | Asset assertion create | `dbo.SecurityAssetAssertions` insert | `SecurityAssetAssertionCreated` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
 | Asset assertion renew | `dbo.SecurityAssetAssertions` renewal columns | `SecurityAssetAssertionRenewed` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
 | Asset assertion revoke | `dbo.SecurityAssetAssertions` status → Revoked | `SecurityAssetAssertionRevoked` | Yes (SQL UoW) — **trust-spine / TB-956**; `SecurityAssetAssertionService` |
@@ -76,9 +82,11 @@ Production SQL uses `sp_FinalizeManifest` (`FinalizeSqlAsync`). The **legacy seq
 - Unit: `RiskExceptionServiceSameTxAuditTests` — create/revoke/renew co-commit + rollback on audit failure
 - Unit: `RemediationInstanceServiceOperationalReviewTests` — operational approve (`approval-commit-requested`) and prepare (`binding-requested`) co-commit + rollback on audit failure when SQL UoW is available
 - Unit: `ArchitectureRunArchiveServiceSameTxAuditTests` — unsealed run archive co-commit + rollback on audit failure
+- Unit: `SecurityDeclaredConnectionServiceSameTxAuditTests` — create/revoke co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecurityAssetAssertionServiceSameTxAuditTests` — create/renew/revoke/expiry SameTx co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `OperationalSecurityFindingIngestServiceSameTxAuditTests` — ingest/dedupe co-commit ordering + rollback on audit failure when SQL UoW is available
 - Unit: `SecureNowQuestionDispositionServiceSameTxAuditTests` — answer/ignore/reopen upsert co-commit + rollback on audit failure
+- Unit: `DocxExportControllerAuditTests` — sync architecture-package DOCX `RecordAsync` taxonomy + optional `compareWithRunId` metadata on `PersistedAnalysisExportRequest`
 - Contract: existing parallel transition tests unchanged
 - Orphan probe **TB-955**: should not fire for new approve/reject/submit/promote/activate/waiver rows after co-commit ships
 
@@ -90,7 +98,9 @@ SCIM `RoleOverriddenByScim` co-commits with the user patch or replace when the u
 
 `IdentityCustomRoleAssigned` co-commits with the assignment insert when the unit of work can enlist. Finding disposition trail audits remain informational mirrors after the concurrency repository commits until promoted to Required.
 
-`ArchitectureDocxExportGenerated` co-commits with the `RunExportRecords` insert on the consulting analysis metadata path (`RunExportAuditService.RecordAsync` when emit is enabled) when the unit of work can enlist. Async DOCX background jobs (`BackgroundJobWorkUnitExecutor`) route completion through the same `RecordAsync` path (export types `analysis-report-docx-async` / `analysis-report-consulting-docx-async`) so metadata + Required audit share the SQL UoW.
+Architecture DOCX export paths are in the in-scope table (`RecordAsync` when emit is enabled). Consulting analysis metadata and sync/async DOCX completion share that co-commit path on SQL UoW (`analysis-report-consulting-docx`, `architecture-package-docx`, `analysis-report-docx-async`, `analysis-report-consulting-docx-async`).
+
+`ArchitectureRestrictToSharesEnabled` / `Disabled` co-commit on both the live PATCH path (`ArchitectureShareService.PatchRestrictToSharesAsync`) and the alternate `ArchitectureRestrictToSharesService.SetAsync` entry when the unit of work can enlist.
 
 `SecureNowQuestionDisposition.Answered` / `.Ignored` / `.Reopened` co-commit with the disposition MERGE when the unit of work can enlist (`SecureNowQuestionDispositionService` + enlisted `TryUpsertAsync`).
 

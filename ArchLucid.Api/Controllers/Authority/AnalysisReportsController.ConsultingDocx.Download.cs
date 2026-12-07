@@ -113,6 +113,7 @@ public sealed partial class AnalysisReportsController
                 resolvedProfile.ResolutionReason,
                 loaded.Detail!.Run.CurrentManifestVersion,
                 persistedRequest,
+                manifestId: loaded.Detail.Run.GoldenManifestId,
                 cancellationToken: cancellationToken);
 
             return ApiFileResults.RangeBytes(
