@@ -71,7 +71,7 @@ function JobViewToggleChip(props: {
       href={props.href}
       scroll={false}
       className={cn(DESIGN_TOKENS.interactive.chip, DESIGN_TOKENS.accent.focusRing, buyerFilterChipClass(props.active, false))}
-      aria-current={props.active ? "page" : undefined}
+      aria-current={props.active ? true : undefined}
       data-testid={`finding-job-view-${props.option}`}
       onClick={() => {
         props.onSelect(props.option);
