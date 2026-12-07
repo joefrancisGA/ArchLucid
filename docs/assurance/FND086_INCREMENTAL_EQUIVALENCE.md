@@ -52,6 +52,8 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
 
 This probe uses in-memory I/O doubles and substitutes neutral results for the unrelated privilege and toxic-combination engines. It exercises the neighborhood entry point and the versioned reuse guard separately, not the full hosted scheduler, SQL repositories, other path families, or a release cohort. It does not enable neighborhood mode or authorize rollout.
 
+When `EnableDependencyAwareAnalysisReuse` is on, `Versioned_added_relationship_uses_neighborhood_recompute_and_matches_full_oracle` additionally drives the versioned post-materialize coordinator with a bounded changed journal delivery, admits `neighborhood_recompute`, runs the production neighborhood runner on the same synthetic inventory, and requires bit-for-bit hop agreement with an independent full reachability oracle. That case is still a fixed cohort fixture, not representative release-cohort proof.
+
 ## Real Worker and disposable SQL rehearsal
 
 The [focused restart workflow](../../.github/workflows/pr-securenow-restart-rehearsal.yml) also selects the named FND-086 equivalence case. It builds the actual Worker and API test from one pinned PR revision, uses the existing synthetic extractor upload and fresh loopback SQL catalog, and admits each job separately. Graph enforcement stays off. The fixture has one synthetic storage resource and uses the recorded public-network setting to define the independently expected one-hop intended path. That path is an architecture observation, not proof of working network access.
