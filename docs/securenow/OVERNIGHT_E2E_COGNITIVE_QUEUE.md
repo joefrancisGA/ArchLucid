@@ -34,7 +34,9 @@
 
 ## Queued (dequeue in order)
 
-_Empty — append Evidence Lab “Next increments” or score-66 prompts before the next timer._
+| # | ID | Prompt / source | Branch slug | Notes |
+| --- | --- | --- | --- | --- |
+| 18 | EL-3i | Deterministic replay of identical package bytes | `evidence-lab-sql-same-package-577a` | Two snapshots, matching question queues (doc 3i) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
