@@ -35,13 +35,12 @@
 | 19 | COG-watch | — | Timer dequeue | **Trunk OK** (`51c4509d5c`) — `check_securenow_cognitive_load.py` + unittest pass; no PR |
 | 20 | A11y slice | `cursor/e2e-a11y-securenow-first-hour-577a` | Timer dequeue | PR #9945 — SecureNow first-hour mock axe (**open**) |
 | 21 | A11y slice | `cursor/e2e-a11y-securenow-self-service-577a` | Timer dequeue | PR #9948 — SecureNow self-service mock axe (**open**) |
-| 22 | A11y slice | `cursor/e2e-a11y-securenow-pilot-decision-577a` | Timer dequeue | PR #9952 — SecureNow pilot-decision mock axe |
+| 22 | A11y slice | `cursor/e2e-a11y-securenow-pilot-decision-577a` | Timer dequeue | PR #9952 — SecureNow pilot-decision mock axe (**open**) |
+| 23 | A11y slice | `cursor/e2e-a11y-securenow-compliance-notes-577a` | Timer dequeue | PR #9955 — SecureNow compliance-notes mock axe |
 
 ## Queued (dequeue in order)
 
-| # | ID | Prompt / source | Branch slug | Notes |
-| --- | --- | --- | --- | --- |
-| 23 | A11y slice | SecureNow compliance-notes mock axe | `e2e-a11y-securenow-compliance-notes-577a` | `/administration/securenow-compliance-notes` |
+_Empty — append EL or A11y while seven implementation PRs remain open._
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
