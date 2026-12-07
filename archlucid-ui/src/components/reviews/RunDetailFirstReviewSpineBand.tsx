@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { useEffect, useMemo } from "react";
 
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
+import { resolveLibReviewProvenanceHref } from "@/lib/architecture/lib-open-review-href";
 import { writeArchLucidOpenGateReturnRecord } from "@/lib/architecture/archlucid-open-gate-return-storage";
 
 import { ReviewCognitiveLoadGuidance } from "@/components/reviews/ReviewCognitiveLoadGuidance";
@@ -377,7 +378,7 @@ export function RunDetailFirstReviewSpineBand(props: RunDetailFirstReviewSpineBa
 
       <details className="mt-2 rounded border border-neutral-200 p-2 dark:border-neutral-800" data-testid="run-detail-first-review-spine-detail-disclosure">
         <summary className={cn("cursor-pointer font-medium", OPERATOR_TYPOGRAPHY.helper)}>
-          Spine detail (counts, dispositions, policy)
+          Spine detail (counts, dispositions, policy, provenance)
         </summary>
         <div className="mt-2 space-y-2">
       <p
@@ -454,6 +455,18 @@ export function RunDetailFirstReviewSpineBand(props: RunDetailFirstReviewSpineBa
           Policy-pack delta demo (sample runbook, not this review).
         </Link>
       </p>
+
+      {trimmedRunId.length > 0 ? (
+        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
+          <Link
+            href={resolveLibReviewProvenanceHref(trimmedRunId, props.architectureId)}
+            className={OPERATOR_LINK.inline}
+            data-testid="run-detail-first-review-spine-provenance-link"
+          >
+            Review provenance (linkage graph for this review)
+          </Link>
+        </p>
+      ) : null}
         </div>
       </details>
     </section>

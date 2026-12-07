@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { LayerHeader } from "@/components/LayerHeader";
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { SponsorExportSendHonestyStrip } from "@/components/exports/SponsorExportSendHonestyStrip";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
@@ -38,7 +39,11 @@ import { auditEvidencePackageBlockedReason } from "@/lib/governance/audit-eviden
 import { downloadAuditEvidencePackageZip } from "@/lib/governance/audit-evidence-package-api";
 import {
   AUDIT_EVIDENCE_CONTROL_LINEAGE_BACK_TO_LOOKUP_ACTION,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_OVERVIEW,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_START_HERE_HELPER,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_CLAIM_DISCIPLINE,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_FIRST_VIEWPORT_TEST_ID,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_START_HERE_CARD_TITLE,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_CHAIN_TOGGLE_SHORTCUT,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_COLLAPSE_ACTION,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_COPY_LINK_ACTION,
@@ -81,6 +86,7 @@ import { cn } from "@/lib/utils";
 
 import { AuditEvidenceControlLineagePartialCaptureFootnote } from "./AuditEvidenceControlLineagePartialCaptureFootnote";
 import { AuditEvidenceControlLineageBreadcrumb } from "./AuditEvidenceControlLineageBreadcrumb";
+import { AuditEvidenceControlLineageBuyerChrome } from "./AuditEvidenceControlLineageBuyerChrome";
 import { AuditEvidenceControlLineageClaimOrientationStrip } from "./AuditEvidenceControlLineageClaimOrientationStrip";
 import { AuditEvidenceLineageRouteIdentifiersDisclosure } from "./AuditEvidenceLineageRouteIdentifiersDisclosure";
 import { AuditEvidenceLineageSpine } from "./AuditEvidenceLineageSpine";
@@ -259,6 +265,10 @@ export function AuditEvidenceControlLineageClient(props: AuditEvidenceControlLin
         {AUDIT_EVIDENCE_CONTROL_LINEAGE_SKIP_LINK_LABEL}
       </a>
 
+      {buyerPolishedShell ? (
+        <LayerHeader pageKey="audit" density="compact" className="mb-3 px-4" />
+      ) : null}
+
       <OperatorPageHeader
         navHref={lookupPath}
         headingLevel="h1"
@@ -267,23 +277,40 @@ export function AuditEvidenceControlLineageClient(props: AuditEvidenceControlLin
         claimDiscipline={AUDIT_EVIDENCE_CONTROL_LINEAGE_CLAIM_DISCIPLINE}
         claimDisciplineTestId="audit-evidence-control-lineage-claim-discipline"
         metadata={
-          <div
-            className="flex flex-wrap items-center gap-3"
-            data-testid="audit-evidence-lineage-route-metadata"
-          >
-            <span className={cn("inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-              Assessment {formatShortId(props.assessmentId)}
-              <CopyIdButton value={props.assessmentId} aria-label="Copy assessment ID" />
-            </span>
-            <span className={cn("inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-              Snapshot {formatShortId(props.snapshotId)}
-              <CopyIdButton value={props.snapshotId} aria-label="Copy snapshot ID" />
-            </span>
-            <span className={cn("inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-              Control {formatShortId(props.controlId)}
-              <CopyIdButton value={props.controlId} aria-label="Copy control ID" />
-            </span>
-          </div>
+          buyerPolishedShell ? null : (
+            <div
+              className="flex flex-wrap items-center gap-3"
+              data-testid="audit-evidence-lineage-route-metadata"
+            >
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary",
+                  OPERATOR_TYPOGRAPHY.helper,
+                )}
+              >
+                Assessment {formatShortId(props.assessmentId)}
+                <CopyIdButton value={props.assessmentId} aria-label="Copy assessment ID" />
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary",
+                  OPERATOR_TYPOGRAPHY.helper,
+                )}
+              >
+                Snapshot {formatShortId(props.snapshotId)}
+                <CopyIdButton value={props.snapshotId} aria-label="Copy snapshot ID" />
+              </span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-mono text-xs text-al-text-secondary",
+                  OPERATOR_TYPOGRAPHY.helper,
+                )}
+              >
+                Control {formatShortId(props.controlId)}
+                <CopyIdButton value={props.controlId} aria-label="Copy control ID" />
+              </span>
+            </div>
+          )
         }
         actions={
           <div className="flex max-w-xl flex-col items-end gap-2">
@@ -388,6 +415,50 @@ export function AuditEvidenceControlLineageClient(props: AuditEvidenceControlLin
         className={cn("min-w-0 space-y-4 scroll-mt-24")}
         data-testid="audit-evidence-control-lineage-primary-content"
       >
+        {buyerPolishedShell ? (
+          <div
+            data-testid={AUDIT_EVIDENCE_CONTROL_LINEAGE_FIRST_VIEWPORT_TEST_ID}
+            className={cn(
+              "scroll-mt-24 border-b border-neutral-200 pb-6 dark:border-neutral-800",
+              OPERATOR_LAYOUT.sectionStack,
+            )}
+          >
+            <p
+              className={cn("m-0 text-al-text-secondary", HELP_PAGE_LAYOUT.readingBody)}
+              data-testid="audit-evidence-control-lineage-intro"
+            >
+              {AUDIT_EVIDENCE_CONTROL_LINEAGE_PAGE_LEAD}
+            </p>
+            <section
+              className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50/80 p-4 dark:border-neutral-700 dark:bg-neutral-900/40"
+              data-testid="audit-evidence-control-lineage-start-here-panel"
+              aria-labelledby="audit-evidence-control-lineage-start-here-heading"
+            >
+              <h2
+                id="audit-evidence-control-lineage-start-here-heading"
+                className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.sectionTitle)}
+              >
+                {AUDIT_EVIDENCE_CONTROL_LINEAGE_START_HERE_CARD_TITLE}
+              </h2>
+              <p
+                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="audit-evidence-control-lineage-buyer-start-here-helper"
+              >
+                {AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_START_HERE_HELPER}
+              </p>
+            </section>
+          </div>
+        ) : null}
+
+        {buyerPolishedShell ? (
+          <p
+            className={cn("m-0 text-al-text-secondary", HELP_PAGE_LAYOUT.readingBody)}
+            data-testid="audit-evidence-control-lineage-buyer-overview"
+          >
+            {AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_OVERVIEW}
+          </p>
+        ) : null}
+
         {lineageQuery.isPending ? (
           <OperatorLoadingNotice data-testid="audit-evidence-lineage-loading">
             {AUDIT_EVIDENCE_CONTROL_LINEAGE_LOADING_LABEL}
@@ -428,6 +499,11 @@ export function AuditEvidenceControlLineageClient(props: AuditEvidenceControlLin
               presentation={errorRecoveryContractForScenario("api-problem", {
                 failureSummary: lineageBlockedReason ?? AUDIT_EVIDENCE_CONTROL_LINEAGE_ERROR_BODY,
               })}
+            />
+            <AuditEvidenceLineageRouteIdentifiersDisclosure
+              assessmentId={props.assessmentId}
+              snapshotId={props.snapshotId}
+              controlId={props.controlId}
             />
           </div>
         ) : null}
@@ -484,7 +560,11 @@ export function AuditEvidenceControlLineageClient(props: AuditEvidenceControlLin
           </section>
         ) : null}
 
-        <AuditEvidenceControlLineageClaimOrientationStrip />
+        {buyerPolishedShell ? (
+          <AuditEvidenceControlLineageBuyerChrome />
+        ) : (
+          <AuditEvidenceControlLineageClaimOrientationStrip />
+        )}
         {pathname.startsWith("/compliance") ? (
           <p className={OPERATOR_TYPOGRAPHY.body} data-testid="compliance-control-lineage-wayfinding">
             <Link className={OPERATOR_LINK.inline} href={SECURENOW_AUDIT_EVIDENCE_PATH}>

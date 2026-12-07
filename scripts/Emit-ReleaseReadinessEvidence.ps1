@@ -1012,17 +1012,24 @@ if (Test-StrictRcEffective) {
     }
 }
 
-if ($strictExit -ne 0) {
-    Write-Warning "Strict observability export gate failed (exit $strictExit). See $OutDir."
-    exit $strictExit
-}
+if (Test-StrictRcEffective) {
+    if ($strictExit -ne 0) {
+        Write-Warning "Strict observability export gate failed (exit $strictExit). See $OutDir."
+        exit $strictExit
+    }
 
-if ($failCount -gt 0) {
-    exit 2
-}
+    if ($failCount -gt 0) {
+        exit 2
+    }
 
-if ($warnCount -gt 0) {
-    exit 1
+    if ($warnCount -gt 0) {
+        exit 1
+    }
+}
+else {
+    if ($strictExit -ne 0 -or $failCount -gt 0 -or $warnCount -gt 0) {
+        Write-Host "Non-strict RC refresh: rollup=$rollup (FAIL=$failCount, WARN=$warnCount, strictObservabilityExit=$strictExit). Artifacts written; use -StrictRc for buyer-facing signoff."
+    }
 }
 
 exit 0

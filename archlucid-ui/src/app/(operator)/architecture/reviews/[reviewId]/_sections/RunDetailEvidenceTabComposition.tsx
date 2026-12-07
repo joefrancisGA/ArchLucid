@@ -1,3 +1,5 @@
+import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
+
 import type { RunDetailPageModel } from "./run-detail-page-model";
 import type { RunDetailPresentation } from "./run-detail-page-presentation";
 import { RunDetailArtifactsExportsSectionDeferred, RunDetailEvidenceTabPanelDeferred } from "./run-detail-page-view-deferred-chunks";
@@ -25,11 +27,17 @@ export function composeRunDetailEvidenceTab(
     reviewDisplayTitle,
   } = p;
 
+  const assessmentCorrectionPin = resolveRunDetailAssessmentCorrectionPin({
+    routeRunId: m.routeRunId,
+    manifestHashForUi: m.manifestSummaryForUi?.manifestHash,
+    manifestHashFallback: m.manifestSummary?.manifestHash,
+  });
+
   const artifactsExportsSectionEl =
     m.manifestId ? (
       <RunDetailArtifactsExportsSectionDeferred
         manifestId={m.manifestId}
-        runId={m.resolvedDetail.run.runId}
+        runId={m.routeRunId}
         buyerPolishedArtifactTable={m.buyerPolishedArtifactTable}
         artifacts={m.artifacts}
         artifactsFailure={m.artifactsFailure}
@@ -49,6 +57,8 @@ export function composeRunDetailEvidenceTab(
         graphSnapshot={m.resolvedDetail.graphSnapshot}
         findingsSnapshot={m.resolvedDetail.findingsSnapshot}
         contextSnapshot={m.resolvedDetail.contextSnapshot}
+        assessmentCorrectionAssessmentId={assessmentCorrectionPin.assessmentId}
+        assessmentCorrectionDescriptorSha256={assessmentCorrectionPin.descriptorSha256}
         pagePrimaryOwnedElsewhere
       />
     ) : null;

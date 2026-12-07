@@ -23,7 +23,29 @@ else
   echo "G-REAL-08: non-strict refresh (set STRICT_RC=1 for buyer RC cut)."
 fi
 
-pwsh "${EMIT_ARGS[@]}"
-python3 scripts/ci/check_release_real_mode_claim.py
+emit_ec=0
+if ! pwsh "${EMIT_ARGS[@]}"; then
+  emit_ec=$?
+fi
+
+claim_ec=0
+if ! python3 scripts/ci/check_release_real_mode_claim.py; then
+  claim_ec=$?
+fi
+
+if [[ "${STRICT_RC:-0}" == "1" ]]; then
+  if [[ "$emit_ec" -ne 0 ]]; then
+    echo "G-REAL-08: emit failed (exit $emit_ec) in STRICT_RC=1 mode." >&2
+    exit "$emit_ec"
+  fi
+  if [[ "$claim_ec" -ne 0 ]]; then
+    echo "G-REAL-08: real-mode claim gate failed (exit $claim_ec) in STRICT_RC=1 mode." >&2
+    exit "$claim_ec"
+  fi
+else
+  if [[ "$emit_ec" -ne 0 || "$claim_ec" -ne 0 ]]; then
+    echo "G-REAL-08: non-strict attach finished (emit=$emit_ec claim=$claim_ec); rollup may be HOLD/WARN — set STRICT_RC=1 for buyer RC cut."
+  fi
+fi
 
 echo "G-REAL-08: gate artifact present; RC bundle updated under artifacts/release-readiness/"

@@ -9,6 +9,7 @@ import {
   POLICY_PACK_DETAIL_PAGE_LEAD,
   POLICY_PACK_DETAIL_PRIMARY_CONTENT_ID,
   POLICY_PACK_DETAIL_SKIP_LINK_LABEL,
+  POLICY_PACK_DETAIL_START_HERE_CARD_TITLE,
 } from "@/lib/policy/policy-pack-detail-page-copy";
 import {
   POLICY_PACK_DETAIL_CLAIM_DISCIPLINE,
@@ -65,6 +66,8 @@ describe("Policy pack detail buyer-polished chrome (GPI)", () => {
     );
     expect(screen.getByTestId("governance-policy-pack-detail-first-viewport")).toBeInTheDocument();
     expect(screen.getByTestId("governance-policy-pack-detail-intro")).toHaveTextContent(POLICY_PACK_DETAIL_PAGE_LEAD);
+    expect(screen.getByRole("heading", { level: 2, name: POLICY_PACK_DETAIL_START_HERE_CARD_TITLE })).toBeInTheDocument();
+    expect(screen.getByTestId("policy-pack-detail-start-here-panel")).toBeInTheDocument();
     expect(screen.getByTestId("governance-policy-pack-detail-buyer-start-here-helper")).toHaveTextContent(
       POLICY_PACK_DETAIL_BUYER_START_HERE_HELPER,
     );

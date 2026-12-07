@@ -51,6 +51,7 @@ export function policyPackDetailSourcesForProductLine(
     { label: "Policy pack library", href: policyPacksPathForProductLine(productLineId) },
     ...(productLineId === "security" ? [] : [architectureReviewsSource]),
     { label: "Findings", href: findingsPathForProductLine(productLineId) },
+    { label: "Policy packs help", href: inAppHelpHref("policy-packs") },
     { label: "Approval help", href: inAppHelpHref("governance-approval") },
     howProductWorksHelpSourceLink(productLineId),
   ];

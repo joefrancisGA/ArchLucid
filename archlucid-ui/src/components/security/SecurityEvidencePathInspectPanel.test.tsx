@@ -27,6 +27,25 @@ vi.mock("@/hooks/use-security-evidence-path-rank-query", () => ({
   useSecurityEvidencePathRankQuery: vi.fn(),
 }));
 
+const { useSecurityEvidencePathReportQueryMock } = vi.hoisted(() => ({
+  useSecurityEvidencePathReportQueryMock: vi.fn(),
+}));
+
+vi.mock("@/hooks/use-security-evidence-path-report-query", () => ({
+  useSecurityEvidencePathReportQuery: (...args: unknown[]) =>
+    useSecurityEvidencePathReportQueryMock(...args),
+}));
+
+vi.mock("@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport", () => ({
+  InfraDiagramUnresolvedContradictionReport: (props: { readonly runId: string; readonly snapshotId: string }) => (
+    <div
+      data-testid="path-inspect-fnd115-contradiction-stub"
+      data-run-id={props.runId}
+      data-snapshot-id={props.snapshotId}
+    />
+  ),
+}));
+
 vi.mock("@/lib/security-evidence-path-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/security-evidence-path-api")>();
 
@@ -90,6 +109,11 @@ describe("SecurityEvidencePathInspectPanel", () => {
       mode: "Simulator",
       isSimulator: true,
       isLoading: false,
+    });
+    useSecurityEvidencePathReportQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
     });
     window.localStorage.clear();
   });
@@ -1499,5 +1523,101 @@ describe("SecurityEvidencePathInspectPanel", () => {
     expect(handoff).toHaveAttribute("href", expect.stringContaining("itsmCreateOpen=1"));
     expect(handoff).toHaveAttribute("href", expect.stringContaining(`itsmCreateFindingId=${findingId}`));
     expect(handoff).toHaveAttribute("href", expect.stringContaining("pilotStopPathId=path-with-finding"));
+  });
+
+  it("mounts FND-115 contradiction report when linkedRunId and verified snapshot coverage exist", () => {
+    const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    const linkedRunId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    const pathId = "path-fnd115";
+
+    vi.mocked(useOperationalSecurityFindingDetailQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useOperationalSecurityFindingDetailQuery>);
+    vi.mocked(useSecurityEvidencePathDetailQuery).mockReturnValue({
+      data: {
+        pathId,
+        snapshotId,
+        pathKind: "PrivilegePath",
+        pathConfidenceBand: "Possible",
+        hops: [],
+        relatedCutPoints: [],
+        routing: [],
+        weakestHop: null,
+        explanationTemplate: null,
+      },
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathDetailQuery>);
+    vi.mocked(useSecurityEvidencePathRankQuery).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathRankQuery>);
+    useSecurityEvidencePathReportQueryMock.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        snapshotId,
+        analysisCoverage: {
+          state: "incomplete",
+          resourceCoverage: {
+            schema: 1,
+            evidenceArtifactId: snapshotId,
+            state: "incomplete",
+            rows: [],
+          },
+        },
+      },
+    });
+
+    renderPanel(null, { pathIdOverride: pathId, linkedRunId });
+
+    expect(screen.getByTestId("path-inspect-fnd115-contradiction-stub")).toHaveAttribute(
+      "data-run-id",
+      linkedRunId,
+    );
+    expect(screen.getByTestId("path-inspect-fnd115-contradiction-stub")).toHaveAttribute(
+      "data-snapshot-id",
+      snapshotId,
+    );
+    expect(useSecurityEvidencePathReportQueryMock).toHaveBeenCalledWith(snapshotId);
+  });
+
+  it("does not mount FND-115 contradiction report without linkedRunId", () => {
+    const snapshotId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    const pathId = "path-no-run";
+
+    vi.mocked(useOperationalSecurityFindingDetailQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useOperationalSecurityFindingDetailQuery>);
+    vi.mocked(useSecurityEvidencePathDetailQuery).mockReturnValue({
+      data: {
+        pathId,
+        snapshotId,
+        pathKind: "PrivilegePath",
+        pathConfidenceBand: "Possible",
+        hops: [],
+        relatedCutPoints: [],
+        routing: [],
+        weakestHop: null,
+        explanationTemplate: null,
+      },
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathDetailQuery>);
+    vi.mocked(useSecurityEvidencePathRankQuery).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathRankQuery>);
+
+    renderPanel(null, { pathIdOverride: pathId });
+
+    expect(screen.queryByTestId("path-inspect-fnd115-contradiction-stub")).not.toBeInTheDocument();
+    expect(useSecurityEvidencePathReportQueryMock).not.toHaveBeenCalled();
   });
 });
