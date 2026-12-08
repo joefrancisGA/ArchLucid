@@ -11,5 +11,7 @@ describe("resolveBlockingFindingCountPresentation", () => {
 
   it("normalizes finite counts", () => {
     expect(resolveBlockingFindingCountPresentation(2)).toEqual({ known: true, value: 2 });
+    expect(resolveBlockingFindingCountPresentation(2.9)).toEqual({ known: true, value: 2 });
+    expect(resolveBlockingFindingCountPresentation(-3)).toEqual({ known: true, value: 0 });
   });
 });
