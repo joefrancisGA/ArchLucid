@@ -31,4 +31,27 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexMaintainer(
             read,
             cancellationToken);
     }
+
+    public async Task RemoveRiskExceptionAsync(
+        ProjectScopeKey scope,
+        Guid riskExceptionId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+
+        if (riskExceptionId == Guid.Empty)
+            return;
+
+        IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow> existing =
+            await indexStore.ListBindingsAsync(scope, cancellationToken);
+
+        List<ConditionalRiskAcceptanceRevalidationBindingRow> next = existing
+            .Where(row => row.RiskExceptionId != riskExceptionId)
+            .ToList();
+
+        if (next.Count == existing.Count)
+            return;
+
+        await indexStore.ReplaceProjectScopeAsync(scope, next, cancellationToken);
+    }
 }

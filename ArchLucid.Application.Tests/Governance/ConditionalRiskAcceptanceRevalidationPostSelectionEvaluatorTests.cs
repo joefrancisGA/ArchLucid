@@ -57,6 +57,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
         ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = new(
             store,
             reader.Object,
+            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
             TimeProvider.System);
 
         await sut.EvaluateAndLogPreviewAsync(

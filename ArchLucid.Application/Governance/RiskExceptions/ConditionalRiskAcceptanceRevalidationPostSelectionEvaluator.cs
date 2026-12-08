@@ -1,3 +1,4 @@
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
@@ -10,6 +11,7 @@ namespace ArchLucid.Application.Governance;
 public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
     IConditionalRiskAcceptanceRevalidationIndexStore indexStore,
     IRiskExceptionConditionalApprovalReader conditionalApprovalReader,
+    ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext,
     TimeProvider timeProvider)
 {
     public async Task EvaluateAndLogPreviewAsync(
@@ -49,6 +51,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
                 scope,
                 worldScope,
                 read,
+                inventoryContext.InventoryGraph,
                 atTick);
 
             steps.Add(new ConditionalRiskAcceptanceReconsiderationPreview.Step(
@@ -83,6 +86,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
         ProjectScopeKey scope,
         IReadOnlyList<string> worldScope,
         ConditionalApprovalHistoryRead read,
+        OperationalDependencyGraph? inventoryGraph,
         int atTick)
     {
         if (read.Status != ConditionalApprovalHistoryStatus.Recorded || read.Basis is not { } basis)
@@ -96,11 +100,14 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
 
         HashSet<string> authorizedApprovers = new(StringComparer.Ordinal) { basis.ApproverUserId.Trim() };
 
+        ConditionalRiskAcceptanceConditionValidity.ObservedEvidence? evidence =
+            ConditionalRiskAcceptanceObservedEvidenceAssembler.TryAssemble(inventoryGraph, basis);
+
         return ConditionalRiskAcceptanceConditionValidity.Evaluate(
             worldScope,
             authorizedApprovers,
             approval,
-            evidence: null,
+            evidence,
             atTick);
     }
 }

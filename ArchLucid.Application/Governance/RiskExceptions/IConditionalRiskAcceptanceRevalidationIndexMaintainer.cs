@@ -10,4 +10,9 @@ public interface IConditionalRiskAcceptanceRevalidationIndexMaintainer
         Guid riskExceptionId,
         string findingId,
         CancellationToken cancellationToken = default);
+
+    Task RemoveRiskExceptionAsync(
+        ProjectScopeKey scope,
+        Guid riskExceptionId,
+        CancellationToken cancellationToken = default);
 }

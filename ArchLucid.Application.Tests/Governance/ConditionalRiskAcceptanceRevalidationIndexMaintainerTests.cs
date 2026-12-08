@@ -55,4 +55,24 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexMaintainerTests
         IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow> rows = await store.ListBindingsAsync(scope);
         rows.Should().ContainSingle().Which.RiskExceptionId.Should().Be(riskExceptionId);
     }
+
+    [Fact]
+    public async Task Remove_drops_binding_row()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Guid riskExceptionId = Guid.NewGuid();
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore store = new();
+
+        await store.ReplaceProjectScopeAsync(
+            scope,
+            [new(riskExceptionId, "finding-a", "control-a", Guid.NewGuid(), [], DateTimeOffset.UtcNow.AddDays(1), "p1")]);
+
+        ConditionalRiskAcceptanceRevalidationIndexMaintainer sut = new(
+            Mock.Of<IRiskExceptionConditionalApprovalReader>(),
+            store);
+
+        await sut.RemoveRiskExceptionAsync(scope, riskExceptionId);
+
+        (await store.ListBindingsAsync(scope)).Should().BeEmpty();
+    }
 }

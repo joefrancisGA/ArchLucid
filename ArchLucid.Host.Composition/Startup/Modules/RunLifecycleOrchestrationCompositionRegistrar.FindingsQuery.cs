@@ -94,6 +94,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceCurrentPolicyRevisionResolver,
             ConditionalRiskAcceptanceCurrentPolicyRevisionResolver>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationInventoryContext>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationPolicyPinState>();
         services.AddScoped<IConditionalRiskAcceptanceRevalidationChangeExpander, OperationalDependencyConditionalRiskAcceptanceChangeExpander>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationCoordinator>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationIndexSynchronizer>();

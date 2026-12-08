@@ -10,6 +10,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
     ConditionalRiskAcceptanceRevalidationCoordinator coordinator,
     ConditionalRiskAcceptanceRevalidationIndexSynchronizer indexSynchronizer,
     ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelectionEvaluator,
+    ConditionalRiskAcceptanceRevalidationPolicyPinState policyPinState,
     ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext,
     OperationalDependencyGraphQuery dependencyGraphQuery,
     IConditionalRiskAcceptanceCurrentPolicyRevisionResolver policyRevisionResolver,
@@ -70,6 +71,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         cancellationToken.ThrowIfCancellationRequested();
 
         inventoryContext.InventoryGraph = null;
+
+        string? currentPolicyRevision = await policyRevisionResolver.ResolveAsync(scope, cancellationToken);
+
+        if (!policyPinState.TryMarkChanged(currentPolicyRevision))
+            return;
 
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
 

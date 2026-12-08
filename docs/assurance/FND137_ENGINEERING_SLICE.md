@@ -26,13 +26,16 @@
 | `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
 | Policy pack publish / assign / archive | Workflow facade → policy pin selection |
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
+| Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
+| Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
+| Observed evidence (interim) | `ConditionalRiskAcceptanceObservedEvidenceAssembler` from basis + inventory graph neighborhood |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
 - FND-136 trusted publisher must call `IConditionalRiskAcceptanceRevalidationIndexMaintainer` (maintainer shipped; writer still SQL-test-only)
-- FND-138 observed-evidence producer (evaluator runs `LegacyUnverified` / `EvidenceInsufficient` without live facts)
+- FND-138 full observed-evidence producer (control observations, live risk scores; interim graph assembler only)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 
