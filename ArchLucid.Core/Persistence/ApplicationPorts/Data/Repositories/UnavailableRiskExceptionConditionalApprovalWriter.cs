@@ -1,6 +1,6 @@
 using ArchLucid.Contracts.Governance;
 
-namespace ArchLucid.Persistence.Data.Repositories;
+namespace ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 
 /// <summary>No-op writer used when no trusted SQL principal is configured (in-memory and default SQL hosts).</summary>
 public sealed class UnavailableRiskExceptionConditionalApprovalWriter : IRiskExceptionConditionalApprovalWriter

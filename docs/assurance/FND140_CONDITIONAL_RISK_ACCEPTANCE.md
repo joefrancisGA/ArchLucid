@@ -45,7 +45,20 @@ Each receipt echoes `schemaVersion`, `scope`, `suiteSha256`, `releaseSha`, `prod
 
 Reports include per-world detection delay in synthetic ticks, missed review and material triggers, unnecessary notices, unnecessary open-review checkpoints, and invalid suppression counts per waiver per checkpoint. A late matching notice is measured as delayed rather than simultaneously missed and unnecessary, but the outcome still blocks. A material mismatch blocks, an absent product/mode is insufficient, and malformed or unpinned evidence is invalid. Exit codes are 0 for an advisory match, 1 for blocked or insufficient, and 2 for invalid. Require focused regression evidence from actual candidate pipelines before promotion. The comparison never authorizes promotion itself.
 
-The path-scoped check runs the reviewed fixtures and separate full and incremental **test-only** producers under both product labels, plus the legacy .NET check. These are not execution receipts from ArchLucid or SecureNow. The reviewed master did not expose an end-to-end conditional acceptance receipt producer for FND-136 through FND-139. Production coverage, migration and delivery remain unverified until those product pipelines produce independent receipts.
+The path-scoped check runs the reviewed fixtures and separate full and incremental **test-only** producers under both product labels, plus the legacy .NET check.
+
+### Product receipt producer (engineering slice)
+
+`scripts/assurance/fnd140-conditional-receipt/` emits receipts by driving the shipped **FND-138** (`ConditionalRiskAcceptanceConditionValidity`) and **FND-139** (`ConditionalRiskAcceptanceReconsiderationPreview`) boundaries. CI proves all **four** receipts match the independent waiver-worlds oracle (`scripts/ci/tests/test_fnd140_product_receipt.py`).
+
+```sh
+export PATH="$HOME/.dotnet:$PATH"
+REVISION="$(git rev-parse HEAD)"
+bash scripts/assurance/generate_fnd140_product_receipts.sh
+# Compare with pinned baselines via evaluate_conditional_risk_acceptance.py compare (see above).
+```
+
+**Honesty:** This is not yet the full FND-137 SQL index + live suppression/dispatcher pipeline. SecureNow receipts use the shared FND-138/139 evaluator boundary until a dedicated SecureNow-only entry path is authorized. Production coverage, migration and customer delivery remain unverified until owner-authorized staging receipts and FND-138/139 durable lifecycle wiring land.
 
 ## First product verification slice
 
