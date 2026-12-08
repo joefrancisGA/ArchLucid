@@ -659,6 +659,7 @@ public static class HostedAzureExtractorZipBuilder
                     ? null
                     : row.DocumentJson,
                 packageSpillEntry = row.PackageSpillEntry,
+                artifactBlobUri = row.ArtifactBlobUri,
                 warningCode = row.WarningCode,
             })
             .ToArray<object>();

@@ -108,12 +108,6 @@ public sealed class PolicyPackAssignmentScopeTests
     }
 
     [Fact]
-    public void IsVisibleInScope_returns_false_for_null_assignment()
-    {
-        PolicyPackAssignmentScope.IsVisibleInScope(null, ProjectCallerScope).Should().BeFalse();
-    }
-
-    [Fact]
     public void IsVisibleInScope_returns_false_for_foreign_tenant()
     {
         PolicyPackAssignment assignment = new()

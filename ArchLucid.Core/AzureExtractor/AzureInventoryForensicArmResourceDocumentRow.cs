@@ -23,5 +23,11 @@ public sealed class AzureInventoryForensicArmResourceDocumentRow
     /// <summary>Entry path inside the package when <see cref="Status"/> is <see cref="AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage"/>.</summary>
     public string? PackageSpillEntry { get; init; }
 
+    /// <summary>
+    ///     Opaque blob URI when <see cref="Status"/> is
+    ///     <see cref="AzureInventoryForensicArmResourceDocumentStatuses.SpilledToArtifactBlob"/>.
+    /// </summary>
+    public string? ArtifactBlobUri { get; init; }
+
     public string? WarningCode { get; init; }
 }

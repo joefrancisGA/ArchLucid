@@ -29,6 +29,7 @@ public static class AzureInventoryForensicArmResourceDocumentParser
             ApiVersion = TryReadString(element, "apiVersion"),
             DocumentJson = TryReadString(element, "document"),
             PackageSpillEntry = TryReadString(element, "packageSpillEntry"),
+            ArtifactBlobUri = TryReadString(element, "artifactBlobUri"),
             WarningCode = TryReadString(element, "warningCode"),
         };
 

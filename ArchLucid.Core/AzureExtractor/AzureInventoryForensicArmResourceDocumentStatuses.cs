@@ -10,4 +10,6 @@ public static class AzureInventoryForensicArmResourceDocumentStatuses
     public const string OmittedPackageSizeCap = "omittedPackageSizeCap";
 
     public const string SpilledInPackage = "spilledInPackage";
+
+    public const string SpilledToArtifactBlob = "spilledToArtifactBlob";
 }
