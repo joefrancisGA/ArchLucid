@@ -27,4 +27,11 @@ public sealed class CloudResourceAiWorkloadExposureSection
         get;
         set;
     }
+
+    /// <summary>Direct Entra group node ids when fail-soft group-membership companion edges exist on the snapshot.</summary>
+    public IReadOnlyList<string>? EntraDirectGroupNodeIds
+    {
+        get;
+        set;
+    }
 }

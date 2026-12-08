@@ -706,7 +706,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. **Classifier shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); explorer + hub tags + list **`aiWorkloadKind`** + ML data-flow **Transform** stage shipped. Remaining: optional SQL identity column ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
-| FND-186 | AI workload identity binding | **Binder shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); hub **`aiWorkloadExposure`** + **`ai-workload-identity-bindings`** list API shipped. Remaining: optional materialized binding table ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
+| FND-186 | AI workload identity binding | **Binder shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); hub + list API; optional materialized table ([#10337](https://github.com/joefrancisGA/ArchLucid/pull/10337)); Entra companion on API (fail-soft). See [remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md). |
 | FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
 
 ### Medium

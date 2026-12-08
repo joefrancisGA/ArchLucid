@@ -23,7 +23,7 @@
 | Hub `aiWorkloadExposure` (kind + `usesIdentity` on snapshot) | Shipped (this slice) |
 | `GET …/snapshots/{id}/ai-workload-identity-bindings` (snapshot-derived list) | Shipped (this slice) |
 | Persisted binding table (materialized rows) | **Open** — list API reads snapshot relationships; engines unchanged |
-| Entra companion expansion | **Open** / fail-soft per plan |
+| Entra companion expansion | Shipped — `MemberOf` group node ids on binding + hub exposure when identity is an Entra principal node (fail-soft; empty when companion absent) |
 
 ## Other AI exposure rows (unchanged)
 
