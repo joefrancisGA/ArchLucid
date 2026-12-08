@@ -1,6 +1,7 @@
 > **Scope:** Contributor-reference — hunt ledger for `/al-bug4` (Core, host, persistence, and extraction). Edit this file only from that command. Sync and push `bugsmash-4`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: application-infra-evidence
+2026-12-08 loop hunt #7 (thorough, dry): zone `application-infra-evidence`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
 2026-12-08 loop hunt #6 (thorough, dry): zone `application-infra-evidence`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
 2026-12-08 loop hunt #5 (thorough, dry): zone `application-infra-evidence`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
 
