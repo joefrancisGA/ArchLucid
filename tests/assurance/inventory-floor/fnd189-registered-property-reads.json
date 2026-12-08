@@ -50,6 +50,16 @@
       "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
       "resourceType": "Microsoft.Sql/servers",
       "propertyKey": "virtualNetworkRules"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets",
+      "resourceType": "Microsoft.Network/azureFirewalls",
+      "propertyKey": "ipConfigurations"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets",
+      "resourceType": "Microsoft.Network/routeTables",
+      "propertyKey": "routes"
     }
   ]
 }
