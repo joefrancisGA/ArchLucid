@@ -124,6 +124,7 @@ import {
 } from "@/lib/product-line/securenow-path-inspect-copy";
 import {
   SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL,
   SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL,
   SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
 } from "@/lib/product-line/securenow-ai-agent-exposure";
@@ -204,6 +205,7 @@ const REMEDIATION_FACTORY_SECURITY_ONLY_VIEWS = new Set<string>([
   "ai-agent-exposure",
   "retrieval-store-write-exposure",
   "ai-egress-exposure",
+  "declared-influence-exposure",
 ]);
 
 const PRIORITY_VIEWS: ReadonlyArray<{ readonly value: RemediationFactoryPriorityView; readonly label: string }> = [
@@ -211,6 +213,7 @@ const PRIORITY_VIEWS: ReadonlyArray<{ readonly value: RemediationFactoryPriority
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
   { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
   { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
+  { value: "declared-influence-exposure", label: SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL },
 ];
 
 const PATH_VIEWS = [
@@ -221,6 +224,7 @@ const PATH_VIEWS = [
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
   { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
   { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
+  { value: "declared-influence-exposure", label: SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL },
 ] as const;
 
 function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {

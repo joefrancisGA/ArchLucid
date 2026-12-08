@@ -9,6 +9,7 @@ export type RemediationFactoryRankedPathViewCounts = {
   readonly aiAgentExposure: number;
   readonly retrievalStoreWriteExposure: number;
   readonly aiEgressExposure: number;
+  readonly aiDeclaredInfluenceExposure: number;
 };
 
 export type RemediationFactoryRankedPathViewValue =
@@ -18,7 +19,8 @@ export type RemediationFactoryRankedPathViewValue =
   | "insufficient-evidence"
   | "ai-agent-exposure"
   | "retrieval-store-write-exposure"
-  | "ai-egress-exposure";
+  | "ai-egress-exposure"
+  | "declared-influence-exposure";
 
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
@@ -32,6 +34,7 @@ export function isRemediationFactoryRankedPathViewFiltered(
     || normalized === "ai-agent-exposure"
     || normalized === "retrieval-store-write-exposure"
     || normalized === "ai-egress-exposure"
+    || normalized === "declared-influence-exposure"
   );
 }
 
@@ -56,6 +59,10 @@ export function remediationFactoryRankedPathMatchesView(
     return row.aiEgressExposure === true;
   }
 
+  if (view === "declared-influence-exposure") {
+    return row.aiDeclaredInfluenceExposure === true;
+  }
+
   return resolveRemediationFactoryPathViewForRankedPath(row) === view;
 }
 
@@ -71,6 +78,8 @@ export function computeRemediationFactoryRankedPathViewCounts(
     retrievalStoreWriteExposure: rows.filter((row) =>
       remediationFactoryRankedPathMatchesView("retrieval-store-write-exposure", row)).length,
     aiEgressExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("ai-egress-exposure", row)).length,
+    aiDeclaredInfluenceExposure: rows.filter((row) =>
+      remediationFactoryRankedPathMatchesView("declared-influence-exposure", row)).length,
   };
 }
 
@@ -86,6 +95,7 @@ export function normalizeRemediationFactoryPathViewQuery(
     || trimmed === "ai-agent-exposure"
     || trimmed === "retrieval-store-write-exposure"
     || trimmed === "ai-egress-exposure"
+    || trimmed === "declared-influence-exposure"
   ) {
     return trimmed;
   }
@@ -151,6 +161,8 @@ export function remediationFactoryRankedPathViewFilteredCount(
       return counts.retrievalStoreWriteExposure;
     case "ai-egress-exposure":
       return counts.aiEgressExposure;
+    case "declared-influence-exposure":
+      return counts.aiDeclaredInfluenceExposure;
     default: {
       const _exhaustive: never = view;
 

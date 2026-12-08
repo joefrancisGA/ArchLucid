@@ -74,6 +74,16 @@ it("keeps an insufficient-evidence reachability path out of public exposure", ()
     expect(remediationFactoryRankedPathViewFilteredCount("ai-agent-exposure", counts)).toBe(1);
   });
 
+  it("counts declared influence exposure paths from api flag", () => {
+    const counts = computeRemediationFactoryRankedPathViewCounts([
+      baseRow({ pathId: "path-influence", aiDeclaredInfluenceExposure: true }),
+      baseRow({ pathId: "path-other", aiDeclaredInfluenceExposure: false }),
+    ]);
+
+    expect(counts.aiDeclaredInfluenceExposure).toBe(1);
+    expect(remediationFactoryRankedPathViewFilteredCount("declared-influence-exposure", counts)).toBe(1);
+  });
+
   it("counts retrieval store write exposure paths from api flag", () => {
     const counts = computeRemediationFactoryRankedPathViewCounts([
       baseRow({ pathId: "path-retrieval", aiRetrievalStoreWriteExposure: true }),

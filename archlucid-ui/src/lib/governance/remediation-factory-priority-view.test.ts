@@ -21,7 +21,19 @@ describe("remediation-factory-priority-view", () => {
       "ai-agent-exposure": 1,
       "retrieval-store-write-exposure": 0,
       "ai-egress-exposure": 0,
+      "declared-influence-exposure": 0,
     });
+  });
+
+  it("filters ranked findings by aiDeclaredInfluenceExposure flag", () => {
+    const rows = [
+      { findingId: "a", aiDeclaredInfluenceExposure: true },
+      { findingId: "b", aiDeclaredInfluenceExposure: false },
+    ] as const;
+
+    expect(
+      rows.filter((row) => remediationFactoryPriorityFindingMatchesView("declared-influence-exposure", row)),
+    ).toHaveLength(1);
   });
 
   it("filters ranked findings by aiRetrievalStoreWriteExposure flag", () => {

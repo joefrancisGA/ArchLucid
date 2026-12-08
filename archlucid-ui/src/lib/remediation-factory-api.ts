@@ -91,6 +91,7 @@ export async function fetchRemediationRankedFindings(): Promise<RemediationPrior
       aiAgentExposure: row.aiAgentExposure === true,
       aiRetrievalStoreWriteExposure: row.aiRetrievalStoreWriteExposure === true,
       aiEgressExposure: row.aiEgressExposure === true,
+      aiDeclaredInfluenceExposure: row.aiDeclaredInfluenceExposure === true,
     }];
   });
 }
