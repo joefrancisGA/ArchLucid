@@ -7,7 +7,7 @@ export function parseSettingsMasterSearchQuery(raw: string | null | undefined): 
     return "";
   }
 
-  return raw;
+  return raw.trim();
 }
 
 export function settingsMasterSearchHrefFromSearch(
