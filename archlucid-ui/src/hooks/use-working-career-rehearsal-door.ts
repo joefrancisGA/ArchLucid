@@ -75,9 +75,11 @@ export function useWorkingCareerRehearsalDoor(): UseWorkingCareerRehearsalDoorRe
       return;
     }
 
+    let cancelled = false;
+
     if (!isLocalDevRecordStartupEnabled()) {
       void syncWorkingCareerRehearsalDoorFromServer(scope).then((synced) => {
-        if (synced === null) {
+        if (cancelled || synced === null) {
           return;
         }
 
@@ -96,6 +98,7 @@ export function useWorkingCareerRehearsalDoor(): UseWorkingCareerRehearsalDoorRe
     });
 
     return () => {
+      cancelled = true;
       unsubscribeBroadcast();
     };
   }, [isWorking, scope]);
