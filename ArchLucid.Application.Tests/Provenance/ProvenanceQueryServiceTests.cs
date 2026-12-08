@@ -31,6 +31,28 @@ public sealed class ProvenanceQueryServiceTests
     }
 
     [Fact]
+    public async Task GetFullGraphAsync_returns_null_when_graph_resolve_fails()
+    {
+        ScopeContext scope = NewScope();
+        Guid runId = Guid.NewGuid();
+        RunDetailDto detail = new() { Run = new RunRecord { RunId = runId } };
+
+        Mock<IAuthorityQueryService> authority = new();
+        authority.Setup(a => a.GetRunDetailAsync(scope, runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(detail);
+
+        Mock<IProvenanceGraphAccessService> graphAccess = new();
+        graphAccess.Setup(g => g.ResolveGraphAsync(scope, detail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DecisionProvenanceGraph?)null);
+
+        ProvenanceQueryService sut = new(authority.Object, graphAccess.Object);
+
+        GraphViewModel? graph = await sut.GetFullGraphAsync(scope, runId, CancellationToken.None);
+
+        graph.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetFullGraphAsync_throws_for_empty_run_id()
     {
         ProvenanceQueryService sut = new(Mock.Of<IAuthorityQueryService>(), Mock.Of<IProvenanceGraphAccessService>());

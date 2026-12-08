@@ -15,12 +15,13 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 49 | Aspects-provenance | `cursor/test-aspects-provenance-577a` | `ProvenanceGraphAccessServiceTests` incomplete/miss-snapshot paths |
+| 50 | Aspects-tenancy-slug | `cursor/test-aspects-tenancy-slug-577a` | `TenantSlugNormalizerTests` + `ProvenanceQueryServiceTests` boundaries |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 49 | Aspects-provenance | #10242 |
 | 48 | Aspects-app-gov-snapshot | #10226 |
 | 47 | Aspects-app-gov | #10208 |
 | 46 | Aspects-0048 | #10191 |
