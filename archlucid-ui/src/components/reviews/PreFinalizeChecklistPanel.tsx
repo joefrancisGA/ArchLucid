@@ -19,6 +19,10 @@ import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mo
 import { isApiRequestError } from "@/lib/api-request-error";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { OPERATOR_CARD, OPERATOR_TYPOGRAPHY, type EnterpriseStatusKind } from "@/lib/design-tokens";
+import {
+  parsePolicyPackCoverageProofDetail,
+  POLICY_PACK_COVERAGE_PROOF_ITEM_ID,
+} from "@/lib/governance/policy-pack-coverage-proof-detail";
 import { preFinalizeChecklistBlockedReason } from "@/lib/runs/pre-finalize-checklist-blocked-reason";
 import type {
   PreFinalizeChecklistItem,
@@ -71,6 +75,11 @@ function StatusIcon({ status }: { readonly status: PreFinalizeChecklistItemStatu
 }
 
 function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): React.JSX.Element {
+  const coverageProofDetail =
+    item.itemId === POLICY_PACK_COVERAGE_PROOF_ITEM_ID
+      ? parsePolicyPackCoverageProofDetail(item.detail)
+      : null;
+
   return (
     <li className="flex items-start gap-3 rounded-md border border-border/60 px-3 py-3">
       <StatusIcon status={item.status} />
@@ -84,7 +93,31 @@ function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): Re
             </span>
           ) : null}
         </div>
-        {item.detail ? (
+        {coverageProofDetail ? (
+          <div className="space-y-2">
+            <p className={cn(OPERATOR_TYPOGRAPHY.helper, "text-muted-foreground")}>
+              {coverageProofDetail.headline}
+            </p>
+            {coverageProofDetail.unprovenRuleSummaries.length > 0 ? (
+              <div>
+                <p className={cn(OPERATOR_TYPOGRAPHY.helper, "font-medium text-foreground")}>
+                  AI-06 rules needing proof
+                </p>
+                <ul
+                  className={cn(
+                    OPERATOR_TYPOGRAPHY.helper,
+                    "mt-1 list-disc space-y-1 pl-5 text-muted-foreground",
+                  )}
+                  data-testid="policy-pack-coverage-unproven-rules"
+                >
+                  {coverageProofDetail.unprovenRuleSummaries.map((summary) => (
+                    <li key={summary}>{summary}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : item.detail ? (
           <p className={cn(OPERATOR_TYPOGRAPHY.helper, "text-muted-foreground")}>{item.detail}</p>
         ) : null}
       </div>

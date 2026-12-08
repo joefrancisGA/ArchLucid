@@ -168,4 +168,30 @@ describe("PreFinalizeChecklistPanel", () => {
     expect(screen.getByText("Technology baseline confirmed")).toBeInTheDocument();
     expect(screen.getByText("Finding evidence linkage")).toBeInTheDocument();
   });
+
+  it("renders AI-06 unproven rule bullets for policy pack coverage proof", async () => {
+    vi.mocked(getPreFinalizeChecklist).mockResolvedValue({
+      runId: "run-1",
+      readyToFinalize: false,
+      advisoryCount: 1,
+      blockingCount: 0,
+      items: [
+        {
+          itemId: "policy-pack-coverage-proof",
+          title: "Policy pack evaluation coverage",
+          detail:
+            "1 assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification. Unproven rules: agent-registry-001 (GPI manifest): missing surface; agent-gate-003 (SecureNow path): no finding.",
+          status: "Advisory",
+          count: 1,
+        },
+      ],
+    });
+
+    render(<PreFinalizeChecklistPanel runId="run-1" manifestFinalized={false} />);
+
+    expect(await screen.findByTestId("policy-pack-coverage-unproven-rules")).toBeInTheDocument();
+    expect(screen.getByText("AI-06 rules needing proof")).toBeInTheDocument();
+    expect(screen.getByText(/agent-registry-001/)).toBeInTheDocument();
+    expect(screen.getByText(/agent-gate-003/)).toBeInTheDocument();
+  });
 });

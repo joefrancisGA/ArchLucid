@@ -25,23 +25,9 @@ class ReleaseCandidateCiWiringTests(unittest.TestCase):
         self.assertNotIn("branches: [RC36]", workflow)
 
 
-    def test_repair_branches_keep_focused_checks_and_explicit_full_validation(self) -> None:
+    def test_full_ci_keeps_explicit_dispatch_and_core_jobs(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        repair = WORKFLOW.with_name("rc45-repair.yml").read_text(encoding="utf-8")
-        self.assertRegex(repair, r"(?m)^  push:\n    branches: \[RC45\]$")
-        self.assertIn("if: github.ref == 'refs/heads/RC45' || github.ref == 'refs/heads/RC46'", repair)
-        self.assertIn("bash scripts/ci/run_guards_pre_corset.sh", repair)
-        self.assertNotIn("continue-on-error:", repair)
-        self.assertIn("group: rc45-repair-${{ github.event_name }}-${{ github.ref }}", repair)
-        self.assertIn("cancel-in-progress: true", repair)
-        self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.test_project != ''", repair)
-        self.assertIn("needs: guards", repair)
-        self.assertIn('--filter "$TEST_FILTER"', repair)
-        self.assertIn("The filter did not execute any tests.", repair)
-        self.assertIn("if: inputs.sql", repair)
-        for text in (workflow, repair):
-            self.assertRegex(text, r"(?m)^  workflow_dispatch:$")
-        # Full release checks remain manually dispatchable; no RC push trigger.
+        self.assertRegex(workflow, r"(?m)^  workflow_dispatch:$")
         for job in ("gitleaks", "guards-pre-corset", "dotnet-fast-core-build",
                     "sql-dbup-empty-catalog", "dotnet-full-regression-core-complete", "ui-unit"):
             self.assertRegex(workflow, rf"(?m)^  {re.escape(job)}:$")

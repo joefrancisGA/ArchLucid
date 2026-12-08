@@ -130,6 +130,9 @@ public sealed partial class RiskExceptionService
         DateTimeOffset asOfUtc,
         CancellationToken cancellationToken)
     {
+        if (revalidationTenantClockNotifier is not null)
+            await revalidationTenantClockNotifier.NotifyTenantClockCheckpointsAsync(tenantId, cancellationToken);
+
         await using IArchLucidUnitOfWork unitOfWork = await unitOfWorkFactory.CreateAsync(cancellationToken);
 
         if (unitOfWork.SupportsExternalTransaction)

@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 49 | Aspects-provenance | #10242 |
 | 48 | Aspects-app-gov-snapshot | #10226 |
 | 47 | Aspects-app-gov | #10208 |
 | 46 | Aspects-0048 | #10191 |
@@ -38,7 +39,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 49 | Aspects-provenance | #10242 | `cursor/test-aspects-app-gov-validation-577a` |
+| — | — | — | — |
 
 ## Queued (dequeue in order)
 
