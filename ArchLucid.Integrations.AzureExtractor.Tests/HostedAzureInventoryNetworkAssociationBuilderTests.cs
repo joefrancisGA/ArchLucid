@@ -911,4 +911,90 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
             row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToSubnet
                    && row.ToResourceId == managementSubnetId);
     }
+
+    [Fact]
+    public void Build_emits_subnet_service_endpoint_association_to_storage_in_resource_group()
+    {
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+
+        HostedAzureArmResourceRecord vnet = new(
+            ResourceType: "Microsoft.Network/virtualNetworks",
+            ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1",
+            Name: "vnet1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnets"] = $$"""
+                    [
+                      {
+                        "id": "{{subnetId}}",
+                        "properties": {
+                          "serviceEndpoints": [ { "service": "Microsoft.Storage" } ]
+                        }
+                      }
+                    ]
+                    """,
+            });
+
+        HostedAzureArmResourceRecord storage = new(
+            ResourceType: "Microsoft.Storage/storageAccounts",
+            ResourceId: storageId,
+            Name: "st1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>());
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> subnetServiceRows =
+            HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build([vnet, storage]);
+
+        Assert.Contains(
+            subnetServiceRows,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SubnetServiceEndpoint
+                   && row.FromResourceId == subnetId
+                   && row.ToResourceId == storageId);
+    }
+
+    [Fact]
+    public void Build_emits_private_dns_vnet_link_from_zone_embedded_virtual_network_links()
+    {
+        const string zoneId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateDnsZones/privatelink.blob.core.windows.net";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+
+        HostedAzureArmResourceRecord zone = new(
+            ResourceType: "Microsoft.Network/privateDnsZones",
+            ResourceId: zoneId,
+            Name: "privatelink.blob.core.windows.net",
+            Location: "global",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["virtualNetworkLinks"] = $$"""
+                    [
+                      {
+                        "properties": {
+                          "virtualNetwork": { "id": "{{vnetId}}" }
+                        }
+                      }
+                    ]
+                    """,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([zone]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PrivateDnsVnetLink
+                   && row.FromResourceId == zoneId
+                   && row.ToResourceId == vnetId);
+    }
 }

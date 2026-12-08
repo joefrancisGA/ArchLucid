@@ -150,6 +150,7 @@ public sealed class HostedAzureExtractorClient(
             HostedAzureInventoryNetworkAssociationBuilder.Build(resources).ToList();
 
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
+        networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
 
         HostedAzureInventoryAvdSessionHostAssociationCollectResult avdSessionHostAssociations =
             await CollectAvdSessionHostAssociationsAsync(
@@ -521,6 +522,7 @@ public sealed class HostedAzureExtractorClient(
             HostedAzureInventoryNetworkAssociationBuilder.Build(resources).ToList();
 
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
+        networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
 
         HostedAzureInventoryAvdSessionHostAssociationCollectResult avdSessionHostAssociations =
             await CollectAvdSessionHostAssociationsAsync(
