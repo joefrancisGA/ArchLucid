@@ -37,4 +37,19 @@ public sealed class ArchitectureRiskRegisterAssignedToMeIdentityResolverTests
 
         identities.Should().Equal("service-principal-id");
     }
+
+    [Fact]
+    public void Resolve_omits_api_user_label_when_mailbox_is_present()
+    {
+        Mock<IActorContext> actorContext = new();
+        actorContext.Setup(context => context.TryGetSubmitterMailbox()).Returns("owner@example.com");
+        actorContext.Setup(context => context.GetActor()).Returns("api-user");
+        actorContext.Setup(context => context.GetActorId()).Returns("service-principal-id");
+
+        IReadOnlyList<string> identities = ArchitectureRiskRegisterAssignedToMeIdentityResolver.Resolve(actorContext.Object);
+
+        identities.Should().BeEquivalentTo(
+            ["owner@example.com", "service-principal-id"],
+            options => options.WithStrictOrdering());
+    }
 }

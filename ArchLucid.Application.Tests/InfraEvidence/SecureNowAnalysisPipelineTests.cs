@@ -206,6 +206,7 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
                 .Returns(Task.CompletedTask);
             Mock<ISecurityAssetAssertionResolver> assertions = new();
             assertions.Setup(r => r.GetActiveCrownJewelAssertionIdsAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(new HashSet<Guid>());
+            assertions.Setup(r => r.GetActiveDeclaredInfluenceAssertionIdsAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(new HashSet<Guid>());
             Mock<IRemediationPatternRepository> patterns = new();
             patterns.Setup(r => r.ListApprovedVersionsForTenantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
             Mock<IArchitectureDiagramReconciliationRepository> reconciliation = new();
@@ -219,7 +220,13 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
                 .ReturnsAsync(new OperationalSecurityFindingBatchIngestResult());
 
             NoOpSecurityEvidencePathSearchCoverageRepository searchCoverage = new();
-            _privilege = new PrivilegePathEngine(snapshots.Object, paths.Object, findings.Object, NullLogger<PrivilegePathEngine>.Instance, searchCoverage);
+            _privilege = new PrivilegePathEngine(
+                snapshots.Object,
+                paths.Object,
+                findings.Object,
+                new NoOpSecurityAssetAssertionRepository(),
+                NullLogger<PrivilegePathEngine>.Instance,
+                searchCoverage);
             _reachability = new IntendedReachabilityEngine(snapshots.Object, paths.Object, findings.Object, NullLogger<IntendedReachabilityEngine>.Instance, searchCoverage);
             _toxic = new ToxicCombinationEngine(
                 snapshots.Object,
@@ -233,7 +240,7 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
             _ranking = new PathRankingEngine(paths.Object, ranks.Object, assertions.Object, snapshots.Object, NullLogger<PathRankingEngine>.Instance);
             _routing = new SecurityEvidencePathRoutingSyncService(snapshots.Object, paths.Object, Mock.Of<ISecurityEvidencePathRoutingRepository>());
             _cut = new CutPointAnalysisEngine(paths.Object, ranks.Object, cuts.Object, snapshots.Object, patterns.Object, NullLogger<CutPointAnalysisEngine>.Instance);
-            NeighborhoodRunner = new(snapshots.Object, new(paths.Object), _privilege, _reachability, _toxic, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            NeighborhoodRunner = new(snapshots.Object, new(paths.Object), _privilege, _reachability, _capability, _toxic, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
             Mock<IScopeContextProvider> scopes = new();
             scopes.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
             IOptions<SecureNowArchitectNeighborhoodOptions> options = Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = !hasPrior });

@@ -18,6 +18,7 @@ using ArchLucid.Application.InfraEvidence.RemediationMetrics;
 using ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 using ArchLucid.Application.InfraEvidence.RemediationWaves;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Application.InfraEvidence.SecureNowQuestionDispositions;
 using ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 using ArchLucid.Application.InfraEvidence.SecurityCrosswalk;
@@ -754,6 +755,9 @@ public sealed class InfraEvidenceCompositionModuleTests
             .Should().BeOfType<SecureNowArchitectNeighborhoodRunner>();
         serviceScope.ServiceProvider.GetRequiredService<SecureNowArchitectPathCarryForwardService>()
             .Should().NotBeNull();
+        serviceScope.ServiceProvider.GetRequiredService<OperationalSafetyPolicySettings>().Should().NotBeNull();
+        serviceScope.ServiceProvider.GetRequiredService<IAzureInventorySnapshotMaterializer>()
+            .Should().BeOfType<AzureInventorySnapshotMaterializer>();
     }
 
     [Fact]

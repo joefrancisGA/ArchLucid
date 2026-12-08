@@ -3,7 +3,8 @@
 # Full CI on release candidates is workflow_dispatch-only (RC pushes must not start the matrix).
 # This workflow owns the loop for the highest numeric RCn branch only.
 #
-# Kill switch: repository variable RC_TIP_CROCKPOT_DISABLED=true
+# Kill switch: repository variable RC_TIP_CROCKPOT_DISABLED=true (skips the job entirely).
+# Scheduled/workflow_run triggers are commented below while RC tip CI is run manually (2026-12-08).
 # Daily launch cap: EVERGREEN_MAX_PER_DAY (default 6)
 # Model: EVERGREEN_MODEL (default cursor-grok-4.6-high)
 # Repair gate: RC_TIP_MIN_FAILURE_JOBS (default 4) — launch Evergreen only after enough failed jobs
@@ -13,14 +14,15 @@
 name: RC tip crockpot
 
 on:
-  schedule:
-    # Keep the tip warm without hammering Actions; workflow_run covers fail→repair quickly.
-    - cron: "*/20 * * * *"
-  workflow_run:
-    workflows:
-      - "CI"
-    types: [completed]
-    branches: ['RC[0-9]+']
+  # Paused: cron every 20m was enqueueing crockpot runs behind a serial queue while Actions was backed up.
+  # workflow_run: re-enable when crockpot should auto-follow failed RC CI again.
+  # schedule:
+  #   - cron: "*/20 * * * *"
+  # workflow_run:
+  #   workflows:
+  #     - "CI"
+  #   types: [completed]
+  #   branches: ['RC[0-9]+']
   workflow_dispatch:
     inputs:
       apply:
@@ -49,11 +51,7 @@ jobs:
     name: Tip RC build/fix loop
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Run the fast follow-up only after RC CI fails. Other outcomes can wait for the scheduled tick.
-    if: >
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.event == 'workflow_dispatch' &&
-       github.event.workflow_run.conclusion == 'failure')
+    if: ${{ vars.RC_TIP_CROCKPOT_DISABLED != 'true' }}
     steps:
       - uses: actions/checkout@v7
 
