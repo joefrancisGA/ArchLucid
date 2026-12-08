@@ -1,0 +1,13 @@
+{
+  "title": "AI egress exposure: AI agent exposure: Capability-to-flow: agent → has possible access to AI Search index from cited permissions",
+  "sourceSystem": "securenow-architect",
+  "status": "open",
+  "pathId": "a1890000-0000-4000-8000-000000000189",
+  "snapshotId": "a1870000-0000-4000-8000-000000000187",
+  "metadata": {
+    "aiAgentExposure": "true",
+    "aiEgressExposure": "true",
+    "hasUnrestrictedEgressHop": "True"
+  },
+  "note": "Synthetic FND-193 fixture — capability-to-flow may-reach language, not observed egress."
+}

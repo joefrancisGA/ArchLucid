@@ -1,0 +1,50 @@
+# FND-137 — engineering slice (in progress)
+
+**Status:** Partial delivery on trunk branch `cursor/fnd-137-revalidation-index-7751`. Read-only change-driven **selection** for conditional risk acceptances; no waiver mutation, suppression, publisher, or customer notices.
+
+## Shipped in this slice
+
+| Component | Role |
+| --- | --- |
+| `ConditionalRiskAcceptanceRevalidationSelector` | Core predicate (public API) |
+| `ConditionalRiskAcceptanceRevalidationBindingMapper` | Recorded basis → binding |
+| `IConditionalRiskAcceptanceRevalidationIndexStore` | SQL migration **456** + in-memory fallback |
+| `SqlConditionalRiskAcceptanceRevalidationIndexStore` | Durable per-project bindings + reverse keys |
+| `ConditionalRiskAcceptanceRevalidationCoordinator` | Expand → index → select → `Guid` (async) |
+| `ConditionalRiskAcceptanceInventoryChangeAdapter` | Inventory diff → `ChangeSet` |
+| `ConditionalRiskAcceptanceRevalidationIndexSynchronizer` | Rebuild index from active exceptions + SQL approval reader |
+| `ConditionalRiskAcceptanceRevalidationListener` | Inventory + finding hooks; sync index; log-only selection |
+| `OperationalDependencyConditionalRiskAcceptanceChangeExpander` | FND-117 graph touch expansion on inventory materialize |
+| `FindingDispositionService` hook | `IConditionalRiskAcceptanceRevalidationFindingListener` after audit append |
+| `ConditionalRiskAcceptanceCurrentPolicyRevisionResolver` | Policy-pack pin hash hex on every selection |
+| `IConditionalRiskAcceptanceRevalidationPolicyListener` | Assignment enable/disable → drift selection |
+| `ListBindingsForTouchesAsync` | SQL keys + in-memory narrow when policy/clock/lineage inert |
+| `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
+| `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
+| `IRiskExceptionConditionalApprovalRecordedListener` | FND-136 publisher seam → incremental index refresh |
+| `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
+| `ConditionalRiskAcceptanceApprovedConditionsMapper` | Maps recorded basis + `rule:` policy limits into FND-138 approved conditions |
+| `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis (no observed evidence yet) |
+| `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
+| Policy pack publish / assign / archive | Workflow facade → policy pin selection |
+| Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
+| Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
+| Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
+| Observed evidence (interim) | `ConditionalRiskAcceptanceObservedEvidenceAssembler` from basis + inventory graph neighborhood |
+| CI | `.github/workflows/fnd137-revalidation-selection.yml` |
+| Tests | `ConditionalRiskAcceptance*` + offline slice tests |
+
+## Not closed (remainder for FND-137 row)
+
+- FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
+- FND-138 control observations + live risk scores beyond interim graph/basis assembler
+- FND-140 incremental vs full equivalence proof on product pipelines
+- Workflow + engineering closeout removing active backlog row
+
+## Verification
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
+```
