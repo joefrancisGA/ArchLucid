@@ -4,6 +4,7 @@ export const REMEDIATION_FACTORY_PRIORITY_VIEW_VALUES = [
   "all",
   "ai-agent-exposure",
   "retrieval-store-write-exposure",
+  "ai-egress-exposure",
 ] as const;
 
 export type RemediationFactoryPriorityView = (typeof REMEDIATION_FACTORY_PRIORITY_VIEW_VALUES)[number];
@@ -23,6 +24,10 @@ export function normalizeRemediationFactoryPriorityViewQuery(
     return "retrieval-store-write-exposure";
   }
 
+  if (trimmed === "ai-egress-exposure") {
+    return "ai-egress-exposure";
+  }
+
   return "all";
 }
 
@@ -38,6 +43,8 @@ export function remediationFactoryPriorityViewLabel(view: RemediationFactoryPrio
       return "AI agent exposure";
     case "retrieval-store-write-exposure":
       return "Retrieval store write exposure";
+    case "ai-egress-exposure":
+      return "AI egress exposure";
     case "all":
       return "All findings";
     default: {
@@ -50,7 +57,10 @@ export function remediationFactoryPriorityViewLabel(view: RemediationFactoryPrio
 
 export function remediationFactoryPriorityFindingMatchesView(
   view: RemediationFactoryPriorityView,
-  row: Pick<RemediationPrioritizedFinding, "aiAgentExposure" | "aiRetrievalStoreWriteExposure">,
+  row: Pick<
+    RemediationPrioritizedFinding,
+    "aiAgentExposure" | "aiRetrievalStoreWriteExposure" | "aiEgressExposure"
+  >,
 ): boolean {
   if (view === "all") {
     return true;
@@ -60,18 +70,26 @@ export function remediationFactoryPriorityFindingMatchesView(
     return row.aiAgentExposure === true;
   }
 
-  return row.aiRetrievalStoreWriteExposure === true;
+  if (view === "retrieval-store-write-exposure") {
+    return row.aiRetrievalStoreWriteExposure === true;
+  }
+
+  return row.aiEgressExposure === true;
 }
 
 export function computeRemediationFactoryPriorityViewCounts(
-  rows: ReadonlyArray<Pick<RemediationPrioritizedFinding, "aiAgentExposure" | "aiRetrievalStoreWriteExposure">>,
+  rows: ReadonlyArray<
+    Pick<RemediationPrioritizedFinding, "aiAgentExposure" | "aiRetrievalStoreWriteExposure" | "aiEgressExposure">
+  >,
 ): Readonly<Record<RemediationFactoryPriorityView, number>> {
   const aiAgentExposure = rows.filter((row) => row.aiAgentExposure === true).length;
   const retrievalStoreWriteExposure = rows.filter((row) => row.aiRetrievalStoreWriteExposure === true).length;
+  const aiEgressExposure = rows.filter((row) => row.aiEgressExposure === true).length;
 
   return {
     all: rows.length,
     "ai-agent-exposure": aiAgentExposure,
     "retrieval-store-write-exposure": retrievalStoreWriteExposure,
+    "ai-egress-exposure": aiEgressExposure,
   };
 }

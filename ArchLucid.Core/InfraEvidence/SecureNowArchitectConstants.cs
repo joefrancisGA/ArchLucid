@@ -26,6 +26,9 @@ public static class SecureNowArchitectConstants
     /// <summary>Operational finding metadata: index ACL / auth evidence missing for retrieval write (FND-188).</summary>
     public const string AiRetrievalStoreIndexAclInsufficientMetadataKey = "aiRetrievalStoreIndexAclInsufficient";
 
+    /// <summary>Operational finding metadata: AI workload capability-to-flow egress surface (FND-189).</summary>
+    public const string AiEgressExposureMetadataKey = "aiEgressExposure";
+
     /// <summary>Operational finding metadata: originating AI workload ARM resource id.</summary>
     public const string AiWorkloadAzureResourceIdMetadataKey = "aiWorkloadAzureResourceId";
 

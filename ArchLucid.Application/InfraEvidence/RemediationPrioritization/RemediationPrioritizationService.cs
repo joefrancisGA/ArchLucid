@@ -65,6 +65,13 @@ public sealed class RemediationPrioritizedFinding
         get;
         init;
     }
+
+    /// <summary>True when finding metadata or title marks AI egress capability-to-flow (FND-189).</summary>
+    public bool AiEgressExposure
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class RemediationPrioritizationExplanation
@@ -219,6 +226,7 @@ public sealed class RemediationPrioritizationService(
                 AiRetrievalStoreWriteExposure = OperationalFindingAiRetrievalStoreWriteExposureDetector.IsTagged(
                     finding,
                     findingMetadata),
+                AiEgressExposure = OperationalFindingAiEgressExposureDetector.IsTagged(finding, findingMetadata),
             });
         }
 

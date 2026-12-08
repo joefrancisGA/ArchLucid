@@ -33,7 +33,7 @@ Retrieval-write metadata is emitted on **AI-originating** privilege paths (same 
 
 | FND | Title |
 | --- | --- |
-| **FND-189** | AI egress capability-to-flow from bound identities |
+| **FND-189** | Engineering complete — [`FND189_ENGINEERING_CLOSEOUT.md`](FND189_ENGINEERING_CLOSEOUT.md) |
 | **FND-190** | Declared influence graph edges + authoring UX |
 | **FND-191** | AI-06 posture pack rules citing paths |
 | **FND-193 (remainder)** | Egress edge matrix, influence graph cases beyond catalog slice |

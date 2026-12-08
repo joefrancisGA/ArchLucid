@@ -20,6 +20,7 @@ describe("remediation-factory-priority-view", () => {
       all: 2,
       "ai-agent-exposure": 1,
       "retrieval-store-write-exposure": 0,
+      "ai-egress-exposure": 0,
     });
   });
 

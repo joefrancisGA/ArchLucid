@@ -32210,6 +32210,9 @@
           "aiRetrievalStoreWriteExposure": {
             "type": "boolean"
           },
+          "aiEgressExposure": {
+            "type": "boolean"
+          },
           "breakdownJson": {
             "type": "string"
           },
@@ -37861,6 +37864,9 @@
             "type": "boolean"
           },
           "aiRetrievalStoreWriteExposure": {
+            "type": "boolean"
+          },
+          "aiEgressExposure": {
             "type": "boolean"
           }
         },

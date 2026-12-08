@@ -4,9 +4,14 @@ export const SECURENOW_AI_AGENT_EXPOSURE_METADATA_KEY = "aiAgentExposure";
 /** Matches `SecureNowArchitectConstants.AiRetrievalStoreWriteExposureMetadataKey`. */
 export const SECURENOW_AI_RETRIEVAL_STORE_WRITE_EXPOSURE_METADATA_KEY = "aiRetrievalStoreWriteExposure";
 
+/** Matches `SecureNowArchitectConstants.AiEgressExposureMetadataKey`. */
+export const SECURENOW_AI_EGRESS_EXPOSURE_METADATA_KEY = "aiEgressExposure";
+
 export const SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL = "AI agent exposure";
 
 export const SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL = "Retrieval store write exposure";
+
+export const SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL = "AI egress exposure";
 
 export type OperationalFindingMetadataRow = {
   readonly metadataKey?: string | null;
@@ -49,4 +54,19 @@ export function isSecureNowAiRetrievalStoreWriteExposureFinding(
   metadata: ReadonlyArray<OperationalFindingMetadataRow> | null | undefined,
 ): boolean {
   return operationalFindingMetadataFlag(metadata, SECURENOW_AI_RETRIEVAL_STORE_WRITE_EXPOSURE_METADATA_KEY);
+}
+
+export function isSecureNowAiEgressExposureFinding(
+  input: {
+    readonly title?: string | null;
+    readonly metadata?: ReadonlyArray<OperationalFindingMetadataRow> | null;
+  },
+): boolean {
+  if (operationalFindingMetadataFlag(input.metadata, SECURENOW_AI_EGRESS_EXPOSURE_METADATA_KEY)) {
+    return true;
+  }
+
+  const title = input.title?.trim() ?? "";
+
+  return title.toLowerCase().startsWith("ai egress exposure:");
 }

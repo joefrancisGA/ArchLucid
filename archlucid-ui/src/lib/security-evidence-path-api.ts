@@ -174,6 +174,7 @@ type SecurityEvidencePathRankCore = {
   computedUtc: string;
   aiAgentExposure?: boolean;
   aiRetrievalStoreWriteExposure?: boolean;
+  aiEgressExposure?: boolean;
 };
 
 function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore {
@@ -194,6 +195,7 @@ function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore
     computedUtc: mapStoredUtc(raw.computedUtc),
     aiAgentExposure: raw.aiAgentExposure === true,
     aiRetrievalStoreWriteExposure: raw.aiRetrievalStoreWriteExposure === true,
+    aiEgressExposure: raw.aiEgressExposure === true,
   };
 }
 

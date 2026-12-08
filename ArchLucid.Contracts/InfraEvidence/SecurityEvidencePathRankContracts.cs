@@ -102,6 +102,13 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         init;
     }
 
+    /// <summary>True when an open finding on this path is tagged as AI egress exposure (FND-189).</summary>
+    public bool AiEgressExposure
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints

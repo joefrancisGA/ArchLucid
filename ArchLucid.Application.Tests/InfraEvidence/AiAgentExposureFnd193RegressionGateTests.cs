@@ -70,6 +70,12 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
                 case "declaredInfluenceExpired":
                     AssertInfluenceExpired(expect);
                     break;
+                case "capabilityEngineAiEgress":
+                    await AssertCapabilityEngineAiEgressAsync(expect);
+                    break;
+                case "aiEgressMatcherPrivateSql":
+                    AssertAiEgressMatcherPrivateSql(expect);
+                    break;
                 case "capabilityEngineHonestCopy":
                     await AssertCapabilityHonestCopyAsync(expect);
                     break;
@@ -263,6 +269,58 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
 
         AiDeclaredInfluenceCatalog.ListActive(snapshot, assertions, utcNow).Count
             .Should().Be(expect.GetProperty("activeInfluenceBindingCount").GetInt32());
+    }
+
+    private static async Task AssertCapabilityEngineAiEgressAsync(JsonElement expect)
+    {
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.AiWorkloadSearchReadWithUnrestrictedEgress();
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+        CapabilityToFlowEngine engine = CreateCapabilityEngine(snapshot, scope, findingRepository);
+
+        PrivilegePathEngineResult result = await engine.RunAsync(
+            scope,
+            AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        OperationalSecurityFindingRecord[] egressFindings = findingRepository.StoredFindings
+            .Where(finding => finding.Title is not null
+                && finding.Title.Contains("AI egress exposure", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        egressFindings.Length.Should().BeGreaterThanOrEqualTo(expect.GetProperty("aiEgressFindingCountMin").GetInt32());
+
+        if (expect.GetProperty("requiresAiEgressMetadata").GetBoolean())
+        {
+            findingRepository.StoredMetadata.Should().Contain(row =>
+                egressFindings.Any(finding => finding.FindingId == row.FindingId)
+                && row.MetadataKey == SecureNowArchitectConstants.AiEgressExposureMetadataKey
+                && row.MetadataValue == "true");
+        }
+
+        string description = egressFindings[0].Description ?? string.Empty;
+
+        foreach (JsonElement required in expect.GetProperty("descriptionMustContain").EnumerateArray())
+        {
+            description.ToLowerInvariant().Should().Contain(required.GetString()!.ToLowerInvariant());
+        }
+    }
+
+    private static void AssertAiEgressMatcherPrivateSql(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+        CapabilityToFlowCandidate candidate = CapabilityToFlowEnumerator
+            .Enumerate(snapshot, new PrivilegePathEngineOptions())
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        AiEgressCapabilityToFlowMatcher.ShouldTagOperationalFinding(candidate, snapshot)
+            .Should().Be(expect.GetProperty("shouldTagAiEgress").GetBoolean());
     }
 
     private static async Task AssertCapabilityHonestCopyAsync(JsonElement expect)

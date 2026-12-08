@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "fnd": "FND-193",
-  "scope": "FND-187 agent blast radius and FND-188 retrieval-store write (ranker-independent synthetic snapshots)",
+  "scope": "FND-187–FND-189 AI exposure slices (ranker-independent synthetic snapshots)",
   "pinnedSnapshotId": "a1870000-0000-4000-8000-000000000187",
   "cases": [
     {
@@ -70,6 +70,22 @@
       "fixture": { "kind": "declaredInfluenceExpired" },
       "expect": {
         "activeInfluenceBindingCount": 0
+      }
+    },
+    {
+      "id": "ai-egress-capability-engine-positive",
+      "fixture": { "kind": "capabilityEngineAiEgress" },
+      "expect": {
+        "aiEgressFindingCountMin": 1,
+        "requiresAiEgressMetadata": true,
+        "descriptionMustContain": ["may reach"]
+      }
+    },
+    {
+      "id": "ai-egress-private-sql-negative",
+      "fixture": { "kind": "aiEgressMatcherPrivateSql" },
+      "expect": {
+        "shouldTagAiEgress": false
       }
     },
     {

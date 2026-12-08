@@ -18,6 +18,8 @@ ALLOWED_KINDS = {
     "retrievalStoreLinkedBackingWriteMatcher",
     "retrievalStoreUnlinkedBackingWriteMatcher",
     "declaredInfluenceExpired",
+    "capabilityEngineAiEgress",
+    "aiEgressMatcherPrivateSql",
     "capabilityEngineHonestCopy",
 }
 

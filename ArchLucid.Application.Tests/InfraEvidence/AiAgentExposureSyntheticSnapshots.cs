@@ -17,6 +17,10 @@ internal static class AiAgentExposureSyntheticSnapshots
         "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
     public const string SearchArm =
         "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Search/searchServices/search1";
+    public const string SubnetArm =
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/workload";
+    public const string LogAnalyticsArm =
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/logs1";
     public const string ManagedIdentityArm =
         "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/agent";
     public const string ManagedIdentityPrincipalId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -192,6 +196,56 @@ internal static class AiAgentExposureSyntheticSnapshots
             Relationships =
             [
                 Relationship(principalNode, StorageArm, GraphEdgeTypes.CanWrite, ProvenanceKind.DerivedFact),
+            ],
+        };
+    }
+
+    public static AzureInventorySnapshotDetailReadModel AiWorkloadSearchReadWithUnrestrictedEgress()
+    {
+        Guid managedIdentityRowId = Guid.NewGuid();
+        string principalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+        const string searchReaderRole =
+            "/subscriptions/sub/providers/Microsoft.Authorization/roleDefinitions/acdd72a7-3385-48ef-bd42-f60684581c14";
+
+        return new AzureInventorySnapshotDetailReadModel
+        {
+            Header = new AzureInventorySnapshotRecord { SnapshotId = PinnedSnapshotId, TenantId = PinnedTenantId },
+            Resources =
+            [
+                Resource(Guid.NewGuid(), SearchArm, "Microsoft.Search/searchServices", Guid.NewGuid()),
+                Resource(managedIdentityRowId, ManagedIdentityArm, "Microsoft.ManagedIdentity/userAssignedIdentities"),
+                Resource(Guid.NewGuid(), CognitiveArm, "Microsoft.CognitiveServices/accounts"),
+                Resource(Guid.NewGuid(), SubnetArm, "Microsoft.Network/virtualNetworks/subnets"),
+            ],
+            Properties =
+            [
+                new AzureInventoryResourcePropertyReadModel
+                {
+                    ResourceRowId = managedIdentityRowId,
+                    PropertyKey = "principalId",
+                    PropertyValue = ManagedIdentityPrincipalId,
+                },
+            ],
+            RoleAssignments =
+            [
+                new AzureInventoryRoleAssignmentReadModel
+                {
+                    PrincipalId = ManagedIdentityPrincipalId,
+                    Scope = SearchArm,
+                    RoleDefinitionId = searchReaderRole,
+                },
+            ],
+            Relationships =
+            [
+                Relationship(CognitiveArm, ManagedIdentityArm, GraphEdgeTypes.UsesIdentity),
+                Relationship(principalNode, SearchArm, GraphEdgeTypes.HasRole, ProvenanceKind.ObservedFact),
+                Relationship(principalNode, SearchArm, GraphEdgeTypes.CanRead, ProvenanceKind.DerivedFact),
+                Relationship(CognitiveArm, SubnetArm, GraphEdgeTypes.ConnectsTo),
+                Relationship(
+                    SubnetArm,
+                    SecureNowArchitectConstants.InternetEgressNodeId,
+                    SecureNowArchitectConstants.UnrestrictedEgressHopEdgeType,
+                    ProvenanceKind.DeterministicInference),
             ],
         };
     }

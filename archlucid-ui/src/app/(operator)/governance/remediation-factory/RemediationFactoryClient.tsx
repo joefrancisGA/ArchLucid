@@ -124,6 +124,7 @@ import {
 } from "@/lib/product-line/securenow-path-inspect-copy";
 import {
   SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL,
   SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
 } from "@/lib/product-line/securenow-ai-agent-exposure";
 import { formatIsoUtcForDisplay } from "@/lib/format-iso-utc";
@@ -202,12 +203,14 @@ import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 const REMEDIATION_FACTORY_SECURITY_ONLY_VIEWS = new Set<string>([
   "ai-agent-exposure",
   "retrieval-store-write-exposure",
+  "ai-egress-exposure",
 ]);
 
 const PRIORITY_VIEWS: ReadonlyArray<{ readonly value: RemediationFactoryPriorityView; readonly label: string }> = [
   { value: "all", label: "All findings" },
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
   { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
+  { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
 ];
 
 const PATH_VIEWS = [
@@ -217,6 +220,7 @@ const PATH_VIEWS = [
   { value: "insufficient-evidence", label: "Insufficient evidence" },
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
   { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
+  { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
 ] as const;
 
 function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {
