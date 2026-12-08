@@ -505,6 +505,7 @@
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
+2026-12-08 loop hunt #9 (seed, dry): zone `ui-lib-governance`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
 2026-12-08 loop hunt #8 (seed, dry): zone `ui-lib-governance`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
 
 2026-12-07 thorough hunt #6 (hit): **proven** audit filter href writers kept ZWJ in query strings while parsers normalized on read. Normalize on write for action/actor/q/runId. Private beta: canonical audit filter URLs.
