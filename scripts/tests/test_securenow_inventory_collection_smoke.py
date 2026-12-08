@@ -83,6 +83,8 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_detects_cognitive_services_network_acl_deny",
     "CompareQuality_Analyze_treats_snapshot_deny_all_as_public_network_disabled",
     "Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations",
+    "Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations",
+    "CompareQuality_Analyze_maps_container_app_external_ingress_to_public_network_enabled",
 )
 
 REQUIRED_SOURCE_FILES = (

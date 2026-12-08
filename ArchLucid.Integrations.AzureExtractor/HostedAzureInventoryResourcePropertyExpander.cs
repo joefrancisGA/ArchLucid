@@ -110,6 +110,18 @@ internal static class HostedAzureInventoryResourcePropertyExpander
                 properties,
                 AzureInventoryVnetPeeringParser.PeeringsPropertyKey);
             AddVirtualNetworkSubnetPolicyFlatten(propertiesElement, properties);
+            AddVirtualNetworkDdosProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Network/localNetworkGateways", StringComparison.OrdinalIgnoreCase))
+        {
+            AddLocalNetworkGatewayProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("networkWatchers", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/flowLogs", StringComparison.OrdinalIgnoreCase))
+        {
+            AddFlowLogProperties(propertiesElement, properties);
         }
 
         if (AzureInventoryVnetPeeringParser.IsPeeringResourceType(resourceType))
@@ -313,6 +325,11 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("dnsForwardingRulesets", StringComparison.OrdinalIgnoreCase))
         {
             AddDnsForwardingRulesetProperties(propertiesElement, properties);
+
+            if (resourceType.Contains("/forwardingRules/", StringComparison.OrdinalIgnoreCase))
+            {
+                AddDnsForwardingRuleChildProperties(propertiesElement, properties);
+            }
         }
 
         if (resourceType.Contains("managedEnvironments", StringComparison.OrdinalIgnoreCase))
@@ -1062,6 +1079,52 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         AddJsonArrayProperty(propertiesElement, properties, "subnets");
         AddNatGatewaySubnetIds(propertiesElement, properties);
         AddJsonArrayProperty(propertiesElement, properties, "publicIpAddresses");
+        AddJsonArrayProperty(propertiesElement, properties, "publicIpPrefixes");
+        AddNatGatewayPublicIpReferences(propertiesElement, properties, "publicIpAddresses");
+        AddNatGatewayPublicIpReferences(propertiesElement, properties, "publicIpPrefixes");
+    }
+
+    private static void AddNatGatewayPublicIpReferences(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties,
+        string propertyName)
+    {
+        if (!propertiesElement.TryGetProperty(propertyName, out JsonElement references)
+            || references.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int index = 0;
+
+        foreach (JsonElement reference in references.EnumerateArray())
+        {
+            string? armId = TryReadArmReferenceId(reference);
+
+            if (!string.IsNullOrWhiteSpace(armId))
+            {
+                properties[$"{propertyName}.id[{index}]"] = armId.Trim();
+            }
+
+            index++;
+        }
+    }
+
+    private static string? TryReadArmReferenceId(JsonElement reference)
+    {
+        if (reference.ValueKind is JsonValueKind.String)
+        {
+            return reference.GetString();
+        }
+
+        if (reference.ValueKind is JsonValueKind.Object
+            && reference.TryGetProperty("id", out JsonElement idElement)
+            && idElement.ValueKind is JsonValueKind.String)
+        {
+            return idElement.GetString();
+        }
+
+        return null;
     }
 
     private static void AddNatGatewaySubnetIds(
@@ -1885,6 +1948,76 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkLinks");
+        AddJsonArrayProperty(propertiesElement, properties, "forwardingRules");
+    }
+
+    private static void AddVirtualNetworkDdosProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("enableDdosProtection", out JsonElement enableDdos)
+            && enableDdos.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["enableDdosProtection"] = enableDdos.GetBoolean();
+        }
+
+        AddArmReferenceProperty(propertiesElement, properties, "ddosProtectionPlan");
+    }
+
+    private static void AddLocalNetworkGatewayProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "addressPrefixes");
+
+        if (!propertiesElement.TryGetProperty("addressPrefixes", out JsonElement addressPrefixes)
+            || addressPrefixes.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int index = 0;
+
+        foreach (JsonElement prefix in addressPrefixes.EnumerateArray())
+        {
+            if (prefix.ValueKind is JsonValueKind.String)
+            {
+                string? value = prefix.GetString();
+
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    properties[$"addressPrefixes[{index}]"] = value.Trim();
+                }
+            }
+
+            index++;
+        }
+    }
+
+    private static void AddFlowLogProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "storageId");
+        AddArmReferenceProperty(propertiesElement, properties, "targetResourceId");
+    }
+
+    private static void AddDnsForwardingRuleChildProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("domainName", out JsonElement domainName)
+            && domainName.ValueKind is JsonValueKind.String)
+        {
+            string? value = domainName.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["domainName"] = value.Trim();
+            }
+        }
+
+        AddJsonArrayProperty(propertiesElement, properties, "targetDnsServers");
     }
 
     private static void AddManagedEnvironmentProperties(

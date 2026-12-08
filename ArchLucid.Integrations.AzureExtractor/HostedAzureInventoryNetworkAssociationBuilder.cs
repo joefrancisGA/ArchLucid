@@ -59,6 +59,11 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddDnsForwardingRulesetAssociations(resource, rows, keys);
             AddNetworkConnectionAssociations(resource, rows, keys);
             AddVirtualHubVirtualNetworkConnectionAssociations(resource, rows, keys);
+            AddVirtualHubGatewayAssociations(resource, rows, keys);
+            AddExpressRouteGatewayConnectionAssociations(resource, rows, keys);
+            AddSqlServerVirtualNetworkRuleAssociations(resource, rows, keys);
+            AddFlowLogAssociations(resource, rows, keys);
+            AddDnsForwardingRuleAssociations(resource, rows, keys);
             AddApplicationGatewayFirewallPolicyAssociations(resource, rows, keys);
         }
 
@@ -117,6 +122,18 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         if (!string.IsNullOrWhiteSpace(nsgId))
         {
             AddRow(rows, keys, resource.ResourceId, nsgId, AzureInventoryRelationshipAssociationTypes.NicToNsg);
+        }
+
+        IReadOnlyDictionary<string, string> stringProperties = ToStringProperties(resource.Properties);
+
+        foreach (string asgId in AzureInventoryNicApplicationSecurityGroupReader.ReadArmIds(stringProperties))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                asgId,
+                AzureInventoryRelationshipAssociationTypes.NicToApplicationSecurityGroup);
         }
     }
 
@@ -198,6 +215,7 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         AddVirtualNetworkSubnetAssociations(resource, rows, keys);
         AddVirtualNetworkNestedPeeringAssociations(resource, rows, keys);
+        AddVirtualNetworkDdosProtectionAssociations(resource, rows, keys);
     }
 
     private static void AddVirtualNetworkSubnetAssociations(
@@ -664,6 +682,40 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                 gatewayId,
                 circuitId,
                 AzureInventoryRelationshipAssociationTypes.ExpressRouteConnectionToCircuit);
+
+            return;
+        }
+
+        string? localNetworkGatewayId = TryReadProperty(
+            resource.Properties,
+            "localNetworkGateway2.id",
+            "localNetworkGateway2");
+
+        if (!string.IsNullOrWhiteSpace(localNetworkGatewayId) && !string.IsNullOrWhiteSpace(gatewayId))
+        {
+            AddRow(
+                rows,
+                keys,
+                gatewayId,
+                localNetworkGatewayId,
+                AzureInventoryRelationshipAssociationTypes.VpnConnectionToLocalNetworkGateway);
+
+            return;
+        }
+
+        string? remoteVirtualNetworkId = TryReadProperty(
+            resource.Properties,
+            "remoteVirtualNetwork.id",
+            "remoteVirtualNetwork");
+
+        if (!string.IsNullOrWhiteSpace(remoteVirtualNetworkId) && !string.IsNullOrWhiteSpace(gatewayId))
+        {
+            AddRow(
+                rows,
+                keys,
+                gatewayId,
+                remoteVirtualNetworkId,
+                AzureInventoryRelationshipAssociationTypes.VnetGatewayToRemoteVirtualNetwork);
         }
     }
 
@@ -712,6 +764,13 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         {
             return;
         }
+
+        AddFrontendIpConfigurationAssociations(
+            resource,
+            rows,
+            keys,
+            AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToPublicIp,
+            AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToSubnet);
 
         string? backendPoolsJson = TryReadProperty(resource.Properties, "backendAddressPools");
 
@@ -773,6 +832,13 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         {
             return;
         }
+
+        AddFrontendIpConfigurationAssociations(
+            resource,
+            rows,
+            keys,
+            AzureInventoryRelationshipAssociationTypes.LoadBalancerToPublicIp,
+            subnetAssociationType: null);
 
         string? backendPoolsJson = TryReadProperty(resource.Properties, "backendAddressPools");
 
@@ -1342,6 +1408,26 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                 resource.ResourceId,
                 subnetId,
                 AzureInventoryRelationshipAssociationTypes.NatGatewayToSubnet);
+        }
+
+        foreach (string publicIpId in ReadDelimitedIds(resource.Properties, "publicIpAddresses.id"))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                publicIpId,
+                AzureInventoryRelationshipAssociationTypes.NatGatewayToPublicIp);
+        }
+
+        foreach (string prefixId in ReadDelimitedIds(resource.Properties, "publicIpPrefixes.id"))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                prefixId,
+                AzureInventoryRelationshipAssociationTypes.NatGatewayToPublicIpPrefix);
         }
     }
 
@@ -2610,6 +2696,412 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         }
 
         return null;
+    }
+
+    private static void AddFrontendIpConfigurationAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys,
+        string publicIpAssociationType,
+        string? subnetAssociationType)
+    {
+        IReadOnlyDictionary<string, string> stringProperties = ToStringProperties(resource.Properties);
+
+        foreach (string publicIpId in AzureInventoryPublicIpReferenceParser.Parse(stringProperties))
+        {
+            AddRow(rows, keys, resource.ResourceId, publicIpId, publicIpAssociationType);
+        }
+
+        string? frontendJson = TryReadProperty(resource.Properties, "frontendIPConfigurations");
+
+        if (string.IsNullOrWhiteSpace(frontendJson) || string.IsNullOrWhiteSpace(subnetAssociationType))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(frontendJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement frontend in document.RootElement.EnumerateArray())
+            {
+                string? subnetId = TryReadNestedArmId(frontend, "properties", "subnet", "id");
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    subnetId = TryReadNestedArmId(frontend, "subnet", "id");
+                }
+
+                if (!string.IsNullOrWhiteSpace(subnetId))
+                {
+                    AddRow(rows, keys, resource.ResourceId, subnetId, subnetAssociationType);
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddSqlServerVirtualNetworkRuleAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? rulesJson = TryReadProperty(resource.Properties, "virtualNetworkRules");
+
+        if (string.IsNullOrWhiteSpace(rulesJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(rulesJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement rule in document.RootElement.EnumerateArray())
+            {
+                string? subnetId = TryReadNestedArmId(rule, "properties", "virtualNetworkSubnetId");
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    subnetId = TryReadNestedArmId(rule, "virtualNetworkSubnetId");
+                }
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    subnetId,
+                    AzureInventoryRelationshipAssociationTypes.SqlServerToVirtualNetworkRuleSubnet);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddVirtualNetworkDdosProtectionAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!AzureInventoryVnetPeeringParser.IsVirtualNetworkResourceType(resource.ResourceType)
+            || resource.ResourceType.Contains("virtualNetworkLinks", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? planId = TryReadProperty(resource.Properties, "ddosProtectionPlan.id", "ddosProtectionPlan");
+
+        if (string.IsNullOrWhiteSpace(planId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            planId,
+            AzureInventoryRelationshipAssociationTypes.VirtualNetworkToDdosProtectionPlan);
+    }
+
+    private static void AddFlowLogAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("networkWatchers", StringComparison.OrdinalIgnoreCase)
+            || !resource.ResourceType.Contains("/flowLogs", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? storageId = TryReadProperty(resource.Properties, "storageId.id", "storageId");
+
+        if (!string.IsNullOrWhiteSpace(storageId))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                storageId,
+                AzureInventoryRelationshipAssociationTypes.FlowLogToStorage);
+        }
+
+        string? targetResourceId = TryReadProperty(resource.Properties, "targetResourceId.id", "targetResourceId");
+
+        if (!string.IsNullOrWhiteSpace(targetResourceId))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                targetResourceId,
+                AzureInventoryRelationshipAssociationTypes.FlowLogToTarget);
+        }
+    }
+
+    private static void AddVirtualHubGatewayAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("virtualHubs/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? segment = TryReadVirtualHubParentId(resource.ResourceId, "/vpnGateways/");
+        segment ??= TryReadVirtualHubParentId(resource.ResourceId, "/p2sVpnGateways/");
+        segment ??= TryReadVirtualHubParentId(resource.ResourceId, "/expressRouteGateways/");
+
+        if (string.IsNullOrWhiteSpace(segment))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            segment,
+            resource.ResourceId,
+            AzureInventoryRelationshipAssociationTypes.VirtualHubToGateway);
+    }
+
+    private static string? TryReadVirtualHubParentId(string resourceId, string childSegment)
+    {
+        int childIndex = resourceId.IndexOf(childSegment, StringComparison.OrdinalIgnoreCase);
+
+        if (childIndex <= 0)
+        {
+            return null;
+        }
+
+        return resourceId[..childIndex];
+    }
+
+    private static void AddExpressRouteGatewayConnectionAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("expressRouteGateways/", StringComparison.OrdinalIgnoreCase)
+            || !resource.ResourceType.Contains("/expressRouteConnections/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? circuitId = TryReadProperty(resource.Properties, "expressRouteCircuitPeering.id");
+
+        if (string.IsNullOrWhiteSpace(circuitId))
+        {
+            circuitId = TryReadProperty(resource.Properties, "expressRouteCircuit.id", "expressRouteCircuit");
+        }
+
+        if (string.IsNullOrWhiteSpace(circuitId))
+        {
+            return;
+        }
+
+        int connectionIndex = resource.ResourceId.IndexOf("/expressRouteConnections/", StringComparison.OrdinalIgnoreCase);
+
+        if (connectionIndex <= 0)
+        {
+            return;
+        }
+
+        string gatewayId = resource.ResourceId[..connectionIndex];
+
+        AddRow(
+            rows,
+            keys,
+            gatewayId,
+            circuitId,
+            AzureInventoryRelationshipAssociationTypes.ExpressRouteGatewayConnectionToCircuit);
+    }
+
+    private static void AddDnsForwardingRuleAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("dnsForwardingRulesets", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string rulesetId = resource.ResourceId;
+        int ruleIndex = rulesetId.IndexOf("/forwardingRules/", StringComparison.OrdinalIgnoreCase);
+
+        if (ruleIndex > 0)
+        {
+            rulesetId = rulesetId[..ruleIndex];
+            AddDnsForwardingRuleDestinationRows(resource.Properties, rulesetId, rows, keys);
+
+            return;
+        }
+
+        string? forwardingRulesJson = TryReadProperty(resource.Properties, "forwardingRules");
+
+        if (string.IsNullOrWhiteSpace(forwardingRulesJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(forwardingRulesJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement rule in document.RootElement.EnumerateArray())
+            {
+                AddDnsForwardingRuleDestinationFromElement(rule, rulesetId, rows, keys);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddDnsForwardingRuleDestinationRows(
+        IReadOnlyDictionary<string, object?>? properties,
+        string rulesetId,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        string? targetDnsServersJson = TryReadProperty(properties, "targetDnsServers");
+
+        if (string.IsNullOrWhiteSpace(targetDnsServersJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(targetDnsServersJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement server in document.RootElement.EnumerateArray())
+            {
+                string? destination = ReadDnsForwardingTarget(server);
+
+                if (!string.IsNullOrWhiteSpace(destination))
+                {
+                    AddRow(
+                        rows,
+                        keys,
+                        rulesetId,
+                        destination,
+                        AzureInventoryRelationshipAssociationTypes.DnsForwardingRuleToDestination);
+                }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddDnsForwardingRuleDestinationFromElement(
+        JsonElement rule,
+        string rulesetId,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!rule.TryGetProperty("properties", out JsonElement properties)
+            || properties.ValueKind is not JsonValueKind.Object)
+        {
+            properties = rule;
+        }
+
+        if (!properties.TryGetProperty("targetDnsServers", out JsonElement servers)
+            || servers.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (JsonElement server in servers.EnumerateArray())
+        {
+            string? destination = ReadDnsForwardingTarget(server);
+
+            if (!string.IsNullOrWhiteSpace(destination))
+            {
+                AddRow(
+                    rows,
+                    keys,
+                    rulesetId,
+                    destination,
+                    AzureInventoryRelationshipAssociationTypes.DnsForwardingRuleToDestination);
+            }
+        }
+    }
+
+    private static string? ReadDnsForwardingTarget(JsonElement server)
+    {
+        if (server.ValueKind is JsonValueKind.String)
+        {
+            return server.GetString()?.Trim();
+        }
+
+        if (server.ValueKind is JsonValueKind.Object
+            && server.TryGetProperty("ipAddress", out JsonElement ipAddress)
+            && ipAddress.ValueKind is JsonValueKind.String)
+        {
+            return ipAddress.GetString()?.Trim();
+        }
+
+        return null;
+    }
+
+    private static IReadOnlyDictionary<string, string> ToStringProperties(IReadOnlyDictionary<string, object?>? properties)
+    {
+        if (properties is null)
+        {
+            return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        Dictionary<string, string> values = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (KeyValuePair<string, object?> property in properties)
+        {
+            string? text = property.Value?.ToString();
+
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                values[property.Key] = text;
+            }
+        }
+
+        return values;
     }
 
     private static void AddRow(

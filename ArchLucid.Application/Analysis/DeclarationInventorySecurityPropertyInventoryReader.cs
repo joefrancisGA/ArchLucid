@@ -171,7 +171,8 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
                 || IsAzureMachineLearningWorkspace(inventoryRow)
                 || IsAzureSqlManagedInstance(inventoryRow)
                 || IsAzureContainerRegistry(inventoryRow)
-                || IsAzureAppConfiguration(inventoryRow))
+                || IsAzureAppConfiguration(inventoryRow)
+                || IsAzureContainerApp(inventoryRow))
             && AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(ToStringDictionary(properties))
                 == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
         {
@@ -185,6 +186,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && TryReadAksApiServerPublicNetworkAccess(properties, out string? aksPublicAccess))
         {
             value = aksPublicAccess;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureContainerApp(inventoryRow)
+            && TryReadContainerAppIngressPublicNetworkAccess(properties, out string? containerAppPublicAccess))
+        {
+            value = containerAppPublicAccess;
             return true;
         }
 
@@ -450,6 +460,32 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
     private static bool IsAzureCognitiveServicesAccount(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.CognitiveServices/accounts");
+
+    private static bool IsAzureContainerApp(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.App/containerApps");
+
+    private static bool TryReadContainerAppIngressPublicNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadPropertyIgnoreCase(properties, "configuration.ingress.external", out string? externalText)
+            && bool.TryParse(externalText, out bool external))
+        {
+            value = external ? "Enabled" : "Disabled";
+
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "configuration.ingress.external", out JsonElement externalElement)
+            && externalElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            value = externalElement.GetBoolean() ? "Enabled" : "Disabled";
+
+            return true;
+        }
+
+        return false;
+    }
 
     private static bool ResourceTypeEquals(JsonElement inventoryRow, string expected)
     {
