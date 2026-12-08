@@ -1,4 +1,5 @@
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
@@ -63,9 +64,23 @@ public sealed partial class PreFinalizeChecklistService
             findings,
             findingsSnapshot);
 
+        PolicyPackCoverageProofOptions? coverageProofOptions = null;
+
+        if (_operationalSecurityFindingRepository is not null)
+        {
+            coverageProofOptions = await AgenticAiMcpPackCoverageProofOptionsBuilder
+                .TryBuildForGovernanceScopeAsync(
+                    scope,
+                    updatedScopeJson,
+                    _operationalSecurityFindingRepository,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         PolicyPackCoverageProofResult proof = PolicyPackCoverageProofEvaluator.Evaluate(
             updatedScopeJson,
-            findings);
+            findings,
+            coverageProofOptions);
 
         if (proof.UnprovenAssignmentCount == 0)
         {
