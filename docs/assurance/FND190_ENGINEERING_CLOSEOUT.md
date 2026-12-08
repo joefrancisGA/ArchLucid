@@ -1,6 +1,6 @@
 # FND-190 engineering closeout — declared untrusted influence
 
-**Status:** Engineering closed for graph edges, persisted privilege-path `INFLUENCED_BY` hops, factory/path rank flags, FND-193 oracle extensions, remediation-factory UX, resource-hub assertion authoring (create/renew/revoke), and create-time AI-workload validation for `ai-influence` assertions.
+**Status:** Engineering closed (2026-12-08, [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)) for graph edges, persisted privilege-path `INFLUENCED_BY` hops, `hopCount` metadata parity with persisted hops, factory/path rank flags, FND-193 oracle extensions, remediation-factory UX, resource-hub assertion authoring (create/renew/revoke), and create-time AI-workload validation for `ai-influence` assertions. **Not closed:** live demo SQL / GTM dogfood (owner execution).
 
 ## Shipped
 
