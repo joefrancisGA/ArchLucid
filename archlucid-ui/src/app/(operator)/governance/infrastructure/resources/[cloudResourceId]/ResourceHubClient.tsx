@@ -10,6 +10,7 @@ import { CollapsibleSection } from "@/components/CollapsibleSection";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { OperatorErrorRecoveryContract } from "@/components/usability/OperatorErrorRecoveryContract";
 import { InfraAuditLineageUnavailableBanner } from "@/components/infra-evidence/InfraAuditLineageUnavailableBanner";
+import { ResourceHubDeclaredInfluenceAssertionPanel } from "@/components/infra-evidence/ResourceHubDeclaredInfluenceAssertionPanel";
 import { InfraEvidenceAuditScopeBar } from "@/components/infra-evidence/InfraEvidenceAuditScopeBar";
 import { InfraEvidenceWorkbenchHeaderActions } from "@/components/infra-evidence/InfraEvidenceWorkbenchHeaderActions";
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
@@ -70,6 +71,7 @@ import {
   RESOURCE_HUB_TERRAFORM_TAB_PARTIAL_CAPTURE_LINE,
 } from "@/lib/infra-evidence/resource-hub-tab-partial-capture-copy";
 import { SecureNowInfraPartialCaptureStrip } from "@/components/product-line/SecureNowInfraPartialCaptureStrip";
+import { isAzureAiWorkloadResourceType } from "@/lib/product-line/azure-ai-workload-classifier";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
 import { infrastructureResourcesPathForProductLine } from "@/lib/product-line/securenow-infrastructure-resources-route";
@@ -1662,6 +1664,13 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
               snapshotId={resolvedSnapshotId}
               runId={resolvedRunId}
             />
+            {isSecureNowProductLine(productLine)
+              && isAzureAiWorkloadResourceType(hub.currentConfiguration?.resourceType) ? (
+              <ResourceHubDeclaredInfluenceAssertionPanel
+                cloudResourceId={cloudResourceId}
+                disabled={overviewPartialCapture}
+              />
+            ) : null}
             <section className={cnCard}>
               <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>Ask about this resource</h2>
               <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
