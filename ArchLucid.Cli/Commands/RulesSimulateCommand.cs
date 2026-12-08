@@ -28,6 +28,8 @@ internal static class RulesSimulateCommand
     public static async Task<int> RunAsync(string[] args)
     {
         string? runId = null;
+        FindingSeverity syntheticSeverity = FindingSeverity.Warning;
+        int syntheticCount = 1;
         ArchLucidProjectScaffolder.ArchLucidCliConfig? config = CliCommandShared.TryLoadConfigFromCwd();
 
         for (int i = 0; i < args.Length; i++)
@@ -42,12 +44,13 @@ internal static class RulesSimulateCommand
 
             if (string.Equals(a, "--severity", StringComparison.Ordinal) && i + 1 < args.Length)
             {
-                if (!ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(args[++i].Trim(), true, out FindingSeverity _))
+                if (!ArchLucid.Contracts.Serialization.DefinedEnum.TryParse(args[++i].Trim(), true, out FindingSeverity parsedSeverity))
                 {
                     await Console.Error.WriteLineAsync("Invalid --severity. Use Critical, Error, Warning, Info.");
                     return CliExitCode.UsageError;
                 }
 
+                syntheticSeverity = parsedSeverity;
                 continue;
             }
 
@@ -61,6 +64,7 @@ internal static class RulesSimulateCommand
                     return CliExitCode.UsageError;
                 }
 
+                syntheticCount = count;
                 continue;
             }
 
@@ -84,7 +88,12 @@ internal static class RulesSimulateCommand
             return CliCommandShared.ExitCodeForFailedConnection(connection);
 
         SimulateRequestBody body =
-            new();
+            new()
+            {
+                RunId = runId,
+                SyntheticSeverity = syntheticSeverity,
+                SyntheticCount = syntheticCount
+            };
 
         Uri relativeUri = new("v1/governance/pre-commit/simulate", UriKind.Relative);
 
@@ -148,5 +157,24 @@ internal static class RulesSimulateCommand
         return UnicodeTextBoundary.ScalarPrefix(raw, max);
     }
 
-    private sealed class SimulateRequestBody;
+    private sealed class SimulateRequestBody
+    {
+        public required string RunId
+        {
+            get;
+            init;
+        }
+
+        public FindingSeverity SyntheticSeverity
+        {
+            get;
+            init;
+        }
+
+        public int SyntheticCount
+        {
+            get;
+            init;
+        }
+    }
 }
