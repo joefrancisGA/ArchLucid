@@ -21,4 +21,5 @@ def test_closeout_and_assets_present() -> None:
     assert PLACEMENT_RESOLVER.is_file()
     assert "MaintenanceCapturePlacementResolver" in text
     assert "GovernedMaintenanceShadowCohort" in text
-    assert "partial closeout" in text.lower()
+    assert "engineering tracking **closed**" in text.lower()
+    assert "g-assurance-45" in text.lower()
