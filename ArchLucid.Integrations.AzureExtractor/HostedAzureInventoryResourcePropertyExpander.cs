@@ -683,6 +683,84 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddArmReferenceProperty(propertiesElement, properties, "partnerDatabase");
         }
 
+        if (resourceType.Contains("firewallPolicies", StringComparison.OrdinalIgnoreCase)
+            && !resourceType.Contains("/ruleCollectionGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "basePolicy");
+            AddJsonObjectProperty(propertiesElement, properties, "transportSecurity");
+        }
+
+        if (resourceType.Contains("auditingSettings", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("extendedAuditingSettings", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "storageEndpoint");
+            AddArmReferenceProperty(propertiesElement, properties, "storageAccountResourceId");
+        }
+
+        if (resourceType.Contains("/instanceFailoverGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "managedInstancePairs");
+        }
+
+        if (resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "restoreParameters");
+        }
+
+        if (resourceType.Contains("Microsoft.Kusto/clusters/databases", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "leaderClusterResourceId");
+        }
+
+        if (resourceType.Equals("Microsoft.Batch/batchAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
+        }
+
+        if (resourceType.Contains("Microsoft.NetApp", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/volumes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "dataProtection");
+        }
+
+        if (resourceType.Contains("/namedValues", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "keyVault");
+        }
+
+        if (resourceType.Contains("/loggers", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("Microsoft.ApiManagement", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "resourceId");
+            AddJsonObjectProperty(propertiesElement, properties, "credentials");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/metricalerts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "scopes");
+            AddJsonArrayProperty(propertiesElement, properties, "actions");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/autoscalesettings", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "targetResourceUri");
+        }
+
+        if (resourceType.Contains("/linkedStorageAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "storageAccountIds");
+        }
+
+        if (resourceType.Contains("dataCollectionRuleAssociations", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "dataCollectionRuleId");
+        }
+
+        if (resourceType.Contains("/backupInstances", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "dataSource");
+        }
+
         return properties;
     }
 

@@ -1509,6 +1509,134 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch26_firewall_data_monitor_and_backup_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000005";
+        const string keyVaultId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string firewallPolicyId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/parent";
+        const string childPolicyId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/child";
+        const string storageId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/audit";
+        const string sqlServerId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string miId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/managedInstances/mi1";
+        const string partnerMiId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/managedInstances/mi2";
+        const string cosmosId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cosmos1";
+        const string cosmosSourceId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cosmos-source";
+        const string kustoDbId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Kusto/clusters/follower/databases/db1";
+        const string kustoLeaderId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Kusto/clusters/leader";
+        const string batchId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Batch/batchAccounts/batch1";
+        const string volumeId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.NetApp/netAppAccounts/acc/capacityPools/pool/volumes/vol1";
+        const string snapshotPolicyId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.NetApp/netAppAccounts/acc/snapshotPolicies/pol1";
+        const string remoteVolumeId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.NetApp/netAppAccounts/acc/capacityPools/pool/volumes/vol2";
+        const string aksId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aks1";
+        const string desId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/diskEncryptionSets/des1";
+        const string appId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.App/containerApps/app1";
+        const string registryId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerRegistry/registries/acr1";
+        const string namedValueId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1/namedValues/secret";
+        const string loggerId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1/loggers/eh";
+        const string eventHubId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1";
+        const string alertId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/metricalerts/cpu";
+        const string actionGroupId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/actionGroups/ag1";
+        const string vmId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1";
+        const string autoscaleId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/autoscalesettings/scale1";
+        const string vmssId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachineScaleSets/vmss1";
+        const string workspaceId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string linkedStorageId = $"{workspaceId}/linkedStorageAccounts/Query";
+        const string dcrId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/dataCollectionRules/dcr1";
+        const string dcraId = $"{vmId}/providers/Microsoft.Insights/dataCollectionRuleAssociations/assoc1";
+        const string backupId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DataProtection/backupVaults/vault1/backupInstances/disk1";
+        const string diskId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/disks/disk1";
+        const string templateId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.VirtualMachineImages/imageTemplates/img1";
+        const string galleryImageId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/galleries/gal/images/img";
+        const string transportSecurityJson = """
+            { "certificateAuthority": { "keyVaultSecretId": "https://kv1.vault.azure.net/secrets/ca" } }
+            """;
+        const string pairsJson = $$"""
+            [ { "partnerManagedInstanceId": "{{partnerMiId}}" } ]
+            """;
+        const string restoreJson = $$"""
+            { "restoreSource": "{{cosmosSourceId}}" }
+            """;
+        const string encryptionJson = """
+            { "keyVaultProperties": { "keyIdentifier": "https://kv1.vault.azure.net/keys/batch" } }
+            """;
+        const string dataProtectionJson = $$"""
+            {
+              "snapshot": { "snapshotPolicyId": "{{snapshotPolicyId}}" },
+              "replication": { "remoteVolumeResourceId": "{{remoteVolumeId}}" }
+            }
+            """;
+        const string poolsJson = $$"""
+            [ { "diskEncryptionSetID": "{{desId}}" } ]
+            """;
+        const string configurationJson = """
+            { "registries": [ { "server": "acr1.azurecr.io" } ] }
+            """;
+        const string namedValueJson = """
+            { "secretIdentifier": "https://kv1.vault.azure.net/secrets/apim" }
+            """;
+        const string actionsJson = $$"""
+            [ { "actionGroupId": "{{actionGroupId}}" } ]
+            """;
+        const string scopesJson = $$"""
+            [ "{{vmId}}" ]
+            """;
+        const string storageIdsJson = $$"""
+            [ "{{storageId}}" ]
+            """;
+        const string dataSourceJson = $$"""
+            { "resourceId": "{{diskId}}" }
+            """;
+        const string distributeJson = $$"""
+            [ { "galleryImageId": "{{galleryImageId}}" } ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new("Microsoft.Network/firewallPolicies", childPolicyId, "child", "eastus", null, null, new Dictionary<string, object?> { ["basePolicy.id"] = firewallPolicyId, ["transportSecurity"] = transportSecurityJson }),
+            new("Microsoft.Sql/servers/auditingSettings", $"{sqlServerId}/auditingSettings/Default", "Default", "eastus", null, null, new Dictionary<string, object?> { ["storageEndpoint"] = "https://audit.blob.core.windows.net/" }),
+            new("Microsoft.Sql/managedInstances/instanceFailoverGroups", $"{miId}/instanceFailoverGroups/fog", "fog", "eastus", null, null, new Dictionary<string, object?> { ["managedInstancePairs"] = pairsJson }),
+            new("Microsoft.DocumentDB/databaseAccounts", cosmosId, "cosmos1", "eastus", null, null, new Dictionary<string, object?> { ["restoreParameters"] = restoreJson }),
+            new("Microsoft.Kusto/clusters/databases", kustoDbId, "db1", "eastus", null, null, new Dictionary<string, object?> { ["leaderClusterResourceId"] = kustoLeaderId }),
+            new("Microsoft.Batch/batchAccounts", batchId, "batch1", "eastus", null, null, new Dictionary<string, object?> { ["encryption"] = encryptionJson }),
+            new("Microsoft.NetApp/netAppAccounts/capacityPools/volumes", volumeId, "vol1", "eastus", null, null, new Dictionary<string, object?> { ["dataProtection"] = dataProtectionJson }),
+            new("Microsoft.ContainerService/managedClusters", aksId, "aks1", "eastus", null, null, new Dictionary<string, object?> { ["agentPoolProfiles"] = poolsJson }),
+            new("Microsoft.App/containerApps", appId, "app1", "eastus", null, null, new Dictionary<string, object?> { ["configuration"] = configurationJson }),
+            new("Microsoft.ApiManagement/service/namedValues", namedValueId, "secret", "eastus", null, null, new Dictionary<string, object?> { ["keyVault"] = namedValueJson }),
+            new("Microsoft.ApiManagement/service/loggers", loggerId, "eh", "eastus", null, null, new Dictionary<string, object?> { ["resourceId"] = eventHubId }),
+            new("Microsoft.Insights/metricalerts", alertId, "cpu", "global", null, null, new Dictionary<string, object?> { ["actions"] = actionsJson, ["scopes"] = scopesJson }),
+            new("Microsoft.Insights/autoscalesettings", autoscaleId, "scale1", "eastus", null, null, new Dictionary<string, object?> { ["targetResourceUri"] = vmssId }),
+            new("Microsoft.OperationalInsights/workspaces/linkedStorageAccounts", linkedStorageId, "Query", "eastus", null, null, new Dictionary<string, object?> { ["storageAccountIds"] = storageIdsJson }),
+            new("Microsoft.Insights/dataCollectionRuleAssociations", dcraId, "assoc1", "eastus", null, null, new Dictionary<string, object?> { ["dataCollectionRuleId"] = dcrId }),
+            new("Microsoft.DataProtection/backupVaults/backupInstances", backupId, "disk1", "eastus", null, null, new Dictionary<string, object?> { ["dataSource"] = dataSourceJson }),
+            new("Microsoft.VirtualMachineImages/imageTemplates", templateId, "img1", "eastus", null, null, new Dictionary<string, object?> { ["distribute"] = distributeJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallPolicyToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallPolicyToBasePolicy && row.ToResourceId == firewallPolicyId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlAuditingToStorage && row.FromResourceId == sqlServerId && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlManagedInstanceFailoverToPartner && row.ToResourceId == partnerMiId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.CosmosAccountToRestoreSource && row.ToResourceId == cosmosSourceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.KustoDatabaseToLeaderCluster && row.ToResourceId == kustoLeaderId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BatchAccountToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NetAppVolumeToSnapshotPolicy && row.ToResourceId == snapshotPolicyId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NetAppVolumeToRemoteVolume && row.ToResourceId == remoteVolumeId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ManagedClusterToDiskEncryptionSet && row.ToResourceId == desId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerAppToContainerRegistry && row.ToResourceId == registryId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApimNamedValueToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApimLoggerToDestination && row.ToResourceId == eventHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MetricAlertToActionGroup && row.ToResourceId == actionGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MetricAlertToScope && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AutoscaleSettingToTarget && row.ToResourceId == vmssId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LogAnalyticsLinkedStorage && row.FromResourceId == workspaceId && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DataCollectionRuleAssociationToRule && row.FromResourceId == vmId && row.ToResourceId == dcrId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BackupInstanceToDataSource && row.ToResourceId == diskId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ImageTemplateToSharedGallery && row.ToResourceId == galleryImageId);
+    }
+
+    [Fact]
     public void Build_emits_batch25_nic_vm_dns_and_platform_associations()
     {
         const string subscriptionId = "00000000-0000-0000-0000-000000000004";
