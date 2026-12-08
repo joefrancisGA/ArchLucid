@@ -3,6 +3,11 @@ name: FND-013 Aspects Ledger Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd013-aspects-ledger.yml"
+      - "schemas/aspects/measurement-ledger/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd013_aspects_ledger.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
