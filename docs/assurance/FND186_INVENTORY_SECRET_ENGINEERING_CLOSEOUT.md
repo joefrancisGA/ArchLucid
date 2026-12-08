@@ -18,7 +18,7 @@
 
 ## Behavioral honesty
 
-- Redaction runs on the **flattened property bag** written to `resources.json` today. It does not yet cover per-resource **whole ARM forensic JSON** (that write path is **FND-187**; reuse the same catalog before write there).
+- Redaction runs on the **flattened property bag** written to `resources.json`. Per-resource **whole ARM forensic JSON** uses the same catalog via `RedactArmResourceDocument` on the **inventory FND-187** package path ([#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279); [FND-187 inventory closeout](FND187_INVENTORY_FORENSIC_ARM_ENGINEERING_CLOSEOUT.md)).
 - Companion zip entries (`app-settings-hosts`, ADF linked services, Logic App connection rows) were already host/id-only; this slice closes the leak through resource `properties`.
 - Bland app-setting names with no secret marker are not classified. Workflow `definition` continues to use `[REDACTED]` via the existing structured redactor, not `[REDACTED_NOT_IN_PACKAGE]`.
 

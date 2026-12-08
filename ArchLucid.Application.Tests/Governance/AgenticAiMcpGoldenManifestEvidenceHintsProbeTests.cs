@@ -95,6 +95,29 @@ public sealed class AgenticAiMcpGoldenManifestEvidenceHintsProbeTests
     }
 
     [Fact]
+    public void SatisfiesAnyHint_true_for_relationship_description_hint_with_tool_lexeme()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Relationships =
+            [
+                new ManifestRelationship
+                {
+                    SourceId = "a",
+                    TargetId = "b",
+                    Description = "Invokes MCP tool for inventory lookup",
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["relationships[].Description"]).Should().BeTrue();
+    }
+
+    [Fact]
     public void SatisfiesAnyHint_true_for_tags_agenticLexeme_when_tag_mentions_mcp()
     {
         GoldenManifest manifest = new()
@@ -135,29 +158,6 @@ public sealed class AgenticAiMcpGoldenManifestEvidenceHintsProbeTests
         AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
             manifest,
             ["services[].ServiceName.agenticLexeme"]).Should().BeTrue();
-    }
-
-    [Fact]
-    public void SatisfiesAnyHint_true_for_relationship_description_hint_with_tool_lexeme()
-    {
-        GoldenManifest manifest = new()
-        {
-            RunId = Guid.NewGuid().ToString("D"),
-            SystemName = "hints-demo",
-            Relationships =
-            [
-                new ManifestRelationship
-                {
-                    SourceId = "a",
-                    TargetId = "b",
-                    Description = "Invokes MCP tool for inventory lookup",
-                },
-            ],
-        };
-
-        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
-            manifest,
-            ["relationships[].Description"]).Should().BeTrue();
     }
 
     [Fact]

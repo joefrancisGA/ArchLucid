@@ -1,6 +1,6 @@
 # FND-187 engineering closeout — inventory forensic ARM JSON
 
-**Status:** Engineering substantially complete on hosted extractor path (2026-12-08). Floor: [`INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md`](../securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md). **Not** the AI exposure FND-187 in [`FND187_ENGINEERING_CLOSEOUT.md`](FND187_ENGINEERING_CLOSEOUT.md).
+**Status:** Engineering **closed** for delivered hosted extractor scope (2026-12-08). **Merged:** [#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279) on `master`. Floor: [`INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md`](../securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md). **Not** the AI exposure FND-187 in [`FND187_ENGINEERING_CLOSEOUT.md`](FND187_ENGINEERING_CLOSEOUT.md).
 
 ## Shipped
 
@@ -19,7 +19,7 @@
 | **E2E unit path** | Collector HTTP stub → ZIP → inventory reader with FND-186 redaction (Integrations tests). |
 | **Package size (stub)** | Manifest warning `comprehensive-collection-package-byte-size-large` when ZIP ≥ 48 MiB (FND-192 precursor). |
 
-**PR track:** [#10268](https://github.com/joefrancisGA/ArchLucid/pull/10268) (`cursor/fnd-187-forensic-arm-json-2916`).
+**PR track:** [#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279) (`cursor/fnd-187-forensic-arm-json-2916`).
 
 ## Verification commands
 
@@ -29,19 +29,18 @@ dotnet test ArchLucid.Application.Tests --filter 'FullyQualifiedName~ForensicArm
 dotnet test ArchLucid.Core.Tests --filter 'FullyQualifiedName~SpillPaths'
 ```
 
-## Remaining (not blocking merge of core collector/package/ingest)
+## Open follow-ups (tracked on downstream rows)
 
-| Item | Notes |
+| Item | Backlog |
 | --- | --- |
-| **FND-188 consumer** | Auto-flatten must read hydrated forensic JSON from materialize path. |
-| **FND-192** | Per-subscription GET budget and policy-linked stop rules (beyond collection-wide stub). |
-| **Truncation heuristics** | Type-specific signals when list JSON looks full but omits nested bodies (beyond trivial-empty detection). |
-| **Golden ZIP bytes** | Committed fixture archive optional; dynamic HttpClient round-trip tests cover list→GET→redacted read today. |
-| **FND-186 closeout PR** | Docs-only inventory secret catalog closeout if [#10249](https://github.com/joefrancisGA/ArchLucid/pull/10249) still open. |
+| **Auto-flatten consumer** | **FND-188** — read hydrated forensic JSON from materialize path. |
+| **GET / size policy** | **FND-192** — per-subscription GET budget and policy-linked stop rules (beyond collection-wide stub). |
+| **Truncation heuristics** | Optional hardening when list JSON looks full but omits nested bodies (beyond trivial-empty detection). |
+| **Golden ZIP bytes** | Optional committed fixture; dynamic HttpClient round-trip tests cover list→GET→redacted read today. |
+| **Persisted counts** | Optional SQL/materialize request fields for forensic document counts (metrics on materialize result only today). |
 
 ## What is next in the inventory floor sequence
 
-1. **Merge FND-187** when CI green.
-2. **FND-188** — auto-flatten non-secret properties with row-size cap pointing at forensic document.
-3. **FND-189** — strict flattened-key manifest + fixture CI.
-4. **FND-190** — Data flow floor oracle.
+1. **FND-188** — auto-flatten non-secret properties with row-size cap pointing at forensic document.
+2. **FND-189** — strict flattened-key manifest + fixture CI.
+3. **FND-190** — Data flow floor oracle.
