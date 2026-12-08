@@ -15,12 +15,15 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 48 | Aspects-app-gov-snapshot | `cursor/test-aspects-app-gov-snapshot-577a` | `PolicyPackBeforeAfterConfigurationSnapshotBuilderTests` gate/boundary guards |
+| 50 | Aspects-tenancy-slug | `cursor/test-aspects-tenancy-slug-577a` | `TenantSlugNormalizerTests` + `ProvenanceQueryServiceTests` boundaries |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 48 | Aspects-app-gov-snapshot | #10226 |
+| 47 | Aspects-app-gov | #10208 |
+| 46 | Aspects-0048 | #10191 |
 | 40 | Aspects-next | **Trunk** `a32c818` + `4ecda4ca7a` (TEST-ASPECTS-0024/0025); verified scoped `dotnet test` 2026-12-08 |
 | 39 | EL-CLI | #10098 |
 | 44 | EL-6c | #10106 |
@@ -35,8 +38,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 46 | Aspects-0048 | #10191 | `cursor/test-aspects-0048-fix-577a` |
-| 47 | Aspects-app-gov | #10208 | `cursor/test-aspects-app-gov-scope-577a` |
+| 49 | Aspects-provenance | #10242 | `cursor/test-aspects-app-gov-validation-577a` |
 
 ## Queued (dequeue in order)
 
