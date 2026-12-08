@@ -142,7 +142,7 @@ public static class GovernanceStickinessHttpMapper
             return new GovernanceHttpValidation("acceptedEvidenceSha256 must be 64 characters.", ProblemTypes.ValidationFailed);
 
         if (request.ApprovedUtc == default || request.ApprovedUtc.Offset != TimeSpan.Zero)
-            return new GovernanceHttpValidation("approvedUtc must be a zoned timestamp.", ProblemTypes.ValidationFailed);
+            return new GovernanceHttpValidation("approvedUtc must be UTC (offset +00:00).", ProblemTypes.ValidationFailed);
 
         GovernanceHttpValidation? expiryValidation = ValidateRiskExceptionExpiry(request.ExpiresUtc);
 
