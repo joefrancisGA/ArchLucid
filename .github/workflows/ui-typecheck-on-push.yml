@@ -1,11 +1,10 @@
 # Keep gitleaks, wiring guards and lint on trunk pushes. Build-backed jobs run
-# only on RC branches. RC35 retains its automatic private-beta push checks.
-# Manually dispatch on an RC branch to include the OpenAPI v1 snapshot.
+# only on numbered RC branches. Manually dispatch on an RC branch for OpenAPI v1 snapshot.
 name: UI typecheck on push
 
 on:
   push:
-    branches: [main, master, RC35]
+    branches: [main, master]
   workflow_dispatch:
 
 concurrency:
