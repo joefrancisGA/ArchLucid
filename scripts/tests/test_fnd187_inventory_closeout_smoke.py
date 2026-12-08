@@ -34,7 +34,7 @@ class Fnd187InventoryCloseoutSmokeTests(unittest.TestCase):
             inventory_row,
             "inventory FND-187 Medium table row should be removed after closeout",
         )
-        self.assertIn("| fnd-188 |", lower)
+        self.assertIn("| fnd-189 |", lower)
 
 
 if __name__ == "__main__":

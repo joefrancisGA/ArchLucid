@@ -51,7 +51,7 @@ References: [projects](https://learn.microsoft.com/en-us/azure/templates/microso
 
 ## Verification steps (owner or lab — optional after this decision)
 
-Use [`../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md`](../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md) when a lab subscription is available. Those steps can **confirm or refute** whether Reader collection already carries project/agent rows in `resources.json` / forensic documents. They do **not** reopen FND-192 unless product direction chooses to ship a companion.
+Use [`../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md`](../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md) when a lab subscription is available (`scripts/assurance/analyze_fnd192_foundry_lab_package.py` automates package analysis). Those steps can **confirm or refute** whether Reader collection already carries project/agent rows in `resources.json` / forensic documents. They do **not** reopen FND-192 unless product direction chooses to ship a companion.
 
 ## Decision
 

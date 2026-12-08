@@ -17,7 +17,7 @@
 | **Materialize metrics** | `AzureInventorySnapshotMaterializeResult` exposes `ForensicArmResourceDocumentCount` and `ForensicArmResourceDocumentHydratedCount`. |
 | **GET budget (stub)** | 2,000 Reader GET attempts per collection + manifest warning `forensic-arm-reader-get-budget-exhausted:{cap}`. |
 | **E2E unit path** | Collector HTTP stub → ZIP → inventory reader with FND-186 redaction (Integrations tests). |
-| **Package size (stub)** | Manifest warning `comprehensive-collection-package-byte-size-large` when ZIP ≥ 48 MiB (FND-192 precursor). |
+| **Package size (stub)** | Manifest warning `comprehensive-collection-package-byte-size-large` when ZIP ≥ 48 MiB (FND-194 precursor). |
 
 **PR track:** [#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279) (`cursor/fnd-187-forensic-arm-json-2916`).
 
@@ -34,7 +34,7 @@ dotnet test ArchLucid.Core.Tests --filter 'FullyQualifiedName~SpillPaths'
 | Item | Backlog |
 | --- | --- |
 | **Auto-flatten consumer** | **FND-188** — read hydrated forensic JSON from materialize path. |
-| **GET / size policy** | **FND-192** — per-subscription GET budget and policy-linked stop rules (beyond collection-wide stub). |
+| **GET / size policy** | **FND-194** — per-subscription GET budget and policy-linked stop rules (beyond collection-wide stub). |
 | **Truncation heuristics** | Optional hardening when list JSON looks full but omits nested bodies (beyond trivial-empty detection). |
 | **Golden ZIP bytes** | Optional committed fixture; dynamic HttpClient round-trip tests cover list→GET→redacted read today. |
 | **Persisted counts** | Optional SQL/materialize request fields for forensic document counts (metrics on materialize result only today). |

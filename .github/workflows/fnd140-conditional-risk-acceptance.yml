@@ -22,9 +22,19 @@ on:
       - 'scripts/assurance/generate_fnd140_product_receipts.sh'
       - 'scripts/ci/tests/test_fnd140_product_receipt.py'
       - 'scripts/ci/tests/test_fnd140_committed_evidence.py'
+      - 'scripts/ci/tests/test_fnd140_securenow_parity.py'
       - 'scripts/assurance/record_fnd140_evidence.py'
       - 'docs/assurance/evidence/fnd140/**'
       - 'scripts/tests/test_fnd140_evidence_smoke.py'
+      - 'scripts/tests/test_fnd140_closeout_doc_smoke.py'
+      - 'scripts/tests/test_fnd140_active_backlog_smoke.py'
+      - 'scripts/ci/tests/test_fnd140_first_verification_slice.py'
+      - 'scripts/ci/tests/test_fnd140_all_worlds_checkpoints.py'
+      - 'scripts/ci/tests/test_fnd140_incremental_matches_full.py'
+      - 'scripts/assurance/fnd140_regression.sh'
+      - 'docs/assurance/evidence/fnd140/README.md'
+      - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
       - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
   contents: read
@@ -42,6 +52,6 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
-          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence -v
-          python3 scripts/tests/test_fnd140_evidence_smoke.py
+          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice scripts.ci.tests.test_fnd140_all_worlds_checkpoints scripts.ci.tests.test_fnd140_incremental_matches_full -v
+          python -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke -v
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release

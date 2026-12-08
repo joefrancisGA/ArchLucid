@@ -45,7 +45,9 @@ try
     Require(request.TryGetProperty("releaseSha", out JsonElement releaseSha) && releaseSha.GetString() == revision, "releaseSha");
     Require(request.TryGetProperty("suiteSha256", out JsonElement suiteElement) && suiteElement.GetString() == suitePin, "suiteSha256");
 
-    JsonElement receipt = Fnd140ProductReceiptEvaluator.EvaluateRequest(request, product);
+    JsonElement receipt = product == "SecureNow"
+        ? SecureNowFnd140ReceiptBoundary.Evaluate(request)
+        : Fnd140ProductReceiptEvaluator.EvaluateRequest(request, product);
     byte[] receiptCanonical = Fnd140CanonicalJson.CanonicalBytes(receipt);
     Console.OpenStandardOutput().Write(receiptCanonical);
     Environment.Exit(0);
