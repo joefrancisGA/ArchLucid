@@ -33,13 +33,14 @@ PREFERRED_NEW_ROW_IDS: dict[str, str] = {
     "/architecture/reviews/[reviewId]/findings/[findingId]/evidence-trace": "ERU",
     "/architecture/reviews/[reviewId]/provenance": "RRP",
     "/architecture/reviews/[reviewId]/print": "APR",
-    "/architecture/reviews/[reviewId]?archTab=activity": "REA",
-    "/architecture/reviews/[reviewId]?archTab=clarifications": "REC",
-    "/architecture/reviews/[reviewId]?archTab=diagram": "RED",
-    "/architecture/reviews/[reviewId]?archTab=evidence": "REE",
-    "/architecture/reviews/[reviewId]?archTab=findings": "REF",
-    "/architecture/reviews/[reviewId]?archTab=governance": "REG",
-    "/architecture/reviews/[reviewId]?archTab=overview": "REO",
+    "/architecture/reviews/[reviewId]?reviewTab=activity": "REA",
+    "/architecture/reviews/[reviewId]?reviewTab=decisions-remediation": "REC",
+    "/architecture/reviews/[reviewId]?reviewTab=architecture": "RED",
+    "/architecture/reviews/[reviewId]?reviewTab=evidence": "REE",
+    "/architecture/reviews/[reviewId]?reviewTab=findings": "REF",
+    "/architecture/reviews/[reviewId]?reviewTab=policies": "REG",
+    "/architecture/reviews/[reviewId]?reviewTab=overview": "REO",
+    "/architecture/reviews/[reviewId]?reviewTab=review-package": "RPK",
     "/insights/pilot-outcomes": "SPP",
     "/insights/sponsor-report": "SPE",
 }
@@ -154,7 +155,7 @@ WORKBOOK_PATH_MIGRATIONS: dict[str, str] = {
     ),
     "/reviews/[runId]/provenance": "/architecture/reviews/[reviewId]/provenance",
     "/reviews/[runId]/signed-record": "/architecture/reviews/[reviewId]/signed-record",
-    "/reviews/[runId]?archTab=governance": "/architecture/reviews/[reviewId]?archTab=governance",
+    "/reviews/[runId]?archTab=governance": "/architecture/reviews/[reviewId]?reviewTab=policies",
     # Workbook rows that still use the old dynamic segment after /architecture/reviews/ prefix migration.
     "/architecture/reviews/[runId]": "/architecture/reviews/[reviewId]",
     "/architecture/reviews/[runId]/findings/[findingId]": "/architecture/reviews/[reviewId]/findings/[findingId]",
@@ -163,13 +164,20 @@ WORKBOOK_PATH_MIGRATIONS: dict[str, str] = {
     ),
     "/architecture/reviews/[runId]/provenance": "/architecture/reviews/[reviewId]/provenance",
     "/architecture/reviews/[runId]/print": "/architecture/reviews/[reviewId]/print",
-    "/architecture/reviews/[runId]?archTab=activity": "/architecture/reviews/[reviewId]?archTab=activity",
-    "/architecture/reviews/[runId]?archTab=clarifications": "/architecture/reviews/[reviewId]?archTab=clarifications",
-    "/architecture/reviews/[runId]?archTab=diagram": "/architecture/reviews/[reviewId]?archTab=diagram",
-    "/architecture/reviews/[runId]?archTab=evidence": "/architecture/reviews/[reviewId]?archTab=evidence",
-    "/architecture/reviews/[runId]?archTab=findings": "/architecture/reviews/[reviewId]?archTab=findings",
-    "/architecture/reviews/[runId]?archTab=governance": "/architecture/reviews/[reviewId]?archTab=governance",
-    "/architecture/reviews/[runId]?archTab=overview": "/architecture/reviews/[reviewId]?archTab=overview",
+    "/architecture/reviews/[runId]?archTab=activity": "/architecture/reviews/[reviewId]?reviewTab=activity",
+    "/architecture/reviews/[runId]?archTab=clarifications": "/architecture/reviews/[reviewId]?reviewTab=decisions-remediation",
+    "/architecture/reviews/[runId]?archTab=diagram": "/architecture/reviews/[reviewId]?reviewTab=architecture",
+    "/architecture/reviews/[runId]?archTab=evidence": "/architecture/reviews/[reviewId]?reviewTab=evidence",
+    "/architecture/reviews/[runId]?archTab=findings": "/architecture/reviews/[reviewId]?reviewTab=findings",
+    "/architecture/reviews/[runId]?archTab=governance": "/architecture/reviews/[reviewId]?reviewTab=policies",
+    "/architecture/reviews/[runId]?archTab=overview": "/architecture/reviews/[reviewId]?reviewTab=overview",
+    "/architecture/reviews/[reviewId]?archTab=activity": "/architecture/reviews/[reviewId]?reviewTab=activity",
+    "/architecture/reviews/[reviewId]?archTab=clarifications": "/architecture/reviews/[reviewId]?reviewTab=decisions-remediation",
+    "/architecture/reviews/[reviewId]?archTab=diagram": "/architecture/reviews/[reviewId]?reviewTab=architecture",
+    "/architecture/reviews/[reviewId]?archTab=evidence": "/architecture/reviews/[reviewId]?reviewTab=evidence",
+    "/architecture/reviews/[reviewId]?archTab=findings": "/architecture/reviews/[reviewId]?reviewTab=findings",
+    "/architecture/reviews/[reviewId]?archTab=governance": "/architecture/reviews/[reviewId]?reviewTab=policies",
+    "/architecture/reviews/[reviewId]?archTab=overview": "/architecture/reviews/[reviewId]?reviewTab=overview",
     "/architectures": "/architecture/architectures",
     "/architectures/new": "/architecture/architectures/new",
     "/architectures/[architectureId]": "/architecture/architectures/[architectureId]",
@@ -374,9 +382,9 @@ def discover_tab_paths() -> list[str]:
     advisory_tabs = _parse_ts_string_array(UI_LIB_DIR / "advisory-hub-tab.ts", "ADVISORY_HUB_TAB_IDS")
     digests_tabs = _parse_ts_string_array(UI_LIB_DIR / "digests-hub-tab.ts", "DIGESTS_HUB_TAB_IDS")
     alert_rules_tabs = _parse_ts_string_array(UI_LIB_DIR / "alerts-hub-tab.ts", "ALERT_RULES_HUB_TAB_IDS")
-    arch_tabs = _parse_ts_string_array(
-        UI_LIB_DIR / "architecture" / "architecture-workspace-tabs.ts",
-        "ARCHITECTURE_WORKSPACE_TAB_IDS",
+    review_tabs = _parse_ts_string_array(
+        UI_LIB_DIR / "review-detail-workspace-tabs.ts",
+        "REVIEW_DETAIL_TAB_IDS",
     )
 
     paths: list[str] = []
@@ -391,8 +399,8 @@ def discover_tab_paths() -> list[str]:
         paths.append(_tab_path("/administration/users", "tab", tab_id))
     for path_mode in ("quick-review", "guided-intake", "detailed"):
         paths.append(_tab_path("/architecture/reviews/new", "path", path_mode))
-    for tab_id in arch_tabs:
-        paths.append(_tab_path("/architecture/reviews/[reviewId]", "archTab", tab_id))
+    for tab_id in review_tabs:
+        paths.append(_tab_path("/architecture/reviews/[reviewId]", "reviewTab", tab_id))
     return sorted(set(paths))
 
 
@@ -555,7 +563,7 @@ def suggest_row_id(path: str, used_ids: set[str]) -> str:
                 tokens.append(segment[1].upper())
 
     if query:
-        for key in ("archTab", "path", "tab"):
+        for key in ("reviewTab", "archTab", "path", "tab"):
             marker = f"{key}="
             if marker in query:
                 value = query.split(marker, 1)[1].split("&", 1)[0]

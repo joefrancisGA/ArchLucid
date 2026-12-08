@@ -57,7 +57,10 @@ export function OperatorReportProblemAction(
     (value: SetStateAction<boolean>) => {
       setOpenState((current) => {
         const next = typeof value === "function" ? value(current) : value;
-        syncReportProblemOpenToUrl(next);
+
+        if (next !== current) {
+          syncReportProblemOpenToUrl(next);
+        }
 
         return next;
       });

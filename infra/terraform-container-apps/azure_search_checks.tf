@@ -1,7 +1,11 @@
 check "azure_search_consumed_location" {
   assert {
-    condition = !local.azure_search_service_configured || length(data.azurerm_search_service.search_consumed) == 0 || (
-      lower(data.azurerm_search_service.search_consumed[0].location) == lower(trimspace(var.azure_search_expected_location))
+    condition = !local.azure_search_service_configured || length(data.azapi_resource.search_consumed_arm) == 0 || (
+      lower(try(
+        data.azapi_resource.search_consumed_arm[0].location,
+        data.azapi_resource.search_consumed_arm[0].output.location,
+        ""
+      )) == lower(trimspace(var.azure_search_expected_location))
     )
     error_message = "Consumed Azure AI Search region must match azure_search_expected_location."
   }

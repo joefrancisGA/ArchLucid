@@ -1,5 +1,5 @@
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
-import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
+import { resolveProductionEvalChromeForServer } from "@/lib/production-desk-chrome";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import {
   GOVERNANCE_SETUP_HREF,
@@ -16,7 +16,7 @@ import { governanceSetupPageSubtitle } from "./_sections/governance-setup-page-c
 
 /** Short-lived navigation shell for approval setup (GFX). */
 export default function GovernanceSetupLoading(): React.JSX.Element {
-  const pageSubtitle = governanceSetupPageSubtitle(isBuyerPolishedOperatorShellEnv());
+  const pageSubtitle = governanceSetupPageSubtitle(resolveProductionEvalChromeForServer());
 
   return (
     <div className="space-y-4 px-1 py-4 sm:px-0" data-testid="governance-setup-route-loading">

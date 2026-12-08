@@ -4,6 +4,8 @@ using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecurityEvidencePathRepositoryFanOutTests
 {
     [Fact]

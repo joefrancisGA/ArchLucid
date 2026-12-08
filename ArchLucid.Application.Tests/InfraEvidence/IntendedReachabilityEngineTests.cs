@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -767,16 +768,8 @@ public sealed class IntendedReachabilityEngineTests
             .Setup(repository => repository.TryGetSnapshotDetailAsync(scope, SnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(snapshot);
 
-        Mock<IAuditService> auditService = new();
-        auditService
-            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        OperationalSecurityFindingIngestService ingestService = new(
-            findingRepository,
-            auditService.Object,
-            new ArchLucid.Persistence.Transactions.InMemoryArchLucidUnitOfWorkFactory(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+        OperationalSecurityFindingIngestService ingestService =
+            OperationalSecurityFindingIngestTestFactory.Create(findingRepository);
 
         return new IntendedReachabilityEngine(
             snapshotRepository.Object,

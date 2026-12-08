@@ -34,8 +34,11 @@ internal static class AwsIamRoleArn
 
         foreach (char digit in accountId)
         {
-            if (!char.IsDigit(digit))
+            if (!IsAsciiDigit(digit))
+            {
+                accountId = string.Empty;
                 return false;
+            }
         }
 
         int resourceStart = colonAfterAccount + 1;
@@ -50,6 +53,8 @@ internal static class AwsIamRoleArn
 
         return true;
     }
+
+    private static bool IsAsciiDigit(char digit) => digit is >= '0' and <= '9';
 
     public static void EnsureAccountMatches(string accountId, string roleArn)
     {

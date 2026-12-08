@@ -52,7 +52,7 @@ public static class PostureObservationComparability
                 continue;
             }
 
-            if (group.Severity != support.Severity)
+            if (!SeverityBandsCompatible(group.Severity, support.Severity))
                 return null;
             group.Paths.Add(support.Path);
         }
@@ -93,6 +93,11 @@ public static class PostureObservationComparability
     {
         ArgumentNullException.ThrowIfNull(accepted);
         ArgumentNullException.ThrowIfNull(observed);
+
+        if (accepted.Format != observed.Format
+            || (accepted.Format == PostureLedger.FormatCurrent && (accepted.Comparison is null || observed.Comparison is null)))
+            return "incomparable_projection";
+
         Specimen acceptedSpecimen = ToSpecimen(accepted, scope);
         Specimen observedSpecimen = ToSpecimen(observed, scope);
         return ClassifyPair(acceptedSpecimen, observedSpecimen);
@@ -100,28 +105,49 @@ public static class PostureObservationComparability
 
     internal static Specimen ToSpecimen(Observation observation, Scope? scope)
     {
-        Projection projection = ProjectionFromSha256(observation.ProjectionSha256);
+        Projection projection = ToProjection(observation);
         DateTime effectiveUtc = observation.EffectiveUtc.Kind == DateTimeKind.Utc
             ? observation.EffectiveUtc
             : observation.EffectiveUtc.ToUniversalTime();
         return new(observation.CaptureId.ToString("D"), 0, observation.EvidenceSha256,
-            observation.Complete, SupportsFromExposures(observation.Exposures), scope, projection, effectiveUtc);
+            observation.Complete, SupportsFromExposures(observation.Exposures, observation.Format), scope, projection, effectiveUtc);
+    }
+
+    internal static Projection ToProjection(Observation observation)
+    {
+        if (observation.Format == PostureLedger.FormatCurrent && observation.Comparison is { } comparison)
+        {
+            return new(comparison.ScoreModelId, comparison.ComparisonPolicyId, comparison.ExposureIdentityId,
+                comparison.CriticalityMethodId, comparison.CoverageSemanticsId);
+        }
+
+        return ProjectionFromSha256(observation.ProjectionSha256);
     }
 
     internal static Projection ProjectionFromSha256(string projectionSha256) =>
         new(projectionSha256, projectionSha256, projectionSha256, projectionSha256, projectionSha256);
 
-    internal static Support[] SupportsFromExposures(Exposure[] exposures)
+    internal static Support[] SupportsFromExposures(Exposure[] exposures, int format)
     {
         List<Support> supports = [];
         foreach (Exposure exposure in exposures)
         {
+            string scenario = PostureLedger.ResolveScenarioId(format, exposure.ScenarioId);
             string asset = exposure.AssetId.ToString("D");
+            string severity = exposure.SeverityBand ?? (format == PostureLedger.FormatLegacy ? DefaultSeverity : "");
             foreach (Guid path in exposure.PathIds)
-                supports.Add(new(IntendedExposureScenario, asset, DefaultSeverity, path.ToString("D")));
+                supports.Add(new(scenario, asset, severity, path.ToString("D")));
         }
 
         return supports.ToArray();
+    }
+
+    private static bool SeverityBandsCompatible(string left, string right)
+    {
+        if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right))
+            return string.IsNullOrEmpty(left) && string.IsNullOrEmpty(right);
+
+        return string.Equals(left, right, StringComparison.Ordinal);
     }
 
     private static bool SupportListsEqual(IReadOnlyList<Support> left, IReadOnlyList<Support> right)

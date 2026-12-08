@@ -16,6 +16,6 @@ Every admission only refreshes evidence bound to a canonical capture. Neither a 
 
 ## Provider decision and verification
 
-The existing durable SQL path, catalog audit and exact capture checkpoint are sufficient for this bounded delivery. Event Grid or Event Hubs would add a transport boundary without fixing an incomplete inventory capture. Revisit a provider adapter only with evidence of a latency, retention, throughput or completeness need that this path cannot meet. Selective path/posture reassessment is FND-125.
+The existing durable SQL path, catalog audit and exact capture checkpoint are sufficient for this bounded delivery. Event Grid or Event Hubs would add a transport boundary without fixing an incomplete inventory capture. Revisit a provider adapter only with evidence of a latency, retention, throughput or completeness need that this path cannot meet; see [FND124 transport adoption gate](FND124_TRANSPORT_ADOPTION_GATE.md). Selective path/posture reassessment is FND-125.
 
 The focused checks exercise scope denial, stable replay identity, reordered/partial evidence, and convergence on an independently specified inventory in the presence of a missed deletion. Disposable SQL verification checks the real admission query, restart, stale/partial/tied and foreign evidence, and backpressure without asserting a deployed result. No production settings or Azure resources are changed.

@@ -164,6 +164,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
         var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
         ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+
         if (targetDesign is not null)
             request.Documents.Add(targetDesign);
         FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
@@ -185,6 +186,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             (false, true) => "design-sql-only",
             _ => "design-neither-platform",
         });
+
         if (!app || !sql)
         {
             FocusedBoundaryTestEvidence.Stage(output, "design-read-pinned-input-model");
@@ -226,6 +228,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                 "design-topology-present-required-platforms-missing");
         }
         Assert.True(app && sql, "The committed target design should propose an app platform and Azure SQL for the Golden brief.");
+
         if (expectedAppPlatform is { } expected)
             Assert.Contains(commit.Manifest.Services, service => service.RuntimePlatform == expected);
     }
@@ -250,6 +253,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
         // Only the focused synthetic fixture writes these optional artifacts. It never reads or re-locks the cohort.
         string? evidenceDirectory = Environment.GetEnvironmentVariable("ARCHLUCID_FRESH_GOLDEN_TRACE_DIRECTORY");
+
         if (!string.IsNullOrWhiteSpace(evidenceDirectory))
         {
             Directory.CreateDirectory(evidenceDirectory);
@@ -264,6 +268,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         JsonElement firstDecisions = ProjectDecisions(firstTrace, firstSnapshot);
         JsonElement secondDecisions = ProjectDecisions(secondTrace, secondSnapshot);
         bool matches = firstDecisions.GetRawText() == secondDecisions.GetRawText();
+
         if (!string.IsNullOrWhiteSpace(evidenceDirectory))
         {
             await File.WriteAllBytesAsync(Path.Combine(evidenceDirectory, "gc-001-fresh-comparison.json"),
@@ -353,8 +358,10 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
         byte[] sealedPriorTrace = await ReadTraceExportAsync(client, prior.RunId, ct);
 
         await RequireInventoryInPolicyAsync(client, ct);
-        using HttpResponseMessage stale = await client.PostReviewReplayForTestAsync(null, prior.RunId.ToString("D"),
-            commitReplay: true, manifestVersionOverride: ReplaySession.NewReplayCommittedManifestVersion(), cancellationToken: ct);
+        using HttpResponseMessage stale = await client.PostCommittedReviewReplayForPolicyDriftTestAsync(
+            prior.RunId.ToString("D"),
+            ReplaySession.NewReplayCommittedManifestVersion(),
+            ct);
         string problem = await stale.Content.ReadAsStringAsync(ct);
         Assert.False(stale.IsSuccessStatusCode, problem);
         Assert.Contains("policy pack pin drift", problem, StringComparison.OrdinalIgnoreCase);
@@ -419,6 +426,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                 NodeType = GraphNodeTypes.TopologyResource, Category = "TenantCurated" }],
         };
         GraphComplianceEvaluator evaluator = new();
+
         foreach (var cloud in new[] { ArchLucid.Contracts.Common.CloudProvider.Azure, ArchLucid.Contracts.Common.CloudProvider.Aws })
         {
             using IDisposable target = PilotModeGovernanceScope.BeginCloudTarget(cloud);
@@ -490,6 +498,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
             while (true)
             {
                 var current = await inventory.TryGetByPackageIdAsync(Scope, package, ct);
+
                 if (current is { CaptureStatus: AzureInventoryCaptureStatus.Succeeded })
                 {
                     var seal = await collection.TryCollectSnapshotAsync(Scope, assessment, [current.SnapshotId], ct);
@@ -987,6 +996,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
             ReplaceEntry(archive, "manifest.json", manifest.ToJsonString());
             Dictionary<string, object> storageProperties = new() { ["allowBlobPublicAccess"] = true };
+
             if (publicNetworkDisabled)
                 storageProperties["publicNetworkAccess"] = "Disabled";
             List<object> resources =
@@ -998,6 +1008,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                     properties = storageProperties,
                 },
             ];
+
             if (includePublicIp)
             {
                 resources.Add(new
@@ -1009,6 +1020,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                     properties = new { publicIPAllocationMethod = "Static" },
                 });
             }
+
             if (includeAppService)
                 resources.Add(new
                 {
@@ -1016,6 +1028,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                     name = "cohortapp", location = "eastus", resourceGroup = "rg",
                     properties = new { httpsOnly = true },
                 });
+
             if (includeSqlDatabase)
                 resources.Add(new
                 {

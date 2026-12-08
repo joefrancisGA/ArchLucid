@@ -37,4 +37,25 @@ public sealed class AwsIamRoleArnTests
 
         act.Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void TryGetAccountId_rejects_role_arn_whose_account_field_uses_fullwidth_digits()
+    {
+        const string roleArn = "arn:aws:iam::\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18\uFF19\uFF10\uFF11\uFF12:role/ReadOnly";
+
+        bool parsed = AwsIamRoleArn.TryGetAccountId(roleArn, out string accountId);
+
+        parsed.Should().BeFalse();
+        accountId.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EnsureAccountMatches_rejects_role_arn_whose_account_field_uses_fullwidth_digits()
+    {
+        const string roleArn = "arn:aws:iam::\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18\uFF19\uFF10\uFF11\uFF12:role/ReadOnly";
+
+        Action act = () => AwsIamRoleArn.EnsureAccountMatches("123456789012", roleArn);
+
+        act.Should().Throw<ArgumentException>();
+    }
 }
