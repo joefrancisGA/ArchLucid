@@ -11,7 +11,7 @@
 | Resource hub kind tag | Shipped (this slice) |
 | Data-flow stage parity test (classified types resolve a stage) | Shipped (this slice) |
 | Explorer list API `aiWorkloadKind` on `CloudResourceSummary` | Shipped (this slice) |
-| Persisted workload tag column on `CloudResourceIdentities` | **Open** — optional SQL polish; list API classifies from `resourceType` |
+| Persisted workload tag column on `CloudResourceIdentities` | Shipped — migration **458**; materialize upsert + explorer prefers stored `AiWorkloadKind` with `resourceType` fallback |
 | ML workspace data-flow stage parity | Shipped (Transform stage in `AzureInventoryDataFlowStageResolver`) |
 | Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped (this slice) |
 
