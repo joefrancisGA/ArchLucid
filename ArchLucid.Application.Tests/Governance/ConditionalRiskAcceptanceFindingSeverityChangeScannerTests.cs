@@ -20,6 +20,18 @@ public sealed class ConditionalRiskAcceptanceFindingSeverityChangeScannerTests
     }
 
     [Fact]
+    public void Returns_new_findings_at_or_above_warning()
+    {
+        Finding prior = Finding("a", FindingSeverity.Warning);
+
+        IReadOnlyList<string> touched = ConditionalRiskAcceptanceFindingSeverityChangeScanner.ListTouchedFindingIds(
+            [prior],
+            [Finding("a", FindingSeverity.Warning), Finding("c", FindingSeverity.Warning)]);
+
+        touched.Should().ContainSingle().Which.Should().Be("c");
+    }
+
+    [Fact]
     public void Returns_ids_only_when_severity_changed()
     {
         Finding priorA = Finding("a", FindingSeverity.Warning);
@@ -32,7 +44,7 @@ public sealed class ConditionalRiskAcceptanceFindingSeverityChangeScannerTests
             [priorA, priorB],
             [currentA, currentB, currentC]);
 
-        touched.Should().ContainSingle().Which.Should().Be("a");
+        touched.Should().BeEquivalentTo(["a", "c"]);
     }
 
     private static Finding Finding(string id, FindingSeverity severity) =>

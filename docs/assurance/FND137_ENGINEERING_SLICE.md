@@ -24,20 +24,22 @@
 | `IRiskExceptionConditionalApprovalRecordedListener` | FND-136 publisher seam → incremental index refresh |
 | `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
 | `ConditionalRiskAcceptanceApprovedConditionsMapper` | Maps recorded basis + `rule:` policy limits into FND-138 approved conditions |
-| `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis (no observed evidence yet) |
+| `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis via observed evidence producer |
 | `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
 | Policy pack publish / assign / archive | Workflow facade → policy pin selection |
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence (interim) | `ConditionalRiskAcceptanceObservedEvidenceAssembler` from basis + inventory graph neighborhood |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect; graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
+| Severity ingest | New findings at Warning+ on sealed snapshot diff |
+| Audit control evaluation | `AuditControlEvaluationService` → control touch selection (GUID + catalog control number) |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
 - FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
-- FND-138 control observations + live risk scores beyond interim graph/basis assembler
+- FND-138 numeric material risk beyond finding-inspect severity mapping (no active assessment/snapshot → no control observations)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 
@@ -47,4 +49,5 @@
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 ```

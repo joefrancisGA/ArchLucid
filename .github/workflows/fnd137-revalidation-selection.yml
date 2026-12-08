@@ -12,6 +12,7 @@ on:
       - 'ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier.cs'
       - 'ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceFindingSeverityChangeScanner.cs'
       - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineFindingsStage.cs'
+      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditControlEvaluationService.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/IConditionalRiskAcceptanceRevalidationIndexStore.cs'
       - 'ArchLucid.Persistence/Data/Repositories/*ConditionalRiskAcceptanceRevalidation*.cs'
       - 'ArchLucid.Persistence/Migrations/*_RiskExceptionConditionalRevalidationIndex.sql'
@@ -45,6 +46,8 @@ jobs:
           --results-directory "$RUNNER_TEMP/fnd137" --logger 'trx;LogFileName=revalidation-selection.trx'
       - name: Run FND-140 harness contract unit tests
         run: python3 -m unittest scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+      - name: Run FND-137 slice artifact smoke
+        run: python3 -m unittest scripts.tests.test_fnd137_slice_smoke -v
       - uses: actions/upload-artifact@v4
         if: always()
         with:

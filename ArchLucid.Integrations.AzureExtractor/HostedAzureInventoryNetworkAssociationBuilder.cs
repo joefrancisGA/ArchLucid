@@ -11,7 +11,7 @@ namespace ArchLucid.Integrations.AzureExtractor;
 /// <summary>
 ///     Derives <c>network-associations.json</c> rows from normalized hosted inventory resources (IE-RF-04–06).
 /// </summary>
-internal static class HostedAzureInventoryNetworkAssociationBuilder
+internal static partial class HostedAzureInventoryNetworkAssociationBuilder
 {
     public static IReadOnlyList<HostedAzureArmNetworkAssociationRecord> Build(
         IReadOnlyList<HostedAzureArmResourceRecord> resources)
@@ -128,6 +128,7 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddApplicationInsightsWorkspaceAssociations(resource, rows, keys);
             AddDataCollectionRuleDestinationAssociations(resource, rows, keys);
             AddDatabricksAccessConnectorStorageAssociations(resource, rows, keys);
+            AddAssociationTailBatch26(resource, rows, keys);
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);

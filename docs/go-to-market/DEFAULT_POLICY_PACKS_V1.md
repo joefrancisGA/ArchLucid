@@ -9,9 +9,9 @@
 **Last reviewed:** 2026-07-25
 
 
-**Objective:** Declare **45** first-party curated categories bundled with every net-new tenant provisioning (see `IDefaultPolicyPackSeeder` / embedded manifest `ArchLucid.Application/Governance/DefaultPolicyPacks/Bundled/bundled-policy-packs-v1.manifest.json`).
+**Objective:** Declare **50** first-party curated categories bundled with every net-new tenant provisioning (see `IDefaultPolicyPackSeeder` / embedded manifest `ArchLucid.Application/Governance/DefaultPolicyPacks/Bundled/bundled-policy-packs-v1.manifest.json`).
 
-> **Note:** Pack **#25 — Snowflake Security** ships in the bundled manifest as `snowflake-security.json` ([`docs/samples/policy-packs/snowflake-security/README.md`](../samples/policy-packs/snowflake-security/README.md)). The manifest ships **45** content files aligned with tenant provisioning (25 original V1 GA packs, **16** AWS/GCP peer packs for multi-cloud parity, plus **4** provider-neutral architecture-quality baseline packs for Reliability, Performance, Operational Excellence, and Sustainability).
+> **Note:** Pack **#25 — Snowflake Security** ships in the bundled manifest as `snowflake-security.json` ([`docs/samples/policy-packs/snowflake-security/README.md`](../samples/policy-packs/snowflake-security/README.md)). The manifest ships **50** content files (V1 GA corpus, AWS/GCP peer packs, provider-neutral architecture-quality baselines, and **AI-06 Agentic AI & Tool-Use Governance** — `agentic-ai-mcp.json`).
 
 ## The "Brain" of the Governance Model
 
@@ -81,6 +81,7 @@ All rows below are seeded as **`PlatformDefault`** (Architect workspace: **Bundl
 | 43 | Performance | Performance and Scalability | `perf-base-001` … `008` | Provider-neutral architecture-quality baseline |
 | 44 | Operations | Operational Excellence | `ops-base-001` … `008` | Provider-neutral architecture-quality baseline |
 | 45 | Sustainability | Sustainability and Resource Efficiency | `sust-base-001` … `011` | Provider-neutral environmental / resource-efficiency baseline (no fabricated carbon claims) |
+| 50 | AI Governance | Agentic AI & Tool-Use Governance | `agent-*` (33 rules) | AI-06 posture pack; path-backed rules require cited SecureNow operational findings (FND-191) — [`agentic-ai-mcp-rules-v1.json`](../samples/policy-packs/agentic-ai-mcp-rules-v1.json) |
 
 **Appendices (selected):** **[`POLICY_PACK_APPENDIX_AI_GOVERNANCE_V1.md`](../library/POLICY_PACK_APPENDIX_AI_GOVERNANCE_V1.md)** · **[`POLICY_PACK_APPENDIX_SECURITY_BASELINE_V1.md`](../library/POLICY_PACK_APPENDIX_SECURITY_BASELINE_V1.md)**
 

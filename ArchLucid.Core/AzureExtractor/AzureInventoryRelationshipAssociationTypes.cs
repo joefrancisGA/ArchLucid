@@ -278,6 +278,46 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string DatabricksAccessConnectorToStorage = "databricksAccessConnectorToStorage";
 
+    public const string FirewallPolicyToKeyVault = "firewallPolicyToKeyVault";
+
+    public const string FirewallPolicyToBasePolicy = "firewallPolicyToBasePolicy";
+
+    public const string SqlAuditingToStorage = "sqlAuditingToStorage";
+
+    public const string SqlManagedInstanceFailoverToPartner = "sqlManagedInstanceFailoverToPartner";
+
+    public const string CosmosAccountToRestoreSource = "cosmosAccountToRestoreSource";
+
+    public const string KustoDatabaseToLeaderCluster = "kustoDatabaseToLeaderCluster";
+
+    public const string BatchAccountToKeyVault = "batchAccountToKeyVault";
+
+    public const string NetAppVolumeToSnapshotPolicy = "netAppVolumeToSnapshotPolicy";
+
+    public const string NetAppVolumeToRemoteVolume = "netAppVolumeToRemoteVolume";
+
+    public const string ManagedClusterToDiskEncryptionSet = "managedClusterToDiskEncryptionSet";
+
+    public const string ContainerAppToContainerRegistry = "containerAppToContainerRegistry";
+
+    public const string ApimNamedValueToKeyVault = "apimNamedValueToKeyVault";
+
+    public const string ApimLoggerToDestination = "apimLoggerToDestination";
+
+    public const string MetricAlertToActionGroup = "metricAlertToActionGroup";
+
+    public const string MetricAlertToScope = "metricAlertToScope";
+
+    public const string AutoscaleSettingToTarget = "autoscaleSettingToTarget";
+
+    public const string LogAnalyticsLinkedStorage = "logAnalyticsLinkedStorage";
+
+    public const string DataCollectionRuleAssociationToRule = "dataCollectionRuleAssociationToRule";
+
+    public const string BackupInstanceToDataSource = "backupInstanceToDataSource";
+
+    public const string ImageTemplateToSharedGallery = "imageTemplateToSharedGallery";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -1187,6 +1227,26 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.StorageAccount,
             "CONNECTS_TO",
             "inventory-databricks-access-connector-storage"),
+        Observed(FirewallPolicyToKeyVault, AzureInventoryRelationshipArmKind.AzureFirewall, AzureInventoryRelationshipArmKind.KeyVault, "CONNECTS_TO", "inventory-firewall-policy-key-vault"),
+        Observed(FirewallPolicyToBasePolicy, AzureInventoryRelationshipArmKind.AzureFirewall, AzureInventoryRelationshipArmKind.AzureFirewall, "CONNECTS_TO", "inventory-firewall-policy-base-policy"),
+        Observed(SqlAuditingToStorage, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-sql-auditing-storage"),
+        Observed(SqlManagedInstanceFailoverToPartner, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-sql-mi-failover-partner"),
+        Observed(CosmosAccountToRestoreSource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-cosmos-restore-source"),
+        Observed(KustoDatabaseToLeaderCluster, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-kusto-database-leader-cluster"),
+        Observed(BatchAccountToKeyVault, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.KeyVault, "CONNECTS_TO", "inventory-batch-account-key-vault"),
+        Observed(NetAppVolumeToSnapshotPolicy, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-netapp-volume-snapshot-policy"),
+        Observed(NetAppVolumeToRemoteVolume, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-netapp-volume-remote-volume"),
+        Observed(ManagedClusterToDiskEncryptionSet, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-managed-cluster-disk-encryption-set"),
+        Observed(ContainerAppToContainerRegistry, AzureInventoryRelationshipArmKind.ContainerApp, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-container-app-container-registry"),
+        Observed(ApimNamedValueToKeyVault, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.KeyVault, "CONNECTS_TO", "inventory-apim-named-value-key-vault"),
+        Observed(ApimLoggerToDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-apim-logger-destination"),
+        Observed(MetricAlertToActionGroup, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-metric-alert-action-group"),
+        Observed(MetricAlertToScope, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-metric-alert-scope"),
+        Observed(AutoscaleSettingToTarget, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-autoscale-setting-target"),
+        Observed(LogAnalyticsLinkedStorage, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-log-analytics-linked-storage"),
+        Observed(DataCollectionRuleAssociationToRule, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-dcr-association-rule"),
+        Observed(BackupInstanceToDataSource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-backup-instance-data-source"),
+        Observed(ImageTemplateToSharedGallery, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-image-template-shared-gallery"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =
