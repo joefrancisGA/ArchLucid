@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 61 | Aspects-effective-packs | `cursor/test-aspects-effective-policy-pack-deser-577a` | `EffectivePolicyPackSet` omitted/null packs + scope round-trip |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
@@ -44,6 +44,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 61 | Aspects-effective-packs | #10358 | `cursor/test-aspects-effective-policy-pack-deser-577a` |
 | 60 | Aspects-resolution-deser | #10355 | `cursor/test-aspects-governance-resolution-deser-577a` |
 | 59 | Aspects-dryrun-runitem | #10351 | `cursor/test-aspects-policy-dryrun-runitem-577a` |
 | 58 | Aspects-density-resolver | #10338 | `cursor/test-aspects-insight-density-resolver-577a` |
