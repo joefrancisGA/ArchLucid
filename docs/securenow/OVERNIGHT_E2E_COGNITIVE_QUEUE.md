@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 57 | Aspects-portfolio-resolver | `cursor/test-aspects-portfolio-recurrence-resolver-577a` | `PortfolioRecurrenceFindingOptionsResolverTests` |
 
 ## Completed (merged / trunk)
 
