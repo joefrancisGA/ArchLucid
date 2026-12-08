@@ -30,6 +30,7 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddApplicationGatewayAssociations(resource, rows, keys);
             AddLoadBalancerAssociations(resource, rows, keys);
             AddPrivateDnsLinkAssociations(resource, rows, keys);
+            AddPrivateDnsZoneNestedVirtualNetworkLinkAssociations(resource, rows, keys);
             AddAppServiceAssociations(resource, rows, keys);
             AddNatGatewayAssociations(resource, rows, keys);
             AddFirewallAssociations(resource, rows, keys);
@@ -484,6 +485,61 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             zoneId,
             vnetId,
             AzureInventoryRelationshipAssociationTypes.PrivateDnsVnetLink);
+    }
+
+    private static void AddPrivateDnsZoneNestedVirtualNetworkLinkAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals(
+                "Microsoft.Network/privateDnsZones",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? linksJson = TryReadProperty(resource.Properties, "virtualNetworkLinks");
+
+        if (string.IsNullOrWhiteSpace(linksJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(linksJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement link in document.RootElement.EnumerateArray())
+            {
+                string? vnetId = TryReadSubnetNestedId(link, "virtualNetwork", "id");
+
+                if (string.IsNullOrWhiteSpace(vnetId))
+                {
+                    vnetId = TryReadNestedArmId(link, "properties", "virtualNetwork", "id");
+                }
+
+                if (string.IsNullOrWhiteSpace(vnetId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    vnetId,
+                    AzureInventoryRelationshipAssociationTypes.PrivateDnsVnetLink);
+            }
+        }
+        catch (JsonException)
+        {
+        }
     }
 
     private static void AddAppServiceAssociations(

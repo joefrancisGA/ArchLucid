@@ -39,6 +39,26 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_sql_server_network_rules_and_public_network_access()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "firewallRules": [ { "name": "office" } ],
+              "virtualNetworkRules": [ { "name": "subnet" } ]
+            }
+            """);
+        Dictionary<string, object?> properties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Sql/servers",
+            document.RootElement,
+            []);
+
+        Assert.Equal("Disabled", properties["publicNetworkAccess"]);
+        Assert.Contains("firewallRules", properties.Keys);
+        Assert.Contains("virtualNetworkRules", properties.Keys);
+    }
+
+    [Fact]
     public void Expand_does_not_invent_event_grid_security_defaults()
     {
         using JsonDocument document = JsonDocument.Parse("{}");
