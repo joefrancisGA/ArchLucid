@@ -142,6 +142,18 @@ public sealed class PrivilegePathEngine(
             if (publisherReview is not null)
                 description += " " + EventGridPublisherPrivilegeReview.Describe(publisherReview);
 
+            Dictionary<string, string?> metadata = new()
+            {
+                ["pathKind"] = PathKind.Privilege.ToString(),
+                ["hopCount"] = candidate.Hops.Count.ToString(),
+                ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
+                ["eventGridPublisherReview"] = publisherReview,
+            };
+
+            AiAgentExposureFindingProjector.ApplyToPrivilegePath(metadata, candidate, snapshot);
+
+            string title = PrivilegePathNarrative.BuildTitle(candidate);
+
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
                 Provider = CloudProvider.Azure,
@@ -154,20 +166,14 @@ public sealed class PrivilegePathEngine(
                 SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
                 ControlId = SecureNowArchitectConstants.PrivilegePathControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = PrivilegePathNarrative.BuildTitle(candidate),
+                Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
                 Description = description,
                 Severity = severity.Severity,
                 BusinessCriticality = severity.BusinessCriticality,
                 BlastRadius = severity.BlastRadius,
                 Status = OperationalSecurityFindingStatus.Open,
                 RawEvidenceReference = $"snapshot:{snapshotId:D}",
-                Metadata = new Dictionary<string, string?>
-                {
-                    ["pathKind"] = PathKind.Privilege.ToString(),
-                    ["hopCount"] = candidate.Hops.Count.ToString(),
-                    ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
-                    ["eventGridPublisherReview"] = publisherReview,
-                },
+                Metadata = metadata,
             });
         }
 

@@ -11,6 +11,39 @@ export function useElementOutOfView(
   enabled: boolean,
 ): boolean {
   const [isOutOfView, setIsOutOfView] = useState(false);
+  const [observedElement, setObservedElement] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setObservedElement(null);
+
+      return;
+    }
+
+    let cancelled = false;
+    let frameId = 0;
+
+    const syncObservedElement = () => {
+      if (cancelled) {
+        return;
+      }
+
+      const next = elementRef.current;
+
+      setObservedElement((current) => (current === next ? current : next));
+
+      if (next === null) {
+        frameId = requestAnimationFrame(syncObservedElement);
+      }
+    };
+
+    syncObservedElement();
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frameId);
+    };
+  }, [elementRef, enabled]);
 
   useEffect(() => {
     if (!enabled) {
@@ -19,9 +52,7 @@ export function useElementOutOfView(
       return;
     }
 
-    const element = elementRef.current;
-
-    if (element === null) {
+    if (observedElement === null) {
       setIsOutOfView(false);
 
       return;
@@ -46,12 +77,12 @@ export function useElementOutOfView(
       { threshold: 0 },
     );
 
-    observer.observe(element);
+    observer.observe(observedElement);
 
     return () => {
       observer.disconnect();
     };
-  }, [elementRef, enabled]);
+  }, [observedElement, enabled]);
 
   return isOutOfView;
 }
