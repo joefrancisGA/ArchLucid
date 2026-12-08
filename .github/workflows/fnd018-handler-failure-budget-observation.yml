@@ -2,7 +2,7 @@ name: FND-018 Handler Failure Budget Observation
 
 on:
   pull_request:
-    branches: [master, RC49]
+    branches: [master, main]
     paths:
       - 'ArchLucid.AgentRuntime/AgentHandlerFailureBudgetObserver.cs'
       - 'ArchLucid.AgentRuntime/RealAgentExecutorHandlerResiliencePipeline.cs'

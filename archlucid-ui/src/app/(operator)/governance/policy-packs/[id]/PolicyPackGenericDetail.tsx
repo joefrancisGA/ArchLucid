@@ -60,6 +60,7 @@ type PolicyPackGenericDetailProps = {
   readonly isGloballyActive: boolean;
   readonly scopedReviewId?: string;
   readonly packsHubHref?: string;
+  readonly additionalSections?: React.ReactNode;
 };
 
 export function formatPackDate(value: string | null | undefined): string {
@@ -177,6 +178,8 @@ export function PolicyPackGenericDetail(props: PolicyPackGenericDetailProps): Re
         rulesResolution={rulesResolution}
         ariaLabel="Policy pack rules"
       />
+
+      {props.additionalSections}
 
       {showCrossProductActions ? (
         <nav className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Policy pack actions">

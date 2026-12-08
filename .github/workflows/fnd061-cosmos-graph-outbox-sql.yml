@@ -2,7 +2,7 @@ name: FND-061 Cosmos Graph Outbox SQL
 
 on:
   pull_request:
-    branches: [master, main, RC49, fnd061/retrieval-indexing-authorization]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Cosmos/ICosmosGraphSnapshotOutboxRepository.cs'
       - 'ArchLucid.Persistence/Cosmos/*CosmosGraphSnapshotOutboxRepository.cs'

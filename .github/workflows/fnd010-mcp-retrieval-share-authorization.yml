@@ -1,7 +1,7 @@
 name: FND-010 MCP Retrieval Share Authorization
 on:
   pull_request:
-    branches: [master, main, audit/fnd010-ask-evidence-share-20261124]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Mcp/Tools/Retrieval*.cs'
       - 'ArchLucid.Api/Controllers/Mcp/McpRetrievalToolsController.cs'

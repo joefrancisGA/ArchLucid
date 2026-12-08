@@ -1,7 +1,7 @@
 name: FND-010 SQL Journal Integration
 on:
   pull_request:
-    branches: [master, main, architecture/fnd010-durable-sql-audit, architecture/fnd010-scheduled-monitor-alerts]
+    branches: [master, main]
     paths:
       - '.github/workflows/fnd010-sql-journal-integration.yml'
       - 'ArchLucid.Persistence/Migrations/**'

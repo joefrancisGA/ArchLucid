@@ -1,4 +1,5 @@
 using ArchLucid.Application.Governance.AgenticAiMcp;
+using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Manifest;
 
 using FluentAssertions;
@@ -47,5 +48,28 @@ public sealed class AgenticAiMcpGoldenManifestEvidenceHintsProbeTests
 
         result.Status.Should().Be(AgenticAiMcpGoldenManifestRuleProofStatus.Proven);
         result.Reason.Should().Contain("evidenceHints");
+    }
+
+    [Fact]
+    public void SatisfiesAnyHint_true_for_relationship_type_hint_with_invokes_tool()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Relationships =
+            [
+                new ManifestRelationship
+                {
+                    SourceId = "a",
+                    TargetId = "b",
+                    RelationshipType = RelationshipType.InvokesTool,
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["relationships[].relationshipType"]).Should().BeTrue();
     }
 }

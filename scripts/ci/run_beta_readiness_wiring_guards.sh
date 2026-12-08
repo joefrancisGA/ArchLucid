@@ -13,7 +13,6 @@ python3 scripts/ci/check_playwright_skip_reasons.py
 python3 scripts/ci/check_temporary_behavior_registry.py
 python3 scripts/ci/check_sponsor_export_execution_mode_label.py
 python3 scripts/ci/check_live_api_private_beta_access_ci_wiring.py
-python3 scripts/ci/check_private_beta_frozen_branch_pin.py
 python3 scripts/ci/check_auth_beta_readiness_invite_callout_surfaces.py
 python3 scripts/ci/check_ui_jwt_bearer_build_on_push_corset.py
 python3 scripts/ci/check_push_corset_openapi_snapshot.py
@@ -29,6 +28,7 @@ python3 scripts/ci/check_status_tag_kind_warning.py
 python3 scripts/ci/check_npm_overrides_lockfile_sync.py
 python3 scripts/ci/check_live_e2e_simulator_azure_openai_env.py
 python3 scripts/ci/check_github_actions_run_block_scalars.py
+python3 scripts/ci/check_workflow_pull_request_branches.py
 python3 scripts/ci/check_workspace_mode_client_boundary.py
 python3 scripts/ci/check_schemathesis_light_auth_paths.py
 python3 scripts/ci/check_private_beta_access_coverage.py

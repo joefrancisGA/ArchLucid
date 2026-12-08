@@ -3,11 +3,11 @@ name: FND-061 Evidence Authorization
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [master, main, RC49, RC50, fnd061/retrieval-indexing-authorization]
+    branches: [master, main]
   workflow_dispatch:
   merge_group:
     types: [checks_requested]
-    branches: [master, main, RC49, RC50]
+    branches: [master, main]
 
 # Cancel obsolete PR revisions, never an active merge-queue validation.
 concurrency:

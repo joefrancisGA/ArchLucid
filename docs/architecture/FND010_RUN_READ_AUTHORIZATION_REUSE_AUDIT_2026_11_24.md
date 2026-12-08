@@ -34,7 +34,7 @@ This approach reuses both established controls rather than introducing a paralle
 
 `ArchLucid.Api.Tests/RunQueryControllerTests.cs` now exercises denied restricted-run access for six representative actions (detail, ROI, stage timeline, interactive graph, run evidence, finding evidence) and asserts their query services were **not invoked**. It also rejects invalid ROI/timeline identifiers before a query or share-gate call. The existing positive `GetRun`, ROI and timeline tests remain present.
 
-The existing `.github/workflows/fnd010-dotnet-evidence-authorization.yml` focused PR workflow now includes `RunQueryControllerTests`, alongside central authorization, audit, worker and SecureNow exchange tests. **Do not claim this branch's .NET execution succeeded until its actual run is checked.**
+Targeted evidence authorization .NET tests (including `RunQueryControllerTests`) run via **`.github/workflows/fnd015-consolidated-reference-verification.yml`** or scoped `dotnet test` on PRs to `master`/`main`. **Do not claim this branch's .NET execution succeeded until its actual run is checked.**
 
 ## Coverage and provenance limitations
 

@@ -1,7 +1,7 @@
 name: FND-018 Failure Containment Reference
 on:
   pull_request:
-    branches: [master, main, architecture/fnd018-failure-containment]
+    branches: [master, main]
     paths:
       - ".github/workflows/fnd018-failure-containment.yml"
       - "scripts/ci/**"

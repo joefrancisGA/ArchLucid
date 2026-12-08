@@ -1,7 +1,7 @@
 name: FND-016 Remediation Safety Controller
 on:
   pull_request:
-    branches: [master, main, architecture/fnd016-remediation-safety-controller, architecture/fnd016-recovery-stop-gates, architecture/fnd016-trusted-stop-attestation]
+    branches: [master, main]
     paths:
       - ".github/workflows/fnd016-remediation-safety.yml"
       - "scripts/ci/**"

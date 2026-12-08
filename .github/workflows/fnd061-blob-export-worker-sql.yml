@@ -2,7 +2,7 @@ name: FND-061 Blob Export Worker SQL
 
 on:
   pull_request:
-    branches: [master, main, RC49]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Persistence/Migrations/*RunExportBlobPush*.sql'
       - 'ArchLucid.Persistence/Coordination/Export/*RunExportBlobPush*.cs'

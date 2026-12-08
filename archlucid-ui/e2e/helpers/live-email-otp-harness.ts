@@ -20,7 +20,7 @@ export function liveEmailOtpLaneSkipReason(): string {
     "Email-OTP invite E2E needs NEXT_PUBLIC_ARCHLUCID_EMAIL_OTP_ENABLED=true,",
     "Auth:EmailOtp:Enabled (or AUTH_EMAIL_OTP_ENABLED=true),",
     `and ${LIVE_E2E_EMAIL_OTP_CHALLENGE_CODE_ENV} from a challenge-code capture harness`,
-    "— not wired in private-beta-access-on-push.yml.",
+    "— not wired in ci.yml private-beta dispatch.",
   ].join(" ");
 }
 
