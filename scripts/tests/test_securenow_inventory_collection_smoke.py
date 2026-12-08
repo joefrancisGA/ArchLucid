@@ -23,8 +23,26 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_treats_postgresql_flexible_with_approved_private_endpoint_as_public_network_disabled",
     "CompareQuality_Analyze_detects_service_bus_network_rule_set_default_action_mismatch",
     "CompareQuality_Analyze_treats_aks_private_cluster_as_public_network_disabled",
+    "Nic_application_security_group_membership_cites_inbound_deny_on_matching_nsg_rule",
+    "Bastion_public_ip_cites_ip_configuration_subnet_inbound_deny",
+    "HasInboundDenyTargetingApplicationSecurityGroups_matches_destination_asg_on_deny_rule",
+    "Resolve_returns_singleton_virtual_network_gateway_when_next_hop_type_without_arm_id",
+    "Materialize_emits_private_endpoint_edge_for_container_registry_connections_json",
+    "Materialize_emits_private_endpoint_edge_for_redis_cache_connections_json",
+    "CompareQuality_Analyze_detects_event_hub_network_rule_set_default_action_mismatch",
+    "CompareQuality_Analyze_treats_mysql_flexible_with_approved_private_endpoint_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_aks_authorized_ip_ranges_as_restricted_public_network",
+    "CompareQuality_Analyze_treats_storage_with_approved_pe_and_network_acl_deny_as_public_network_disabled",
+    "Build_emits_private_endpoint_dns_zone_association_from_custom_dns_configs",
     "Expand_preserves_storage_encryption_services_object",
     "Build_public_ip_to_vmss_nic_association_strips_ip_configuration_suffix",
+    "Build_emits_subnet_service_endpoint_association_to_storage_in_resource_group",
+    "Build_emits_private_dns_vnet_link_from_zone_embedded_virtual_network_links",
+    "Expand_flattens_sql_server_network_rules_and_public_network_access",
+    "CompareQuality_Analyze_detects_sql_virtual_network_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_key_vault_network_acl_deny_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_storage_network_acl_ip_rules_as_default_action_deny",
+    "CompareQuality_Analyze_detects_data_factory_public_network_access_mismatch",
 )
 
 REQUIRED_SOURCE_FILES = (
@@ -32,6 +50,8 @@ REQUIRED_SOURCE_FILES = (
     "ArchLucid.Core/AzureExtractor/AzureInventoryPublicIpReverseNicAttachmentResolver.cs",
     "ArchLucid.Core/AzureExtractor/AzureInventoryPrivateEndpointConnectionIdsReader.cs",
     "ArchLucid.Core/AzureExtractor/AzureInventoryJsonArmIdArrayReader.cs",
+    "ArchLucid.Core/AzureExtractor/AzureInventoryNicApplicationSecurityGroupReader.cs",
+    "ArchLucid.Core/AzureExtractor/AzureInventoryNsgApplicationSecurityGroupInboundDenyMatcher.cs",
     "ArchLucid.Application/InfraEvidence/SecureNowArchitect/PublicIpAssessmentProjection.cs",
 )
 
