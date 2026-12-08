@@ -96,8 +96,15 @@ public sealed class SecureNowPublicIpRemovalSqlTests(SqlServerDisposablePersiste
         }
         var audit = new Mock<IAuditService>();
         audit.Setup(x => x.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        Mock<ICapabilityToFlowEngine> capability = new();
+        if (!incomplete)
+        {
+            capability.Setup(x => x.RunAsync(scope, target, actor, It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope>())).ReturnsAsync(successful);
+        }
+
         var neighborhood = new SecureNowArchitectNeighborhoodRunner(snapshots, new SecureNowArchitectPathCarryForwardService(paths),
-            privilege.Object, reach.Object, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            privilege.Object, reach.Object, capability.Object, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
         var options = Microsoft.Extensions.Options.Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = fullRecompute });
         var scopes = Mock.Of<IScopeContextProvider>(provider => provider.GetCurrentScope() == scope);
         var diff = new AzureInventoryDiffService(snapshots, diffRows,

@@ -1,0 +1,10 @@
+{
+  "title": "Declared influence exposure: AI agent exposure: Principal may read storage",
+  "description": "Operators asserted that human-declared untrusted content source \"Corporate SharePoint\" may influence this AI workload. This is not evidence that the content is safe — absence of an active assertion means influence is unknown, not trusted. Principal bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb has a privilege path that may read Microsoft.Storage/storageAccounts.",
+  "metadata": {
+    "aiAgentExposure": "true",
+    "aiDeclaredInfluenceExposure": "true",
+    "aiDeclaredInfluenceSourceLabel": "Corporate SharePoint",
+    "aiWorkloadAzureResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1"
+  }
+}

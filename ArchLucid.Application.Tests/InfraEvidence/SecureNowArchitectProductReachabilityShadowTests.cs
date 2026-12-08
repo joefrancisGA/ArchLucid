@@ -69,6 +69,10 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         privilege.Setup(e => e.RunAsync(Scope, after.Header.SnapshotId, Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var capability = new Mock<ICapabilityToFlowEngine>();
+        capability.Setup(e => e.RunAsync(Scope, after.Header.SnapshotId, Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var toxic = new Mock<IToxicCombinationEngine>();
         toxic.Setup(e => e.RunAsync(Scope, after.Header.SnapshotId, Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
@@ -77,7 +81,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
             new SecureNowArchitectPathCarryForwardService(incremental.Repository.Object), privilege.Object,
-            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            engine, capability.Object, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
         Mock<IScopeContextProvider> scoped = new();
         scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
         var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
@@ -151,6 +155,10 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         privilege.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var capability = new Mock<ICapabilityToFlowEngine>(MockBehavior.Strict);
+        capability.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
         toxic.Setup(e => e.RunAsync(Scope, Id(61), Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
@@ -159,7 +167,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
             new SecureNowArchitectPathCarryForwardService(incremental.Repository.Object), privilege.Object,
-            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            engine, capability.Object, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
         var scoped = new Mock<IScopeContextProvider>(MockBehavior.Strict);
         scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
         var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,
@@ -315,6 +323,10 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         privilege.Setup(e => e.RunAsync(Scope, Id(43), Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate), null))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var capability = new Mock<ICapabilityToFlowEngine>(MockBehavior.Strict);
+        capability.Setup(e => e.RunAsync(Scope, Id(43), Actor, It.IsAny<CancellationToken>(),
+                It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
         toxic.Setup(e => e.RunAsync(Scope, Id(43), Actor, It.IsAny<CancellationToken>(),
                 It.Is<SecureNowArchitectEngineRunScope>(s => !s.IsFullEstate)))
@@ -323,7 +335,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var runner = new SecureNowArchitectNeighborhoodRunner(snapshots.Object,
             new SecureNowArchitectPathCarryForwardService(incrementalStore.Repository.Object), privilege.Object,
-            engine, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            engine, capability.Object, toxic.Object, audit.Object, NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
         var scoped = new Mock<IScopeContextProvider>();
         scoped.Setup(p => p.GetCurrentScope()).Returns(Scope);
         var consumer = new SecureNowArchitectDiffConsumer(scoped.Object,

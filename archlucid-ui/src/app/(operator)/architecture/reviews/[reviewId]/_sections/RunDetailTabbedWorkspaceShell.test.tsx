@@ -18,15 +18,12 @@ vi.mock("./run-detail-page-view-deferred-chunks-review-package", () => ({
   },
 }));
 
-vi.mock("@/components/reviews/RunDetailPresenterElicitationBridge", () => ({
-  RunDetailPresenterElicitationBridge: (props: { activePanelLead?: React.ReactNode }) => (
-    <>{props.activePanelLead}</>
-  ),
-}));
-
 vi.mock("./RunDetailTabbedWorkspaceDeferredImports", () => ({
   RunDetailExplanationSkeleton: () => null,
   RunDetailTabbedSectionNavDeferred: () => null,
+  RunDetailPresenterElicitationBridgeDeferred: (props: { activePanelLead?: React.ReactNode }) => (
+    <>{props.activePanelLead}</>
+  ),
 }));
 
 import { RunDetailTabbedWorkspaceShell } from "./RunDetailTabbedWorkspaceShell";

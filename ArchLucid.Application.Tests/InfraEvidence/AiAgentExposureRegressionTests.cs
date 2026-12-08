@@ -48,6 +48,30 @@ public sealed class AiAgentExposureRegressionTests
     }
 
     [Fact]
+    public void Cognitive_workload_without_role_assignment_emits_no_ai_privilege_path()
+    {
+        AzureInventorySnapshotDetailReadModel withRole = BuildCognitiveManagedIdentityBlobReaderSnapshot();
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = withRole.Header,
+            Resources = withRole.Resources,
+            Properties = withRole.Properties,
+            Relationships = withRole.Relationships
+                .Where(relationship => relationship.RelationshipType == GraphEdgeTypes.UsesIdentity)
+                .ToList(),
+            RoleAssignments = [],
+        };
+
+        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot);
+        IReadOnlyList<PrivilegePathCandidate> candidates =
+            PrivilegePathEnumerator.Enumerate(graph, new PrivilegePathEngineOptions());
+
+        candidates
+            .Should()
+            .NotContain(candidate => AiAgentExposurePathMatcher.PrivilegeCandidateOriginatesFromAiWorkload(candidate, snapshot));
+    }
+
+    [Fact]
     public void Retrieval_store_write_matcher_detects_can_write_to_search_service()
     {
         const string searchArm =
