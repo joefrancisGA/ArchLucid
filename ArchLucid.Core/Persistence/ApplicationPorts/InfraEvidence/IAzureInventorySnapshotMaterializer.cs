@@ -43,6 +43,12 @@ public sealed class AzureInventorySnapshotMaterializeResult
         get;
         init;
     }
+
+    /// <summary>Scoped snapshot coherence band after materialize classification, when computed.</summary>
+    public string? ScopedSnapshotTemporalCoherenceBand { get; init; }
+
+    /// <summary>Stable reason token from scoped temporal classification, when computed.</summary>
+    public string? ScopedSnapshotTemporalCoherenceReason { get; init; }
 }
 
 public interface IAzureInventorySnapshotMaterializer

@@ -7,6 +7,7 @@ using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -419,6 +420,23 @@ public sealed class AzureInventorySnapshotMaterializer(
                 }
             }
 
+            ScopedSnapshotCoherenceAssessment? temporalCoherence = null;
+            AzureInventorySnapshotRecord? temporalHeader =
+                await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+            if (temporalHeader is not null)
+            {
+                temporalCoherence = AzureInventorySnapshotTemporalProducer.ClassifyMaterializedSnapshot(
+                    temporalHeader,
+                    resources);
+
+                logger.LogDebug(
+                    "Scoped snapshot temporal coherence {Band} ({Reason}) for SnapshotId={SnapshotId}.",
+                    temporalCoherence.Band,
+                    temporalCoherence.Reason,
+                    snapshotId);
+            }
+
             return new AzureInventorySnapshotMaterializeResult
             {
                 Succeeded = true,
@@ -427,6 +445,8 @@ public sealed class AzureInventorySnapshotMaterializer(
                 ResourceCount = resources.Count,
                 RelationshipCount = securityEdges.Relationships.Count,
                 ContentHashSha256 = contentHash,
+                ScopedSnapshotTemporalCoherenceBand = temporalCoherence?.Band.ToString(),
+                ScopedSnapshotTemporalCoherenceReason = temporalCoherence?.Reason,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
