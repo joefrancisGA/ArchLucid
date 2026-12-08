@@ -94,6 +94,7 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_batch26_firewall_data_monitor_and_backup_associations",
     "Build_emits_batch27_compute_network_and_data_associations",
     "Build_emits_batch28_data_platform_and_edge_associations",
+    "Build_emits_batch29_monitor_backup_and_governance_associations",
     "CompareQuality_Analyze_detects_public_network_mismatch_when_managed_hsm_omits_public_network_access",
     "CompareQuality_Analyze_maps_api_management_internal_vnet_type_to_public_network_disabled",
     "CompareQuality_Analyze_detects_mariadb_single_server_firewall_rules_as_network_acl_deny",

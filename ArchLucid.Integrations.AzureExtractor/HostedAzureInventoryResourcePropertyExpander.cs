@@ -931,6 +931,90 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddArmReferenceProperty(propertiesElement, properties, "resourceId");
         }
 
+        if (resourceType.Contains("Microsoft.ApiManagement/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/certificates", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "keyVault");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/actionGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "logicAppReceivers");
+            AddJsonArrayProperty(propertiesElement, properties, "azureFunctionReceivers");
+            AddJsonArrayProperty(propertiesElement, properties, "automationRunbookReceivers");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/activityLogAlerts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "actions");
+            AddJsonArrayProperty(propertiesElement, properties, "scopes");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/scheduledQueryRules", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "actions");
+            AddJsonObjectProperty(propertiesElement, properties, "action");
+            AddJsonObjectProperty(propertiesElement, properties, "source");
+            AddJsonArrayProperty(propertiesElement, properties, "scopes");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/dataCollectionRules", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "dataCollectionEndpointId");
+        }
+
+        if (resourceType.Contains("/dataExports", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "destination");
+        }
+
+        if (resourceType.Contains("Microsoft.AlertsManagement/", StringComparison.OrdinalIgnoreCase)
+            && (resourceType.Contains("alertProcessingRules", StringComparison.OrdinalIgnoreCase)
+                || resourceType.Contains("actionRules", StringComparison.OrdinalIgnoreCase)))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "scopes");
+        }
+
+        if (resourceType.Contains("configurationAssignments", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "maintenanceConfigurationId");
+        }
+
+        if (resourceType.Contains("/backupInstances", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "policyInfo");
+        }
+
+        if (resourceType.Contains("cloudEndpoints", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "storageAccountResourceId");
+            AddArmReferenceProperty(propertiesElement, properties, "storageAccountId");
+        }
+
+        if (resourceType.Contains("vulnerabilityAssessments", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "storageContainerPath");
+        }
+
+        if (resourceType.Contains("Microsoft.Authorization/policyAssignments", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "scope");
+        }
+
+        if (resourceType.Contains("Microsoft.DigitalTwins/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/endpoints", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "eventHubResourceId");
+            AddArmReferenceProperty(propertiesElement, properties, "resourceId");
+        }
+
+        if (resourceType.Equals("Microsoft.BotService/botServices", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "applicationInsightsResourceId");
+            AddArmReferenceProperty(propertiesElement, properties, "appInsightsResourceId");
+            AddArmReferenceProperty(propertiesElement, properties, "developerAppInsightsResourceId");
+        }
+
         return properties;
     }
 
