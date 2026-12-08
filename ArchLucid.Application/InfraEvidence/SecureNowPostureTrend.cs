@@ -12,7 +12,8 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
 
     public sealed record Result(Status State, string Reason, Guid? LatestCapture, Guid? BaselineDesignation,
         int? ExposureCount, int? BaselineDelta, int? WindowDelta, double? ChangePerDay,
-        TimeSpan? ObservedAboveBaselineSpan, Guid[] NewlyExposedAssets);
+        TimeSpan? ObservedAboveBaselineSpan, Guid[] NewlyExposedAssets, Guid[] ResolvedAssets,
+        Guid[] NewlyExposedCriticalAssets, bool SustainedAboveBaseline);
 
     internal sealed record ScopedResult(Result Trend, ProjectScopeKey Scope, Guid SubscriptionId,
         DateTime? ObservedUtc, string? ProjectionSha256);
@@ -44,7 +45,8 @@ public sealed class SecureNowPostureTrend(IPostureObservationLedger ledger, ISco
     private static Result Map(SecureNowPostureDeterioration.Result assess) => new(
         MapStatus(assess.State), SecureNowPostureReasonTokens.Canonical(assess.Reason), assess.LatestCapture,
         assess.BaselineDesignation, assess.AbsoluteExposure, assess.BaselineDelta, assess.WindowDelta,
-        assess.ChangePerDay, assess.ObservedAboveBaselineSpan, assess.NewlyExposedAssets);
+        assess.ChangePerDay, assess.ObservedAboveBaselineSpan, assess.NewlyExposedAssets, assess.ResolvedAssets,
+        assess.NewlyExposedCriticalAssets, assess.SustainedAboveBaseline);
 
     /// <summary>Forward-compatible: unknown Core statuses degrade to Unknown instead of failing the request.</summary>
     internal static Status MapStatus(SecureNowPostureDeterioration.Status state) => state switch

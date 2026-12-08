@@ -32,7 +32,11 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string SubnetToRouteTable = "subnetToRouteTable";
 
+    public const string SubnetToServiceEndpointPolicy = "subnetToServiceEndpointPolicy";
+
     public const string SubnetServiceEndpoint = "subnetServiceEndpoint";
+
+    public const string DatabricksWorkspaceToNsg = "databricksWorkspaceToNsg";
 
     public const string VnetPeering = "vnetPeering";
 
@@ -47,6 +51,232 @@ public static class AzureInventoryRelationshipAssociationTypes
     public const string PrivateDnsVnetLink = "privateDnsVnetLink";
 
     public const string AppServiceToSubnet = "appServiceToSubnet";
+
+    public const string FlexibleServerToSubnet = "flexibleServerToSubnet";
+
+    public const string FlexibleServerToPrivateDnsZone = "flexibleServerToPrivateDnsZone";
+
+    public const string SqlManagedInstanceToSubnet = "sqlManagedInstanceToSubnet";
+
+    public const string RedisCacheToSubnet = "redisCacheToSubnet";
+
+    public const string ApiManagementToSubnet = "apiManagementToSubnet";
+
+    public const string MachineLearningComputeToSubnet = "machineLearningComputeToSubnet";
+
+    public const string NetAppVolumeToSubnet = "netAppVolumeToSubnet";
+
+    public const string ContainerGroupToSubnet = "containerGroupToSubnet";
+
+    public const string KustoClusterToSubnet = "kustoClusterToSubnet";
+
+    public const string BatchPoolToSubnet = "batchPoolToSubnet";
+
+    public const string PrivateLinkServiceToSubnet = "privateLinkServiceToSubnet";
+
+    public const string PrivateLinkServiceToLoadBalancer = "privateLinkServiceToLoadBalancer";
+
+    public const string FirewallToFirewallPolicy = "firewallToFirewallPolicy";
+
+    public const string DnsResolverEndpointToSubnet = "dnsResolverEndpointToSubnet";
+
+    public const string DnsForwardingRulesetToVirtualNetwork = "dnsForwardingRulesetToVirtualNetwork";
+
+    public const string ApplicationGatewayToFirewallPolicy = "applicationGatewayToFirewallPolicy";
+
+    public const string FrontDoorToWebApplicationFirewallPolicy = "frontDoorToWebApplicationFirewallPolicy";
+
+    public const string FirewallPolicyToIpGroup = "firewallPolicyToIpGroup";
+
+    public const string FirewallPolicyToDestination = "firewallPolicyToDestination";
+
+    public const string ExpressRouteConnectionToCircuit = "expressRouteConnectionToCircuit";
+
+    public const string VirtualHubToVirtualNetwork = "virtualHubToVirtualNetwork";
+
+    public const string VpnConnectionToLocalNetworkGateway = "vpnConnectionToLocalNetworkGateway";
+
+    public const string VnetGatewayToRemoteVirtualNetwork = "vnetGatewayToRemoteVirtualNetwork";
+
+    public const string NicToApplicationSecurityGroup = "nicToApplicationSecurityGroup";
+
+    public const string SqlServerToVirtualNetworkRuleSubnet = "sqlServerToVirtualNetworkRuleSubnet";
+
+    public const string VirtualNetworkToDdosProtectionPlan = "virtualNetworkToDdosProtectionPlan";
+
+    public const string NatGatewayToPublicIp = "natGatewayToPublicIp";
+
+    public const string NatGatewayToPublicIpPrefix = "natGatewayToPublicIpPrefix";
+
+    public const string LoadBalancerToPublicIp = "loadBalancerToPublicIp";
+
+    public const string ApplicationGatewayToPublicIp = "applicationGatewayToPublicIp";
+
+    public const string ApplicationGatewayToSubnet = "applicationGatewayToSubnet";
+
+    public const string DnsForwardingRuleToDestination = "dnsForwardingRuleToDestination";
+
+    public const string VirtualHubToGateway = "virtualHubToGateway";
+
+    public const string ExpressRouteGatewayConnectionToCircuit = "expressRouteGatewayConnectionToCircuit";
+
+    public const string FlowLogToStorage = "flowLogToStorage";
+
+    public const string FlowLogToTarget = "flowLogToTarget";
+
+    public const string VirtualNetworkGatewayToSubnet = "virtualNetworkGatewayToSubnet";
+
+    public const string FirewallToPublicIp = "firewallToPublicIp";
+
+    public const string BastionToPublicIp = "bastionToPublicIp";
+
+    public const string RouteToNextHop = "routeToNextHop";
+
+    public const string NsgRuleToApplicationSecurityGroup = "nsgRuleToApplicationSecurityGroup";
+
+    public const string DiskEncryptionSetToKeyVault = "diskEncryptionSetToKeyVault";
+
+    public const string PublicIpToPublicIpPrefix = "publicIpToPublicIpPrefix";
+
+    public const string TrafficManagerToEndpoint = "trafficManagerToEndpoint";
+
+    public const string ExpressRoutePeeringToRouteFilter = "expressRoutePeeringToRouteFilter";
+
+    public const string SqlEncryptionProtectorToKeyVault = "sqlEncryptionProtectorToKeyVault";
+
+    public const string StorageAccountToKeyVault = "storageAccountToKeyVault";
+
+    public const string VirtualRouterToSubnet = "virtualRouterToSubnet";
+
+    public const string VpnConnectionToVpnSite = "vpnConnectionToVpnSite";
+
+    public const string EventGridSystemTopicToSource = "eventGridSystemTopicToSource";
+
+    public const string SubnetToNatGateway = "subnetToNatGateway";
+
+    public const string SynapseManagedPrivateEndpointToTarget = "synapseManagedPrivateEndpointToTarget";
+
+    public const string HubRouteToNextHop = "hubRouteToNextHop";
+
+    public const string ApplicationGatewayToKeyVault = "applicationGatewayToKeyVault";
+
+    public const string AppServiceToHostingPlan = "appServiceToHostingPlan";
+
+    public const string ManagedClusterToSubnet = "managedClusterToSubnet";
+
+    public const string ContainerAppEnvironmentToSubnet = "containerAppEnvironmentToSubnet";
+
+    public const string VmToManagedDisk = "vmToManagedDisk";
+
+    public const string DiskToDiskEncryptionSet = "diskToDiskEncryptionSet";
+
+    public const string SnapshotToSource = "snapshotToSource";
+
+    public const string StorageAccountToVirtualNetworkRuleSubnet = "storageAccountToVirtualNetworkRuleSubnet";
+
+    public const string KeyVaultToVirtualNetworkRuleSubnet = "keyVaultToVirtualNetworkRuleSubnet";
+
+    public const string CosmosToVirtualNetworkRuleSubnet = "cosmosToVirtualNetworkRuleSubnet";
+
+    public const string CognitiveServicesToVirtualNetworkRuleSubnet = "cognitiveServicesToVirtualNetworkRuleSubnet";
+
+    public const string MessagingNamespaceToVirtualNetworkRuleSubnet = "messagingNamespaceToVirtualNetworkRuleSubnet";
+
+    public const string ContainerRegistryToKeyVault = "containerRegistryToKeyVault";
+
+    public const string AppConfigurationToKeyVault = "appConfigurationToKeyVault";
+
+    public const string CognitiveServicesToKeyVault = "cognitiveServicesToKeyVault";
+
+    public const string CosmosAccountToKeyVault = "cosmosAccountToKeyVault";
+
+    public const string SynapseWorkspaceToStorage = "synapseWorkspaceToStorage";
+
+    public const string MachineLearningWorkspaceToLinkedResource = "machineLearningWorkspaceToLinkedResource";
+
+    public const string VirtualNetworkGatewayToPublicIp = "virtualNetworkGatewayToPublicIp";
+
+    public const string FirewallToVirtualHub = "firewallToVirtualHub";
+
+    public const string HubConnectionToRouteTable = "hubConnectionToRouteTable";
+
+    public const string DiagnosticSettingToWorkspace = "diagnosticSettingToWorkspace";
+
+    public const string DiagnosticSettingToEventHub = "diagnosticSettingToEventHub";
+
+    public const string SqlFailoverGroupToPartner = "sqlFailoverGroupToPartner";
+
+    public const string ServiceBusDisasterRecoveryToPartner = "serviceBusDisasterRecoveryToPartner";
+
+    public const string SearchSharedPrivateLinkToTarget = "searchSharedPrivateLinkToTarget";
+
+    public const string VirtualWanToHub = "virtualWanToHub";
+
+    public const string VpnSiteToVirtualWan = "vpnSiteToVirtualWan";
+
+    public const string AppServiceEnvironmentToSubnet = "appServiceEnvironmentToSubnet";
+
+    public const string VmssToLoadBalancerBackendPool = "vmssToLoadBalancerBackendPool";
+
+    public const string FrontDoorSecretToKeyVault = "frontDoorSecretToKeyVault";
+
+    public const string EventHubNamespaceToCluster = "eventHubNamespaceToCluster";
+
+    public const string FlexibleServerToSourceServer = "flexibleServerToSourceServer";
+
+    public const string FlexibleServerToKeyVault = "flexibleServerToKeyVault";
+
+    public const string IotHubEndpointToDestination = "iotHubEndpointToDestination";
+
+    public const string ManagedClusterToLogAnalytics = "managedClusterToLogAnalytics";
+
+    public const string AppServiceCertificateToKeyVault = "appServiceCertificateToKeyVault";
+
+    public const string ContainerAppToKeyVault = "containerAppToKeyVault";
+
+    public const string BatchAccountToStorage = "batchAccountToStorage";
+
+    public const string ApiManagementLocationToSubnet = "apiManagementLocationToSubnet";
+
+    public const string NicToLoadBalancerBackendPool = "nicToLoadBalancerBackendPool";
+
+    public const string NicToApplicationGatewayBackendPool = "nicToApplicationGatewayBackendPool";
+
+    public const string NicToGatewayLoadBalancer = "nicToGatewayLoadBalancer";
+
+    public const string VmToAvailabilitySet = "vmToAvailabilitySet";
+
+    public const string VmToProximityPlacementGroup = "vmToProximityPlacementGroup";
+
+    public const string VmToBootDiagnosticsStorage = "vmToBootDiagnosticsStorage";
+
+    public const string DiskToDiskAccess = "diskToDiskAccess";
+
+    public const string RestorePointCollectionToVirtualMachine = "restorePointCollectionToVirtualMachine";
+
+    public const string HostingPlanToAppServiceEnvironment = "hostingPlanToAppServiceEnvironment";
+
+    public const string DnsResolverToVirtualNetwork = "dnsResolverToVirtualNetwork";
+
+    public const string DnsForwardingRulesetToOutboundEndpoint = "dnsForwardingRulesetToOutboundEndpoint";
+
+    public const string RoutingIntentToNextHop = "routingIntentToNextHop";
+
+    public const string EventHubDisasterRecoveryToPartner = "eventHubDisasterRecoveryToPartner";
+
+    public const string ManagedClusterToApplicationGateway = "managedClusterToApplicationGateway";
+
+    public const string ResourceToUserAssignedIdentity = "resourceToUserAssignedIdentity";
+
+    public const string SqlReplicationLinkToPartner = "sqlReplicationLinkToPartner";
+
+    public const string RedisToLinkedServer = "redisToLinkedServer";
+
+    public const string ApplicationInsightsToWorkspace = "applicationInsightsToWorkspace";
+
+    public const string DataCollectionRuleToDestination = "dataCollectionRuleToDestination";
+
+    public const string DatabricksAccessConnectorToStorage = "databricksAccessConnectorToStorage";
 
     public const string AdfLinkedService = "adfLinkedService";
 
@@ -161,6 +391,18 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(NicToNsg, AzureInventoryRelationshipArmKind.NetworkInterface, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-nic-nsg"),
         Observed(SubnetToNsg, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-subnet-nsg"),
         Observed(SubnetToRouteTable, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.RouteTable, "APPLIES_TO", "inventory-subnet-route-table"),
+        Observed(
+            SubnetToServiceEndpointPolicy,
+            AzureInventoryRelationshipArmKind.Subnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-subnet-service-endpoint-policy"),
+        Observed(
+            DatabricksWorkspaceToNsg,
+            AzureInventoryRelationshipArmKind.DatabricksWorkspace,
+            AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
+            "APPLIES_TO",
+            "inventory-databricks-workspace-nsg"),
         Inferred(
             SubnetServiceEndpoint,
             AzureInventoryRelationshipArmKind.Subnet,
@@ -175,6 +417,450 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(LbToBackend, AzureInventoryRelationshipArmKind.LoadBalancer, AzureInventoryRelationshipArmKind.NetworkInterface, "CONNECTS_TO", "inventory-lb-backend"),
         Observed(PrivateDnsVnetLink, AzureInventoryRelationshipArmKind.PrivateDnsZone, AzureInventoryRelationshipArmKind.VirtualNetwork, "CONNECTS_TO", "inventory-private-dns-vnet"),
         Observed(AppServiceToSubnet, AzureInventoryRelationshipArmKind.AppService, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-appservice-subnet"),
+        Observed(
+            FlexibleServerToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-flexible-server-subnet"),
+        Observed(
+            FlexibleServerToPrivateDnsZone,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.PrivateDnsZone,
+            "CONNECTS_TO",
+            "inventory-flexible-server-private-dns"),
+        Observed(
+            SqlManagedInstanceToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-sql-managed-instance-subnet"),
+        Observed(
+            RedisCacheToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-redis-cache-subnet"),
+        Observed(
+            ApiManagementToSubnet,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-apim-subnet"),
+        Observed(
+            MachineLearningComputeToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-ml-compute-subnet"),
+        Observed(
+            NetAppVolumeToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-netapp-volume-subnet"),
+        Observed(
+            ContainerGroupToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-container-group-subnet"),
+        Observed(
+            KustoClusterToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-kusto-cluster-subnet"),
+        Observed(
+            BatchPoolToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-batch-pool-subnet"),
+        Observed(
+            PrivateLinkServiceToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-private-link-service-subnet"),
+        Observed(
+            PrivateLinkServiceToLoadBalancer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-private-link-service-load-balancer"),
+        Observed(
+            FirewallToFirewallPolicy,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-firewall-policy"),
+        Observed(
+            DnsResolverEndpointToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-dns-resolver-endpoint-subnet"),
+        Observed(
+            DnsForwardingRulesetToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-dns-forwarding-ruleset-vnet"),
+        Observed(
+            ApplicationGatewayToFirewallPolicy,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-application-gateway-waf-policy"),
+        Observed(
+            FrontDoorToWebApplicationFirewallPolicy,
+            AzureInventoryRelationshipArmKind.FrontDoor,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-front-door-waf-policy"),
+        Observed(
+            FirewallPolicyToIpGroup,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "REFERENCES",
+            "inventory-firewall-policy-ip-group"),
+        Observed(
+            FirewallPolicyToDestination,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.BackendPoolMember,
+            "MAY_ROUTE_TO",
+            "inventory-firewall-policy-destination"),
+        Observed(
+            ExpressRouteConnectionToCircuit,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-express-route-connection-circuit"),
+        Observed(
+            VirtualHubToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-virtual-hub-vnet"),
+        Observed(
+            VpnConnectionToLocalNetworkGateway,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-vpn-connection-local-network-gateway"),
+        Observed(
+            VnetGatewayToRemoteVirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-vnet-gateway-remote-vnet"),
+        Observed(
+            NicToApplicationSecurityGroup,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-nic-application-security-group"),
+        Observed(
+            SqlServerToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-sql-server-vnet-rule-subnet"),
+        Observed(
+            VirtualNetworkToDdosProtectionPlan,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-vnet-ddos-protection-plan"),
+        Observed(
+            NatGatewayToPublicIp,
+            AzureInventoryRelationshipArmKind.NatGateway,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-nat-gateway-public-ip"),
+        Observed(
+            NatGatewayToPublicIpPrefix,
+            AzureInventoryRelationshipArmKind.NatGateway,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "EXPOSES",
+            "inventory-nat-gateway-public-ip-prefix"),
+        Observed(
+            LoadBalancerToPublicIp,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-load-balancer-public-ip"),
+        Observed(
+            ApplicationGatewayToPublicIp,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-application-gateway-public-ip"),
+        Observed(
+            ApplicationGatewayToSubnet,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-application-gateway-frontend-subnet"),
+        Observed(
+            DnsForwardingRuleToDestination,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.BackendPoolMember,
+            "MAY_ROUTE_TO",
+            "inventory-dns-forwarding-rule-destination"),
+        Observed(
+            VirtualHubToGateway,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-virtual-hub-gateway"),
+        Observed(
+            ExpressRouteGatewayConnectionToCircuit,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-express-route-gateway-connection-circuit"),
+        Observed(
+            FlowLogToStorage,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-flow-log-storage"),
+        Observed(
+            FlowLogToTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
+            "CONNECTS_TO",
+            "inventory-flow-log-target"),
+        Observed(
+            VirtualNetworkGatewayToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-virtual-network-gateway-subnet"),
+        Observed(
+            FirewallToPublicIp,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-firewall-public-ip"),
+        Observed(
+            BastionToPublicIp,
+            AzureInventoryRelationshipArmKind.BastionHost,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-bastion-public-ip"),
+        Observed(
+            RouteToNextHop,
+            AzureInventoryRelationshipArmKind.RouteTable,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-route-next-hop"),
+        Observed(
+            NsgRuleToApplicationSecurityGroup,
+            AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-nsg-rule-application-security-group"),
+        Observed(
+            DiskEncryptionSetToKeyVault,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-disk-encryption-set-key-vault"),
+        Observed(
+            PublicIpToPublicIpPrefix,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-public-ip-prefix"),
+        Observed(
+            TrafficManagerToEndpoint,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.BackendPoolMember,
+            "ROUTES_TO",
+            "inventory-traffic-manager-endpoint"),
+        Observed(
+            ExpressRoutePeeringToRouteFilter,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-express-route-peering-route-filter"),
+        Observed(
+            SqlEncryptionProtectorToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-sql-encryption-protector-key-vault"),
+        Observed(
+            StorageAccountToKeyVault,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-storage-account-key-vault"),
+        Observed(
+            VirtualRouterToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-virtual-router-subnet"),
+        Observed(
+            VpnConnectionToVpnSite,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-vpn-connection-vpn-site"),
+        Observed(
+            EventGridSystemTopicToSource,
+            AzureInventoryRelationshipArmKind.EventGridTopic,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-event-grid-system-topic-source"),
+        Observed(
+            SubnetToNatGateway,
+            AzureInventoryRelationshipArmKind.Subnet,
+            AzureInventoryRelationshipArmKind.NatGateway,
+            "CONNECTS_TO",
+            "inventory-subnet-nat-gateway"),
+        Observed(
+            SynapseManagedPrivateEndpointToTarget,
+            AzureInventoryRelationshipArmKind.SynapseWorkspace,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-synapse-managed-private-endpoint-target"),
+        Observed(
+            HubRouteToNextHop,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-hub-route-next-hop"),
+        Observed(
+            ApplicationGatewayToKeyVault,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-application-gateway-key-vault"),
+        Observed(
+            AppServiceToHostingPlan,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-app-service-hosting-plan"),
+        Observed(
+            ManagedClusterToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-subnet"),
+        Observed(
+            ContainerAppEnvironmentToSubnet,
+            AzureInventoryRelationshipArmKind.ContainerAppEnvironment,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-container-app-environment-subnet"),
+        Observed(
+            VmToManagedDisk,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-managed-disk"),
+        Observed(
+            DiskToDiskEncryptionSet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-disk-disk-encryption-set"),
+        Observed(
+            SnapshotToSource,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-snapshot-source"),
+        Observed(
+            StorageAccountToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-storage-account-vnet-rule-subnet"),
+        Observed(
+            KeyVaultToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-key-vault-vnet-rule-subnet"),
+        Observed(
+            CosmosToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-cosmos-vnet-rule-subnet"),
+        Observed(
+            CognitiveServicesToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-cognitive-services-vnet-rule-subnet"),
+        Observed(
+            MessagingNamespaceToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-messaging-namespace-vnet-rule-subnet"),
+        Observed(
+            ContainerRegistryToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-container-registry-key-vault"),
+        Observed(
+            AppConfigurationToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-app-configuration-key-vault"),
+        Observed(
+            CognitiveServicesToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-cognitive-services-key-vault"),
+        Observed(
+            CosmosAccountToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-cosmos-account-key-vault"),
+        Observed(
+            SynapseWorkspaceToStorage,
+            AzureInventoryRelationshipArmKind.SynapseWorkspace,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-synapse-workspace-storage"),
+        Observed(
+            MachineLearningWorkspaceToLinkedResource,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-machine-learning-workspace-linked-resource"),
+        Observed(
+            VirtualNetworkGatewayToPublicIp,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-virtual-network-gateway-public-ip"),
+        Observed(
+            FirewallToVirtualHub,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-firewall-virtual-hub"),
+        Observed(
+            HubConnectionToRouteTable,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.RouteTable,
+            "CONNECTS_TO",
+            "inventory-hub-connection-route-table"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),
@@ -267,6 +953,240 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.StorageAccount,
             "CONNECTS_TO",
             "inventory-diagnostic-setting-storage"),
+        Observed(
+            DiagnosticSettingToWorkspace,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-diagnostic-setting-workspace"),
+        Observed(
+            DiagnosticSettingToEventHub,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-diagnostic-setting-event-hub"),
+        Observed(
+            SqlFailoverGroupToPartner,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-sql-failover-group-partner"),
+        Observed(
+            ServiceBusDisasterRecoveryToPartner,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            "CONNECTS_TO",
+            "inventory-service-bus-disaster-recovery-partner"),
+        Observed(
+            SearchSharedPrivateLinkToTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-search-shared-private-link-target"),
+        Observed(
+            VirtualWanToHub,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-virtual-wan-hub"),
+        Observed(
+            VpnSiteToVirtualWan,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-vpn-site-virtual-wan"),
+        Observed(
+            AppServiceEnvironmentToSubnet,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-app-service-environment-subnet"),
+        Observed(
+            VmssToLoadBalancerBackendPool,
+            AzureInventoryRelationshipArmKind.VirtualMachineScaleSet,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-vmss-load-balancer-backend-pool"),
+        Observed(
+            FrontDoorSecretToKeyVault,
+            AzureInventoryRelationshipArmKind.FrontDoor,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-front-door-secret-key-vault"),
+        Observed(
+            EventHubNamespaceToCluster,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-event-hub-namespace-cluster"),
+        Observed(
+            FlexibleServerToSourceServer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-flexible-server-source"),
+        Observed(
+            FlexibleServerToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-flexible-server-key-vault"),
+        Observed(
+            IotHubEndpointToDestination,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-iot-hub-endpoint-destination"),
+        Observed(
+            ManagedClusterToLogAnalytics,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-log-analytics"),
+        Observed(
+            AppServiceCertificateToKeyVault,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-app-service-certificate-key-vault"),
+        Observed(
+            ContainerAppToKeyVault,
+            AzureInventoryRelationshipArmKind.ContainerApp,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-container-app-key-vault"),
+        Observed(
+            BatchAccountToStorage,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-batch-account-storage"),
+        Observed(
+            ApiManagementLocationToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-api-management-location-subnet"),
+        Observed(
+            NicToLoadBalancerBackendPool,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-nic-load-balancer-backend-pool"),
+        Observed(
+            NicToApplicationGatewayBackendPool,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            "CONNECTS_TO",
+            "inventory-nic-application-gateway-backend-pool"),
+        Observed(
+            NicToGatewayLoadBalancer,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-nic-gateway-load-balancer"),
+        Observed(
+            VmToAvailabilitySet,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-availability-set"),
+        Observed(
+            VmToProximityPlacementGroup,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-proximity-placement-group"),
+        Observed(
+            VmToBootDiagnosticsStorage,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-vm-boot-diagnostics-storage"),
+        Observed(
+            DiskToDiskAccess,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-disk-disk-access"),
+        Observed(
+            RestorePointCollectionToVirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            "CONNECTS_TO",
+            "inventory-restore-point-collection-vm"),
+        Observed(
+            HostingPlanToAppServiceEnvironment,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.AppService,
+            "CONNECTS_TO",
+            "inventory-hosting-plan-app-service-environment"),
+        Observed(
+            DnsResolverToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-dns-resolver-virtual-network"),
+        Observed(
+            DnsForwardingRulesetToOutboundEndpoint,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-dns-forwarding-ruleset-outbound-endpoint"),
+        Observed(
+            RoutingIntentToNextHop,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-routing-intent-next-hop"),
+        Observed(
+            EventHubDisasterRecoveryToPartner,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            "CONNECTS_TO",
+            "inventory-event-hub-disaster-recovery-partner"),
+        Observed(
+            ManagedClusterToApplicationGateway,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-application-gateway"),
+        Observed(
+            ResourceToUserAssignedIdentity,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "USES_IDENTITY",
+            "inventory-resource-user-assigned-identity"),
+        Observed(
+            SqlReplicationLinkToPartner,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-sql-replication-link-partner"),
+        Observed(
+            RedisToLinkedServer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-redis-linked-server"),
+        Observed(
+            ApplicationInsightsToWorkspace,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-application-insights-workspace"),
+        Observed(
+            DataCollectionRuleToDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-data-collection-rule-destination"),
+        Observed(
+            DatabricksAccessConnectorToStorage,
+            AzureInventoryRelationshipArmKind.DatabricksWorkspace,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-databricks-access-connector-storage"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =
