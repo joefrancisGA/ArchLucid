@@ -3,6 +3,11 @@ name: FND-015 Contract Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd015-rollout-rollback.yml"
+      - "schemas/operations/rollout-rollback/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd015_rollout_rollback.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

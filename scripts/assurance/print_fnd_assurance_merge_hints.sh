@@ -16,8 +16,11 @@ emit_json() {
     return
   fi
 
-  gh pr list --state open --json number,title,headRefName,baseRefName \
-    --jq '[.[] | select(.headRefName | test("^cursor/fnd-assurance-batch[0-9]+-2916$")) | {number, title, headRefName, baseRefName}] | {prs: ., ghAvailable: true, playbook: "docs/assurance/FND_ASSURANCE_AGENT_SLICES.md"}'
+  # PR smoke runs on CI without gh auth; fail-soft like the missing-gh branch.
+  if ! gh pr list --state open --json number,title,headRefName,baseRefName \
+    --jq '[.[] | select(.headRefName | test("^cursor/fnd-assurance-batch[0-9]+-2916$")) | {number, title, headRefName, baseRefName}] | {prs: ., ghAvailable: true, playbook: "docs/assurance/FND_ASSURANCE_AGENT_SLICES.md"}'; then
+    printf '%s\n' '{"prs":[],"ghAvailable":false,"playbook":"docs/assurance/FND_ASSURANCE_AGENT_SLICES.md"}'
+  fi
 }
 
 if [ "$JSON_MODE" = true ]; then
