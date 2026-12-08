@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 _SCHEMA = "archlucid.private-beta-ruleset-drift.v1"
-_REQUIRED_BRANCH = "refs/heads/RC35"
+_REQUIRED_BRANCHES = frozenset({"refs/heads/master", "refs/heads/main"})
 
 
 def _contexts(payload: dict[str, Any]) -> set[str]:
@@ -82,8 +82,8 @@ def compare_rulesets(repository: dict[str, Any], live: dict[str, Any]) -> dict[s
 
     if not repository_contexts:
         issues.append("committed ruleset defines no required status checks")
-    if not repository_branches or _REQUIRED_BRANCH not in repository_branches:
-        issues.append("committed ruleset must protect the RC35 release-cut branch")
+    if not repository_branches or not _REQUIRED_BRANCHES.issubset(repository_branches):
+        issues.append("committed ruleset must protect master and main")
 
     return {
         "schema": _SCHEMA,

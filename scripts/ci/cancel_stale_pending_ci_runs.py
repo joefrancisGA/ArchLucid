@@ -19,7 +19,6 @@ DEFAULT_WORKFLOW_NAMES = frozenset(
     {
         "CI",
         "UI typecheck on push",
-        "Private-beta access on push",
     }
 )
 MIN_PENDING_AGE = timedelta(minutes=90)
