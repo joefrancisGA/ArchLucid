@@ -9,6 +9,8 @@ using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
 
+using Moq;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 [Trait("Category", "Unit")]
@@ -31,7 +33,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
         SecurityEvidencePathRankQueryService sut = new(
-            CreateSamplePathRepository(), rankRepository, new InMemoryCutPointRepository());
+            CreateSamplePathRepository(), rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankedPageResponse response = await sut.ListRankedPathsAsync(
             CreateScope(), SnapshotId, page: 0, pageSize: 0, cancellationToken: CancellationToken.None);
@@ -49,7 +51,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -106,7 +108,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             ComputedUtc = DateTime.UtcNow,
         };
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -152,7 +154,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             ComputedUtc = DateTime.UtcNow,
         };
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -170,7 +172,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankedPageResponse page =
             await sut.ListRankedPathsAsync(scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
@@ -188,7 +190,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryPathRepository pathRepository = CreateSamplePathRepository();
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         SecurityEvidencePathRankedPageResponse omitted = await sut.ListRankedPathsAsync(
             scope, snapshotId: null, page: 1, pageSize: 50, CancellationToken.None);
@@ -235,7 +237,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             CutKey = "invalid-citations",
         });
 
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints);
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository());
         SecurityEvidencePathRankedPageResponse page = await sut.ListRankedPathsAsync(
             scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
 
@@ -255,7 +257,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             RuleVersion = SecurityEvidencePathRankConstants.RuleVersion,
             BreakdownJson = "[]", ExplanationSummary = "Stale rank", RankOrder = 1,
         };
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, new InMemoryCutPointRepository());
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
 
         (await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None)).Should().BeNull();
         SecurityEvidencePathRankedPageResponse page = await sut.ListRankedPathsAsync(
@@ -289,13 +291,82 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             CollapsedPathIdsJson = "not-json",
         });
 
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints);
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository());
         SecurityEvidencePathRankedPageResponse page =
             await sut.ListRankedPathsAsync(scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
 
         page.Items.Should().ContainSingle();
         page.Items[0].RelatedCutPoints.Should().ContainSingle();
         page.TopCutPoints.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task ListRankedPathsAsync_sets_ai_agent_exposure_from_open_finding_on_path()
+    {
+        Guid findingId = Guid.NewGuid();
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findingRepository = new();
+        findingRepository
+            .Setup(item => item.ListFindingIdsBySnapshotInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                SnapshotId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, IReadOnlyList<Guid>>
+            {
+                [PathId] = [findingId],
+            });
+
+        OperationalSecurityFindingRecord finding = new()
+        {
+            FindingId = findingId,
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            PathId = PathId,
+            Title = "AI agent exposure: test path",
+            Status = OperationalSecurityFindingStatus.Open,
+        };
+
+        findingRepository
+            .Setup(item => item.ListByIdsInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.Is<IReadOnlyList<Guid>>(ids => ids.Contains(findingId)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([finding]);
+
+        findingRepository
+            .Setup(item => item.ListMetadataByFindingIdsInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.IsAny<IReadOnlyList<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        SecurityEvidencePathRankQueryService sut = new(
+            pathRepository,
+            rankRepository,
+            new InMemoryCutPointRepository(),
+            findingRepository.Object);
+
+        SecurityEvidencePathRankedPageResponse page =
+            await sut.ListRankedPathsAsync(CreateScope(), SnapshotId, page: 1, pageSize: 25);
+
+        page.Items.Should().ContainSingle().Which.AiAgentExposure.Should().BeTrue();
+    }
+
+    private static IProjectScopedOperationalSecurityFindingRepository CreateEmptyFindingRepository()
+    {
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findingRepository = new();
+        findingRepository
+            .Setup(item => item.ListFindingIdsBySnapshotInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, IReadOnlyList<Guid>>());
+
+        return findingRepository.Object;
     }
 
     private static ScopeContext CreateScope() =>

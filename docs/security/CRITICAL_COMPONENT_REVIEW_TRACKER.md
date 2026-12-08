@@ -87,4 +87,5 @@ dotnet test ArchLucid.Architecture.Tests --filter 'FullyQualifiedName~AuditPathC
 
 ## Optional follow-up
 
+- Full-solution / integration CI for scope binding and manifest finalize on SQL.
 - Periodic re-run when touching listed files (release checklist).
