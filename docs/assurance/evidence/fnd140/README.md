@@ -16,4 +16,4 @@ export PATH="$HOME/.dotnet:$PATH"
 python3 scripts/assurance/record_fnd140_evidence.py
 ```
 
-CI smokes (`test_fnd140_committed_evidence`, `test_fnd140_evidence_smoke`) replay the **newest** manifest by directory mtime. Older folders may be kept for history; remove only when owner confirms they are obsolete.
+CI smokes (`test_fnd140_committed_evidence`, `test_fnd140_evidence_smoke`) replay an evidence manifest selected by the test harness; selection should be treated as an implementation detail (do not rely on filesystem mtimes). Older folders may be kept for history; remove only when owner confirms they are obsolete. To avoid ambiguity, keep only one evidence directory when refreshing unless you intentionally need multiple for history.
