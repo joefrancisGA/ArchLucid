@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 53 | Aspects-density-merger | `cursor/test-aspects-insight-density-merger-577a` | `InsightDensityGateEffectiveOptionsMergerTests` |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
