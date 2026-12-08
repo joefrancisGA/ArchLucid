@@ -78,7 +78,15 @@ public static class PolicyPackCoverageProofEvaluator
 
                 bool hasNonPathAgentKeys = HasAssignedNonPathAgentKeys(assignment, agenticRules);
 
+                bool manifestRulesProven = AgenticAiMcpPackManifestAssignmentProofEvaluator.AssignmentManifestRulesProven(
+                    assignment,
+                    agenticRules,
+                    options?.ExecuteGoldenManifest);
+
                 if (!hasNonPathAgentKeys && pathRulesProven)
+                    continue;
+
+                if (hasNonPathAgentKeys && pathRulesProven && manifestRulesProven)
                     continue;
             }
 

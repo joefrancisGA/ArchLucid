@@ -64,18 +64,16 @@ public sealed partial class PreFinalizeChecklistService
             findings,
             findingsSnapshot);
 
-        PolicyPackCoverageProofOptions? coverageProofOptions = null;
-
-        if (_operationalSecurityFindingRepository is not null)
-        {
-            coverageProofOptions = await AgenticAiMcpPackCoverageProofOptionsBuilder
-                .TryBuildForGovernanceScopeAsync(
+        PolicyPackCoverageProofOptions? coverageProofOptions =
+            await AgenticAiMcpPackCoverageProofOptionsBuilder
+                .TryBuildAsync(
                     scope,
+                    runKey,
                     updatedScopeJson,
                     _operationalSecurityFindingRepository,
+                    _unifiedGoldenManifestReader,
                     cancellationToken)
                 .ConfigureAwait(false);
-        }
 
         PolicyPackCoverageProofResult proof = PolicyPackCoverageProofEvaluator.Evaluate(
             updatedScopeJson,
