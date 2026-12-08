@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Application.Assurance.Fnd140;
+
 namespace ArchLucid.Assurance.Fnd140;
 
 /// <summary>
@@ -11,5 +13,5 @@ internal static class SecureNowFnd140ReceiptBoundary
     internal const string BoundaryId = "SecureNow.ConditionalRiskAcceptance.Fnd138Fnd139SharedBoundary.v1";
 
     internal static JsonElement Evaluate(JsonElement request) =>
-        Fnd140ProductReceiptEvaluator.EvaluateRequest(request, "SecureNow");
+        ConditionalRiskAcceptanceProductReceiptEvaluator.EvaluateRequest(request, "SecureNow");
 }

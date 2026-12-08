@@ -2,6 +2,7 @@ using ArchLucid.Api.Attributes;
 using ArchLucid.Api.Http.Governance;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Governance.Stickiness;
 using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Contracts.Governance;
@@ -129,6 +130,33 @@ public sealed partial class GovernanceStickinessController
         catch (InvalidOperationException ex)
         {
             return this.NotFoundProblem(ex.Message, ProblemTypes.ResourceNotFound);
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
+    [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-lifecycle")]
+    [ProducesResponseType(typeof(ConditionalRiskAcceptanceLifecycleProjection.View), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetRiskExceptionConditionalLifecycle(
+        Guid riskExceptionId,
+        [FromQuery] string findingId,
+        [FromServices] ConditionalRiskAcceptanceLifecycleReadService lifecycleReadService,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            ConditionalRiskAcceptanceLifecycleProjection.View view =
+                await lifecycleReadService.GetForRiskExceptionAsync(riskExceptionId, findingId, cancellationToken);
+
+            return Ok(view);
         }
         catch (ArgumentException ex)
         {

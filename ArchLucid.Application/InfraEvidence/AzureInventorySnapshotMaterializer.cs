@@ -128,7 +128,8 @@ public sealed class AzureInventorySnapshotMaterializer(
                     scope, CloudProvider.Azure, snapshotId,
                     inventory.Resources.Select(row => new CloudResourceIdentitySnapshotWrite(
                         ArmResourceIdNormalizer.Normalize(row.AzureResourceId), row.ResourceType,
-                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name)).ToList(),
+                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name,
+                        CloudResourceIdentityAiWorkloadKindResolver.ClassifyWireName(row.ResourceType))).ToList(),
                     cancellationToken);
 
             // Canonical evidence must retain imported resources independently of diagram visibility.

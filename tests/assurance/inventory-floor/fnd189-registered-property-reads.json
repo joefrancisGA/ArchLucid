@@ -15,6 +15,41 @@
       "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
       "resourceType": "Microsoft.Network/privateEndpoints",
       "propertyKey": "subnet.id"
+    },
+    {
+      "consumer": "InventoryStorageMinimumTlsVerifier",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "propertyKey": "minimumTlsVersion"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "propertyKey": "privateEndpointConnections"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Network/routeTables",
+      "propertyKey": "routes"
+    },
+    {
+      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
+      "resourceType": "Microsoft.Network/virtualNetworks",
+      "propertyKey": "subnets"
+    },
+    {
+      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
+      "resourceType": "Microsoft.Network/networkInterfaces",
+      "propertyKey": "ipConfiguration.subnet.id"
+    },
+    {
+      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
+      "resourceType": "Microsoft.Web/sites",
+      "propertyKey": "virtualNetworkSubnetId"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Sql/servers",
+      "propertyKey": "virtualNetworkRules"
     }
   ]
 }
