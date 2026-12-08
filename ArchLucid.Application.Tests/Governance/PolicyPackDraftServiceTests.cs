@@ -31,4 +31,26 @@ public sealed class PolicyPackDraftServiceTests
         response.DraftRuleJson.Should().Be(draft);
         response.Disclaimer.Should().Be(DraftPolicyPackRuleResponse.DefaultDisclaimer);
     }
+
+    [Fact]
+    public async Task DraftRuleAsync_throws_when_input_is_null()
+    {
+        PolicyPackDraftService sut = new(Mock.Of<IAgentCompletionClient>());
+
+        Func<Task> act = () => sut.DraftRuleAsync(null!, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task DraftRuleAsync_throws_when_free_text_intent_blank()
+    {
+        PolicyPackDraftService sut = new(Mock.Of<IAgentCompletionClient>());
+
+        Func<Task> act = () => sut.DraftRuleAsync(
+            new DraftPolicyPackInput { FreeTextIntent = "   " },
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("input");
+    }
 }

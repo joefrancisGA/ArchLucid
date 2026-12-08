@@ -74,6 +74,47 @@ public sealed class GovernanceWorkflowIntegrationEventSupportTests
     }
 
     [Fact]
+    public async Task TryPublishApprovalSubmittedAsync_falls_back_to_requested_by_when_actor_key_blank()
+    {
+        ReadOnlyMemory<byte> capturedPayload = default;
+        Mock<IIntegrationEventPublisher> publisher = new();
+        publisher
+            .Setup(p =>
+                p.PublishAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<ReadOnlyMemory<byte>>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<IReadOnlyDictionary<string, object>?>(),
+                    It.IsAny<CancellationToken>()))
+            .Callback((
+                string _,
+                ReadOnlyMemory<byte> payload,
+                string? _,
+                IReadOnlyDictionary<string, object>? _,
+                CancellationToken _) => capturedPayload = payload)
+            .Returns(Task.CompletedTask);
+
+        GovernanceWorkflowIntegrationEventSupport support = CreateSupport(publisher.Object);
+        const string displayName = "Pat Operator";
+        GovernanceApprovalRequest request = new()
+        {
+            ApprovalRequestId = "approval-1",
+            RunId = "run-without-manifest-hash",
+            ManifestVersion = "1",
+            SourceEnvironment = "dev",
+            TargetEnvironment = "test",
+            RequestedBy = displayName,
+            RequestedByActorKey = "   ",
+        };
+
+        await support.TryPublishApprovalSubmittedAsync(request, CancellationToken.None);
+
+        using JsonDocument document = JsonDocument.Parse(capturedPayload.ToArray());
+        JsonElement root = document.RootElement;
+        root.GetProperty("requestedByActorKey").GetString().Should().Be(displayName);
+    }
+
+    [Fact]
     public async Task TryPublishPromotionActivatedAsync_includes_activated_by_actor_key_in_payload()
     {
         ReadOnlyMemory<byte> capturedPayload = default;

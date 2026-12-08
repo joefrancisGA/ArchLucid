@@ -96,6 +96,8 @@ public sealed partial class RiskExceptionService
             revokedAudit,
             $"RiskExceptionRevoked:{riskExceptionId:N}",
             cancellationToken);
+
+        await RemoveRevalidationIndexRowAsync(existing, cancellationToken);
     }
 
     public async Task<IReadOnlyList<RiskExceptionRecord>> ListActiveAsync(

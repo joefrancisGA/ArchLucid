@@ -15,4 +15,5 @@ public sealed partial class RiskExceptionService(
     IFindingInspectReadRepository findingInspectReadRepository,
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
-    ILogger<RiskExceptionService> logger) : IRiskExceptionService;
+    ILogger<RiskExceptionService> logger,
+    IRiskExceptionConditionalApprovalReader? conditionalApprovalReader = null) : IRiskExceptionService;
