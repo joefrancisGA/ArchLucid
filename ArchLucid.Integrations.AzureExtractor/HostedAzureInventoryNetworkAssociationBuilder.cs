@@ -1110,11 +1110,25 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         string? dnsZoneGroupsJson = TryReadProperty(resource.Properties, "privateDnsZoneGroups");
 
-        if (string.IsNullOrWhiteSpace(dnsZoneGroupsJson))
+        if (!string.IsNullOrWhiteSpace(dnsZoneGroupsJson))
         {
-            return;
+            TryAddPeDnsZoneGroupRowsFromJson(resource.ResourceId, dnsZoneGroupsJson, rows, keys);
         }
 
+        string? customDnsConfigsJson = TryReadProperty(resource.Properties, "customDnsConfigs");
+
+        if (!string.IsNullOrWhiteSpace(customDnsConfigsJson))
+        {
+            TryAddPeDnsZoneGroupRowsFromCustomDnsConfigs(resource.ResourceId, customDnsConfigsJson, rows, keys);
+        }
+    }
+
+    private static void TryAddPeDnsZoneGroupRowsFromJson(
+        string privateEndpointResourceId,
+        string dnsZoneGroupsJson,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
         try
         {
             using JsonDocument document = JsonDocument.Parse(dnsZoneGroupsJson);
@@ -1146,10 +1160,47 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                     AddRow(
                         rows,
                         keys,
-                        resource.ResourceId,
+                        privateEndpointResourceId,
                         zoneId,
                         AzureInventoryRelationshipAssociationTypes.PeDnsZoneGroup);
                 }
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void TryAddPeDnsZoneGroupRowsFromCustomDnsConfigs(
+        string privateEndpointResourceId,
+        string customDnsConfigsJson,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(customDnsConfigsJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement config in document.RootElement.EnumerateArray())
+            {
+                string? zoneId = TryReadNestedArmId(config, "properties", "privateDnsZoneId");
+
+                if (string.IsNullOrWhiteSpace(zoneId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    privateEndpointResourceId,
+                    zoneId,
+                    AzureInventoryRelationshipAssociationTypes.PeDnsZoneGroup);
             }
         }
         catch (JsonException)

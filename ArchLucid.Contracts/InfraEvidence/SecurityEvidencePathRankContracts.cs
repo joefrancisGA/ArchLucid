@@ -88,6 +88,13 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         init;
     }
 
+    /// <summary>True when an open finding on this path is tagged as AI agent exposure (FND-187).</summary>
+    public bool AiAgentExposure
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints
