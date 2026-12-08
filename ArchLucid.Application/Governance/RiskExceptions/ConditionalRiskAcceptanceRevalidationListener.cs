@@ -18,7 +18,8 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
     ILogger<ConditionalRiskAcceptanceRevalidationListener>? logger = null)
     : IConditionalRiskAcceptanceRevalidationListener,
         IConditionalRiskAcceptanceRevalidationFindingListener,
-        IConditionalRiskAcceptanceRevalidationPolicyListener
+        IConditionalRiskAcceptanceRevalidationPolicyListener,
+        IConditionalRiskAcceptanceRevalidationControlListener
 {
     public async Task NotifyInventoryMaterializedAsync(
         ScopeContext scope,
@@ -39,6 +40,29 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
             scope,
             ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null),
             "inventory materialize",
+            cancellationToken);
+    }
+
+    public Task NotifyControlTouchesAsync(
+        ScopeContext scope,
+        IReadOnlyList<string> touchedControlIds,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(touchedControlIds);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        inventoryContext.InventoryGraph = null;
+
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
+        return RunSelectionAsync(
+            scope,
+            ConditionalRiskAcceptanceRevalidationControlChangeAdapter.FromControlTouches(
+                touchedControlIds,
+                atTick,
+                currentPolicyRevision: null),
+            "control evaluation",
             cancellationToken);
     }
 

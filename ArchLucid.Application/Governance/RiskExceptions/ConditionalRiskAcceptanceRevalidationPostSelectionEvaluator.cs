@@ -7,10 +7,11 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Governance;
 
-/// <summary>FND-137 → FND-138/139 read-only evaluation after selection (no observed-evidence producer yet).</summary>
+/// <summary>FND-137 → FND-138/139 read-only evaluation after selection via observed-evidence producer.</summary>
 public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
     IConditionalRiskAcceptanceRevalidationIndexStore indexStore,
     IRiskExceptionConditionalApprovalReader conditionalApprovalReader,
+    IConditionalRiskAcceptanceObservedEvidenceProducer observedEvidenceProducer,
     ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext,
     TimeProvider timeProvider)
 {
@@ -47,12 +48,13 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
                 row.FindingId,
                 cancellationToken);
 
-            ConditionalRiskAcceptanceConditionValidity.Outcome outcome = ResolveOutcome(
+            ConditionalRiskAcceptanceConditionValidity.Outcome outcome = await ResolveOutcomeAsync(
                 scope,
                 worldScope,
                 read,
                 inventoryContext.InventoryGraph,
-                atTick);
+                atTick,
+                cancellationToken);
 
             steps.Add(new ConditionalRiskAcceptanceReconsiderationPreview.Step(
                 row.RiskExceptionId.ToString("D"),
@@ -82,12 +84,13 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
             atTick);
     }
 
-    private static ConditionalRiskAcceptanceConditionValidity.Outcome ResolveOutcome(
+    private async Task<ConditionalRiskAcceptanceConditionValidity.Outcome> ResolveOutcomeAsync(
         ProjectScopeKey scope,
         IReadOnlyList<string> worldScope,
         ConditionalApprovalHistoryRead read,
         OperationalDependencyGraph? inventoryGraph,
-        int atTick)
+        int atTick,
+        CancellationToken cancellationToken)
     {
         if (read.Status != ConditionalApprovalHistoryStatus.Recorded || read.Basis is not { } basis)
             return ConditionalRiskAcceptanceConditionValidity.Outcome.LegacyUnverified;
@@ -100,8 +103,16 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
 
         HashSet<string> authorizedApprovers = new(StringComparer.Ordinal) { basis.ApproverUserId.Trim() };
 
-        ConditionalRiskAcceptanceConditionValidity.ObservedEvidence? evidence =
-            ConditionalRiskAcceptanceObservedEvidenceAssembler.TryAssemble(inventoryGraph, basis);
+        ConditionalRiskAcceptanceObservedEvidenceDto? evidenceDto =
+            await observedEvidenceProducer.TryAssembleAsync(scope, inventoryGraph, basis, cancellationToken);
+
+        ConditionalRiskAcceptanceConditionValidity.ObservedEvidence? evidence = evidenceDto is null
+            ? null
+            : new ConditionalRiskAcceptanceConditionValidity.ObservedEvidence(
+                evidenceDto.Surface,
+                evidenceDto.Risk,
+                evidenceDto.ControlObservations,
+                evidenceDto.ControlValidUntilTick);
 
         return ConditionalRiskAcceptanceConditionValidity.Evaluate(
             worldScope,

@@ -57,6 +57,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
         ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = new(
             store,
             reader.Object,
+            new ConditionalRiskAcceptanceObservedEvidenceProducer(),
             new ConditionalRiskAcceptanceRevalidationInventoryContext(),
             TimeProvider.System);
 

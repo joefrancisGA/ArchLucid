@@ -37,7 +37,12 @@ internal static class ConditionalRiskAcceptanceFindingSeverityChangeScanner
             string findingId = current.FindingId.Trim();
 
             if (!priorById.TryGetValue(findingId, out FindingSeverity priorSeverity))
+            {
+                if (current.Severity >= FindingSeverity.Warning)
+                    touched.Add(findingId);
+
                 continue;
+            }
 
             if (priorSeverity != current.Severity)
                 touched.Add(findingId);
