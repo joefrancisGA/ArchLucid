@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 54 | Aspects-tenant-bool | `cursor/test-aspects-tenant-boolean-parser-577a` | `TenantSettingBooleanParserTests` |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
