@@ -1,3 +1,5 @@
+> **Scope:** Engineering closeout for **FND-121** portfolio uncertainty (advisory-only) verification on `master`; not execution authorization or buyer-facing assurance.
+
 # FND-121 — engineering closeout (2026-12-07)
 
 **Status:** Engineering tracking **closed**. Portfolio uncertainty remains **advisory only** (`AuthorizesExecution` false everywhere). **FND-122** owns execution approval and rollback gates.
