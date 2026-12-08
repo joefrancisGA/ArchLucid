@@ -105,8 +105,8 @@ public sealed class SqlFnd140WriterIndexHandoffTests(SqlServerDisposablePersiste
                  {
                      "450_RiskExceptionConditionalApprovalHistory.sql",
                      "451_RiskExceptionConditionalApprovalRuntimeRole.sql",
-                     "457_RiskExceptionConditionalApprovalWriterRole.sql",
                      "456_RiskExceptionConditionalRevalidationIndex.sql",
+                     "457_RiskExceptionConditionalApprovalWriterRole.sql",
                  })
         {
             await ReplayMigration(connection, migration);
