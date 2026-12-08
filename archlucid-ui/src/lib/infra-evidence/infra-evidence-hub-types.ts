@@ -130,11 +130,19 @@ export type DiagramInfrastructureCorrespondenceRow = {
   securityDiscrepancy: boolean;
 };
 
+export type CloudResourceAiWorkloadExposureSection = {
+  aiWorkloadKind: string;
+  hasIdentityBinding: boolean;
+  identityAzureResourceId: string | null;
+  identityBindingProvenance: string | null;
+};
+
 export type CloudResourceEvidenceHubResponse = {
   cloudResourceId: string;
   externalResourceId: string;
   resourceType: string | null;
   currentConfiguration: CloudResourceCurrentConfigurationSection | null;
+  aiWorkloadExposure: CloudResourceAiWorkloadExposureSection | null;
   terraformAddress: string | null;
   terraformGenerationMethod: string | null;
   diagramCorrespondence: DiagramInfrastructureCorrespondenceRow | null;

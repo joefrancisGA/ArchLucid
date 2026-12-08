@@ -705,8 +705,8 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. Unknown types stay untagged. Reuse existing stage and baseline classifiers. No new collector. **Classifier shipped** on branch [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); remaining: UI inventory tag and resolver parity with existing surfaces per FND plan status table. |
-| FND-186 | AI workload identity binding | Join **FND-185** workloads to snapshot managed identities and role assignments. A missing identity is `InsufficientEvidence`, not “no access.” No Entra Graph call in this slice. **Binder shipped** in tests/analysis; remaining: persisted binding rows / API per plan. |
+| FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. **Classifier shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); explorer + hub tags + list **`aiWorkloadKind`** shipped. Remaining: optional SQL identity column; ML workspace data-flow stage gap ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
+| FND-186 | AI workload identity binding | **Binder shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); hub **`aiWorkloadExposure`** + **`ai-workload-identity-bindings`** list API shipped. Remaining: optional materialized binding table ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
 | FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
 
 ### Medium
