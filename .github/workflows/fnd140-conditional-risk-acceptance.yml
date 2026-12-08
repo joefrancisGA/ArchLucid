@@ -43,6 +43,8 @@ on:
       - 'scripts/tests/test_fnd140_workflows_registered_smoke.py'
       - 'scripts/tests/test_fnd140_preflight_gates_smoke.py'
       - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
+      - 'docs/go-to-market/GTM_BACKLOG.md'
+      - 'docs/assurance/FND140_STAGING_RECEIPT_CHECKLIST.md'
       - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
   contents: read

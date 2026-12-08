@@ -17,6 +17,7 @@ python3 -m unittest \
 python3 -m unittest \
   scripts.tests.test_fnd140_evidence_smoke \
   scripts.tests.test_fnd140_closeout_doc_smoke \
+  scripts.tests.test_fnd138_139_closeout_doc_smoke \
   scripts.tests.test_fnd140_active_backlog_smoke \
   scripts.tests.test_fnd140_regression_script_smoke \
   scripts.tests.test_fnd140_workflows_registered_smoke \
