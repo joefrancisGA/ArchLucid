@@ -845,6 +845,118 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations()
+    {
+        const string agwId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string wafPolicyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/waf1";
+        const string frontDoorId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string hubId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string spokeVnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/spoke1";
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/gw1";
+        const string circuitId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/expressRouteCircuits/er1";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/fwp1";
+        const string ruleCollectionGroupId = $"{policyId}/ruleCollectionGroups/default";
+        const string securityPoliciesJson = $$"""
+            [
+              {
+                "properties": {
+                  "parameters": {
+                    "wafPolicy": { "id": "{{wafPolicyId}}" }
+                  }
+                }
+              }
+            ]
+            """;
+        const string ruleCollectionsJson = """
+            [
+              {
+                "rules": [
+                  {
+                    "ruleType": "ApplicationRule",
+                    "targetFqdns": [ "storage.blob.core.windows.net" ]
+                  }
+                ]
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/applicationGateways",
+                ResourceId: agwId,
+                Name: "agw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["firewallPolicy.id"] = wafPolicyId }),
+            new(
+                ResourceType: "Microsoft.Cdn/profiles",
+                ResourceId: frontDoorId,
+                Name: "afd1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["securityPolicies"] = securityPoliciesJson }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/hubVirtualNetworkConnections/conn1",
+                ResourceId: $"{hubId}/hubVirtualNetworkConnections/conn1",
+                Name: "conn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["remoteVirtualNetwork.id"] = spokeVnetId }),
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/erconn1",
+                Name: "erconn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["expressRouteCircuit.id"] = circuitId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/firewallPolicies/ruleCollectionGroups",
+                ResourceId: ruleCollectionGroupId,
+                Name: "default",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ruleCollections"] = ruleCollectionsJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorToWebApplicationFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualHubToVirtualNetwork);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ExpressRouteConnectionToCircuit);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallPolicyToDestination);
+    }
+
+    [Fact]
     public void Build_emits_batch18_network_associations_for_pls_kusto_and_firewall_policy()
     {
         const string subnetId =

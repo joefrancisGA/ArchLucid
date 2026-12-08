@@ -78,6 +78,11 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_treats_managed_disk_deny_all_as_public_network_disabled",
     "Build_emits_batch18_network_associations_for_pls_kusto_and_firewall_policy",
     "Expand_flattens_batch18_app_service_acr_and_kusto_network_properties",
+    "CompareQuality_Analyze_detects_app_service_scm_ip_security_restrictions_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_postgresql_flexible_firewall_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_cognitive_services_network_acl_deny",
+    "CompareQuality_Analyze_treats_snapshot_deny_all_as_public_network_disabled",
+    "Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations",
 )
 
 REQUIRED_SOURCE_FILES = (

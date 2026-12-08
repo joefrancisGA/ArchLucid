@@ -57,9 +57,14 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddPrivateLinkServiceAssociations(resource, rows, keys);
             AddDnsResolverEndpointAssociations(resource, rows, keys);
             AddDnsForwardingRulesetAssociations(resource, rows, keys);
+            AddNetworkConnectionAssociations(resource, rows, keys);
+            AddVirtualHubVirtualNetworkConnectionAssociations(resource, rows, keys);
+            AddApplicationGatewayFirewallPolicyAssociations(resource, rows, keys);
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
+        AddFrontDoorSecurityPolicyAssociations(resources, rows, keys);
+        AddFirewallPolicyRuleCollectionAssociations(resources, rows, keys);
         AddApplicationGatewayApiManagementBackendAssociations(resources, rows, keys);
         AddMonitorPrivateLinkScopeEmbeddedScopedResourceAssociations(resources, rows, keys);
 
@@ -356,6 +361,346 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             localVnetId,
             remoteVnetId,
             AzureInventoryRelationshipAssociationTypes.VnetPeering);
+    }
+
+    private static void AddApplicationGatewayFirewallPolicyAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("applicationGateways", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? policyId = TryReadProperty(resource.Properties, "firewallPolicy.id", "firewallPolicy");
+
+        if (string.IsNullOrWhiteSpace(policyId))
+        {
+            policyId = TryReadWebApplicationFirewallPolicyId(resource.Properties);
+        }
+
+        if (string.IsNullOrWhiteSpace(policyId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            policyId,
+            AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToFirewallPolicy);
+    }
+
+    private static string? TryReadWebApplicationFirewallPolicyId(IReadOnlyDictionary<string, object?>? properties)
+    {
+        string? configurationJson = TryReadProperty(properties, "webApplicationFirewallConfiguration");
+
+        if (string.IsNullOrWhiteSpace(configurationJson))
+        {
+            return null;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(configurationJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Object)
+            {
+                return null;
+            }
+
+            if (document.RootElement.TryGetProperty("policy", out JsonElement policyElement)
+                && policyElement.TryGetProperty("id", out JsonElement policyId)
+                && policyId.ValueKind is JsonValueKind.String)
+            {
+                return policyId.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
+
+    private static void AddFrontDoorSecurityPolicyAssociations(
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (!resource.ResourceType.Contains("frontDoors", StringComparison.OrdinalIgnoreCase)
+                && !resource.ResourceType.Contains("Microsoft.Cdn/profiles", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string? securityPoliciesJson = TryReadProperty(resource.Properties, "securityPolicies");
+
+            if (string.IsNullOrWhiteSpace(securityPoliciesJson))
+            {
+                continue;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(securityPoliciesJson);
+
+                if (document.RootElement.ValueKind is not JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (JsonElement securityPolicy in document.RootElement.EnumerateArray())
+                {
+                    string? policyId = TryReadNestedArmId(
+                        securityPolicy,
+                        "properties",
+                        "parameters",
+                        "wafPolicy",
+                        "id");
+
+                    if (string.IsNullOrWhiteSpace(policyId))
+                    {
+                        policyId = TryReadNestedArmId(securityPolicy, "properties", "wafPolicy", "id");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(policyId))
+                    {
+                        continue;
+                    }
+
+                    AddRow(
+                        rows,
+                        keys,
+                        resource.ResourceId,
+                        policyId,
+                        AzureInventoryRelationshipAssociationTypes.FrontDoorToWebApplicationFirewallPolicy);
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+    }
+
+    private static void AddFirewallPolicyRuleCollectionAssociations(
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (!resource.ResourceType.Contains("firewallPolicies", StringComparison.OrdinalIgnoreCase)
+                || !resource.ResourceType.Contains("/ruleCollectionGroups", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string? policyId = resource.ResourceId;
+            int groupIndex = policyId.IndexOf("/ruleCollectionGroups/", StringComparison.OrdinalIgnoreCase);
+
+            if (groupIndex > 0)
+            {
+                policyId = policyId[..groupIndex];
+            }
+
+            string? ruleCollectionsJson = TryReadProperty(resource.Properties, "ruleCollections");
+
+            if (string.IsNullOrWhiteSpace(ruleCollectionsJson))
+            {
+                continue;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(ruleCollectionsJson);
+
+                if (document.RootElement.ValueKind is not JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (JsonElement ruleCollection in document.RootElement.EnumerateArray())
+                {
+                    if (!ruleCollection.TryGetProperty("rules", out JsonElement rules)
+                        || rules.ValueKind is not JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    foreach (JsonElement rule in rules.EnumerateArray())
+                    {
+                        AddFirewallPolicyDestinationRows(policyId, rule, rows, keys);
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+    }
+
+    private static void AddFirewallPolicyDestinationRows(
+        string policyId,
+        JsonElement rule,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!rule.TryGetProperty("ruleType", out JsonElement ruleTypeElement)
+            || ruleTypeElement.ValueKind is not JsonValueKind.String)
+        {
+            return;
+        }
+
+        string ruleType = ruleTypeElement.GetString() ?? string.Empty;
+
+        if (ruleType.Equals("ApplicationRule", StringComparison.OrdinalIgnoreCase)
+            && rule.TryGetProperty("targetFqdns", out JsonElement targetFqdns)
+            && targetFqdns.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement targetFqdn in targetFqdns.EnumerateArray())
+            {
+                if (targetFqdn.ValueKind is JsonValueKind.String)
+                {
+                    string? fqdn = targetFqdn.GetString();
+
+                    if (!string.IsNullOrWhiteSpace(fqdn))
+                    {
+                        AddRow(
+                            rows,
+                            keys,
+                            policyId,
+                            fqdn.Trim(),
+                            AzureInventoryRelationshipAssociationTypes.FirewallPolicyToDestination);
+                    }
+                }
+            }
+        }
+
+        if (ruleType.Equals("NetworkRule", StringComparison.OrdinalIgnoreCase)
+            && rule.TryGetProperty("destinationAddresses", out JsonElement destinationAddresses)
+            && destinationAddresses.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement destination in destinationAddresses.EnumerateArray())
+            {
+                if (destination.ValueKind is JsonValueKind.String)
+                {
+                    string? address = destination.GetString();
+
+                    if (!string.IsNullOrWhiteSpace(address)
+                        && address.StartsWith('/'))
+                    {
+                        AddRow(
+                            rows,
+                            keys,
+                            policyId,
+                            address.Trim(),
+                            AzureInventoryRelationshipAssociationTypes.FirewallPolicyToIpGroup);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(address))
+                    {
+                        AddRow(
+                            rows,
+                            keys,
+                            policyId,
+                            address.Trim(),
+                            AzureInventoryRelationshipAssociationTypes.FirewallPolicyToDestination);
+                    }
+                }
+            }
+        }
+
+        if (rule.TryGetProperty("sourceIpGroups", out JsonElement sourceIpGroups)
+            && sourceIpGroups.ValueKind is JsonValueKind.Array)
+        {
+            foreach (JsonElement sourceIpGroup in sourceIpGroups.EnumerateArray())
+            {
+                if (sourceIpGroup.ValueKind is JsonValueKind.String)
+                {
+                    string? ipGroupId = sourceIpGroup.GetString();
+
+                    if (!string.IsNullOrWhiteSpace(ipGroupId))
+                    {
+                        AddRow(
+                            rows,
+                            keys,
+                            policyId,
+                            ipGroupId.Trim(),
+                            AzureInventoryRelationshipAssociationTypes.FirewallPolicyToIpGroup);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void AddNetworkConnectionAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Network/connections", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? circuitId = TryReadProperty(resource.Properties, "expressRouteCircuit.id");
+
+        if (string.IsNullOrWhiteSpace(circuitId))
+        {
+            circuitId = TryReadProperty(resource.Properties, "expressRouteCircuit");
+        }
+
+        string? gatewayId = TryReadProperty(resource.Properties, "virtualNetworkGateway1.id", "virtualNetworkGateway1");
+
+        if (!string.IsNullOrWhiteSpace(circuitId) && !string.IsNullOrWhiteSpace(gatewayId))
+        {
+            AddRow(
+                rows,
+                keys,
+                gatewayId,
+                circuitId,
+                AzureInventoryRelationshipAssociationTypes.ExpressRouteConnectionToCircuit);
+        }
+    }
+
+    private static void AddVirtualHubVirtualNetworkConnectionAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("hubVirtualNetworkConnections", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? remoteVirtualNetworkId = TryReadProperty(
+            resource.Properties,
+            "remoteVirtualNetwork.id",
+            "properties.remoteVirtualNetwork.id");
+
+        if (string.IsNullOrWhiteSpace(remoteVirtualNetworkId))
+        {
+            return;
+        }
+
+        string hubId = resource.ResourceId;
+        int connectionIndex = hubId.IndexOf("/hubVirtualNetworkConnections/", StringComparison.OrdinalIgnoreCase);
+
+        if (connectionIndex > 0)
+        {
+            hubId = hubId[..connectionIndex];
+        }
+
+        AddRow(
+            rows,
+            keys,
+            hubId,
+            remoteVirtualNetworkId,
+            AzureInventoryRelationshipAssociationTypes.VirtualHubToVirtualNetwork);
     }
 
     private static void AddApplicationGatewayAssociations(
