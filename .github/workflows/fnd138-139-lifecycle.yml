@@ -12,6 +12,10 @@ on:
       - 'docs/assurance/FND138_139_ENGINEERING_SLICE.md'
       - 'archlucid-ui/src/**/conditional-risk-acceptance-lifecycle*'
       - 'archlucid-ui/src/components/governance/ConditionalRiskAcceptanceLifecyclePanel.tsx'
+      - 'archlucid-ui/src/components/governance/RiskExceptionsTable.tsx'
+      - 'ArchLucid.Persistence.Tests/Sql/SqlFnd138139LifecycleStoreTests.cs'
+      - 'docs/assurance/FND138_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND139_ENGINEERING_CLOSEOUT.md'
 
 jobs:
   slice:
