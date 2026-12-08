@@ -22,11 +22,11 @@ public sealed class AzureOpenAiFineTuningJobOrchestrator(
         logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
-    public bool IsConfigured => _options.CurrentValue.Enabled
-                              && !string.IsNullOrWhiteSpace(_options.CurrentValue.BaseModelDeploymentName);
+    /// <remarks>Azure OpenAI fine-tuning REST submission is not wired yet; do not report ready for job orchestration.</remarks>
+    public bool IsConfigured => false;
 
     /// <inheritdoc />
-    public async Task<FineTunedModelRegistryEntry> SubmitJobAsync(
+    public Task<FineTunedModelRegistryEntry> SubmitJobAsync(
         Guid tenantId,
         string trainingJsonl,
         string baseModelDeploymentName,
@@ -41,32 +41,13 @@ public sealed class AzureOpenAiFineTuningJobOrchestrator(
         if (string.IsNullOrWhiteSpace(trainingJsonl))
             throw new ArgumentException("Training JSONL is required.", nameof(trainingJsonl));
 
-        string model = string.IsNullOrWhiteSpace(baseModelDeploymentName)
-            ? _options.CurrentValue.BaseModelDeploymentName
-            : baseModelDeploymentName;
+        _ = tenantId;
+        _ = trainingJsonl;
+        _ = baseModelDeploymentName;
+        _ = cancellationToken;
 
-        // Development / test hosts without Azure wiring receive a deterministic pending stub.
-        FineTunedModelRegistryEntry stub = new()
-        {
-            TenantId = tenantId,
-            AzureFineTuningJobId = $"ftjob-{Guid.NewGuid():N}",
-            BaseModelDeploymentName = model.Trim(),
-            Status = FineTuningJobStatus.Pending,
-            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
-        };
-
-        if (_logger.IsEnabled(LogLevel.Information))
-        {
-            _logger.LogInformation(
-                "Queued manifest fine-tuning job {JobId} for tenant {TenantId} ({ByteCount} training bytes).",
-                stub.AzureFineTuningJobId,
-                tenantId,
-                Encoding.UTF8.GetByteCount(trainingJsonl));
-        }
-
-        await Task.Yield();
-
-        return stub;
+        throw new InvalidOperationException(
+            "Azure OpenAI fine-tuning job submission is not implemented.");
     }
 
     /// <summary>Serializes training records to Azure OpenAI JSONL fine-tuning format.</summary>
