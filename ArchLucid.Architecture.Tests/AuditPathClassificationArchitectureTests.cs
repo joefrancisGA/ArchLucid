@@ -53,7 +53,7 @@ public sealed class AuditPathClassificationArchitectureTests
         "AssessmentCorrectionSupersessionRecorder",
         "ManifestFinalizationService",
         "BackgroundJobWorkUnitExecutor",
-        "ImportRequestFileService",
+        nameof(ImportRequestFileService),
         "ApprovalSlaMonitor",
         "AzureExtractorIngestService",
         "AzureExtractorPreparedZipPersistStage",
