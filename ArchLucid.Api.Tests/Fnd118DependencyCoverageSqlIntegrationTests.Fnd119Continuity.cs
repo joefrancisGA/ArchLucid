@@ -21,6 +21,8 @@ using OperationalSafetyPolicy = ArchLucid.Application.OperationalDependencies.Op
 
 namespace ArchLucid.Api.Tests;
 
+[Trait("Category", "Integration")]
+[Trait("Suite", "Core")]
 public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
 {
     private const string ContinuitySubnet = Arm + "Microsoft.Network/virtualNetworks/fnd119-vnet/subnets/workload";
@@ -139,6 +141,7 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
         Assert.Equal("verified", edge.Status);
         Assert.Equal(pin, edge.Evidence.SnapshotId);
         Assert.Equal(nativeRelationship, edge.Evidence.NativeRelationship);
+
         if (expectedRecordId is not null)
             Assert.Equal(expectedRecordId, edge.Evidence.RecordId);
         Assert.DoesNotContain(ContinuityHeading, baseline.DiagramMermaid, StringComparison.Ordinal);
@@ -205,6 +208,7 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
                 { Context = context with { Source = sourcePin with { SourceVersion = "unrelated-fixture-version" } } }),
             (SignedOperationalContinuitySource.Purpose, receipt with { Context = context with { FromUtc = context.FromUtc.AddSeconds(1) } }),
         ];
+
         foreach (var (purpose, unrelatedReceipt) in controls)
         {
             byte[] bytes = await PublishAsync(purpose, unrelatedReceipt);
