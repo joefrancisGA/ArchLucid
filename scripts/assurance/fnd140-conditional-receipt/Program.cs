@@ -23,12 +23,21 @@ try
         throw new InvalidOperationException("Build with -p:EngineRevision set to the exact source commit.");
 
     using Stream standardInput = Console.OpenStandardInput();
-    byte[] buffer = new byte[MaxRequestBytes + 1];
-    int read = standardInput.Read(buffer, 0, buffer.Length);
-    if (read is <= 0 or > MaxRequestBytes)
+    using var payload = new MemoryStream();
+    byte[] chunk = new byte[16 * 1024];
+    int bytesRead;
+    while ((bytesRead = standardInput.Read(chunk, 0, chunk.Length)) > 0)
+    {
+        if (payload.Length + bytesRead > MaxRequestBytes)
+            throw new InvalidOperationException("Input is empty or exceeds the byte limit.");
+
+        payload.Write(chunk, 0, bytesRead);
+    }
+
+    if (payload.Length <= 0)
         throw new InvalidOperationException("Input is empty or exceeds the byte limit.");
 
-    using JsonDocument document = JsonDocument.Parse(buffer.AsMemory(0, read));
+    using JsonDocument document = JsonDocument.Parse(payload.ToArray());
     JsonElement request = document.RootElement;
     Require(request.TryGetProperty("schemaVersion", out JsonElement schema) && schema.GetInt32() == 1, "schemaVersion");
     Require(request.TryGetProperty("scope", out JsonElement scope) && scope.GetString() == Scope, "scope");
