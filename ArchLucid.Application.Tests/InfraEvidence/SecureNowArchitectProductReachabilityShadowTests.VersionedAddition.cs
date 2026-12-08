@@ -129,6 +129,11 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
                 It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>(),
                 It.IsAny<SecureNowArchitectEngineRunScope?>(), It.IsAny<PrivilegePathEngineOptions?>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
+        var capability = new Mock<ICapabilityToFlowEngine>(MockBehavior.Strict);
+        capability.Setup(e => e.RunAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>()))
+            .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var toxic = new Mock<IToxicCombinationEngine>(MockBehavior.Strict);
         toxic.Setup(e => e.RunAsync(
                 It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>(),
@@ -141,6 +146,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             new SecureNowArchitectPathCarryForwardService(incremental.Repository.Object),
             privilege.Object,
             engine,
+            capability.Object,
             toxic.Object,
             audit.Object,
             NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
@@ -242,7 +248,8 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
                 It.IsAny<SecureNowArchitectEngineRunScope?>(), It.IsAny<PrivilegePathEngineOptions?>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var capability = new Mock<ICapabilityToFlowEngine>(MockBehavior.Strict);
-        capability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
+        capability.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
         var shared = new Mock<ISharedControlBlastRadiusEngine>(MockBehavior.Strict);
         shared.Setup(engine => engine.RunAsync(It.IsAny<ScopeContext>(), targetSnapshotId, Actor, It.IsAny<CancellationToken>()))
