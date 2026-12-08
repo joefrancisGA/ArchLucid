@@ -20,58 +20,90 @@ public sealed class AzureInventoryFlattenedKeyManifest
         using JsonDocument document = JsonDocument.Parse(json);
         JsonElement root = document.RootElement;
 
-        int schemaVersion = root.TryGetProperty("schemaVersion", out JsonElement versionElement)
-                            && versionElement.TryGetInt32(out int parsedVersion)
-            ? parsedVersion
-            : 0;
+        if (!root.TryGetProperty("schemaVersion", out JsonElement versionElement)
+            || !versionElement.TryGetInt32(out int schemaVersion))
+        {
+            throw new JsonException("Manifest is missing required integer property 'schemaVersion'.");
+        }
 
-        string family = root.TryGetProperty("family", out JsonElement familyElement)
-                        && familyElement.ValueKind == JsonValueKind.String
-            ? familyElement.GetString() ?? string.Empty
-            : string.Empty;
+        // FND-189 strict manifest CI: only known schema versions should be accepted.
+        if (schemaVersion != 1)
+        {
+            throw new JsonException($"Unsupported manifest 'schemaVersion' ({schemaVersion}). Expected 1.");
+        }
+
+        if (!root.TryGetProperty("family", out JsonElement familyElement)
+            || familyElement.ValueKind != JsonValueKind.String)
+        {
+            throw new JsonException("Manifest is missing required string property 'family'.");
+        }
+
+        string family = (familyElement.GetString() ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(family))
+        {
+            throw new JsonException("Manifest property 'family' must be a non-empty string.");
+        }
+
+        if (!root.TryGetProperty("entries", out JsonElement entriesElement)
+            || entriesElement.ValueKind != JsonValueKind.Array)
+        {
+            throw new JsonException("Manifest is missing required array property 'entries'.");
+        }
+
+        if (entriesElement.GetArrayLength() == 0)
+        {
+            throw new JsonException("Manifest property 'entries' must not be empty.");
+        }
 
         List<AzureInventoryFlattenedKeyManifestEntry> entries = [];
 
-        if (root.TryGetProperty("entries", out JsonElement entriesElement)
-            && entriesElement.ValueKind == JsonValueKind.Array)
+        int entryIndex = 0;
+        foreach (JsonElement entryElement in entriesElement.EnumerateArray())
         {
-            foreach (JsonElement entryElement in entriesElement.EnumerateArray())
-            {
-                string? resourceType = entryElement.TryGetProperty("resourceType", out JsonElement typeElement)
-                                       && typeElement.ValueKind == JsonValueKind.String
-                    ? typeElement.GetString()
-                    : null;
+            string? resourceType = entryElement.TryGetProperty("resourceType", out JsonElement typeElement)
+                                   && typeElement.ValueKind == JsonValueKind.String
+                ? typeElement.GetString()
+                : null;
 
-                if (string.IsNullOrWhiteSpace(resourceType))
+            resourceType = resourceType?.Trim();
+            if (string.IsNullOrWhiteSpace(resourceType))
+            {
+                throw new JsonException($"Manifest entry at index {entryIndex} is missing required non-empty string property 'resourceType'.");
+            }
+
+            List<string> promisedKeys = [];
+
+            if (!entryElement.TryGetProperty("promisedKeys", out JsonElement keysElement))
+            {
+                throw new JsonException($"Manifest entry '{resourceType}' (index {entryIndex}) is missing required array property 'promisedKeys'.");
+            }
+
+            if (keysElement.ValueKind != JsonValueKind.Array)
+            {
+                throw new JsonException($"Manifest entry '{resourceType}' (index {entryIndex}) property 'promisedKeys' must be an array.");
+            }
+
+            foreach (JsonElement keyElement in keysElement.EnumerateArray())
+            {
+                if (keyElement.ValueKind != JsonValueKind.String)
                 {
                     continue;
                 }
 
-                List<string> promisedKeys = [];
-
-                if (entryElement.TryGetProperty("promisedKeys", out JsonElement keysElement)
-                    && keysElement.ValueKind == JsonValueKind.Array)
+                string? key = keyElement.GetString();
+                if (!string.IsNullOrWhiteSpace(key))
                 {
-                    foreach (JsonElement keyElement in keysElement.EnumerateArray())
-                    {
-                        if (keyElement.ValueKind == JsonValueKind.String)
-                        {
-                            string? key = keyElement.GetString();
-
-                            if (!string.IsNullOrWhiteSpace(key))
-                            {
-                                promisedKeys.Add(key.Trim());
-                            }
-                        }
-                    }
+                    promisedKeys.Add(key.Trim());
                 }
-
-                entries.Add(new AzureInventoryFlattenedKeyManifestEntry
-                {
-                    ResourceType = resourceType,
-                    PromisedKeys = promisedKeys,
-                });
             }
+
+            entries.Add(new AzureInventoryFlattenedKeyManifestEntry
+            {
+                ResourceType = resourceType,
+                PromisedKeys = promisedKeys,
+            });
+
+            entryIndex++;
         }
 
         return new AzureInventoryFlattenedKeyManifest
