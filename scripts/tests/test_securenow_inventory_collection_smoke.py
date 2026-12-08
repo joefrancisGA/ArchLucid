@@ -36,6 +36,13 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_private_endpoint_dns_zone_association_from_custom_dns_configs",
     "Expand_preserves_storage_encryption_services_object",
     "Build_public_ip_to_vmss_nic_association_strips_ip_configuration_suffix",
+    "Build_emits_subnet_service_endpoint_association_to_storage_in_resource_group",
+    "Build_emits_private_dns_vnet_link_from_zone_embedded_virtual_network_links",
+    "Expand_flattens_sql_server_network_rules_and_public_network_access",
+    "CompareQuality_Analyze_detects_sql_virtual_network_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_key_vault_network_acl_deny_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_storage_network_acl_ip_rules_as_default_action_deny",
+    "CompareQuality_Analyze_detects_data_factory_public_network_access_mismatch",
 )
 
 REQUIRED_SOURCE_FILES = (
