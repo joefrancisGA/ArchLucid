@@ -43,12 +43,29 @@ Resources
 | order by type asc, id asc
 "@
 
-$page = Search-AzGraph -Query $query -Subscription $SubscriptionId -First 1000
+# Resource Graph can paginate results via SkipToken; ensure we retrieve all rows.
 $data = @()
-if ($null -ne $page.Data)
+$skipToken = $null
+
+do
 {
-    $data = @($page.Data)
+    if ([string]::IsNullOrWhiteSpace($skipToken))
+    {
+        $page = Search-AzGraph -Query $query -Subscription $SubscriptionId -First 1000
+    }
+    else
+    {
+        $page = Search-AzGraph -Query $query -Subscription $SubscriptionId -First 1000 -SkipToken $skipToken
+    }
+
+    if ($null -ne $page.Data)
+    {
+        $data += @($page.Data)
+    }
+
+    $skipToken = $page.SkipToken
 }
+while (-not [string]::IsNullOrWhiteSpace($skipToken))
 
 [pscustomobject]@{
     capturedUtc    = (Get-Date).ToUniversalTime().ToString('o')
