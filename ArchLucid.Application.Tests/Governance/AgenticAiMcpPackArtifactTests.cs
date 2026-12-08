@@ -23,6 +23,17 @@ public sealed class AgenticAiMcpPackArtifactTests
 
         document.Rules.Should().NotContain(r =>
             string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase));
+
+        document.Rules.Should().HaveCount(33);
+    }
+
+    [Fact]
+    public void Bundled_catalog_loads_embedded_curated_rules()
+    {
+        AgenticAiMcpCuratedRulesFileDocument? bundled = AgenticAiMcpBundledCuratedRulesCatalog.TryGetBundled();
+
+        bundled.Should().NotBeNull();
+        bundled!.Rules.Should().HaveCount(33);
     }
 
     [Fact]

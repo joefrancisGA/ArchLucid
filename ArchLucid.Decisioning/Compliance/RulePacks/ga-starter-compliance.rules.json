@@ -10386,6 +10386,160 @@
       "severity": "Warning",
       "description": "Stub for agent-blast-004; see docs/samples/policy-packs/agentic-ai-mcp-rules-v1.json for narrative.",
       "priority": "P1"
+    },
+    {
+      "ruleId": "agent-audit-003",
+      "controlId": "AGENT-003",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-audit-003; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-audit-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-audit-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-audit-005",
+      "controlId": "AGENT-005",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-audit-005; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-auth-003",
+      "controlId": "AGENT-003",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-auth-003; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-auth-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-auth-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-bounds-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-bounds-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-bounds-005",
+      "controlId": "AGENT-005",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-bounds-005; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-bounds-006",
+      "controlId": "AGENT-006",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-bounds-006; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-gate-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-gate-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-gate-005",
+      "controlId": "AGENT-005",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-gate-005; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-registry-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-registry-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-registry-005",
+      "controlId": "AGENT-005",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-registry-005; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-sandbox-003",
+      "controlId": "AGENT-003",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-sandbox-003; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
+    },
+    {
+      "ruleId": "agent-sandbox-004",
+      "controlId": "AGENT-004",
+      "controlName": "Agentic AI MCP catalog stub",
+      "appliesToCategory": "governance",
+      "requiredNodeType": "SecurityBaseline",
+      "requiredEdgeType": "PROTECTS",
+      "severity": "Warning",
+      "description": "Stub for agent-sandbox-004; see agentic-ai-mcp-rules-v1.json.",
+      "priority": "P0"
     }
   ]
 }
