@@ -12,7 +12,9 @@ BACKLOG = ROOT / "docs/ACTIVE_TECHNICAL_BACKLOG.md"
 class Fnd140ActiveBacklogSmokeTests(unittest.TestCase):
     def test_fnd140_row_references_engineering_evidence(self) -> None:
         text = BACKLOG.read_text(encoding="utf-8")
-        section_start = text.index("| FND-140 |")
+        section_start = text.find("| FND-140 |")
+        if section_start == -1:
+            self.fail("Expected to find backlog row marker '| FND-140 |' in ACTIVE_TECHNICAL_BACKLOG.md")
         section = text[section_start : section_start + 1200]
         self.assertIn("FND140_CONDITIONAL_RISK_ACCEPTANCE.md", section)
         self.assertIn("FND140_ENGINEERING_CLOSEOUT.md", section)
