@@ -193,5 +193,9 @@ describe("PreFinalizeChecklistPanel", () => {
     expect(screen.getByText("AI-06 rules needing proof")).toBeInTheDocument();
     expect(screen.getByText(/agent-registry-001/)).toBeInTheDocument();
     expect(screen.getByText(/agent-gate-003/)).toBeInTheDocument();
+    expect(screen.getByTestId("policy-pack-coverage-proof-disposition-link")).toHaveAttribute(
+      "href",
+      expect.stringContaining("run-1"),
+    );
   });
 });
