@@ -70,6 +70,43 @@ public sealed class SecurityAssetAssertionServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_rejects_ai_influence_when_resource_is_not_ai_workload()
+    {
+        DateTime utcNow = DateTime.UtcNow;
+        InMemorySecurityAssetAssertionRepository repository = new();
+        SecurityAssetAssertionService sut = CreateSut(repository, new InMemoryOperationalSecurityFindingRepository(), "Microsoft.Storage/storageAccounts");
+
+        SecurityAssetAssertionCreateRequest request = CreateValidCreateRequest(
+            utcNow,
+            evidenceReference: AiDeclaredInfluenceEvidenceReference.Format("public-web"));
+
+        SecurityAssetAssertionCreateResult result = await sut.CreateAsync(CreateScope(), request);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("AI workload");
+    }
+
+    [Fact]
+    public async Task CreateAsync_accepts_ai_influence_on_cognitive_services_workload()
+    {
+        DateTime utcNow = DateTime.UtcNow;
+        InMemorySecurityAssetAssertionRepository repository = new();
+        SecurityAssetAssertionService sut = CreateSut(
+            repository,
+            new InMemoryOperationalSecurityFindingRepository(),
+            "Microsoft.CognitiveServices/accounts");
+
+        SecurityAssetAssertionCreateRequest request = CreateValidCreateRequest(
+            utcNow,
+            evidenceReference: AiDeclaredInfluenceEvidenceReference.Format("public-web"));
+
+        SecurityAssetAssertionCreateResult result = await sut.CreateAsync(CreateScope(), request);
+
+        result.Succeeded.Should().BeTrue();
+        result.AssertionId.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task CreateAsync_rejects_when_active_assertion_exists_for_resource()
     {
         DateTime utcNow = DateTime.UtcNow;
@@ -219,13 +256,49 @@ public sealed class SecurityAssetAssertionServiceTests
 
     private static SecurityAssetAssertionService CreateSut(
         InMemorySecurityAssetAssertionRepository repository,
-        InMemoryOperationalSecurityFindingRepository findingRepository) =>
+        InMemoryOperationalSecurityFindingRepository findingRepository,
+        string? cloudResourceType = "Microsoft.CognitiveServices/accounts") =>
         new(
             repository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
+            CreateCloudResourceIdentityDirectory(cloudResourceType),
             Mock.Of<IAuditService>(),
             CreateInMemoryUnitOfWorkFactory(),
             NullLogger<SecurityAssetAssertionService>.Instance);
+
+    private static ICloudResourceIdentityDirectory CreateCloudResourceIdentityDirectory(string? resourceType)
+    {
+        Mock<ICloudResourceIdentityDirectory> directory = new();
+
+        if (resourceType is null)
+        {
+            directory
+                .Setup(d => d.TryGetByCloudResourceIdInScopeAsync(
+                    It.IsAny<ScopeContext>(),
+                    CloudResourceId,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync((CloudResourceIdentityRecord?)null);
+        }
+        else
+        {
+            directory
+                .Setup(d => d.TryGetByCloudResourceIdInScopeAsync(
+                    It.IsAny<ScopeContext>(),
+                    CloudResourceId,
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new CloudResourceIdentityRecord
+                {
+                    CloudResourceId = CloudResourceId,
+                    TenantId = TenantId,
+                    WorkspaceId = WorkspaceId,
+                    ProjectId = ProjectId,
+                    Provider = CloudProvider.Azure,
+                    ResourceType = resourceType,
+                });
+        }
+
+        return directory.Object;
+    }
 
     private static IArchLucidUnitOfWorkFactory CreateInMemoryUnitOfWorkFactory()
     {
@@ -248,7 +321,9 @@ public sealed class SecurityAssetAssertionServiceTests
             ProjectId = ProjectId,
         };
 
-    private static SecurityAssetAssertionCreateRequest CreateValidCreateRequest(DateTime utcNow) =>
+    private static SecurityAssetAssertionCreateRequest CreateValidCreateRequest(
+        DateTime utcNow,
+        string? evidenceReference = null) =>
         new()
         {
             CloudResourceId = CloudResourceId,
@@ -258,6 +333,7 @@ public sealed class SecurityAssetAssertionServiceTests
             BusinessCriticality = SecurityAssetBusinessCriticality.CrownJewel,
             IsPatientImpact = true,
             Rationale = new string('x', FindingDispositionValidation.MinimumRationaleLength),
+            EvidenceReference = evidenceReference,
             ExpirationUtc = utcNow.AddDays(30),
             RequestedByActorKey = "requester",
             ApprovedByActorKey = "approver",

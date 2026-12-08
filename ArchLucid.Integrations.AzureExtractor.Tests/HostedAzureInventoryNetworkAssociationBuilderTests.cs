@@ -707,6 +707,1576 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_network_security_perimeter_to_resource_from_resource_id_member()
+    {
+        const string perimeterId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityPerimeters/databricks-nsp";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string associationId = $"{perimeterId}/resourceAssociations/storage-1";
+
+        HostedAzureArmResourceRecord association = new(
+            ResourceType: "Microsoft.Network/networkSecurityPerimeters/resourceAssociations",
+            ResourceId: associationId,
+            Name: "storage-1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["resource.id"] = storageId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([association]);
+
+        Assert.Single(associations);
+        Assert.Equal(storageId, associations[0].ToResourceId);
+    }
+
+    [Fact]
+    public void Build_emits_subnet_service_endpoint_policy_association()
+    {
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string subnetId = $"{vnetId}/subnets/data";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/serviceEndpointPolicies/sepol1";
+        const string subnetsJson = $$"""
+            [
+              {
+                "name": "data",
+                "id": "{{subnetId}}",
+                "properties": {
+                  "serviceEndpointPolicies": [ { "id": "{{policyId}}" } ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord vnet = new(
+            ResourceType: "Microsoft.Network/virtualNetworks",
+            ResourceId: vnetId,
+            Name: "vnet1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnets"] = subnetsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([vnet]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SubnetToServiceEndpointPolicy
+                   && row.FromResourceId == subnetId
+                   && row.ToResourceId == policyId);
+    }
+
+    [Fact]
+    public void Build_emits_databricks_nsg_association_from_parameters()
+    {
+        const string workspaceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Databricks/workspaces/dbx1";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg";
+
+        HostedAzureArmResourceRecord workspace = new(
+            ResourceType: "Microsoft.Databricks/workspaces",
+            ResourceId: workspaceId,
+            Name: "dbx1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["parameters.customNsgId"] = nsgId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([workspace]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DatabricksWorkspaceToNsg
+                   && row.ToResourceId == nsgId);
+    }
+
+    [Fact]
+    public void Build_emits_ampls_embedded_scoped_resource_associations()
+    {
+        const string scopeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Insights/privateLinkScopes/pls1";
+        const string componentId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Insights/components/app1";
+        const string scopedResourcesJson = $$"""
+            [
+              {
+                "properties": {
+                  "linkedResourceId": "{{componentId}}"
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord scope = new(
+            ResourceType: "Microsoft.Insights/privateLinkScopes",
+            ResourceId: scopeId,
+            Name: "pls1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["scopedResources"] = scopedResourcesJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([scope]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MonitorPrivateLinkScopeToScopedResource
+                   && row.FromResourceId == scopeId
+                   && row.ToResourceId == componentId);
+    }
+
+    [Fact]
+    public void Build_emits_batch21_gateway_route_des_route_filter_and_traffic_manager_associations()
+    {
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/vpngw1";
+        const string gatewaySubnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/GatewaySubnet";
+        const string firewallId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string bastionId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/bastionHosts/bastion1";
+        const string publicIpId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string prefixId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPPrefixes/prefix1";
+        const string routeTableId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeTables/rt1";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1";
+        const string asgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/asg1";
+        const string keyVaultId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string desId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/diskEncryptionSets/des1";
+        const string profileId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/trafficmanagerprofiles/tm1";
+        const string peeringId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/expressRouteCircuits/er1/peerings/AzurePrivatePeering";
+        const string routeFilterId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeFilters/rf1";
+        const string routesJson = """
+            [
+              {
+                "name": "to-fw",
+                "properties": { "nextHopIpAddress": "10.0.1.4" }
+              }
+            ]
+            """;
+        const string securityRulesJson = $$"""
+            [
+              {
+                "name": "allow-asg",
+                "properties": {
+                  "destinationApplicationSecurityGroups": [ { "id": "{{asgId}}" } ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworkGateways",
+                ResourceId: gatewayId,
+                Name: "vpngw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.subnet.id"] = gatewaySubnetId }),
+            new(
+                ResourceType: "Microsoft.Network/azureFirewalls",
+                ResourceId: firewallId,
+                Name: "fw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.publicIPAddress.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/bastionHosts",
+                ResourceId: bastionId,
+                Name: "bastion1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.publicIPAddress.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/publicIPAddresses",
+                ResourceId: publicIpId,
+                Name: "pip1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["publicIPPrefix.id"] = prefixId }),
+            new(
+                ResourceType: "Microsoft.Network/routeTables",
+                ResourceId: routeTableId,
+                Name: "rt1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routes"] = routesJson }),
+            new(
+                ResourceType: "Microsoft.Network/networkSecurityGroups",
+                ResourceId: nsgId,
+                Name: "nsg1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["securityRules"] = securityRulesJson }),
+            new(
+                ResourceType: "Microsoft.Compute/diskEncryptionSets",
+                ResourceId: desId,
+                Name: "des1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["sourceVault.id"] = keyVaultId }),
+            new(
+                ResourceType: "Microsoft.Network/trafficmanagerprofiles/endpoints/ep1",
+                ResourceId: $"{profileId}/endpoints/ep1",
+                Name: "ep1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["target"] = "app.example.com" }),
+            new(
+                ResourceType: "Microsoft.Network/expressRouteCircuits/peerings",
+                ResourceId: peeringId,
+                Name: "AzurePrivatePeering",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routeFilter.id"] = routeFilterId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualNetworkGatewayToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BastionToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PublicIpToPublicIpPrefix);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RouteToNextHop);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NsgRuleToApplicationSecurityGroup);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiskEncryptionSetToKeyVault);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.TrafficManagerToEndpoint);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ExpressRoutePeeringToRouteFilter);
+    }
+
+    [Fact]
+    public void Build_emits_batch22_cmk_router_vpn_eventgrid_nat_synapse_hubroute_agw_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000001";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string sqlServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string encryptionProtectorId = $"{sqlServerId}/encryptionProtector/current";
+        const string storageId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string routerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualRouters/vr1";
+        const string routerSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/RouterSubnet";
+        const string vpnConnectionId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnGateways/vpngw1/vpnConnections/conn1";
+        const string vpnSiteId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnSites/site1";
+        const string systemTopicId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventGrid/systemTopics/topic1";
+        const string eventSourceId = storageId;
+        const string vnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string subnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string natGatewayId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/natGateways/nat1";
+        const string synapseWorkspaceId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Synapse/workspaces/syn1";
+        const string synapseMpeId =
+            $"{synapseWorkspaceId}/managedPrivateEndpoints/mpe1";
+        const string synapseTargetId = sqlServerId;
+        const string hubRouteTableId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1/hubRouteTables/default";
+        const string applicationGatewayId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string hubRoutesJson = """
+            [
+              {
+                "name": "default-route",
+                "properties": { "nextHop": "10.0.0.4" }
+              }
+            ]
+            """;
+        const string sslCertificatesJson = $$"""
+            [
+              {
+                "properties": {
+                  "keyVaultSecretId": "https://kv1.vault.azure.net/secrets/cert1"
+                }
+              }
+            ]
+            """;
+        const string subnetsJson = $$"""
+            [
+              {
+                "id": "{{subnetId}}",
+                "properties": {
+                  "natGateway": { "id": "{{natGatewayId}}" }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Sql/servers/encryptionProtector",
+                ResourceId: encryptionProtectorId,
+                Name: "current",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["serverKeyType"] = "AzureKeyVault",
+                    ["uri"] = "https://kv1.vault.azure.net/keys/sql-tde-key",
+                }),
+            new(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "st1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["encryption.keyVaultProperties.keyVaultUri"] = "https://kv1.vault.azure.net/",
+                }),
+            new(
+                ResourceType: "Microsoft.Network/virtualRouters",
+                ResourceId: routerId,
+                Name: "vr1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.subnet.id"] = routerSubnetId }),
+            new(
+                ResourceType: "Microsoft.Network/vpnConnections",
+                ResourceId: vpnConnectionId,
+                Name: "conn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["remoteVpnSite.id"] = vpnSiteId }),
+            new(
+                ResourceType: "Microsoft.EventGrid/systemTopics",
+                ResourceId: systemTopicId,
+                Name: "topic1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["source"] = eventSourceId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworks",
+                ResourceId: vnetId,
+                Name: "vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnets"] = subnetsJson }),
+            new(
+                ResourceType: "Microsoft.Synapse/workspaces/managedPrivateEndpoints",
+                ResourceId: synapseMpeId,
+                Name: "mpe1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["privateLinkResourceId"] = synapseTargetId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/hubRouteTables",
+                ResourceId: hubRouteTableId,
+                Name: "default",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routes"] = hubRoutesJson }),
+            new(
+                ResourceType: "Microsoft.Network/applicationGateways",
+                ResourceId: applicationGatewayId,
+                Name: "agw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["sslCertificates"] = sslCertificatesJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlEncryptionProtectorToKeyVault
+                   && row.FromResourceId == sqlServerId
+                   && row.ToResourceId == keyVaultId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StorageAccountToKeyVault
+                   && row.ToResourceId == keyVaultId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualRouterToSubnet
+                   && row.ToResourceId == routerSubnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnConnectionToVpnSite
+                   && row.ToResourceId == vpnSiteId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EventGridSystemTopicToSource
+                   && row.ToResourceId == eventSourceId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SubnetToNatGateway
+                   && row.FromResourceId == subnetId
+                   && row.ToResourceId == natGatewayId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SynapseManagedPrivateEndpointToTarget
+                   && row.FromResourceId == synapseWorkspaceId
+                   && row.ToResourceId == synapseTargetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HubRouteToNextHop
+                   && row.FromResourceId == hubRouteTableId
+                   && row.ToResourceId == "10.0.0.4");
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToKeyVault
+                   && row.ToResourceId == keyVaultId);
+    }
+
+    [Fact]
+    public void Build_emits_batch23_plan_subnet_disk_cmk_and_hub_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000002";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string planId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/serverfarms/plan1";
+        const string siteId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/sites/app1";
+        const string aksSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/aks";
+        const string aksId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aks1";
+        const string caeSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/cae";
+        const string caeId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.App/managedEnvironments/env1";
+        const string vmId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1";
+        const string osDiskId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/disks/os1";
+        const string dataDiskId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/disks/data1";
+        const string desId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/diskEncryptionSets/des1";
+        const string snapshotId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/snapshots/snap1";
+        const string storageId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string ruleSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/storage";
+        const string cosmosId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cosmos1";
+        const string sbId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ServiceBus/namespaces/sb1";
+        const string acrId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerRegistry/registries/acr1";
+        const string synapseId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Synapse/workspaces/syn1";
+        const string mlId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1";
+        const string pipId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string vpngwId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/gw1";
+        const string hubId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string fwId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string hubConnId =
+            $"{hubId}/hubVirtualNetworkConnections/conn1";
+        const string routeTableId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1/hubRouteTables/rt1";
+        const string networkAclsJson = $$"""
+            {
+              "virtualNetworkRules": [ { "id": "{{ruleSubnetId}}" } ]
+            }
+            """;
+        const string virtualNetworkRulesJson = $$"""
+            [ { "id": "{{ruleSubnetId}}" } ]
+            """;
+        const string networkRuleSetsJson = $$"""
+            {
+              "virtualNetworkRules": [ { "id": "{{ruleSubnetId}}" } ]
+            }
+            """;
+        const string encryptionJson = $$"""
+            {
+              "keyVaultProperties": {
+                "keyIdentifier": "https://kv1.vault.azure.net/keys/key1"
+              }
+            }
+            """;
+        const string diskEncryptionJson = $$"""
+            { "diskEncryptionSetId": "{{desId}}" }
+            """;
+        const string creationDataJson = $$"""
+            { "sourceResourceId": "{{osDiskId}}" }
+            """;
+        const string dataDisksJson = $$"""
+            [ { "managedDisk": { "id": "{{dataDiskId}}" } } ]
+            """;
+        const string defaultDataLakeJson = $$"""
+            { "resourceId": "{{storageId}}" }
+            """;
+        const string routingConfigurationJson = $$"""
+            { "associatedRouteTable": { "id": "{{routeTableId}}" } }
+            """;
+        const string agentPoolsJson = $$"""
+            [ { "vnetSubnetID": "{{aksSubnetId}}" } ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Web/sites",
+                ResourceId: siteId,
+                Name: "app1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["serverFarmId"] = planId }),
+            new(
+                ResourceType: "Microsoft.ContainerService/managedClusters",
+                ResourceId: aksId,
+                Name: "aks1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["agentPoolProfiles"] = agentPoolsJson }),
+            new(
+                ResourceType: "Microsoft.App/managedEnvironments",
+                ResourceId: caeId,
+                Name: "env1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["vnetConfiguration.infrastructureSubnetId"] = caeSubnetId,
+                }),
+            new(
+                ResourceType: "Microsoft.Compute/virtualMachines",
+                ResourceId: vmId,
+                Name: "vm1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["storageProfile.osDisk.managedDisk.id"] = osDiskId,
+                    ["dataDisks"] = dataDisksJson,
+                }),
+            new(
+                ResourceType: "Microsoft.Compute/disks",
+                ResourceId: osDiskId,
+                Name: "os1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["encryption"] = diskEncryptionJson }),
+            new(
+                ResourceType: "Microsoft.Compute/snapshots",
+                ResourceId: snapshotId,
+                Name: "snap1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["creationData"] = creationDataJson }),
+            new(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "st1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["networkAcls"] = networkAclsJson }),
+            new(
+                ResourceType: "Microsoft.KeyVault/vaults",
+                ResourceId: keyVaultId,
+                Name: "kv1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["networkAcls"] = networkAclsJson }),
+            new(
+                ResourceType: "Microsoft.DocumentDB/databaseAccounts",
+                ResourceId: cosmosId,
+                Name: "cosmos1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkRules"] = virtualNetworkRulesJson,
+                    ["keyVaultKeyUri"] = "https://kv1.vault.azure.net/keys/cosmos-key",
+                }),
+            new(
+                ResourceType: "Microsoft.CognitiveServices/accounts",
+                ResourceId: $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/cog1",
+                Name: "cog1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["networkAcls"] = networkAclsJson,
+                    ["encryption"] = encryptionJson,
+                }),
+            new(
+                ResourceType: "Microsoft.ServiceBus/namespaces",
+                ResourceId: sbId,
+                Name: "sb1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["networkRuleSets"] = networkRuleSetsJson }),
+            new(
+                ResourceType: "Microsoft.ContainerRegistry/registries",
+                ResourceId: acrId,
+                Name: "acr1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["encryption"] = encryptionJson }),
+            new(
+                ResourceType: "Microsoft.AppConfiguration/configurationStores",
+                ResourceId: $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.AppConfiguration/configurationStores/appconfig1",
+                Name: "appconfig1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["encryption"] = encryptionJson }),
+            new(
+                ResourceType: "Microsoft.Synapse/workspaces",
+                ResourceId: synapseId,
+                Name: "syn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["defaultDataLakeStorage"] = defaultDataLakeJson }),
+            new(
+                ResourceType: "Microsoft.MachineLearningServices/workspaces",
+                ResourceId: mlId,
+                Name: "ml1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["keyVault"] = keyVaultId,
+                    ["storageAccount"] = storageId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworkGateways",
+                ResourceId: vpngwId,
+                Name: "gw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["ipConfiguration.publicIPAddress.id[0]"] = pipId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/azureFirewalls",
+                ResourceId: fwId,
+                Name: "fw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["virtualHub.id"] = hubId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/hubVirtualNetworkConnections",
+                ResourceId: hubConnId,
+                Name: "conn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routingConfiguration"] = routingConfigurationJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceToHostingPlan && row.ToResourceId == planId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ManagedClusterToSubnet && row.ToResourceId == aksSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerAppEnvironmentToSubnet && row.ToResourceId == caeSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmToManagedDisk && row.ToResourceId == dataDiskId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiskToDiskEncryptionSet && row.ToResourceId == desId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SnapshotToSource && row.ToResourceId == osDiskId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StorageAccountToVirtualNetworkRuleSubnet && row.ToResourceId == ruleSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.KeyVaultToVirtualNetworkRuleSubnet && row.ToResourceId == ruleSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.CosmosToVirtualNetworkRuleSubnet && row.ToResourceId == ruleSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.CognitiveServicesToVirtualNetworkRuleSubnet && row.ToResourceId == ruleSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MessagingNamespaceToVirtualNetworkRuleSubnet && row.ToResourceId == ruleSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerRegistryToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppConfigurationToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.CognitiveServicesToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.CosmosAccountToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SynapseWorkspaceToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MachineLearningWorkspaceToLinkedResource && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualNetworkGatewayToPublicIp && row.ToResourceId == pipId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToVirtualHub && row.ToResourceId == hubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HubConnectionToRouteTable && row.ToResourceId == routeTableId);
+    }
+
+    [Fact]
+    public void BuildDiagnosticSettingAssociations_emits_storage_workspace_and_event_hub_rows()
+    {
+        const string targetId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string storageId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/diag";
+        const string workspaceId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string eventHubRuleId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1/authorizationRules/send";
+
+        HostedAzureArmDiagnosticSettingRecord[] settings =
+        [
+            new(targetId, "diag1", workspaceId, storageId, eventHubRuleId),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(settings);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToWorkspace && row.ToResourceId == workspaceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToEventHub && row.ToResourceId == eventHubRuleId);
+    }
+
+    [Fact]
+    public void Build_emits_batch25_nic_vm_dns_and_platform_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000004";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string nicId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/nic1";
+        const string vmId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1";
+        const string availabilitySetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/availabilitySets/avset";
+        const string proximityPlacementGroupId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/proximityPlacementGroups/ppg1";
+        const string bootStorageId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/bootdiag";
+        const string lbPoolId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1/backendAddressPools/pool1";
+        const string agPoolId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1/backendAddressPools/pool1";
+        const string gatewayLbId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/gwl1";
+        const string diskId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/disks/disk1";
+        const string diskAccessId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/diskAccesses/da1";
+        const string rpcId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/restorePointCollections/rpc1";
+        const string planId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/serverfarms/plan1";
+        const string aseId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/hostingEnvironments/ase1";
+        const string dnsResolverId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/dnsResolvers/resolver1";
+        const string vnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string rulesetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/dnsForwardingRulesets/ruleset1";
+        const string outboundEndpointId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/dnsResolvers/resolver1/outboundEndpoints/out1";
+        const string hubId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string routingIntentId = $"{hubId}/routingIntent/default";
+        const string firewallId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string ehPrimaryId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1";
+        const string ehPartnerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh2";
+        const string aksId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aks1";
+        const string applicationGatewayId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agic";
+        const string uaiId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai1";
+        const string sqlLinkId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1/databases/db1/replicationLinks/link1";
+        const string partnerDatabaseId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql2/databases/db2";
+        const string redisId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Cache/redis/cache1";
+        const string linkedRedisId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Cache/redis/cache2";
+        const string appInsightsId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/components/appi1";
+        const string lawId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string dcrId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Insights/dataCollectionRules/dcr1";
+        const string dcrStorageId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/dcr";
+        const string connectorId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Databricks/accessConnectors/connector1";
+        const string identityJson = $$"""
+            { "userAssignedIdentities": { "{{uaiId}}": {} } }
+            """;
+        const string routingPoliciesJson = $$"""
+            [ { "nextHop": { "id": "{{firewallId}}" } } ]
+            """;
+        const string outboundEndpointsJson = $$"""
+            [ { "id": "{{outboundEndpointId}}" } ]
+            """;
+        const string addonProfilesJson = $$"""
+            {
+              "ingressApplicationGateway": {
+                "config": { "applicationGatewayId": "{{applicationGatewayId}}" }
+              }
+            }
+            """;
+        const string destinationsJson = $$"""
+            {
+              "storageAccounts": [ { "storageAccountResourceId": "{{dcrStorageId}}" } ],
+              "logAnalytics": [ { "workspaceResourceId": "{{lawId}}" } ]
+            }
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(ResourceType: "Microsoft.Network/networkInterfaces", ResourceId: nicId, Name: "nic1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["loadBalancerBackendAddressPool.id[0:0]"] = lbPoolId, ["applicationGatewayBackendAddressPool.id[0:0]"] = agPoolId, ["gatewayLoadBalancer.id[0]"] = gatewayLbId }),
+            new(ResourceType: "Microsoft.Compute/virtualMachines", ResourceId: vmId, Name: "vm1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["availabilitySet.id"] = availabilitySetId, ["proximityPlacementGroup.id"] = proximityPlacementGroupId, ["diagnosticsProfile.bootDiagnostics.storageUri"] = "https://bootdiag.blob.core.windows.net/", ["identity"] = identityJson }),
+            new(ResourceType: "Microsoft.Compute/disks", ResourceId: diskId, Name: "disk1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["diskAccessId"] = diskAccessId }),
+            new(ResourceType: "Microsoft.Compute/restorePointCollections", ResourceId: rpcId, Name: "rpc1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["source.id"] = vmId }),
+            new(ResourceType: "Microsoft.Web/serverFarms", ResourceId: planId, Name: "plan1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["hostingEnvironmentProfile.id"] = aseId }),
+            new(ResourceType: "Microsoft.Network/dnsResolvers", ResourceId: dnsResolverId, Name: "resolver1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["virtualNetwork.id"] = vnetId }),
+            new(ResourceType: "Microsoft.Network/dnsForwardingRulesets", ResourceId: rulesetId, Name: "ruleset1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["dnsResolverOutboundEndpoints"] = outboundEndpointsJson }),
+            new(ResourceType: "Microsoft.Network/virtualHubs/routingIntent", ResourceId: routingIntentId, Name: "default", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["routingPolicies"] = routingPoliciesJson }),
+            new(ResourceType: "Microsoft.EventHub/namespaces/disasterRecoveryConfigs", ResourceId: $"{ehPrimaryId}/disasterRecoveryConfigs/alias", Name: "alias", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerNamespace"] = ehPartnerId }),
+            new(ResourceType: "Microsoft.ContainerService/managedClusters", ResourceId: aksId, Name: "aks1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["addonProfiles"] = addonProfilesJson }),
+            new(ResourceType: "Microsoft.Sql/servers/databases/replicationLinks", ResourceId: sqlLinkId, Name: "link1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerDatabase.id"] = partnerDatabaseId }),
+            new(ResourceType: "Microsoft.Cache/redis/linkedServers", ResourceId: $"{redisId}/linkedServers/link1", Name: "link1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["linkedRedisCacheId"] = linkedRedisId }),
+            new(ResourceType: "Microsoft.Insights/components", ResourceId: appInsightsId, Name: "appi1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["WorkspaceResourceId"] = lawId }),
+            new(ResourceType: "Microsoft.Insights/dataCollectionRules", ResourceId: dcrId, Name: "dcr1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["destinations"] = destinationsJson }),
+            new(ResourceType: "Microsoft.Databricks/accessConnectors", ResourceId: connectorId, Name: "connector1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["storageAccountResourceId"] = dcrStorageId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NicToLoadBalancerBackendPool && row.ToResourceId == lbPoolId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NicToApplicationGatewayBackendPool && row.ToResourceId == agPoolId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NicToGatewayLoadBalancer && row.ToResourceId == gatewayLbId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmToAvailabilitySet && row.ToResourceId == availabilitySetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmToProximityPlacementGroup && row.ToResourceId == proximityPlacementGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmToBootDiagnosticsStorage && row.ToResourceId == bootStorageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiskToDiskAccess && row.ToResourceId == diskAccessId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RestorePointCollectionToVirtualMachine && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HostingPlanToAppServiceEnvironment && row.ToResourceId == aseId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsResolverToVirtualNetwork && row.ToResourceId == vnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsForwardingRulesetToOutboundEndpoint && row.ToResourceId == outboundEndpointId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RoutingIntentToNextHop && row.ToResourceId == firewallId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EventHubDisasterRecoveryToPartner && row.ToResourceId == ehPartnerId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ManagedClusterToApplicationGateway && row.ToResourceId == applicationGatewayId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ResourceToUserAssignedIdentity && row.ToResourceId == uaiId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlReplicationLinkToPartner && row.ToResourceId == partnerDatabaseId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RedisToLinkedServer && row.ToResourceId == linkedRedisId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationInsightsToWorkspace && row.ToResourceId == lawId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DataCollectionRuleToDestination && row.ToResourceId == dcrStorageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DataCollectionRuleToDestination && row.ToResourceId == lawId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DatabricksAccessConnectorToStorage && row.ToResourceId == dcrStorageId);
+    }
+
+    [Fact]
+    public void Build_emits_batch24_diagnostic_dr_vwan_ase_and_platform_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000003";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string sqlServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string failoverGroupId = $"{sqlServerId}/failoverGroups/fg1";
+        const string partnerServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql2";
+        const string sbPrimaryId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ServiceBus/namespaces/sb1";
+        const string sbPartnerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ServiceBus/namespaces/sb2";
+        const string searchId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Search/searchServices/search1";
+        const string splId = $"{searchId}/sharedPrivateLinkResources/spl1";
+        const string storageTargetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string virtualWanId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualWans/vwan1";
+        const string hubId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string vpnSiteId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnSites/site1";
+        const string aseSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/ase";
+        const string aseId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/hostingEnvironments/ase1";
+        const string vmssId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachineScaleSets/vmss1";
+        const string lbPoolId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1/backendAddressPools/pool1";
+        const string afdId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string ehId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1";
+        const string clusterId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/clusters/cluster1";
+        const string flexReplicaId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg-replica";
+        const string flexSourceId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg-primary";
+        const string iotId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Devices/IotHubs/hub1";
+        const string aksId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aks1";
+        const string lawId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string certId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/certificates/cert1";
+        const string containerAppId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.App/containerApps/app1";
+        const string batchId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Batch/batchAccounts/batch1";
+        const string apimId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string apimSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/apim-extra";
+        const string partnersJson = $$"""
+            [ { "id": "{{partnerServerId}}" } ]
+            """;
+        const string virtualHubsJson = $$"""
+            [ { "id": "{{hubId}}" } ]
+            """;
+        const string secretsJson = $$"""
+            [
+              {
+                "properties": {
+                  "secretSource": "https://kv1.vault.azure.net/secrets/cert"
+                }
+              }
+            ]
+            """;
+        const string dataEncryptionJson = """
+            { "primaryKeyURI": "https://kv1.vault.azure.net/keys/pg-key" }
+            """;
+        const string routingJson = $$"""
+            {
+              "endpoints": {
+                "storageContainerEndpoints": [ { "resourceId": "{{storageTargetId}}" } ]
+              }
+            }
+            """;
+        const string addonProfilesJson = $$"""
+            {
+              "omsagent": {
+                "config": {
+                  "logAnalyticsWorkspaceResourceID": "{{lawId}}"
+                }
+              }
+            }
+            """;
+        const string configurationJson = $$"""
+            {
+              "secrets": [ { "keyVaultUrl": "https://kv1.vault.azure.net/secrets/app-secret" } ]
+            }
+            """;
+        const string autoStorageJson = $$"""
+            { "storageAccountId": "{{storageTargetId}}" }
+            """;
+        const string additionalLocationsJson = $$"""
+            [
+              {
+                "properties": {
+                  "virtualNetworkConfiguration": {
+                    "subnetResourceId": "{{apimSubnetId}}"
+                  }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(ResourceType: "Microsoft.Sql/servers/failoverGroups", ResourceId: failoverGroupId, Name: "fg1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerServers"] = partnersJson }),
+            new(ResourceType: "Microsoft.ServiceBus/namespaces/disasterRecoveryConfigs", ResourceId: $"{sbPrimaryId}/disasterRecoveryConfigs/alias", Name: "alias", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerNamespace"] = sbPartnerId }),
+            new(ResourceType: "Microsoft.Search/searchServices/sharedPrivateLinkResources", ResourceId: splId, Name: "spl1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["privateLinkResourceId"] = storageTargetId }),
+            new(ResourceType: "Microsoft.Network/virtualWans", ResourceId: virtualWanId, Name: "vwan1", Location: "global", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["virtualHubs"] = virtualHubsJson }),
+            new(ResourceType: "Microsoft.Network/vpnSites", ResourceId: vpnSiteId, Name: "site1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["virtualWan.id"] = virtualWanId }),
+            new(ResourceType: "Microsoft.Web/hostingEnvironments", ResourceId: aseId, Name: "ase1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["vnetSubnetId"] = aseSubnetId }),
+            new(ResourceType: "Microsoft.Compute/virtualMachineScaleSets", ResourceId: vmssId, Name: "vmss1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["loadBalancerBackendAddressPool.id[0:0]"] = lbPoolId, }),
+            new(ResourceType: "Microsoft.Cdn/profiles", ResourceId: afdId, Name: "afd1", Location: "global", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["secrets"] = secretsJson }),
+            new(ResourceType: "Microsoft.EventHub/namespaces", ResourceId: ehId, Name: "eh1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["clusterArmId"] = clusterId }),
+            new(ResourceType: "Microsoft.DBforPostgreSQL/flexibleServers", ResourceId: flexReplicaId, Name: "pg-replica", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["sourceServerResourceId"] = flexSourceId, ["dataEncryption"] = dataEncryptionJson }),
+            new(ResourceType: "Microsoft.Devices/IotHubs", ResourceId: iotId, Name: "hub1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["routing"] = routingJson }),
+            new(ResourceType: "Microsoft.ContainerService/managedClusters", ResourceId: aksId, Name: "aks1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["addonProfiles"] = addonProfilesJson }),
+            new(ResourceType: "Microsoft.Web/certificates", ResourceId: certId, Name: "cert1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["keyVaultId"] = keyVaultId }),
+            new(ResourceType: "Microsoft.App/containerApps", ResourceId: containerAppId, Name: "app1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["configuration"] = configurationJson }),
+            new(ResourceType: "Microsoft.Batch/batchAccounts", ResourceId: batchId, Name: "batch1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["autoStorage"] = autoStorageJson }),
+            new(ResourceType: "Microsoft.ApiManagement/service", ResourceId: apimId, Name: "apim1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["additionalLocations"] = additionalLocationsJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlFailoverGroupToPartner && row.ToResourceId == partnerServerId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ServiceBusDisasterRecoveryToPartner && row.ToResourceId == sbPartnerId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SearchSharedPrivateLinkToTarget && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualWanToHub && row.ToResourceId == hubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnSiteToVirtualWan && row.ToResourceId == virtualWanId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceEnvironmentToSubnet && row.ToResourceId == aseSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmssToLoadBalancerBackendPool && row.ToResourceId == lbPoolId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorSecretToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EventHubNamespaceToCluster && row.ToResourceId == clusterId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToSourceServer && row.ToResourceId == flexSourceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.IotHubEndpointToDestination && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ManagedClusterToLogAnalytics && row.ToResourceId == lawId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceCertificateToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerAppToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BatchAccountToStorage && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApiManagementLocationToSubnet && row.ToResourceId == apimSubnetId);
+    }
+
+    [Fact]
+    public void Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations()
+    {
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/vpngw1";
+        const string lngId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/localNetworkGateways/lng1";
+        const string remoteVnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/remote1";
+        const string sqlServerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string ddosPlanId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/ddosProtectionPlans/plan1";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string natId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/natGateways/nat1";
+        const string publicIpId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string loadBalancerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1";
+        const string nicId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/nic1";
+        const string asgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/asg1";
+        const string hubId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string hubVpnGatewayId = $"{hubId}/vpnGateways/vpngw1";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/logs";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1";
+        const string flowLogId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkWatchers/nw1/flowLogs/fl1";
+        const string rulesetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsForwardingRulesets/ruleset1";
+        const string frontendJson = $$"""
+            [
+              {
+                "properties": {
+                  "publicIPAddress": { "id": "{{publicIpId}}" }
+                }
+              }
+            ]
+            """;
+        const string virtualNetworkRulesJson = $$"""
+            [
+              { "properties": { "virtualNetworkSubnetId": "{{subnetId}}" } }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/s2s1",
+                Name: "s2s1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["localNetworkGateway2.id"] = lngId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/vnet2vnet1",
+                Name: "vnet2vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["remoteVirtualNetwork.id"] = remoteVnetId,
+                }),
+            new(
+                ResourceType: "Microsoft.Sql/servers",
+                ResourceId: sqlServerId,
+                Name: "sql1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["virtualNetworkRules"] = virtualNetworkRulesJson }),
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworks",
+                ResourceId: vnetId,
+                Name: "vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ddosProtectionPlan.id"] = ddosPlanId }),
+            new(
+                ResourceType: "Microsoft.Network/natGateways",
+                ResourceId: natId,
+                Name: "nat1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["publicIpAddresses.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/loadBalancers",
+                ResourceId: loadBalancerId,
+                Name: "lb1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["frontendIPConfigurations"] = frontendJson }),
+            new(
+                ResourceType: "Microsoft.Network/networkInterfaces",
+                ResourceId: nicId,
+                Name: "nic1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.applicationSecurityGroups.id[0]"] = asgId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/vpnGateways/vpngw1",
+                ResourceId: hubVpnGatewayId,
+                Name: "vpngw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+            new(
+                ResourceType: "Microsoft.Network/networkWatchers/flowLogs",
+                ResourceId: flowLogId,
+                Name: "fl1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["storageId.id"] = storageId,
+                    ["targetResourceId.id"] = nsgId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/dnsForwardingRulesets/forwardingRules/rule1",
+                ResourceId: $"{rulesetId}/forwardingRules/rule1",
+                Name: "rule1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["targetDnsServers"] = """["10.0.0.4"]""" }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnConnectionToLocalNetworkGateway);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VnetGatewayToRemoteVirtualNetwork);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlServerToVirtualNetworkRuleSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualNetworkToDdosProtectionPlan);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NatGatewayToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LoadBalancerToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NicToApplicationSecurityGroup);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualHubToGateway);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlowLogToStorage);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsForwardingRuleToDestination);
+    }
+
+    [Fact]
+    public void Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations()
+    {
+        const string agwId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string wafPolicyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/waf1";
+        const string frontDoorId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string hubId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string spokeVnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/spoke1";
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/gw1";
+        const string circuitId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/expressRouteCircuits/er1";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/fwp1";
+        const string ruleCollectionGroupId = $"{policyId}/ruleCollectionGroups/default";
+        const string securityPoliciesJson = $$"""
+            [
+              {
+                "properties": {
+                  "parameters": {
+                    "wafPolicy": { "id": "{{wafPolicyId}}" }
+                  }
+                }
+              }
+            ]
+            """;
+        const string ruleCollectionsJson = """
+            [
+              {
+                "rules": [
+                  {
+                    "ruleType": "ApplicationRule",
+                    "targetFqdns": [ "storage.blob.core.windows.net" ]
+                  }
+                ]
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/applicationGateways",
+                ResourceId: agwId,
+                Name: "agw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["firewallPolicy.id"] = wafPolicyId }),
+            new(
+                ResourceType: "Microsoft.Cdn/profiles",
+                ResourceId: frontDoorId,
+                Name: "afd1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["securityPolicies"] = securityPoliciesJson }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/hubVirtualNetworkConnections/conn1",
+                ResourceId: $"{hubId}/hubVirtualNetworkConnections/conn1",
+                Name: "conn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["remoteVirtualNetwork.id"] = spokeVnetId }),
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/erconn1",
+                Name: "erconn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["expressRouteCircuit.id"] = circuitId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/firewallPolicies/ruleCollectionGroups",
+                ResourceId: ruleCollectionGroupId,
+                Name: "default",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ruleCollections"] = ruleCollectionsJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorToWebApplicationFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualHubToVirtualNetwork);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ExpressRouteConnectionToCircuit);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallPolicyToDestination);
+    }
+
+    [Fact]
+    public void Build_emits_batch18_network_associations_for_pls_kusto_and_firewall_policy()
+    {
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string loadBalancerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1";
+        const string plsId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateLinkServices/pls1";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/fwp1";
+        const string firewallId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string kustoId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Kusto/clusters/kusto1";
+        const string poolId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Batch/batchAccounts/ba1/pools/pool1";
+        const string containerGroupId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ContainerInstance/containerGroups/cg1";
+        const string resolverEndpointId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsResolvers/res1/inboundEndpoints/in1";
+        const string rulesetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsForwardingRulesets/rs1";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+
+        const string plsIpConfigurationsJson = $$"""
+            [
+              {
+                "properties": {
+                  "subnet": { "id": "{{subnetId}}" },
+                  "primary": true,
+                  "loadBalancerFrontendIPConfigurations": {
+                    "id": "{{loadBalancerId}}/frontendIPConfigurations/fe1"
+                  }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/privateLinkServices",
+                ResourceId: plsId,
+                Name: "pls1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfigurations"] = plsIpConfigurationsJson }),
+            new(
+                ResourceType: "Microsoft.Network/azureFirewalls",
+                ResourceId: firewallId,
+                Name: "fw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["firewallPolicy.id"] = policyId }),
+            new(
+                ResourceType: "Microsoft.Kusto/clusters",
+                ResourceId: kustoId,
+                Name: "kusto1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.Batch/batchAccounts/ba1/pools",
+                ResourceId: poolId,
+                Name: "pool1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.ContainerInstance/containerGroups",
+                ResourceId: containerGroupId,
+                Name: "cg1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["subnetIds"] = $$"""[ "{{subnetId}}" ]""",
+                }),
+            new(
+                ResourceType: "Microsoft.Network/dnsResolvers/inboundEndpoints",
+                ResourceId: resolverEndpointId,
+                Name: "in1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnet.id"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks",
+                ResourceId: $"{rulesetId}/virtualNetworkLinks/link1",
+                Name: "link1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["virtualNetwork.id"] = vnetId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PrivateLinkServiceToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.KustoClusterToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BatchPoolToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerGroupToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsResolverEndpointToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsForwardingRulesetToVirtualNetwork);
+    }
+
+    [Fact]
+    public void Build_emits_afd_private_link_origin_association()
+    {
+        const string profileId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string privateLinkTarget =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string originGroupsJson = $$"""
+            [
+              {
+                "properties": {
+                  "origins": [
+                    {
+                      "properties": {
+                        "privateLink": {
+                          "privateLinkServiceId": "{{privateLinkTarget}}"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord profile = new(
+            ResourceType: "Microsoft.Cdn/profiles",
+            ResourceId: profileId,
+            Name: "afd1",
+            Location: "global",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["originGroups"] = originGroupsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([profile]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorToOrigin
+                   && row.ToResourceId == privateLinkTarget);
+    }
+
+    [Fact]
     public void Build_emits_monitor_private_link_scope_to_scoped_resource_association()
     {
         const string scopeId =
@@ -910,6 +2480,202 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
             associations,
             row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToSubnet
                    && row.ToResourceId == managementSubnetId);
+    }
+
+    [Fact]
+    public void Build_emits_application_gateway_to_api_management_backend_from_fqdn()
+    {
+        const string apimId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string agwId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string backendPoolsJson = """
+            [
+              {
+                "properties": {
+                  "backendAddresses": [
+                    { "fqdn": "apim1.azure-api.net" }
+                  ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord apim = new(
+            ResourceType: "Microsoft.ApiManagement/service",
+            ResourceId: apimId,
+            Name: "apim1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>());
+
+        HostedAzureArmResourceRecord agw = new(
+            ResourceType: "Microsoft.Network/applicationGateways",
+            ResourceId: agwId,
+            Name: "agw1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["backendAddressPools"] = backendPoolsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([apim, agw]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AgwToBackend
+                   && row.FromResourceId == agwId
+                   && row.ToResourceId == apimId);
+    }
+
+    [Fact]
+    public void Build_emits_api_management_and_netapp_subnet_associations()
+    {
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string apimId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string volumeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.NetApp/netAppAccounts/na1/capacityPools/pool1/volumes/vol1";
+
+        HostedAzureArmResourceRecord apim = new(
+            ResourceType: "Microsoft.ApiManagement/service",
+            ResourceId: apimId,
+            Name: "apim1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["virtualNetworkConfiguration.subnetResourceId"] = subnetId,
+            });
+
+        HostedAzureArmResourceRecord volume = new(
+            ResourceType: "Microsoft.NetApp/netAppAccounts/capacityPools/volumes",
+            ResourceId: volumeId,
+            Name: "vol1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([apim, volume]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApiManagementToSubnet
+                   && row.ToResourceId == subnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NetAppVolumeToSubnet
+                   && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
+    public void Build_emits_machine_learning_compute_to_subnet_association()
+    {
+        const string computeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ws1/computes/cluster1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/ml";
+
+        HostedAzureArmResourceRecord compute = new(
+            ResourceType: "Microsoft.MachineLearningServices/workspaces/computes",
+            ResourceId: computeId,
+            Name: "cluster1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([compute]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MachineLearningComputeToSubnet
+                   && row.FromResourceId == computeId
+                   && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
+    public void Build_emits_flexible_server_subnet_and_private_dns_associations()
+    {
+        const string serverId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string zoneId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateDnsZones/privatelink.postgres.database.azure.com";
+
+        HostedAzureArmResourceRecord server = new(
+            ResourceType: "Microsoft.DBforPostgreSQL/flexibleServers",
+            ResourceId: serverId,
+            Name: "pg1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["delegatedSubnetResourceId"] = subnetId,
+                ["privateDnsZoneArmResourceId"] = zoneId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([server]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToSubnet
+                   && row.FromResourceId == serverId
+                   && row.ToResourceId == subnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToPrivateDnsZone
+                   && row.FromResourceId == serverId
+                   && row.ToResourceId == zoneId);
+    }
+
+    [Fact]
+    public void Build_emits_logic_app_standard_subnet_from_site_config_property()
+    {
+        const string siteId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/sites/logic-standard";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/integration";
+
+        HostedAzureArmResourceRecord site = new(
+            ResourceType: "Microsoft.Web/sites",
+            ResourceId: siteId,
+            Name: "logic-standard",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["kind"] = "workflowapp",
+                ["siteConfig.virtualNetworkSubnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([site]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet
+                   && row.FromResourceId == siteId
+                   && row.ToResourceId == subnetId);
     }
 
     [Fact]
