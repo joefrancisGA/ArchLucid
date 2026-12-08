@@ -27,6 +27,8 @@
 
 - **Closed FND-102 for delivered engineering scope (2026-12-08):** Azure ML workspace `network-isolation` baseline classifier, collection completeness review, SecureNow inventory reconciliation matrix, and analytical-capability receipts ([engineering closeout](assurance/FND102_ENGINEERING_CLOSEOUT.md); [reconciliation](assurance/FND102_INVENTORY_RECONCILIATION.md)). Outbound rule child resources and live tenant spot-check remain out of engineering scope. Row removed from the active Medium QA table.
 
+- **Closed inventory FND-185 for delivered engineering scope (2026-12-08):** Owner-approved inventory completeness and Data flow floor decision record ([`INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md`](securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md); [engineering closeout](assurance/FND185_INVENTORY_FLOOR_ENGINEERING_CLOSEOUT.md)). Docs-only row; no collector change. Implementation continues on **FND-188**–**FND-192**. Row removed from the active Medium inventory table. **AI exposure FND-185** (workload classification) is unchanged.
+
 - **Closed FND-187 for delivered engineering scope (2026-12-08):** Agent blast-radius matchers, remediation factory and path inspect UX, neighborhood capability-to-flow `runScope`, and FND-193 pinned oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND187_ENGINEERING_CLOSEOUT.md)). Live demo SQL inventory rows (GTM) and persisted **FND-186** binding API remain open. Row removed from the active High AI-exposure table.
 
 - **Closed FND-188 for delivered engineering scope (2026-12-08):** Retrieval-store write exposure catalog, factory/path chips, insufficient-evidence honesty, and FND-193 oracle extension ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND188_ENGINEERING_CLOSEOUT.md)). Optional wider principal tagging and live demo SQL (GTM) remain open. Row removed from the active High AI-exposure table.
@@ -34,6 +36,8 @@
 - **Closed FND-189 for delivered engineering scope (2026-12-08):** AI egress capability-to-flow enumerator, `aiEgressExposure` metadata/narratives, factory views, and FND-193 cases ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND189_ENGINEERING_CLOSEOUT.md)). Public-endpoint correlation beyond NSG egress and dependency-only logging edges remain open. Row removed from the active High AI-exposure table.
 
 - **Closed FND-191 for delivered engineering scope (2026-12-08):** AI-06 agentic posture pack v1.1.2 — path + GPI coverage proof, pre-finalize and pack-detail operator UX ([#10277](https://github.com/joefrancisGA/ArchLucid/pull/10277)–[#10284](https://github.com/joefrancisGA/ArchLucid/pull/10284); [engineering closeout](assurance/FND191_ENGINEERING_CLOSEOUT.md)). GTM buyer dogfood remains open. Row removed from the active High AI-exposure table.
+
+- **Closed FND-192 (AI exposure) for delivered engineering scope (2026-12-08):** Foundry agent, tool, and MCP visibility decision — **Not visible** for SecureNow product purposes; MCP/tool posture stays on **AI-06** and human assertions. Microsoft ARM survey + collector code review in [decision record](architecture/FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md); optional [lab capture runbook](assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md) for a future companion FND. Row removed from the active High AI-exposure table.
 
 - **Closed FND-190 for delivered engineering scope (2026-12-08):** Declared `INFLUENCED_BY` graph edges, persisted privilege-path hops, resource-hub assertion panel (create/renew/revoke), create-time AI-workload validation, factory/path UX, and FND-193 oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND190_ENGINEERING_CLOSEOUT.md)). **Live demo SQL / GTM dogfood only** remains open (not engineering). Row removed from the active High AI-exposure table.
 
@@ -225,7 +229,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 38 | 0 | 0 | 38 |
 | High | 267 | 136 | 0 | 403 |
-| Medium | 15 | 2 | 15 | 32 |
+| Medium | 14 | 2 | 15 | 31 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -691,7 +695,7 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | TB-1900 | Internal developer tools — Vitest gate + catalog + CLI copy | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — with **TB-1896** |
 | TB-1941 | Sealed records list — traffic section honesty (not Marketing) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SI ~50 |
 
-#### 2.0 foundations — SecureNow AI agent exposure (5)
+#### 2.0 foundations — SecureNow AI agent exposure (3)
 
 Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). **FND-187**–**FND-190** engineering closed on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158) (closeouts under `docs/assurance/FND187`–`FND190_ENGINEERING_CLOSEOUT.md`). A row does not authorize implementation. Owner directs one FND per session. Do not pull these ahead of Critical QA.
 
@@ -699,19 +703,17 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | --- | --- | --- |
 | FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. Unknown types stay untagged. Reuse existing stage and baseline classifiers. No new collector. **Classifier shipped** on branch [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); remaining: UI inventory tag and resolver parity with existing surfaces per FND plan status table. |
 | FND-186 | AI workload identity binding | Join **FND-185** workloads to snapshot managed identities and role assignments. A missing identity is `InsufficientEvidence`, not “no access.” No Entra Graph call in this slice. **Binder shipped** in tests/analysis; remaining: persisted binding rows / API per plan. |
-| FND-192 | Foundry agent, tool, and MCP visibility decision | Read-only record of whether Reader collection can see Foundry agents, tools, and MCP registrations. Visible names a later companion. Not visible defers MCP tool posture. No guessed edges. Does not block **FND-185**–**FND-187**. Decision doc: [`architecture/FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md`](architecture/FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md). |
 | FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
 
 ### Medium
 
-#### QA & stabilization (15)
+#### QA & stabilization (14)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-185 | Inventory completeness and Data flow floor decision record | Owner 2026-12-07. Docs-only lock in [INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md](securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md): forensic whole-resource JSON, secret placeholder `[REDACTED_NOT_IN_PACKAGE]`, auto-flatten, strict manifest, Data flow floor (sources, movement, network access to data), architecture forest unchanged. Sequences **FND-188**–**FND-192** after **inventory FND-186** / **inventory FND-187** closeouts. Not Critical. No collector change in this row. |
 | FND-188 | Auto-flatten non-secret ARM properties into snapshot keys | Generic flatten of non-secret paths into snapshot properties. Keep `HostedAzureInventoryResourcePropertyExpander` indexed association keys until **FND-189** proves parity on those keys. Cap snapshot property payload; overflow stays readable via the **FND-187** forensic document. Do not import `runtime.*` except the existing App Service allowlist. |
 | FND-189 | Strict flattened-key manifest and fixture CI | Checked-in promised keys per supported ARM type. CI fails when a fixture resource lacks a promised key, and when an engine reads a flattened key that is not on the manifest for that type. Strict for types in the fixture set (not a short hybrid list). Phase by family: storage, SQL and Cosmos, private endpoints, network controls, AKS, messaging. Depends on **FND-188**. |
-| FND-190 | Data flow floor — sources, movement, and network access to data | Data flow must show every evidenced data source, data-movement edge, and network hop that reaches a data store. Missing collection is an explicit gap caption (`InsufficientEvidence`), not a silent omit. Do not require every inventory type on Data flow. Do not change the comprehensive architecture / inventory forest diagram. Fixture oracle covers one source card, one movement edge, and one store-reaching hop. Depends on **FND-185**. |
+| FND-190 | Data flow floor — sources, movement, and network access to data | Data flow must show every evidenced data source, data-movement edge, and network hop that reaches a data store. Missing collection is an explicit gap caption (`InsufficientEvidence`), not a silent omit. Do not require every inventory type on Data flow. Do not change the comprehensive architecture / inventory forest diagram. Fixture oracle covers one source card, one movement edge, and one store-reaching hop. Depends on the closed inventory floor decision record (**inventory FND-185**). |
 | FND-191 | Collector companions required by the Data flow floor | Close collection gaps that hide floor facts: `firewallToSubnet` from route next hop, private-endpoint target attached to its subnet, App Service and Function VNet integration, ADF linked services and `ExecuteDataFlow`, Logic App connections when ARM contains them. Reuse DFV-26/27 and IE-RF association rows. Do not greenfield SN-DF or SN-PE. Empty companion files stay explicit gaps. Feeds **FND-190**. |
 | FND-192 | Comprehensive collection cost and size guardrails | Reader-only per-subscription GET budget and package-size warning. When a budget stops a type-scoped GET, emit a completeness warning and keep already-captured forensic rows. No customer write roles. Applies to **FND-187** and **FND-188**. Does not claim collection is free on large subscriptions. |
 | Extractor parity | Cost, Advisor, orphans, NIC/PE inventory depth | securenow/TECHNICAL_BACKLOG.md; Same extractor discipline; SecureNow inventory workbenches consume output. |
