@@ -171,4 +171,10 @@ public interface IAzureInventorySnapshotRepository
             CancellationToken cancellationToken = default) =>
         Task.FromResult<(IReadOnlyList<AzureInventoryResourceRecord>, IReadOnlyList<AzureInventoryResourcePropertyReadModel>)>(
             ([], []));
+
+    Task<IReadOnlyList<AzureAiWorkloadIdentityBindingRecord>> ListMaterializedAiWorkloadIdentityBindingsAsync(
+        ScopeContext scope,
+        Guid snapshotId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<AzureAiWorkloadIdentityBindingRecord>>([]);
 }

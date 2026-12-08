@@ -41,7 +41,7 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
         registry_path = FAMILY_DIR / "fnd189-registered-property-reads.json"
         self.assertTrue(registry_path.is_file())
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(registry.get("reads", [])), 1)
+        self.assertGreaterEqual(len(registry.get("reads", [])), 10)
 
 
 if __name__ == "__main__":

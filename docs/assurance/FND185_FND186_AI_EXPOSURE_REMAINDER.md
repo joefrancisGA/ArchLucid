@@ -25,8 +25,9 @@
 | `AzureAiWorkloadIdentityBinder` + tests | Shipped ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)) |
 | Hub `aiWorkloadExposure` (kind + `usesIdentity` on snapshot) | Shipped (this slice) |
 | `GET …/snapshots/{id}/ai-workload-identity-bindings` (snapshot-derived list) | Shipped (this slice) |
-| Persisted binding table (materialized rows) | **Open** — list API reads snapshot relationships; engines unchanged |
-| Entra companion expansion | **Open** / fail-soft per plan |
+| Persisted binding table (materialized rows) | Shipped — migration **459**; materialize writes rows; list API reads table when rows exist, else binder fallback |
+| Entra companion expansion | Shipped — `MemberOf` group node ids on binding + hub exposure when identity is an Entra principal node (fail-soft; empty when companion absent) |
+| Persist Entra group ids on materialized binding rows | Shipped — migration **460**; materialized list API fast path preserves `entraDirectGroupNodeIds` |
 
 ## Other AI exposure rows (unchanged)
 

@@ -37,6 +37,17 @@ class Fnd190InventoryDataFlowFloorSmokeTests(unittest.TestCase):
 
         self.assertEqual(seen_kinds, ALLOWED_GAP_KINDS)
 
+    def test_package_slice_expected_json_is_present(self) -> None:
+        path = FLOOR_DIR / "fnd190-package-slice-expected.json"
+        self.assertTrue(path.is_file(), "package-slice assurance stub must exist for FND-190 integration row")
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload.get("schemaVersion"), 1)
+        self.assertIn("expectDataFlowCaptionPrefix", payload)
+        companions = payload.get("packageCompanions")
+        self.assertIsInstance(companions, list)
+        self.assertIn("adf-linked-services.json", companions)
+        self.assertIn("adf-pipeline-flows.json", companions)
+
 
 if __name__ == "__main__":
     unittest.main()

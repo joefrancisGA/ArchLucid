@@ -39,18 +39,33 @@ public sealed class AzureAiWorkloadIdentityBindingsQueryService(IAzureInventoryS
             return null;
         }
 
-        AzureInventorySnapshotDetailReadModel? detail =
-            await inventory.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<AzureAiWorkloadIdentityBindingRecord> materialized =
+            await inventory.ListMaterializedAiWorkloadIdentityBindingsAsync(scope, snapshotId, cancellationToken)
+                .ConfigureAwait(false) ?? [];
 
-        if (detail is null)
+        List<AzureAiWorkloadIdentityBindingSummary> items;
+
+        if (materialized.Count > 0)
         {
-            return null;
+            items = materialized
+                .Select(AzureAiWorkloadIdentityBindingApiMapper.MapFromRecord)
+                .ToList();
         }
+        else
+        {
+            AzureInventorySnapshotDetailReadModel? detail =
+                await inventory.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken).ConfigureAwait(false);
 
-        IReadOnlyList<AzureAiWorkloadIdentityBinding> bindings = AzureAiWorkloadIdentityBinder.BindAll(detail);
-        List<AzureAiWorkloadIdentityBindingSummary> items = bindings
-            .Select(AzureAiWorkloadIdentityBindingApiMapper.Map)
-            .ToList();
+            if (detail is null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<AzureAiWorkloadIdentityBinding> bindings = AzureAiWorkloadIdentityBinder.BindAll(detail);
+            items = bindings
+                .Select(AzureAiWorkloadIdentityBindingApiMapper.Map)
+                .ToList();
+        }
 
         return new AzureAiWorkloadIdentityBindingsResponse
         {
