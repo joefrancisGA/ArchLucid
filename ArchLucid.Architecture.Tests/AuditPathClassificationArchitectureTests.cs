@@ -122,6 +122,8 @@ public sealed class AuditPathClassificationArchitectureTests
         "FailedRunRetryAdmission",
         "PolicyPackWorkflowFacade",
         "GovernanceStickinessFacade",
+        // Intentionally transactional allow-list (INV-003/TB-954): this audit owner is expected to write
+        // within the same transaction as governed maintenance state changes (not via DurableAuditLogRetry).
         "GovernedMaintenanceShadowJournal",
         "PostAuthInvitationBootstrapService",
         "PostAuthWorkspaceBootstrapService",
