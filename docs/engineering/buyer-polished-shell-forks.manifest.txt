@@ -110,6 +110,7 @@ archlucid-ui/src/app/(operator)/governance/alerts/_sections/load-alerts-inbox-pa
 archlucid-ui/src/app/(operator)/governance/approval-requests/[id]/lineage/_sections/GovernanceApprovalLineageBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/approval-requests/[id]/lineage/_sections/use-governance-approval-lineage-page.ts
 archlucid-ui/src/app/(operator)/governance/audit-evidence/AuditEvidenceLookupClient.tsx
+archlucid-ui/src/app/(operator)/governance/audit-evidence/[assessmentId]/snapshots/[snapshotId]/controls/[controlId]/AuditEvidenceControlLineageBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/audit-evidence/[assessmentId]/snapshots/[snapshotId]/controls/[controlId]/AuditEvidenceControlLineageClient.tsx
 archlucid-ui/src/app/(operator)/governance/audit/_sections/AuditPageBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/audit/_sections/AuditTrailViewSwitcher.tsx
@@ -144,10 +145,8 @@ archlucid-ui/src/app/(operator)/governance/sealed-records/[manifestId]/artifacts
 archlucid-ui/src/app/(operator)/governance/sealed-records/[manifestId]/loading.tsx
 archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListClient.tsx
-archlucid-ui/src/app/(operator)/governance/sealed-records/loading.tsx
 archlucid-ui/src/app/(operator)/governance/setup/_sections/GovernanceSetupBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/setup/_sections/GovernanceSetupGuidePageView.tsx
-archlucid-ui/src/app/(operator)/governance/setup/loading.tsx
 archlucid-ui/src/app/(operator)/governance/standards-and-rules/_sections/StandardsRulesBuyerChrome.tsx
 archlucid-ui/src/app/(operator)/governance/standards-and-rules/_sections/use-governance-resolution-page.ts
 archlucid-ui/src/app/(operator)/help/HelpPageView.tsx

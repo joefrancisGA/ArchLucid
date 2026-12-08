@@ -61,6 +61,7 @@
     "dbo.HistoricalRevalidationCampaigns",
     "dbo.HistoricalRevalidationResults",
     "dbo.IntegrationEventOutbox",
+    "dbo.InventoryChangeDeliveryCheckpointApplied",
     "dbo.OperatorInferredConnections",
     "dbo.PilotCloseouts",
     "dbo.PolicyPackAssignments",

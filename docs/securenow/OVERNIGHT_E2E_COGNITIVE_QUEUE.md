@@ -39,7 +39,7 @@
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | Owner unparked 2026-12-08; dequeue after #39 merges |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 

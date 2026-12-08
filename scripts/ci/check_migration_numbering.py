@@ -104,7 +104,11 @@ HISTORICAL_DUPLICATE_BLOBS: dict[str, dict[str, str]] = {
     "410": {
         "410_InfrastructureDiagramDocumentationDecisions.sql": "1bcd5c31b40b0cabb6f911e580b23a5bb17850b1",
         "410_SecureNowCollectionRunSchedule.sql": "c027c7b5dc1118a875734c235153d11ba5ebd4d5"
-    }
+    },
+    "455": {
+        "455_InventoryChangeDeliveryCheckpoint.sql": "53cb977c6c199d51ec81c02cb75de1b978b39f16",
+        "455_LlmTenantWalletLedger_Consume_CorrelationId_Unique.sql": "6249fec67aa31d67ef4e789c56c03e2c5be420c4",
+    },
 }
 
 

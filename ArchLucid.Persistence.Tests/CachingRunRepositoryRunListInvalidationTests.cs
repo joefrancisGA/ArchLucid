@@ -36,9 +36,22 @@ public sealed class CachingRunRepositoryRunListInvalidationTests
         (await cache.GetByIdAsync(scope, runId, ct))!.LegacyRunStatus.Should().Be("Created");
         (await cache.ListRecentInScopeAsync(scope, 10, ct)).Should().ContainSingle().Which.LegacyRunStatus.Should().Be("Created");
 
+        Mock<IDbConnection> enlistedConnection = new();
+        Mock<IDbTransaction> enlistedTransaction = new();
+        enlistedTransaction.SetupGet(transaction => transaction.Connection).Returns(enlistedConnection.Object);
+        inner.Setup(repo => repo.MarkAuthorityPipelineCommittedAsync(
+                scope,
+                runId,
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                ct,
+                enlistedConnection.Object,
+                enlistedTransaction.Object))
+            .Returns(Task.CompletedTask);
+
         await cache.MarkAuthorityPipelineCommittedAsync(
             scope, runId, Guid.NewGuid(), DateTime.UtcNow, ct,
-            Mock.Of<IDbConnection>(), Mock.Of<IDbTransaction>());
+            enlistedConnection.Object, enlistedTransaction.Object);
 
         committed = true;
         (await cache.GetByIdAsync(scope, runId, ct))!.LegacyRunStatus.Should().Be("Created");
