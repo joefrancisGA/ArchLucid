@@ -31,6 +31,35 @@ public sealed class AzureAiWorkloadIdentityBinderTests
     }
 
     [Fact]
+    public void BindOne_includes_entra_direct_groups_when_companion_member_of_edges_exist()
+    {
+        const string principalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string groupId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+        string principalNode = AzureInventoryPrincipalNodeId.Format(principalId);
+        string groupNode = AzureInventoryPrincipalNodeId.Format(groupId);
+
+        AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshot(
+            withIdentity: true,
+            identityTarget: principalNode,
+            extraRelationships:
+            [
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = principalNode,
+                    ToAzureResourceId = groupNode,
+                    RelationshipType = GraphEdgeTypes.MemberOf,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+            ]);
+
+        AzureAiWorkloadRecord workload = AzureAiWorkloadCatalog.List(snapshot).Single();
+
+        AzureAiWorkloadIdentityBinding binding = AzureAiWorkloadIdentityBinder.BindOne(workload, snapshot);
+
+        binding.EntraDirectGroupNodeIds.Should().ContainSingle().Which.Should().Be(groupNode);
+    }
+
+    [Fact]
     public void BindOne_reports_insufficient_evidence_when_no_identity_edge()
     {
         AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshot(withIdentity: false);
@@ -42,7 +71,10 @@ public sealed class AzureAiWorkloadIdentityBinderTests
         binding.BindingProvenance.Should().BeNull();
     }
 
-    private static AzureInventorySnapshotDetailReadModel BuildSnapshot(bool withIdentity)
+    private static AzureInventorySnapshotDetailReadModel BuildSnapshot(
+        bool withIdentity,
+        string? identityTarget = null,
+        IReadOnlyList<AzureInventoryResourceRelationshipReadModel>? extraRelationships = null)
     {
         var relationships = new List<AzureInventoryResourceRelationshipReadModel>();
 
@@ -51,10 +83,15 @@ public sealed class AzureAiWorkloadIdentityBinderTests
             relationships.Add(new AzureInventoryResourceRelationshipReadModel
             {
                 FromAzureResourceId = CognitiveArm,
-                ToAzureResourceId = ManagedIdentityArm,
+                ToAzureResourceId = identityTarget ?? ManagedIdentityArm,
                 RelationshipType = GraphEdgeTypes.UsesIdentity,
                 ProvenanceKind = ProvenanceKind.ObservedFact,
             });
+        }
+
+        if (extraRelationships is not null)
+        {
+            relationships.AddRange(extraRelationships);
         }
 
         return new AzureInventorySnapshotDetailReadModel

@@ -49,13 +49,15 @@ public static class AzureAiWorkloadIdentityBinder
 
         if (identityEdge is not null)
         {
-            return new AzureAiWorkloadIdentityBinding
+            AzureAiWorkloadIdentityBinding binding = new()
             {
                 Workload = workload,
                 HasIdentityBinding = true,
                 IdentityNodeId = identityEdge.ToAzureResourceId,
                 BindingProvenance = identityEdge.ProvenanceKind,
             };
+
+            return AzureAiWorkloadIdentityEntraCompanionExpander.Apply(binding, relationships);
         }
 
         return new AzureAiWorkloadIdentityBinding
