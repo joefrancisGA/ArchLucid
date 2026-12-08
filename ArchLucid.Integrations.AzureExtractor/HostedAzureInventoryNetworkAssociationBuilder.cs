@@ -51,6 +51,12 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddMonitorPrivateLinkScopeScopedResourceAssociation(resource, rows, keys);
             AddMonitorPrivateLinkScopePrivateEndpointConnections(resource, rows, keys);
             AddPeDnsZoneGroupAssociations(resource, rows, keys);
+            AddContainerGroupAssociations(resource, rows, keys);
+            AddKustoClusterAssociations(resource, rows, keys);
+            AddBatchPoolAssociations(resource, rows, keys);
+            AddPrivateLinkServiceAssociations(resource, rows, keys);
+            AddDnsResolverEndpointAssociations(resource, rows, keys);
+            AddDnsForwardingRulesetAssociations(resource, rows, keys);
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
@@ -1006,6 +1012,295 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         AddFirewallAssociationsFromIpConfigurations(resource, rows, keys);
         AddFirewallAssociationsFromFlattenedSubnetIds(resource, rows, keys);
+        AddFirewallPolicyAssociation(resource, rows, keys);
+    }
+
+    private static void AddFirewallPolicyAssociation(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        string? policyId = TryReadProperty(resource.Properties, "firewallPolicy.id", "firewallPolicy");
+
+        if (string.IsNullOrWhiteSpace(policyId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            policyId,
+            AzureInventoryRelationshipAssociationTypes.FirewallToFirewallPolicy);
+    }
+
+    private static void AddContainerGroupAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("Microsoft.ContainerInstance/containerGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetIdsJson = TryReadProperty(resource.Properties, "subnetIds");
+
+        if (string.IsNullOrWhiteSpace(subnetIdsJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(subnetIdsJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement subnetIdElement in document.RootElement.EnumerateArray())
+            {
+                string? subnetId = subnetIdElement.ValueKind is JsonValueKind.String
+                    ? subnetIdElement.GetString()
+                    : TryReadNestedArmId(subnetIdElement, "id");
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    subnetId,
+                    AzureInventoryRelationshipAssociationTypes.ContainerGroupToSubnet);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddKustoClusterAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Kusto/clusters", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.KustoClusterToSubnet);
+    }
+
+    private static void AddBatchPoolAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("/pools", StringComparison.OrdinalIgnoreCase)
+            || !resource.ResourceType.Contains("Microsoft.Batch/batchAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.BatchPoolToSubnet);
+    }
+
+    private static void AddPrivateLinkServiceAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("privateLinkServices", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? ipConfigurationsJson = TryReadProperty(resource.Properties, "ipConfigurations");
+
+        if (!string.IsNullOrWhiteSpace(ipConfigurationsJson))
+        {
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(ipConfigurationsJson);
+
+                if (document.RootElement.ValueKind is JsonValueKind.Array)
+                {
+                    foreach (JsonElement ipConfiguration in document.RootElement.EnumerateArray())
+                    {
+                        string? subnetId = TryReadNestedArmId(ipConfiguration, "properties", "subnet", "id");
+
+                        if (!string.IsNullOrWhiteSpace(subnetId))
+                        {
+                            AddRow(
+                                rows,
+                                keys,
+                                resource.ResourceId,
+                                subnetId,
+                                AzureInventoryRelationshipAssociationTypes.PrivateLinkServiceToSubnet);
+                        }
+
+                        string? loadBalancerId = TryReadNestedArmId(
+                            ipConfiguration,
+                            "properties",
+                            "primary",
+                            "loadBalancerFrontendIPConfiguration",
+                            "id");
+
+                        if (!string.IsNullOrWhiteSpace(loadBalancerId))
+                        {
+                            string resolvedLoadBalancerId =
+                                TryResolveAssociatedResourceFromIpConfiguration(loadBalancerId) ?? loadBalancerId;
+
+                            AddRow(
+                                rows,
+                                keys,
+                                resource.ResourceId,
+                                resolvedLoadBalancerId,
+                                AzureInventoryRelationshipAssociationTypes.PrivateLinkServiceToLoadBalancer);
+                        }
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+    }
+
+    private static void AddDnsResolverEndpointAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("dnsResolvers/", StringComparison.OrdinalIgnoreCase)
+            || (!resource.ResourceType.Contains("/inboundEndpoints", StringComparison.OrdinalIgnoreCase)
+                && !resource.ResourceType.Contains("/outboundEndpoints", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnet.id", "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.DnsResolverEndpointToSubnet);
+    }
+
+    private static void AddDnsForwardingRulesetAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("dnsForwardingRulesets", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (resource.ResourceType.Contains("/virtualNetworkLinks", StringComparison.OrdinalIgnoreCase))
+        {
+            string? virtualNetworkId = TryReadProperty(resource.Properties, "virtualNetwork.id");
+
+            if (!string.IsNullOrWhiteSpace(virtualNetworkId))
+            {
+                string rulesetId = resource.ResourceId;
+                int linkIndex = rulesetId.IndexOf("/virtualNetworkLinks/", StringComparison.OrdinalIgnoreCase);
+
+                if (linkIndex > 0)
+                {
+                    rulesetId = rulesetId[..linkIndex];
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    rulesetId,
+                    virtualNetworkId,
+                    AzureInventoryRelationshipAssociationTypes.DnsForwardingRulesetToVirtualNetwork);
+            }
+
+            return;
+        }
+
+        string? virtualNetworkLinksJson = TryReadProperty(resource.Properties, "virtualNetworkLinks");
+
+        if (string.IsNullOrWhiteSpace(virtualNetworkLinksJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(virtualNetworkLinksJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement link in document.RootElement.EnumerateArray())
+            {
+                string? virtualNetworkId = TryReadNestedArmId(link, "properties", "virtualNetwork", "id");
+
+                if (string.IsNullOrWhiteSpace(virtualNetworkId))
+                {
+                    virtualNetworkId = TryReadNestedArmId(link, "virtualNetwork", "id");
+                }
+
+                if (string.IsNullOrWhiteSpace(virtualNetworkId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    virtualNetworkId,
+                    AzureInventoryRelationshipAssociationTypes.DnsForwardingRulesetToVirtualNetwork);
+            }
+        }
+        catch (JsonException)
+        {
+        }
     }
 
     private static void AddFirewallAssociationsFromIpConfigurations(

@@ -2370,6 +2370,189 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_detects_app_service_ip_security_restrictions_as_network_acl_deny()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "app-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "app",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/sites/app1",
+                        ["tf.default_action"] = "Allow",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.Web/sites",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/sites/app1",
+                "properties": {
+                  "ipSecurityRestrictions": [ { "action": "Allow", "ipAddress": "10.0.0.0/24" } ]
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Deny");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_container_registry_network_rule_ip_rules_as_deny()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "acr-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "acr",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ContainerRegistry/registries/acr1",
+                        ["tf.default_action"] = "Allow",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.ContainerRegistry/registries",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ContainerRegistry/registries/acr1",
+                "properties": {
+                  "networkRuleSet": {
+                    "defaultAction": "Allow",
+                    "ipRules": [ { "action": "Allow", "value": "10.0.0.0/24" } ]
+                  }
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Deny");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_app_configuration_public_network_access_mismatch()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "appcs-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "appcs",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.AppConfiguration/configurationStores/appcs1",
+                        ["tf.public_network_access"] = "Enabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.AppConfiguration/configurationStores",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.AppConfiguration/configurationStores/appcs1",
+                "properties": {
+                  "publicNetworkAccess": "Disabled"
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Disabled");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_treats_managed_disk_deny_all_as_public_network_disabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "disk-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "disk",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/disks/disk1",
+                        ["tf.public_network_access"] = "Enabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.Compute/disks",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/disks/disk1",
+                "properties": {
+                  "networkAccessPolicy": "DenyAll"
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Disabled");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_detects_service_bus_public_network_access_mismatch()
     {
         GraphSnapshot graph = new()

@@ -35,6 +35,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureManagedDisk(inventoryRow)
+            && TryReadManagedDiskEffectivePublicNetworkAccess(properties, out string? managedDiskPublicAccess))
+        {
+            value = managedDiskPublicAccess;
+            return true;
+        }
+
         foreach (string key in ResolveInventoryPropertyKeys(cloudProvider, logicalName))
         {
             if (TryReadProperty(properties, key, out string? candidate))
@@ -160,7 +169,9 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
                 || IsAzureRedisEnterprise(inventoryRow)
                 || IsAzureSearchService(inventoryRow)
                 || IsAzureMachineLearningWorkspace(inventoryRow)
-                || IsAzureSqlManagedInstance(inventoryRow))
+                || IsAzureSqlManagedInstance(inventoryRow)
+                || IsAzureContainerRegistry(inventoryRow)
+                || IsAzureAppConfiguration(inventoryRow))
             && AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(ToStringDictionary(properties))
                 == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
         {
@@ -228,6 +239,24 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && TryReadRedisFirewallRulesDefaultAction(properties, out string? redisFirewallAction))
         {
             value = redisFirewallAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureAppService(inventoryRow)
+            && TryReadAppServiceIpSecurityRestrictionsDefaultAction(properties, out string? appServiceDefaultAction))
+        {
+            value = appServiceDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureContainerRegistry(inventoryRow)
+            && TryReadContainerRegistryNetworkRuleSetDefaultAction(properties, out string? registryDefaultAction))
+        {
+            value = registryDefaultAction;
             return true;
         }
 
@@ -386,6 +415,18 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
     private static bool IsAzureSqlManagedInstance(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.Sql/managedInstances");
 
+    private static bool IsAzureAppService(JsonElement inventoryRow) =>
+        ResourceTypeContains(inventoryRow, "Microsoft.Web/sites");
+
+    private static bool IsAzureContainerRegistry(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.ContainerRegistry/registries");
+
+    private static bool IsAzureAppConfiguration(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.AppConfiguration/configurationStores");
+
+    private static bool IsAzureManagedDisk(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.Compute/disks");
+
     private static bool ResourceTypeEquals(JsonElement inventoryRow, string expected)
     {
         if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
@@ -394,6 +435,17 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         }
 
         return string.Equals(resourceType, expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ResourceTypeContains(JsonElement inventoryRow, string expectedSubstring)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+        {
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+        }
+
+        return !string.IsNullOrWhiteSpace(resourceType)
+            && resourceType.Contains(expectedSubstring, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool TryReadAksApiServerPublicNetworkAccess(JsonElement properties, out string? value)
@@ -641,6 +693,108 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         {
             return false;
         }
+    }
+
+    private static bool TryReadAppServiceIpSecurityRestrictionsDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryGetPropertyIgnoreCase(properties, "ipSecurityRestrictions", out JsonElement restrictions))
+        {
+            if (restrictions.ValueKind is JsonValueKind.Array
+                && restrictions.GetArrayLength() > 0)
+            {
+                value = "Deny";
+                return true;
+            }
+
+            if (restrictions.ValueKind is JsonValueKind.String
+                && TryParseJsonElement(restrictions.GetString(), out JsonElement parsed)
+                && parsed.ValueKind is JsonValueKind.Array
+                && parsed.GetArrayLength() > 0)
+            {
+                value = "Deny";
+                return true;
+            }
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "siteConfig.ipSecurityRestrictions", out JsonElement siteConfigRestrictions)
+            && siteConfigRestrictions.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(siteConfigRestrictions.GetString(), out JsonElement parsedSiteConfig)
+            && parsedSiteConfig.ValueKind is JsonValueKind.Array
+            && parsedSiteConfig.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadContainerRegistryNetworkRuleSetDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (!TryGetPropertyIgnoreCase(properties, "networkRuleSet", out JsonElement networkRuleSet))
+        {
+            return false;
+        }
+
+        if (networkRuleSet.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(networkRuleSet.GetString(), out JsonElement parsedRuleSet))
+        {
+            networkRuleSet = parsedRuleSet;
+        }
+
+        if (networkRuleSet.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkRuleSet, "ipRules", out JsonElement ipRules)
+            && ipRules.ValueKind is JsonValueKind.Array
+            && ipRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (TryReadPropertyIgnoreCase(networkRuleSet, "defaultAction", out value))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadManagedDiskEffectivePublicNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadPropertyIgnoreCase(properties, "networkAccessPolicy", out string? networkAccessPolicy))
+        {
+            if (string.Equals(networkAccessPolicy, "DenyAll", StringComparison.OrdinalIgnoreCase))
+            {
+                value = "Disabled";
+                return true;
+            }
+
+            if (string.Equals(networkAccessPolicy, "AllowPrivate", StringComparison.OrdinalIgnoreCase)
+                && AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(ToStringDictionary(properties))
+                    == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
+            {
+                value = "Disabled";
+                return true;
+            }
+        }
+
+        if (TryReadProperty(properties, "publicNetworkAccess", out string? explicitAccess))
+        {
+            value = explicitAccess;
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryReadSqlServerRestrictOutboundNetworkAccess(JsonElement properties, out string? value)
