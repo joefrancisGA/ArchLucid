@@ -206,6 +206,7 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
                 .Returns(Task.CompletedTask);
             Mock<ISecurityAssetAssertionResolver> assertions = new();
             assertions.Setup(r => r.GetActiveCrownJewelAssertionIdsAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(new HashSet<Guid>());
+            assertions.Setup(r => r.GetActiveDeclaredInfluenceAssertionIdsAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(new HashSet<Guid>());
             Mock<IRemediationPatternRepository> patterns = new();
             patterns.Setup(r => r.ListApprovedVersionsForTenantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
             Mock<IArchitectureDiagramReconciliationRepository> reconciliation = new();
@@ -219,7 +220,13 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
                 .ReturnsAsync(new OperationalSecurityFindingBatchIngestResult());
 
             NoOpSecurityEvidencePathSearchCoverageRepository searchCoverage = new();
-            _privilege = new PrivilegePathEngine(snapshots.Object, paths.Object, findings.Object, NullLogger<PrivilegePathEngine>.Instance, searchCoverage);
+            _privilege = new PrivilegePathEngine(
+                snapshots.Object,
+                paths.Object,
+                findings.Object,
+                new NoOpSecurityAssetAssertionRepository(),
+                NullLogger<PrivilegePathEngine>.Instance,
+                searchCoverage);
             _reachability = new IntendedReachabilityEngine(snapshots.Object, paths.Object, findings.Object, NullLogger<IntendedReachabilityEngine>.Instance, searchCoverage);
             _toxic = new ToxicCombinationEngine(
                 snapshots.Object,
