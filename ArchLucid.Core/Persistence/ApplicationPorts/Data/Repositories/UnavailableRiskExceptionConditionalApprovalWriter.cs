@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 
 namespace ArchLucid.Persistence.Data.Repositories;
 
