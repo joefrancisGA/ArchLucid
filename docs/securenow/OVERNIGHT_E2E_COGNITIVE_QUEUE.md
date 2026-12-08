@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | *(empty)* |
+| 47 | Aspects-app-gov | `cursor/test-aspects-app-gov-scope-577a` | `PolicyPackAssignmentScopeTests` tenant/null/project boundaries (Test Aspects plan) |
 
 ## Completed (merged / trunk)
 
@@ -35,7 +35,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 46 | Aspects-0048 | #10191 | `cursor/test-aspects-0048-fix-577a` |
 
 ## Queued (dequeue in order)
 

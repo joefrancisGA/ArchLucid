@@ -78,6 +78,11 @@ public sealed class SqlConditionalRiskAcceptanceRevalidationIndexTests(SqlServer
 
         Assert.Single(touched);
         Assert.Equal(riskExceptionId, touched[0].RiskExceptionId);
+
+        IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow> controlTouched =
+            await store.ListBindingsForTouchesAsync(scope, [], ["control-a"], [], [], CancellationToken.None);
+
+        Assert.Single(controlTouched);
     }
 
     private static async Task ReplayMigration(SqlConnection connection, string migration)
