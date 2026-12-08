@@ -41,6 +41,12 @@ public static class AgenticAiMcpGoldenManifestEvidenceHintsProbe
         if (string.Equals(hintPath, "services[].Tags", StringComparison.OrdinalIgnoreCase))
             return AgenticAiMcpGoldenManifestSurface.HasServiceTags(manifest);
 
+        if (string.Equals(hintPath, "services[].Tags.agenticLexeme", StringComparison.OrdinalIgnoreCase))
+            return AgenticAiMcpGoldenManifestSurface.HasServiceTagsWithAgenticLexeme(manifest);
+
+        if (string.Equals(hintPath, "services[].ServiceName.agenticLexeme", StringComparison.OrdinalIgnoreCase))
+            return AgenticAiMcpGoldenManifestSurface.HasServiceNameWithAgenticLexeme(manifest);
+
         if (string.Equals(hintPath, "relationships[].relationshipType", StringComparison.OrdinalIgnoreCase)
             || string.Equals(hintPath, "relationships[].RelationshipType", StringComparison.OrdinalIgnoreCase))
         {

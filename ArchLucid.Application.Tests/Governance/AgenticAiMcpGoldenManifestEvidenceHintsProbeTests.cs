@@ -73,6 +73,71 @@ public sealed class AgenticAiMcpGoldenManifestEvidenceHintsProbeTests
     }
 
     [Fact]
+    public void SatisfiesAnyHint_false_for_tags_agenticLexeme_when_tags_are_generic()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Services =
+            [
+                new ManifestService
+                {
+                    ServiceName = "billing-api",
+                    Tags = ["env:prod"],
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["services[].Tags.agenticLexeme"]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void SatisfiesAnyHint_true_for_tags_agenticLexeme_when_tag_mentions_mcp()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Services =
+            [
+                new ManifestService
+                {
+                    ServiceName = "billing-api",
+                    Tags = ["mcp-server:inventory-v2"],
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["services[].Tags.agenticLexeme"]).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SatisfiesAnyHint_true_for_serviceName_agenticLexeme_hint()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Services =
+            [
+                new ManifestService
+                {
+                    ServiceName = "agent-orchestrator",
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["services[].ServiceName.agenticLexeme"]).Should().BeTrue();
+    }
+
+    [Fact]
     public void SatisfiesAnyHint_true_for_relationship_description_hint_with_tool_lexeme()
     {
         GoldenManifest manifest = new()

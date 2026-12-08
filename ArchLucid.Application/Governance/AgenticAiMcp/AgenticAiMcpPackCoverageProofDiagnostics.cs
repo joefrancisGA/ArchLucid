@@ -110,10 +110,17 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
         List<string> shown = ruleSummaries.Take(MaxDetailSummaries).ToList();
         string joined = string.Join("; ", shown);
 
-        if (ruleSummaries.Count > MaxDetailSummaries)
+        bool truncated = ruleSummaries.Count > MaxDetailSummaries;
+
+        if (truncated)
             joined += $"; and {ruleSummaries.Count - MaxDetailSummaries} more rule(s)";
 
-        return $"{headline} Unproven rules: {joined}.";
+        string detail = $"{headline} Unproven rules: {joined}.";
+
+        if (truncated)
+            detail += " Full list: policyPackCoverageProof.unprovenAgentRules.";
+
+        return detail;
     }
 
     internal static string FormatSummary(string ruleId, string proofKind, string? reason)
