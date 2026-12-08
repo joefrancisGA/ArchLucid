@@ -25,6 +25,8 @@
 
 - **Closed inventory FND-187 for delivered engineering scope (2026-12-08):** Forensic whole-resource ARM JSON in the extractor package (list retention, thin-list Reader GET, FND-186 redaction, in-ZIP and blob spill, hydrate on read/materialize) ([#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279); [inventory engineering closeout](assurance/FND187_INVENTORY_FORENSIC_ARM_ENGINEERING_CLOSEOUT.md)). FND-192 policy, type-specific truncation heuristics, golden ZIP fixture, and FND-188 consumption of hydrated JSON remain on downstream rows. Row removed from the active Medium inventory table. **AI exposure FND-187** (blast radius) is the separate closeout above.
 
+- **Closed FND-102 for delivered engineering scope (2026-12-08):** Azure ML workspace `network-isolation` baseline classifier, collection completeness review, SecureNow inventory reconciliation matrix, and analytical-capability receipts ([engineering closeout](assurance/FND102_ENGINEERING_CLOSEOUT.md); [reconciliation](assurance/FND102_INVENTORY_RECONCILIATION.md)). Outbound rule child resources and live tenant spot-check remain out of engineering scope. Row removed from the active Medium QA table.
+
 - **Closed FND-187 for delivered engineering scope (2026-12-08):** Agent blast-radius matchers, remediation factory and path inspect UX, neighborhood capability-to-flow `runScope`, and FND-193 pinned oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND187_ENGINEERING_CLOSEOUT.md)). Live demo SQL inventory rows (GTM) and persisted **FND-186** binding API remain open. Row removed from the active High AI-exposure table.
 
 - **Closed FND-188 for delivered engineering scope (2026-12-08):** Retrieval-store write exposure catalog, factory/path chips, insufficient-evidence honesty, and FND-193 oracle extension ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND188_ENGINEERING_CLOSEOUT.md)). Optional wider principal tagging and live demo SQL (GTM) remain open. Row removed from the active High AI-exposure table.
@@ -221,7 +223,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 38 | 0 | 0 | 38 |
 | High | 267 | 136 | 0 | 403 |
-| Medium | 16 | 2 | 15 | 33 |
+| Medium | 15 | 2 | 15 | 32 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -701,7 +703,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ### Medium
 
-#### QA & stabilization (16)
+#### QA & stabilization (15)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -711,7 +713,6 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-190 | Data flow floor — sources, movement, and network access to data | Data flow must show every evidenced data source, data-movement edge, and network hop that reaches a data store. Missing collection is an explicit gap caption (`InsufficientEvidence`), not a silent omit. Do not require every inventory type on Data flow. Do not change the comprehensive architecture / inventory forest diagram. Fixture oracle covers one source card, one movement edge, and one store-reaching hop. Depends on **FND-185**. |
 | FND-191 | Collector companions required by the Data flow floor | Close collection gaps that hide floor facts: `firewallToSubnet` from route next hop, private-endpoint target attached to its subnet, App Service and Function VNet integration, ADF linked services and `ExecuteDataFlow`, Logic App connections when ARM contains them. Reuse DFV-26/27 and IE-RF association rows. Do not greenfield SN-DF or SN-PE. Empty companion files stay explicit gaps. Feeds **FND-190**. |
 | FND-192 | Comprehensive collection cost and size guardrails | Reader-only per-subscription GET budget and package-size warning. When a budget stops a type-scoped GET, emit a completeness warning and keep already-captured forensic rows. No customer write roles. Applies to **FND-187** and **FND-188**. Does not claim collection is free on large subscriptions. |
-| FND-102 | Azure ML network and identity isolation coverage review | Advisory-driven investigation; [Microsoft managed network isolation](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-managed-network). Map existing shared controls to workspace isolation, outbound approval and identity permissions with implementation/test evidence; identify only demonstrable gaps and extend existing controls where warranted. No automatic enforcement or migration. **[Classifier + completeness review slice closed](assurance/FND102_AZURE_ML_ISOLATION_SLICE.md)**; SecureNow inventory reconciliation remains open. |
 | Extractor parity | Cost, Advisor, orphans, NIC/PE inventory depth | securenow/TECHNICAL_BACKLOG.md; Same extractor discipline; SecureNow inventory workbenches consume output. |
 | IDA / IDL / IDS / IDT | Inventory diagram layout and Graphviz forest | securenow/TECHNICAL_BACKLOG.md; Executive forest packing — see `.cursor/prompts/inventory-diagram-*-00-index.md`. Not a SecureNow-only codepath but blocks “all-day” diagram UX. |
 | IE-RF | Relationship-first topology (network associations) | securenow/TECHNICAL_BACKLOG.md; Catalog-driven associations; complements diagrams — see [`SecureNow technical backlog`](securenow/TECHNICAL_BACKLOG.md) for extractor follow-ups. |
