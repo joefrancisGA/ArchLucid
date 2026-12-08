@@ -51,5 +51,5 @@
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
-python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 ```

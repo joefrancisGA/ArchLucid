@@ -22,13 +22,19 @@
 | Four ArchLucid/SecureNow full+incremental pipeline receipts | **FND-140** product evidence |
 | Remove **FND-137** from `docs/ACTIVE_TECHNICAL_BACKLOG.md` | Owner sign-off after above |
 
+## Recommended next engineering slices
+
+1. **FND-136 trusted writer** — authorized SQL `INSERT` plus `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync` (see `RiskExceptionConditionalApprovalRecordedPublisherIntegrationTests`).
+2. **FND-140 product receipts** — four pipeline receipts per `FND140_CONDITIONAL_RISK_ACCEPTANCE.md`.
+3. **Backlog closure** — update the FND-137 row in `ACTIVE_TECHNICAL_BACKLOG.md` after owner accepts evidence; mark this closeout **closed**.
+
 ## Commands (local regression)
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
-python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 # SQL index (disposable SQL):
 # dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \
 #   --filter 'FullyQualifiedName~SqlConditionalRiskAcceptanceRevalidationIndexTests'
