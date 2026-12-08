@@ -32207,6 +32207,15 @@
           "aiAgentExposure": {
             "type": "boolean"
           },
+          "aiRetrievalStoreWriteExposure": {
+            "type": "boolean"
+          },
+          "aiEgressExposure": {
+            "type": "boolean"
+          },
+          "aiDeclaredInfluenceExposure": {
+            "type": "boolean"
+          },
           "breakdownJson": {
             "type": "string"
           },
@@ -37855,6 +37864,15 @@
             ]
           },
           "aiAgentExposure": {
+            "type": "boolean"
+          },
+          "aiRetrievalStoreWriteExposure": {
+            "type": "boolean"
+          },
+          "aiEgressExposure": {
+            "type": "boolean"
+          },
+          "aiDeclaredInfluenceExposure": {
             "type": "boolean"
           }
         },
