@@ -110,7 +110,7 @@ Every slice below reuses the architect plane:
 
 **Done when:** Pack tests cover one supported finding, one “guard enabled but no path evidence” non-pass, and the framework-mapping disclaimer. No `Critical` severity. No rule claims runtime resistance to prompt injection.
 
-**Engineering (partial, 2026-12-08):** `agentic-ai-mcp` bundle (#50), `secureNowPathEvidence`, pre-finalize loaders, GPI + `evidenceHints`, run-pinned inventory for content-safety, per-rule checklist summaries, pack-detail proof disposition + run-scoped live proof (`?runId=`), `RelationshipType.InvokesTool`. Leftovers: structured checklist API, OpenAPI/audit matrix, GPI depth. See [`../assurance/FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md).
+**Engineering (partial, 2026-12-08):** `agentic-ai-mcp` bundle (#50), `secureNowPathEvidence`, pre-finalize loaders, GPI + `evidenceHints` (incl. `services[].Tags`), structured checklist JSON, run-scoped pack-detail proof, `RelationshipType.InvokesTool`. Leftovers: GPI nested hints, engineering closeout narrative, GTM dogfood. See [`../assurance/FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md).
 
 ## FND-192 — Foundry agent, tool, and MCP visibility
 

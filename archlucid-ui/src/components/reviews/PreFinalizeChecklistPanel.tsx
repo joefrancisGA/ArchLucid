@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, CircleDashed } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
@@ -18,9 +19,16 @@ import { shouldSuppressReadyToFinalizeForCareerHonesty } from "@/lib/runs/run-pi
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { isApiRequestError } from "@/lib/api-request-error";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
-import { OPERATOR_CARD, OPERATOR_TYPOGRAPHY, type EnterpriseStatusKind } from "@/lib/design-tokens";
+import {
+  OPERATOR_CARD,
+  OPERATOR_LINK,
+  OPERATOR_TYPOGRAPHY,
+  type EnterpriseStatusKind,
+} from "@/lib/design-tokens";
 import { POLICY_PACK_COVERAGE_PROOF_ITEM_ID } from "@/lib/governance/policy-pack-coverage-proof-detail";
 import { resolvePolicyPackCoverageProofDisplay } from "@/lib/governance/policy-pack-coverage-proof-display";
+import { AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME } from "@/lib/policy/agentic-ai-mcp-policy-pack";
+import { buildPolicyPacksHrefWithReviewId } from "@/lib/policy-packs-review-handoff";
 import { preFinalizeChecklistBlockedReason } from "@/lib/runs/pre-finalize-checklist-blocked-reason";
 import type {
   PreFinalizeChecklistItem,
@@ -72,7 +80,13 @@ function StatusIcon({ status }: { readonly status: PreFinalizeChecklistItemStatu
   return <CircleDashed className="size-4 text-amber-600" aria-hidden />;
 }
 
-function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): React.JSX.Element {
+function ChecklistRow({
+  item,
+  runId,
+}: {
+  readonly item: PreFinalizeChecklistItem;
+  readonly runId: string;
+}): React.JSX.Element {
   const coverageProofDetail =
     item.itemId === POLICY_PACK_COVERAGE_PROOF_ITEM_ID
       ? resolvePolicyPackCoverageProofDisplay(item)
@@ -112,6 +126,17 @@ function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): Re
                     <li key={summary}>{summary}</li>
                   ))}
                 </ul>
+                <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+                  <Link
+                    className={OPERATOR_LINK.inline}
+                    data-testid="policy-pack-coverage-proof-disposition-link"
+                    href={buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs")}
+                  >
+                    Open {AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME} proof table
+                  </Link>
+                  {" "}
+                  (policy packs hub, this review scoped).
+                </p>
               </div>
             ) : null}
           </div>
@@ -207,7 +232,7 @@ function ActivePreFinalizeChecklist({
         {!loading && !loadError && checklist ? (
           <ul className="space-y-2" data-testid="pre-finalize-checklist-items">
             {checklist.items.map((item) => (
-              <ChecklistRow key={item.itemId} item={item} />
+              <ChecklistRow key={item.itemId} item={item} runId={runId} />
             ))}
           </ul>
         ) : null}
