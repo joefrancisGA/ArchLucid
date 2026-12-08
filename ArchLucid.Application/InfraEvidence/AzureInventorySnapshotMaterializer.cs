@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.AzureExtractor;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Common;
@@ -410,6 +411,9 @@ public sealed class AzureInventorySnapshotMaterializer(
                     snapshotId, contentHash, status, subscriptionId, resources.Count);
             }
 
+            IReadOnlyList<AzureAiWorkloadIdentityBindingWrite> aiWorkloadIdentityBindings =
+                AzureAiWorkloadIdentityBindingMaterializer.Materialize(resources, persistableRelationships);
+
             await snapshotRepository.MaterializeSnapshotAsync(
                 scope,
                 snapshotId,
@@ -451,6 +455,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     DefenderAttackPaths = defenderAttackPaths,
                     DefenderVulnerabilityCounts = defenderVulnerabilityCounts,
                     DefenderVulnerabilityFindings = defenderVulnerabilityFindings,
+                    AiWorkloadIdentityBindings = aiWorkloadIdentityBindings,
                 },
                 cancellationToken);
 

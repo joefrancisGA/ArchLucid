@@ -2040,6 +2040,7 @@ export interface components {
         AzureAiWorkloadIdentityBindingSummary: {
             aiWorkloadKind?: string;
             azureResourceId?: string;
+            entraDirectGroupNodeIds?: null | string[];
             hasIdentityBinding?: boolean;
             identityAzureResourceId?: null | string;
             identityBindingProvenance?: null | string;
@@ -2595,6 +2596,7 @@ export interface components {
         CloudProvider: "None" | "Azure" | "Aws" | "Gcp";
         CloudResourceAiWorkloadExposureSection: {
             aiWorkloadKind?: string;
+            entraDirectGroupNodeIds?: null | string[];
             hasIdentityBinding?: boolean;
             identityAzureResourceId?: null | string;
             identityBindingProvenance?: null | string;
