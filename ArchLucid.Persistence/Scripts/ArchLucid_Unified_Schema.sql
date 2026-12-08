@@ -9689,6 +9689,7 @@ BEGIN
         HasIdentityBinding       BIT               NOT NULL,
         IdentityAzureResourceId  NVARCHAR(1024)    NULL,
         BindingProvenance        INT               NULL,
+        EntraDirectGroupNodeIdsJson NVARCHAR(MAX)    NULL,
         CONSTRAINT FK_AzureAiWorkloadIdentityBindings_Snapshots
             FOREIGN KEY (SnapshotId) REFERENCES dbo.AzureInventorySnapshots (SnapshotId),
         CONSTRAINT UQ_AzureAiWorkloadIdentityBindings_Tenant_Snapshot_Workload
@@ -9697,6 +9698,15 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_AzureAiWorkloadIdentityBindings_Tenant_Snapshot
         ON dbo.AzureAiWorkloadIdentityBindings (TenantId, SnapshotId);
+END;
+
+GO
+
+IF OBJECT_ID(N'dbo.AzureAiWorkloadIdentityBindings', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.AzureAiWorkloadIdentityBindings', N'EntraDirectGroupNodeIdsJson') IS NULL
+BEGIN
+    ALTER TABLE dbo.AzureAiWorkloadIdentityBindings
+        ADD EntraDirectGroupNodeIdsJson NVARCHAR(MAX) NULL;
 END;
 
 GO

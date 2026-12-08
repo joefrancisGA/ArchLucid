@@ -34,4 +34,10 @@ public sealed class AzureAiWorkloadIdentityBindingWrite
         get;
         init;
     }
+
+    public IReadOnlyList<string> EntraDirectGroupNodeIds
+    {
+        get;
+        init;
+    } = [];
 }

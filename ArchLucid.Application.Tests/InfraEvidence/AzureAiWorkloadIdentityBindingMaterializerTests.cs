@@ -49,4 +49,48 @@ public sealed class AzureAiWorkloadIdentityBindingMaterializerTests
         row.HasIdentityBinding.Should().BeTrue();
         row.IdentityAzureResourceId.Should().Be(identityArm);
     }
+
+    [Fact]
+    public void Materialize_persists_entra_direct_group_node_ids_when_principal_identity_has_memberof_edges()
+    {
+        const string cognitiveArm =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1";
+
+        const string principalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string groupId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+        string principalNode = AzureInventoryPrincipalNodeId.Format(principalId);
+        string groupNode = AzureInventoryPrincipalNodeId.Format(groupId);
+
+        IReadOnlyList<AzureAiWorkloadIdentityBindingWrite> rows = AzureAiWorkloadIdentityBindingMaterializer.Materialize(
+            [
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    SnapshotId = Guid.NewGuid(),
+                    TenantId = Guid.NewGuid(),
+                    AzureResourceId = cognitiveArm,
+                    ResourceType = "Microsoft.CognitiveServices/accounts",
+                    CloudResourceId = Guid.NewGuid(),
+                },
+            ],
+            [
+                new AzureInventoryResourceRelationshipWrite
+                {
+                    FromAzureResourceId = cognitiveArm,
+                    ToAzureResourceId = principalNode,
+                    RelationshipType = GraphEdgeTypes.UsesIdentity,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+                new AzureInventoryResourceRelationshipWrite
+                {
+                    FromAzureResourceId = principalNode,
+                    ToAzureResourceId = groupNode,
+                    RelationshipType = GraphEdgeTypes.MemberOf,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+            ]);
+
+        rows.Should().ContainSingle();
+        rows.Single().EntraDirectGroupNodeIds.Should().ContainSingle().Which.Should().Be(groupNode);
+    }
 }

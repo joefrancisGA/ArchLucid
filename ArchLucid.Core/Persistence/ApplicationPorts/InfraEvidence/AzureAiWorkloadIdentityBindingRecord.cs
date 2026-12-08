@@ -32,4 +32,10 @@ public sealed class AzureAiWorkloadIdentityBindingRecord
         get;
         init;
     }
+
+    public IReadOnlyList<string> EntraDirectGroupNodeIds
+    {
+        get;
+        init;
+    } = [];
 }

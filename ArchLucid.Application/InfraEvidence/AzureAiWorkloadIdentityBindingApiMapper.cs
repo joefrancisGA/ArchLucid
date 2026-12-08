@@ -35,6 +35,9 @@ internal static class AzureAiWorkloadIdentityBindingApiMapper
             HasIdentityBinding = record.HasIdentityBinding,
             IdentityAzureResourceId = record.IdentityAzureResourceId,
             IdentityBindingProvenance = record.IdentityBindingProvenance,
+            EntraDirectGroupNodeIds = record.EntraDirectGroupNodeIds.Count == 0
+                ? null
+                : record.EntraDirectGroupNodeIds,
         };
     }
 }
