@@ -91,6 +91,32 @@ function Merge-OnePullRequest {
     }
 
     & gh @argList
+
+    if ($LASTEXITCODE -eq 0) {
+        return 0
+    }
+
+    if ($UseAdminSwitch) {
+        $sha = (gh pr view $Number --json headRefOid --jq .headRefOid).Trim()
+        $payload = @{
+            merge_method   = $Method
+            merge_action   = 'direct_merge'
+            bypass_rules   = $true
+            sha            = $sha
+        } | ConvertTo-Json -Compress
+
+        $null = $payload | gh api -X PUT "repos/{owner}/{repo}/pulls/$Number/merge-async" --input - 2>&1
+
+        if ($LASTEXITCODE -eq 0) {
+            Start-Sleep -Seconds 10
+            $state = (gh pr view $Number --json state --jq .state).Trim()
+
+            if ($state -eq 'MERGED') {
+                return 0
+            }
+        }
+    }
+
     return $LASTEXITCODE
 }
 

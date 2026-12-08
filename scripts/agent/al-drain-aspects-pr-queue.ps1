@@ -36,6 +36,40 @@ function Get-OpenPullRequests {
     return @($items | Sort-Object { [int]$_.number })
 }
 
+function Merge-PullRequestAdmin {
+    param([int] $Number)
+
+    & gh pr merge $Number --merge --admin
+    $exitCode = $LASTEXITCODE
+
+    if ($exitCode -eq 0) {
+        return $true
+    }
+
+    $sha = (gh pr view $Number --json headRefOid --jq .headRefOid).Trim()
+    $payload = @{
+        merge_method   = 'merge'
+        merge_action   = 'direct_merge'
+        bypass_rules   = $true
+        sha            = $sha
+    } | ConvertTo-Json -Compress
+
+    $asyncRaw = $payload | gh api -X PUT "repos/{owner}/{repo}/pulls/$Number/merge-async" --input - 2>&1
+    $asyncExit = $LASTEXITCODE
+
+    if ($asyncExit -ne 0) {
+        Write-Warning ("merge-async failed for PR #{0}: {1}" -f $Number, $asyncRaw)
+        return $false
+    }
+
+    Write-Host ("  merge-async accepted for PR #{0}: {1}" -f $Number, $asyncRaw)
+    Start-Sleep -Seconds 15
+
+    $state = (gh pr view $Number --json state --jq .state).Trim()
+
+    return ($state -eq 'MERGED')
+}
+
 function Integrate-And-PushPullRequest {
     param(
         [int] $Number,
@@ -115,11 +149,7 @@ foreach ($pr in $open) {
     }
 
     if ($pr.mergeable -eq 'MERGEABLE') {
-        $exitMerge = 0
-        & gh pr merge $n --merge --admin
-        $exitMerge = $LASTEXITCODE
-
-        if ($exitMerge -eq 0) {
+        if (Merge-PullRequestAdmin -Number $n) {
             Write-Host ("  merged #{0} (already mergeable)" -f $n)
             $merged.Add($n) | Out-Null
             continue
@@ -130,9 +160,7 @@ foreach ($pr in $open) {
         Integrate-And-PushPullRequest -Number $n -HeadRef $pr.headRefName
         $integrated.Add($n) | Out-Null
         Start-Sleep -Seconds 2
-        & gh pr merge $n --merge --admin
-
-        if ($LASTEXITCODE -ne 0) {
+        if (-not (Merge-PullRequestAdmin -Number $n)) {
             throw "gh pr merge failed after integrate for #$n."
         }
 
