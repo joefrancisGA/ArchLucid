@@ -1,26 +1,28 @@
 """Smoke: committed FND-140 evidence manifest exists and references four receipts."""
 
 import json
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EVIDENCE = ROOT / "docs/assurance/evidence/fnd140"
+if str(ROOT / "scripts/ci/tests") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts/ci/tests"))
+
+from fnd140_receipt_test_support import EVIDENCE_ROOT, LATEST_POINTER, load_latest_evidence_dir  # noqa: E402
 
 
 class Fnd140EvidenceSmokeTests(unittest.TestCase):
-    def test_latest_manifest_has_four_receipt_pins(self):
-        manifest_paths = list(EVIDENCE.glob("*/manifest.json"))
-        self.assertTrue(manifest_paths, "docs/assurance/evidence/fnd140/<sha>/manifest.json is required")
-        # Selecting by directory mtime alone is not stable under typical git checkouts
-        # (many entries can share the same mtime). Break ties deterministically by path.
-        latest = max(
-            manifest_paths,
-            key=lambda path: (path.parent.stat().st_mtime, str(path.parent)),
-        )
-        manifest = json.loads(latest.read_text(encoding="utf-8"))
+    def test_latest_pointer_and_manifest_have_four_receipt_pins(self):
+        self.assertTrue(LATEST_POINTER.is_file(), "docs/assurance/evidence/fnd140/LATEST is required")
+        pinned = LATEST_POINTER.read_text(encoding="utf-8").strip()
+        self.assertEqual(40, len(pinned))
+        evidence_dir = load_latest_evidence_dir()
+        self.assertEqual(EVIDENCE_ROOT / pinned, evidence_dir)
+        manifest = json.loads((evidence_dir / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual("fnd140-synthetic-risk-acceptance", manifest["scope"])
         self.assertEqual("pass", manifest["oracleCompareStatus"])
+        self.assertEqual(pinned, manifest["releaseSha"])
         pins = manifest["receiptSha256"]
         for key in (
             "ArchLucid:full",

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "reads": [
+    {
+      "consumer": "AzureInventorySnapshotPrivateEndpointEdgeHydrator",
+      "resourceType": "Microsoft.Network/privateEndpoints",
+      "propertyKey": "privateLinkServiceId"
+    },
+    {
+      "consumer": "AzureInventorySnapshotPrivateEndpointEdgeHydrator",
+      "resourceType": "Microsoft.Network/privateEndpoints",
+      "propertyKey": "privateLinkServiceId[0]"
+    },
+    {
+      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
+      "resourceType": "Microsoft.Network/privateEndpoints",
+      "propertyKey": "subnet.id"
+    }
+  ]
+}

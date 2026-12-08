@@ -1,6 +1,9 @@
 {
   "oracleCompareStatus": "pass",
   "promotionAuthorized": false,
+  "receiptProducer": "Fnd140-ConditionalRiskAcceptance-v1",
+  "archlucidBoundary": "Fnd140ProductReceiptEvaluator",
+  "secureNowBoundary": "SecureNow.ConditionalRiskAcceptance.Fnd138Fnd139SharedBoundary.v1",
   "receiptSha256": {
     "ArchLucid:full": "5adbf81586d289adb8feaf269c72cd497bbf7952a466cd43ccbde7fef98e1062",
     "ArchLucid:incremental": "726d9c5f1c29d1c0c590468280831c70acda91ed2ece4b9cf2147b33f567d451",

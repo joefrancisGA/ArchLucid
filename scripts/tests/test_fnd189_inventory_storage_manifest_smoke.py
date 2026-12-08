@@ -11,18 +11,31 @@ FAMILY_DIR = ROOT / "tests" / "assurance" / "inventory-floor"
 
 
 class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
-    def test_storage_manifest_and_fixture_exist(self) -> None:
-        manifest_path = FAMILY_DIR / "fnd189-storage-flattened-key-manifest.json"
-        fixture_path = FAMILY_DIR / "fnd189-storage-fixture-arm-resource.json"
-        self.assertTrue(manifest_path.is_file())
-        self.assertTrue(fixture_path.is_file())
+    def test_manifest_fixture_pairs_and_registry_exist(self) -> None:
+        manifests = sorted(FAMILY_DIR.glob("fnd189-*-flattened-key-manifest.json"))
+        self.assertGreaterEqual(len(manifests), 2)
 
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(manifest.get("family"), "storage")
-        self.assertGreaterEqual(len(manifest.get("entries", [])), 1)
+        families = set()
+        for manifest_path in manifests:
+            prefix = manifest_path.name.replace("-flattened-key-manifest.json", "")
+            fixture_path = FAMILY_DIR / f"{prefix}-fixture-arm-resource.json"
+            self.assertTrue(fixture_path.is_file(), f"missing fixture for {manifest_path.name}")
 
-        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
-        self.assertIn("properties", fixture)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            families.add(manifest.get("family"))
+            self.assertEqual(manifest.get("schemaVersion"), 1)
+            self.assertGreaterEqual(len(manifest.get("entries", [])), 1)
+
+            fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+            self.assertIn("properties", fixture)
+
+        self.assertIn("storage", families)
+        self.assertIn("privateEndpoints", families)
+
+        registry_path = FAMILY_DIR / "fnd189-registered-property-reads.json"
+        self.assertTrue(registry_path.is_file())
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(registry.get("reads", [])), 1)
 
 
 if __name__ == "__main__":
