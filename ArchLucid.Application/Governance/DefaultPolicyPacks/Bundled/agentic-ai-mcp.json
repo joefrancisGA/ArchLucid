@@ -46,7 +46,7 @@
     "templateId": "agentic-ai-mcp-v1",
     "pack.displayName": "Agentic AI & Tool-Use Governance",
     "pack.category": "AI Governance",
-    "pack.version": "1.1.0",
+    "pack.version": "1.1.1",
     "pack.isDefault": "true",
     "pack.slug": "agentic-ai-mcp",
     "pack.description": "Architecture-review posture for agentic AI tool use and MCP governance. Thematic OWASP/NIST/ATLAS mapping only; not autonomous-agent safety certification.",

@@ -48,6 +48,42 @@ public sealed class AgenticAiMcpGoldenManifestRuleProofEvaluatorTests
     }
 
     [Fact]
+    public void EvaluateRule_registry_002_proven_via_curated_agentic_lexeme_tag_hint()
+    {
+        string? repoRoot = DefaultPolicyPackCoverageTestSupport.TryFindRepoRoot();
+        repoRoot.Should().NotBeNull();
+
+        AgenticAiMcpCuratedRulesFileDocument document =
+            AgenticAiMcpCuratedRulesDocumentLoader.LoadFromRepoRoot(repoRoot!);
+
+        AgenticAiMcpCuratedRulesFileRule rule = document.Rules!.Single(r =>
+            string.Equals(r.Id, "agent-registry-002", StringComparison.Ordinal));
+
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "agentic-demo",
+            Services =
+            [
+                new ManifestService
+                {
+                    ServiceName = "billing-api",
+                    Tags = ["mcp-server:inventory-v2"],
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestRuleProofResult result =
+            AgenticAiMcpGoldenManifestRuleProofEvaluator.EvaluateRule(
+                "agent-registry-002",
+                manifest,
+                rule.EvidenceHints);
+
+        result.Status.Should().Be(AgenticAiMcpGoldenManifestRuleProofStatus.Proven);
+        result.Reason.Should().Contain("evidenceHints");
+    }
+
+    [Fact]
     public void EvaluateRule_auth_corpus_proven_when_required_controls_mention_managed_identity()
     {
         GoldenManifest manifest = new()
