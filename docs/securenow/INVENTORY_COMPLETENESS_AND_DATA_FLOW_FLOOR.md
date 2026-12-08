@@ -26,8 +26,8 @@ These rows are **Medium**. They are not release blockers and must not jump the C
 1. **FND-185** — this record (no collector change). **Engineering closed** for the decision record ([closeout](../assurance/FND185_INVENTORY_FLOOR_ENGINEERING_CLOSEOUT.md); owner-approved lock).
 2. **FND-186** — secret-path catalog and placeholder. **Engineering closed** for `resources.json` property bags ([#10237](https://github.com/joefrancisGA/ArchLucid/pull/10237); [closeout](../assurance/FND186_INVENTORY_SECRET_ENGINEERING_CLOSEOUT.md)).
 3. **FND-187** — forensic whole-resource JSON; type-scoped Reader GET when list properties are empty or truncated. **Engineering closed** ([#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279); [closeout](../assurance/FND187_INVENTORY_FORENSIC_ARM_ENGINEERING_CLOSEOUT.md)).
-4. **FND-188** — auto-flatten into snapshot keys, with a row-size cap that points at the forensic document.
-5. **FND-189** — strict manifest and fixture CI, phased by ARM family.
+4. **FND-188** — auto-flatten into snapshot keys, with a row-size cap that points at the forensic document. **Engineering closed** ([#10294](https://github.com/joefrancisGA/ArchLucid/pull/10294); [closeout](../assurance/FND188_INVENTORY_AUTO_FLATTEN_ENGINEERING_CLOSEOUT.md)).
+5. **FND-189** — strict manifest and fixture CI, phased by ARM family. **In progress:** storage-family manifest + fixture oracle (`tests/assurance/inventory-floor/fnd189-storage-*`).
 6. **FND-190** — Data flow floor oracle (sources, movement, hops to stores). Missing evidence is a gap caption, not a silent omit.
 7. **FND-191** — collector companions the floor needs (firewall subnet, private-endpoint target, app VNet integration, ADF and Logic App links). Reuse DFV-26/27 and IE-RF. Do not greenfield SN-DF or SN-PE.
 8. **FND-194** — Reader-only GET budget and package-size warnings. Stopped collection is a completeness warning. (Renumbered from inventory **FND-192** on 2026-12-08.)

@@ -11,7 +11,7 @@
 | Locked decisions (forensic JSON, secret placeholder, flatten, manifest, data-flow floor, forest unchanged) | Floor doc §Locked decisions |
 | Slice sequencing | Floor doc §Slice order |
 | Implementation rows | **Inventory FND-186** ([#10237](https://github.com/joefrancisGA/ArchLucid/pull/10237)), **inventory FND-187** ([#10279](https://github.com/joefrancisGA/ArchLucid/pull/10279)) — engineering closed |
-| Open implementation | **FND-188**–**FND-191** and **FND-194** remain on the active Medium QA table |
+| Open implementation | **FND-189**–**FND-191** and **FND-194** remain on the active Medium QA table (**inventory FND-188** auto-flatten closed on [#10294](https://github.com/joefrancisGA/ArchLucid/pull/10294)) |
 
 ## Distinction
 

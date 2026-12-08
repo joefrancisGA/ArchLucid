@@ -49,7 +49,7 @@ class Fnd185InventoryFloorCloseoutSmokeTests(unittest.TestCase):
 
     def test_implementation_rows_still_open(self) -> None:
         lower = BACKLOG.read_text(encoding="utf-8").lower()
-        for fid in ("fnd-188", "fnd-189", "fnd-190", "fnd-191", "fnd-194"):
+        for fid in ("fnd-189", "fnd-190", "fnd-191", "fnd-194"):
             self.assertIn(f"| {fid} |", lower, f"{fid} should remain on active backlog")
 
 
