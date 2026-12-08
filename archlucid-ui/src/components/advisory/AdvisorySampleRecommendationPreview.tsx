@@ -128,13 +128,13 @@ export function AdvisorySampleRecommendationPreview(): React.JSX.Element {
             {SAMPLE_DISPOSITION_ACTIONS.map((action) => (
               <li key={action.label}>
                 <span
-                  title={action.hint}
                   className={cn(
                     "inline-flex items-center rounded-md border border-dashed border-neutral-400 bg-neutral-100 px-3 py-1 text-neutral-700 dark:border-neutral-500 dark:bg-neutral-800 dark:text-neutral-200",
                     OPERATOR_TYPOGRAPHY.helper,
                   )}
                 >
                   {action.label}
+                  <span className="sr-only"> — {action.hint}</span>
                 </span>
               </li>
             ))}

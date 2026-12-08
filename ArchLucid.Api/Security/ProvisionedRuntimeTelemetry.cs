@@ -8,6 +8,7 @@ using ArchLucid.Persistence.InfraEvidence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchLucid.Api.Security;
 
@@ -33,7 +34,7 @@ internal static class RuntimeTelemetryRegistration
         services.AddScoped<IMaliciousDependencyPreInstallGateService, MaliciousDependencyPreInstallGateService>();
         services.AddScoped<IVerifiedDependencyIdentityBindingSource, ProvisionedDependencyIdentityBindingSource>();
         services.AddScoped<DependencyIdentityEvidenceService>();
-        services.AddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();
+        services.TryAddScoped<IMaliciousDependencyAuthorizedEvidenceService, MaliciousDependencyAuthorizedEvidenceService>();
         services.AddScoped<IRuntimeFindingJournal>(provider => new SqlRuntimeFindingJournal(
             provider.GetService<ArchLucid.Persistence.Connections.ISqlConnectionFactory>(),
             provider.GetRequiredService<IConfiguration>(),

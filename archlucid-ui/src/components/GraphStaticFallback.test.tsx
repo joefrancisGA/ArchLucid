@@ -4,15 +4,17 @@ import { describe, expect, it } from "vitest";
 import { GraphStaticFallback } from "@/components/GraphStaticFallback";
 
 describe("GraphStaticFallback", () => {
-  it("uses loading copy without inventing node names", () => {
+  it("uses Evidence graph copy without inventing node names", () => {
     render(<GraphStaticFallback />);
 
     expect(
       screen.getByRole("status", {
-        name: "Loading the architecture graph. These boxes are not nodes stored on this review.",
+        name: "Evidence graph: context, primary finding, decisions, and finalized signed package",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/boxes are not nodes stored on this review/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Evidence graph — the interactive graph appears once the viewer has loaded\./i),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Finding")).not.toBeInTheDocument();
     expect(screen.queryByText("Decisions")).not.toBeInTheDocument();
   });
