@@ -1,0 +1,25 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aksfixture",
+  "name": "aksfixture",
+  "type": "Microsoft.ContainerService/managedClusters",
+  "location": "eastus",
+  "properties": {
+    "nodeResourceGroup": "MC_rg_aksfixture_eastus",
+    "agentPoolProfiles": [
+      {
+        "name": "system",
+        "count": 2,
+        "vmSize": "Standard_D2s_v3"
+      }
+    ],
+    "addonProfiles": {},
+    "networkProfile": {
+      "networkPlugin": "azure",
+      "serviceCidr": "10.0.0.0/16"
+    },
+    "apiServerAccessProfile": {
+      "enablePrivateCluster": true,
+      "authorizedIPRanges": []
+    }
+  }
+}
