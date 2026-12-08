@@ -4,12 +4,15 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence.Temporal;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
+
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
@@ -25,7 +28,8 @@ public sealed class AzureInventorySnapshotMaterializer(
     ILogger<AzureInventorySnapshotMaterializer> logger,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     IOptions<SecureNowArchitectNeighborhoodOptions>? neighborhoodOptions = null,
-    IOptions<InventoryChangeDeliveryCheckpointOptions>? deliveryCheckpointOptions = null) : IAzureInventorySnapshotMaterializer
+    IOptions<InventoryChangeDeliveryCheckpointOptions>? deliveryCheckpointOptions = null,
+    OperationalSafetyPolicySettings? operationalSafetyPolicySettings = null) : IAzureInventorySnapshotMaterializer
 {
     public async Task<AzureInventorySnapshotMaterializeResult> TryMaterializePackageAsync(
         ScopeContext scope,
@@ -422,17 +426,28 @@ public sealed class AzureInventorySnapshotMaterializer(
             }
 
             InventorySnapshotTemporalReconciliation.Result? temporalReconciliation = null;
+            Placement maintenancePlacement = Placement.OutsideAllWindows;
             AzureInventorySnapshotRecord? temporalHeader =
                 await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
 
             if (temporalHeader is not null)
             {
+                if (operationalSafetyPolicySettings is not null
+                    && MaintenanceCapturePlacementResolver.TryResolveCaptureInstant(temporalHeader, out DateTimeOffset captureInstant))
+                {
+                    maintenancePlacement = await MaintenanceCapturePlacementResolver.ResolveProjectDefaultAsync(
+                        operationalSafetyPolicySettings,
+                        captureInstant,
+                        cancellationToken);
+                }
+
                 temporalReconciliation = await InventorySnapshotTemporalReconciliation.ReconcileAsync(
                     temporalHeader,
                     resources,
                     DecliningTemporalObservationRefreshReader.Instance,
                     TimeProvider.System,
-                    cancellationToken: cancellationToken);
+                    maintenancePlacement,
+                    cancellationToken);
 
                 logger.LogDebug(
                     "Scoped snapshot temporal coherence {Band} ({Reason}) recollection {Disposition} attempts={Attempts} for SnapshotId={SnapshotId}.",
@@ -455,6 +470,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                 ScopedSnapshotTemporalCoherenceReason = temporalReconciliation?.Coherence.Reason,
                 TemporalRecollectionDisposition = temporalReconciliation?.Receipt.RecollectionDisposition,
                 TemporalRecollectionAttempts = temporalReconciliation?.Receipt.RecollectionAttempts,
+                MaintenanceCapturePlacement = temporalHeader is null ? null : maintenancePlacement.ToString(),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

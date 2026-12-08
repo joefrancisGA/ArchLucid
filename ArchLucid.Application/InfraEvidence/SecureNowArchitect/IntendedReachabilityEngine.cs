@@ -1,11 +1,14 @@
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.Temporal;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 using Microsoft.Extensions.Logging;
+
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 
@@ -14,7 +17,8 @@ public sealed class IntendedReachabilityEngine(
     ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityFindingIngestService findingIngestService,
     ILogger<IntendedReachabilityEngine> logger,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : IIntendedReachabilityEngine
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    OperationalSafetyPolicySettings? operationalSafetyPolicySettings = null) : IIntendedReachabilityEngine
 {
     public async Task<PrivilegePathEngineResult> RunAsync(
         ScopeContext scope,
@@ -109,6 +113,17 @@ public sealed class IntendedReachabilityEngine(
             ProjectSnapshotScopeKey pathScope = ProjectSnapshotScopeKey.Create(
                 ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId),
                 snapshotId);
+            Placement maintenancePlacement = Placement.OutsideAllWindows;
+
+            if (operationalSafetyPolicySettings is not null
+                && MaintenanceCapturePlacementResolver.TryResolveCaptureInstant(snapshot.Header, out DateTimeOffset captureInstant))
+            {
+                maintenancePlacement = await MaintenanceCapturePlacementResolver.ResolveProjectDefaultAsync(
+                    operationalSafetyPolicySettings,
+                    captureInstant,
+                    cancellationToken);
+            }
+
             RetainedPathTemporalReconciliation.Result pathReconciliation =
                 await RetainedPathTemporalReconciliation.ReconcileAsync(
                     pathScope,
@@ -117,6 +132,7 @@ public sealed class IntendedReachabilityEngine(
                     snapshot.Header,
                     DecliningTemporalObservationRefreshReader.Instance,
                     TimeProvider.System,
+                    maintenancePlacement,
                     cancellationToken);
 
             logger.LogDebug(

@@ -9,6 +9,7 @@ CLOSEOUT = ROOT / "docs" / "assurance" / "FND133_ENGINEERING_CLOSEOUT.md"
 MANIFEST = ROOT / "tests" / "assurance" / "fnd133" / "cohort-enrollment-manifest.json"
 TICKET_BINDING = ROOT / "ArchLucid.Application" / "Alerts" / "GovernedMaintenanceShadowTicketBinding.cs"
 MAINTENANCE_GATE = ROOT / "ArchLucid.Core" / "InfraEvidence" / "Temporal" / "MaintenanceAwareTemporalRecollectionGate.cs"
+PLACEMENT_RESOLVER = ROOT / "ArchLucid.Application" / "InfraEvidence" / "MaintenanceCapturePlacementResolver.cs"
 
 
 def test_closeout_and_assets_present() -> None:
@@ -17,5 +18,7 @@ def test_closeout_and_assets_present() -> None:
     assert MANIFEST.is_file()
     assert TICKET_BINDING.is_file()
     assert MAINTENANCE_GATE.is_file()
+    assert PLACEMENT_RESOLVER.is_file()
+    assert "MaintenanceCapturePlacementResolver" in text
     assert "GovernedMaintenanceShadowCohort" in text
     assert "partial closeout" in text.lower()
