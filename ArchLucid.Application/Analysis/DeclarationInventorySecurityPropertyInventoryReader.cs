@@ -165,6 +165,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
                 || IsAzureStorageAccount(inventoryRow)
                 || IsAzureKeyVault(inventoryRow)
                 || IsAzureFlexibleDatabase(inventoryRow)
+                || IsAzureSingleServerDatabase(inventoryRow)
                 || IsAzureRedisCache(inventoryRow)
                 || IsAzureRedisEnterprise(inventoryRow)
                 || IsAzureSearchService(inventoryRow)
@@ -195,6 +196,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && TryReadContainerAppIngressPublicNetworkAccess(properties, out string? containerAppPublicAccess))
         {
             value = containerAppPublicAccess;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureApiManagementService(inventoryRow)
+            && TryReadApiManagementVirtualNetworkTypePublicNetworkAccess(properties, out string? apiManagementPublicAccess))
+        {
+            value = apiManagementPublicAccess;
             return true;
         }
 
@@ -254,7 +264,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureFlexibleDatabase(inventoryRow)
+            && (IsAzureFlexibleDatabase(inventoryRow) || IsAzureSingleServerDatabase(inventoryRow))
             && TryReadFlexibleServerFirewallRulesDefaultAction(properties, out string? flexibleFirewallAction))
         {
             value = flexibleFirewallAction;
@@ -401,6 +411,19 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             || string.Equals(resourceType, "Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsAzureSingleServerDatabase(JsonElement inventoryRow)
+    {
+        if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
+            TryReadPropertyIgnoreCase(inventoryRow, "type", out resourceType);
+
+        return string.Equals(resourceType, "Microsoft.DBforPostgreSQL/servers", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(resourceType, "Microsoft.DBforMySQL/servers", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(resourceType, "Microsoft.DBforMariaDB/servers", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAzureApiManagementService(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.ApiManagement/service");
+
     private static bool IsAzureManagedCluster(JsonElement inventoryRow)
     {
         if (!TryReadPropertyIgnoreCase(inventoryRow, "resourceType", out string? resourceType))
@@ -463,6 +486,37 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
     private static bool IsAzureContainerApp(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.App/containerApps");
+
+    private static bool TryReadApiManagementVirtualNetworkTypePublicNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadProperty(properties, "publicNetworkAccess", out string? explicitAccess))
+        {
+            return false;
+        }
+
+        if (!TryReadProperty(properties, "virtualNetworkType", out string? virtualNetworkType)
+            || string.IsNullOrWhiteSpace(virtualNetworkType))
+        {
+            return false;
+        }
+
+        if (virtualNetworkType.Equals("Internal", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Disabled";
+            return true;
+        }
+
+        if (virtualNetworkType.Equals("External", StringComparison.OrdinalIgnoreCase)
+            || virtualNetworkType.Equals("None", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Enabled";
+            return true;
+        }
+
+        return false;
+    }
 
     private static bool TryReadContainerAppIngressPublicNetworkAccess(JsonElement properties, out string? value)
     {

@@ -85,6 +85,9 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations",
     "Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations",
     "CompareQuality_Analyze_maps_container_app_external_ingress_to_public_network_enabled",
+    "Build_emits_batch21_gateway_route_des_route_filter_and_traffic_manager_associations",
+    "CompareQuality_Analyze_maps_api_management_internal_vnet_type_to_public_network_disabled",
+    "CompareQuality_Analyze_detects_mariadb_single_server_firewall_rules_as_network_acl_deny",
 )
 
 REQUIRED_SOURCE_FILES = (

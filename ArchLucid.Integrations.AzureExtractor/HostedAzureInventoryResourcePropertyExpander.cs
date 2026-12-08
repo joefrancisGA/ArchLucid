@@ -67,6 +67,23 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("publicIPAddresses", StringComparison.OrdinalIgnoreCase))
         {
             AddPublicIpConfigurationProperty(propertiesElement, properties);
+            AddArmReferenceProperty(propertiesElement, properties, "publicIPPrefix");
+        }
+
+        if (resourceType.Equals("Microsoft.Compute/diskEncryptionSets", StringComparison.OrdinalIgnoreCase))
+        {
+            AddDiskEncryptionSetProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Network/trafficmanagerprofiles", StringComparison.OrdinalIgnoreCase))
+        {
+            AddTrafficManagerProfileProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("trafficmanagerprofiles/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/endpoints/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddTrafficManagerEndpointProperties(propertiesElement, properties);
         }
 
         if (resourceType.Contains("privateEndpoints", StringComparison.OrdinalIgnoreCase))
@@ -466,6 +483,21 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddFlexibleServerFirewallRuleProperties(propertiesElement, properties);
         }
 
+        if (resourceType.Equals("Microsoft.DBforPostgreSQL/servers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforMySQL/servers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforMariaDB/servers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddFlexibleServerNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("/firewallRules", StringComparison.OrdinalIgnoreCase)
+            && (resourceType.Contains("Microsoft.DBforPostgreSQL/servers", StringComparison.OrdinalIgnoreCase)
+                || resourceType.Contains("Microsoft.DBforMySQL/servers", StringComparison.OrdinalIgnoreCase)
+                || resourceType.Contains("Microsoft.DBforMariaDB/servers", StringComparison.OrdinalIgnoreCase)))
+        {
+            AddFlexibleServerFirewallRuleProperties(propertiesElement, properties);
+        }
+
         if (resourceType.Equals("Microsoft.Cache/redisEnterprise", StringComparison.OrdinalIgnoreCase))
         {
             AddRedisEnterpriseNetworkProperties(propertiesElement, properties);
@@ -754,6 +786,13 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                 {
                     properties["ipConfiguration.subnet.id"] = subnetId.Trim();
                 }
+            }
+
+            string? publicIpId = TryReadNestedString(ipConfiguration, "properties", "publicIPAddress", "id");
+
+            if (!string.IsNullOrWhiteSpace(publicIpId))
+            {
+                properties[$"ipConfiguration.publicIPAddress.id[{index}]"] = publicIpId.Trim();
             }
 
             index++;
@@ -1184,6 +1223,13 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             {
                 // The index is the ipConfigurations array position, so [0] stays the first configuration.
                 properties[$"ipConfiguration.subnet.id[{index}]"] = subnetId.Trim();
+            }
+
+            string? publicIpId = TryReadNestedString(ipConfiguration, "properties", "publicIPAddress", "id");
+
+            if (!string.IsNullOrWhiteSpace(publicIpId))
+            {
+                properties[$"ipConfiguration.publicIPAddress.id[{index}]"] = publicIpId.Trim();
             }
 
             index++;
@@ -1801,6 +1847,57 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             && peerAsn.ValueKind is JsonValueKind.Number)
         {
             properties["peerASN"] = peerAsn.GetInt64();
+        }
+
+        AddArmReferenceProperty(propertiesElement, properties, "routeFilter");
+    }
+
+    private static void AddDiskEncryptionSetProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("activeKey", out JsonElement activeKey)
+            || activeKey.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        AddArmReferenceProperty(activeKey, properties, "sourceVault");
+
+        if (activeKey.TryGetProperty("keyUrl", out JsonElement keyUrl)
+            && keyUrl.ValueKind is JsonValueKind.String)
+        {
+            string? value = keyUrl.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["activeKey.keyUrl"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddTrafficManagerProfileProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "endpoints");
+    }
+
+    private static void AddTrafficManagerEndpointProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "targetResourceId");
+
+        if (propertiesElement.TryGetProperty("target", out JsonElement target)
+            && target.ValueKind is JsonValueKind.String)
+        {
+            string? value = target.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["target"] = value.Trim();
+            }
         }
     }
 
