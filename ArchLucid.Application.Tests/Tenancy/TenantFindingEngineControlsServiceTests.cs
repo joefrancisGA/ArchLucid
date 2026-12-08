@@ -266,6 +266,80 @@ public sealed class TenantFindingEngineControlsServiceTests
   }
 
   [Fact]
+  public async Task GetAsync_throws_when_tenant_scope_is_missing()
+  {
+    Mock<IScopeContextProvider> scope = new();
+    scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext { TenantId = Guid.Empty });
+
+    TenantFindingEngineControlsService service = new(
+      Options.Create(new InsightDensityGateOptions()),
+      Options.Create(new PortfolioRecurrenceFindingOptions()),
+      scope.Object,
+      new InMemoryTenantSettingsRepository(),
+      new FixedEffectiveAgentExecutionModeAccessor("Real"));
+
+    Func<Task> act = () => service.GetAsync(CancellationToken.None);
+
+    await act.Should().ThrowAsync<InvalidOperationException>()
+      .WithMessage("*Tenant scope is required*");
+  }
+
+  [Fact]
+  public async Task GetAsync_ignores_unparseable_tenant_settings_and_defaults_judge_on_in_real_mode()
+  {
+    Guid tenantId = Guid.Parse("88888888-8888-8888-8888-888888888888");
+    InMemoryTenantSettingsRepository settings = new();
+    await settings.UpsertAsync(
+      tenantId,
+      TenantSettingKeys.FindingsInsightDensityLlmJudgeEnabled,
+      "not-a-boolean",
+      CancellationToken.None);
+    await settings.UpsertAsync(
+      tenantId,
+      TenantSettingKeys.FindingsPortfolioRecurrenceEnabled,
+      "garbage",
+      CancellationToken.None);
+
+    TenantFindingEngineControlsService service = CreateService(
+      settings,
+      tenantId,
+      new InsightDensityGateOptions { EnableLlmJudge = false, EnableLlmJudgeForEngineFindings = false },
+      new PortfolioRecurrenceFindingOptions { Enabled = false },
+      executionMode: "Real");
+
+    TenantFindingEngineControlsSnapshot snapshot = await service.GetAsync(CancellationToken.None);
+
+    snapshot.EffectiveEnableLlmJudge.Should().BeTrue();
+    snapshot.EnableLlmJudgeOverridden.Should().BeFalse();
+    snapshot.EffectivePortfolioRecurrenceEnabled.Should().BeFalse();
+    snapshot.PortfolioRecurrenceEnabledOverridden.Should().BeFalse();
+  }
+
+  [Fact]
+  public async Task GetAsync_ignores_unparseable_tenant_settings_in_simulator_mode()
+  {
+    Guid tenantId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+    InMemoryTenantSettingsRepository settings = new();
+    await settings.UpsertAsync(
+      tenantId,
+      TenantSettingKeys.FindingsInsightDensityLlmJudgeEnabled,
+      "true",
+      CancellationToken.None);
+
+    TenantFindingEngineControlsService service = CreateService(
+      settings,
+      tenantId,
+      new InsightDensityGateOptions { EnableLlmJudge = true },
+      new PortfolioRecurrenceFindingOptions(),
+      executionMode: "Simulator");
+
+    TenantFindingEngineControlsSnapshot snapshot = await service.GetAsync(CancellationToken.None);
+
+    snapshot.EffectiveEnableLlmJudge.Should().BeFalse();
+    snapshot.EnableLlmJudgeOverridden.Should().BeTrue();
+  }
+
+  [Fact]
   public async Task PortfolioRecurrenceFindingOptionsResolver_honors_tenant_disabled_override()
   {
     Guid tenantId = Guid.Parse("99999999-9999-9999-9999-999999999999");

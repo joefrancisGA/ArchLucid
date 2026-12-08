@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 51 | Aspects-trial-abuse | #10276 |
 | 50 | Aspects-tenancy-slug | #10261 |
 | 49 | Aspects-provenance | #10242 |
 | 48 | Aspects-app-gov-snapshot | #10226 |
@@ -40,7 +41,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 51 | Aspects-trial-abuse | #10276 | `cursor/test-aspects-tenancy-engine-controls-577a` |
+| 52 | Aspects-engine-controls | #10282 | `cursor/test-aspects-finding-engine-controls-577a` |
 
 ## Queued (dequeue in order)
 
