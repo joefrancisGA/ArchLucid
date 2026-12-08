@@ -24,7 +24,7 @@ These rows are **Medium**. They are not release blockers and must not jump the C
 ## Slice order
 
 1. **FND-185** — this record (no collector change).
-2. **FND-186** — secret-path catalog and placeholder.
+2. **FND-186** — secret-path catalog and placeholder. **Engineering closed** for `resources.json` property bags ([#10237](https://github.com/joefrancisGA/ArchLucid/pull/10237); [closeout](../assurance/FND186_INVENTORY_SECRET_ENGINEERING_CLOSEOUT.md)). Reuse the same catalog when **FND-187** writes whole-resource forensic JSON.
 3. **FND-187** — forensic whole-resource JSON; type-scoped Reader GET when list properties are empty or truncated.
 4. **FND-188** — auto-flatten into snapshot keys, with a row-size cap that points at the forensic document.
 5. **FND-189** — strict manifest and fixture CI, phased by ARM family.
