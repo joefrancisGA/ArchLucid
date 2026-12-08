@@ -93,10 +93,11 @@ function ChecklistRow({
       ? resolvePolicyPackCoverageProofDisplay(item)
       : null;
 
-  const proofDispositionHref =
-    coverageProofDetail?.agenticPolicyPackId
-      ? buildAgenticAiMcpPackDetailHref(coverageProofDetail.agenticPolicyPackId, runId)
-      : buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs");
+  const agenticPolicyPackId = coverageProofDetail?.agenticPolicyPackId;
+
+  const proofDispositionHref = agenticPolicyPackId
+    ? buildAgenticAiMcpPackDetailHref(agenticPolicyPackId, runId)
+    : buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs");
 
   return (
     <li className="flex items-start gap-3 rounded-md border border-border/60 px-3 py-3">
