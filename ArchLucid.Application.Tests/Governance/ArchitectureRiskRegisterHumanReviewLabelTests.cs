@@ -22,6 +22,10 @@ public sealed class ArchitectureRiskRegisterHumanReviewLabelTests
         ArchitectureRiskRegisterHumanReviewLabel.ParseOrDefault(null)
             .Should()
             .Be(FindingHumanReviewStatus.NotRequired);
+
+        ArchitectureRiskRegisterHumanReviewLabel.ParseOrDefault("   ")
+            .Should()
+            .Be(FindingHumanReviewStatus.NotRequired);
     }
 
     [Fact]

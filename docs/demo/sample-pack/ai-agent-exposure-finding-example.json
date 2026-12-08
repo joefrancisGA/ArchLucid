@@ -1,0 +1,12 @@
+{
+  "title": "AI agent exposure: privilege path from Foundry workload managed identity to storage read",
+  "sourceSystem": "securenow-architect",
+  "status": "open",
+  "pathId": "a1870000-0000-4000-8000-000000000188",
+  "snapshotId": "a1870000-0000-4000-8000-000000000187",
+  "metadata": {
+    "aiAgentExposure": "true",
+    "aiWorkloadAzureResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1"
+  },
+  "note": "Synthetic example aligned with FND-193 pinned fixture — not a live tenant export."
+}
