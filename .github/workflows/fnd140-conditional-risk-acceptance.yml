@@ -38,6 +38,7 @@ on:
       - 'scripts/ci/tests/test_fnd140_approval_digest_immutable.py'
       - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
       - 'docs/assurance/FND140_PREFLIGHT_GATES.md'
+      - 'docs/assurance/FND140_STAGING_RECEIPT_CHECKLIST.md'
       - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
       - 'scripts/tests/test_fnd140_workflows_registered_smoke.py'
       - 'scripts/tests/test_fnd140_preflight_gates_smoke.py'

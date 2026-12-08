@@ -11,4 +11,4 @@ Offline product receipts are **not** promotion. Before owner promotion, confirm:
 | FND-137 selection unit slice | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Committed pins | `docs/assurance/evidence/fnd140/LATEST` + `test_fnd140_committed_evidence` |
 
-Staging four receipts from **live** product entry and `promotionAuthorized: true` remain **owner** steps; see `FND140_ENGINEERING_CLOSEOUT.md`.
+Staging four receipts from **live** product entry and `promotionAuthorized: true` remain **owner** steps; see `FND140_STAGING_RECEIPT_CHECKLIST.md` and `FND140_ENGINEERING_CLOSEOUT.md`.

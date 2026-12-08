@@ -30,6 +30,7 @@
 | Live suppression/dispatcher + SQL index on receipt path | FND-138/139 durable lifecycle |
 | Dedicated SecureNow evaluator semantics | Product decision + new oracle pins |
 | Remove **FND-137** / finalize **FND-140** backlog text | Owner sign-off on evidence scope |
+| Staging promotion procedure | `FND140_STAGING_RECEIPT_CHECKLIST.md` (owner execution) |
 
 ## Recommended next engineering slices
 
