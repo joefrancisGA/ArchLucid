@@ -4,7 +4,7 @@
   "pack": {
     "name": "Agentic AI & Tool-Use Governance",
     "description": "Architecture-review mapping for agentic AI posture; not safety certification of autonomous AI agents or guarantee of bounded agent behavior.",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "category": "AI Governance",
     "isDefault": true,
     "suggestedPackType": "PlatformDefault",
@@ -241,7 +241,8 @@
       "remediationGuidance": "Reference shared services in governance.RequiredControls.",
       "evidenceHints": [
         "governance.RequiredControls",
-        "services[].Tags"
+        "services[].Tags",
+        "services[].Tags.agenticLexeme"
       ],
       "frameworkMappings": [
         {
@@ -463,7 +464,10 @@
       "evidenceHints": [
         "services[].ServiceName",
         "services[].Purpose",
+        "services[].ServiceName.agenticLexeme",
+        "services[].Tags.agenticLexeme",
         "relationships[].relationshipType",
+        "relationships[].Description",
         "metadata.ChangeDescription"
       ],
       "frameworkMappings": [
@@ -486,6 +490,7 @@
       "remediationGuidance": "Capture version pins in services[].Tags or metadata.ChangeDescription when MCP servers are introduced.",
       "evidenceHints": [
         "services[].Tags",
+        "services[].Tags.agenticLexeme",
         "metadata.ChangeDescription"
       ],
       "frameworkMappings": [
