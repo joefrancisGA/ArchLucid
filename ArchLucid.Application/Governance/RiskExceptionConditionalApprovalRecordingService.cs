@@ -96,21 +96,16 @@ public sealed class RiskExceptionConditionalApprovalRecordingService(
 
         await recordedPublisher.PublishRecordedAsync(scope, riskExceptionId, record.FindingId, cancellationToken);
 
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = AuditEventTypes.RiskExceptionConditionalApprovalRecorded,
-                ActorUserId = actor,
-                ActorUserName = actor,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                RunId = record.RunId,
-                DataJson = JsonSerializer.Serialize(
-                    new { riskExceptionId, record.FindingId, revision },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
+        // FND-136 durable basis append uses a separate SQL writer; audit follows with bounded retry (not same-TX).
+        // Build a fresh AuditEvent on each attempt so a retried delegate does not reuse a mutated instance.
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => auditService.LogAsync(
+                CreateRecordedAuditEvent(scope, riskExceptionId, record, actor, revision),
+                ct),
+            logger,
+            $"{nameof(RiskExceptionConditionalApprovalRecordingService)}.{nameof(RecordAsync)}",
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.RiskExceptionConditionalApprovalRecorded);
 
         logger.LogInformation(
             "Recorded conditional approval basis revision {Revision} for risk exception {RiskExceptionId} finding {FindingId}",
@@ -126,6 +121,26 @@ public sealed class RiskExceptionConditionalApprovalRecordingService(
 
         return RiskExceptionConditionalApprovalHistoryMapper.ToView(recorded);
     }
+
+    private static AuditEvent CreateRecordedAuditEvent(
+        ProjectScopeKey scope,
+        Guid riskExceptionId,
+        RiskExceptionRecord record,
+        string actor,
+        int revision) =>
+        new()
+        {
+            EventType = AuditEventTypes.RiskExceptionConditionalApprovalRecorded,
+            ActorUserId = actor,
+            ActorUserName = actor,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            RunId = record.RunId,
+            DataJson = JsonSerializer.Serialize(
+                new { riskExceptionId, record.FindingId, revision },
+                AuditJsonSerializationOptions.Instance),
+        };
 
     private static (int Revision, int? PreviousRevision) ResolveNextRevision(ConditionalApprovalHistoryRead latest) =>
         latest.Status switch

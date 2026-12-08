@@ -70,6 +70,12 @@ public sealed class CloudResourceIdentityRecord
         init;
     }
 
+    public string? AiWorkloadKind
+    {
+        get;
+        init;
+    }
+
     public Guid? FirstSeenSnapshotId
     {
         get;

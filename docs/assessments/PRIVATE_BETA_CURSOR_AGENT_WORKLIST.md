@@ -228,7 +228,7 @@ Do not start SOC 2 CPA or a pen-test program.
 | Claim audit (2026-09-14) | [`PRIVATE_BETA_CLAIM_AUDIT_20260914.md`](PRIVATE_BETA_CLAIM_AUDIT_20260914.md) |
 | Gate 1 on Linux | [`RELEASE_SMOKE.md`](../library/RELEASE_SMOKE.md) § Linux / Cloud Agent |
 | G-REAL-08 RC attach | [`scripts/ci/attach_g_real_08_rc_evidence.sh`](../../scripts/ci/attach_g_real_08_rc_evidence.sh) |
-| Frozen-branch smoke | [`PRIVATE_BETA_FROZEN_BRANCH.md`](../runbooks/PRIVATE_BETA_FROZEN_BRANCH.md) |
+| Trunk smoke (frozen `RC*` branch runbook retired) | [`PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md) |
 | Gate 1 evidence | [`GATE_1_SHIP_GATE_EVIDENCE.md`](../runbooks/GATE_1_SHIP_GATE_EVIDENCE.md) |
 | Three Real proof runs | [`THREE_REAL_MODE_PROOF_RUNS.md`](../runbooks/THREE_REAL_MODE_PROOF_RUNS.md) |
 | GTM proof-gated rows | [`GTM_BACKLOG.md`](../go-to-market/GTM_BACKLOG.md) (**G-REAL-06**, **G-REAL-07**, **M-07**, **M-110**) |
