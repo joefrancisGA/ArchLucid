@@ -1257,7 +1257,8 @@ public sealed class PreFinalizeChecklistServiceTests
         IArchitectureKnowledgeModelAccess? knowledgeModelAccess = null,
         IBlockedReviewCheckProjector? blockedReviewCheckProjector = null,
         IFindingReviewTrailRepository? findingReviewTrailRepository = null,
-        IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null)
+        IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null,
+        IUnifiedGoldenManifestReader? unifiedGoldenManifestReader = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
@@ -1313,6 +1314,7 @@ public sealed class PreFinalizeChecklistServiceTests
             findingReviewTrailRepository ?? trailMock.Object,
             knowledgeModelAccess,
             blockedReviewCheckProjector: blockedReviewCheckProjector,
-            operationalSecurityFindingRepository: operationalSecurityFindingRepository);
+            operationalSecurityFindingRepository: operationalSecurityFindingRepository,
+            unifiedGoldenManifestReader: unifiedGoldenManifestReader);
     }
 }

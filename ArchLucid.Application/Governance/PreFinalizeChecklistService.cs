@@ -37,6 +37,7 @@ public sealed partial class PreFinalizeChecklistService(
     ISpecialistReviewService? specialistReviewService = null,
     IAgentOutputQualityGateOptionsResolver? qualityGateOptionsResolver = null,
     IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null,
+    IUnifiedGoldenManifestReader? unifiedGoldenManifestReader = null,
     TimeProvider? timeProvider = null) : IPreFinalizeChecklistService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
@@ -90,6 +91,8 @@ public sealed partial class PreFinalizeChecklistService(
 
     private readonly IProjectScopedOperationalSecurityFindingRepository? _operationalSecurityFindingRepository =
         operationalSecurityFindingRepository;
+
+    private readonly IUnifiedGoldenManifestReader? _unifiedGoldenManifestReader = unifiedGoldenManifestReader;
 
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 

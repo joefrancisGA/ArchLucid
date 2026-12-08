@@ -41,7 +41,13 @@ public sealed class AgenticAiMcpPackCoverageProofOptionsBuilderTests
         Mock<IProjectScopedOperationalSecurityFindingRepository> repository = new(MockBehavior.Strict);
 
         PolicyPackCoverageProofOptions? options = await AgenticAiMcpPackCoverageProofOptionsBuilder
-            .TryBuildForGovernanceScopeAsync(TestScope, scopeJson, repository.Object, CancellationToken.None);
+            .TryBuildAsync(
+                TestScope,
+                Guid.NewGuid(),
+                scopeJson,
+                repository.Object,
+                manifestReader: null,
+                CancellationToken.None);
 
         options.Should().BeNull();
     }
@@ -100,7 +106,13 @@ public sealed class AgenticAiMcpPackCoverageProofOptionsBuilderTests
             ]);
 
         PolicyPackCoverageProofOptions? options = await AgenticAiMcpPackCoverageProofOptionsBuilder
-            .TryBuildForGovernanceScopeAsync(TestScope, scopeJson, repository.Object, CancellationToken.None);
+            .TryBuildAsync(
+                TestScope,
+                Guid.NewGuid(),
+                scopeJson,
+                repository.Object,
+                manifestReader: null,
+                CancellationToken.None);
 
         options.Should().NotBeNull();
         options!.SecureNowPathFindings.Should().ContainSingle(finding =>

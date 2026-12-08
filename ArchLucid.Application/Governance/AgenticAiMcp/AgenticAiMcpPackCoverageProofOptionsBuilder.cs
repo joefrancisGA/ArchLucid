@@ -1,26 +1,60 @@
 using ArchLucid.Application.Governance;
+using ArchLucid.Contracts.Manifest;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.Governance.AgenticAiMcp;
 
-/// <summary>Builds <see cref="PolicyPackCoverageProofOptions"/> from scoped operational security findings.</summary>
+/// <summary>Builds <see cref="PolicyPackCoverageProofOptions"/> for AI-06 coverage proof at pre-finalize.</summary>
 public static class AgenticAiMcpPackCoverageProofOptionsBuilder
 {
-    public static async Task<PolicyPackCoverageProofOptions?> TryBuildForGovernanceScopeAsync(
+    public static async Task<PolicyPackCoverageProofOptions?> TryBuildAsync(
         ScopeContext scope,
+        Guid runKey,
         string governanceScopeJson,
-        IProjectScopedOperationalSecurityFindingRepository findingRepository,
+        IProjectScopedOperationalSecurityFindingRepository? findingRepository,
+        IUnifiedGoldenManifestReader? manifestReader,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentException.ThrowIfNullOrWhiteSpace(governanceScopeJson);
-        ArgumentNullException.ThrowIfNull(findingRepository);
 
-        if (!AgenticAiMcpGovernanceScopeProbe.MayRequireOperationalPathFindings(governanceScopeJson))
+        if (!AgenticAiMcpGovernanceScopeProbe.MayRequireAgenticCoverageProof(governanceScopeJson))
             return null;
 
+        PolicyPackCoverageProofOptions options = new();
+
+        if (AgenticAiMcpGovernanceScopeProbe.MayRequireOperationalPathFindings(governanceScopeJson)
+            && findingRepository is not null)
+        {
+            options = await MergePathFindingsAsync(scope, findingRepository, options, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (manifestReader is not null)
+        {
+            GoldenManifest? manifest = await manifestReader
+                .ReadByRunIdAsync(scope, runKey, cancellationToken)
+                .ConfigureAwait(false);
+
+            options = new PolicyPackCoverageProofOptions
+            {
+                ExecuteGoldenManifest = manifest,
+                SecureNowPathFindings = options.SecureNowPathFindings,
+                ContentSafetyFilterEnabled = options.ContentSafetyFilterEnabled,
+            };
+        }
+
+        return options;
+    }
+
+    private static async Task<PolicyPackCoverageProofOptions> MergePathFindingsAsync(
+        ScopeContext scope,
+        IProjectScopedOperationalSecurityFindingRepository findingRepository,
+        PolicyPackCoverageProofOptions seed,
+        CancellationToken cancellationToken)
+    {
         ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
 
         IReadOnlyList<OperationalSecurityFindingRecord> openFindings =
@@ -41,9 +75,7 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
         AppendSecureNowFindings(secureNowFindings, recurredFindings);
 
         if (secureNowFindings.Count == 0)
-        {
-            return new PolicyPackCoverageProofOptions();
-        }
+            return seed;
 
         Guid[] findingIds = secureNowFindings
             .Select(finding => finding.FindingId)
@@ -81,7 +113,8 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
         return new PolicyPackCoverageProofOptions
         {
             SecureNowPathFindings = adapted,
-            ContentSafetyFilterEnabled = false,
+            ContentSafetyFilterEnabled = seed.ContentSafetyFilterEnabled,
+            ExecuteGoldenManifest = seed.ExecuteGoldenManifest,
         };
     }
 
