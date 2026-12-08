@@ -761,6 +761,93 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonObjectProperty(propertiesElement, properties, "dataSource");
         }
 
+        if (resourceType.Contains("virtualMachineScaleSets", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "proximityPlacementGroup");
+        }
+
+        if (resourceType.Contains("virtualMachines", StringComparison.OrdinalIgnoreCase)
+            && !resourceType.Contains("virtualMachineScaleSets", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "host");
+        }
+
+        if (resourceType.Contains("publicIPAddresses", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "ddosSettings");
+        }
+
+        if (resourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "outboundRules");
+            AddJsonArrayProperty(propertiesElement, properties, "inboundNatRules");
+        }
+
+        if (resourceType.Equals("Microsoft.Network/expressRoutePorts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "circuits");
+        }
+
+        if (resourceType.Contains("/connectionMonitors", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "endpoints");
+        }
+
+        if (resourceType.Contains("/packetCaptures", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "target");
+        }
+
+        if (resourceType.Contains("/staticMembers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "resourceId");
+        }
+
+        if (resourceType.Contains("p2sVpnGateways", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "vpnServerConfiguration");
+            AddJsonArrayProperty(propertiesElement, properties, "p2SConnectionConfigurations");
+        }
+
+        if (resourceType.Contains("Microsoft.Sql/servers/databases", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "elasticPoolId");
+        }
+
+        if (IsSingleDatabaseServerType(resourceType))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "virtualNetworkSubnetId");
+        }
+
+        if (resourceType.Contains("virtualNetworkRules", StringComparison.OrdinalIgnoreCase)
+            && (resourceType.Contains("Microsoft.DBforMySQL/servers", StringComparison.OrdinalIgnoreCase)
+                || resourceType.Contains("Microsoft.DBforPostgreSQL/servers", StringComparison.OrdinalIgnoreCase)
+                || resourceType.Contains("Microsoft.DBforMariaDB/servers", StringComparison.OrdinalIgnoreCase)))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "virtualNetworkSubnetId");
+        }
+
+        if (resourceType.Equals("Microsoft.Cache/redisEnterprise", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+        }
+
+        if (resourceType.Equals("Microsoft.Sql/managedInstances", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "privateDnsZoneId");
+        }
+
+        if (resourceType.Contains("Microsoft.DataFactory/factories/integrationRuntimes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "typeProperties");
+        }
+
+        if (resourceType.Contains("/versions", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("Microsoft.Compute/galleries", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "storageProfile");
+        }
+
         return properties;
     }
 
@@ -2896,6 +2983,18 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                 properties["ipConfiguration.id"] = ipConfigurationId.Trim();
             }
         }
+    }
+
+    private static bool IsSingleDatabaseServerType(string resourceType)
+    {
+        if (resourceType.Contains("flexibleServers", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return resourceType.Equals("Microsoft.DBforMySQL/servers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforPostgreSQL/servers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforMariaDB/servers", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? TryReadNestedString(JsonElement current, params string[] nestedPropertyNames)
