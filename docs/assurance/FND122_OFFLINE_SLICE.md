@@ -1,3 +1,5 @@
+> **Scope:** Index of verified FND-122 offline assurance deliverables and workflows; not operator UI, production custodian rollout, or live rehearsal producers.
+
 # FND-122 offline assurance slice
 
 Delivered offline assurance is recorded in [FND-122 engineering closeout](FND122_ENGINEERING_CLOSEOUT.md). The [active backlog](../ACTIVE_TECHNICAL_BACKLOG.md) row stays open only for production custodian activation, live rehearsal producers, and remaining mounted operator surfaces.

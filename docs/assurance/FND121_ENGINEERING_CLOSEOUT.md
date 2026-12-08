@@ -1,3 +1,5 @@
+> **Scope:** Engineering closeout for delivered FND-121 portfolio uncertainty and workbench slices on `master`; not hosted staging acceptance, execution authorization, or FND-122 approval paths.
+
 # FND-121 — engineering closeout (2026-12-07)
 
 **Status:** Engineering tracking **closed**. Portfolio uncertainty remains **advisory only** (`AuthorizesExecution` false everywhere). **FND-122** owns execution approval and rollback gates.

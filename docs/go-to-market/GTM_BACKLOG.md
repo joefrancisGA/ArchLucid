@@ -1,6 +1,6 @@
-> **Reviewed:** 2026-07-25
-
 > **Scope:** Internal GTM execution backlog for V1 marketing activities — task owners, priorities, milestones, and technical dependencies; not a buyer-facing document. For weighted readiness **workflow**, see **[`docs/library/ASSESSMENT_INPUTS.md`](../library/ASSESSMENT_INPUTS.md)** (rolling summary under **`docs/assessments/`**). This file is **not** a scorecard.
+
+> **Reviewed:** 2026-07-25
 
 > **Spine doc:** [`START_HERE.md`](../START_HERE.md).
 

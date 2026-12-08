@@ -1,3 +1,5 @@
+> **Scope:** Serialized Cloud Agent queue for SecureNow path-scoped E2E and cognitive-load work; not full `ci.yml`, owner walk cohorts, or dequeue of parked rows without explicit unpark.
+
 # Overnight E2E + cognitive-load work queue
 
 **Purpose:** Serialized backlog for Cloud Agents, path-scoped Playwright, and `check_securenow_cognitive_load.py`. Not full `ci.yml`. Owner walks (M-311, M-315, etc.) stay out of scope.
