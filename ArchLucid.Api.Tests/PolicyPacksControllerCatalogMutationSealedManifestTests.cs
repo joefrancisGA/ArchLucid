@@ -162,7 +162,8 @@ public sealed class PolicyPacksControllerCatalogMutationSealedManifestTests
             scopeProvider.Object,
             runDetails.Object,
             Mock.Of<IAuthorityQueryService>(),
-            Mock.Of<IManifestHashService>())
+            Mock.Of<IManifestHashService>(),
+            Mock.Of<ArchLucid.Application.Governance.AgenticAiMcp.IAgenticAiMcpRunRuleProofQuery>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

@@ -35,11 +35,31 @@ public static class AgenticAiMcpGoldenManifestEvidenceHintsProbe
         if (string.Equals(hintPath, "services[].Purpose", StringComparison.OrdinalIgnoreCase))
             return AgenticAiMcpGoldenManifestSurface.HasServiceWithPurpose(manifest);
 
+        if (string.Equals(hintPath, "services[].ServiceName", StringComparison.OrdinalIgnoreCase))
+            return HasAnyServiceName(manifest);
+
+        if (string.Equals(hintPath, "relationships[].relationshipType", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(hintPath, "relationships[].RelationshipType", StringComparison.OrdinalIgnoreCase))
+        {
+            return AgenticAiMcpGoldenManifestSurface.HasToolLikeRelationship(manifest);
+        }
+
         if (string.Equals(hintPath, "metadata.DecisionTraceIds", StringComparison.OrdinalIgnoreCase))
             return manifest.Metadata.DecisionTraceIds is { Count: > 0 };
 
         if (string.Equals(hintPath, "metadata.ChangeDescription", StringComparison.OrdinalIgnoreCase))
             return AgenticAiMcpGoldenManifestSurface.HasNonEmptyChangeDescription(manifest);
+
+        return false;
+    }
+
+    private static bool HasAnyServiceName(GoldenManifest manifest)
+    {
+        foreach (ManifestService service in manifest.Services)
+        {
+            if (!string.IsNullOrWhiteSpace(service.ServiceName))
+                return true;
+        }
 
         return false;
     }

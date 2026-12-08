@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarize private-beta Playwright failure triage steps for CI artifacts.
 
-Used when `private-beta-access-on-push.yml`, `private-beta-access-smoke-branch.yml`,
+Used when `ci.yml` `ui-e2e-live-beta-access`,
 or `ui-e2e-live-beta-access` fails.
 See docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md for the full operator runbook.
 """

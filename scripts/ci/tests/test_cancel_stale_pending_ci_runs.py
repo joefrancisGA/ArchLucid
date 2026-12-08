@@ -24,7 +24,6 @@ class CancelStalePendingCiRunsTests(unittest.TestCase):
 
         self.assertIn("CI", module.DEFAULT_WORKFLOW_NAMES)
         self.assertIn("UI typecheck on push", module.DEFAULT_WORKFLOW_NAMES)
-        self.assertIn("Private-beta access on push", module.DEFAULT_WORKFLOW_NAMES)
 
     def test_resolve_workflow_names_honors_env_override(self) -> None:
         module = _load_module()
