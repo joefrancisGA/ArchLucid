@@ -1,4 +1,5 @@
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
@@ -63,9 +64,25 @@ public sealed partial class PreFinalizeChecklistService
             findings,
             findingsSnapshot);
 
+        Guid? azureEvidencePackageId = AgenticAiMcpRunAzureEvidencePackageResolver.TryGetAzureEvidencePackageId(run);
+
+        PolicyPackCoverageProofOptions? coverageProofOptions =
+            await AgenticAiMcpPackCoverageProofOptionsBuilder
+                .TryBuildAsync(
+                    scope,
+                    runKey,
+                    updatedScopeJson,
+                    _operationalSecurityFindingRepository,
+                    _unifiedGoldenManifestReader,
+                    _azureInventorySnapshotRepository,
+                    azureEvidencePackageId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
         PolicyPackCoverageProofResult proof = PolicyPackCoverageProofEvaluator.Evaluate(
             updatedScopeJson,
-            findings);
+            findings,
+            coverageProofOptions);
 
         if (proof.UnprovenAssignmentCount == 0)
         {
@@ -83,8 +100,9 @@ public sealed partial class PreFinalizeChecklistService
         {
             ItemId = "policy-pack-coverage-proof",
             Title = "Policy pack evaluation coverage",
-            Detail =
-                $"{proof.UnprovenAssignmentCount} assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification.",
+            Detail = AgenticAiMcpPackCoverageProofDiagnostics.FormatChecklistDetail(
+                proof.UnprovenAssignmentCount,
+                proof.UnprovenAgentRuleSummaries),
             Status = PreFinalizeChecklistItemStatus.Advisory,
             Count = proof.UnprovenAssignmentCount,
         };

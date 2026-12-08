@@ -9,6 +9,7 @@ using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
@@ -35,6 +36,9 @@ public sealed partial class PreFinalizeChecklistService(
     IBlockedReviewCheckProjector? blockedReviewCheckProjector = null,
     ISpecialistReviewService? specialistReviewService = null,
     IAgentOutputQualityGateOptionsResolver? qualityGateOptionsResolver = null,
+    IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null,
+    IUnifiedGoldenManifestReader? unifiedGoldenManifestReader = null,
+    IAzureInventorySnapshotRepository? azureInventorySnapshotRepository = null,
     TimeProvider? timeProvider = null) : IPreFinalizeChecklistService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
@@ -85,6 +89,13 @@ public sealed partial class PreFinalizeChecklistService(
     private readonly ISpecialistReviewService? _specialistReviewService = specialistReviewService;
 
     private readonly IAgentOutputQualityGateOptionsResolver? _qualityGateOptionsResolver = qualityGateOptionsResolver;
+
+    private readonly IProjectScopedOperationalSecurityFindingRepository? _operationalSecurityFindingRepository =
+        operationalSecurityFindingRepository;
+
+    private readonly IUnifiedGoldenManifestReader? _unifiedGoldenManifestReader = unifiedGoldenManifestReader;
+
+    private readonly IAzureInventorySnapshotRepository? _azureInventorySnapshotRepository = azureInventorySnapshotRepository;
 
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 

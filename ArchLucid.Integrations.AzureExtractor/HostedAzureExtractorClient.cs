@@ -80,6 +80,10 @@ public sealed class HostedAzureExtractorClient(
         IReadOnlyList<HostedAzureArmResourceRecord> indexResources = await _armReadClient
             .ListSubscriptionResourcesAsync(accessToken.Token, subscriptionId, cancellationToken)
             .ConfigureAwait(false);
+        IReadOnlyDictionary<string, string> subscriptionListDocuments =
+            indexResources is HostedAzureArmResourceCollection indexedResources
+                ? indexedResources.ListDocumentsByResourceId
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         HostedAzureArmNetworkResourceEnrichResult enrichResult = await HostedAzureArmNetworkResourceEnricher
             .EnrichAsync(
@@ -148,6 +152,12 @@ public sealed class HostedAzureExtractorClient(
 
         List<HostedAzureArmNetworkAssociationRecord> networkAssociations =
             HostedAzureInventoryNetworkAssociationBuilder.Build(resources).ToList();
+
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(diagnosticSettings));
+
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildPolicyAssignmentScopeAssociations(policyAssignments));
 
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
         networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
@@ -300,6 +310,14 @@ public sealed class HostedAzureExtractorClient(
                 cancellationToken).ConfigureAwait(false);
         collectionWarnings.AddRange(defenderFollowOn.Warnings);
 
+        HostedAzureForensicArmResourceDocumentCollectResult forensicArmDocuments =
+            await TryCollectForensicArmResourceDocumentsAsync(
+                accessToken.Token,
+                inventoryResources,
+                subscriptionListDocuments,
+                cancellationToken).ConfigureAwait(false);
+        collectionWarnings.AddRange(forensicArmDocuments.CollectionWarnings);
+
         byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
             subscriptionId,
             inventoryResources,
@@ -349,7 +367,8 @@ public sealed class HostedAzureExtractorClient(
             defenderAttackPaths: defenderFollowOn.AttackPaths,
             defenderVulnerabilityCounts: defenderFollowOn.VulnerabilityCounts,
             defenderVulnerabilityFindings: defenderFollowOn.VulnerabilityFindings,
-            policyLinks: policyLinks);
+            policyLinks: policyLinks,
+            forensicArmResourceDocuments: forensicArmDocuments.Documents);
 
         string fileName =
             $"archlucid-hosted-azure-{subscriptionId.ToLowerInvariant()}-{collectionTimestampUtc:yyyyMMddHHmmss}.zip";
@@ -419,6 +438,7 @@ public sealed class HostedAzureExtractorClient(
         policyAssignments.AddRange(groupPolicyAssignments);
 
         bool subscriptionResourceCollectionPartial = false;
+        Dictionary<string, string> mergedSubscriptionListDocuments = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (string subscriptionId in subscriptionIds)
         {
@@ -428,6 +448,14 @@ public sealed class HostedAzureExtractorClient(
 
             subscriptionResourceCollectionPartial |= subscriptionIndexResources is
                 HostedAzureArmResourceCollection { PartialCollection: true };
+
+            if (subscriptionIndexResources is HostedAzureArmResourceCollection indexedSubscriptionResources)
+            {
+                foreach (KeyValuePair<string, string> entry in indexedSubscriptionResources.ListDocumentsByResourceId)
+                {
+                    mergedSubscriptionListDocuments[entry.Key] = entry.Value;
+                }
+            }
 
             HostedAzureArmNetworkResourceEnrichResult enrichResult = await HostedAzureArmNetworkResourceEnricher
                 .EnrichAsync(
@@ -520,6 +548,12 @@ public sealed class HostedAzureExtractorClient(
 
         List<HostedAzureArmNetworkAssociationRecord> networkAssociations =
             HostedAzureInventoryNetworkAssociationBuilder.Build(resources).ToList();
+
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(diagnosticSettings));
+
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildPolicyAssignmentScopeAssociations(policyAssignments));
 
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
         networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
@@ -627,6 +661,14 @@ public sealed class HostedAzureExtractorClient(
         collectionWarnings.AddRange(
             DefenderPlanCoverageWarnings.Create(defenderPricings, inventoryResources));
 
+        HostedAzureForensicArmResourceDocumentCollectResult forensicArmDocuments =
+            await TryCollectForensicArmResourceDocumentsAsync(
+                accessTokenValue,
+                inventoryResources,
+                mergedSubscriptionListDocuments,
+                cancellationToken).ConfigureAwait(false);
+        collectionWarnings.AddRange(forensicArmDocuments.CollectionWarnings);
+
         byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
             subscriptionId: null,
             inventoryResources,
@@ -671,7 +713,8 @@ public sealed class HostedAzureExtractorClient(
             defenderAlerts: defenderAlerts,
             defenderAttackPaths: defenderAttackPaths,
             defenderVulnerabilityCounts: defenderVulnerabilityCounts,
-            defenderVulnerabilityFindings: defenderVulnerabilityFindings);
+            defenderVulnerabilityFindings: defenderVulnerabilityFindings,
+            forensicArmResourceDocuments: forensicArmDocuments.Documents);
 
         string fileName =
             $"archlucid-hosted-azure-mg-{managementGroupId.ToLowerInvariant()}-{collectionTimestampUtc:yyyyMMddHHmmss}.zip";
@@ -914,6 +957,30 @@ public sealed class HostedAzureExtractorClient(
         }
 
         return graphResult;
+    }
+
+    private async Task<HostedAzureForensicArmResourceDocumentCollectResult> TryCollectForensicArmResourceDocumentsAsync(
+        string accessToken,
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        IReadOnlyDictionary<string, string> listDocumentsByResourceId,
+        CancellationToken cancellationToken)
+    {
+        if (_armReadClient is not GetOnlyHostedAzureArmReadClient readClient)
+        {
+            return new HostedAzureForensicArmResourceDocumentCollectResult
+            {
+                Documents = [],
+                CollectionWarnings = [],
+            };
+        }
+
+        return await HostedAzureForensicArmResourceDocumentCollector.CollectAsync(
+            readClient,
+            accessToken,
+            resources,
+            listDocumentsByResourceId,
+            _logger,
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static IReadOnlyList<string> ExtractGroupPrincipalIds(

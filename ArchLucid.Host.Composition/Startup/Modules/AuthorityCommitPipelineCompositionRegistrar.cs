@@ -5,6 +5,7 @@ using ArchLucid.Application.Common;
 using ArchLucid.Application.Evidence;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Governance;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Orchestration;
@@ -53,6 +54,7 @@ internal static class AuthorityCommitPipelineCompositionRegistrar
         services.AddScoped<IPreCommitGovernanceGate, PreCommitGovernanceGate>();
         services.AddScoped<PreFinalizeExecuteBaselineDriftEvaluator>();
         services.AddScoped<IPreFinalizeChecklistService, PreFinalizeChecklistService>();
+        services.AddScoped<IAgenticAiMcpRunRuleProofQuery, AgenticAiMcpRunRuleProofQueryService>();
         services.AddScoped<IFinalizeReadinessService, FinalizeReadinessService>();
         services.AddScoped<IFindingMergeConflictResolutionService, FindingMergeConflictResolutionService>();
         services.AddScoped<PreSealFindingConflictReviewService>();
