@@ -48,6 +48,22 @@ public sealed class MaintenanceCapturePlacementResolverTests
     }
 
     [Fact]
+    public void ResolveFromPolicy_returns_outside_when_capture_is_after_all_windows()
+    {
+        OperationalPolicyWindow window = new(Capture.AddHours(-3), Capture.AddHours(-1));
+        OperationalSafetyPolicy policy = new(MaintenanceWindows: [window]);
+        OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        PinnedOperationalSafetyPolicy pinned = OperationalSafetyPolicyRules.Resolve(
+            scope,
+            "arm:/subscriptions/test/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa",
+            new VersionedOperationalSafetyPolicy(Guid.NewGuid(), policy),
+            null);
+
+        MaintenanceCapturePlacementResolver.ResolveFromPolicy(pinned, Capture)
+            .Should().Be(Placement.OutsideAllWindows);
+    }
+
+    [Fact]
     public void TryResolveCaptureInstant_normalizes_header_capture_to_utc()
     {
         AzureInventorySnapshotRecord header = new()

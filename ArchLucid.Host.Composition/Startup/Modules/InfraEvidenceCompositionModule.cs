@@ -40,6 +40,7 @@ public static class InfraEvidenceCompositionModule
         services.Configure<GraphvizOptions>(configuration.GetSection(GraphvizOptions.SectionName));
         services.AddScoped<IGraphvizLayoutRenderer, GraphvizFdpLayoutRenderer>();
         services.AddScoped<IAzureInventorySnapshotHeaderService, AzureInventorySnapshotHeaderService>();
+        services.AddScoped<OperationalSafetyPolicySettings>();
         services.AddScoped<IAzureInventorySnapshotMaterializer, AzureInventorySnapshotMaterializer>();
         services.AddScoped<IAzureInventoryDiffService, AzureInventoryDiffService>();
         services.AddScoped<IInventoryChangeJournal, InventoryChangeJournal>();
