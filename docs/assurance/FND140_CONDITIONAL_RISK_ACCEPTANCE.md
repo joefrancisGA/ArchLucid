@@ -58,7 +58,15 @@ bash scripts/assurance/generate_fnd140_product_receipts.sh
 # Compare with pinned baselines via evaluate_conditional_risk_acceptance.py compare (see above).
 ```
 
-**Honesty:** This is not yet the full FND-137 SQL index + live suppression/dispatcher pipeline. SecureNow receipts use the shared FND-138/139 evaluator boundary until a dedicated SecureNow-only entry path is authorized. Production coverage, migration and customer delivery remain unverified until owner-authorized staging receipts and FND-138/139 durable lifecycle wiring land.
+Incremental receipts route checkpoint deltas through **FND-137** `ConditionalRiskAcceptanceRevalidationSelector` (synthetic bindings derived from each world) before **FND-138/139** evaluation.
+
+Committed evidence (receipt digests + oracle `compare` report) lives under `docs/assurance/evidence/fnd140/<releaseSha>/`. Refresh with:
+
+```sh
+python3 scripts/assurance/record_fnd140_evidence.py
+```
+
+**Honesty:** This is not yet the full FND-137 SQL index store + live suppression/dispatcher pipeline. SecureNow receipts use the shared FND-138/139 evaluator boundary until a dedicated SecureNow-only entry path is authorized. Production coverage, migration and customer delivery remain unverified until owner-authorized staging receipts and FND-138/139 durable lifecycle wiring land.
 
 ## First product verification slice
 
