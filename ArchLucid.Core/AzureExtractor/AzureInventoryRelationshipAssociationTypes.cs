@@ -200,6 +200,44 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string HubConnectionToRouteTable = "hubConnectionToRouteTable";
 
+    public const string DiagnosticSettingToWorkspace = "diagnosticSettingToWorkspace";
+
+    public const string DiagnosticSettingToEventHub = "diagnosticSettingToEventHub";
+
+    public const string SqlFailoverGroupToPartner = "sqlFailoverGroupToPartner";
+
+    public const string ServiceBusDisasterRecoveryToPartner = "serviceBusDisasterRecoveryToPartner";
+
+    public const string SearchSharedPrivateLinkToTarget = "searchSharedPrivateLinkToTarget";
+
+    public const string VirtualWanToHub = "virtualWanToHub";
+
+    public const string VpnSiteToVirtualWan = "vpnSiteToVirtualWan";
+
+    public const string AppServiceEnvironmentToSubnet = "appServiceEnvironmentToSubnet";
+
+    public const string VmssToLoadBalancerBackendPool = "vmssToLoadBalancerBackendPool";
+
+    public const string FrontDoorSecretToKeyVault = "frontDoorSecretToKeyVault";
+
+    public const string EventHubNamespaceToCluster = "eventHubNamespaceToCluster";
+
+    public const string FlexibleServerToSourceServer = "flexibleServerToSourceServer";
+
+    public const string FlexibleServerToKeyVault = "flexibleServerToKeyVault";
+
+    public const string IotHubEndpointToDestination = "iotHubEndpointToDestination";
+
+    public const string ManagedClusterToLogAnalytics = "managedClusterToLogAnalytics";
+
+    public const string AppServiceCertificateToKeyVault = "appServiceCertificateToKeyVault";
+
+    public const string ContainerAppToKeyVault = "containerAppToKeyVault";
+
+    public const string BatchAccountToStorage = "batchAccountToStorage";
+
+    public const string ApiManagementLocationToSubnet = "apiManagementLocationToSubnet";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -875,6 +913,120 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.StorageAccount,
             "CONNECTS_TO",
             "inventory-diagnostic-setting-storage"),
+        Observed(
+            DiagnosticSettingToWorkspace,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-diagnostic-setting-workspace"),
+        Observed(
+            DiagnosticSettingToEventHub,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-diagnostic-setting-event-hub"),
+        Observed(
+            SqlFailoverGroupToPartner,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-sql-failover-group-partner"),
+        Observed(
+            ServiceBusDisasterRecoveryToPartner,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            "CONNECTS_TO",
+            "inventory-service-bus-disaster-recovery-partner"),
+        Observed(
+            SearchSharedPrivateLinkToTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-search-shared-private-link-target"),
+        Observed(
+            VirtualWanToHub,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-virtual-wan-hub"),
+        Observed(
+            VpnSiteToVirtualWan,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-vpn-site-virtual-wan"),
+        Observed(
+            AppServiceEnvironmentToSubnet,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-app-service-environment-subnet"),
+        Observed(
+            VmssToLoadBalancerBackendPool,
+            AzureInventoryRelationshipArmKind.VirtualMachineScaleSet,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-vmss-load-balancer-backend-pool"),
+        Observed(
+            FrontDoorSecretToKeyVault,
+            AzureInventoryRelationshipArmKind.FrontDoor,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-front-door-secret-key-vault"),
+        Observed(
+            EventHubNamespaceToCluster,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-event-hub-namespace-cluster"),
+        Observed(
+            FlexibleServerToSourceServer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-flexible-server-source"),
+        Observed(
+            FlexibleServerToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-flexible-server-key-vault"),
+        Observed(
+            IotHubEndpointToDestination,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-iot-hub-endpoint-destination"),
+        Observed(
+            ManagedClusterToLogAnalytics,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-log-analytics"),
+        Observed(
+            AppServiceCertificateToKeyVault,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-app-service-certificate-key-vault"),
+        Observed(
+            ContainerAppToKeyVault,
+            AzureInventoryRelationshipArmKind.ContainerApp,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-container-app-key-vault"),
+        Observed(
+            BatchAccountToStorage,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-batch-account-storage"),
+        Observed(
+            ApiManagementLocationToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-api-management-location-subnet"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =

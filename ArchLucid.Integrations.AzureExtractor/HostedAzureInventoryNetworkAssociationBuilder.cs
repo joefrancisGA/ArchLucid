@@ -97,6 +97,22 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddVirtualNetworkGatewayPublicIpAssociations(resource, rows, keys);
             AddFirewallVirtualHubAssociations(resource, rows, keys);
             AddHubConnectionRouteTableAssociations(resource, rows, keys);
+            AddSqlFailoverGroupPartnerAssociations(resource, rows, keys);
+            AddServiceBusDisasterRecoveryPartnerAssociations(resource, rows, keys);
+            AddSearchSharedPrivateLinkAssociations(resource, rows, keys);
+            AddVirtualWanHubAssociations(resource, rows, keys);
+            AddVpnSiteVirtualWanAssociations(resource, rows, keys);
+            AddAppServiceEnvironmentAssociations(resource, rows, keys);
+            AddVmssLoadBalancerBackendPoolAssociations(resource, rows, keys);
+            AddFrontDoorSecretKeyVaultAssociations(resource, rows, keys);
+            AddEventHubNamespaceClusterAssociations(resource, rows, keys);
+            AddFlexibleServerSourceAndKeyVaultAssociations(resource, rows, keys);
+            AddIotHubEndpointAssociations(resource, rows, keys);
+            AddManagedClusterLogAnalyticsAssociations(resource, rows, keys);
+            AddAppServiceCertificateKeyVaultAssociations(resource, rows, keys);
+            AddContainerAppKeyVaultAssociations(resource, rows, keys);
+            AddBatchAccountStorageAssociations(resource, rows, keys);
+            AddApiManagementAdditionalLocationAssociations(resource, rows, keys);
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
@@ -104,6 +120,56 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         AddFirewallPolicyRuleCollectionAssociations(resources, rows, keys);
         AddApplicationGatewayApiManagementBackendAssociations(resources, rows, keys);
         AddMonitorPrivateLinkScopeEmbeddedScopedResourceAssociations(resources, rows, keys);
+
+        return rows;
+    }
+
+    public static IReadOnlyList<HostedAzureArmNetworkAssociationRecord> BuildDiagnosticSettingAssociations(
+        IReadOnlyList<HostedAzureArmDiagnosticSettingRecord> diagnosticSettings)
+    {
+        ArgumentNullException.ThrowIfNull(diagnosticSettings);
+
+        List<HostedAzureArmNetworkAssociationRecord> rows = [];
+        HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (HostedAzureArmDiagnosticSettingRecord setting in diagnosticSettings)
+        {
+            string fromResourceId = setting.TargetResourceId.Trim();
+            string? ruleName = string.IsNullOrWhiteSpace(setting.Name) ? null : setting.Name.Trim();
+
+            if (!string.IsNullOrWhiteSpace(setting.StorageAccountId))
+            {
+                AddRow(
+                    rows,
+                    keys,
+                    fromResourceId,
+                    setting.StorageAccountId.Trim(),
+                    AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToStorage,
+                    ruleName);
+            }
+
+            if (!string.IsNullOrWhiteSpace(setting.WorkspaceId))
+            {
+                AddRow(
+                    rows,
+                    keys,
+                    fromResourceId,
+                    setting.WorkspaceId.Trim(),
+                    AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToWorkspace,
+                    ruleName);
+            }
+
+            if (!string.IsNullOrWhiteSpace(setting.EventHubAuthorizationRuleId))
+            {
+                AddRow(
+                    rows,
+                    keys,
+                    fromResourceId,
+                    setting.EventHubAuthorizationRuleId.Trim(),
+                    AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToEventHub,
+                    ruleName);
+            }
+        }
 
         return rows;
     }
@@ -4255,6 +4321,769 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                 resource.ResourceId,
                 routeTableId,
                 AzureInventoryRelationshipAssociationTypes.HubConnectionToRouteTable);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddSqlFailoverGroupPartnerAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceId.Contains("/failoverGroups/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? partnersJson = TryReadProperty(resource.Properties, "partnerServers");
+
+        if (string.IsNullOrWhiteSpace(partnersJson))
+        {
+            return;
+        }
+
+        string failoverGroupId = resource.ResourceId;
+        int groupIndex = failoverGroupId.IndexOf("/failoverGroups/", StringComparison.OrdinalIgnoreCase);
+
+        if (groupIndex > 0)
+        {
+            failoverGroupId = failoverGroupId[..groupIndex];
+        }
+
+        AddPartnerServerRowsFromJson(
+            failoverGroupId,
+            partnersJson,
+            rows,
+            keys,
+            AzureInventoryRelationshipAssociationTypes.SqlFailoverGroupToPartner);
+    }
+
+    private static void AddServiceBusDisasterRecoveryPartnerAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceId.Contains("/disasterRecoveryConfigs/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? partnerNamespaceId = TryReadProperty(
+            resource.Properties,
+            "partnerNamespace.id",
+            "partnerNamespace",
+            "partnerArmResourceId");
+
+        if (string.IsNullOrWhiteSpace(partnerNamespaceId))
+        {
+            return;
+        }
+
+        string aliasId = resource.ResourceId;
+        int configIndex = aliasId.IndexOf("/disasterRecoveryConfigs/", StringComparison.OrdinalIgnoreCase);
+
+        if (configIndex > 0)
+        {
+            aliasId = aliasId[..configIndex];
+        }
+
+        AddRow(
+            rows,
+            keys,
+            aliasId,
+            partnerNamespaceId,
+            AzureInventoryRelationshipAssociationTypes.ServiceBusDisasterRecoveryToPartner);
+    }
+
+    private static void AddSearchSharedPrivateLinkAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceId.Contains("/sharedPrivateLinkResources/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? targetId = TryReadProperty(resource.Properties, "privateLinkResourceId.id", "privateLinkResourceId");
+
+        if (string.IsNullOrWhiteSpace(targetId))
+        {
+            return;
+        }
+
+        string searchServiceId = resource.ResourceId;
+        int resourceIndex = searchServiceId.IndexOf("/sharedPrivateLinkResources/", StringComparison.OrdinalIgnoreCase);
+
+        if (resourceIndex > 0)
+        {
+            searchServiceId = searchServiceId[..resourceIndex];
+        }
+
+        AddRow(
+            rows,
+            keys,
+            searchServiceId,
+            targetId,
+            AzureInventoryRelationshipAssociationTypes.SearchSharedPrivateLinkToTarget);
+    }
+
+    private static void AddVirtualWanHubAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Network/virtualWans", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? hubsJson = TryReadProperty(resource.Properties, "virtualHubs");
+
+        if (string.IsNullOrWhiteSpace(hubsJson))
+        {
+            return;
+        }
+
+        AddArmIdRowsFromReferenceArrayJson(
+            resource.ResourceId,
+            hubsJson,
+            rows,
+            keys,
+            AzureInventoryRelationshipAssociationTypes.VirtualWanToHub);
+    }
+
+    private static void AddVpnSiteVirtualWanAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Network/vpnSites", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? virtualWanId = TryReadProperty(resource.Properties, "virtualWan.id", "virtualWan");
+
+        if (string.IsNullOrWhiteSpace(virtualWanId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            virtualWanId,
+            AzureInventoryRelationshipAssociationTypes.VpnSiteToVirtualWan);
+    }
+
+    private static void AddAppServiceEnvironmentAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("hostingEnvironments", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "vnetSubnetId", "virtualNetwork.id", "virtualNetwork");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.AppServiceEnvironmentToSubnet);
+    }
+
+    private static void AddVmssLoadBalancerBackendPoolAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("virtualMachineScaleSets", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        foreach (string poolId in ReadDelimitedIds(resource.Properties, "loadBalancerBackendAddressPool.id"))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                poolId,
+                AzureInventoryRelationshipAssociationTypes.VmssToLoadBalancerBackendPool);
+        }
+    }
+
+    private static void AddFrontDoorSecretKeyVaultAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("frontDoors", StringComparison.OrdinalIgnoreCase)
+            && !resource.ResourceType.Contains("Microsoft.Cdn/profiles", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? secretsJson = TryReadProperty(resource.Properties, "secrets");
+
+        if (string.IsNullOrWhiteSpace(secretsJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(secretsJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement secret in document.RootElement.EnumerateArray())
+            {
+                JsonElement properties = secret;
+
+                if (secret.TryGetProperty("properties", out JsonElement nestedProperties)
+                    && nestedProperties.ValueKind is JsonValueKind.Object)
+                {
+                    properties = nestedProperties;
+                }
+
+                string? secretUri = TryReadNestedArmId(properties, "secretSource");
+
+                if (string.IsNullOrWhiteSpace(secretUri))
+                {
+                    secretUri = TryReadNestedArmId(properties, "keyVaultCertificate");
+                }
+
+                if (string.IsNullOrWhiteSpace(secretUri))
+                {
+                    secretUri = TryReadNestedArmId(properties, "parameters", "keyVaultCertificate");
+                }
+
+                string? keyVaultId = TryInferKeyVaultArmIdFromUri(resource.ResourceId, secretUri);
+
+                if (string.IsNullOrWhiteSpace(keyVaultId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    keyVaultId,
+                    AzureInventoryRelationshipAssociationTypes.FrontDoorSecretToKeyVault);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddEventHubNamespaceClusterAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.EventHub/namespaces", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? clusterId = TryReadProperty(resource.Properties, "clusterArmId");
+
+        if (string.IsNullOrWhiteSpace(clusterId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            clusterId,
+            AzureInventoryRelationshipAssociationTypes.EventHubNamespaceToCluster);
+    }
+
+    private static void AddFlexibleServerSourceAndKeyVaultAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.DBforPostgreSQL/flexibleServers", StringComparison.OrdinalIgnoreCase)
+            && !resource.ResourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? sourceServerId = TryReadProperty(resource.Properties, "sourceServerResourceId");
+
+        if (!string.IsNullOrWhiteSpace(sourceServerId))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                sourceServerId,
+                AzureInventoryRelationshipAssociationTypes.FlexibleServerToSourceServer);
+        }
+
+        string? encryptionJson = TryReadProperty(resource.Properties, "dataEncryption");
+
+        if (string.IsNullOrWhiteSpace(encryptionJson))
+        {
+            return;
+        }
+
+        string? keyUri = TryReadFlexibleServerKeyVaultUriFromEncryptionJson(encryptionJson);
+        string? keyVaultId = TryInferKeyVaultArmIdFromUri(resource.ResourceId, keyUri);
+
+        if (string.IsNullOrWhiteSpace(keyVaultId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            keyVaultId,
+            AzureInventoryRelationshipAssociationTypes.FlexibleServerToKeyVault);
+    }
+
+    private static string? TryReadFlexibleServerKeyVaultUriFromEncryptionJson(string encryptionJson)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(encryptionJson);
+            JsonElement root = document.RootElement;
+
+            string? uri = TryReadNestedArmId(root, "primaryKeyURI");
+
+            if (!string.IsNullOrWhiteSpace(uri))
+            {
+                return uri;
+            }
+
+            uri = TryReadNestedArmId(root, "keyVaultKeyUri");
+
+            if (!string.IsNullOrWhiteSpace(uri))
+            {
+                return uri;
+            }
+
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static void AddIotHubEndpointAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Devices/IotHubs", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? routingJson = TryReadProperty(resource.Properties, "routing");
+
+        if (string.IsNullOrWhiteSpace(routingJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(routingJson);
+            JsonElement root = document.RootElement;
+
+            if (!root.TryGetProperty("endpoints", out JsonElement endpoints)
+                || endpoints.ValueKind is not JsonValueKind.Object)
+            {
+                return;
+            }
+
+            AddIotHubEndpointRows(resource.ResourceId, endpoints, "serviceBusEndpoints", rows, keys);
+            AddIotHubEndpointRows(resource.ResourceId, endpoints, "eventHubEndpoints", rows, keys);
+            AddIotHubEndpointRows(resource.ResourceId, endpoints, "storageContainerEndpoints", rows, keys);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddIotHubEndpointRows(
+        string iotHubId,
+        JsonElement endpoints,
+        string endpointCollectionName,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!endpoints.TryGetProperty(endpointCollectionName, out JsonElement endpointArray)
+            || endpointArray.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (JsonElement endpoint in endpointArray.EnumerateArray())
+        {
+            string? destinationId = TryReadNestedArmId(endpoint, "resourceId");
+
+            if (string.IsNullOrWhiteSpace(destinationId))
+            {
+                destinationId = TryReadNestedArmId(endpoint, "connectionString");
+            }
+
+            if (string.IsNullOrWhiteSpace(destinationId) || !destinationId.StartsWith("/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            AddRow(
+                rows,
+                keys,
+                iotHubId,
+                destinationId.Trim(),
+                AzureInventoryRelationshipAssociationTypes.IotHubEndpointToDestination);
+        }
+    }
+
+    private static void AddManagedClusterLogAnalyticsAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("managedClusters", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? addonProfilesJson = TryReadProperty(resource.Properties, "addonProfiles");
+
+        if (string.IsNullOrWhiteSpace(addonProfilesJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(addonProfilesJson);
+            JsonElement root = document.RootElement;
+
+            foreach (string profileName in new[] { "omsagent", "azureMonitor" })
+            {
+                if (!root.TryGetProperty(profileName, out JsonElement profile)
+                    || profile.ValueKind is not JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                JsonElement config = profile;
+
+                if (profile.TryGetProperty("config", out JsonElement nestedConfig)
+                    && nestedConfig.ValueKind is JsonValueKind.Object)
+                {
+                    config = nestedConfig;
+                }
+
+                string? workspaceId = TryReadNestedArmId(config, "logAnalyticsWorkspaceResourceID");
+
+                if (string.IsNullOrWhiteSpace(workspaceId))
+                {
+                    workspaceId = TryReadNestedArmId(config, "logAnalyticsWorkspaceResourceId");
+                }
+
+                if (string.IsNullOrWhiteSpace(workspaceId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    workspaceId.Trim(),
+                    AzureInventoryRelationshipAssociationTypes.ManagedClusterToLogAnalytics);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddAppServiceCertificateKeyVaultAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Web/certificates", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? keyVaultId = TryReadProperty(resource.Properties, "keyVaultId");
+
+        if (string.IsNullOrWhiteSpace(keyVaultId))
+        {
+            string? secretId = TryReadProperty(resource.Properties, "keyVaultSecretName");
+
+            keyVaultId = TryInferKeyVaultArmIdFromUri(resource.ResourceId, secretId);
+        }
+
+        if (string.IsNullOrWhiteSpace(keyVaultId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            keyVaultId,
+            AzureInventoryRelationshipAssociationTypes.AppServiceCertificateToKeyVault);
+    }
+
+    private static void AddContainerAppKeyVaultAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("Microsoft.App/containerApps", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? configurationJson = TryReadProperty(resource.Properties, "configuration");
+
+        if (string.IsNullOrWhiteSpace(configurationJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(configurationJson);
+
+            if (!document.RootElement.TryGetProperty("secrets", out JsonElement secrets)
+                || secrets.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement secret in secrets.EnumerateArray())
+            {
+                string? keyVaultUrl = TryReadNestedArmId(secret, "keyVaultUrl");
+
+                string? keyVaultId = TryInferKeyVaultArmIdFromUri(resource.ResourceId, keyVaultUrl);
+
+                if (string.IsNullOrWhiteSpace(keyVaultId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    keyVaultId,
+                    AzureInventoryRelationshipAssociationTypes.ContainerAppToKeyVault);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddBatchAccountStorageAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Batch/batchAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? autoStorageJson = TryReadProperty(resource.Properties, "autoStorage");
+
+        if (string.IsNullOrWhiteSpace(autoStorageJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(autoStorageJson);
+            string? storageId = TryReadNestedArmId(document.RootElement, "storageAccountId");
+
+            if (string.IsNullOrWhiteSpace(storageId))
+            {
+                return;
+            }
+
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                storageId,
+                AzureInventoryRelationshipAssociationTypes.BatchAccountToStorage);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddApiManagementAdditionalLocationAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? locationsJson = TryReadProperty(resource.Properties, "additionalLocations");
+
+        if (string.IsNullOrWhiteSpace(locationsJson))
+        {
+            return;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(locationsJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement location in document.RootElement.EnumerateArray())
+            {
+                JsonElement properties = location;
+
+                if (location.TryGetProperty("properties", out JsonElement nestedProperties)
+                    && nestedProperties.ValueKind is JsonValueKind.Object)
+                {
+                    properties = nestedProperties;
+                }
+
+                string? subnetId = TryReadNestedArmId(properties, "virtualNetworkConfiguration", "subnetResourceId");
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    subnetId = TryReadNestedArmId(location, "virtualNetworkConfiguration", "subnetResourceId");
+                }
+
+                if (string.IsNullOrWhiteSpace(subnetId))
+                {
+                    continue;
+                }
+
+                AddRow(
+                    rows,
+                    keys,
+                    resource.ResourceId,
+                    subnetId,
+                    AzureInventoryRelationshipAssociationTypes.ApiManagementLocationToSubnet);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddPartnerServerRowsFromJson(
+        string fromResourceId,
+        string partnersJson,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys,
+        string associationType)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(partnersJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement partner in document.RootElement.EnumerateArray())
+            {
+                string? partnerId = TryReadNestedArmId(partner, "id");
+
+                if (string.IsNullOrWhiteSpace(partnerId))
+                {
+                    partnerId = TryReadNestedArmId(partner, "properties", "id");
+                }
+
+                if (string.IsNullOrWhiteSpace(partnerId))
+                {
+                    continue;
+                }
+
+                AddRow(rows, keys, fromResourceId, partnerId, associationType);
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void AddArmIdRowsFromReferenceArrayJson(
+        string fromResourceId,
+        string arrayJson,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys,
+        string associationType)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(arrayJson);
+
+            if (document.RootElement.ValueKind is not JsonValueKind.Array)
+            {
+                return;
+            }
+
+            foreach (JsonElement item in document.RootElement.EnumerateArray())
+            {
+                string? armId = TryReadNestedArmId(item, "id");
+
+                if (string.IsNullOrWhiteSpace(armId))
+                {
+                    armId = TryReadNestedArmId(item, "properties", "id");
+                }
+
+                if (string.IsNullOrWhiteSpace(armId))
+                {
+                    continue;
+                }
+
+                AddRow(rows, keys, fromResourceId, armId, associationType);
+            }
         }
         catch (JsonException)
         {

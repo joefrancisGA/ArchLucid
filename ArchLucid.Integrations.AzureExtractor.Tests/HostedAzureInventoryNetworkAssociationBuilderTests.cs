@@ -1484,6 +1484,187 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void BuildDiagnosticSettingAssociations_emits_storage_workspace_and_event_hub_rows()
+    {
+        const string targetId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string storageId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/diag";
+        const string workspaceId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string eventHubRuleId =
+            "/subscriptions/00000000-0000-0000-0000-000000000003/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1/authorizationRules/send";
+
+        HostedAzureArmDiagnosticSettingRecord[] settings =
+        [
+            new(targetId, "diag1", workspaceId, storageId, eventHubRuleId),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(settings);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToWorkspace && row.ToResourceId == workspaceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiagnosticSettingToEventHub && row.ToResourceId == eventHubRuleId);
+    }
+
+    [Fact]
+    public void Build_emits_batch24_diagnostic_dr_vwan_ase_and_platform_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000003";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string sqlServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string failoverGroupId = $"{sqlServerId}/failoverGroups/fg1";
+        const string partnerServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql2";
+        const string sbPrimaryId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ServiceBus/namespaces/sb1";
+        const string sbPartnerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ServiceBus/namespaces/sb2";
+        const string searchId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Search/searchServices/search1";
+        const string splId = $"{searchId}/sharedPrivateLinkResources/spl1";
+        const string storageTargetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string virtualWanId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualWans/vwan1";
+        const string hubId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string vpnSiteId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnSites/site1";
+        const string aseSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/ase";
+        const string aseId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/hostingEnvironments/ase1";
+        const string vmssId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Compute/virtualMachineScaleSets/vmss1";
+        const string lbPoolId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1/backendAddressPools/pool1";
+        const string afdId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string ehId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh1";
+        const string clusterId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventHub/clusters/cluster1";
+        const string flexReplicaId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg-replica";
+        const string flexSourceId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg-primary";
+        const string iotId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Devices/IotHubs/hub1";
+        const string aksId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ContainerService/managedClusters/aks1";
+        const string lawId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law";
+        const string certId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Web/certificates/cert1";
+        const string containerAppId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.App/containerApps/app1";
+        const string batchId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Batch/batchAccounts/batch1";
+        const string apimId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string apimSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/apim-extra";
+        const string partnersJson = $$"""
+            [ { "id": "{{partnerServerId}}" } ]
+            """;
+        const string virtualHubsJson = $$"""
+            [ { "id": "{{hubId}}" } ]
+            """;
+        const string secretsJson = $$"""
+            [
+              {
+                "properties": {
+                  "secretSource": "https://kv1.vault.azure.net/secrets/cert"
+                }
+              }
+            ]
+            """;
+        const string dataEncryptionJson = """
+            { "primaryKeyURI": "https://kv1.vault.azure.net/keys/pg-key" }
+            """;
+        const string routingJson = $$"""
+            {
+              "endpoints": {
+                "storageContainerEndpoints": [ { "resourceId": "{{storageTargetId}}" } ]
+              }
+            }
+            """;
+        const string addonProfilesJson = $$"""
+            {
+              "omsagent": {
+                "config": {
+                  "logAnalyticsWorkspaceResourceID": "{{lawId}}"
+                }
+              }
+            }
+            """;
+        const string configurationJson = $$"""
+            {
+              "secrets": [ { "keyVaultUrl": "https://kv1.vault.azure.net/secrets/app-secret" } ]
+            }
+            """;
+        const string autoStorageJson = $$"""
+            { "storageAccountId": "{{storageTargetId}}" }
+            """;
+        const string additionalLocationsJson = $$"""
+            [
+              {
+                "properties": {
+                  "virtualNetworkConfiguration": {
+                    "subnetResourceId": "{{apimSubnetId}}"
+                  }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(ResourceType: "Microsoft.Sql/servers/failoverGroups", ResourceId: failoverGroupId, Name: "fg1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerServers"] = partnersJson }),
+            new(ResourceType: "Microsoft.ServiceBus/namespaces/disasterRecoveryConfigs", ResourceId: $"{sbPrimaryId}/disasterRecoveryConfigs/alias", Name: "alias", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["partnerNamespace"] = sbPartnerId }),
+            new(ResourceType: "Microsoft.Search/searchServices/sharedPrivateLinkResources", ResourceId: splId, Name: "spl1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["privateLinkResourceId"] = storageTargetId }),
+            new(ResourceType: "Microsoft.Network/virtualWans", ResourceId: virtualWanId, Name: "vwan1", Location: "global", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["virtualHubs"] = virtualHubsJson }),
+            new(ResourceType: "Microsoft.Network/vpnSites", ResourceId: vpnSiteId, Name: "site1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["virtualWan.id"] = virtualWanId }),
+            new(ResourceType: "Microsoft.Web/hostingEnvironments", ResourceId: aseId, Name: "ase1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["vnetSubnetId"] = aseSubnetId }),
+            new(ResourceType: "Microsoft.Compute/virtualMachineScaleSets", ResourceId: vmssId, Name: "vmss1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["loadBalancerBackendAddressPool.id[0:0]"] = lbPoolId, }),
+            new(ResourceType: "Microsoft.Cdn/profiles", ResourceId: afdId, Name: "afd1", Location: "global", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["secrets"] = secretsJson }),
+            new(ResourceType: "Microsoft.EventHub/namespaces", ResourceId: ehId, Name: "eh1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["clusterArmId"] = clusterId }),
+            new(ResourceType: "Microsoft.DBforPostgreSQL/flexibleServers", ResourceId: flexReplicaId, Name: "pg-replica", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["sourceServerResourceId"] = flexSourceId, ["dataEncryption"] = dataEncryptionJson }),
+            new(ResourceType: "Microsoft.Devices/IotHubs", ResourceId: iotId, Name: "hub1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["routing"] = routingJson }),
+            new(ResourceType: "Microsoft.ContainerService/managedClusters", ResourceId: aksId, Name: "aks1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["addonProfiles"] = addonProfilesJson }),
+            new(ResourceType: "Microsoft.Web/certificates", ResourceId: certId, Name: "cert1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["keyVaultId"] = keyVaultId }),
+            new(ResourceType: "Microsoft.App/containerApps", ResourceId: containerAppId, Name: "app1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["configuration"] = configurationJson }),
+            new(ResourceType: "Microsoft.Batch/batchAccounts", ResourceId: batchId, Name: "batch1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["autoStorage"] = autoStorageJson }),
+            new(ResourceType: "Microsoft.ApiManagement/service", ResourceId: apimId, Name: "apim1", Location: "eastus", Sku: null, Tags: null, Properties: new Dictionary<string, object?> { ["additionalLocations"] = additionalLocationsJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlFailoverGroupToPartner && row.ToResourceId == partnerServerId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ServiceBusDisasterRecoveryToPartner && row.ToResourceId == sbPartnerId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SearchSharedPrivateLinkToTarget && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualWanToHub && row.ToResourceId == hubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnSiteToVirtualWan && row.ToResourceId == virtualWanId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceEnvironmentToSubnet && row.ToResourceId == aseSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmssToLoadBalancerBackendPool && row.ToResourceId == lbPoolId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorSecretToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EventHubNamespaceToCluster && row.ToResourceId == clusterId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToSourceServer && row.ToResourceId == flexSourceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.IotHubEndpointToDestination && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ManagedClusterToLogAnalytics && row.ToResourceId == lawId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceCertificateToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerAppToKeyVault && row.ToResourceId == keyVaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BatchAccountToStorage && row.ToResourceId == storageTargetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApiManagementLocationToSubnet && row.ToResourceId == apimSubnetId);
+    }
+
+    [Fact]
     public void Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations()
     {
         const string gatewayId =
