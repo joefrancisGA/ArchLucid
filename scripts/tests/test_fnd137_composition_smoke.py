@@ -19,6 +19,9 @@ REQUIRED_REGISTRATIONS = (
     "RiskExceptionConditionalApprovalRecordedPublisher",
     "IConditionalRiskAcceptanceRevalidationClockListener",
     "ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator",
+    "ConditionalRiskAcceptancePostSelectionLifecycleService",
+    "ConditionalRiskAcceptanceApprovedConditionsProducer",
+    "ConditionalRiskAcceptanceLifecycleReadService",
 )
 
 
