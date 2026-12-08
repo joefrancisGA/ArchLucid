@@ -25,7 +25,7 @@ class OptionalPrSmokePathsRatchetTests(unittest.TestCase):
         smoke = PR_SMOKE.read_text(encoding="utf-8")
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
-        scripts = re.findall(r"python3 (scripts/tests/\S+\.py)", smoke)
+        scripts = re.findall(r"python3 ((?:scripts/tests|scripts/ci/tests)/\S+\.py)", smoke)
         self.assertGreater(len(scripts), 0)
 
         missing = sorted(

@@ -63,4 +63,14 @@ it("keeps an insufficient-evidence reachability path out of public exposure", ()
     expect(counts.privilege).toBe(0);
     expect(counts.insufficientEvidence).toBe(2);
   });
+
+  it("counts ai agent exposure paths from api flag", () => {
+    const counts = computeRemediationFactoryRankedPathViewCounts([
+      baseRow({ pathId: "path-ai", aiAgentExposure: true }),
+      baseRow({ pathId: "path-other", aiAgentExposure: false }),
+    ]);
+
+    expect(counts.aiAgentExposure).toBe(1);
+    expect(remediationFactoryRankedPathViewFilteredCount("ai-agent-exposure", counts)).toBe(1);
+  });
 });
