@@ -13,6 +13,7 @@ export const operatorQueryKeys = {
   tenantWorkspacesList: (scope: OperatorScopeQueryKey) =>
     ["operator", "tenant", "workspaces", scope] as const,
   tenantCostSettings: ["operator", "tenant", "cost-settings"] as const,
+  tenantWorkOwnershipDeletePolicy: ["operator", "tenant", "work-ownership-delete-policy"] as const,
   agentOutputQualityGateMode: ["operator", "admin", "agent-output-quality-gate-mode"] as const,
   findingEngineControls: ["operator", "admin", "finding-engine-controls"] as const,
   tenantUsageStatus: ["operator", "tenant", "usage-status"] as const,
