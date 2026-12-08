@@ -118,7 +118,15 @@ public sealed class IntendedReachabilityEngine(
             SecurityEvidencePathInsertResult insertResult = insertResults[index];
             byte[] canonicalHash = SecurityEvidencePathCanonicalHash.ComputeSha256(pathWrites[index].Hops);
 
-            ingestItems.Add(ProjectFinding(candidate, insertResult.PathId, snapshotId, snapshot.Header.SubscriptionId, canonicalHash));
+            OperationalSecurityFindingIngestItem finding = ProjectFinding(
+                candidate,
+                insertResult.PathId,
+                snapshotId,
+                snapshot.Header.SubscriptionId,
+                canonicalHash,
+                snapshot);
+
+            ingestItems.Add(finding);
         }
 
         OperationalSecurityFindingBatchIngestResult ingestResult = await findingIngestService.IngestBatchAsync(
@@ -138,12 +146,27 @@ public sealed class IntendedReachabilityEngine(
         };
     }
 
-    internal static OperationalSecurityFindingIngestItem ProjectFinding(ReachabilityPathCandidate candidate,
-        Guid pathId, Guid snapshotId, string? subscriptionId, byte[] canonicalHash)
+    internal static OperationalSecurityFindingIngestItem ProjectFinding(
+        ReachabilityPathCandidate candidate,
+        Guid pathId,
+        Guid snapshotId,
+        string? subscriptionId,
+        byte[] canonicalHash,
+        AzureInventorySnapshotDetailReadModel snapshot)
     {
         PrivilegePathSeverityResult severity = IntendedReachabilitySeverityTable.Resolve(
             candidate.HasInsufficientEvidenceHop,
             candidate.ScopeTaggedProduction);
+
+        Dictionary<string, string?> metadata = new()
+        {
+            ["pathKind"] = PathKind.IntendedReachability.ToString(),
+            ["hopCount"] = candidate.Hops.Count.ToString(),
+        };
+
+        AiAgentExposureFindingProjector.ApplyToReachabilityPath(metadata, candidate, snapshot);
+
+        string title = IntendedReachabilityPathNarrative.BuildTitle(candidate);
 
         return new OperationalSecurityFindingIngestItem
         {
@@ -157,18 +180,14 @@ public sealed class IntendedReachabilityEngine(
             SubscriptionOrAccountId = subscriptionId,
             ControlId = SecureNowArchitectConstants.IntendedReachabilityControlId,
             ControlFramework = SecureNowArchitectConstants.SourceSystem,
-            Title = IntendedReachabilityPathNarrative.BuildTitle(candidate),
+            Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
             Description = IntendedReachabilityPathNarrative.BuildDescription(candidate),
             Severity = severity.Severity,
             BusinessCriticality = severity.BusinessCriticality,
             BlastRadius = severity.BlastRadius,
             Status = OperationalSecurityFindingStatus.Open,
             RawEvidenceReference = $"snapshot:{snapshotId:D}",
-            Metadata = new Dictionary<string, string?>
-            {
-                ["pathKind"] = PathKind.IntendedReachability.ToString(),
-                ["hopCount"] = candidate.Hops.Count.ToString(),
-            },
+            Metadata = metadata,
         };
     }
 

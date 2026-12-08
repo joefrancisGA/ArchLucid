@@ -42,6 +42,126 @@ public sealed class PrivilegePathEngineTests
     private const string FederatedServicePrincipalId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     private const string GroupPrincipalId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
+    private const string CognitiveServicesArm =
+        "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1";
+
+    [Fact]
+    public async Task RunAsync_ai_workload_identity_path_tags_operational_finding_metadata()
+    {
+        Guid storageRowId = Guid.NewGuid();
+        Guid managedIdentityRowId = Guid.NewGuid();
+        Guid cognitiveRowId = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+
+        string managedIdentityPrincipalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = CreateHeader(),
+            Resources =
+            [
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = storageRowId,
+                    SnapshotId = SnapshotId,
+                    TenantId = TenantId,
+                    AzureResourceId = StorageAccountArm,
+                    ResourceType = "Microsoft.Storage/storageAccounts",
+                    CloudResourceId = Guid.NewGuid(),
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = managedIdentityRowId,
+                    SnapshotId = SnapshotId,
+                    TenantId = TenantId,
+                    AzureResourceId = ManagedIdentityArm,
+                    ResourceType = "Microsoft.ManagedIdentity/userAssignedIdentities",
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = cognitiveRowId,
+                    SnapshotId = SnapshotId,
+                    TenantId = TenantId,
+                    AzureResourceId = CognitiveServicesArm,
+                    ResourceType = "Microsoft.CognitiveServices/accounts",
+                },
+            ],
+            Properties =
+            [
+                new AzureInventoryResourcePropertyReadModel
+                {
+                    ResourceRowId = managedIdentityRowId,
+                    PropertyKey = "principalId",
+                    PropertyValue = ManagedIdentityPrincipalId,
+                },
+            ],
+            RoleAssignments =
+            [
+                new AzureInventoryRoleAssignmentReadModel
+                {
+                    PrincipalId = ManagedIdentityPrincipalId,
+                    Scope = StorageAccountArm,
+                    RoleDefinitionId = BlobReaderRoleDefinitionId,
+                },
+            ],
+            Relationships =
+            [
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = CognitiveServicesArm,
+                    ToAzureResourceId = ManagedIdentityArm,
+                    RelationshipType = GraphEdgeTypes.UsesIdentity,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = managedIdentityPrincipalNode,
+                    ToAzureResourceId = StorageAccountArm,
+                    RelationshipType = GraphEdgeTypes.HasRole,
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                },
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = managedIdentityPrincipalNode,
+                    ToAzureResourceId = StorageAccountArm,
+                    RelationshipType = GraphEdgeTypes.CanRead,
+                    ProvenanceKind = ProvenanceKind.DerivedFact,
+                },
+            ],
+        };
+
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+        PrivilegePathEngine sut = CreateEngine(
+            snapshot,
+            scope,
+            new InMemorySecurityEvidencePathRepository(),
+            CreateIngestService(findingRepository));
+
+        PrivilegePathEngineResult result = await sut.RunAsync(
+            scope,
+            SnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.FindingsIngested.Should().BeGreaterThan(0);
+
+        OperationalSecurityFindingRecord exposureFinding = findingRepository.StoredFindings
+            .Where(finding => finding.Title is not null
+                && finding.Title.StartsWith("AI agent exposure:", StringComparison.OrdinalIgnoreCase))
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        exposureFinding.PathId.Should().NotBeNull();
+
+        findingRepository.StoredMetadata
+            .Should()
+            .Contain(row => row.FindingId == exposureFinding.FindingId
+                && row.MetadataKey == SecureNowArchitectConstants.AiAgentExposureMetadataKey
+                && row.MetadataValue == "true");
+    }
+
     [Fact]
     public async Task RunAsync_managed_identity_blob_reader_path_persists_path_and_finding_with_path_id()
     {
