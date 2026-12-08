@@ -95,6 +95,11 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
         }
 
+        if (resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddCosmosNetworkProperties(propertiesElement, properties);
+        }
+
         if (resourceType.EndsWith("/virtualNetworks", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonArrayProperty(propertiesElement, properties, "subnets");
@@ -304,6 +309,47 @@ internal static class HostedAzureInventoryResourcePropertyExpander
                 StringComparison.OrdinalIgnoreCase))
         {
             AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkLinks");
+        }
+
+        if (resourceType.Equals("Microsoft.Cache/redis", StringComparison.OrdinalIgnoreCase))
+        {
+            AddRedisCacheNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Search/searchServices", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSearchServiceNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.MachineLearningServices/workspaces", StringComparison.OrdinalIgnoreCase))
+        {
+            AddMachineLearningWorkspaceNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Devices/IotHubs", StringComparison.OrdinalIgnoreCase))
+        {
+            AddIotHubNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.SignalRService/SignalR", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSignalRNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.SignalRService/WebPubSub", StringComparison.OrdinalIgnoreCase))
+        {
+            AddWebPubSubNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Sql/managedInstances", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSqlManagedInstanceNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.DBforPostgreSQL/flexibleServers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddFlexibleServerNetworkProperties(propertiesElement, properties);
         }
 
         return properties;
@@ -1148,6 +1194,129 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         AddArmReferenceProperty(propertiesElement, properties, "publicIpAddressId");
+    }
+
+    private static void AddCosmosNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "ipRules");
+        AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkRules");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+
+        if (propertiesElement.TryGetProperty("isVirtualNetworkFilterEnabled", out JsonElement vnetFilter)
+            && vnetFilter.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["isVirtualNetworkFilterEnabled"] = vnetFilter.GetBoolean();
+        }
+    }
+
+    private static void AddRedisCacheNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+        AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+    }
+
+    private static void AddSearchServiceNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonObjectProperty(propertiesElement, properties, "networkRuleSet");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddMachineLearningWorkspaceNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddJsonObjectProperty(propertiesElement, properties, "managedNetwork");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddIotHubNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "ipFilterRules");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddSignalRNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonObjectProperty(propertiesElement, properties, "networkACLs");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddWebPubSubNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonObjectProperty(propertiesElement, properties, "networkACLs");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddSqlManagedInstanceNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+
+        if (propertiesElement.TryGetProperty("publicDataEndpointEnabled", out JsonElement publicDataEndpoint)
+            && publicDataEndpoint.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["publicDataEndpointEnabled"] = publicDataEndpoint.GetBoolean();
+        }
+    }
+
+    private static void AddFlexibleServerNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+        AddArmReferenceProperty(propertiesElement, properties, "delegatedSubnetResourceId");
+        AddArmReferenceProperty(propertiesElement, properties, "privateDnsZoneArmResourceId");
+
+        if (propertiesElement.TryGetProperty("network", out JsonElement networkElement)
+            && networkElement.ValueKind is JsonValueKind.Object)
+        {
+            AddArmReferenceProperty(networkElement, properties, "delegatedSubnetResourceId");
+            AddArmReferenceProperty(networkElement, properties, "privateDnsZoneArmResourceId");
+        }
+    }
+
+    private static void AddPublicNetworkAccessStringOrBool(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess))
+        {
+            return;
+        }
+
+        if (publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+
+            return;
+        }
+
+        if (publicAccess.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["publicNetworkAccess"] = publicAccess.GetBoolean() ? "Enabled" : "Disabled";
+        }
     }
 
     private static void AddContainerImageProperties(

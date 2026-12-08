@@ -48,6 +48,14 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string AppServiceToSubnet = "appServiceToSubnet";
 
+    public const string FlexibleServerToSubnet = "flexibleServerToSubnet";
+
+    public const string FlexibleServerToPrivateDnsZone = "flexibleServerToPrivateDnsZone";
+
+    public const string SqlManagedInstanceToSubnet = "sqlManagedInstanceToSubnet";
+
+    public const string RedisCacheToSubnet = "redisCacheToSubnet";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -175,6 +183,30 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(LbToBackend, AzureInventoryRelationshipArmKind.LoadBalancer, AzureInventoryRelationshipArmKind.NetworkInterface, "CONNECTS_TO", "inventory-lb-backend"),
         Observed(PrivateDnsVnetLink, AzureInventoryRelationshipArmKind.PrivateDnsZone, AzureInventoryRelationshipArmKind.VirtualNetwork, "CONNECTS_TO", "inventory-private-dns-vnet"),
         Observed(AppServiceToSubnet, AzureInventoryRelationshipArmKind.AppService, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-appservice-subnet"),
+        Observed(
+            FlexibleServerToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-flexible-server-subnet"),
+        Observed(
+            FlexibleServerToPrivateDnsZone,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.PrivateDnsZone,
+            "CONNECTS_TO",
+            "inventory-flexible-server-private-dns"),
+        Observed(
+            SqlManagedInstanceToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-sql-managed-instance-subnet"),
+        Observed(
+            RedisCacheToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-redis-cache-subnet"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),

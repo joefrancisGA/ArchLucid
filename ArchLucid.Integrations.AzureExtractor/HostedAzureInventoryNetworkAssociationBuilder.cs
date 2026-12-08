@@ -32,6 +32,9 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddPrivateDnsLinkAssociations(resource, rows, keys);
             AddPrivateDnsZoneNestedVirtualNetworkLinkAssociations(resource, rows, keys);
             AddAppServiceAssociations(resource, rows, keys);
+            AddFlexibleDatabaseAssociations(resource, rows, keys);
+            AddSqlManagedInstanceAssociations(resource, rows, keys);
+            AddRedisCacheAssociations(resource, rows, keys);
             AddNatGatewayAssociations(resource, rows, keys);
             AddFirewallAssociations(resource, rows, keys);
             AddBastionAssociations(resource, rows, keys);
@@ -556,6 +559,11 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         if (string.IsNullOrWhiteSpace(subnetId))
         {
+            subnetId = TryReadProperty(resource.Properties, "siteConfig.virtualNetworkSubnetId");
+        }
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
             return;
         }
 
@@ -565,6 +573,97 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             resource.ResourceId,
             subnetId,
             AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet);
+    }
+
+    private static void AddFlexibleDatabaseAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.DBforPostgreSQL/flexibleServers", StringComparison.OrdinalIgnoreCase)
+            && !resource.ResourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "delegatedSubnetResourceId");
+
+        if (!string.IsNullOrWhiteSpace(subnetId))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                subnetId,
+                AzureInventoryRelationshipAssociationTypes.FlexibleServerToSubnet);
+        }
+
+        string? privateDnsZoneId = TryReadProperty(resource.Properties, "privateDnsZoneArmResourceId");
+
+        if (!string.IsNullOrWhiteSpace(privateDnsZoneId))
+        {
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                privateDnsZoneId,
+                AzureInventoryRelationshipAssociationTypes.FlexibleServerToPrivateDnsZone);
+        }
+    }
+
+    private static void AddSqlManagedInstanceAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Sql/managedInstances", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.SqlManagedInstanceToSubnet);
+    }
+
+    private static void AddRedisCacheAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.Cache/redis", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            subnetId = TryReadProperty(resource.Properties, "subnetId.id");
+        }
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.RedisCacheToSubnet);
     }
 
     private static void AddNatGatewayAssociations(

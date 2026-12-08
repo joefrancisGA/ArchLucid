@@ -913,6 +913,75 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_flexible_server_subnet_and_private_dns_associations()
+    {
+        const string serverId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/pg1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string zoneId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateDnsZones/privatelink.postgres.database.azure.com";
+
+        HostedAzureArmResourceRecord server = new(
+            ResourceType: "Microsoft.DBforPostgreSQL/flexibleServers",
+            ResourceId: serverId,
+            Name: "pg1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["delegatedSubnetResourceId"] = subnetId,
+                ["privateDnsZoneArmResourceId"] = zoneId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([server]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToSubnet
+                   && row.FromResourceId == serverId
+                   && row.ToResourceId == subnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlexibleServerToPrivateDnsZone
+                   && row.FromResourceId == serverId
+                   && row.ToResourceId == zoneId);
+    }
+
+    [Fact]
+    public void Build_emits_logic_app_standard_subnet_from_site_config_property()
+    {
+        const string siteId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/sites/logic-standard";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/integration";
+
+        HostedAzureArmResourceRecord site = new(
+            ResourceType: "Microsoft.Web/sites",
+            ResourceId: siteId,
+            Name: "logic-standard",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["kind"] = "workflowapp",
+                ["siteConfig.virtualNetworkSubnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([site]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppServiceToSubnet
+                   && row.FromResourceId == siteId
+                   && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
     public void Build_emits_subnet_service_endpoint_association_to_storage_in_resource_group()
     {
         const string subnetId =
