@@ -6940,6 +6940,47 @@
         ],
         "type": "object"
       },
+      "AzureAiWorkloadIdentityBindingSummary": {
+        "properties": {
+          "aiWorkloadKind": {
+            "type": "string"
+          },
+          "azureResourceId": {
+            "type": "string"
+          },
+          "hasIdentityBinding": {
+            "type": "boolean"
+          },
+          "identityAzureResourceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identityBindingProvenance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AzureAiWorkloadIdentityBindingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AzureAiWorkloadIdentityBindingSummary"
+            },
+            "type": "array"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AzureBoardsConnectionTestResponse": {
         "properties": {
           "ok": {
@@ -8900,6 +8941,29 @@
         ],
         "type": "string"
       },
+      "CloudResourceAiWorkloadExposureSection": {
+        "properties": {
+          "aiWorkloadKind": {
+            "type": "string"
+          },
+          "hasIdentityBinding": {
+            "type": "boolean"
+          },
+          "identityAzureResourceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "identityBindingProvenance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "CloudResourceAuditLineageLink": {
         "properties": {
           "assessmentId": {
@@ -9088,6 +9152,16 @@
       },
       "CloudResourceEvidenceHubResponse": {
         "properties": {
+          "aiWorkloadExposure": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CloudResourceAiWorkloadExposureSection"
+              }
+            ]
+          },
           "architectureReviewFindings": {
             "$ref": "#/components/schemas/CloudResourceEvidenceFindingStreamPage"
           },
@@ -9319,6 +9393,12 @@
       },
       "CloudResourceSummary": {
         "properties": {
+          "aiWorkloadKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "cloudResourceId": {
             "format": "uuid",
             "type": "string"
@@ -27900,6 +27980,46 @@
         },
         "type": "object"
       },
+      "PolicyPackCoverageProofChecklistPayload": {
+        "properties": {
+          "agenticPolicyPackId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "headline": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unprovenAgentRules": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyPackCoverageProofUnprovenAgentRuleRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "PolicyPackCoverageProofUnprovenAgentRuleRow": {
+        "properties": {
+          "proofKind": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PolicyPackDryRunDeltaCounts": {
         "properties": {
           "evaluated": {
@@ -28806,6 +28926,16 @@
           },
           "itemId": {
             "type": "string"
+          },
+          "policyPackCoverageProof": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PolicyPackCoverageProofChecklistPayload"
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/PreFinalizeChecklistItemStatus"
@@ -54790,6 +54920,9 @@
     },
     {
       "name": "ImportRequestFile"
+    },
+    {
+      "name": "InfraEvidenceAiWorkloadIdentityBindings"
     },
     {
       "name": "InfraEvidenceAsk"

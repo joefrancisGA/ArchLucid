@@ -15,6 +15,7 @@ class Fnd185Fnd186AiExposureRemainderSmokeTests(unittest.TestCase):
     def test_remainder_doc_and_plan_reference_hub_exposure(self) -> None:
         remainder = REMAINDER.read_text(encoding="utf-8").lower()
         self.assertIn("aiworkloadexposure", remainder.replace(" ", ""))
+        self.assertIn("ai-workload-identity-bindings", remainder)
         plan = PLAN.read_text(encoding="utf-8").lower()
         self.assertIn("hub `aiworkloadexposure`", plan)
 

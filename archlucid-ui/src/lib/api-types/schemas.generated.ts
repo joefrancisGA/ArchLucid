@@ -2037,6 +2037,18 @@ export interface components {
             /** Format: date-time */
             updatedUtc?: string;
         };
+        AzureAiWorkloadIdentityBindingSummary: {
+            aiWorkloadKind?: string;
+            azureResourceId?: string;
+            hasIdentityBinding?: boolean;
+            identityAzureResourceId?: null | string;
+            identityBindingProvenance?: null | string;
+        };
+        AzureAiWorkloadIdentityBindingsResponse: {
+            items?: components["schemas"]["AzureAiWorkloadIdentityBindingSummary"][];
+            /** Format: uuid */
+            snapshotId?: string;
+        };
         AzureBoardsConnectionTestResponse: {
             ok?: boolean;
             /** Format: int32 */
@@ -2720,6 +2732,7 @@ export interface components {
             totalCount?: number;
         };
         CloudResourceSummary: {
+            aiWorkloadKind?: null | string;
             /** Format: uuid */
             cloudResourceId?: string;
             displayName?: null | string;

@@ -156,7 +156,7 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | FND | Shipped in repo | Not done yet |
 | --- | --- | --- |
 | **185** | `AzureAiWorkloadClassifier`, tests, explorer + hub AI workload tags, data-flow parity test | Optional persisted cloud-resource tag column |
-| **186** | `AzureAiWorkloadIdentityBinder`, hub `aiWorkloadExposure` (read-only) | Persisted binding rows / dedicated list API |
+| **186** | `AzureAiWorkloadIdentityBinder`, hub `aiWorkloadExposure`, `GET …/ai-workload-identity-bindings` | Optional materialized binding table |
 | **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM); FND-186 binding API |
 | **193** | FND-187-scoped JSON oracle + harness; FND-188–190 influence/egress/write cases | Remaining matrix expansion only if product adds new exposure kinds |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
