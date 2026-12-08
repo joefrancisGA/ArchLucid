@@ -135,8 +135,17 @@ public sealed class GovernanceWorkflowServiceSameTxAuditTests
                 transaction.Object))
             .ReturnsAsync(true);
 
+        MockSequence sequence = new();
+
         durableAudit
+            .InSequence(sequence)
             .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), uow.Object, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        uow
+            .InSequence(sequence)
+            .Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commitCount++)
             .Returns(Task.CompletedTask);
 
         GovernanceWorkflowService sut = BuildSut(approvalRepo, durableAudit, uowFactory);
