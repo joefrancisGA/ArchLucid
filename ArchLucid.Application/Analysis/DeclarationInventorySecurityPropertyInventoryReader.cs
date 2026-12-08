@@ -90,6 +90,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureStorageAccount(inventoryRow)
+            && TryReadAzureStorageEffectivePublicNetworkAccess(properties, out string? storageEffectivePublicAccess))
+        {
+            value = storageEffectivePublicAccess;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
             && IsAzureStorageAccount(inventoryRow))
         {
             // Book ch. 6 defines this default for storage accounts, not for other ARM resource types.
@@ -259,8 +268,64 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (TryReadNonEmptyAuthorizedIpRangeCount(properties, out int authorizedIpRangeCount)
+            && authorizedIpRangeCount > 0)
+        {
+            value = "Restricted";
+            return true;
+        }
+
         value = "Enabled";
         return true;
+    }
+
+    private static bool TryReadNonEmptyAuthorizedIpRangeCount(JsonElement properties, out int count)
+    {
+        count = 0;
+
+        if (TryGetPropertyIgnoreCase(properties, "apiServerAccessProfile.authorizedIPRanges", out JsonElement rangesElement)
+            && rangesElement.ValueKind is JsonValueKind.Array)
+        {
+            count = rangesElement.GetArrayLength();
+
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "apiServerAccessProfile", out JsonElement profile)
+            && profile.ValueKind is JsonValueKind.Object
+            && TryGetPropertyIgnoreCase(profile, "authorizedIPRanges", out rangesElement)
+            && rangesElement.ValueKind is JsonValueKind.Array)
+        {
+            count = rangesElement.GetArrayLength();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadAzureStorageEffectivePublicNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval privateEndpointApproval =
+            AzureInventoryPublicNetworkAccessResolver.ResolvePrivateEndpointApproval(ToStringDictionary(properties));
+
+        if (privateEndpointApproval == AzureInventoryPublicNetworkAccessResolver.PrivateEndpointApproval.Approved)
+        {
+            value = "Disabled";
+            return true;
+        }
+
+        if (TryReadNestedNetworkAclDefaultAction(properties, out string? defaultAction)
+            && string.Equals(defaultAction, "Deny", StringComparison.OrdinalIgnoreCase)
+            && !TryReadProperty(properties, "publicNetworkAccess", out _))
+        {
+            value = "Disabled";
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryReadMessagingNetworkRuleSetDefaultAction(JsonElement properties, out string? value)

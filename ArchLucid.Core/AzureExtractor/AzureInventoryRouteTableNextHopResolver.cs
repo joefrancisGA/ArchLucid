@@ -39,7 +39,14 @@ public static class AzureInventoryRouteTableNextHopResolver
 
         if (nextHopType.Equals("VirtualNetworkGateway", StringComparison.OrdinalIgnoreCase))
         {
-            return TryResolveGatewayArmId(route.NextHopIpAddress, topologyNodes);
+            string? resolvedGateway = TryResolveGatewayArmId(route.NextHopIpAddress, topologyNodes);
+
+            if (!string.IsNullOrWhiteSpace(resolvedGateway))
+            {
+                return resolvedGateway;
+            }
+
+            return TryResolveSingletonGatewayArmId(topologyNodes);
         }
 
         if (nextHopType.Equals("VirtualAppliance", StringComparison.OrdinalIgnoreCase))
@@ -61,6 +68,31 @@ public static class AzureInventoryRouteTableNextHopResolver
         }
 
         return null;
+    }
+
+    private static string? TryResolveSingletonGatewayArmId(IReadOnlyList<GraphNode> topologyNodes)
+    {
+        string? resolved = null;
+
+        foreach (GraphNode node in topologyNodes)
+        {
+            string armType = ReadArmType(node);
+
+            if (!armType.Contains("virtualNetworkGateways", StringComparison.OrdinalIgnoreCase)
+                && !armType.Contains("expressRouteGateways", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (resolved is not null)
+            {
+                return null;
+            }
+
+            resolved = ArmResourceIdNormalizer.Normalize(ReadArmId(node));
+        }
+
+        return resolved;
     }
 
     private static string? TryResolveIpAddressOwner(
