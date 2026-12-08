@@ -45116,6 +45116,12 @@
             "items": {
               "$ref": "#/components/schemas/PolicyPackCoverageProofUnprovenAgentRuleRow"
             }
+          },
+          "agenticPolicyPackId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       }

@@ -1,6 +1,6 @@
 # FND-191 — AI-06 agentic posture pack (engineering closeout — partial)
 
-**Status:** Partial ship 2026-12-08 (v1.11). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row, operator **pre-finalize UI bullets** for those summaries, **policy pack detail** proof-disposition table (`GET /v1/policy-packs/agentic-ai-06/proof-disposition`), **run-scoped live proof** on that surface when `?runId=` matches the scoped review (`AgenticAiMcpRunRuleProofQueryService` — same assigned-rule evaluation path as pre-finalize), **structured** `policyPackCoverageProof` on the pre-finalize checklist row (UI prefers JSON over parsing `Detail` text; **OpenAPI-typed** in `archlucid-ui`), **GPI `services[].Tags` evidenceHints** path, and a pre-finalize **link** to the scoped policy-packs hub for the AI-06 proof table. Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
+**Status:** Partial ship 2026-12-08 (v1.12). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row, operator **pre-finalize UI bullets** for those summaries, **policy pack detail** proof-disposition table (`GET /v1/policy-packs/agentic-ai-06/proof-disposition`), **run-scoped live proof** on that surface when `?runId=` matches the scoped review (`AgenticAiMcpRunRuleProofQueryService` — same assigned-rule evaluation path as pre-finalize), **structured** `policyPackCoverageProof` on the pre-finalize checklist row (includes **`agenticPolicyPackId`** for direct pack-detail deep links), **GPI** `services[].Tags` and **`relationships[].Description`** evidenceHints paths, and pre-finalize navigation to the AI-06 **proof disposition** table (pack detail when pack id is known). Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
 
 ## Shipped
 
@@ -15,8 +15,8 @@
 
 ## Not done (leftovers)
 
-- **GPI depth:** additional nested manifest hint paths (e.g. `relationships[].Description`, tagged service lexeme probes) beyond current literals.
-- **Operator deep link:** open AI-06 pack detail directly from pre-finalize (today links to scoped policy-packs hub).
+- **GPI depth:** tagged service lexeme probes and additional manifest hint paths beyond current literals.
+- **Detail parity:** align truncated `Detail` text with full structured `unprovenAgentRules` list for non-UI consumers.
 - Live buyer dogfood narrative (GTM; not engineering closure).
 
 ## Verification

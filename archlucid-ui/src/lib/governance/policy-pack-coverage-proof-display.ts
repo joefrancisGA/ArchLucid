@@ -6,7 +6,9 @@ import {
   type PolicyPackCoverageProofDetailParts,
 } from "./policy-pack-coverage-proof-detail";
 
-export type PolicyPackCoverageProofDisplay = PolicyPackCoverageProofDetailParts;
+export type PolicyPackCoverageProofDisplay = PolicyPackCoverageProofDetailParts & {
+  readonly agenticPolicyPackId?: string | null;
+};
 
 function formatUnprovenRuleRow(
   row: NonNullable<PreFinalizeChecklistItem["policyPackCoverageProof"]>["unprovenAgentRules"][number],
@@ -32,6 +34,7 @@ export function resolvePolicyPackCoverageProofDisplay(
     return {
       headline: structured.headline?.trim() || parsePolicyPackCoverageProofDetail(item.detail)?.headline || item.detail?.trim() || "",
       unprovenRuleSummaries: structured.unprovenAgentRules.map(formatUnprovenRuleRow),
+      agenticPolicyPackId: structured.agenticPolicyPackId?.trim() || null,
     };
   }
 
@@ -39,6 +42,7 @@ export function resolvePolicyPackCoverageProofDisplay(
     return {
       headline: structured.headline.trim(),
       unprovenRuleSummaries: [],
+      agenticPolicyPackId: structured.agenticPolicyPackId?.trim() || null,
     };
   }
 
