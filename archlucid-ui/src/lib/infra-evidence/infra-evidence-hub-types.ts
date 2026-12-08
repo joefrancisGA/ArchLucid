@@ -137,6 +137,7 @@ export type CloudResourceAiWorkloadExposureSection = {
   hasIdentityBinding: boolean;
   identityAzureResourceId: string | null;
   identityBindingProvenance: string | null;
+  entraDirectGroupNodeIds?: string[] | null;
 };
 
 export type CloudResourceEvidenceHubResponse = {

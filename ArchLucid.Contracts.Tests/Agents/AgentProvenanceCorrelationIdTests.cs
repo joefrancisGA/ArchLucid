@@ -18,4 +18,20 @@ public sealed class AgentProvenanceCorrelationIdTests
 
         key.Should().Be("run-a:task-b:Compliance");
     }
+
+    [Fact]
+    public void Format_rejects_blank_run_id()
+    {
+        Action act = () => AgentProvenanceCorrelationId.Format("   ", "task-b", AgentType.Compliance);
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Format_rejects_blank_task_id()
+    {
+        Action act = () => AgentProvenanceCorrelationId.Format("run-a", "", AgentType.Compliance);
+
+        act.Should().Throw<ArgumentException>();
+    }
 }

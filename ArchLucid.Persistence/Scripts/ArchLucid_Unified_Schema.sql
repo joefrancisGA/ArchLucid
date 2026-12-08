@@ -9677,6 +9677,40 @@ END;
 
 GO
 
+IF OBJECT_ID(N'dbo.AzureAiWorkloadIdentityBindings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AzureAiWorkloadIdentityBindings
+    (
+        BindingRowId             UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_AzureAiWorkloadIdentityBindings PRIMARY KEY CLUSTERED,
+        SnapshotId               UNIQUEIDENTIFIER NOT NULL,
+        TenantId                 UNIQUEIDENTIFIER NOT NULL,
+        WorkloadAzureResourceId  NVARCHAR(1024)    NOT NULL,
+        AiWorkloadKind           NVARCHAR(64)      NOT NULL,
+        HasIdentityBinding       BIT               NOT NULL,
+        IdentityAzureResourceId  NVARCHAR(1024)    NULL,
+        BindingProvenance        INT               NULL,
+        EntraDirectGroupNodeIdsJson NVARCHAR(MAX)    NULL,
+        CONSTRAINT FK_AzureAiWorkloadIdentityBindings_Snapshots
+            FOREIGN KEY (SnapshotId) REFERENCES dbo.AzureInventorySnapshots (SnapshotId),
+        CONSTRAINT UQ_AzureAiWorkloadIdentityBindings_Tenant_Snapshot_Workload
+            UNIQUE (TenantId, SnapshotId, WorkloadAzureResourceId)
+    );
+
+    CREATE NONCLUSTERED INDEX IX_AzureAiWorkloadIdentityBindings_Tenant_Snapshot
+        ON dbo.AzureAiWorkloadIdentityBindings (TenantId, SnapshotId);
+END;
+
+GO
+
+IF OBJECT_ID(N'dbo.AzureAiWorkloadIdentityBindings', N'U') IS NOT NULL
+   AND COL_LENGTH(N'dbo.AzureAiWorkloadIdentityBindings', N'EntraDirectGroupNodeIdsJson') IS NULL
+BEGIN
+    ALTER TABLE dbo.AzureAiWorkloadIdentityBindings
+        ADD EntraDirectGroupNodeIdsJson NVARCHAR(MAX) NULL;
+END;
+
+GO
+
 IF OBJECT_ID(N'dbo.AzureInventoryIdentities', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.AzureInventoryIdentities
