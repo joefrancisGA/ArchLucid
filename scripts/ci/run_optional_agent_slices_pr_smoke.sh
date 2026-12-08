@@ -39,6 +39,7 @@ python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_disposable_sql_pairing_meta_smoke.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
+python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
 python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
 python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
 python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
@@ -57,6 +58,8 @@ python3 scripts/tests/test_fnd122_offline_discovery_meta_smoke.py
 python3 scripts/tests/test_optional_agent_slices_pr_smoke_parity.py
 python3 scripts/tests/test_fnd_assurance_merge_hints.py
 python3 scripts/tests/test_fnd122_operational_plan_workflow_paths_ratchet.py
+python3 scripts/tests/test_script_workflow_pull_request_paths_ratchet.py
+python3 scripts/ci/tests/test_script_workflow_pr_paths.py
 python3 scripts/tests/test_fnd110_live_catalog_workflow_smoke.py
 python3 scripts/tests/test_fnd115_playwright_matrix_catalog_ratchet.py
 python3 scripts/tests/test_focused_api_sql_cases_count_ratchet.py

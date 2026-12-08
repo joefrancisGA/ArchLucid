@@ -45,4 +45,28 @@ public sealed class ArchitectureRiskRegisterStaleEvaluatorTests
 
         stale.Should().BeTrue();
     }
+
+    [Fact]
+    public void IsStale_returns_false_when_deferred_revisit_still_in_the_future()
+    {
+        bool stale = ArchitectureRiskRegisterStaleEvaluator.IsStale(
+            Disposition.Deferred,
+            revisitDueUtc: Now.AddDays(7),
+            waiverExpiresAtUtc: null,
+            Now);
+
+        stale.Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsStale_returns_false_when_past_due_revisit_but_disposition_is_not_deferred()
+    {
+        bool stale = ArchitectureRiskRegisterStaleEvaluator.IsStale(
+            Disposition.Accepted,
+            revisitDueUtc: Now.AddDays(-1),
+            waiverExpiresAtUtc: null,
+            Now);
+
+        stale.Should().BeFalse();
+    }
 }

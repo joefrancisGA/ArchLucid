@@ -22,6 +22,12 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
+import {
+  SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
+} from "@/lib/product-line/securenow-ai-agent-exposure";
 import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
 
 export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
@@ -115,6 +121,34 @@ export function RemediationFactoryPriorityTable(props: {
                 <EnterpriseTableCell className="tabular-nums text-right">
                   <span className="inline-flex items-center gap-2">
                     {storedRankOrder ?? queueRankOrder}
+                    {row.aiAgentExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-ai-exposure-${row.findingId}`}
+                      />
+                    ) : null}
+                    {row.aiRetrievalStoreWriteExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-retrieval-write-${row.findingId}`}
+                      />
+                    ) : null}
+                    {row.aiEgressExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-ai-egress-${row.findingId}`}
+                      />
+                    ) : null}
+                    {row.aiDeclaredInfluenceExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-declared-influence-${row.findingId}`}
+                      />
+                    ) : null}
                     {selected ? <StatusTag kind="ready" label="Inspecting" /> : null}
                   </span>
                 </EnterpriseTableCell>

@@ -130,10 +130,16 @@ export type SecurityEvidencePathDetail = {
   routing: ReadonlyArray<SecurityEvidencePathRoutingRow>;
 };
 
+export type OperationalSecurityFindingMetadataRow = {
+  metadataKey: string;
+  metadataValue: string | null;
+};
+
 export type OperationalSecurityFindingDetail = {
   findingId: string;
   pathId: string | null;
   title: string | null;
+  metadata: ReadonlyArray<OperationalSecurityFindingMetadataRow>;
 };
 
 export type SecurityEvidencePathRankSummary = {
@@ -151,6 +157,10 @@ export type SecurityEvidencePathRankSummary = {
   pathKind: string;
   pathConfidenceBand: string;
   computedUtc: string;
+  aiAgentExposure?: boolean;
+  aiRetrievalStoreWriteExposure?: boolean;
+  aiEgressExposure?: boolean;
+  aiDeclaredInfluenceExposure?: boolean;
   relatedCutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
 };
 

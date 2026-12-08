@@ -1,4 +1,4 @@
-> **Scope:** Engineering closeout for **FND-122** operational-plan timing, rollback honesty, and mounted approval harnesses on `master`; production custodian work remains GTM/owner-tracked.
+> **Scope:** Engineering closeout for delivered FND-122 offline assurance, mounted timing advisory HTTP, and disposable SQL approval paths; not production custodian activation or live cloud rehearsal.
 
 # FND-122 — engineering closeout (2026-12-07)
 

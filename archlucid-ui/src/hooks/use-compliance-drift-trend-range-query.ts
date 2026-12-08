@@ -21,11 +21,14 @@ export function useComplianceDriftTrendRangeQuery(
   options?: UseComplianceDriftTrendRangeQueryOptions,
 ) {
   const scope = useOperatorScopeQueryKey();
+  const trimmedFromUtc = fromUtc.trim();
+  const trimmedToUtc = toUtc.trim();
+  const boundsReady = trimmedFromUtc.length > 0 && trimmedToUtc.length > 0;
 
   return useQuery<ComplianceDriftTrendPoint[]>({
-    queryKey: operatorQueryKeys.complianceDriftTrendRange(scope, fromUtc, toUtc),
-    queryFn: () => getComplianceDriftTrend(fromUtc, toUtc, 1440),
-    enabled: options?.enabled ?? true,
+    queryKey: operatorQueryKeys.complianceDriftTrendRange(scope, trimmedFromUtc, trimmedToUtc),
+    queryFn: () => getComplianceDriftTrend(trimmedFromUtc, trimmedToUtc, 1440),
+    enabled: (options?.enabled ?? true) && boundsReady,
     staleTime: OPERATOR_QUERY_STALE_MS,
     gcTime: OPERATOR_QUERY_GC_MS,
     retry: false,

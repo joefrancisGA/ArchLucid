@@ -20,6 +20,7 @@ export const OPERATOR_SHELL_STATUS_CONCERN_GATE_CONSUMER_RELATIVE_PATHS = [
   "src/hooks/use-featured-completed-sample-query.ts",
   "src/hooks/use-governance-reviews-awaiting-action-query.ts",
   "src/hooks/use-operator-stickiness-snapshot-query.ts",
+  "src/hooks/use-attention-partition-previews.ts",
 ] as const;
 
 export const OPERATOR_SHELL_STATUS_CONCERN_GATE_HOOK_IMPORT =

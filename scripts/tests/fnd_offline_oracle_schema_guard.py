@@ -8,6 +8,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 OFFLINE_ORACLE_PATHS = [
+    Path("tests/assurance/fnd193/ai-agent-exposure-regression-cases.json"),
     Path("tests/assurance/fnd118/scoped-absence-oracle-cases.json"),
     Path("tests/assurance/fnd119/continuity-oracle-cases.json"),
     Path("tests/assurance/fnd119/continuity-preview-oracle-cases.json"),

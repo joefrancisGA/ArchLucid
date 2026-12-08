@@ -17,7 +17,8 @@ public sealed class CapabilityToFlowEngine(
         ScopeContext scope,
         Guid snapshotId,
         string actorId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SecureNowArchitectEngineRunScope? runScope = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
@@ -41,7 +42,7 @@ public sealed class CapabilityToFlowEngine(
         }
 
         IReadOnlyList<CapabilityToFlowCandidate> candidates =
-            CapabilityToFlowEnumerator.Enumerate(snapshot, new PrivilegePathEngineOptions(), analysisSnapshot);
+            CapabilityToFlowEnumerator.Enumerate(snapshot, new PrivilegePathEngineOptions(), analysisSnapshot, runScope);
 
         if (candidates.Count == 0)
         {
@@ -105,6 +106,20 @@ public sealed class CapabilityToFlowEngine(
             string title = CapabilityToFlowNarrative.BuildTitle(candidate);
             string description = CapabilityToFlowNarrative.BuildDescription(candidate);
 
+            Dictionary<string, string?> metadata = new()
+            {
+                ["pathKind"] = PathKind.CapabilityToFlow.ToString(),
+                ["hasUnrestrictedEgressHop"] = candidate.HasUnrestrictedEgressHop.ToString(),
+                ["hopCount"] = candidate.Hops.Count.ToString(),
+            };
+
+            AiAgentExposureFindingProjector.ApplyToCapabilityToFlowPath(metadata, candidate, snapshot);
+            AiEgressCapabilityToFlowFindingProjector.ApplyToCapabilityToFlowPath(metadata, candidate, snapshot);
+
+            title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata);
+            title = AiEgressCapabilityToFlowNarrative.AugmentTitle(title, metadata);
+            description = AiEgressCapabilityToFlowNarrative.AugmentDescription(description, metadata, candidate);
+
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
                 Provider = CloudProvider.Azure,
@@ -124,12 +139,7 @@ public sealed class CapabilityToFlowEngine(
                 BlastRadius = severity.BlastRadius,
                 Status = OperationalSecurityFindingStatus.Open,
                 RawEvidenceReference = $"snapshot:{snapshotId:D}",
-                Metadata = new Dictionary<string, string?>
-                {
-                    ["pathKind"] = PathKind.CapabilityToFlow.ToString(),
-                    ["hasUnrestrictedEgressHop"] = candidate.HasUnrestrictedEgressHop.ToString(),
-                    ["hopCount"] = candidate.Hops.Count.ToString(),
-                },
+                Metadata = metadata,
             });
         }
 

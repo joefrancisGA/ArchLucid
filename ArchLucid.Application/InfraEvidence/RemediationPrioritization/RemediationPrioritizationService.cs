@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -46,6 +47,34 @@ public sealed class RemediationPrioritizedFinding
     }
 
     public string? PatternKey
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks an AI agent exposure path (FND-187).</summary>
+    public bool AiAgentExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks retrieval store write exposure (FND-188).</summary>
+    public bool AiRetrievalStoreWriteExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks AI egress capability-to-flow (FND-189).</summary>
+    public bool AiEgressExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks declared untrusted influence exposure (FND-190).</summary>
+    public bool AiDeclaredInfluenceExposure
     {
         get;
         init;
@@ -188,6 +217,9 @@ public sealed class RemediationPrioritizationService(
                 ComputedUtc = utcNow,
             });
 
+            IReadOnlyList<OperationalSecurityFindingMetadataRecord> findingMetadata =
+                metadataByFindingId[finding.FindingId].ToList();
+
             ranked.Add(new RemediationPrioritizedFinding
             {
                 FindingId = finding.FindingId,
@@ -197,6 +229,14 @@ public sealed class RemediationPrioritizationService(
                 CloudResourceId = finding.CloudResourceId,
                 ControlId = finding.ControlId,
                 PatternKey = match?.PatternKey,
+                AiAgentExposure = OperationalFindingAiAgentExposureDetector.IsTagged(finding, findingMetadata),
+                AiRetrievalStoreWriteExposure = OperationalFindingAiRetrievalStoreWriteExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
+                AiEgressExposure = OperationalFindingAiEgressExposureDetector.IsTagged(finding, findingMetadata),
+                AiDeclaredInfluenceExposure = OperationalFindingAiDeclaredInfluenceExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
             });
         }
 
