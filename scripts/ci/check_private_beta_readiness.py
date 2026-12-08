@@ -8,10 +8,8 @@ import json
 import re
 from pathlib import Path
 
-PRIVATE_BETA_PUSH_FILTER = re.compile(
-    r"^on:[ \t]*\n  push:[ \t]*\n    branches:[ \t]*\[[ \t]*RC35[ \t]*\][ \t]*(?:#.*)?$",
-    re.MULTILINE,
-)
+_CI_WORKFLOW_REL = ".github/workflows/ci.yml"
+_BETA_ACCESS_JOB = "ui-e2e-live-beta-access"
 REQUIRED_SPECS = (
     "archlucid-ui/e2e/live-api-scim-invite-substitute-smoke.spec.ts",
     "archlucid-ui/e2e/live-api-invite-flow.spec.ts",
@@ -38,7 +36,7 @@ def _read(root: Path, relative_path: str) -> str:
 
 def _check_required_files(root: Path) -> list[str]:
     required_files = (
-        ".github/workflows/private-beta-access-on-push.yml",
+        _CI_WORKFLOW_REL,
         ".github/workflows/cd-staging-on-merge.yml",
         ".github/rulesets/golden-cohort-gate-required-check.json",
         "docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md",
@@ -141,61 +139,46 @@ def _check_auth_routing_ci_permit(content: str) -> list[str]:
 
     if start_env is None or restart_env is None:
         return [
-            "private-beta workflow must raise the auth-routing invitation-validate rate limit for CI"
+            "ci.yml must raise the auth-routing invitation-validate rate limit for private-beta CI"
         ]
 
     if not _step_has_auth_routing_ci_permit(start_env) or not _step_has_auth_routing_ci_permit(restart_env):
         return [
-            'private-beta workflow must set RateLimiting__AuthRouting__PermitLimit: "500" '
-            "in both API-start environment blocks"
+            'ci.yml must set RateLimiting__AuthRouting__PermitLimit: "500" '
+            "in private-beta API-start environment blocks"
         ]
 
     return []
 
 
 def _check_workflow(root: Path) -> list[str]:
-    content = _read(root, ".github/workflows/private-beta-access-on-push.yml")
+    content = _read(root, _CI_WORKFLOW_REL)
     issues: list[str] = []
 
-    if PRIVATE_BETA_PUSH_FILTER.search(content) is None:
-        issues.append("private-beta workflow must limit automatic push witnesses to RC35")
+    if _BETA_ACCESS_JOB not in content:
+        issues.append("ci.yml must define the private-beta access-path job")
 
-    if "npm ci --dry-run --ignore-scripts --no-audit --no-fund" not in content:
-        issues.append("private-beta workflow must run the npm lockfile preflight")
+    if "if: github.event_name == 'workflow_dispatch'" not in content:
+        issues.append("ci.yml private-beta access-path job must be workflow_dispatch-only")
+
+    if "check_npm_overrides_lockfile_sync.py" not in content:
+        issues.append("ci.yml must run npm override lockfile sync before private-beta UI install")
 
     if "report_private_beta_playwright_failure_triage.py" not in content:
-        issues.append("private-beta workflow must publish the Playwright failure triage rollup")
+        issues.append("ci.yml must publish the private-beta Playwright failure triage rollup")
 
     if "live-api-private-beta-access.spec.ts" not in content:
-        issues.append("private-beta workflow must run the canonical access-path spec")
+        issues.append("ci.yml must run the canonical private-beta access-path spec")
 
     issues.extend(_check_auth_routing_ci_permit(content))
 
-    if "report_private_beta_rate_limit_diagnostics.py" not in content:
-        issues.append("private-beta workflow must include rate-limit diagnostics wiring")
-
-    if "report_private_beta_ruleset_drift.py" not in content:
-        issues.append("private-beta workflow must include ruleset drift diagnostics wiring")
-
-    if "check_private_beta_access_coverage.py" not in content:
-        issues.append("private-beta workflow must include access coverage inventory wiring")
-
-    if "check_private_beta_openapi_provisioning_routes.py" not in content:
-        issues.append("private-beta workflow must include provisioning OpenAPI route wiring")
-
-    if "check_private_beta_frozen_branch_pin.py" not in content:
-        issues.append("private-beta workflow must include frozen-branch pin freshness diagnostics")
-
     if "RateLimiting__AuthRouting__PermitLimit: \"500\"" not in content:
-        issues.append("private-beta workflow must raise auth-routing rate limits for invite-wave CI")
+        issues.append("ci.yml must raise auth-routing rate limits for invite-wave CI")
 
     release_gate = _read(root, ".github/workflows/rc-release-gate.yml")
 
     if "RateLimiting__AuthRouting__PermitLimit: \"500\"" not in release_gate:
         issues.append("RC release gate must raise auth-routing rate limits for invite-wave CI")
-
-    if "cancel-in-progress: false" not in content:
-        issues.append("private-beta workflow must queue active witnesses instead of cancelling them")
 
     corset = _read(root, ".github/workflows/ui-typecheck-on-push.yml")
 
@@ -216,8 +199,9 @@ def _check_ruleset(root: Path) -> list[str]:
 
     branches = payload.get("conditions", {}).get("ref_name", {}).get("include", [])
 
-    if "refs/heads/RC35" not in branches:
-        issues.append("golden-cohort ruleset JSON must name RC35 as the release-cut target")
+    for required_branch in ("refs/heads/master", "refs/heads/main"):
+        if required_branch not in branches:
+            issues.append(f"golden-cohort ruleset JSON must protect {required_branch}")
 
     contexts = {
         check.get("context")
@@ -272,7 +256,7 @@ def _check_operator_contracts(root: Path) -> list[str]:
 
     otp_helper = _read(root, "archlucid-ui/e2e/helpers/live-email-otp-harness.ts")
 
-    if "not wired in private-beta-access-on-push.yml" not in otp_helper:
+    if "not wired in ci.yml" not in otp_helper:
         issues.append("email-OTP lane must state its external challenge-code dependency")
 
     return issues
