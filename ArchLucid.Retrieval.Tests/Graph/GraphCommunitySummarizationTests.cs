@@ -129,6 +129,63 @@ public sealed class KnowledgeGraphCommunityRetrievalDocumentBuilderTests
         documents[0].Content.Should().Contain("Web and data tiers");
         documents[0].DocumentId.Should().Be($"graph-{snapshotId:N}-community-community-0");
     }
+
+    [Fact]
+    public void BuildFromCommunities_content_hash_changes_when_member_labels_change()
+    {
+        Guid snapshotId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid tenantId = Guid.NewGuid();
+        Guid workspaceId = Guid.NewGuid();
+        Guid projectId = Guid.NewGuid();
+
+        GraphCommunitySummary summary = new()
+        {
+            CommunityId = "community-0",
+            MemberNodeIds = ["a", "b"],
+            Summary = "Stable summary text.",
+        };
+
+        GraphSnapshot snapshotAlphaLabels = new()
+        {
+            GraphSnapshotId = snapshotId,
+            RunId = Guid.NewGuid(),
+            CreatedUtc = DateTime.UtcNow,
+            Nodes =
+            [
+                new GraphNode { NodeId = "a", Label = "Alpha web" },
+                new GraphNode { NodeId = "b", Label = "Alpha data" },
+            ],
+        };
+
+        GraphSnapshot snapshotBetaLabels = new()
+        {
+            GraphSnapshotId = snapshotId,
+            RunId = snapshotAlphaLabels.RunId,
+            CreatedUtc = snapshotAlphaLabels.CreatedUtc,
+            Nodes =
+            [
+                new GraphNode { NodeId = "a", Label = "Beta web" },
+                new GraphNode { NodeId = "b", Label = "Beta data" },
+            ],
+        };
+
+        RetrievalDocument alphaDoc = KnowledgeGraphCommunityRetrievalDocumentBuilder.BuildFromCommunities(
+            snapshotAlphaLabels,
+            tenantId,
+            workspaceId,
+            projectId,
+            [summary]).Single();
+
+        RetrievalDocument betaDoc = KnowledgeGraphCommunityRetrievalDocumentBuilder.BuildFromCommunities(
+            snapshotBetaLabels,
+            tenantId,
+            workspaceId,
+            projectId,
+            [summary]).Single();
+
+        alphaDoc.Content.Should().NotBe(betaDoc.Content);
+        alphaDoc.ContentHash.Should().NotBe(betaDoc.ContentHash);
+    }
 }
 
 [Trait("Category", "Unit")]
