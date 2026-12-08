@@ -91,8 +91,14 @@ public static class HostedAzureForensicArmResourceDocumentCollector
                     if (!readerGetBudgetExhausted)
                     {
                         readerGetBudgetExhausted = true;
-                        warnings.Add(
-                            $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted}:{maxReaderGetAttempts}");
+
+                        // Keep the warning code stable for downstream consumers (telemetry aggregation, alert rules, UI mapping).
+                        warnings.Add(AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted);
+
+                        // Emit contextual data (cap) separately so it does not change the warning identifier.
+                        logger.LogWarning(
+                            "Reader GET budget exhausted. MaxReaderGetAttempts={MaxReaderGetAttempts}",
+                            maxReaderGetAttempts);
                     }
                 }
                 else
