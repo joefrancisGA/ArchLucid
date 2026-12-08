@@ -153,7 +153,7 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | --- | --- | --- |
 | **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
 | **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
-| **187** | Matchers, seed augmenter, finding projector, engine tests; UI path inspect `StatusTag` from finding metadata | Remediation factory path-view filter; full post-materialize seeding from bindings; buyer-demo workspace |
+| **187** | Matchers, seed augmenter, finding projector, engine tests; UI path inspect `StatusTag`; remediation factory priority-queue + ranked-paths `pathView=ai-agent-exposure` (`aiAgentExposure` on API rows) | Full post-materialize seeding from bindings; buyer-demo workspace |
 | **188** | Write matcher + `aiRetrievalStoreWriteExposure` metadata on tagged privilege findings | Pack copy; standalone finding type if product wants split |
 | **189** | — | Capability-to-flow from AI-bound identities |
 | **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |

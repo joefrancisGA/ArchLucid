@@ -206,6 +206,7 @@ const PATH_VIEWS = [
   { value: "public-exposure", label: "Public exposure" },
   { value: "privilege", label: "Privilege paths" },
   { value: "insufficient-evidence", label: "Insufficient evidence" },
+  { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
 ] as const;
 
 function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {
@@ -1159,13 +1160,14 @@ export function RemediationFactoryClient() {
         )}
         {selectedPathId === null || pathViewFiltersExpanded ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Ranked path views">
-            {PATH_VIEWS.map((view) => (
+            {PATH_VIEWS.filter((view) => view.value !== "ai-agent-exposure" || productLine === "security").map((view) => (
               <Button
                 key={view.value}
                 type="button"
                 size="sm"
                 variant={pathView === view.value ? "default" : "outline"}
                 aria-pressed={pathView === view.value}
+                data-testid={`remediation-path-view-${view.value}`}
                 onClick={() => setPathView(view.value)}
               >
                 {rankedPathsQuery.isSuccess

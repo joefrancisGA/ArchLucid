@@ -172,6 +172,7 @@ type SecurityEvidencePathRankCore = {
   pathKind: string;
   pathConfidenceBand: string;
   computedUtc: string;
+  aiAgentExposure?: boolean;
 };
 
 function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore {
@@ -190,6 +191,7 @@ function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore
     pathKind: mapRawCodeField(raw.pathKind),
     pathConfidenceBand: mapRawCodeField(raw.pathConfidenceBand),
     computedUtc: mapStoredUtc(raw.computedUtc),
+    aiAgentExposure: raw.aiAgentExposure === true,
   };
 }
 
