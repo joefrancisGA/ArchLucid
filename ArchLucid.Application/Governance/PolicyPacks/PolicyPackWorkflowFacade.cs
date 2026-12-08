@@ -174,6 +174,9 @@ public sealed partial class PolicyPackWorkflowFacade(
         if (assignment is null)
             return new PolicyPackAssignWorkflowResult(PolicyPackAssignOutcome.VersionNotFound, null);
 
+        if (_conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
+
         return new PolicyPackAssignWorkflowResult(PolicyPackAssignOutcome.Assigned, assignment);
     }
 
@@ -197,6 +200,9 @@ public sealed partial class PolicyPackWorkflowFacade(
             return PolicyPackArchiveAssignmentOutcome.OrganizationRequiredLock;
 
         bool archived = await _policyPacksApp.TryArchiveAssignmentAsync(scope.TenantId, assignmentId, ct);
+
+        if (archived && _conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
 
         return archived
             ? PolicyPackArchiveAssignmentOutcome.Archived

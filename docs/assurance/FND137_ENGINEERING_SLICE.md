@@ -23,13 +23,14 @@
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
 | `ConditionalRiskAcceptanceRevalidationPostSelectionHandoff` | Log-only FND-138/139 preview after non-empty selection |
 | `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
-| Policy pack publish | `TryPublishVersionAsync` → policy pin selection |
+| Policy pack publish / assign / archive | Workflow facade → policy pin selection |
+| Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
-- Run-finding severity ingest producer (review trail + disposition wired; automated severity-only ingest open)
+- Trusted approval publisher → incremental index projector (FND-136 writer still SQL-test-only)
 - Index sync on authorized approval append (blocked on publisher principal)
 - FND-138 observed-evidence validity (handoff logs `ReviewRequired` preview only until evidence producer exists)
 - FND-140 incremental vs full equivalence proof on product pipelines

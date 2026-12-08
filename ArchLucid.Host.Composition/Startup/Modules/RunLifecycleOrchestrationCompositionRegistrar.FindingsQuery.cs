@@ -104,6 +104,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
         services.AddScoped<IConditionalRiskAcceptanceRevalidationPolicyListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier>();
         services.AddScoped<IArchitectureRiskRegisterService, ArchitectureRiskRegisterService>();
         services.AddScoped<IArchitectureDecisionRegisterService, ArchitectureDecisionRegisterService>();
         services.AddScoped<IFindingAnalysisContextBuilder, FindingAnalysisContextBuilder>();
