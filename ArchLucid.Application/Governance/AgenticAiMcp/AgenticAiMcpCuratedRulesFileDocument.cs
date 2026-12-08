@@ -34,6 +34,13 @@ public sealed class AgenticAiMcpCuratedRulesFilePack
         get;
         set;
     }
+
+    [JsonPropertyName("version")]
+    public string? Version
+    {
+        get;
+        set;
+    }
 }
 
 public sealed class AgenticAiMcpCuratedRulesFileRule
