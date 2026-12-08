@@ -19,4 +19,16 @@ public sealed class AgenticAiMcpProofDispositionCatalogResponse
         get;
         init;
     } = [];
+
+    public string? RunId
+    {
+        get;
+        init;
+    }
+
+    public IReadOnlyList<AgenticAiMcpRunRuleProofStatusRow> RunProofStatuses
+    {
+        get;
+        init;
+    } = [];
 }

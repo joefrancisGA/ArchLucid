@@ -11,13 +11,35 @@ public sealed partial class PolicyPacksController
     [HttpGet("agentic-ai-06/proof-disposition")]
     [ProducesResponseType(typeof(AgenticAiMcpProofDispositionCatalogResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public IActionResult GetAgenticAiMcpProofDispositionCatalog()
+    public async Task<IActionResult> GetAgenticAiMcpProofDispositionCatalog(
+        [FromQuery] Guid? runId,
+        CancellationToken cancellationToken = default)
     {
         AgenticAiMcpProofDispositionCatalogResponse? catalog = AgenticAiMcpProofDispositionCatalogBuilder.TryBuild();
 
         if (catalog is null)
             return NotFound();
 
-        return Ok(catalog);
+        if (runId is not Guid runKey || runKey == Guid.Empty)
+            return Ok(catalog);
+
+        IReadOnlyList<AgenticAiMcpRunRuleProofStatusRow>? runStatuses =
+            await _agenticAiMcpRunRuleProofQuery
+                .TryGetAssignedRuleStatusesAsync(runKey, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (runStatuses is null)
+            return NotFound();
+
+        AgenticAiMcpProofDispositionCatalogResponse enriched = new()
+        {
+            PackDisplayName = catalog.PackDisplayName,
+            FrameworkMappingDisclaimer = catalog.FrameworkMappingDisclaimer,
+            Rules = catalog.Rules,
+            RunId = runKey.ToString("D"),
+            RunProofStatuses = runStatuses,
+        };
+
+        return Ok(enriched);
     }
 }

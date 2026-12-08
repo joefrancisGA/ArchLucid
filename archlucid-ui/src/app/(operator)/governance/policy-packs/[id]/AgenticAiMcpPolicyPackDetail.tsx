@@ -31,7 +31,7 @@ export function AgenticAiMcpPolicyPackDetail(props: AgenticAiMcpPolicyPackDetail
       isGloballyActive={props.isGloballyActive}
       scopedReviewId={props.scopedReviewId}
       packsHubHref={props.packsHubHref}
-      additionalSections={<AgenticAiMcpProofDispositionSection />}
+      additionalSections={<AgenticAiMcpProofDispositionSection scopedReviewId={props.scopedReviewId} />}
     />
   );
 }
