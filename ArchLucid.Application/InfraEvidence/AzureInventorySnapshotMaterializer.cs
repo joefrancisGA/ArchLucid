@@ -432,7 +432,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     resources,
                     DecliningTemporalObservationRefreshReader.Instance,
                     TimeProvider.System,
-                    cancellationToken);
+                    cancellationToken: cancellationToken);
 
                 logger.LogDebug(
                     "Scoped snapshot temporal coherence {Band} ({Reason}) recollection {Disposition} attempts={Attempts} for SnapshotId={SnapshotId}.",
