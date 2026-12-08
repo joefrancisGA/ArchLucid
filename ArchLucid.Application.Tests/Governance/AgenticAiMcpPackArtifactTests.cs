@@ -1,0 +1,35 @@
+using ArchLucid.Application.Governance.AgenticAiMcp;
+using ArchLucid.Application.Governance.DefaultPolicyPacks;
+
+using FluentAssertions;
+
+namespace ArchLucid.Application.Tests.Governance;
+
+[Trait("Category", "Unit")]
+public sealed class AgenticAiMcpPackArtifactTests
+{
+    [Fact]
+    public void Curated_rules_artifact_has_disclaimer_and_no_critical_severity()
+    {
+        string? repoRoot = DefaultPolicyPackCoverageTestSupport.TryFindRepoRoot();
+        repoRoot.Should().NotBeNull();
+
+        AgenticAiMcpCuratedRulesFileDocument document =
+            AgenticAiMcpCuratedRulesDocumentLoader.LoadFromRepoRoot(repoRoot!);
+
+        document.Pack!.FrameworkMappingDisclaimer.Should().Contain(
+            AgenticAiMcpPackConstants.FrameworkMappingDisclaimerSubstring);
+        document.Pack.Description.Should().Contain("not safety certification");
+
+        document.Rules.Should().NotContain(r =>
+            string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Bundled_manifest_includes_agentic_ai_mcp_pack()
+    {
+        IReadOnlyList<DefaultPolicyPackBundleDefinition> bundles = DefaultPolicyPackBundledManifest.LoadBundles();
+
+        bundles.Select(b => b.DisplayName).Should().Contain(DefaultPolicyPackCatalog.AgenticAiMcpDisplayName);
+    }
+}

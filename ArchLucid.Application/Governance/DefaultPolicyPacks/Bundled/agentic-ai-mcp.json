@@ -1,0 +1,42 @@
+{
+  "complianceRuleIds": [],
+  "complianceRuleKeys": [
+    "agent-registry-001",
+    "agent-registry-002",
+    "agent-registry-003",
+    "agent-auth-001",
+    "agent-auth-002",
+    "agent-bounds-001",
+    "agent-bounds-002",
+    "agent-bounds-003",
+    "agent-sandbox-001",
+    "agent-sandbox-002",
+    "agent-gate-001",
+    "agent-gate-002",
+    "agent-gate-003",
+    "agent-audit-001",
+    "agent-audit-002",
+    "agent-blast-001",
+    "agent-blast-002",
+    "agent-blast-003",
+    "agent-blast-004"
+  ],
+  "alertRuleIds": [],
+  "compositeAlertRuleIds": [],
+  "advisoryDefaults": {
+    "severityFloor": "warning",
+    "priorityFloor": "P0",
+    "scanDepth": "standard"
+  },
+  "metadata": {
+    "templateId": "agentic-ai-mcp-v1",
+    "pack.displayName": "Agentic AI & Tool-Use Governance",
+    "pack.category": "AI Governance",
+    "pack.version": "1.0.0",
+    "pack.isDefault": "true",
+    "pack.slug": "agentic-ai-mcp",
+    "pack.description": "Architecture-review posture for agentic AI tool use and MCP governance. Thematic OWASP/NIST/ATLAS mapping only; not autonomous-agent safety certification.",
+    "frameworkMappingDisclaimer": "Framework references are thematic mapping for reviewers only; not safety certification of autonomous AI agents.",
+    "curatedRulesArtifact": "docs/samples/policy-packs/agentic-ai-mcp-rules-v1.json"
+  }
+}
