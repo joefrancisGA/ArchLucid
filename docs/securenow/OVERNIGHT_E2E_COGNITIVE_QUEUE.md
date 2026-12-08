@@ -15,12 +15,13 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 54 | Aspects-tenant-bool | `cursor/test-aspects-tenant-boolean-parser-577a` | `TenantSettingBooleanParserTests` |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 52 | Aspects-engine-controls | #10282 |
 | 51 | Aspects-trial-abuse | #10276 |
 | 50 | Aspects-tenancy-slug | #10261 |
 | 49 | Aspects-provenance | #10242 |
@@ -41,7 +42,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 52 | Aspects-engine-controls | #10282 | `cursor/test-aspects-finding-engine-controls-577a` |
+| 53 | Aspects-density-merger | #10291 | `cursor/test-aspects-insight-density-merger-577a` |
 
 ## Queued (dequeue in order)
 
