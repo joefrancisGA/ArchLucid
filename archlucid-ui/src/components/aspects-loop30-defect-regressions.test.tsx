@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { AI_USAGE_SELECTABLE_DAILY_METRICS } from "@/lib/administration/ai-usage-daily-metric-url";
 import { parseSettingsMasterSearchQuery } from "@/lib/administration/settings-master-search-url";
 import { dailyMetricValue } from "@/lib/ai-usage-dashboard-formatters";
 import { tryWorkbookAgentModelCatalogDemoFallback } from "@/lib/internal/agent-model-catalog-demo-fallback";
@@ -17,13 +16,15 @@ describe("ASPECTS-FE-D-48165-agent-model-catalog-demo-fallback-on-api-failure", 
   it("does not return workbook demo rows outside development", () => {
     const originalEnv = process.env.NODE_ENV;
 
-    process.env.NODE_ENV = "production";
-    expect(tryWorkbookAgentModelCatalogDemoFallback()).toBeNull();
+    try {
+      process.env.NODE_ENV = "production";
+      expect(tryWorkbookAgentModelCatalogDemoFallback()).toBeNull();
 
-    process.env.NODE_ENV = "development";
-    expect(tryWorkbookAgentModelCatalogDemoFallback()?.length).toBeGreaterThan(0);
-
-    process.env.NODE_ENV = originalEnv;
+      process.env.NODE_ENV = "development";
+      expect(tryWorkbookAgentModelCatalogDemoFallback()?.length).toBeGreaterThan(0);
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
   });
 });
 
@@ -43,18 +44,9 @@ describe("ASPECTS-FE-D-48172-ai-usage-daily-operations-requests-proxy", () => {
 });
 
 describe("ASPECTS-FE-D-48172-ai-usage-metric-chips-source", () => {
-  it("limits daily usage metric chips to cost and tokens only", () => {
-    const source = readFileSync(
-      join(
-        __dirname,
-        "../app/(operator)/administration/ai-usage/_sections/ai-usage/AiUsageDailyUsagePanel.tsx",
-      ),
-      "utf8",
-    );
-
-    expect(source).toContain('"cost"');
-    expect(source).toContain('"tokens"');
-    expect(source).not.toContain('"operations"');
-    expect(source).not.toContain('"requests"');
+  it("limits selectable daily metrics to cost and tokens only", () => {
+    expect([...AI_USAGE_SELECTABLE_DAILY_METRICS]).toEqual(["cost", "tokens"]);
+    expect(AI_USAGE_SELECTABLE_DAILY_METRICS).not.toContain("operations");
+    expect(AI_USAGE_SELECTABLE_DAILY_METRICS).not.toContain("requests");
   });
 });
