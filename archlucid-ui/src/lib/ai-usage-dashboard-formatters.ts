@@ -11,13 +11,8 @@ export function dailyMetricValue(bucket: LlmCostDailyBucket, metric: AiUsageDail
       return Number.isFinite(total) ? total : null;
     }
     case "operations":
-      return Number.isFinite(bucket.promptTokens) && Number.isFinite(bucket.completionTokens)
-        ? bucket.promptTokens > 0 || bucket.completionTokens > 0
-          ? 1
-          : 0
-        : null;
     case "requests":
-      return Number.isFinite(bucket.estimatedCostUsd) ? (bucket.estimatedCostUsd > 0 ? 1 : 0) : null;
+      return null;
     default: {
       const never: never = metric;
       return never;

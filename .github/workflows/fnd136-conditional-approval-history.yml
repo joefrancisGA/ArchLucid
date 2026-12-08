@@ -7,11 +7,18 @@ on:
       - '.github/workflows/fnd136-conditional-approval-history.yml'
       - 'ArchLucid.Contracts/Governance/RiskExceptionConditionalApprovalBasis.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/IRiskExceptionConditionalApprovalReader.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/NoOpConditionalApprovalHistoryReader.cs'
       - 'ArchLucid.Persistence/Data/Repositories/*ConditionalApproval*.cs'
       - 'ArchLucid.Persistence/Data/Repositories/SqlRiskExceptionRepository*.cs'
       - 'ArchLucid.Persistence/Migrations/*_RiskExceptionConditionalApprovalHistory.sql'
       - 'ArchLucid.Persistence/Scripts/ArchLucid.sql'
       - 'ArchLucid.Persistence.Tests/Sql/*ConditionalApproval*.cs'
+      - 'ArchLucid.Contracts/Governance/RiskExceptionConditionalApprovalHistoryView.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptionConditionalApprovalHistoryMapper.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptionService.ConditionalApproval.cs'
+      - 'ArchLucid.Application.Tests/Governance/RiskExceptionConditionalApprovalHistoryTests.cs'
+      - 'docs/assurance/FND136_ENGINEERING_CLOSEOUT.md'
+      - 'scripts/tests/test_fnd136_closeout_doc_smoke.py'
 
 permissions:
   contents: read

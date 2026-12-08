@@ -19,6 +19,7 @@ namespace ArchLucid.Application.InfraEvidence.SecurityAssetAssertions;
 public sealed class SecurityAssetAssertionService(
     ISecurityAssetAssertionRepository assertionRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
+    ICloudResourceIdentityDirectory cloudResourceIdentityDirectory,
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<SecurityAssetAssertionService> logger) : ISecurityAssetAssertionService
@@ -28,6 +29,9 @@ public sealed class SecurityAssetAssertionService(
 
     private readonly IProjectScopedOperationalSecurityFindingRepository _findingRepository =
         findingRepository ?? throw new ArgumentNullException(nameof(findingRepository));
+
+    private readonly ICloudResourceIdentityDirectory _cloudResourceIdentityDirectory =
+        cloudResourceIdentityDirectory ?? throw new ArgumentNullException(nameof(cloudResourceIdentityDirectory));
 
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
@@ -54,6 +58,24 @@ public sealed class SecurityAssetAssertionService(
             {
                 Succeeded = false,
                 ErrorMessage = validationError,
+            };
+        }
+
+        CloudResourceIdentityRecord? identity =
+            await _cloudResourceIdentityDirectory.TryGetByCloudResourceIdInScopeAsync(
+                scope,
+                request.CloudResourceId,
+                cancellationToken);
+
+        if (!SecurityAssetAssertionDeclaredInfluenceGuard.TryValidateAiInfluenceTarget(
+                request.EvidenceReference,
+                identity?.ResourceType,
+                out string? influenceTargetError))
+        {
+            return new SecurityAssetAssertionCreateResult
+            {
+                Succeeded = false,
+                ErrorMessage = influenceTargetError,
             };
         }
 
