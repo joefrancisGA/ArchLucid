@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   writer-index-handoff:
-    name: FND-136 writer to FND-137 index on disposable SQL
+    name: FND-140 SQL writer/index handoff on disposable SQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
