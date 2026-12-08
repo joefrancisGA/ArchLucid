@@ -13,7 +13,10 @@
 | All-world checkpoint receipts | `test_fnd140_all_worlds_checkpoints.py` (seven worlds × full/incremental) |
 | Full vs incremental parity | `test_fnd140_incremental_matches_full.py` |
 | Local regression entry | `scripts/assurance/fnd140_regression.sh` |
-| Committed evidence | `docs/assurance/evidence/fnd140/<releaseSha>/` via `record_fnd140_evidence.py` |
+| Committed evidence | `docs/assurance/evidence/fnd140/<releaseSha>/` + `LATEST` pointer via `record_fnd140_evidence.py` |
+| Receipt test support | `scripts/ci/tests/fnd140_receipt_test_support.py` (TFM-agnostic DLL resolve, `sys.executable` harness) |
+| Approval digest invariant | `test_fnd140_approval_digest_immutable.py` |
+| FND-137 selector parity | `ConditionalRiskAcceptanceFnd140SurfaceTouchSelectionTests` |
 | SQL handoff (FND-136→137) | `SqlFnd140WriterIndexHandoffTests`, `.github/workflows/fnd140-sql-pipeline.yml`, `FND140_SQL_PIPELINE_SLICE.md` |
 | Waiver lifecycle compile check | `scripts/assurance/fnd140-waiver-lifecycle/` (scoped .NET primitives) |
 

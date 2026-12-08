@@ -63,7 +63,12 @@ def main() -> int:
         "receiptSha256": pins,
         "oracleCompareStatus": report["status"],
         "promotionAuthorized": report["promotionAuthorized"],
+        "receiptProducer": "Fnd140-ConditionalRiskAcceptance-v1",
+        "archlucidBoundary": "Fnd140ProductReceiptEvaluator",
+        "secureNowBoundary": "SecureNow.ConditionalRiskAcceptance.Fnd138Fnd139SharedBoundary.v1",
     }
+    latest_pointer = ROOT / "docs/assurance/evidence/fnd140/LATEST"
+    latest_pointer.write_text(release + "\n", encoding="utf-8")
     (out_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

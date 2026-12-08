@@ -12,7 +12,8 @@ python3 -m unittest \
   scripts.ci.tests.test_fnd140_securenow_parity \
   scripts.ci.tests.test_fnd140_first_verification_slice \
   scripts.ci.tests.test_fnd140_all_worlds_checkpoints \
-  scripts.ci.tests.test_fnd140_incremental_matches_full -v
+  scripts.ci.tests.test_fnd140_incremental_matches_full \
+  scripts.ci.tests.test_fnd140_approval_digest_immutable -v
 python3 -m unittest \
   scripts.tests.test_fnd140_evidence_smoke \
   scripts.tests.test_fnd140_closeout_doc_smoke \
