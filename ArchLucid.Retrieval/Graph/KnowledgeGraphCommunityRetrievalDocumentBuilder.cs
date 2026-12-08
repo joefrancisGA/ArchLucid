@@ -51,7 +51,7 @@ public static class KnowledgeGraphCommunityRetrievalDocumentBuilder
             string hashSeed = KnowledgeGraphCommunityEmbeddingTextComposer.BuildContentHashSeed(
                 snapshot.GraphSnapshotId,
                 communitySummary.CommunityId,
-                communitySummary.MemberNodeIds);
+                memberNodes);
 
             documents.Add(new RetrievalDocument
             {
