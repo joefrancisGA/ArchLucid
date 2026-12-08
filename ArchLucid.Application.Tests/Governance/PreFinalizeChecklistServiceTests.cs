@@ -14,7 +14,9 @@ using ArchLucid.Contracts.Persistence.TechnologyLedger;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Governance.Resolution;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Decisioning.Models;
 using ArchLucid.Decisioning.Repositories;
@@ -270,6 +272,96 @@ public sealed class PreFinalizeChecklistServiceTests
 
         linkageItem.Status.Should().Be(PreFinalizeChecklistItemStatus.Advisory);
         linkageItem.Detail.Should().Contain("was not returned");
+    }
+
+    [Fact]
+    public async Task BuildAsync_policy_pack_coverage_uses_operational_securenow_findings_for_agent_path_rules()
+    {
+        Guid runKey = Guid.NewGuid();
+        string runId = runKey.ToString("D");
+        Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        Guid operationalFindingId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+        ExecutedEffectiveGovernanceSnapshotDescriptor descriptor = new()
+        {
+            PackAssignments =
+            [
+                new CommittedGovernancePackAssignmentSnapshot
+                {
+                    PolicyPackId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+                    PolicyPackVersion = "1.1.0",
+                    ComplianceRuleKeys = ["agent-blast-001"],
+                },
+            ],
+        };
+
+        string scopeJson = ExecutedEffectiveGovernanceSnapshotJson.Serialize(descriptor);
+
+        RunRecord run = new()
+        {
+            RunId = runKey,
+            GovernanceScopeJson = scopeJson,
+        };
+
+        Mock<IRunRepository> runs = new();
+        runs
+            .Setup(r => r.GetByIdAsync(TestScope, runKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(run);
+
+        Mock<IFindingsSnapshotRepository> snapshots = new();
+        snapshots
+            .Setup(s => s.GetByIdAsync(TestScope, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((FindingsSnapshot?)null);
+
+        Mock<IProjectScopedOperationalSecurityFindingRepository> operationalFindings = new();
+        ProjectScopeKey projectScope = ProjectScopeKey.From(TestScope);
+
+        operationalFindings
+            .Setup(r => r.ListByScopeAsync(projectScope, OperationalSecurityFindingStatus.Open, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new OperationalSecurityFindingRecord
+                {
+                    FindingId = operationalFindingId,
+                    SourceSystem = SecureNowArchitectConstants.SourceSystem,
+                    Provider = CloudProvider.Azure,
+                    Status = OperationalSecurityFindingStatus.Open,
+                    PathId = pathId,
+                },
+            ]);
+
+        operationalFindings
+            .Setup(r => r.ListByScopeAsync(projectScope, OperationalSecurityFindingStatus.Recurred, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        operationalFindings
+            .Setup(r => r.ListMetadataByFindingIdsInScopeAsync(
+                projectScope,
+                It.Is<IReadOnlyList<Guid>>(ids => ids.Contains(operationalFindingId)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new OperationalSecurityFindingMetadataRecord
+                {
+                    FindingId = operationalFindingId,
+                    MetadataKey = SecureNowArchitectConstants.AiAgentExposureMetadataKey,
+                    MetadataValue = "true",
+                },
+            ]);
+
+        PreFinalizeChecklistService sut = CreateSut(
+            runRepository: runs.Object,
+            findingsSnapshotRepository: snapshots.Object,
+            operationalSecurityFindingRepository: operationalFindings.Object);
+
+        PreFinalizeChecklistResult result = await sut.BuildAsync(runId, CancellationToken.None);
+
+        PreFinalizeChecklistItem coverageItem = result.Items.Should().ContainSingle(item =>
+            item.ItemId == "policy-pack-coverage-proof").Subject;
+
+        coverageItem.Status.Should().Be(PreFinalizeChecklistItemStatus.Clear);
+        coverageItem.Count.Should().Be(0);
+        runs.Verify(
+            r => r.UpdateAsync(It.IsAny<RunRecord>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -1164,7 +1256,8 @@ public sealed class PreFinalizeChecklistServiceTests
         IOptions<PreCommitGovernanceGateOptions>? gateOptions = null,
         IArchitectureKnowledgeModelAccess? knowledgeModelAccess = null,
         IBlockedReviewCheckProjector? blockedReviewCheckProjector = null,
-        IFindingReviewTrailRepository? findingReviewTrailRepository = null)
+        IFindingReviewTrailRepository? findingReviewTrailRepository = null,
+        IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null)
     {
         Mock<IScopeContextProvider> scopeProvider = new();
         scopeProvider.Setup(s => s.GetCurrentScope()).Returns(TestScope);
@@ -1219,6 +1312,7 @@ public sealed class PreFinalizeChecklistServiceTests
                 Mock.Of<IPolicyPackVersionRepository>()),
             findingReviewTrailRepository ?? trailMock.Object,
             knowledgeModelAccess,
-            blockedReviewCheckProjector: blockedReviewCheckProjector);
+            blockedReviewCheckProjector: blockedReviewCheckProjector,
+            operationalSecurityFindingRepository: operationalSecurityFindingRepository);
     }
 }

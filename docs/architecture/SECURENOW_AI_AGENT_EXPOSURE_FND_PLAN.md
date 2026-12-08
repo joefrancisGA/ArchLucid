@@ -153,13 +153,13 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | --- | --- | --- |
 | **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
 | **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
-| **187** | Matchers, seed augmenter, finding projector, factory filters + UI tags, neighborhood capability-to-flow with `runScope`, privilege E2E + regression negatives | Buyer-demo workspace; FND-193 full matrix |
-| **188** | Write matcher + `aiRetrievalStoreWriteExposure` metadata on tagged privilege findings | Pack copy; standalone finding type if product wants split |
-| **189** | — | Capability-to-flow from AI-bound identities |
-| **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |
-| **191** | — | AI-06 pack rule extensions |
+| **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM); FND-186 binding API |
+| **193** | FND-187-scoped JSON oracle + harness; FND-188–190 influence/egress/write cases | Remaining matrix expansion only if product adds new exposure kinds |
+| **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
+| **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
+| **190** | **Engineering closed** — `INFLUENCED_BY` edges + persisted privilege-path hops, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM) only |
+| **191** | AI-06 v1.1 (33 rules), embedded bundle, path proof + coverage evaluator integration | Live operational finding feed into pre-finalize; GPI manifest rules; operator UX |
 | **192** | Decision doc shell | API verification and closed outcome |
-| **193** | Partial fixtures | Full matrix per plan; pinned ranker-independent gate |
 
 ## Session rule
 

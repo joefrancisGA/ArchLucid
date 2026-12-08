@@ -4,9 +4,9 @@ namespace ArchLucid.Application.Governance;
 /// FND-137 offline selector for which conditional acceptances must be revalidated after a change set.
 /// Conservatively widens when lineage is incomplete; does not mutate approvals or reopen reviews itself.
 /// </summary>
-internal static class ConditionalRiskAcceptanceRevalidationSelector
+public static class ConditionalRiskAcceptanceRevalidationSelector
 {
-    internal sealed record Binding(
+    public sealed record Binding(
         string AcceptanceId,
         string FindingId,
         string ControlId,
@@ -15,7 +15,7 @@ internal static class ConditionalRiskAcceptanceRevalidationSelector
         int ExpiresAtTick,
         string PolicyRevision);
 
-    internal sealed record ChangeSet(
+    public sealed record ChangeSet(
         IReadOnlyList<string> TouchedFindings,
         IReadOnlyList<string> TouchedControls,
         IReadOnlyList<string> TouchedResources,
@@ -24,7 +24,7 @@ internal static class ConditionalRiskAcceptanceRevalidationSelector
         int AtTick,
         bool IncompleteLineage);
 
-    internal static IReadOnlyList<string> Select(IReadOnlyList<Binding> bindings, ChangeSet changes)
+    public static IReadOnlyList<string> Select(IReadOnlyList<Binding> bindings, ChangeSet changes)
     {
         ArgumentNullException.ThrowIfNull(bindings);
         ArgumentNullException.ThrowIfNull(changes);
