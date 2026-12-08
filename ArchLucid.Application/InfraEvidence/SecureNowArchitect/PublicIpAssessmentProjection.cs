@@ -160,6 +160,15 @@ internal static class PublicIpAssessmentProjection
                 && TryGetNsg(graph, subnets[0]) is { } subnetNsg)
                 yield return subnetNsg;
 
+            Dictionary<string, string> nicPropertyBag = BuildPropertyBag(properties, target);
+
+            foreach (AzureInventoryResourceRecord asgScopedNsg in FindNsgsWithInboundDenyForNicApplicationSecurityGroups(
+                         graph,
+                         AzureInventoryNicApplicationSecurityGroupReader.ReadArmIds(nicPropertyBag)))
+            {
+                yield return asgScopedNsg;
+            }
+
             yield break;
         }
 
@@ -176,7 +185,9 @@ internal static class PublicIpAssessmentProjection
             yield break;
         }
 
-        if (!IsLoadBalancerOrApplicationGateway(target) && !IsAzureFirewall(target))
+        if (!IsLoadBalancerOrApplicationGateway(target)
+            && !IsAzureFirewall(target)
+            && !IsSubnetFrontedGateway(target))
         {
             yield break;
         }
@@ -235,6 +246,64 @@ internal static class PublicIpAssessmentProjection
 
     private static bool IsAzureFirewall(AzureInventoryResourceRecord row) =>
         row.ResourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSubnetFrontedGateway(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("bastionHosts", StringComparison.OrdinalIgnoreCase)
+        || row.ResourceType.Contains("virtualNetworkGateways", StringComparison.OrdinalIgnoreCase)
+        || row.ResourceType.Contains("expressRouteGateways", StringComparison.OrdinalIgnoreCase);
+
+    private static Dictionary<string, string> BuildPropertyBag(
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties,
+        AzureInventoryResourceRecord target)
+    {
+        Dictionary<string, string> propertyBag = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[target.ResourceRowId])
+        {
+            if (row.IsRedacted || string.IsNullOrWhiteSpace(row.PropertyValue))
+            {
+                continue;
+            }
+
+            propertyBag[row.PropertyKey] = row.PropertyValue;
+        }
+
+        return propertyBag;
+    }
+
+    private static IEnumerable<AzureInventoryResourceRecord> FindNsgsWithInboundDenyForNicApplicationSecurityGroups(
+        InventoryReachabilityPathGraphSnapshot graph,
+        IReadOnlyList<string> nicApplicationSecurityGroupArmIds)
+    {
+        if (nicApplicationSecurityGroupArmIds.Count == 0)
+        {
+            yield break;
+        }
+
+        foreach (AzureInventoryResourceRecord candidate in graph.ResourcesByArmId.Values)
+        {
+            if (!IsResourceType(candidate, NsgType))
+            {
+                continue;
+            }
+
+            if (!graph.ReachabilityResourcesByArmId.TryGetValue(
+                    ArmResourceIdNormalizer.Normalize(candidate.AzureResourceId),
+                    out AzureInventoryReachabilityResourceProperties? nsgProperties))
+            {
+                continue;
+            }
+
+            if (!AzureInventoryNsgApplicationSecurityGroupInboundDenyMatcher.HasInboundDenyTargetingApplicationSecurityGroups(
+                    nsgProperties.Properties,
+                    nicApplicationSecurityGroupArmIds))
+            {
+                continue;
+            }
+
+            yield return candidate;
+        }
+    }
 
     private static IEnumerable<string> ReadNatGatewaySubnetArmIds(
         ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties,
