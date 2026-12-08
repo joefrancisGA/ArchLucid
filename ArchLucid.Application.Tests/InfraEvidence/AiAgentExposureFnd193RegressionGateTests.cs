@@ -339,7 +339,13 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
                 EvidenceReference = AiDeclaredInfluenceEvidenceReference.Format("public-web-corpus"),
             });
 
-        PrivilegePathEngine engine = CreatePrivilegeEngine(snapshot, scope, findingRepository, assertionRepository);
+        List<SecurityEvidencePathWithHops> persistedPaths = [];
+        PrivilegePathEngine engine = CreatePrivilegeEngine(
+            snapshot,
+            scope,
+            findingRepository,
+            assertionRepository,
+            persistedPaths);
 
         PrivilegePathEngineResult result = await engine.RunAsync(
             scope,
@@ -363,6 +369,15 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
                 influenceFindings.Any(finding => finding.FindingId == row.FindingId)
                 && row.MetadataKey == SecureNowArchitectConstants.AiDeclaredInfluenceExposureMetadataKey
                 && row.MetadataValue == "true");
+        }
+
+        if (expect.TryGetProperty("requiresPersistedInfluencedByHop", out JsonElement hopExpect)
+            && hopExpect.GetBoolean())
+        {
+            persistedPaths.Should().NotBeEmpty();
+            persistedPaths.Should().Contain(pathWrite =>
+                pathWrite.Hops.Any(hop =>
+                    string.Equals(hop.EdgeType, GraphEdgeTypes.InfluencedBy, StringComparison.OrdinalIgnoreCase)));
         }
     }
 
@@ -462,7 +477,8 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
         AzureInventorySnapshotDetailReadModel snapshot,
         ScopeContext scope,
         InMemoryOperationalSecurityFindingRepository findingRepository,
-        ISecurityAssetAssertionRepository? assertionRepository = null)
+        ISecurityAssetAssertionRepository? assertionRepository = null,
+        List<SecurityEvidencePathWithHops>? persistedPathCapture = null)
     {
         Mock<IAzureInventorySnapshotRepository> snapshots = new();
         snapshots.Setup(repository => repository.TryGetSnapshotDetailAsync(
@@ -473,7 +489,7 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
 
         return new PrivilegePathEngine(
             snapshots.Object,
-            CreatePathRepositoryMock(),
+            CreatePathRepositoryMock(persistedPathCapture),
             CreateIngestService(findingRepository),
             assertionRepository ?? new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
@@ -565,18 +581,26 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
             NullLogger<CapabilityToFlowEngine>.Instance);
     }
 
-    private static ISecurityEvidencePathRepository CreatePathRepositoryMock()
+    private static ISecurityEvidencePathRepository CreatePathRepositoryMock(
+        List<SecurityEvidencePathWithHops>? persistedPathCapture = null)
     {
         Mock<ISecurityEvidencePathRepository> paths = new();
         paths.Setup(repository => repository.InsertBatchIfNotExistsAsync(
                 It.IsAny<IReadOnlyList<SecurityEvidencePathWithHops>>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<SecurityEvidencePathWithHops> writes, CancellationToken _) =>
-                (IReadOnlyList<SecurityEvidencePathInsertResult>)writes.Select(write => new SecurityEvidencePathInsertResult
+            {
+                if (persistedPathCapture is not null)
+                {
+                    persistedPathCapture.AddRange(writes);
+                }
+
+                return (IReadOnlyList<SecurityEvidencePathInsertResult>)writes.Select(write => new SecurityEvidencePathInsertResult
                 {
                     PathId = write.Path.PathId != Guid.Empty ? write.Path.PathId : Guid.NewGuid(),
                     Created = true,
-                }).ToList());
+                }).ToList();
+            });
 
         paths.Setup(repository => repository.InsertIfNotExistsAsync(
                 It.IsAny<SecurityEvidencePathRecord>(),

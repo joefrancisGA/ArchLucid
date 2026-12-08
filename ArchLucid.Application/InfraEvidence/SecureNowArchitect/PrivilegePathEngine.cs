@@ -104,9 +104,13 @@ public sealed class PrivilegePathEngine(
         foreach (PrivilegePathCandidate candidate in candidates)
         {
             Guid pathId = Guid.NewGuid();
+            IReadOnlyList<PrivilegePathEdge> hopsForPersist = PrivilegePathDeclaredInfluenceHopAugmenter.BuildPersistedHops(
+                candidate,
+                snapshot,
+                declaredInfluenceBindings);
             IReadOnlyList<SecurityEvidencePathHopRecord> hopRecords =
                 PrivilegePathMaterializer.BuildHopRecords(
-                    scope.TenantId, pathId, snapshotId, candidate.Hops, graph.ResourcesByArmId);
+                    scope.TenantId, pathId, snapshotId, hopsForPersist, graph.ResourcesByArmId);
 
             SecurityEvidencePathRecord header = new()
             {

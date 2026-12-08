@@ -9,6 +9,11 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/AiAgentExposure*.cs'
       - 'docs/architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md'
       - 'docs/assurance/FND187_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND190_ENGINEERING_CLOSEOUT.md'
+      - 'ArchLucid.Application/InfraEvidence/SecurityAssetAssertions/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecurityAssetAssertion*.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/AiDeclaredInfluence*.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/PrivilegePathDeclaredInfluenceHopAugmenterTests.cs'
   workflow_dispatch:
 permissions:
   contents: read

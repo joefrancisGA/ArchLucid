@@ -1,6 +1,6 @@
 # FND-190 engineering closeout — declared untrusted influence
 
-**Status:** Engineering closed for graph edges, privilege-path findings, factory/path rank flags, FND-193 oracle extensions, remediation-factory UX chips/filters, resource-hub declared-influence authoring, and create-time AI-workload validation for `ai-influence` assertions.
+**Status:** Engineering closed for graph edges, persisted privilege-path `INFLUENCED_BY` hops, factory/path rank flags, FND-193 oracle extensions, remediation-factory UX, resource-hub assertion authoring (create/renew/revoke), and create-time AI-workload validation for `ai-influence` assertions.
 
 ## Shipped
 
@@ -13,6 +13,7 @@
 - **Operator UX:** Resource hub overview panel on AI workload types (`ResourceHubDeclaredInfluenceAssertionPanel`) calls `v1/operational-security/asset-assertions` with `ai-influence:v1|sourceLabel=…` evidence references; remediation factory priority/path views expose **Declared influence exposure** chips and filters.
 - **API validation:** `SecurityAssetAssertionDeclaredInfluenceGuard` + `ICloudResourceIdentityDirectory` on create rejects `ai-influence` assertions unless the scoped cloud resource type classifies as an AI workload.
 - **Renew:** Resource hub panel renews active assertions via `POST …/asset-assertions/{id}/renew` using the shared expiration + approver fields.
+- **Persisted hops:** Declared-influence privilege paths persist a leading `INFLUENCED_BY` hop (`PrivilegePathDeclaredInfluenceHopAugmenter`) when findings are tagged, so path inspect can show human-declared influence in the stored hop chain.
 
 ## How reviewers inspect (buyer-safe)
 
@@ -20,10 +21,15 @@
 | --- | --- |
 | **Resource hub** | SecureNow AI workload → Overview → **Declared untrusted influence** (create / renew / revoke `ai-influence` assertions). |
 | **Remediation factory** | View chip **Declared influence exposure** (`priorityView=declared-influence-exposure` / `pathView=declared-influence-exposure`). |
-| **Path inspect** | **Declared influence exposure** tag on privilege-path findings tagged in analysis. |
-| **Offline** | `dotnet test --filter 'FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|SecurityAssetAssertionDeclaredInfluenceGuardTests'`; `python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py` |
+| **Path inspect** | **Declared influence exposure** tag; hop ordinal 1 should be `INFLUENCED_BY` with `HumanAssertion` provenance when assertions were active at analysis time. |
+| **Offline** | `dotnet test --filter 'FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|SecurityAssetAssertionDeclaredInfluenceGuardTests|PrivilegePathDeclaredInfluenceHopAugmenterTests'`; `python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py` |
+| **Sample pack** | [`docs/demo/sample-pack/ai-declared-influence-exposure-finding-example.json`](../demo/sample-pack/ai-declared-influence-exposure-finding-example.json) |
+
+## CI
+
+- Same workflow as FND-187/188: `.github/workflows/fnd193-ai-agent-exposure-assurance.yml`
+- Python mirror: `scripts/tests/test_fnd193_ai_agent_exposure_oracle.py`
 
 ## Intentionally deferred
 
 - Live demo SQL / GTM dogfood rows (owner execution; fixtures + FND-193 oracle cover engineering).
-- Optional: persisted privilege-path hop chains that materialize synthetic `INFLUENCED_BY` prefixes on every stored path row (metadata tagging is shipped).
