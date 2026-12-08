@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 49 | Aspects-provenance | `cursor/test-aspects-app-gov-validation-577a` | `ProvenanceGraphAccessServiceTests` incomplete/miss-snapshot paths |
+| 49 | Aspects-provenance | `cursor/test-aspects-provenance-577a` | `ProvenanceGraphAccessServiceTests` incomplete/miss-snapshot paths |
 
 ## Completed (merged / trunk)
 
