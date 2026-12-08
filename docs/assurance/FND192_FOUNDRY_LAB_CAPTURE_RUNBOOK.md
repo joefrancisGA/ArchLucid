@@ -2,7 +2,8 @@
 
 # FND-192 — Foundry lab capture runbook
 
-**Created:** 2026-12-08
+**Created:** 2026-12-08  
+**Updated:** 2026-12-08 (automation + evidence schema)
 
 ## Prerequisites
 
@@ -12,15 +13,53 @@
 
 ## Steps
 
-1. Run production-parity collection: hosted Azure extractor / `Get-ArchLucidAzurePackage.ps1` against the lab subscription (or subscription + RG scope that contains the Foundry account).
-2. Open packaged `resources.json` (or equivalent normalized resource list). Search for:
-   - `Microsoft.CognitiveServices/accounts/` **and** `/projects/`
-   - Types: `…/projects`, `…/projects/agents`, `…/projects/applications`, `…/projects/capabilityHosts`
-3. If rows exist, open matching **forensic ARM JSON** entries (FND-187 documents). Confirm whether `properties.toolControls`, agent references, or connection IDs are present or redacted.
-4. If rows are **absent**, run read-only probes as the same Reader principal:
-   - Resource Graph: `Resources | where type hasprefix 'Microsoft.CognitiveServices/accounts/' | project id, type`
-   - ARM GET: `.../providers/Microsoft.CognitiveServices/accounts/{account}/projects/{project}` (document HTTP status: 200 vs 403 vs 404).
-5. Store evidence: package hash, subscription id, capture UTC, and whether project/agent types appeared. Link from a future companion FND PR.
+### 1. Collect a package (production parity)
+
+From repo root, using the same path as hosted collection:
+
+```powershell
+./scripts/azure/Get-ArchLucidAzurePackage.ps1 -SubscriptionId '<subscription-guid>' -OutputZipPath './out/foundry-lab-package.zip'
+```
+
+Optionally scope to the resource group that holds the Foundry account.
+
+### 2. Analyze the ZIP (automated)
+
+```bash
+python3 scripts/assurance/analyze_fnd192_foundry_lab_package.py \
+  --package-zip ./out/foundry-lab-package.zip \
+  --output ./out/fnd192-foundry-lab-capture.json
+```
+
+The report uses schema `archlucid.fnd192-foundry-lab-capture.v1` and fills `recordTemplate` fields from `resources.json` and `arm-resource-documents.json` (including spill entries under `arm-resource-documents/spill/`).
+
+Set `companionFndTrigger` to **true** when Foundry child rows appear — that is the signal to open a **new** companion FND (do not reopen FND-192).
+
+### 3. Resource Graph probe (when package has no Foundry children)
+
+As the **same Reader principal** used for collection:
+
+```powershell
+./scripts/azure/Invoke-Fnd192FoundryReaderResourceGraphProbe.ps1 -SubscriptionId '<subscription-guid>'
+```
+
+If the probe lists `Microsoft.CognitiveServices/accounts/projects` but the package does not, document a **collection gap** (indexing delay, scope, or omit rules) in `notes`.
+
+### 4. ARM GET spot-check (optional)
+
+When you know a project name, record HTTP status for a read-only GET:
+
+`GET https://management.azure.com/subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.CognitiveServices/accounts/{account}/projects/{project}?api-version=2025-06-01`
+
+Document **200** vs **403** vs **404** in the record template (`readerGetProject`).
+
+### 5. Commit evidence (optional)
+
+Store redacted JSON under:
+
+`docs/assurance/evidence/fnd192-foundry-lab/<package-sha256-prefix>/fnd192-foundry-lab-capture.json`
+
+Link that path from the companion FND PR. Do not commit customer secrets or MCP tokens.
 
 ## Record template
 
@@ -28,9 +67,18 @@
 | --- | --- |
 | Capture UTC | |
 | Subscription id | |
+| Package SHA-256 | from analyzer `packageSha256` |
 | Foundry account resource id | |
-| Project resource id(s) | |
-| `resources.json` includes project type? | yes / no |
-| Forensic JSON includes `toolControls`? | yes / no / not applicable |
+| Project resource id(s) | from analyzer `foundryResourceHits` |
+| `resources.json` includes project type? | yes / no (`resourcesJsonIncludesProjectType`) |
+| Forensic JSON includes `toolControls`? | yes / no / not applicable (`recordTemplate.forensicJsonIncludesToolControls`) |
 | Reader GET project | 200 / 403 / 404 |
+| Resource Graph child rows | count from probe `childTypeCount` |
 | Notes | |
+
+## Related IDs
+
+| ID | Track |
+| --- | --- |
+| **FND-192** | AI exposure — Foundry visibility decision (**closed**, Not visible) |
+| **FND-194** | Inventory — comprehensive collection GET budget / package size (**open**, unrelated) |
