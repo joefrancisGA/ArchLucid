@@ -17,6 +17,15 @@ describe("RunDetailGovernanceCta", () => {
   it("demotes the button to outline when the summary header owns the primary CTA", () => {
     render(<RunDetailGovernanceCta runId="run-123" demoted />);
 
-    expect(screen.getByRole("link", { name: "Submit for approval" })).toHaveClass("border");
+    const link = screen.getByRole("link", { name: "Submit for approval" });
+    expect(link).toHaveClass("border");
+    expect(link).not.toHaveClass("bg-[var(--al-primary-action-bg)]");
+  });
+
+  it("uses primary styling when not demoted", () => {
+    render(<RunDetailGovernanceCta runId="run-123" />);
+
+    const link = screen.getByRole("link", { name: "Submit for approval" });
+    expect(link).toHaveClass("bg-[var(--al-primary-action-bg)]");
   });
 });
