@@ -32,6 +32,8 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string SubnetToRouteTable = "subnetToRouteTable";
 
+    public const string SubnetServiceEndpoint = "subnetServiceEndpoint";
+
     public const string VnetPeering = "vnetPeering";
 
     public const string PeToNic = "peToNic";
@@ -159,6 +161,13 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(NicToNsg, AzureInventoryRelationshipArmKind.NetworkInterface, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-nic-nsg"),
         Observed(SubnetToNsg, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-subnet-nsg"),
         Observed(SubnetToRouteTable, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.RouteTable, "APPLIES_TO", "inventory-subnet-route-table"),
+        Inferred(
+            SubnetServiceEndpoint,
+            AzureInventoryRelationshipArmKind.Subnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-subnet-service-endpoint",
+            ProvenanceKind.DerivedFact),
         Observed(VnetPeering, AzureInventoryRelationshipArmKind.VirtualNetwork, AzureInventoryRelationshipArmKind.VirtualNetwork, "PEERS_WITH", "inventory-vnet-peering"),
         Observed(PeToNic, AzureInventoryRelationshipArmKind.PrivateEndpoint, AzureInventoryRelationshipArmKind.NetworkInterface, "CONNECTS_TO", "inventory-pe-nic"),
         Observed(PeToSubnet, AzureInventoryRelationshipArmKind.PrivateEndpoint, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-pe-subnet"),

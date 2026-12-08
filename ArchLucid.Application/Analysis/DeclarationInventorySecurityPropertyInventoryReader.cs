@@ -27,6 +27,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         }
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureStorageAccount(inventoryRow)
+            && TryReadAzureStorageNetworkAclRuleDefaultAction(properties, out string? storageRuleDefaultAction))
+        {
+            value = storageRuleDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
             && TryReadNestedNetworkAclDefaultAction(properties, out string? nestedDefaultAction))
         {
             value = nestedDefaultAction;
@@ -108,6 +117,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureKeyVault(inventoryRow)
+            && TryReadAzureKeyVaultEffectivePublicNetworkAccess(properties, out string? keyVaultPublicAccess))
+        {
+            value = keyVaultPublicAccess;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
             && IsAzureKeyVault(inventoryRow))
         {
             value = "Enabled";
@@ -151,6 +169,24 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && TryReadMessagingNetworkRuleSetDefaultAction(properties, out string? messagingDefaultAction))
         {
             value = messagingDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureSqlServer(inventoryRow)
+            && TryReadSqlServerNetworkAclDefaultAction(properties, out string? sqlDefaultAction))
+        {
+            value = sqlDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureKeyVault(inventoryRow)
+            && TryReadNestedNetworkAclDefaultAction(properties, out string? keyVaultDefaultAction))
+        {
+            value = keyVaultDefaultAction;
             return true;
         }
 
@@ -325,7 +361,142 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (TryReadAzureStorageNetworkAclRuleDefaultAction(properties, out _)
+            && !TryReadProperty(properties, "publicNetworkAccess", out _))
+        {
+            value = "Disabled";
+            return true;
+        }
+
         return false;
+    }
+
+    private static bool TryReadAzureKeyVaultEffectivePublicNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadProperty(properties, "publicNetworkAccess", out string? explicitAccess))
+        {
+            value = explicitAccess;
+            return true;
+        }
+
+        if (TryReadNestedNetworkAclDefaultAction(properties, out string? defaultAction)
+            && string.Equals(defaultAction, "Deny", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Disabled";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadSqlServerNetworkAclDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadTopLevelOrRawJsonArrayLength(properties, "virtualNetworkRules", out int vnetRuleCount)
+            && vnetRuleCount > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (TryReadTopLevelOrRawJsonArrayLength(properties, "firewallRules", out int firewallRuleCount)
+            && firewallRuleCount > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadAzureStorageNetworkAclRuleDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (!TryGetPropertyIgnoreCase(properties, "networkAcls", out JsonElement networkAcls))
+        {
+            return false;
+        }
+
+        if (networkAcls.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(networkAcls.GetString(), out JsonElement parsed))
+        {
+            networkAcls = parsed;
+        }
+
+        if (networkAcls.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkAcls, "virtualNetworkRules", out JsonElement virtualNetworkRules)
+            && virtualNetworkRules.ValueKind is JsonValueKind.Array
+            && virtualNetworkRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkAcls, "ipRules", out JsonElement ipRules)
+            && ipRules.ValueKind is JsonValueKind.Array
+            && ipRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadTopLevelOrRawJsonArrayLength(
+        JsonElement properties,
+        string propertyName,
+        out int length)
+    {
+        length = 0;
+
+        if (TryGetPropertyIgnoreCase(properties, propertyName, out JsonElement element))
+        {
+            if (element.ValueKind is JsonValueKind.Array)
+            {
+                length = element.GetArrayLength();
+                return true;
+            }
+
+            if (element.ValueKind is JsonValueKind.String
+                && TryParseJsonElement(element.GetString(), out JsonElement parsed)
+                && parsed.ValueKind is JsonValueKind.Array)
+            {
+                length = parsed.GetArrayLength();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TryParseJsonElement(string? json, out JsonElement element)
+    {
+        element = default;
+
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            element = document.RootElement.Clone();
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static bool TryReadMessagingNetworkRuleSetDefaultAction(JsonElement properties, out string? value)
