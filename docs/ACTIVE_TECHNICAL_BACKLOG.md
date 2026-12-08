@@ -206,7 +206,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 40 | 0 | 0 | 40 |
 | High | 267 | 136 | 0 | 403 |
-| Medium | 8 | 2 | 15 | 25 |
+| Medium | 16 | 2 | 15 | 33 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -692,10 +692,18 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ### Medium
 
-#### QA & stabilization (8)
+#### QA & stabilization (16)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
+| FND-185 | Inventory completeness and Data flow floor decision record | Owner 2026-12-07. Docs-only lock in [INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md](securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md): forensic whole-resource JSON, secret placeholder `[REDACTED_NOT_IN_PACKAGE]`, auto-flatten, strict manifest, Data flow floor (sources, movement, network access to data), architecture forest unchanged. Sequences **FND-186**–**FND-192**. Not Critical. No collector change in this row. |
+| FND-186 | Secret-path catalog for forensic ARM JSON | Extend the existing sensitive-property redactor. Classified credential paths (connection strings, Logic App `$connections` secrets, app-setting secrets) are replaced with `[REDACTED_NOT_IN_PACKAGE]` before package write. Do not store secret values or secret hashes. Negative tests must show the placeholder and the absence of the original value. Depends on **FND-185**. |
+| FND-187 | Forensic whole-resource ARM JSON in the evidence package | One collector family. Persist the whole ARM resource document per inventoried resource. When subscription list `properties` are empty or truncated, fill from type-scoped Reader GET. Apply **FND-186** before write. Bound ZIP growth by spilling oversized documents to the existing artifact blob store with a package pointer. Report gaps; do not silently drop the resource. No write roles. |
+| FND-188 | Auto-flatten non-secret ARM properties into snapshot keys | Generic flatten of non-secret paths into snapshot properties. Keep `HostedAzureInventoryResourcePropertyExpander` indexed association keys until **FND-189** proves parity on those keys. Cap snapshot property payload; overflow stays readable via the **FND-187** forensic document. Do not import `runtime.*` except the existing App Service allowlist. |
+| FND-189 | Strict flattened-key manifest and fixture CI | Checked-in promised keys per supported ARM type. CI fails when a fixture resource lacks a promised key, and when an engine reads a flattened key that is not on the manifest for that type. Strict for types in the fixture set (not a short hybrid list). Phase by family: storage, SQL and Cosmos, private endpoints, network controls, AKS, messaging. Depends on **FND-188**. |
+| FND-190 | Data flow floor — sources, movement, and network access to data | Data flow must show every evidenced data source, data-movement edge, and network hop that reaches a data store. Missing collection is an explicit gap caption (`InsufficientEvidence`), not a silent omit. Do not require every inventory type on Data flow. Do not change the comprehensive architecture / inventory forest diagram. Fixture oracle covers one source card, one movement edge, and one store-reaching hop. Depends on **FND-185**. |
+| FND-191 | Collector companions required by the Data flow floor | Close collection gaps that hide floor facts: `firewallToSubnet` from route next hop, private-endpoint target attached to its subnet, App Service and Function VNet integration, ADF linked services and `ExecuteDataFlow`, Logic App connections when ARM contains them. Reuse DFV-26/27 and IE-RF association rows. Do not greenfield SN-DF or SN-PE. Empty companion files stay explicit gaps. Feeds **FND-190**. |
+| FND-192 | Comprehensive collection cost and size guardrails | Reader-only per-subscription GET budget and package-size warning. When a budget stops a type-scoped GET, emit a completeness warning and keep already-captured forensic rows. No customer write roles. Applies to **FND-187** and **FND-188**. Does not claim collection is free on large subscriptions. |
 | FND-102 | Azure ML network and identity isolation coverage review | Advisory-driven investigation; [Microsoft managed network isolation](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-managed-network). Map existing shared controls to workspace isolation, outbound approval and identity permissions with implementation/test evidence; identify only demonstrable gaps and extend existing controls where warranted. No automatic enforcement or migration. **[Classifier + completeness review slice closed](assurance/FND102_AZURE_ML_ISOLATION_SLICE.md)**; SecureNow inventory reconciliation remains open. |
 | Extractor parity | Cost, Advisor, orphans, NIC/PE inventory depth | securenow/TECHNICAL_BACKLOG.md; Same extractor discipline; SecureNow inventory workbenches consume output. |
 | IDA / IDL / IDS / IDT | Inventory diagram layout and Graphviz forest | securenow/TECHNICAL_BACKLOG.md; Executive forest packing — see `.cursor/prompts/inventory-diagram-*-00-index.md`. Not a SecureNow-only codepath but blocks “all-day” diagram UX. |

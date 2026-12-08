@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for FND-086 incremental equivalence. Not buyer copy. Production reuse enablement stays on GTM G-OPS-18.
+
 # FND-086 — engineering closeout (2026-12-07)
 
 **Status:** Engineering tracking **closed** for conservative reuse guards, synthetic/full shadow suites, Worker SQL equivalence, and bounded versioned neighborhood recompute (including coalesced journal deliveries). Representative release-cohort proof and production `EnableDependencyAwareAnalysisReuse` enablement are **G-OPS-18** owner work only.
