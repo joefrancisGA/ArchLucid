@@ -39,5 +39,7 @@ describe("InventoryDiagramExcellence closeout wave closeout", () => {
     for (const token of requiredIndexFilterTokens) {
       expect(source).toContain(token);
     }
+
+    expect(source.match(new RegExp(closeoutWaveCompleteHeading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))?.length).toBe(1);
   });
 });
