@@ -160,6 +160,46 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string ApplicationGatewayToKeyVault = "applicationGatewayToKeyVault";
 
+    public const string AppServiceToHostingPlan = "appServiceToHostingPlan";
+
+    public const string ManagedClusterToSubnet = "managedClusterToSubnet";
+
+    public const string ContainerAppEnvironmentToSubnet = "containerAppEnvironmentToSubnet";
+
+    public const string VmToManagedDisk = "vmToManagedDisk";
+
+    public const string DiskToDiskEncryptionSet = "diskToDiskEncryptionSet";
+
+    public const string SnapshotToSource = "snapshotToSource";
+
+    public const string StorageAccountToVirtualNetworkRuleSubnet = "storageAccountToVirtualNetworkRuleSubnet";
+
+    public const string KeyVaultToVirtualNetworkRuleSubnet = "keyVaultToVirtualNetworkRuleSubnet";
+
+    public const string CosmosToVirtualNetworkRuleSubnet = "cosmosToVirtualNetworkRuleSubnet";
+
+    public const string CognitiveServicesToVirtualNetworkRuleSubnet = "cognitiveServicesToVirtualNetworkRuleSubnet";
+
+    public const string MessagingNamespaceToVirtualNetworkRuleSubnet = "messagingNamespaceToVirtualNetworkRuleSubnet";
+
+    public const string ContainerRegistryToKeyVault = "containerRegistryToKeyVault";
+
+    public const string AppConfigurationToKeyVault = "appConfigurationToKeyVault";
+
+    public const string CognitiveServicesToKeyVault = "cognitiveServicesToKeyVault";
+
+    public const string CosmosAccountToKeyVault = "cosmosAccountToKeyVault";
+
+    public const string SynapseWorkspaceToStorage = "synapseWorkspaceToStorage";
+
+    public const string MachineLearningWorkspaceToLinkedResource = "machineLearningWorkspaceToLinkedResource";
+
+    public const string VirtualNetworkGatewayToPublicIp = "virtualNetworkGatewayToPublicIp";
+
+    public const string FirewallToVirtualHub = "firewallToVirtualHub";
+
+    public const string HubConnectionToRouteTable = "hubConnectionToRouteTable";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -623,6 +663,126 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.KeyVault,
             "CONNECTS_TO",
             "inventory-application-gateway-key-vault"),
+        Observed(
+            AppServiceToHostingPlan,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-app-service-hosting-plan"),
+        Observed(
+            ManagedClusterToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-subnet"),
+        Observed(
+            ContainerAppEnvironmentToSubnet,
+            AzureInventoryRelationshipArmKind.ContainerAppEnvironment,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-container-app-environment-subnet"),
+        Observed(
+            VmToManagedDisk,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-managed-disk"),
+        Observed(
+            DiskToDiskEncryptionSet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-disk-disk-encryption-set"),
+        Observed(
+            SnapshotToSource,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-snapshot-source"),
+        Observed(
+            StorageAccountToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-storage-account-vnet-rule-subnet"),
+        Observed(
+            KeyVaultToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-key-vault-vnet-rule-subnet"),
+        Observed(
+            CosmosToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-cosmos-vnet-rule-subnet"),
+        Observed(
+            CognitiveServicesToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-cognitive-services-vnet-rule-subnet"),
+        Observed(
+            MessagingNamespaceToVirtualNetworkRuleSubnet,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-messaging-namespace-vnet-rule-subnet"),
+        Observed(
+            ContainerRegistryToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-container-registry-key-vault"),
+        Observed(
+            AppConfigurationToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-app-configuration-key-vault"),
+        Observed(
+            CognitiveServicesToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-cognitive-services-key-vault"),
+        Observed(
+            CosmosAccountToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-cosmos-account-key-vault"),
+        Observed(
+            SynapseWorkspaceToStorage,
+            AzureInventoryRelationshipArmKind.SynapseWorkspace,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-synapse-workspace-storage"),
+        Observed(
+            MachineLearningWorkspaceToLinkedResource,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-machine-learning-workspace-linked-resource"),
+        Observed(
+            VirtualNetworkGatewayToPublicIp,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-virtual-network-gateway-public-ip"),
+        Observed(
+            FirewallToVirtualHub,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-firewall-virtual-hub"),
+        Observed(
+            HubConnectionToRouteTable,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.RouteTable,
+            "CONNECTS_TO",
+            "inventory-hub-connection-route-table"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),
