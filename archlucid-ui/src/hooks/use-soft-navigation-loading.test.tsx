@@ -136,6 +136,7 @@ describe("useSoftNavigationLoading", () => {
 
     expect(refresh).toHaveBeenCalled();
     expect(prefetch).not.toHaveBeenCalled();
+    expect(result.current.isNavigating).toBe(false);
   });
 
   it("does not hard-navigate after the navigation owner unmounts", async () => {
