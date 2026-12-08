@@ -3,6 +3,11 @@ name: FND-007 Remediation Proposal Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd007-remediation-proposal.yml"
+      - "schemas/remediation/proposal/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd007_remediation_proposal.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
