@@ -1,6 +1,6 @@
 # FND-140 — engineering closeout (partial — backlog row remains open)
 
-**Status:** Product receipt producer, CI oracle compare, committed evidence pins, SQL writer→index handoff slice, and SecureNow shared boundary are **engineering-delivered** on `master` (receipts merged #10290; SQL/SecureNow slice #10293 or later). **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass.
+**Status:** Product receipt producer, CI oracle compare, committed evidence pins (`LATEST`), SQL writer→index handoff, SecureNow shared boundary, and regression harness are **engineering-delivered on `master`** (#10290, #10293, follow-on hardening). **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass. Preflight: `FND140_PREFLIGHT_GATES.md`.
 
 ## Verified engineering scope
 

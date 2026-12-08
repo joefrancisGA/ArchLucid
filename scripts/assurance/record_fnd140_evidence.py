@@ -34,7 +34,7 @@ def main() -> int:
 
     pins = {}
     args = [
-        "python3",
+        sys.executable,
         str(HARNESS),
         "--suite",
         str(SUITE),

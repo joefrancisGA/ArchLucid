@@ -73,6 +73,14 @@ def produce_receipt(dll: Path, product: str, request_stdout: bytes) -> bytes:
     ).stdout
 
 
+def receipt_document(release: str, product: str, mode: str, dll: Path | None = None) -> dict:
+    import json
+
+    built = dll or build_receipt_project(release)
+    raw = produce_receipt(built, product, harness_request(release, product, mode))
+    return json.loads(raw.decode("utf-8"))
+
+
 def load_latest_evidence_dir() -> Path:
     if LATEST_POINTER.is_file():
         pinned = LATEST_POINTER.read_text(encoding="utf-8").strip()

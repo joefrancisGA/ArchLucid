@@ -37,6 +37,9 @@ on:
       - 'scripts/ci/tests/fnd140_receipt_test_support.py'
       - 'scripts/ci/tests/test_fnd140_approval_digest_immutable.py'
       - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND140_PREFLIGHT_GATES.md'
+      - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
+      - 'scripts/tests/test_fnd140_workflows_registered_smoke.py'
       - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
       - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
@@ -61,6 +64,6 @@ jobs:
 =======
           python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
           python3 -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice scripts.ci.tests.test_fnd140_all_worlds_checkpoints scripts.ci.tests.test_fnd140_incremental_matches_full scripts.ci.tests.test_fnd140_approval_digest_immutable -v
-          python3 -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke -v
+          python3 -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke scripts.tests.test_fnd140_workflows_registered_smoke -v
 >>>>>>> e43696a09d (FND-140: deterministic evidence LATEST pointer and test hardening)
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release
