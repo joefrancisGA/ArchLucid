@@ -1,0 +1,17 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/safixture",
+  "name": "safixture",
+  "type": "Microsoft.Storage/storageAccounts",
+  "location": "eastus",
+  "properties": {
+    "provisioningState": "Succeeded",
+    "isHnsEnabled": true,
+    "minimumTlsVersion": "TLS1_2",
+    "allowBlobPublicAccess": false,
+    "networkAcls": {
+      "defaultAction": "Deny",
+      "bypass": "AzureServices"
+    },
+    "privateEndpointConnections": []
+  }
+}
