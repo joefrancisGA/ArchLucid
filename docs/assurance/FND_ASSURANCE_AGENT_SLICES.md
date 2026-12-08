@@ -105,6 +105,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | **FND-116** | `tests/assurance/fnd116/conflict-gate-cases.json` | `Fnd116CrossProductConflictGateHarnessTests` | — |
 | **FND-111 Preview** | `tests/assurance/fnd111/notice-preview-parity-cases.json` | `HistoricalCorrectionNoticePreviewParityHarnessTests` | `scripts/tests/test_notice_preview_parity.py` |
 | **FND-111 PreviewDistinct** | `tests/assurance/fnd111/notice-preview-distinct-parity-cases.json` | `HistoricalCorrectionNoticePreviewDistinctParityHarnessTests` | `scripts/tests/test_notice_preview_distinct_parity.py` |
+| **FND-193 (FND-187)** | `tests/assurance/fnd193/ai-agent-exposure-regression-cases.json` | `AiAgentExposureFnd193RegressionGateTests` | `scripts/tests/test_fnd193_ai_agent_exposure_oracle.py` |
 | **FND-118** | `tests/assurance/fnd118/scoped-absence-oracle-cases.json` | `Fnd118ScopedAbsenceOracleHarnessTests` | `scripts/tests/test_fnd118_scoped_absence_oracle.py` |
 | **FND-119 continuity** | `tests/assurance/fnd119/continuity-oracle-cases.json` | `Fnd119ContinuityOracleHarnessTests` | `scripts/tests/test_fnd119_continuity_oracle_smoke.py` |
 | **FND-119 continuity preview** | `tests/assurance/fnd119/continuity-preview-oracle-cases.json` | `Fnd119ContinuityOracleHarnessTests` (preview fact) | `scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py` |
@@ -134,6 +135,7 @@ bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-
 | --- | --- |
 | `pr-optional-agent-slices-smoke.yml` | Fast `run_optional_agent_slices_pr_smoke.sh` (Python oracles + scoped dotnet + narrow FND-110 Api test) |
 | `pr-fnd115-architecture-hub-contradiction.yml` | FND-115 workbench contradiction mocks (hub, diagrams, drift, diagram-reconcile) |
+| `fnd193-ai-agent-exposure-assurance.yml` | FND-187 / FND-193 pinned AI agent exposure regression gate |
 | `fnd118-offline-assurance.yml` | FND-118 scoped-absence + DNS HTTP synthetic |
 | `fnd119-offline-assurance.yml` | FND-119 continuity + preview oracle + signed continuity source tests |
 | `fnd120-offline-assurance.yml` | FND-120 policy evaluator oracle |
