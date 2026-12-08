@@ -39,6 +39,202 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_batch18_app_service_acr_and_kusto_network_properties()
+    {
+        using JsonDocument app = JsonDocument.Parse("""
+            {
+              "siteConfig": {
+                "ipSecurityRestrictions": [ { "ipAddress": "10.0.0.0/24", "action": "Allow" } ]
+              }
+            }
+            """);
+        Dictionary<string, object?> appProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Web/sites",
+            app.RootElement,
+            []);
+        Assert.Contains("ipSecurityRestrictions", appProperties.Keys);
+
+        using JsonDocument acr = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "networkRuleSet": { "defaultAction": "Deny" },
+              "loginServer": "acr1.azurecr.io"
+            }
+            """);
+        Dictionary<string, object?> acrProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.ContainerRegistry/registries",
+            acr.RootElement,
+            []);
+        Assert.Equal("Disabled", acrProperties["publicNetworkAccess"]);
+        Assert.Contains("networkRuleSet", acrProperties.Keys);
+
+        using JsonDocument kusto = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "virtualNetworkConfiguration": {
+                "subnetId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data"
+              }
+            }
+            """);
+        Dictionary<string, object?> kustoProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Kusto/clusters",
+            kusto.RootElement,
+            []);
+        Assert.Equal("Disabled", kustoProperties["publicNetworkAccess"]);
+        Assert.Equal(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data",
+            kustoProperties["subnetId"]);
+    }
+
+    [Fact]
+    public void Expand_flattens_managed_environment_vnet_configuration_and_subnet_policies()
+    {
+        using JsonDocument environment = JsonDocument.Parse("""
+            {
+              "vnetConfiguration": {
+                "infrastructureSubnetId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/infra",
+                "internal": true,
+                "dockerBridgeCidr": "10.0.0.0/24"
+              }
+            }
+            """);
+        Dictionary<string, object?> environmentProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.App/managedEnvironments",
+            environment.RootElement,
+            []);
+
+        Assert.Equal(true, environmentProperties["vnetConfiguration.internal"]);
+        Assert.Contains("vnetConfiguration", environmentProperties.Keys);
+
+        using JsonDocument vnet = JsonDocument.Parse("""
+            {
+              "subnets": [
+                {
+                  "name": "data",
+                  "properties": {
+                    "privateEndpointNetworkPolicies": "Disabled",
+                    "defaultOutboundAccess": false,
+                    "serviceEndpointPolicies": []
+                  }
+                }
+              ]
+            }
+            """);
+        Dictionary<string, object?> vnetProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Network/virtualNetworks",
+            vnet.RootElement,
+            []);
+
+        Assert.Equal("Disabled", vnetProperties["subnet.data.privateEndpointNetworkPolicies"]);
+        Assert.Equal(false, vnetProperties["subnet.data.defaultOutboundAccess"]);
+    }
+
+    [Fact]
+    public void Expand_flattens_databricks_public_network_and_nsg_parameters()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "parameters": {
+                "customNsgId": { "value": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg" }
+              }
+            }
+            """);
+        Dictionary<string, object?> properties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Databricks/workspaces",
+            document.RootElement,
+            []);
+
+        Assert.Equal("Disabled", properties["publicNetworkAccess"]);
+        Assert.Equal(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg",
+            properties["parameters.customNsgId"]);
+    }
+
+    [Fact]
+    public void Expand_flattens_search_shared_private_link_and_storage_hns_properties()
+    {
+        using JsonDocument search = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "identity": { "type": "SystemAssigned" },
+              "sharedPrivateLinkResourceIds": [ "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Search/sharedPrivateLinkResources/spl1" ],
+              "networkRuleSet": { "defaultAction": "Deny" }
+            }
+            """);
+        Dictionary<string, object?> searchProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Search/searchServices",
+            search.RootElement,
+            []);
+
+        Assert.Equal("Disabled", searchProperties["publicNetworkAccess"]);
+        Assert.Contains("sharedPrivateLinkResourceIds", searchProperties.Keys);
+        Assert.Contains("identity", searchProperties.Keys);
+
+        using JsonDocument storage = JsonDocument.Parse("""
+            {"isHnsEnabled": true, "privateEndpointConnections": []}
+            """);
+        Dictionary<string, object?> storageProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Storage/storageAccounts",
+            storage.RootElement,
+            []);
+
+        Assert.True((bool)storageProperties["isHnsEnabled"]!);
+        Assert.Contains("privateEndpointConnections", storageProperties.Keys);
+    }
+
+    [Fact]
+    public void Expand_flattens_cosmos_and_iot_hub_network_properties()
+    {
+        using JsonDocument cosmos = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "isVirtualNetworkFilterEnabled": true,
+              "virtualNetworkRules": [ { "id": "a" } ],
+              "ipRules": []
+            }
+            """);
+        Dictionary<string, object?> cosmosProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.DocumentDB/databaseAccounts",
+            cosmos.RootElement,
+            []);
+
+        Assert.Equal("Disabled", cosmosProperties["publicNetworkAccess"]);
+        Assert.True((bool)cosmosProperties["isVirtualNetworkFilterEnabled"]!);
+
+        using JsonDocument iot = JsonDocument.Parse("""
+            {"publicNetworkAccess":"Enabled","ipFilterRules":[{"filterName":"a"}]}
+            """);
+        Dictionary<string, object?> iotProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Devices/IotHubs",
+            iot.RootElement,
+            []);
+
+        Assert.Equal("Enabled", iotProperties["publicNetworkAccess"]);
+        Assert.Contains("ipFilterRules", iotProperties.Keys);
+    }
+
+    [Fact]
+    public void Expand_flattens_sql_server_network_rules_and_public_network_access()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "firewallRules": [ { "name": "office" } ],
+              "virtualNetworkRules": [ { "name": "subnet" } ]
+            }
+            """);
+        Dictionary<string, object?> properties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Sql/servers",
+            document.RootElement,
+            []);
+
+        Assert.Equal("Disabled", properties["publicNetworkAccess"]);
+        Assert.Contains("firewallRules", properties.Keys);
+        Assert.Contains("virtualNetworkRules", properties.Keys);
+    }
+
+    [Fact]
     public void Expand_does_not_invent_event_grid_security_defaults()
     {
         using JsonDocument document = JsonDocument.Parse("{}");

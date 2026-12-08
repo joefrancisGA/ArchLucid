@@ -267,11 +267,14 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
         Mock<IIntendedReachabilityEngine> reachability = new();
         reachability.Setup(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
             It.IsAny<SecureNowArchitectEngineRunScope>(), null)).ReturnsAsync(successful);
+        Mock<ICapabilityToFlowEngine> capability = new();
+        capability.Setup(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
+            It.IsAny<SecureNowArchitectEngineRunScope>())).ReturnsAsync(successful);
         Mock<IToxicCombinationEngine> toxic = new();
         toxic.Setup(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
             It.IsAny<SecureNowArchitectEngineRunScope>())).ReturnsAsync(successful);
         var sut = new SecureNowArchitectNeighborhoodRunner(snapshots.Object, new SecureNowArchitectPathCarryForwardService(paths.Object),
-            privilege.Object, reachability.Object, toxic.Object, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            privilege.Object, reachability.Object, capability.Object, toxic.Object, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
 
         var result = await sut.RecomputeNeighborhoodAsync(scope,
             new AzureInventoryDiffSummaryRecord { SnapshotAId = priorId, SnapshotBId = targetId },
@@ -297,6 +300,8 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
             Assert.Contains(recommendationRows[targetId], x => x.FromNodeId == StorageRg2Arm);
             reachability.Verify(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
                 It.IsAny<SecureNowArchitectEngineRunScope>(), null), Times.Once);
+            capability.Verify(x => x.RunAsync(scope, targetId, It.IsAny<string>(), It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope>()), Times.Once);
         }
         Assert.Same(historical, recommendationRows[priorId]);
         Assert.Contains(recommendationRows[priorId], x => x.SuggestedPatternKey == "remove-public-ip");

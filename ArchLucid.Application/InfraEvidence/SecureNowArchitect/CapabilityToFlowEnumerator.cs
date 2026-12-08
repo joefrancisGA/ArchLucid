@@ -9,13 +9,15 @@ internal static class CapabilityToFlowEnumerator
     public static IReadOnlyList<CapabilityToFlowCandidate> Enumerate(
         AzureInventorySnapshotDetailReadModel snapshot,
         PrivilegePathEngineOptions options,
-        SecureNowAnalysisSnapshot? analysisSnapshot = null)
+        SecureNowAnalysisSnapshot? analysisSnapshot = null,
+        SecureNowArchitectEngineRunScope? runScope = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(options);
 
         InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot, analysisSnapshot);
-        IReadOnlyList<PrivilegePathCandidate> privilegePaths = PrivilegePathEnumerator.Enumerate(graph, options);
+        IReadOnlyList<PrivilegePathCandidate> privilegePaths =
+            PrivilegePathEnumerator.Enumerate(graph, options, runScope);
         IReadOnlyDictionary<string, PrivilegePathEdge> egressBySubnetArmId =
             ToxicCombinationEgressDetector.DetectUnrestrictedEgressBySubnet(snapshot);
 
@@ -24,7 +26,7 @@ internal static class CapabilityToFlowEnumerator
 
         foreach (PrivilegePathCandidate privilegePath in privilegePaths)
         {
-            if (!Qualifies(privilegePath))
+            if (!Qualifies(privilegePath, snapshot))
             {
                 continue;
             }
@@ -85,20 +87,33 @@ internal static class CapabilityToFlowEnumerator
         return results;
     }
 
-    private static bool Qualifies(PrivilegePathCandidate privilegePath)
+    private static bool Qualifies(
+        PrivilegePathCandidate privilegePath,
+        AzureInventorySnapshotDetailReadModel snapshot)
     {
-        if (!CapabilityToFlowAssetClassifier.IsDataBearingAsset(privilegePath.TerminalResourceType))
-        {
-            return false;
-        }
-
         if (!privilegePath.Hops.Any(static hop => hop.EdgeType == GraphEdgeTypes.UsesIdentity))
         {
             return false;
         }
 
-        return privilegePath.Hops.Any(static hop =>
-            hop.EdgeType is GraphEdgeTypes.CanRead or GraphEdgeTypes.CanWrite);
+        if (!privilegePath.Hops.Any(static hop =>
+                hop.EdgeType is GraphEdgeTypes.CanRead or GraphEdgeTypes.CanWrite))
+        {
+            return false;
+        }
+
+        if (CapabilityToFlowAssetClassifier.IsDataBearingAsset(privilegePath.TerminalResourceType))
+        {
+            return true;
+        }
+
+        if (AiEgressDestinationClassifier.IsEgressDestination(privilegePath.TerminalResourceType)
+            && AiAgentExposurePathMatcher.PrivilegeCandidateOriginatesFromAiWorkload(privilegePath, snapshot))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static string ResolveWorkloadIdentityNodeId(IReadOnlyList<PrivilegePathEdge> hops)
