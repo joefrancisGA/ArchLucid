@@ -133,8 +133,10 @@ public sealed class HistoricalFindingMaterialityTests
                     original.FindingId = row.FindingId;
                     Finding corrected = NewFinding();
                     corrected.FindingId = row.FindingId;
+
                     if (row.FindingId == "severe")
                         corrected.Severity = FindingSeverity.Error;
+
                     if (row.FindingId == "wording")
                         corrected.Title = "Reworded";
                     return (original, corrected);

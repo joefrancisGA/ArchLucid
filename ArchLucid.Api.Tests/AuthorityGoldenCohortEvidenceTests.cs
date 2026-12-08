@@ -164,6 +164,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
 
         var item = new GoldenCohortItem { Id = "gc-001", Title = "Baseline Azure web workload (single region)" };
         ArchitectureRequest request = GoldenCohortArchitectureRequestFactory.FromCohortItem(item);
+
         if (targetDesign is not null)
             request.Documents.Add(targetDesign);
         FocusedBoundaryTestEvidence.Stage(output, "design-request-seals");
@@ -227,6 +228,7 @@ public sealed class AuthorityGoldenCohortEvidenceTests(ITestOutputHelper output)
                 "design-topology-present-required-platforms-missing");
         }
         Assert.True(app && sql, "The committed target design should propose an app platform and Azure SQL for the Golden brief.");
+
         if (expectedAppPlatform is { } expected)
             Assert.Contains(commit.Manifest.Services, service => service.RuntimePlatform == expected);
     }
