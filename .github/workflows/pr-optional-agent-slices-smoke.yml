@@ -9,6 +9,7 @@ on:
       - 'scripts/ci/run_optional_agent_slices.sh'
       - 'scripts/ci/script_workflow_pr_paths.py'
       - 'scripts/ci/tests/test_script_workflow_pr_paths.py'
+      - 'scripts/tests/test_script_workflow_pull_request_paths_ratchet.py'
       - 'scripts/assurance/**'
       - 'scripts/tests/test_evaluate_materiality_assessment.py'
       - 'tests/assurance/fnd109/materiality-assessment-oracle-cases.json'
