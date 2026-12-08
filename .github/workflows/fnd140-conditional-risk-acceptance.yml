@@ -33,7 +33,15 @@ on:
       - 'scripts/ci/tests/test_fnd140_incremental_matches_full.py'
       - 'scripts/assurance/fnd140_regression.sh'
       - 'docs/assurance/evidence/fnd140/README.md'
+      - 'docs/assurance/evidence/fnd140/LATEST'
+      - 'scripts/ci/tests/fnd140_receipt_test_support.py'
+      - 'scripts/ci/tests/test_fnd140_approval_digest_immutable.py'
       - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND140_PREFLIGHT_GATES.md'
+      - 'docs/assurance/FND140_STAGING_RECEIPT_CHECKLIST.md'
+      - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
+      - 'scripts/tests/test_fnd140_workflows_registered_smoke.py'
+      - 'scripts/tests/test_fnd140_preflight_gates_smoke.py'
       - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
       - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
@@ -41,7 +49,7 @@ permissions:
 jobs:
   conditional-risk-acceptance-assurance:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -51,7 +59,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: |
-          python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
-          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice scripts.ci.tests.test_fnd140_all_worlds_checkpoints scripts.ci.tests.test_fnd140_incremental_matches_full -v
-          python -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke -v
+          python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
+          python3 -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice scripts.ci.tests.test_fnd140_all_worlds_checkpoints scripts.ci.tests.test_fnd140_incremental_matches_full scripts.ci.tests.test_fnd140_approval_digest_immutable -v
+          python3 -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke scripts.tests.test_fnd140_workflows_registered_smoke scripts.tests.test_fnd140_preflight_gates_smoke -v
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release

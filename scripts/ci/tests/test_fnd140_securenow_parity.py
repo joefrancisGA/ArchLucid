@@ -2,21 +2,15 @@
 
 import hashlib
 import json
-import subprocess
+import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-HARNESS = ROOT / "scripts/assurance/evaluate_conditional_risk_acceptance.py"
-SUITE = ROOT / "tests/assurance/fnd140/waiver-worlds.json"
-SUITE_PIN = "53aadf7f9c74d3e514b59fcf31f06d3d21b758e14379cb0c05cc62332c769931"
-PROJECT = ROOT / "scripts/assurance/fnd140-conditional-receipt/ArchLucidConditionalRiskReceipt.csproj"
-RELEASE = subprocess.run(
-    ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-    check=True,
-    capture_output=True,
-    text=True,
-).stdout.strip()
+_ci_tests = Path(__file__).resolve().parent
+if str(_ci_tests) not in sys.path:
+    sys.path.insert(0, str(_ci_tests))
+
+from fnd140_receipt_test_support import build_receipt_project, receipt_document, release_sha  # noqa: E402
 
 
 def digest(document: object) -> str:
@@ -27,49 +21,13 @@ def digest(document: object) -> str:
 class Fnd140SecureNowParityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        subprocess.run(
-            ["dotnet", "build", str(PROJECT), "-c", "Release", f"-p:EngineRevision={RELEASE}"],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-        )
-        cls.dll = (
-            ROOT
-            / "scripts/assurance/fnd140-conditional-receipt/bin/Release/net10.0/ArchLucidConditionalRiskReceipt.dll"
-        )
-
-    def receipt(self, product: str, mode: str) -> dict:
-        request = subprocess.run(
-            [
-                "python3",
-                str(HARNESS),
-                "--suite",
-                str(SUITE),
-                "--suite-sha256",
-                SUITE_PIN,
-                "--release-sha",
-                RELEASE,
-                "request",
-                "--product",
-                product,
-                "--mode",
-                mode,
-            ],
-            check=True,
-            capture_output=True,
-        )
-        produced = subprocess.run(
-            ["dotnet", str(self.dll), SUITE_PIN, product],
-            input=request.stdout,
-            check=True,
-            capture_output=True,
-        )
-        return json.loads(produced.stdout.decode("utf-8"))
+        cls.release = release_sha()
+        cls.dll = build_receipt_project(cls.release)
 
     def test_securenow_matches_archlucid_except_product_label(self):
         for mode in ("full", "incremental"):
-            archlucid = self.receipt("ArchLucid", mode)
-            securenow = self.receipt("SecureNow", mode)
+            archlucid = receipt_document(self.release, "ArchLucid", mode, self.dll)
+            securenow = receipt_document(self.release, "SecureNow", mode, self.dll)
             securenow["product"] = "ArchLucid"
             self.assertEqual(digest(archlucid), digest(securenow), mode)
 

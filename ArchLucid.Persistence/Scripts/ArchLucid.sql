@@ -11803,6 +11803,7 @@ BEGIN
         ResourceGroupOrProject        NVARCHAR(256)     NULL,
         Region                        NVARCHAR(128)     NULL,
         DisplayName                   NVARCHAR(512)     NULL,
+        AiWorkloadKind                NVARCHAR(64)      NULL,
         FirstSeenSnapshotId           UNIQUEIDENTIFIER NULL,
         LastSeenSnapshotId            UNIQUEIDENTIFIER NULL,
         FirstSeenUtc                  DATETIME2         NOT NULL,

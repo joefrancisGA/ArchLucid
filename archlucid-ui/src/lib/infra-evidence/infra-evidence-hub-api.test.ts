@@ -46,6 +46,27 @@ describe("infra-evidence-hub-api", () => {
     ]);
   });
 
+  it("maps aiWorkloadKind from the cloud-resources list API", async () => {
+    vi.mocked(proxyJsonGet).mockResolvedValueOnce({
+      items: [
+        {
+          cloudResourceId: "ai-1",
+          externalResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Search/searchServices/idx",
+          lastSeenUtc: "2026-09-25T12:00:00Z",
+          aiWorkloadKind: "aiSearchService",
+        },
+      ],
+      totalCount: 1,
+      page: 1,
+      pageSize: 50,
+      hasMore: false,
+    });
+
+    const page = await fetchCloudResourceExplorerPage({});
+
+    expect(page.items[0]?.aiWorkloadKind).toBe("aiSearchService");
+  });
+
   it("propagates a failed run read even for the workbook fixture resource", async () => {
     vi.mocked(proxyJsonGet).mockRejectedValueOnce(new Error("access denied"));
     await expect(fetchCloudResourceEvidenceHub("11111111-1111-1111-1111-111111111111", { runId: "run-1" }))
