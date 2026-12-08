@@ -8,8 +8,8 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
     IScopeContextProvider scopes, TimeProvider time)
 {
     private const int MaxDisplayedObservations = 8;
-    private static readonly TimeSpan Lookback = TimeSpan.FromDays(90);
-    private static readonly TimeSpan MaxObservationAge = TimeSpan.FromDays(45);
+    private static readonly TimeSpan Lookback = SecureNowPostureEvaluationDefaults.LookbackWindow;
+    private static readonly TimeSpan MaxObservationAge = SecureNowPostureEvaluationDefaults.MaxObservationAge;
 
     public sealed record Observation(Guid CaptureId, DateTime ObservedUtc, string ProjectionSha256,
         int IntendedExposureCount);
@@ -18,7 +18,9 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         int IntendedExposureCount);
 
     public sealed record View(string Comparison, string Reason, Baseline? AcceptedBaseline, int? LatestIntendedExposureCount,
-        int? BaselineDelta, int? NewlyExposedCount, bool RecentSampleLimited, IReadOnlyList<Observation> CompleteObservations);
+        int? BaselineDelta, int? NewlyExposedCount, int? NewlyResolvedCount, int? NewlyExposedCriticalCount,
+        int? RollingWindowDelta, double? ChangePerDay, int? ObservedAboveBaselineDays, bool? SustainedAboveBaseline,
+        bool RecentSampleLimited, IReadOnlyList<Observation> CompleteObservations);
 
     public async Task<View> ReadAsync(Guid subscriptionId, CancellationToken ct)
     {
@@ -35,7 +37,7 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
             return new("unknown", SecureNowPostureReasonTokens.Canonical("observation-history-unbounded-or-foreign"),
-                null, null, null, null, false, []);
+                null, null, null, null, null, null, null, null, null, null, false, []);
 
         var validBaseline = accepted is not null && accepted.AcceptedUtc <= now &&
             accepted.Observation.EffectiveUtc <= accepted.AcceptedUtc && accepted.Observation.Complete ? accepted : null;
@@ -58,11 +60,20 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
             .Take(MaxDisplayedObservations)
             .Select(item => new Observation(item.CaptureId, item.EffectiveUtc, item.ProjectionSha256, item.Exposures.Length))
             .ToArray();
-        string reason = comparison.State == SecureNowPostureTrend.Status.Known
-            ? "comparable"
-            : SecureNowPostureReasonTokens.Canonical(comparison.Reason);
+        string reason = SecureNowPostureReasonTokens.Canonical(comparison.Reason);
+        bool known = comparison.State == SecureNowPostureTrend.Status.Known;
+        int? observedDays = known && comparison.ObservedAboveBaselineSpan is { } span
+            ? (int)Math.Floor(span.TotalDays)
+            : null;
+
         return new(state, reason, baseline, comparison.ExposureCount, comparison.BaselineDelta,
-            comparison.State == SecureNowPostureTrend.Status.Known ? comparison.NewlyExposedAssets.Length : null,
+            known ? comparison.NewlyExposedAssets.Length : null,
+            known ? comparison.ResolvedAssets.Length : null,
+            known ? comparison.NewlyExposedCriticalAssets.Length : null,
+            known ? comparison.WindowDelta : null,
+            known ? comparison.ChangePerDay : null,
+            observedDays,
+            known ? comparison.SustainedAboveBaseline : null,
             history.Length > MaxDisplayedObservations, candidates);
     }
 }

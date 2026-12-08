@@ -1,0 +1,38 @@
+name: FND-193 AI Agent Exposure Regression Gate
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd193-ai-agent-exposure-assurance.yml'
+      - 'tests/assurance/fnd193/**'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/AiAgentExposure*.cs'
+      - 'docs/architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md'
+      - 'docs/assurance/FND187_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND190_ENGINEERING_CLOSEOUT.md'
+      - 'ArchLucid.Application/InfraEvidence/SecurityAssetAssertions/**'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecurityAssetAssertion*.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/AiDeclaredInfluence*.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/PrivilegePathDeclaredInfluenceHopAugmenterTests.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fnd193-ai-agent-exposure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+      - name: JSON oracle schema smoke
+        run: python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
+      - name: Pinned synthetic regression gate (FND-187 scope)
+        run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter "FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|FullyQualifiedName~AiAgentExposureRegressionTests"
