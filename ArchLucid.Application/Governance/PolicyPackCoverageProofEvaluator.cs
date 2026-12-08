@@ -1,5 +1,7 @@
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance.Resolution;
+using ArchLucid.Contracts.Manifest;
 
 namespace ArchLucid.Application.Governance;
 
@@ -16,6 +18,12 @@ public sealed class PolicyPackCoverageProofResult
         get;
         init;
     }
+
+    public IReadOnlyList<string> UnprovenAgentRuleSummaries
+    {
+        get;
+        init;
+    } = [];
 }
 
 public static class PolicyPackCoverageProofEvaluator
@@ -23,6 +31,14 @@ public static class PolicyPackCoverageProofEvaluator
     public static PolicyPackCoverageProofResult Evaluate(
         string governanceScopeJson,
         IReadOnlyList<Finding> findings)
+    {
+        return Evaluate(governanceScopeJson, findings, options: null);
+    }
+
+    public static PolicyPackCoverageProofResult Evaluate(
+        string governanceScopeJson,
+        IReadOnlyList<Finding> findings,
+        PolicyPackCoverageProofOptions? options)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(governanceScopeJson);
         ArgumentNullException.ThrowIfNull(findings);
@@ -39,15 +55,72 @@ public static class PolicyPackCoverageProofEvaluator
             };
         }
 
+        AgenticAiMcpCuratedRulesFileDocument? agenticRules = AgenticAiMcpBundledCuratedRulesCatalog.TryGetBundled();
+        IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> pathFindings =
+            options?.SecureNowPathFindings ?? [];
+        bool contentSafetyEnabled = options?.ContentSafetyFilterEnabled ?? false;
+
         int unproven = 0;
+        List<string> unprovenAgentRuleSummaries = [];
 
         foreach (CommittedGovernancePackAssignmentSnapshot assignment in assignments)
         {
+            if (HasRecordedEvaluationOutcome(assignment.EvaluationOutcome))
+                continue;
+
+            if (agenticRules is not null && AgenticAiMcpPackAssignmentDetector.ContainsAgenticRuleKeys(assignment))
+            {
+                bool pathRulesProven = AgenticAiMcpPackPathAssignmentProofEvaluator.AssignmentPathRulesProven(
+                    assignment,
+                    agenticRules,
+                    pathFindings,
+                    contentSafetyEnabled);
+
+                if (AgenticAiMcpPackPathAssignmentProofEvaluator.HasAssignedPathBackedRules(assignment, agenticRules)
+                    && !pathRulesProven)
+                {
+                    unproven++;
+                    AppendAgentRuleSummaries(
+                        unprovenAgentRuleSummaries,
+                        assignment,
+                        agenticRules,
+                        pathFindings,
+                        contentSafetyEnabled,
+                        options?.ExecuteGoldenManifest);
+
+                    continue;
+                }
+
+                bool hasNonPathAgentKeys = HasAssignedNonPathAgentKeys(assignment, agenticRules);
+
+                bool manifestRulesProven = AgenticAiMcpPackManifestAssignmentProofEvaluator.AssignmentManifestRulesProven(
+                    assignment,
+                    agenticRules,
+                    options?.ExecuteGoldenManifest);
+
+                if (!hasNonPathAgentKeys && pathRulesProven)
+                    continue;
+
+                if (hasNonPathAgentKeys && pathRulesProven && manifestRulesProven)
+                    continue;
+            }
+
             bool hasFindingSignal = findings.Any(finding =>
                 !finding.IsMuted && PolicyPackFindingMatcher.MatchesAssignment(finding, assignment));
 
-            if (hasFindingSignal || HasRecordedEvaluationOutcome(assignment.EvaluationOutcome))
+            if (hasFindingSignal)
                 continue;
+
+            if (agenticRules is not null && AgenticAiMcpPackAssignmentDetector.ContainsAgenticRuleKeys(assignment))
+            {
+                AppendAgentRuleSummaries(
+                    unprovenAgentRuleSummaries,
+                    assignment,
+                    agenticRules,
+                    pathFindings,
+                    contentSafetyEnabled,
+                    options?.ExecuteGoldenManifest);
+            }
 
             unproven++;
         }
@@ -56,7 +129,64 @@ public static class PolicyPackCoverageProofEvaluator
         {
             AssignmentCount = assignments.Count,
             UnprovenAssignmentCount = unproven,
+            UnprovenAgentRuleSummaries = unprovenAgentRuleSummaries,
         };
+    }
+
+    private static void AppendAgentRuleSummaries(
+        List<string> destination,
+        CommittedGovernancePackAssignmentSnapshot assignment,
+        AgenticAiMcpCuratedRulesFileDocument curatedRules,
+        IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> pathFindings,
+        bool contentSafetyFilterEnabled,
+        GoldenManifest? manifest)
+    {
+        IReadOnlyList<string> summaries = AgenticAiMcpPackCoverageProofDiagnostics.CollectUnprovenAssignedRuleSummaries(
+            assignment,
+            curatedRules,
+            pathFindings,
+            contentSafetyFilterEnabled,
+            manifest);
+
+        foreach (string summary in summaries)
+        {
+            if (!destination.Contains(summary, StringComparer.Ordinal))
+                destination.Add(summary);
+        }
+    }
+
+    private static bool HasAssignedNonPathAgentKeys(
+        CommittedGovernancePackAssignmentSnapshot assignment,
+        AgenticAiMcpCuratedRulesFileDocument curatedRules)
+    {
+        if (assignment.ComplianceRuleKeys is not { Count: > 0 } keys)
+            return false;
+
+        HashSet<string> pathBacked = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AgenticAiMcpCuratedRulesFileRule rule in curatedRules.Rules ?? [])
+        {
+            if (rule?.Id is null || rule.SecureNowPathEvidence is null)
+                continue;
+
+            pathBacked.Add(rule.Id.Trim());
+        }
+
+        foreach (string key in keys)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+
+            string trimmed = key.Trim();
+
+            if (!trimmed.StartsWith("agent-", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            if (!pathBacked.Contains(trimmed))
+                return true;
+        }
+
+        return false;
     }
 
     private static bool HasRecordedEvaluationOutcome(string? evaluationOutcome)

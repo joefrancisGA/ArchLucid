@@ -118,7 +118,8 @@ public sealed class PolicyPacksControllerSimulationMissingRunTests
             scopeProvider.Object,
             Mock.Of<IRunDetailQueryService>(),
             Mock.Of<IAuthorityQueryService>(),
-            Mock.Of<IManifestHashService>())
+            Mock.Of<IManifestHashService>(),
+            Mock.Of<ArchLucid.Application.Governance.AgenticAiMcp.IAgenticAiMcpRunRuleProofQuery>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

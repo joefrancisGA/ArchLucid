@@ -60,10 +60,12 @@ public static class AgentResultMergeNormalizer
 
             if (hasName && !hasId)
                 service.ServiceId = service.ServiceName.Trim();
+            else if (hasId && !hasName)
+                service.ServiceName = service.ServiceId.Trim();
         }
 
         proposal.AddedServices = proposal.AddedServices
-            .Where(s => !string.IsNullOrWhiteSpace(s.ServiceName))
+            .Where(s => !string.IsNullOrWhiteSpace(s.ServiceName) && !string.IsNullOrWhiteSpace(s.ServiceId))
             .ToList();
 
         // Repair datastores: cross-fill name ↔ id, then drop only if both are empty.
@@ -74,10 +76,12 @@ public static class AgentResultMergeNormalizer
 
             if (hasName && !hasId)
                 datastore.DatastoreId = datastore.DatastoreName.Trim();
+            else if (hasId && !hasName)
+                datastore.DatastoreName = datastore.DatastoreId.Trim();
         }
 
         proposal.AddedDatastores = proposal.AddedDatastores
-            .Where(d => !string.IsNullOrWhiteSpace(d.DatastoreName))
+            .Where(d => !string.IsNullOrWhiteSpace(d.DatastoreName) && !string.IsNullOrWhiteSpace(d.DatastoreId))
             .ToList();
 
         // Drop relationships missing source/target — they cannot be resolved in the merge graph.

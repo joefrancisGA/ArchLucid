@@ -58,6 +58,27 @@ public sealed class RemediationPrioritizedFinding
         get;
         init;
     }
+
+    /// <summary>True when finding metadata or title marks retrieval store write exposure (FND-188).</summary>
+    public bool AiRetrievalStoreWriteExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks AI egress capability-to-flow (FND-189).</summary>
+    public bool AiEgressExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks declared untrusted influence exposure (FND-190).</summary>
+    public bool AiDeclaredInfluenceExposure
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class RemediationPrioritizationExplanation
@@ -209,6 +230,13 @@ public sealed class RemediationPrioritizationService(
                 ControlId = finding.ControlId,
                 PatternKey = match?.PatternKey,
                 AiAgentExposure = OperationalFindingAiAgentExposureDetector.IsTagged(finding, findingMetadata),
+                AiRetrievalStoreWriteExposure = OperationalFindingAiRetrievalStoreWriteExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
+                AiEgressExposure = OperationalFindingAiEgressExposureDetector.IsTagged(finding, findingMetadata),
+                AiDeclaredInfluenceExposure = OperationalFindingAiDeclaredInfluenceExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
             });
         }
 
