@@ -154,10 +154,10 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
 | **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
 | **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM); FND-186 binding API |
-| **193** | FND-187-scoped JSON oracle + harness; partial matrix | Egress edge + influence graph cases (FND-189–FND-190) |
+| **193** | FND-187-scoped JSON oracle + harness; FND-188–190 influence/egress/write cases | Remaining matrix expansion only if product adds new exposure kinds |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
 | **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
-| **190** | **Engineering closed** — `INFLUENCED_BY` analysis-time edges, ingest guard, privilege findings + factory/path flags, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Assertion authoring UX; optional create-time AI workload validation |
+| **190** | **Engineering closed** — `INFLUENCED_BY` edges, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM); optional persisted `INFLUENCED_BY` hop chains on stored paths |
 | **191** | — | AI-06 pack rule extensions |
 | **192** | Decision doc shell | API verification and closed outcome |
 

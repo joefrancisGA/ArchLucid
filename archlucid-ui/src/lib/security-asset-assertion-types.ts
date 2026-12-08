@@ -11,6 +11,11 @@ export type SecurityAssetAssertionRow = {
   readonly updatedUtc: string;
 };
 
+export type SecurityAssetAssertionRenewRequest = {
+  readonly expirationUtc: string;
+  readonly approvedByActorKey: string;
+};
+
 export type SecurityAssetAssertionCreateRequest = {
   readonly cloudResourceId: string;
   readonly dataSensitivity: string;

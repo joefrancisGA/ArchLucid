@@ -124,10 +124,29 @@ describe("remediation-factory-path-view", () => {
     ).toBe("retrieval-store-write-exposure");
   });
 
+  it("buckets ai egress and declared influence exposure when flagged", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "HighlyLikely",
+        aiEgressExposure: true,
+      }),
+    ).toBe("ai-egress-exposure");
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "HighlyLikely",
+        aiDeclaredInfluenceExposure: true,
+      }),
+    ).toBe("declared-influence-exposure");
+  });
+
   it("labels path views for operator copy", () => {
     expect(remediationFactoryPathViewLabel("public-exposure")).toBe("Public exposure");
     expect(remediationFactoryPathViewLabel("ai-agent-exposure")).toBe("AI agent exposure");
     expect(remediationFactoryPathViewLabel("retrieval-store-write-exposure")).toBe("Retrieval store write exposure");
+    expect(remediationFactoryPathViewLabel("ai-egress-exposure")).toBe("AI egress exposure");
+    expect(remediationFactoryPathViewLabel("declared-influence-exposure")).toBe("Declared influence exposure");
   });
 
   it("does not say a hidden path matches the view", () => {

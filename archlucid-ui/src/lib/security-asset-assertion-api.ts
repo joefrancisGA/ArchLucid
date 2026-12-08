@@ -1,6 +1,7 @@
 import { proxyJsonGet, proxyJsonPost } from "@/lib/proxy-json-client";
 import type {
   SecurityAssetAssertionCreateRequest,
+  SecurityAssetAssertionRenewRequest,
   SecurityAssetAssertionRow,
   SecurityAssetAssertionStatus,
 } from "@/lib/security-asset-assertion-types";
@@ -59,6 +60,13 @@ export async function createSecurityAssetAssertion(
   }
 
   return assertionId;
+}
+
+export async function renewSecurityAssetAssertion(
+  assertionId: string,
+  request: SecurityAssetAssertionRenewRequest,
+): Promise<void> {
+  await proxyJsonPost(`${BASE_PATH}/${encodeURIComponent(assertionId.trim())}/renew`, request);
 }
 
 export async function revokeSecurityAssetAssertion(assertionId: string, revokedByActorKey: string): Promise<void> {

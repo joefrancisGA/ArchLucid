@@ -12,9 +12,18 @@
 - **FND-193:** `influence-active-graph-edge`, `influence-no-assertion-graph`, `privilege-engine-declared-influence` oracle cases.
 - **Operator UX:** Resource hub overview panel on AI workload types (`ResourceHubDeclaredInfluenceAssertionPanel`) calls `v1/operational-security/asset-assertions` with `ai-influence:v1|sourceLabel=…` evidence references; remediation factory priority/path views expose **Declared influence exposure** chips and filters.
 - **API validation:** `SecurityAssetAssertionDeclaredInfluenceGuard` + `ICloudResourceIdentityDirectory` on create rejects `ai-influence` assertions unless the scoped cloud resource type classifies as an AI workload.
+- **Renew:** Resource hub panel renews active assertions via `POST …/asset-assertions/{id}/renew` using the shared expiration + approver fields.
+
+## How reviewers inspect (buyer-safe)
+
+| Surface | What to open |
+| --- | --- |
+| **Resource hub** | SecureNow AI workload → Overview → **Declared untrusted influence** (create / renew / revoke `ai-influence` assertions). |
+| **Remediation factory** | View chip **Declared influence exposure** (`priorityView=declared-influence-exposure` / `pathView=declared-influence-exposure`). |
+| **Path inspect** | **Declared influence exposure** tag on privilege-path findings tagged in analysis. |
+| **Offline** | `dotnet test --filter 'FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|SecurityAssetAssertionDeclaredInfluenceGuardTests'`; `python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py` |
 
 ## Intentionally deferred
 
-- Live demo SQL / GTM dogfood rows.
-- Optional: renew flow in resource-hub panel (revoke + create only today).
+- Live demo SQL / GTM dogfood rows (owner execution; fixtures + FND-193 oracle cover engineering).
 - Optional: persisted privilege-path hop chains that materialize synthetic `INFLUENCED_BY` prefixes on every stored path row (metadata tagging is shipped).

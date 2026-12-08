@@ -15,6 +15,7 @@ import { formatAiDeclaredInfluenceEvidenceReference, tryParseAiDeclaredInfluence
 import {
   createSecurityAssetAssertion,
   listSecurityAssetAssertions,
+  renewSecurityAssetAssertion,
   revokeSecurityAssetAssertion,
 } from "@/lib/security-asset-assertion-api";
 import type { SecurityAssetAssertionRow } from "@/lib/security-asset-assertion-types";
@@ -47,6 +48,7 @@ export function ResourceHubDeclaredInfluenceAssertionPanel(
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [revokingAssertionId, setRevokingAssertionId] = useState<string | null>(null);
+  const [renewingAssertionId, setRenewingAssertionId] = useState<string | null>(null);
 
   const [sourceLabel, setSourceLabel] = useState("");
   const [rationale, setRationale] = useState("");
@@ -131,8 +133,41 @@ export function ResourceHubDeclaredInfluenceAssertionPanel(
     }
   }
 
+  async function handleRenew(assertionId: string): Promise<void> {
+    if (renewingAssertionId != null || revokingAssertionId != null) {
+      return;
+    }
+
+    if (approvedByActorKey.trim().length === 0) {
+      showError("Enter an approver actor key before renewing.");
+
+      return;
+    }
+
+    if (!expirationFuture) {
+      showError("Set a future expiration (UTC ISO) before renewing.");
+
+      return;
+    }
+
+    setRenewingAssertionId(assertionId);
+
+    try {
+      await renewSecurityAssetAssertion(assertionId, {
+        expirationUtc,
+        approvedByActorKey: approvedByActorKey.trim(),
+      });
+      showSuccess("Declared influence assertion renewed.");
+      await loadRows();
+    } catch (error) {
+      showError(error instanceof Error ? error.message : "Could not renew assertion.");
+    } finally {
+      setRenewingAssertionId(null);
+    }
+  }
+
   async function handleRevoke(assertionId: string): Promise<void> {
-    if (revokingAssertionId != null || approvedByActorKey.trim().length === 0) {
+    if (revokingAssertionId != null || renewingAssertionId != null || approvedByActorKey.trim().length === 0) {
       if (approvedByActorKey.trim().length === 0) {
         showError("Enter an approver actor key before revoking.");
       }
@@ -165,6 +200,7 @@ export function ResourceHubDeclaredInfluenceAssertionPanel(
       </p>
       <p className={cn("m-0 mt-1", OPERATOR_TYPOGRAPHY.helper)}>
         Assertions decay at expiration; privilege-path ranking picks up declared influence exposure on the next analysis run.
+        Renew an active row with the expiration and approver fields below.
       </p>
 
       {loading ? (
@@ -202,15 +238,36 @@ export function ResourceHubDeclaredInfluenceAssertionPanel(
                   </span>
                 </span>
                 {row.status === "Active" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={revokingAssertionId === row.assertionId || props.disabled === true}
-                    onClick={() => void handleRevoke(row.assertionId)}
-                  >
-                    Revoke
-                  </Button>
+                  <span className="inline-flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        renewingAssertionId === row.assertionId
+                        || revokingAssertionId === row.assertionId
+                        || props.disabled === true
+                      }
+                      onClick={() => void handleRenew(row.assertionId)}
+                      data-testid={`resource-hub-declared-influence-renew-${row.assertionId}`}
+                    >
+                      Renew
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={
+                        renewingAssertionId === row.assertionId
+                        || revokingAssertionId === row.assertionId
+                        || props.disabled === true
+                      }
+                      onClick={() => void handleRevoke(row.assertionId)}
+                      data-testid={`resource-hub-declared-influence-revoke-${row.assertionId}`}
+                    >
+                      Revoke
+                    </Button>
+                  </span>
                 ) : null}
               </li>
             );
