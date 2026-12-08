@@ -1,0 +1,53 @@
+name: FND-137 revalidation selection
+
+on:
+  pull_request:
+    branches: [master, main]
+    paths:
+      - '.github/workflows/fnd137-revalidation-selection.yml'
+      - 'ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptance*.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptions/IConditionalRiskAcceptance*.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptions/OperationalDependencyConditionalRiskAcceptance*.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptions/PassThroughConditionalRiskAcceptance*.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceFindingSeverityChangeScanner.cs'
+      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineFindingsStage.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/IConditionalRiskAcceptanceRevalidationIndexStore.cs'
+      - 'ArchLucid.Persistence/Data/Repositories/*ConditionalRiskAcceptanceRevalidation*.cs'
+      - 'ArchLucid.Persistence/Migrations/*_RiskExceptionConditionalRevalidationIndex.sql'
+      - 'ArchLucid.Persistence.Tests/Sql/SqlConditionalRiskAcceptanceRevalidationIndexTests.cs'
+      - 'ArchLucid.Application.Tests/Governance/ConditionalRiskAcceptance*.cs'
+      - 'tests/assurance/fnd140/waiver-worlds.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd137-revalidation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  revalidation-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run FND-137 scoped unit tests
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
+          --results-directory "$RUNNER_TEMP/fnd137" --logger 'trx;LogFileName=revalidation-selection.trx'
+      - name: Run FND-140 harness contract unit tests
+        run: python3 -m unittest scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fnd137-revalidation-selection-trx
+          path: ${{ runner.temp }}/fnd137/revalidation-selection.trx
+          if-no-files-found: ignore

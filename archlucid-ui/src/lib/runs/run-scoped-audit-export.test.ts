@@ -12,6 +12,9 @@ describe("buildRunScopedAuditExportParams", () => {
     const fromUtc = new Date(params.fromUtcIso);
 
     expect(toUtc.getTime()).toBeGreaterThan(fromUtc.getTime());
+    expect(params.fromUtcIso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+    expect(params.toUtcIso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+    expect(toUtc.getUTCFullYear() - fromUtc.getUTCFullYear()).toBe(5);
 
     const fiveYearsMs = 5 * 365.25 * 24 * 60 * 60 * 1000;
 
