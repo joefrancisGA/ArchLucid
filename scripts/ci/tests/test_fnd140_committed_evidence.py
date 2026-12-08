@@ -21,12 +21,13 @@ def digest(document: object) -> str:
 
 class Fnd140CommittedEvidenceTests(unittest.TestCase):
     def test_committed_receipt_pins_replay(self):
-        manifests = sorted(EVIDENCE_ROOT.glob("*/manifest.json"))
-        self.assertGreaterEqual(len(manifests), 1, "Expected at least one committed FND-140 evidence manifest.")
-        manifest = json.loads(manifests[-1].read_text(encoding="utf-8"))
+        manifest_paths = list(EVIDENCE_ROOT.glob("*/manifest.json"))
+        self.assertGreaterEqual(len(manifest_paths), 1, "Expected at least one committed FND-140 evidence manifest.")
+        latest_manifest = max(manifest_paths, key=lambda path: path.parent.stat().st_mtime)
+        manifest = json.loads(latest_manifest.read_text(encoding="utf-8"))
         self.assertEqual("pass", manifest["oracleCompareStatus"])
         release = manifest["releaseSha"]
-        evidence_dir = manifests[-1].parent
+        evidence_dir = latest_manifest.parent
         pins = manifest["receiptSha256"]
 
         subprocess.run(
