@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 60 | Aspects-resolution-deser | `cursor/test-aspects-governance-resolution-deser-577a` | `GovernanceResolutionDecision` omitted/null candidates + round-trip |
 
 ## Completed (merged / trunk)
 
