@@ -222,7 +222,7 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> ownSearchCoverage =
             await searchCoverage.ListBySnapshotAsync(scope, snapshotId);
         ownSearchCoverage.Should().NotBeEmpty(
-            "privilege, reachability, and toxic engines must persist SQL search-coverage rows");
+            "the coordinator replay must persist at least one SQL search-coverage row");
 
         // A zero-cutpoint result can be valid for some graph shapes; the SQL
         // cut-point query is still exercised. Do not claim a positive count.
