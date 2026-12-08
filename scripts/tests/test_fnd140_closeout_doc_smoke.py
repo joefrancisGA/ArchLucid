@@ -19,6 +19,7 @@ class Fnd140CloseoutDocSmokeTests(unittest.TestCase):
         self.assertIn("promotionAuthorized", text)
         self.assertIn("fnd-138", lower)
         self.assertIn("test_fnd140_product_receipt", text)
+        self.assertIn("FND140_PREFLIGHT_GATES.md", text)
         self.assertTrue(RECEIPT_PROJECT.is_file())
 
 

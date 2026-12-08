@@ -1,6 +1,6 @@
 # FND-140 — engineering closeout (partial — backlog row remains open)
 
-**Status:** Product receipt producer, CI oracle compare, committed evidence pins (`LATEST`), SQL writer→index handoff, SecureNow shared boundary, and regression harness are **engineering-delivered on `master`** (#10290, #10293); evidence hardening + preflight doc in **#10310**. **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass. Preflight: `FND140_PREFLIGHT_GATES.md`.
+**Status:** Product receipt producer, CI oracle compare, committed evidence pins (`LATEST`), SQL writer→index handoff, SecureNow shared boundary, and regression harness are **engineering-delivered on `master`** (#10290, #10293, **#10310** merged). **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass. Preflight: `FND140_PREFLIGHT_GATES.md`.
 
 ## Verified engineering scope
 
@@ -19,6 +19,7 @@
 | FND-137 selector parity | `ConditionalRiskAcceptanceFnd140SurfaceTouchSelectionTests` |
 | SQL handoff (FND-136→137) | `SqlFnd140WriterIndexHandoffTests`, `.github/workflows/fnd140-sql-pipeline.yml`, `FND140_SQL_PIPELINE_SLICE.md` |
 | Waiver lifecycle compile check | `scripts/assurance/fnd140-waiver-lifecycle/` (scoped .NET primitives) |
+| Promotion preflight doc | `FND140_PREFLIGHT_GATES.md`, `test_fnd140_preflight_gates_smoke.py` |
 
 ## Explicitly not closed (blocks backlog row removal)
 
@@ -32,9 +33,9 @@
 
 ## Recommended next engineering slices
 
-1. Merge **#10310** (evidence pins at `3387cc5fdb…`, workflow conflict cleanup); keep `LATEST` at latest `releaseSha` on `master`.
-2. Staging receipt job (owner credentials) — **not** implementable without environment secrets.
-3. Optional SQL-backed index hydration in receipt CLI — defer unless staging needs it; synthetic bindings remain the promotion path offline.
+1. **Owner-only:** staging receipt job and `promotionAuthorized` — not implementable without environment secrets and promotion decision.
+2. Optional SQL-backed index hydration in receipt CLI — defer unless staging needs it; synthetic bindings remain the promotion path offline.
+3. After material receipt-evaluator changes on `master`, run `record_fnd140_evidence.py` so `LATEST` matches the integrating `releaseSha`.
 
 ## Commands (local regression)
 

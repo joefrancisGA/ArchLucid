@@ -4,7 +4,8 @@ Offline product receipts are **not** promotion. Before owner promotion, confirm:
 
 | Gate | Workflow / command |
 | --- | --- |
-| Harness + four receipts | `bash scripts/assurance/fnd140_regression.sh` |
+| Harness + four receipts (local) | `bash scripts/assurance/fnd140_regression.sh` |
+| Harness + four receipts (CI) | `.github/workflows/fnd140-conditional-risk-acceptance.yml` |
 | FND-136 SQL writer (named cases) | `.github/workflows/fnd136-conditional-approval-history.yml` |
 | FND-140 writer→index SQL handoff | `.github/workflows/fnd140-sql-pipeline.yml` |
 | FND-137 selection unit slice | `.github/workflows/fnd137-revalidation-selection.yml` |
