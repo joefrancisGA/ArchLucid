@@ -40,6 +40,8 @@ public sealed class AuditPathClassificationArchitectureTests
     /// <summary>
     ///     Non-controller types where direct <c>IAuditService.LogAsync</c> calls are transactional unless a method is
     ///     marked <c>[InformationalAudit]</c>.
+    ///     Entries must remain string literals (not <c>nameof</c>): this test project does not reference
+    ///     <c>ArchLucid.Application</c> types; using <c>nameof</c> breaks compile (see #10108).
     /// </summary>
     private static readonly HashSet<string> TransactionalAuditOwningTypes =
     [
