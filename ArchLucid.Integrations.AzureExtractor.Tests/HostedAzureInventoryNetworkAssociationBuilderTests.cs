@@ -2841,6 +2841,113 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_firewall_to_routed_subnet_when_route_virtual_appliance_matches_private_ip()
+    {
+        const string firewallId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw01";
+        const string firewallSubnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/AzureFirewallSubnet";
+        const string appSubnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/app";
+        const string routeTableId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeTables/rt01";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string ipConfigurationsJson = """
+            [
+              {
+                "properties": {
+                  "subnet": { "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/AzureFirewallSubnet" },
+                  "privateIPAddress": "10.0.0.4"
+                }
+              }
+            ]
+            """;
+        const string routesJson = """
+            [
+              {
+                "properties": {
+                  "nextHopType": "VirtualAppliance",
+                  "nextHopIpAddress": "10.0.0.4"
+                }
+              },
+              {
+                "properties": {
+                  "nextHopType": "VirtualAppliance",
+                  "nextHopIpAddress": "10.0.0.5"
+                }
+              }
+            ]
+            """;
+        const string subnetsJson = """
+            [
+              {
+                "name": "AzureFirewallSubnet",
+                "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/AzureFirewallSubnet",
+                "properties": {
+                  "routeTable": { "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeTables/rt01" }
+                }
+              },
+              {
+                "name": "app",
+                "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/app",
+                "properties": {
+                  "routeTable": { "id": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeTables/rt01" }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord firewall = new(
+            ResourceType: "Microsoft.Network/azureFirewalls",
+            ResourceId: firewallId,
+            Name: "fw01",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?> { ["ipConfigurations"] = ipConfigurationsJson });
+
+        HostedAzureArmResourceRecord vnet = new(
+            ResourceType: "Microsoft.Network/virtualNetworks",
+            ResourceId: vnetId,
+            Name: "vnet1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?> { ["subnets"] = subnetsJson });
+
+        HostedAzureArmResourceRecord routeTable = new(
+            ResourceType: "Microsoft.Network/routeTables",
+            ResourceId: routeTableId,
+            Name: "rt01",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?> { ["routes"] = routesJson });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([firewall, vnet, routeTable]);
+
+        Assert.Contains(
+            associations,
+            row =>
+                row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToSubnet
+                && row.FromResourceId == firewallId
+                && row.ToResourceId == firewallSubnetId);
+        Assert.Contains(
+            associations,
+            row =>
+                row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToSubnet
+                && row.FromResourceId == firewallId
+                && row.ToResourceId == appSubnetId);
+        Assert.Equal(
+            2,
+            associations.Count(
+                row =>
+                    row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToSubnet));
+    }
+
+    [Fact]
     public void Build_emits_firewall_to_subnet_from_flattened_subnet_ids()
     {
         const string firewallId =

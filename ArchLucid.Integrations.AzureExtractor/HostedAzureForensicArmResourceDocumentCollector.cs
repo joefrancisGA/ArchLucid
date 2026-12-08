@@ -1,4 +1,5 @@
 using ArchLucid.Core.AzureExtractor;
+using ArchLucid.Core.InfraEvidence;
 
 using Microsoft.Extensions.Logging;
 
@@ -12,8 +13,6 @@ namespace ArchLucid.Integrations.AzureExtractor;
 public static class HostedAzureForensicArmResourceDocumentCollector
 {
     internal const int MaxInlineDocumentUtf8Bytes = 512 * 1024;
-
-    internal const int MaxReaderGetAttemptsPerCollection = 2_000;
 
     public static Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
         GetOnlyHostedAzureArmReadClient armReadClient,
@@ -29,6 +28,7 @@ public static class HostedAzureForensicArmResourceDocumentCollector
             listDocumentsByResourceId,
             logger,
             maxReaderGetAttemptsOverride: null,
+            maxReaderGetAttemptsPerSubscriptionOverride: null,
             cancellationToken);
 
     internal static async Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
@@ -38,6 +38,7 @@ public static class HostedAzureForensicArmResourceDocumentCollector
         IReadOnlyDictionary<string, string>? listDocumentsByResourceId,
         ILogger logger,
         int? maxReaderGetAttemptsOverride,
+        int? maxReaderGetAttemptsPerSubscriptionOverride,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(armReadClient);
@@ -55,7 +56,12 @@ public static class HostedAzureForensicArmResourceDocumentCollector
         HashSet<string> seenResourceIds = new(StringComparer.OrdinalIgnoreCase);
         int readerGetAttempts = 0;
         bool readerGetBudgetExhausted = false;
-        int maxReaderGetAttempts = maxReaderGetAttemptsOverride ?? MaxReaderGetAttemptsPerCollection;
+        int maxReaderGetAttempts =
+            maxReaderGetAttemptsOverride ?? HostedAzureForensicArmReaderGetBudgetPolicy.MaxReaderGetAttemptsPerCollection;
+        int maxReaderGetAttemptsPerSubscription = maxReaderGetAttemptsPerSubscriptionOverride
+            ?? HostedAzureForensicArmReaderGetBudgetPolicy.MaxReaderGetAttemptsPerSubscription;
+        Dictionary<string, int> readerGetAttemptsBySubscription = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> subscriptionBudgetWarningsEmitted = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (HostedAzureArmResourceRecord resource in resources)
         {
@@ -86,7 +92,21 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
             if (needsReaderGet)
             {
-                if (readerGetAttempts >= maxReaderGetAttempts)
+                string subscriptionBudgetKey = string.Empty;
+                int subscriptionReaderGetAttempts = 0;
+
+                if (ArmResourceIdNormalizer.TryGetSubscriptionId(resourceId, out string subscriptionId))
+                {
+                    subscriptionBudgetKey = subscriptionId;
+                    readerGetAttemptsBySubscription.TryGetValue(subscriptionBudgetKey, out subscriptionReaderGetAttempts);
+                }
+
+                bool collectionReaderGetBudgetRemaining = readerGetAttempts < maxReaderGetAttempts;
+                bool subscriptionReaderGetBudgetRemaining =
+                    subscriptionBudgetKey.Length is 0
+                    || subscriptionReaderGetAttempts < maxReaderGetAttemptsPerSubscription;
+
+                if (!collectionReaderGetBudgetRemaining)
                 {
                     if (!readerGetBudgetExhausted)
                     {
@@ -101,11 +121,29 @@ public static class HostedAzureForensicArmResourceDocumentCollector
                             maxReaderGetAttempts);
                     }
                 }
+                else if (!subscriptionReaderGetBudgetRemaining)
+                {
+                    if (subscriptionBudgetWarningsEmitted.Add(subscriptionBudgetKey))
+                    {
+                        warnings.Add(
+                            $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetSubscriptionBudgetExhaustedPrefix}{subscriptionBudgetKey}");
+
+                        logger.LogWarning(
+                            "Reader GET subscription budget exhausted. SubscriptionId={SubscriptionId} MaxReaderGetAttemptsPerSubscription={MaxReaderGetAttemptsPerSubscription}",
+                            subscriptionBudgetKey,
+                            maxReaderGetAttemptsPerSubscription);
+                    }
+                }
                 else
                 {
                     apiVersion = HostedAzureArmResourceReaderGetApiVersionResolver.Resolve(resource.ResourceType);
                     captureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet;
                     readerGetAttempts++;
+
+                    if (subscriptionBudgetKey.Length > 0)
+                    {
+                        readerGetAttemptsBySubscription[subscriptionBudgetKey] = subscriptionReaderGetAttempts + 1;
+                    }
 
                     JsonElement? readerDocument = await armReadClient.TryGetArmResourceJsonAsync(
                         accessToken,

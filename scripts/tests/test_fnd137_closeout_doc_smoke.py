@@ -25,6 +25,7 @@ class Fnd137CloseoutDocSmokeTests(unittest.TestCase):
         self.assertIn("G-OPS-29", text)
         self.assertIn("fnd-136", lower)
         self.assertIn("fnd-140", lower)
+        self.assertIn("FND140_STAGING_RECEIPT_CHECKLIST.md", text)
         self.assertIn("RiskExceptionConditionalApprovalRecordedPublisher", text)
         self.assertTrue(PUBLISHER.is_file())
         self.assertTrue(MIGRATION.is_file())
