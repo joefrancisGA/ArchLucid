@@ -538,7 +538,8 @@ public sealed class SecureNowReassessmentJournalCoordinatorTests
                 It.IsAny<ScopeContext>(),
                 It.IsAny<Guid>(),
                 It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
+                It.IsAny<CancellationToken>(),
+                It.IsAny<SecureNowArchitectEngineRunScope?>()))
             .ReturnsAsync(new PrivilegePathEngineResult { Succeeded = true });
 
     private static void SetupSuccessfulEngine(Mock<ISharedControlBlastRadiusEngine> engine) =>

@@ -20,6 +20,7 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
     SecureNowArchitectPathCarryForwardService carryForwardService,
     IPrivilegePathEngine privilegePathEngine,
     IIntendedReachabilityEngine intendedReachabilityEngine,
+    ICapabilityToFlowEngine capabilityToFlowEngine,
     IToxicCombinationEngine toxicCombinationEngine,
     IAuditService auditService,
     ILogger<SecureNowArchitectNeighborhoodRunner> logger,
@@ -123,7 +124,19 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
             intendedReachabilityEngine.RunAsync(scope, summary.SnapshotBId, SecureNowArchitectConstants.SystemActorId, token, runScope),
             cancellationToken, static result => result.Succeeded);
 
+        PrivilegePathEngineResult? capabilityResult = null;
         PrivilegePathEngineResult? toxicResult = null;
+
+        if (privilegeFailure is null)
+        {
+            capabilityResult = await budget.ExecuteAsync("securenow.capability_flow", token =>
+                capabilityToFlowEngine.RunAsync(scope, summary.SnapshotBId, SecureNowArchitectConstants.SystemActorId, token, runScope),
+                cancellationToken, succeeded: static result => result.Succeeded);
+        }
+        else
+        {
+            budget.RecordNotStarted("securenow.capability_flow");
+        }
 
         if (privilegeFailure is null && reachabilityFailure is null)
         {
@@ -139,8 +152,10 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
                 throw privilegeFailure ?? reachabilityFailure!;
         }
 
-        int pathsDiscovered = privilegeResult!.PathsDiscovered + reachabilityResult!.PathsDiscovered + (toxicResult?.PathsDiscovered ?? 0);
-        int pathsPersisted = privilegeResult.PathsPersisted + reachabilityResult.PathsPersisted + (toxicResult?.PathsPersisted ?? 0);
+        int pathsDiscovered = privilegeResult!.PathsDiscovered + reachabilityResult!.PathsDiscovered
+            + (capabilityResult?.PathsDiscovered ?? 0) + (toxicResult?.PathsDiscovered ?? 0);
+        int pathsPersisted = privilegeResult.PathsPersisted + reachabilityResult.PathsPersisted
+            + (capabilityResult?.PathsPersisted ?? 0) + (toxicResult?.PathsPersisted ?? 0);
 
         await budget.ExecuteAsync("securenow.neighborhood.audit", token => LogAuditAsync(
             scope,
@@ -152,7 +167,8 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
             pathsPersisted,
             token), cancellationToken);
 
-        if (!privilegeResult.Succeeded || !reachabilityResult.Succeeded || toxicResult is not { Succeeded: true })
+        if (!privilegeResult.Succeeded || !reachabilityResult.Succeeded
+            || capabilityResult is not { Succeeded: true } || toxicResult is not { Succeeded: true })
         {
             logger.LogWarning(
                 "SecureNow neighborhood recompute completed with engine errors for DiffId={DiffId}.",
@@ -163,6 +179,7 @@ public sealed class SecureNowArchitectNeighborhoodRunner(
                 Succeeded = false,
                 ErrorMessage = privilegeResult.ErrorMessage
                                ?? reachabilityResult.ErrorMessage
+                               ?? capabilityResult?.ErrorMessage
                                ?? toxicResult?.ErrorMessage
                                ?? "A dependent analysis stage did not complete.",
                 ChangeCount = changes.Count,

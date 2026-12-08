@@ -119,6 +119,27 @@ public sealed class CapabilityToFlowEngineTests
     }
 
     [Fact]
+    public void Enumerate_neighborhood_scope_limits_candidates_to_paths_touching_seeds()
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = BuildSqlAksManagedIdentityReaderSnapshot(Guid.NewGuid(), Guid.NewGuid());
+        PrivilegePathEngineOptions options = new();
+        IReadOnlyList<CapabilityToFlowCandidate> full =
+            CapabilityToFlowEnumerator.Enumerate(snapshot, options);
+        full.Should().NotBeEmpty();
+
+        SecureNowArchitectEngineRunScope unrelatedSeed = SecureNowArchitectEngineRunScope.Neighborhood(
+            new HashSet<Guid> { Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff") });
+        CapabilityToFlowEnumerator.Enumerate(snapshot, options, runScope: unrelatedSeed).Should().BeEmpty();
+
+        SecureNowArchitectEngineRunScope sqlSeed = SecureNowArchitectEngineRunScope.Neighborhood(
+            new HashSet<Guid> { SqlCloudResourceId });
+        IReadOnlyList<CapabilityToFlowCandidate> seeded =
+            CapabilityToFlowEnumerator.Enumerate(snapshot, options, runScope: sqlSeed);
+        seeded.Should().NotBeEmpty();
+        seeded.Should().OnlyContain(candidate => candidate.TerminalCloudResourceId == SqlCloudResourceId);
+    }
+
+    [Fact]
     public async Task RunAsync_second_run_deduplicates_findings()
     {
         ScopeContext scope = CreateScope();

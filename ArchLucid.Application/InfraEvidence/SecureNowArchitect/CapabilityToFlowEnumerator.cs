@@ -9,13 +9,15 @@ internal static class CapabilityToFlowEnumerator
     public static IReadOnlyList<CapabilityToFlowCandidate> Enumerate(
         AzureInventorySnapshotDetailReadModel snapshot,
         PrivilegePathEngineOptions options,
-        SecureNowAnalysisSnapshot? analysisSnapshot = null)
+        SecureNowAnalysisSnapshot? analysisSnapshot = null,
+        SecureNowArchitectEngineRunScope? runScope = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(options);
 
         InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot, analysisSnapshot);
-        IReadOnlyList<PrivilegePathCandidate> privilegePaths = PrivilegePathEnumerator.Enumerate(graph, options);
+        IReadOnlyList<PrivilegePathCandidate> privilegePaths =
+            PrivilegePathEnumerator.Enumerate(graph, options, runScope);
         IReadOnlyDictionary<string, PrivilegePathEdge> egressBySubnetArmId =
             ToxicCombinationEgressDetector.DetectUnrestrictedEgressBySubnet(snapshot);
 
