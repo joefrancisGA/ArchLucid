@@ -36,5 +36,6 @@ describe("PolicyPacksFeaturedSection", () => {
 
     expect(screen.getByText("Organization security architecture starter")).toBeInTheDocument();
     expect(screen.getByText("Organization")).toBeInTheDocument();
+    expect(screen.getByText("Enabled")).toBeInTheDocument();
   });
 });
