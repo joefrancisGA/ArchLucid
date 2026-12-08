@@ -25,7 +25,7 @@ public sealed class AgenticAiMcpPackArtifactTests
             string.Equals(r.Severity, "Critical", StringComparison.OrdinalIgnoreCase));
 
         document.Rules.Should().HaveCount(33);
-        document.Pack!.Version.Should().Be("1.1.1");
+        document.Pack!.Version.Should().Be("1.1.2");
 
         AgenticAiMcpCuratedRulesFileRule registryInventory = document.Rules!.Single(r =>
             string.Equals(r.Id, "agent-registry-001", StringComparison.Ordinal));

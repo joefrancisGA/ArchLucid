@@ -72,7 +72,7 @@ public sealed class AgenticAiMcpPackCoverageProofDiagnosticsTests
     }
 
     [Fact]
-    public void FormatChecklistDetail_truncates_long_rule_lists()
+    public void FormatChecklistDetail_lists_all_rule_summaries()
     {
         List<string> many =
         [
@@ -86,8 +86,7 @@ public sealed class AgenticAiMcpPackCoverageProofDiagnosticsTests
 
         string detail = AgenticAiMcpPackCoverageProofDiagnostics.FormatChecklistDetail(1, many);
 
-        detail.Should().Contain("and 1 more rule(s)");
-        detail.Should().NotContain("agent-f");
-        detail.Should().Contain("policyPackCoverageProof.unprovenAgentRules");
+        detail.Should().Contain("agent-f");
+        detail.Should().NotContain("more rule(s)");
     }
 }

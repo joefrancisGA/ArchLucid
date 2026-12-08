@@ -4,7 +4,7 @@
   "pack": {
     "name": "Agentic AI & Tool-Use Governance",
     "description": "Architecture-review mapping for agentic AI posture; not safety certification of autonomous AI agents or guarantee of bounded agent behavior.",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "category": "AI Governance",
     "isDefault": true,
     "suggestedPackType": "PlatformDefault",
@@ -127,6 +127,7 @@
       "remediationGuidance": "Align services[] with USES_IDENTITY / role assignment narrative in governance metadata.",
       "evidenceHints": [
         "services[].Tags",
+        "services[].Tags.agenticLexeme",
         "governance.PolicyConstraints"
       ],
       "frameworkMappings": [
@@ -615,7 +616,8 @@
       "remediationGuidance": "Reference Key Vault injection patterns in governance.RequiredControls.",
       "evidenceHints": [
         "governance.RequiredControls",
-        "services[].Tags"
+        "services[].Tags",
+        "services[].Tags.agenticLexeme"
       ],
       "frameworkMappings": [
         {
