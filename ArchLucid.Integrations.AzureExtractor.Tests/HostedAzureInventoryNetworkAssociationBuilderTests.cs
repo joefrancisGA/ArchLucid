@@ -845,6 +845,164 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch21_gateway_route_des_route_filter_and_traffic_manager_associations()
+    {
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/vpngw1";
+        const string gatewaySubnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/GatewaySubnet";
+        const string firewallId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string bastionId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/bastionHosts/bastion1";
+        const string publicIpId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string prefixId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPPrefixes/prefix1";
+        const string routeTableId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeTables/rt1";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1";
+        const string asgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/asg1";
+        const string keyVaultId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string desId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/diskEncryptionSets/des1";
+        const string profileId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/trafficmanagerprofiles/tm1";
+        const string peeringId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/expressRouteCircuits/er1/peerings/AzurePrivatePeering";
+        const string routeFilterId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/routeFilters/rf1";
+        const string routesJson = """
+            [
+              {
+                "name": "to-fw",
+                "properties": { "nextHopIpAddress": "10.0.1.4" }
+              }
+            ]
+            """;
+        const string securityRulesJson = $$"""
+            [
+              {
+                "name": "allow-asg",
+                "properties": {
+                  "destinationApplicationSecurityGroups": [ { "id": "{{asgId}}" } ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworkGateways",
+                ResourceId: gatewayId,
+                Name: "vpngw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.subnet.id"] = gatewaySubnetId }),
+            new(
+                ResourceType: "Microsoft.Network/azureFirewalls",
+                ResourceId: firewallId,
+                Name: "fw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.publicIPAddress.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/bastionHosts",
+                ResourceId: bastionId,
+                Name: "bastion1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.publicIPAddress.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/publicIPAddresses",
+                ResourceId: publicIpId,
+                Name: "pip1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["publicIPPrefix.id"] = prefixId }),
+            new(
+                ResourceType: "Microsoft.Network/routeTables",
+                ResourceId: routeTableId,
+                Name: "rt1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routes"] = routesJson }),
+            new(
+                ResourceType: "Microsoft.Network/networkSecurityGroups",
+                ResourceId: nsgId,
+                Name: "nsg1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["securityRules"] = securityRulesJson }),
+            new(
+                ResourceType: "Microsoft.Compute/diskEncryptionSets",
+                ResourceId: desId,
+                Name: "des1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["sourceVault.id"] = keyVaultId }),
+            new(
+                ResourceType: "Microsoft.Network/trafficmanagerprofiles/endpoints/ep1",
+                ResourceId: $"{profileId}/endpoints/ep1",
+                Name: "ep1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["target"] = "app.example.com" }),
+            new(
+                ResourceType: "Microsoft.Network/expressRouteCircuits/peerings",
+                ResourceId: peeringId,
+                Name: "AzurePrivatePeering",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routeFilter.id"] = routeFilterId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualNetworkGatewayToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BastionToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PublicIpToPublicIpPrefix);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RouteToNextHop);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NsgRuleToApplicationSecurityGroup);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiskEncryptionSetToKeyVault);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.TrafficManagerToEndpoint);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ExpressRoutePeeringToRouteFilter);
+    }
+
+    [Fact]
     public void Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations()
     {
         const string gatewayId =

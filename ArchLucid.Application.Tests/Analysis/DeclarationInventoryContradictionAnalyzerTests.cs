@@ -2551,6 +2551,96 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_maps_api_management_internal_vnet_type_to_public_network_disabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "apim-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "apim",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+                        ["tf.public_network_access"] = "Enabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.ApiManagement/service",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1",
+                "properties": {
+                  "virtualNetworkType": "Internal"
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Disabled");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_mariadb_single_server_firewall_rules_as_network_acl_deny()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "mdb-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "mdb",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DBforMariaDB/servers/mdb1",
+                        ["tf.default_action"] = "Allow",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.DBforMariaDB/servers",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DBforMariaDB/servers/mdb1",
+                "properties": {
+                  "firewallRules": [ { "startIpAddress": "203.0.113.10", "endIpAddress": "203.0.113.10" } ]
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Deny");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_maps_container_app_external_ingress_to_public_network_enabled()
     {
         GraphSnapshot graph = new()

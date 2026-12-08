@@ -124,6 +124,24 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string FlowLogToTarget = "flowLogToTarget";
 
+    public const string VirtualNetworkGatewayToSubnet = "virtualNetworkGatewayToSubnet";
+
+    public const string FirewallToPublicIp = "firewallToPublicIp";
+
+    public const string BastionToPublicIp = "bastionToPublicIp";
+
+    public const string RouteToNextHop = "routeToNextHop";
+
+    public const string NsgRuleToApplicationSecurityGroup = "nsgRuleToApplicationSecurityGroup";
+
+    public const string DiskEncryptionSetToKeyVault = "diskEncryptionSetToKeyVault";
+
+    public const string PublicIpToPublicIpPrefix = "publicIpToPublicIpPrefix";
+
+    public const string TrafficManagerToEndpoint = "trafficManagerToEndpoint";
+
+    public const string ExpressRoutePeeringToRouteFilter = "expressRoutePeeringToRouteFilter";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -479,6 +497,60 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
             "CONNECTS_TO",
             "inventory-flow-log-target"),
+        Observed(
+            VirtualNetworkGatewayToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-virtual-network-gateway-subnet"),
+        Observed(
+            FirewallToPublicIp,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-firewall-public-ip"),
+        Observed(
+            BastionToPublicIp,
+            AzureInventoryRelationshipArmKind.BastionHost,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            "EXPOSES",
+            "inventory-bastion-public-ip"),
+        Observed(
+            RouteToNextHop,
+            AzureInventoryRelationshipArmKind.RouteTable,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-route-next-hop"),
+        Observed(
+            NsgRuleToApplicationSecurityGroup,
+            AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-nsg-rule-application-security-group"),
+        Observed(
+            DiskEncryptionSetToKeyVault,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-disk-encryption-set-key-vault"),
+        Observed(
+            PublicIpToPublicIpPrefix,
+            AzureInventoryRelationshipArmKind.PublicIpAddress,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-public-ip-prefix"),
+        Observed(
+            TrafficManagerToEndpoint,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.BackendPoolMember,
+            "ROUTES_TO",
+            "inventory-traffic-manager-endpoint"),
+        Observed(
+            ExpressRoutePeeringToRouteFilter,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-express-route-peering-route-filter"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),
