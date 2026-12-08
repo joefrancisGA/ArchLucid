@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -108,17 +109,22 @@ public sealed class IntendedReachabilityEngine(
             ProjectSnapshotScopeKey pathScope = ProjectSnapshotScopeKey.Create(
                 ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId),
                 snapshotId);
-            TemporalAttackPathCompatibilityAssessment temporal =
-                RetainedSecurityEvidencePathTemporalProducer.ClassifyRetainedPath(
+            RetainedPathTemporalReconciliation.Result pathReconciliation =
+                await RetainedPathTemporalReconciliation.ReconcileAsync(
                     pathScope,
                     sample.Path,
                     sample.Hops,
-                    snapshot.Header);
+                    snapshot.Header,
+                    DecliningTemporalObservationRefreshReader.Instance,
+                    TimeProvider.System,
+                    cancellationToken);
 
             logger.LogDebug(
-                "Retained path temporal compatibility {Outcome} ({Reason}) for SnapshotId={SnapshotId} PathId={PathId}.",
-                temporal.Outcome,
-                temporal.Reason,
+                "Retained path temporal compatibility {Outcome} ({Reason}) recollection {Disposition} attempts={Attempts} for SnapshotId={SnapshotId} PathId={PathId}.",
+                pathReconciliation.Compatibility.Outcome,
+                pathReconciliation.Compatibility.Reason,
+                pathReconciliation.Receipt.RecollectionDisposition,
+                pathReconciliation.Receipt.RecollectionAttempts,
                 snapshotId,
                 sample.Path.PathId);
         }
