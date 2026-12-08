@@ -46,6 +46,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("virtualMachines", StringComparison.OrdinalIgnoreCase))
         {
             AddVirtualMachineNetworkProfileProperties(propertiesElement, properties);
+            AddVirtualMachineStorageProfileProperties(propertiesElement, properties);
         }
 
         if (resourceType.Contains("networkInterfaces", StringComparison.OrdinalIgnoreCase))
@@ -118,6 +119,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
         {
             AddCosmosNetworkProperties(propertiesElement, properties);
+            AddArmReferenceProperty(propertiesElement, properties, "keyVaultKeyUri");
         }
 
         if (resourceType.EndsWith("/virtualNetworks", StringComparison.OrdinalIgnoreCase))
@@ -223,6 +225,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("Microsoft.Web/sites", StringComparison.OrdinalIgnoreCase))
         {
             AddAppServiceSubnetProperty(propertiesElement, properties);
+            AddArmReferenceProperty(propertiesElement, properties, "serverFarmId");
             AddAppServiceNetworkAccessProperties(propertiesElement, properties);
             AddKindProperty(propertiesElement, properties);
             AddSiteWorkflowConnectionParameters(propertiesElement, properties);
@@ -250,6 +253,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase))
         {
             AddAzureFirewallProperties(propertiesElement, properties);
+            AddArmReferenceProperty(propertiesElement, properties, "virtualHub");
         }
 
         if (resourceType.Contains("frontDoors", StringComparison.OrdinalIgnoreCase)
@@ -268,6 +272,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
                 StringComparison.OrdinalIgnoreCase))
         {
             AddContainerRegistryNetworkProperties(propertiesElement, properties);
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
         }
 
         if (resourceType.Contains("Microsoft.ContainerInstance/containerGroups", StringComparison.OrdinalIgnoreCase))
@@ -278,6 +283,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Equals("Microsoft.AppConfiguration/configurationStores", StringComparison.OrdinalIgnoreCase))
         {
             AddAppConfigurationNetworkProperties(propertiesElement, properties);
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
         }
 
         if (resourceType.Equals("Microsoft.Kusto/clusters", StringComparison.OrdinalIgnoreCase))
@@ -300,6 +306,8 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             || resourceType.Equals("Microsoft.Compute/snapshots", StringComparison.OrdinalIgnoreCase))
         {
             AddManagedDiskNetworkProperties(propertiesElement, properties);
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
+            AddJsonObjectProperty(propertiesElement, properties, "creationData");
         }
 
         if (resourceType.Equals("Microsoft.Network/ipGroups", StringComparison.OrdinalIgnoreCase))
@@ -446,6 +454,11 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonArrayProperty(propertiesElement, properties, "routes");
         }
 
+        if (resourceType.Contains("hubVirtualNetworkConnections", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "routingConfiguration");
+        }
+
         if (resourceType.Equals("Microsoft.DataFactory/factories", StringComparison.OrdinalIgnoreCase))
         {
             AddDataFactoryNetworkProperties(propertiesElement, properties);
@@ -454,11 +467,13 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Equals("Microsoft.Synapse/workspaces", StringComparison.OrdinalIgnoreCase))
         {
             AddSynapseNetworkProperties(propertiesElement, properties);
+            AddJsonObjectProperty(propertiesElement, properties, "defaultDataLakeStorage");
         }
 
         if (resourceType.Equals("Microsoft.CognitiveServices/accounts", StringComparison.OrdinalIgnoreCase))
         {
             AddCognitiveServicesNetworkProperties(propertiesElement, properties);
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
         }
 
         if (resourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
@@ -491,6 +506,9 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Equals("Microsoft.MachineLearningServices/workspaces", StringComparison.OrdinalIgnoreCase))
         {
             AddMachineLearningWorkspaceNetworkProperties(propertiesElement, properties);
+            AddArmReferenceProperty(propertiesElement, properties, "keyVault");
+            AddArmReferenceProperty(propertiesElement, properties, "storageAccount");
+            AddArmReferenceProperty(propertiesElement, properties, "applicationInsights");
         }
 
         if (resourceType.Equals("Microsoft.Devices/IotHubs", StringComparison.OrdinalIgnoreCase))
@@ -708,6 +726,30 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             properties,
             "networkProfile.networkInterfaces",
             "networkProfile.networkInterfaces");
+    }
+
+    private static void AddVirtualMachineStorageProfileProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("storageProfile", out JsonElement storageProfile)
+            || storageProfile.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        if (storageProfile.TryGetProperty("osDisk", out JsonElement osDisk)
+            && osDisk.ValueKind is JsonValueKind.Object)
+        {
+            string? osDiskId = TryReadNestedString(osDisk, "managedDisk", "id");
+
+            if (!string.IsNullOrWhiteSpace(osDiskId))
+            {
+                properties["storageProfile.osDisk.managedDisk.id"] = osDiskId.Trim();
+            }
+        }
+
+        AddJsonArrayProperty(storageProfile, properties, "dataDisks");
     }
 
     private static void AddNicProperties(

@@ -87,6 +87,7 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_maps_container_app_external_ingress_to_public_network_enabled",
     "Build_emits_batch21_gateway_route_des_route_filter_and_traffic_manager_associations",
     "Build_emits_batch22_cmk_router_vpn_eventgrid_nat_synapse_hubroute_agw_associations",
+    "Build_emits_batch23_plan_subnet_disk_cmk_and_hub_associations",
     "CompareQuality_Analyze_detects_public_network_mismatch_when_managed_hsm_omits_public_network_access",
     "CompareQuality_Analyze_maps_api_management_internal_vnet_type_to_public_network_disabled",
     "CompareQuality_Analyze_detects_mariadb_single_server_firewall_rules_as_network_acl_deny",
