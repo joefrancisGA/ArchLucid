@@ -32,6 +32,23 @@
 - Post-selection regression: payload `riskScore` above material threshold → FND-139 preview handoff log (`openReviews=1`).
 - Active backlog row aligned with shipped engineering; `test_fnd137_active_backlog_smoke.py`.
 
+### Slice 21
+- `ConditionalRiskAcceptanceRevalidationListenerTests` — end-to-end orchestration: index sync → selection → FND-138/139 preview log for finding touch; policy-pin dedupe; clock checkpoint expiry selection.
+
+### Slice 22
+- `ConditionalRiskAcceptanceInventoryChangeAdapterTests` — failed diff incomplete-lineage widen, empty diff, material resource/surface touches.
+- Listener: control touch + inventory diff-failure multi-binding selection; `test_fnd137_composition_smoke.py` for FindingsQuery DI registrations.
+
+## FND-136 writer handoff (required before row close)
+
+After the **trusted** elevated role persists a row to `dbo.RiskExceptionConditionalApprovals` (ArchLucidApp runtime INSERT remains denied):
+
+1. Resolve `ProjectScopeKey` for the waiver scope.
+2. Call `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync(scope, riskExceptionId, findingId)` (registers in composition; invokes `ConditionalRiskAcceptanceRevalidationApprovalRecordedListener` → index maintainer).
+3. Subsequent change events continue to flow through `ConditionalRiskAcceptanceRevalidationListener` hooks already registered on inventory, findings, policy, audit eval, and clock sweep paths.
+
+See `RiskExceptionConditionalApprovalRecordedPublisherIntegrationTests` and FND-136 backlog for durable append authority.
+
 ## Commands (local regression)
 
 ```bash

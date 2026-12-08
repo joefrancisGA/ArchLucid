@@ -36,7 +36,7 @@
 | Audit control evaluation | `AuditControlEvaluationService` scoped persist paths → control touch selection (GUID + catalog control number) |
 | Clock checkpoint | `IConditionalRiskAcceptanceRevalidationClockListener` + tenant sweep before waiver expiry mark (`ListActive` path) |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
-| Tests | `ConditionalRiskAcceptance*`, publisher integration, incomplete-lineage selection, closeout doc smoke + offline slice tests |
+| Tests | `ConditionalRiskAcceptance*` (incl. revalidation **listener** orchestration), publisher integration, backlog/closeout smokes + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
@@ -51,5 +51,5 @@
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~ConditionalRiskAcceptance|FullyQualifiedName~RiskExceptionConditionalApprovalRecordedPublisher'
-python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke scripts.tests.test_fnd137_composition_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 ```

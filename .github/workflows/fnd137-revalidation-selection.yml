@@ -55,7 +55,7 @@ jobs:
       - name: Run FND-140 harness contract unit tests
         run: python3 -m unittest scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
       - name: Run FND-137 slice artifact smoke
-        run: python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke -v
+        run: python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke scripts.tests.test_fnd137_composition_smoke -v
       - uses: actions/upload-artifact@v4
         if: always()
         with:
