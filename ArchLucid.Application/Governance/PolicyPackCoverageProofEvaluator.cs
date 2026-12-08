@@ -1,5 +1,6 @@
 using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Governance.Resolution;
 using ArchLucid.Contracts.Manifest;
 
@@ -20,6 +21,12 @@ public sealed class PolicyPackCoverageProofResult
     }
 
     public IReadOnlyList<string> UnprovenAgentRuleSummaries
+    {
+        get;
+        init;
+    } = [];
+
+    public IReadOnlyList<PolicyPackCoverageProofUnprovenAgentRuleRow> UnprovenAgentRules
     {
         get;
         init;
@@ -62,6 +69,7 @@ public static class PolicyPackCoverageProofEvaluator
 
         int unproven = 0;
         List<string> unprovenAgentRuleSummaries = [];
+        List<PolicyPackCoverageProofUnprovenAgentRuleRow> unprovenAgentRules = [];
 
         foreach (CommittedGovernancePackAssignmentSnapshot assignment in assignments)
         {
@@ -82,6 +90,7 @@ public static class PolicyPackCoverageProofEvaluator
                     unproven++;
                     AppendAgentRuleSummaries(
                         unprovenAgentRuleSummaries,
+                        unprovenAgentRules,
                         assignment,
                         agenticRules,
                         pathFindings,
@@ -115,6 +124,7 @@ public static class PolicyPackCoverageProofEvaluator
             {
                 AppendAgentRuleSummaries(
                     unprovenAgentRuleSummaries,
+                    unprovenAgentRules,
                     assignment,
                     agenticRules,
                     pathFindings,
@@ -130,28 +140,43 @@ public static class PolicyPackCoverageProofEvaluator
             AssignmentCount = assignments.Count,
             UnprovenAssignmentCount = unproven,
             UnprovenAgentRuleSummaries = unprovenAgentRuleSummaries,
+            UnprovenAgentRules = unprovenAgentRules,
         };
     }
 
     private static void AppendAgentRuleSummaries(
-        List<string> destination,
+        List<string> summaryDestination,
+        List<PolicyPackCoverageProofUnprovenAgentRuleRow> rowDestination,
         CommittedGovernancePackAssignmentSnapshot assignment,
         AgenticAiMcpCuratedRulesFileDocument curatedRules,
         IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> pathFindings,
         bool contentSafetyFilterEnabled,
         GoldenManifest? manifest)
     {
-        IReadOnlyList<string> summaries = AgenticAiMcpPackCoverageProofDiagnostics.CollectUnprovenAssignedRuleSummaries(
-            assignment,
-            curatedRules,
-            pathFindings,
-            contentSafetyFilterEnabled,
-            manifest);
+        IReadOnlyList<PolicyPackCoverageProofUnprovenAgentRuleRow> rows =
+            AgenticAiMcpPackCoverageProofDiagnostics.CollectUnprovenAssignedRuleRows(
+                assignment,
+                curatedRules,
+                pathFindings,
+                contentSafetyFilterEnabled,
+                manifest);
 
-        foreach (string summary in summaries)
+        foreach (PolicyPackCoverageProofUnprovenAgentRuleRow row in rows)
         {
-            if (!destination.Contains(summary, StringComparer.Ordinal))
-                destination.Add(summary);
+            string summary = AgenticAiMcpPackCoverageProofDiagnostics.FormatSummary(
+                row.RuleId,
+                row.ProofKind,
+                row.Reason);
+
+            if (!summaryDestination.Contains(summary, StringComparer.Ordinal))
+                summaryDestination.Add(summary);
+
+            bool alreadyListed = rowDestination.Any(existing =>
+                string.Equals(existing.RuleId, row.RuleId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(existing.ProofKind, row.ProofKind, StringComparison.Ordinal));
+
+            if (!alreadyListed)
+                rowDestination.Add(row);
         }
     }
 

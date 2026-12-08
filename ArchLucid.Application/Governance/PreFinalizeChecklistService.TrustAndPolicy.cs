@@ -105,6 +105,12 @@ public sealed partial class PreFinalizeChecklistService
                 proof.UnprovenAgentRuleSummaries),
             Status = PreFinalizeChecklistItemStatus.Advisory,
             Count = proof.UnprovenAssignmentCount,
+            PolicyPackCoverageProof = new PolicyPackCoverageProofChecklistPayload
+            {
+                Headline = AgenticAiMcpPackCoverageProofDiagnostics.FormatCoverageProofHeadline(
+                    proof.UnprovenAssignmentCount),
+                UnprovenAgentRules = proof.UnprovenAgentRules,
+            },
         };
     }
 }

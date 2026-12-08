@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Governance;
 using ArchLucid.Contracts.Governance.Resolution;
 using ArchLucid.Contracts.Manifest;
 
@@ -15,6 +16,23 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
         bool contentSafetyFilterEnabled,
         GoldenManifest? manifest)
     {
+        return CollectUnprovenAssignedRuleRows(
+                assignment,
+                curatedRules,
+                pathFindings,
+                contentSafetyFilterEnabled,
+                manifest)
+            .Select(row => FormatSummary(row.RuleId, row.ProofKind, row.Reason))
+            .ToList();
+    }
+
+    public static IReadOnlyList<PolicyPackCoverageProofUnprovenAgentRuleRow> CollectUnprovenAssignedRuleRows(
+        CommittedGovernancePackAssignmentSnapshot assignment,
+        AgenticAiMcpCuratedRulesFileDocument curatedRules,
+        IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> pathFindings,
+        bool contentSafetyFilterEnabled,
+        GoldenManifest? manifest)
+    {
         ArgumentNullException.ThrowIfNull(assignment);
         ArgumentNullException.ThrowIfNull(curatedRules);
         ArgumentNullException.ThrowIfNull(pathFindings);
@@ -24,7 +42,7 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
         if (assignedKeys.Count == 0)
             return [];
 
-        List<string> summaries = [];
+        List<PolicyPackCoverageProofUnprovenAgentRuleRow> rows = [];
         AgenticAiMcpSecureNowPathRuleProofRequest pathRequest = new()
         {
             Findings = pathFindings,
@@ -47,7 +65,14 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
                     AgenticAiMcpSecureNowPathRuleProofEvaluator.EvaluateRule(rule, pathRequest);
 
                 if (pathProof.Status == AgenticAiMcpSecureNowPathRuleProofStatus.Unproven)
-                    summaries.Add(FormatSummary(ruleId, "SecureNow path", pathProof.Reason));
+                {
+                    rows.Add(new PolicyPackCoverageProofUnprovenAgentRuleRow
+                    {
+                        RuleId = ruleId,
+                        ProofKind = "SecureNow path",
+                        Reason = pathProof.Reason,
+                    });
+                }
             }
             else
             {
@@ -56,19 +81,28 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
                     AgenticAiMcpGoldenManifestRuleProofEvaluator.EvaluateRule(ruleId, manifest, hints);
 
                 if (manifestProof.Status == AgenticAiMcpGoldenManifestRuleProofStatus.Unproven)
-                    summaries.Add(FormatSummary(ruleId, "GPI manifest", manifestProof.Reason));
+                {
+                    rows.Add(new PolicyPackCoverageProofUnprovenAgentRuleRow
+                    {
+                        RuleId = ruleId,
+                        ProofKind = "GPI manifest",
+                        Reason = manifestProof.Reason,
+                    });
+                }
             }
         }
 
-        return summaries;
+        return rows;
     }
+
+    public static string FormatCoverageProofHeadline(int unprovenAssignmentCount) =>
+        $"{unprovenAssignmentCount} assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification.";
 
     public static string FormatChecklistDetail(
         int unprovenAssignmentCount,
         IReadOnlyList<string> ruleSummaries)
     {
-        string headline =
-            $"{unprovenAssignmentCount} assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification.";
+        string headline = FormatCoverageProofHeadline(unprovenAssignmentCount);
 
         if (ruleSummaries is not { Count: > 0 })
             return headline;
@@ -82,7 +116,7 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
         return $"{headline} Unproven rules: {joined}.";
     }
 
-    private static string FormatSummary(string ruleId, string proofKind, string? reason)
+    internal static string FormatSummary(string ruleId, string proofKind, string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason))
             return $"{ruleId} ({proofKind})";
