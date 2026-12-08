@@ -28,6 +28,7 @@ import {
 import { POLICY_PACK_COVERAGE_PROOF_ITEM_ID } from "@/lib/governance/policy-pack-coverage-proof-detail";
 import { resolvePolicyPackCoverageProofDisplay } from "@/lib/governance/policy-pack-coverage-proof-display";
 import { AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME } from "@/lib/policy/agentic-ai-mcp-policy-pack";
+import { buildAgenticAiMcpPackDetailHref } from "@/lib/policy/agentic-ai-mcp-pack-detail-href";
 import { buildPolicyPacksHrefWithReviewId } from "@/lib/policy-packs-review-handoff";
 import { preFinalizeChecklistBlockedReason } from "@/lib/runs/pre-finalize-checklist-blocked-reason";
 import type {
@@ -92,6 +93,11 @@ function ChecklistRow({
       ? resolvePolicyPackCoverageProofDisplay(item)
       : null;
 
+  const proofDispositionHref =
+    coverageProofDetail?.agenticPolicyPackId
+      ? buildAgenticAiMcpPackDetailHref(coverageProofDetail.agenticPolicyPackId, runId)
+      : buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs");
+
   return (
     <li className="flex items-start gap-3 rounded-md border border-border/60 px-3 py-3">
       <StatusIcon status={item.status} />
@@ -130,12 +136,14 @@ function ChecklistRow({
                   <Link
                     className={OPERATOR_LINK.inline}
                     data-testid="policy-pack-coverage-proof-disposition-link"
-                    href={buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs")}
+                    href={proofDispositionHref}
                   >
                     Open {AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME} proof table
                   </Link>
                   {" "}
-                  (policy packs hub, this review scoped).
+                  {coverageProofDetail.agenticPolicyPackId
+                    ? "(pack detail, this review scoped)."
+                    : "(policy packs hub, this review scoped)."}
                 </p>
               </div>
             ) : null}

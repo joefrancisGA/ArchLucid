@@ -47,6 +47,9 @@ public static class AgenticAiMcpGoldenManifestEvidenceHintsProbe
             return AgenticAiMcpGoldenManifestSurface.HasToolLikeRelationship(manifest);
         }
 
+        if (string.Equals(hintPath, "relationships[].Description", StringComparison.OrdinalIgnoreCase))
+            return AgenticAiMcpGoldenManifestSurface.HasToolLikeRelationship(manifest);
+
         if (string.Equals(hintPath, "metadata.DecisionTraceIds", StringComparison.OrdinalIgnoreCase))
             return manifest.Metadata.DecisionTraceIds is { Count: > 0 };
 
