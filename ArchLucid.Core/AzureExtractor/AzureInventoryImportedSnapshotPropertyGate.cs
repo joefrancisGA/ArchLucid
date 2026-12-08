@@ -8,6 +8,7 @@ public static class AzureInventoryImportedSnapshotPropertyGate
     public static bool IsAllowedPropertyKey(string resourceType, string key)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
         string normalized = key.Trim();
 
         if (!normalized.Equals("runtime", StringComparison.OrdinalIgnoreCase)
