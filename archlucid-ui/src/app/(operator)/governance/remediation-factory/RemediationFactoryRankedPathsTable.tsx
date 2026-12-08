@@ -26,6 +26,7 @@ import { formatRemediationFactoryRankedPathsScopeCount } from "@/lib/remediation
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { SecureNowPinPathButton } from "@/components/product-line/SecureNowPinPathButton";
 import { cn } from "@/lib/utils";
+import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
 
 export function RemediationFactoryRankedPathsTable(props: {
   readonly rows: ReadonlyArray<SecurityEvidencePathRankSummary>;
@@ -132,6 +133,13 @@ export function RemediationFactoryRankedPathsTable(props: {
                 <EnterpriseTableCell className="tabular-nums text-right">
                   <span className="inline-flex items-center gap-2">
                     {formatSecurityEvidencePathRankOrderDisplay(row.rankOrder)}
+                    {row.aiAgentExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-ranked-path-ai-exposure-${row.pathId}`}
+                      />
+                    ) : null}
                     {selected ? <StatusTag kind="ready" label="Inspecting" /> : null}
                   </span>
                 </EnterpriseTableCell>

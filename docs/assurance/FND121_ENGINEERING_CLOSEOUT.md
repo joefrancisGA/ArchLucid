@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference engineering closeout for FND-121 portfolio uncertainty. Advisory only. Not buyer copy.
+> **Scope:** Engineering closeout for delivered FND-121 portfolio uncertainty and workbench slices on `master`; not hosted staging acceptance, execution authorization, or FND-122 approval paths.
 
 # FND-121 — engineering closeout (2026-12-07)
 

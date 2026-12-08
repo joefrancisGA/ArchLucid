@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference record of the FND-122 offline assurance slice. Not an execution authorization. Not buyer copy.
+> **Scope:** Index of verified FND-122 offline assurance deliverables and workflows; not operator UI, production custodian rollout, or live rehearsal producers.
 
 # FND-122 offline assurance slice
 

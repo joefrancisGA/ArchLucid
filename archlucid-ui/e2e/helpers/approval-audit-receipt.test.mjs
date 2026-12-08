@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { APPROVAL_AUDIT_EVENT, approvalAuditReceipts } from "./approval-audit-receipt.ts";
+import {
+  APPROVAL_AUDIT_EVENT,
+  REJECTION_AUDIT_EVENT,
+  approvalAuditReceipts,
+  rejectionAuditReceipts,
+} from "./approval-audit-receipt.ts";
 
 const payload = {
   approvalRequestId: "approval-a",
@@ -46,4 +51,22 @@ test("does not hide duplicate approvals or approvals recorded for the wrong acto
   assert.equal(result[1].actorId, "submitter");
   assert.equal(result[1].runId, "wrong-run");
   assert.equal(result[1].payloadActorId, "reviewer-id");
+});
+
+test("selects only the durable rejection event with the exact request ID", () => {
+  const rejectionRow = { ...row, eventType: REJECTION_AUDIT_EVENT };
+  const events = [
+    { ...rejectionRow, dataJson: JSON.stringify({ ...payload, approvalRequestId: "approval-a-other" }) },
+    rejectionRow,
+  ];
+  assert.deepEqual(rejectionAuditReceipts(events, "approval-a"), [{
+    runId: payload.runId.toLowerCase(),
+    payloadRunId: payload.runId.toLowerCase(),
+    manifestVersion: "manifest-1",
+    actorId: "reviewer-id",
+    actorName: "Reviewer",
+    payloadActorId: "reviewer-id",
+    reviewComment: "e2e marker",
+    hasCorrelation: true,
+  }]);
 });
