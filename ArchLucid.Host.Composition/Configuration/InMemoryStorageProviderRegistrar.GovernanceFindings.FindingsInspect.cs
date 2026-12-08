@@ -70,6 +70,7 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddSingleton<IFindingDispositionConcurrencyRepository, NoOpFindingDispositionConcurrencyRepository>();
         services.AddSingleton<IRiskExceptionRepository, NoOpRiskExceptionRepository>();
         services.AddSingleton<IRiskExceptionConditionalApprovalReader, NoOpConditionalApprovalHistoryReader>();
+        services.AddSingleton<IConditionalRiskAcceptanceRevalidationIndexStore, InMemoryConditionalRiskAcceptanceRevalidationIndexStore>();
         services.AddSingleton<IArchitectureRiskRegisterQuery, NoOpArchitectureRiskRegisterQuery>();
         services.AddSingleton<IArchitecturePostureReader, NoOpArchitecturePostureReader>();
         services.AddSingleton<IAgentToolInvocationRecordRepository, InMemoryAgentToolInvocationRecordRepository>();

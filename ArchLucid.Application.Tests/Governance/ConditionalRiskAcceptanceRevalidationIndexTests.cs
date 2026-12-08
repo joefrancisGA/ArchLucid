@@ -31,30 +31,35 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexTests
     }
 
     [Fact]
-    public void Store_narrows_candidates_by_touched_resource_and_equivalent_empty_diff_skips_touch_selection()
+    public async Task Index_store_narrows_candidates_by_touched_resource_and_equivalent_empty_diff_skips_touch_selection()
     {
         Guid primaryId = Guid.NewGuid();
-        ConditionalRiskAcceptanceRevalidationStore store = new();
-        store.ReplaceScope(
+        Guid resourceA = Guid.NewGuid();
+        Guid resourceB = Guid.NewGuid();
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore indexStore = new();
+
+        await indexStore.ReplaceProjectScopeAsync(
             Scope,
             [
-                new ConditionalRiskAcceptanceRevalidationSelector.Binding(
-                    primaryId.ToString("D"), "finding-a", "control-a", "resource-a", ["edge-a"], 10, "p1"),
-                new ConditionalRiskAcceptanceRevalidationSelector.Binding(
-                    Guid.NewGuid().ToString("D"), "finding-b", "control-b", "resource-b", ["edge-b"], 10, "p1"),
+                ConditionalRiskAcceptanceRevalidationBindingRows.FromSelectorBinding(
+                    new ConditionalRiskAcceptanceRevalidationSelector.Binding(
+                        primaryId.ToString("D"), "finding-a", "control-a", resourceA.ToString("D"), ["edge-a"], 10, "p1")),
+                ConditionalRiskAcceptanceRevalidationBindingRows.FromSelectorBinding(
+                    new ConditionalRiskAcceptanceRevalidationSelector.Binding(
+                        Guid.NewGuid().ToString("D"), "finding-b", "control-b", resourceB.ToString("D"), ["edge-b"], 10, "p1")),
             ]);
 
         ConditionalRiskAcceptanceRevalidationCoordinator coordinator =
-            new(store, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
+            new(indexStore, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
 
-        IReadOnlyList<Guid> touched = coordinator.SelectRiskExceptionIds(
+        IReadOnlyList<Guid> touched = await coordinator.SelectRiskExceptionIdsAsync(
             Scope,
             new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
-                [], [], ["resource-a"], [], "p1", AtTick: 0, IncompleteLineage: false));
+                [], [], [resourceA.ToString("D")], [], "p1", AtTick: 0, IncompleteLineage: false));
 
         touched.Should().ContainSingle().Which.Should().Be(primaryId);
 
-        IReadOnlyList<Guid> equivalent = coordinator.SelectRiskExceptionIds(
+        IReadOnlyList<Guid> equivalent = await coordinator.SelectRiskExceptionIdsAsync(
             Scope,
             new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
                 [], [], [], [], CurrentPolicyRevision: null, AtTick: 0, IncompleteLineage: false));
@@ -63,38 +68,38 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexTests
     }
 
     [Fact]
-    public void Projector_upserts_and_removes_recorded_basis()
+    public async Task Projector_upserts_and_removes_recorded_basis()
     {
-        ConditionalRiskAcceptanceRevalidationStore store = new();
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore indexStore = new();
         RiskExceptionConditionalApprovalBasis basis = CreateBasis(["edge-z"]);
         Guid id = basis.RiskExceptionId;
 
-        ConditionalRiskAcceptanceRevalidationIndexProjector.ApplyRecordedBasis(
-            store,
+        await ConditionalRiskAcceptanceRevalidationIndexProjector.ApplyRecordedBasisAsync(
+            indexStore,
             Scope,
             new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.Recorded, basis));
 
         ConditionalRiskAcceptanceRevalidationCoordinator coordinator =
-            new(store, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
+            new(indexStore, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
 
-        coordinator.SelectRiskExceptionIds(
+        (await coordinator.SelectRiskExceptionIdsAsync(
                 Scope,
                 new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
-                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false))
+                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false)))
             .Should()
             .ContainSingle()
             .Which.Should()
             .Be(id);
 
-        ConditionalRiskAcceptanceRevalidationIndexProjector.ApplyRecordedBasis(
-            store,
+        await ConditionalRiskAcceptanceRevalidationIndexProjector.ApplyRecordedBasisAsync(
+            indexStore,
             Scope,
             new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.LegacyWithoutConditionalBasis, basis));
 
-        coordinator.SelectRiskExceptionIds(
+        (await coordinator.SelectRiskExceptionIdsAsync(
                 Scope,
                 new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
-                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false))
+                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false)))
             .Should()
             .BeEmpty();
     }

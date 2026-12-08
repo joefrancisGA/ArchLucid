@@ -68,19 +68,19 @@ public sealed class ConditionalRiskAcceptanceRevalidationSynchronizerTests
             .Setup(row => row.ReadLatestAsync(Scope, riskExceptionId, "finding-a", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.Recorded, basis));
 
-        ConditionalRiskAcceptanceRevalidationStore store = new();
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore indexStore = new();
         ConditionalRiskAcceptanceRevalidationIndexSynchronizer synchronizer =
-            new(repository.Object, reader.Object, store);
+            new(repository.Object, reader.Object, indexStore);
 
         await synchronizer.SyncProjectScopeAsync(Scope);
 
         ConditionalRiskAcceptanceRevalidationCoordinator coordinator =
-            new(store, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
+            new(indexStore, new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
 
-        coordinator.SelectRiskExceptionIds(
+        (await coordinator.SelectRiskExceptionIdsAsync(
                 Scope,
                 new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
-                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false))
+                    [], [], [basis.ResourceId.ToString("D")], [], "policy-1", 0, false)))
             .Should()
             .ContainSingle()
             .Which.Should()

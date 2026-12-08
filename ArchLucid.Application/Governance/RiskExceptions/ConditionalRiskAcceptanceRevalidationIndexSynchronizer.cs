@@ -4,11 +4,11 @@ using ArchLucid.Persistence.Data.Repositories;
 
 namespace ArchLucid.Application.Governance;
 
-/// <summary>Rebuilds the scoped in-memory index from active exceptions and recorded approval history.</summary>
+/// <summary>Rebuilds the scoped revalidation index from active exceptions and recorded approval history.</summary>
 public sealed class ConditionalRiskAcceptanceRevalidationIndexSynchronizer(
     IRiskExceptionRepository riskExceptionRepository,
     IRiskExceptionConditionalApprovalReader conditionalApprovalReader,
-    ConditionalRiskAcceptanceRevalidationStore store)
+    IConditionalRiskAcceptanceRevalidationIndexStore indexStore)
 {
     public async Task SyncProjectScopeAsync(ProjectScopeKey scope, CancellationToken cancellationToken = default)
     {
@@ -17,7 +17,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexSynchronizer(
         IReadOnlyList<RiskExceptionRecord> active =
             await riskExceptionRepository.ListActiveForTenantAsync(scope.TenantId, scope.ProjectId, cancellationToken);
 
-        List<ConditionalRiskAcceptanceRevalidationSelector.Binding> bindings = new();
+        List<ConditionalRiskAcceptanceRevalidationBindingRow> rows = new();
 
         foreach (RiskExceptionRecord record in active)
         {
@@ -34,9 +34,9 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexSynchronizer(
                 ConditionalRiskAcceptanceRevalidationBindingMapper.FromRecordedBasis(scope, read);
 
             if (binding is not null)
-                bindings.Add(binding);
+                rows.Add(ConditionalRiskAcceptanceRevalidationBindingRows.FromSelectorBinding(binding));
         }
 
-        store.ReplaceScope(scope, bindings);
+        await indexStore.ReplaceProjectScopeAsync(scope, rows, cancellationToken);
     }
 }

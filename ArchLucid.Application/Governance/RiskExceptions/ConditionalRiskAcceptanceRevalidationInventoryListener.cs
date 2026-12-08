@@ -25,7 +25,8 @@ public sealed class ConditionalRiskAcceptanceRevalidationInventoryListener(
         ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changes =
             ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null);
 
-        IReadOnlyList<Guid> selected = coordinator.SelectRiskExceptionIds(projectScope, changes);
+        IReadOnlyList<Guid> selected =
+            await coordinator.SelectRiskExceptionIdsAsync(projectScope, changes, cancellationToken);
 
         if (selected.Count > 0)
         {

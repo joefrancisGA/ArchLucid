@@ -8,8 +8,9 @@
 | --- | --- |
 | `ConditionalRiskAcceptanceRevalidationSelector` | Core predicate (public API) |
 | `ConditionalRiskAcceptanceRevalidationBindingMapper` | Recorded basis → binding |
-| `ConditionalRiskAcceptanceRevalidationStore` | Scoped in-memory reverse index |
-| `ConditionalRiskAcceptanceRevalidationCoordinator` | Expand → index → select → `Guid` |
+| `IConditionalRiskAcceptanceRevalidationIndexStore` | SQL migration **456** + in-memory fallback |
+| `SqlConditionalRiskAcceptanceRevalidationIndexStore` | Durable per-project bindings + reverse keys |
+| `ConditionalRiskAcceptanceRevalidationCoordinator` | Expand → index → select → `Guid` (async) |
 | `ConditionalRiskAcceptanceInventoryChangeAdapter` | Inventory diff → `ChangeSet` |
 | `ConditionalRiskAcceptanceRevalidationIndexSynchronizer` | Rebuild index from active exceptions + SQL approval reader |
 | `ConditionalRiskAcceptanceRevalidationInventoryListener` | Sync index, then post–inventory-materialize selection (log-only) |
@@ -20,7 +21,7 @@
 
 ## Not closed (remainder for FND-137 row)
 
-- Durable SQL reverse index table (today: scoped in-memory rebuilt per materialize sync)
+- SQL-key–driven narrow in database (today: list bindings + in-memory narrow in coordinator)
 - FND-083 dependency-graph expander (transitive touch propagation)
 - Finding / policy `ChangeSet` producers beyond inventory resource/surface keys
 - Index sync on authorized approval append (blocked on publisher principal)
