@@ -142,6 +142,24 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string ExpressRoutePeeringToRouteFilter = "expressRoutePeeringToRouteFilter";
 
+    public const string SqlEncryptionProtectorToKeyVault = "sqlEncryptionProtectorToKeyVault";
+
+    public const string StorageAccountToKeyVault = "storageAccountToKeyVault";
+
+    public const string VirtualRouterToSubnet = "virtualRouterToSubnet";
+
+    public const string VpnConnectionToVpnSite = "vpnConnectionToVpnSite";
+
+    public const string EventGridSystemTopicToSource = "eventGridSystemTopicToSource";
+
+    public const string SubnetToNatGateway = "subnetToNatGateway";
+
+    public const string SynapseManagedPrivateEndpointToTarget = "synapseManagedPrivateEndpointToTarget";
+
+    public const string HubRouteToNextHop = "hubRouteToNextHop";
+
+    public const string ApplicationGatewayToKeyVault = "applicationGatewayToKeyVault";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -551,6 +569,60 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.LinkedServiceTarget,
             "CONNECTS_TO",
             "inventory-express-route-peering-route-filter"),
+        Observed(
+            SqlEncryptionProtectorToKeyVault,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-sql-encryption-protector-key-vault"),
+        Observed(
+            StorageAccountToKeyVault,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-storage-account-key-vault"),
+        Observed(
+            VirtualRouterToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-virtual-router-subnet"),
+        Observed(
+            VpnConnectionToVpnSite,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-vpn-connection-vpn-site"),
+        Observed(
+            EventGridSystemTopicToSource,
+            AzureInventoryRelationshipArmKind.EventGridTopic,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-event-grid-system-topic-source"),
+        Observed(
+            SubnetToNatGateway,
+            AzureInventoryRelationshipArmKind.Subnet,
+            AzureInventoryRelationshipArmKind.NatGateway,
+            "CONNECTS_TO",
+            "inventory-subnet-nat-gateway"),
+        Observed(
+            SynapseManagedPrivateEndpointToTarget,
+            AzureInventoryRelationshipArmKind.SynapseWorkspace,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-synapse-managed-private-endpoint-target"),
+        Observed(
+            HubRouteToNextHop,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-hub-route-next-hop"),
+        Observed(
+            ApplicationGatewayToKeyVault,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.KeyVault,
+            "CONNECTS_TO",
+            "inventory-application-gateway-key-vault"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),

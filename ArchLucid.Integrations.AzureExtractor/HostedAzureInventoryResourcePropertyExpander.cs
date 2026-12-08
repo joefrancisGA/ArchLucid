@@ -112,6 +112,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
             AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
             AddStorageAccountHnsProperty(propertiesElement, properties);
+            AddStorageEncryptionKeyVaultProperties(propertiesElement, properties);
         }
 
         if (resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
@@ -201,6 +202,8 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         {
             AddJsonArrayProperty(propertiesElement, properties, "backendAddressPools");
             AddJsonArrayProperty(propertiesElement, properties, "frontendIPConfigurations");
+            AddJsonArrayProperty(propertiesElement, properties, "httpListeners");
+            AddJsonArrayProperty(propertiesElement, properties, "sslCertificates");
             AddArmReferenceProperty(propertiesElement, properties, "firewallPolicy");
             AddJsonObjectProperty(propertiesElement, properties, "webApplicationFirewallConfiguration");
         }
@@ -399,9 +402,48 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddSqlServerNetworkProperties(propertiesElement, properties);
         }
 
-        if (resourceType.Equals("Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase))
+        if (resourceType.Contains("Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/encryptionProtector", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSqlEncryptionProtectorProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.KeyVault/managedHSMs", StringComparison.OrdinalIgnoreCase))
         {
             AddKeyVaultNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Network/virtualRouters", StringComparison.OrdinalIgnoreCase))
+        {
+            AddVirtualRouterProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Network/vpnSites", StringComparison.OrdinalIgnoreCase))
+        {
+            AddVpnSiteProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.EventGrid/systemTopics", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "source");
+        }
+
+        if (resourceType.Contains("/vpnConnections", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "remoteVpnSite");
+        }
+
+        if (resourceType.Contains("Microsoft.Synapse/workspaces", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/managedPrivateEndpoints/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSynapseManagedPrivateEndpointProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("virtualHubs", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/hubRouteTables/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "routes");
         }
 
         if (resourceType.Equals("Microsoft.DataFactory/factories", StringComparison.OrdinalIgnoreCase))
@@ -1897,6 +1939,105 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             if (!string.IsNullOrWhiteSpace(value))
             {
                 properties["target"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddStorageEncryptionKeyVaultProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("encryption", out JsonElement encryption)
+            || encryption.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        if (!encryption.TryGetProperty("keyVaultProperties", out JsonElement keyVaultProperties)
+            || keyVaultProperties.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        if (keyVaultProperties.TryGetProperty("keyVaultUri", out JsonElement keyVaultUri)
+            && keyVaultUri.ValueKind is JsonValueKind.String)
+        {
+            string? value = keyVaultUri.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["encryption.keyVaultProperties.keyVaultUri"] = value.Trim();
+            }
+        }
+
+        if (keyVaultProperties.TryGetProperty("keyName", out JsonElement keyName)
+            && keyName.ValueKind is JsonValueKind.String)
+        {
+            string? value = keyName.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["encryption.keyVaultProperties.keyName"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddSqlEncryptionProtectorProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("serverKeyType", out JsonElement serverKeyType)
+            && serverKeyType.ValueKind is JsonValueKind.String)
+        {
+            string? value = serverKeyType.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["serverKeyType"] = value.Trim();
+            }
+        }
+
+        if (propertiesElement.TryGetProperty("uri", out JsonElement uriElement)
+            && uriElement.ValueKind is JsonValueKind.String)
+        {
+            string? value = uriElement.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["uri"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddVirtualRouterProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "virtualRouterIps");
+        AddGatewayIpConfigurationSubnetIds(propertiesElement, properties);
+    }
+
+    private static void AddVpnSiteProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "addressPrefixes");
+    }
+
+    private static void AddSynapseManagedPrivateEndpointProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "privateLinkResourceId");
+
+        if (propertiesElement.TryGetProperty("groupId", out JsonElement groupId)
+            && groupId.ValueKind is JsonValueKind.String)
+        {
+            string? value = groupId.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["groupId"] = value.Trim();
             }
         }
     }
