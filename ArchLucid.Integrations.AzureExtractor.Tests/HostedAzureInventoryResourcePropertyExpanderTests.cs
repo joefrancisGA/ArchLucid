@@ -39,6 +39,37 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_cosmos_and_iot_hub_network_properties()
+    {
+        using JsonDocument cosmos = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "isVirtualNetworkFilterEnabled": true,
+              "virtualNetworkRules": [ { "id": "a" } ],
+              "ipRules": []
+            }
+            """);
+        Dictionary<string, object?> cosmosProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.DocumentDB/databaseAccounts",
+            cosmos.RootElement,
+            []);
+
+        Assert.Equal("Disabled", cosmosProperties["publicNetworkAccess"]);
+        Assert.True((bool)cosmosProperties["isVirtualNetworkFilterEnabled"]!);
+
+        using JsonDocument iot = JsonDocument.Parse("""
+            {"publicNetworkAccess":"Enabled","ipFilterRules":[{"filterName":"a"}]}
+            """);
+        Dictionary<string, object?> iotProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Devices/IotHubs",
+            iot.RootElement,
+            []);
+
+        Assert.Equal("Enabled", iotProperties["publicNetworkAccess"]);
+        Assert.Contains("ipFilterRules", iotProperties.Keys);
+    }
+
+    [Fact]
     public void Expand_flattens_sql_server_network_rules_and_public_network_access()
     {
         using JsonDocument document = JsonDocument.Parse("""

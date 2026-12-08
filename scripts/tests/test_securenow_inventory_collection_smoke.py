@@ -43,6 +43,15 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_detects_key_vault_network_acl_deny_as_public_network_disabled",
     "CompareQuality_Analyze_detects_storage_network_acl_ip_rules_as_default_action_deny",
     "CompareQuality_Analyze_detects_data_factory_public_network_access_mismatch",
+    "CompareQuality_Analyze_detects_cosmos_virtual_network_filter_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_search_network_rule_set_default_action_mismatch",
+    "CompareQuality_Analyze_detects_signalr_network_acls_default_action_mismatch",
+    "CompareQuality_Analyze_detects_iot_hub_ip_filter_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_treats_sql_managed_instance_public_data_endpoint_disabled_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_redis_public_network_access_mismatch",
+    "Build_emits_flexible_server_subnet_and_private_dns_associations",
+    "Build_emits_logic_app_standard_subnet_from_site_config_property",
+    "Expand_flattens_cosmos_and_iot_hub_network_properties",
 )
 
 REQUIRED_SOURCE_FILES = (
