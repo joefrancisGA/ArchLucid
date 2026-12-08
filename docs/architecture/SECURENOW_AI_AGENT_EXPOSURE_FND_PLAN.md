@@ -120,6 +120,8 @@ Every slice below reuses the architect plane:
 
 **Done when:** The record states the API surface checked and one of two outcomes. **Visible:** name the smallest optional companion, still fail-soft, for a later FND. **Not visible:** MCP and tool-configuration posture stays deferred. Either outcome closes this FND. Guessed tool graphs do not.
 
+**Engineering (complete, 2026-12-08):** Decision **Not visible** — SecureNow does not surface Foundry agents, tools, or MCP for operators today; MCP/tool posture stays on **AI-06** and human assertions. Microsoft ARM child types for projects/agents are documented; optional lab capture runbook remains for a future companion FND. See [`FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md`](FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md) and [`../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md`](../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md).
+
 ## FND-193 — Regression gate
 
 **Question:** Do the new starting points preserve existing path semantics?

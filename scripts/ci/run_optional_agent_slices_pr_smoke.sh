@@ -68,6 +68,7 @@ python3 scripts/tests/test_fnd115_list_tags_ratchet.py
 python3 scripts/tests/test_optional_pr_smoke_paths_ratchet.py
 python3 scripts/tests/test_fnd187_inventory_closeout_smoke.py
 python3 scripts/tests/test_fnd191_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd192_foundry_visibility_decision_smoke.py
 python3 scripts/tests/test_fnd102_closeout_smoke.py
 
 log_section "FND-116 commit conflict gate (Application.Tests)"
