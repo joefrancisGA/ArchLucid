@@ -12,6 +12,8 @@ using FluentAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Moq;
+
 namespace ArchLucid.Retrieval.Tests.FineTuning;
 
 [Trait("Category", "Unit")]
@@ -46,17 +48,27 @@ public sealed class OnlineFineTuningOrchestrationServiceTests
         AcceptedManifestTrainingDataExporter exporter =
             new(consent, FineTuningTestFixtures.CreateRedactor(), options);
 
-        AzureOpenAiFineTuningJobOrchestrator orchestrator =
-            new(options, NullLogger<AzureOpenAiFineTuningJobOrchestrator>.Instance);
-
-        GoldenCohortFineTuningPromotionGate gate = new(options);
-        InMemoryFineTunedModelRegistry registry = new();
-        OnlineFineTuningOrchestrationService service =
-            new(exporter, orchestrator, gate, registry);
-
         Guid tenantId = Guid.NewGuid();
         Guid workspaceId = Guid.NewGuid();
         Guid projectId = Guid.NewGuid();
+
+        FineTunedModelRegistryEntry submittedJob = new()
+        {
+            TenantId = tenantId,
+            AzureFineTuningJobId = "ftjob-test",
+            BaseModelDeploymentName = "gpt-4o-mini",
+            Status = FineTuningJobStatus.Pending,
+            CreatedUtc = DateTime.UtcNow,
+        };
+
+        Mock<IFineTuningJobOrchestrator> jobOrchestrator = new();
+        jobOrchestrator.SetupGet(x => x.IsConfigured).Returns(true);
+        jobOrchestrator
+            .Setup(x => x.SubmitJobAsync(tenantId, It.IsAny<string>(), string.Empty, CancellationToken.None))
+            .ReturnsAsync(submittedJob);
+
+        GoldenCohortFineTuningPromotionGate gate = new(options);
+        InMemoryFineTunedModelRegistry registry = new();
 
         ScopeContext scope = new()
         {
@@ -66,6 +78,9 @@ public sealed class OnlineFineTuningOrchestrationServiceTests
         };
 
         ManifestDocument manifest = FineTuningTestFixtures.CreateSampleManifest(tenantId, workspaceId, projectId);
+
+        OnlineFineTuningOrchestrationService service =
+            new(exporter, jobOrchestrator.Object, gate, registry);
 
         (FineTuningTrainingExportResult export, FineTunedModelRegistryEntry? job, FineTuningEvalGateResult? eval) =
             await service.RunPipelineAsync(scope, [manifest], 0.70, 0.85, CancellationToken.None);
