@@ -15,7 +15,7 @@ export type HelpDrawerTopicRowProps = {
   readonly topic: HelpSearchPanelTopic;
   readonly isHighlighted: boolean;
   readonly onActivate: (topic: HelpSearchPanelTopic) => void;
-  readonly onHighlight: () => void;
+  readonly onHighlight: (topic: HelpSearchPanelTopic) => void;
 };
 
 /** Full-width help drawer action row — always a real button with chevron affordance. */
@@ -44,8 +44,12 @@ export function HelpDrawerTopicRow({
         onClick={() => {
           onActivate(topic);
         }}
-        onFocus={onHighlight}
-        onMouseEnter={onHighlight}
+        onFocus={() => {
+          onHighlight(topic);
+        }}
+        onMouseEnter={() => {
+          onHighlight(topic);
+        }}
       >
         <span className="min-w-0 flex-1">
           {browseLabel !== null ? (

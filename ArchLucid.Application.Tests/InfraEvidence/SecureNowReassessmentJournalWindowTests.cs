@@ -4,6 +4,8 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecureNowReassessmentJournalWindowTests
 {
     private readonly ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -48,6 +50,7 @@ public sealed class SecureNowReassessmentJournalWindowTests
             "wide-window" => last,
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
+
         if (kind == "wide-window")
             first = first with { SourceObservedUtc = Now.AddHours(-1) };
         var result = await Read([first, last], [first.DiffId, last.DiffId]);

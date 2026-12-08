@@ -64,7 +64,7 @@ public sealed class TemporalPathEvidenceTests
                 break;
             case "foreign-snapshot":
                 rows[0] = rows[0] with { Scope = ProjectSnapshotScopeKey.Create(Scope.Project, Id(90)) };
-                expectedReason = "unbound-observation";
+                expectedReason = "path-evidence-identity-mismatch";
                 break;
             case "substituted-receipt":
                 rows[0] = rows[0] with { EvidenceId = "not-the-retained-reference" };

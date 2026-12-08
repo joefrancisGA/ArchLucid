@@ -159,7 +159,7 @@ def _update_source_line(before: str, page_count: int, tab_count: int) -> str:
     replacement = (
         "Source: Next.js App Router pages under archlucid-ui/src/app/ "
         f"({page_count} page.tsx files) plus registered help topics in "
-        "product-documentation-registry.ts and URL-tab surfaces (`?tab=`, `?path=`, `?archTab=`)."
+        "product-documentation-registry.ts and URL-tab surfaces (`?tab=`, `?path=`, `?reviewTab=`)."
     )
     updated, count = re.subn(pattern, replacement, before, count=1)
     if count:
@@ -175,7 +175,7 @@ def _update_source_line(before: str, page_count: int, tab_count: int) -> str:
         fallback = fallback.replace(
             "product-documentation-registry.ts.",
             "product-documentation-registry.ts and URL-tab surfaces "
-            "(`?tab=`, `?path=`, `?archTab=`).",
+            "(`?tab=`, `?path=`, `?reviewTab=`).",
             1,
         )
     return fallback

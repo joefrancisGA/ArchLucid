@@ -24,6 +24,8 @@ using Reconciliation = ArchLucid.Application.InfraEvidence.EvidenceReconciliatio
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed partial class EvidenceContradictionReporterTests
 {
     [Theory]
@@ -126,6 +128,7 @@ public sealed partial class EvidenceContradictionReporterTests
         {
             string? uri = await store.TryGetExistingUriAsync(Container, Key(pin), ct);
             string? json = uri is null ? null : await store.ReadAsync(uri, ct);
+
             if (json is null || JsonSerializer.Deserialize<StagingBinding>(json) is not { } binding
                 || Bind(pin, binding.Digest) != binding)
                 return (null, null);

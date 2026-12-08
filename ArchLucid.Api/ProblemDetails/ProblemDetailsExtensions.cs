@@ -17,6 +17,9 @@ public static partial class ProblemDetailsExtensions
         ProblemSupportHints.AttachForProblemType(problem, ProblemDetailsAudienceHttpContext.Resolve(httpContext));
     }
 
+    private static string? RequestPathInstance(ControllerBase controller, string? instance) =>
+        instance ?? controller.HttpContext?.Request.Path.Value;
+
     private static void ApplyOptionalProblemExtensions(
         Microsoft.AspNetCore.Mvc.ProblemDetails problem,
         IReadOnlyDictionary<string, object?>? extensions)
