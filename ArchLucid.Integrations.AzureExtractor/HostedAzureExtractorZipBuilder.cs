@@ -644,7 +644,10 @@ public static class HostedAzureExtractorZipBuilder
             })
             .ToArray<object>();
 
-        object[] forensicArmResourceDocumentRows = (forensicArmResourceDocuments ?? [])
+        IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> forensicRows =
+            forensicArmResourceDocuments ?? [];
+
+        object[] forensicArmResourceDocumentRows = forensicRows
             .Select(static row => new
             {
                 resourceId = row.ResourceId,
@@ -652,7 +655,11 @@ public static class HostedAzureExtractorZipBuilder
                 captureSource = row.CaptureSource,
                 status = row.Status,
                 apiVersion = row.ApiVersion,
-                document = row.DocumentJson,
+                document = row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage
+                    ? null
+                    : row.DocumentJson,
+                packageSpillEntry = row.PackageSpillEntry,
+                artifactBlobUri = row.ArtifactBlobUri,
                 warningCode = row.WarningCode,
             })
             .ToArray<object>();
@@ -806,6 +813,22 @@ public static class HostedAzureExtractorZipBuilder
 
             if (forensicArmResourceDocuments is not null)
             {
+                foreach (AzureInventoryForensicArmResourceDocumentRow spillRow in forensicRows)
+                {
+                    if (spillRow.Status != AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage)
+                    {
+                        continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(spillRow.PackageSpillEntry)
+                        || string.IsNullOrWhiteSpace(spillRow.DocumentJson))
+                    {
+                        continue;
+                    }
+
+                    AddUtf8Entry(archive, spillRow.PackageSpillEntry.Trim(), spillRow.DocumentJson);
+                }
+
                 AddUtf8Entry(
                     archive,
                     AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments,

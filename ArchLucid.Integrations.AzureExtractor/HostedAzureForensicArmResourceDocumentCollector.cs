@@ -13,6 +13,8 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 {
     internal const int MaxInlineDocumentUtf8Bytes = 512 * 1024;
 
+    internal const int MaxReaderGetAttemptsPerCollection = 2_000;
+
     public static async Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
         GetOnlyHostedAzureArmReadClient armReadClient,
         string accessToken,
@@ -34,6 +36,8 @@ public static class HostedAzureForensicArmResourceDocumentCollector
         List<AzureInventoryForensicArmResourceDocumentRow> rows = [];
         List<string> warnings = [];
         HashSet<string> seenResourceIds = new(StringComparer.OrdinalIgnoreCase);
+        int readerGetAttempts = 0;
+        bool readerGetBudgetExhausted = false;
 
         foreach (HostedAzureArmResourceRecord resource in resources)
         {
@@ -64,35 +68,47 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
             if (needsReaderGet)
             {
-                apiVersion = HostedAzureArmResourceReaderGetApiVersionResolver.Resolve(resource.ResourceType);
-                captureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet;
-
-                JsonElement? readerDocument = await armReadClient.TryGetArmResourceJsonAsync(
-                    accessToken,
-                    resourceId,
-                    apiVersion,
-                    cancellationToken).ConfigureAwait(false);
-
-                if (readerDocument is null)
+                if (readerGetAttempts >= MaxReaderGetAttemptsPerCollection)
                 {
-                    string warningCode =
-                        $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetFailedPrefix}{resourceId}";
-                    warnings.Add(warningCode);
-                    rows.Add(new AzureInventoryForensicArmResourceDocumentRow
+                    if (!readerGetBudgetExhausted)
                     {
-                        ResourceId = resourceId,
-                        ResourceType = resource.ResourceType.Trim(),
-                        CaptureSource = captureSource,
-                        Status = AzureInventoryForensicArmResourceDocumentStatuses.ReaderGetFailed,
-                        ApiVersion = apiVersion,
-                        DocumentJson = null,
-                        WarningCode = warningCode,
-                    });
-
-                    continue;
+                        readerGetBudgetExhausted = true;
+                        warnings.Add(AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted);
+                    }
                 }
+                else
+                {
+                    apiVersion = HostedAzureArmResourceReaderGetApiVersionResolver.Resolve(resource.ResourceType);
+                    captureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet;
+                    readerGetAttempts++;
 
-                documentJson = readerDocument.Value.GetRawText();
+                    JsonElement? readerDocument = await armReadClient.TryGetArmResourceJsonAsync(
+                        accessToken,
+                        resourceId,
+                        apiVersion,
+                        cancellationToken).ConfigureAwait(false);
+
+                    if (readerDocument is null)
+                    {
+                        string warningCode =
+                            $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetFailedPrefix}{resourceId}";
+                        warnings.Add(warningCode);
+                        rows.Add(new AzureInventoryForensicArmResourceDocumentRow
+                        {
+                            ResourceId = resourceId,
+                            ResourceType = resource.ResourceType.Trim(),
+                            CaptureSource = captureSource,
+                            Status = AzureInventoryForensicArmResourceDocumentStatuses.ReaderGetFailed,
+                            ApiVersion = apiVersion,
+                            DocumentJson = null,
+                            WarningCode = warningCode,
+                        });
+
+                        continue;
+                    }
+
+                    documentJson = readerDocument.Value.GetRawText();
+                }
             }
 
             if (string.IsNullOrWhiteSpace(documentJson))
@@ -105,18 +121,17 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
             if (utf8ByteCount > MaxInlineDocumentUtf8Bytes)
             {
-                string warningCode =
-                    $"{AzureInventoryForensicCompletenessWarningCodes.OmittedSizeCapPrefix}{resourceId}";
-                warnings.Add(warningCode);
+                string spillEntry = AzureInventoryForensicArmResourceDocumentSpillPaths.BuildEntryPath(resourceId);
                 rows.Add(new AzureInventoryForensicArmResourceDocumentRow
                 {
                     ResourceId = resourceId,
                     ResourceType = resource.ResourceType.Trim(),
                     CaptureSource = captureSource,
-                    Status = AzureInventoryForensicArmResourceDocumentStatuses.OmittedPackageSizeCap,
+                    Status = AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage,
                     ApiVersion = apiVersion,
-                    DocumentJson = null,
-                    WarningCode = warningCode,
+                    DocumentJson = redacted,
+                    PackageSpillEntry = spillEntry,
+                    WarningCode = null,
                 });
 
                 continue;
@@ -130,6 +145,7 @@ public static class HostedAzureForensicArmResourceDocumentCollector
                 Status = AzureInventoryForensicArmResourceDocumentStatuses.Succeeded,
                 ApiVersion = apiVersion,
                 DocumentJson = redacted,
+                PackageSpillEntry = null,
                 WarningCode = null,
             });
         }
