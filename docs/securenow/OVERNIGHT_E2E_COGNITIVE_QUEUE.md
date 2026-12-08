@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 52 | Aspects-engine-controls | `cursor/test-aspects-finding-engine-controls-577a` | `TenantFindingEngineControlsServiceTests` scope + parse boundaries |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
@@ -41,7 +41,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 52 | Aspects-engine-controls | #10282 | `cursor/test-aspects-finding-engine-controls-577a` |
 
 ## Queued (dequeue in order)
 
