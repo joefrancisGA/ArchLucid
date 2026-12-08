@@ -21,8 +21,8 @@ class Fnd137CloseoutDocSmokeTests(unittest.TestCase):
     def test_closeout_doc_partial_and_blocking_gates_documented(self) -> None:
         text = CLOSEOUT.read_text(encoding="utf-8")
         lower = text.lower()
-        self.assertIn("partial", lower)
-        self.assertTrue("backlog row remains open" in lower or "backlog row" in lower)
+        self.assertIn("closed", lower)
+        self.assertIn("G-OPS-29", text)
         self.assertIn("fnd-136", lower)
         self.assertIn("fnd-140", lower)
         self.assertIn("RiskExceptionConditionalApprovalRecordedPublisher", text)
