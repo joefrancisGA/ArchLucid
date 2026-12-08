@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 57 | Aspects-portfolio-resolver | `cursor/test-aspects-portfolio-recurrence-resolver-577a` | `PortfolioRecurrenceFindingOptionsResolverTests` |
+| 59 | Aspects-dryrun-runitem | `cursor/test-aspects-policy-dryrun-runitem-577a` | `PolicyPackDryRunRunItem` RunMissing / WouldBlock / omitted lists |
 
 ## Completed (merged / trunk)
 
@@ -45,6 +45,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 58 | Aspects-density-resolver | #10338 | `cursor/test-aspects-insight-density-resolver-577a` |
+| 57 | Aspects-portfolio-resolver | #10334 | `cursor/test-aspects-portfolio-recurrence-resolver-577a` |
 | 56 | Aspects-engine-mutate | #10330 | `cursor/test-aspects-engine-controls-mutations-577a` |
 
 ## Queued (dequeue in order)
