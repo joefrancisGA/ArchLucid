@@ -29,9 +29,19 @@ public static class AzureAiWorkloadIdentityBinder
         ArgumentNullException.ThrowIfNull(workload);
         ArgumentNullException.ThrowIfNull(snapshot);
 
+        return BindOne(workload, snapshot.Relationships);
+    }
+
+    public static AzureAiWorkloadIdentityBinding BindOne(
+        AzureAiWorkloadRecord workload,
+        IReadOnlyList<AzureInventoryResourceRelationshipReadModel> relationships)
+    {
+        ArgumentNullException.ThrowIfNull(workload);
+        ArgumentNullException.ThrowIfNull(relationships);
+
         string workloadArmId = workload.Resource.AzureResourceId;
 
-        AzureInventoryResourceRelationshipReadModel? identityEdge = snapshot.Relationships
+        AzureInventoryResourceRelationshipReadModel? identityEdge = relationships
             .Where(relationship => relationship.RelationshipType.Equals(GraphEdgeTypes.UsesIdentity, StringComparison.OrdinalIgnoreCase)
                 && relationship.FromAzureResourceId.Equals(workloadArmId, StringComparison.OrdinalIgnoreCase))
             .OrderBy(relationship => relationship.ToAzureResourceId, StringComparer.OrdinalIgnoreCase)

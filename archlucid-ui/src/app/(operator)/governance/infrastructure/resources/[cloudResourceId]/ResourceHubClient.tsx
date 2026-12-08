@@ -71,7 +71,11 @@ import {
   RESOURCE_HUB_TERRAFORM_TAB_PARTIAL_CAPTURE_LINE,
 } from "@/lib/infra-evidence/resource-hub-tab-partial-capture-copy";
 import { SecureNowInfraPartialCaptureStrip } from "@/components/product-line/SecureNowInfraPartialCaptureStrip";
-import { isAzureAiWorkloadResourceType } from "@/lib/product-line/azure-ai-workload-classifier";
+import { AzureAiWorkloadStatusTag } from "@/components/infra-evidence/AzureAiWorkloadStatusTag";
+import {
+  isAzureAiWorkloadResourceType,
+  type AzureAiWorkloadKindWireName,
+} from "@/lib/product-line/azure-ai-workload-classifier";
 import { isSecureNowProductLine } from "@/lib/product-line/securenow-cloud-platform-policy";
 import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
 import { infrastructureResourcesPathForProductLine } from "@/lib/product-line/securenow-infrastructure-resources-route";
@@ -1414,6 +1418,26 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
         snapshotPinned={snapshotPinned}
         runId={resolvedRunId}
       />
+
+      {hub?.aiWorkloadExposure != null ? (
+        <section
+          className={cnCard}
+          aria-label="AI workload exposure"
+          data-testid="infra-resource-hub-ai-workload-exposure"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <AzureAiWorkloadStatusTag
+              aiWorkloadKind={hub.aiWorkloadExposure.aiWorkloadKind as AzureAiWorkloadKindWireName}
+              dataTestId="infra-resource-hub-ai-workload-kind-tag"
+            />
+            {hub.aiWorkloadExposure.hasIdentityBinding ? (
+              <StatusTag kind="neutral" label="Workload identity evidenced on snapshot" />
+            ) : (
+              <StatusTag kind="needs-attention" label="Workload identity not in snapshot" />
+            )}
+          </div>
+        </section>
+      ) : null}
 
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-resource-hub-snapshot-honesty">
         {RESOURCE_HUB_INVENTORY_SNAPSHOT_HONESTY_LINE}

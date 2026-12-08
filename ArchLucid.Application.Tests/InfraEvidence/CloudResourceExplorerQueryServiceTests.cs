@@ -1,5 +1,6 @@
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -77,5 +78,54 @@ public sealed class CloudResourceExplorerQueryServiceTests
         summary.WorkCounts!.OpenOperationalFindingsCount.Should().Be(2);
         summary.WorkCounts.OpenRemediationInstancesCount.Should().Be(1);
         summary.WorkCounts.InventoryDriftChangeCount.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task ListCloudResourcesAsync_maps_ai_workload_kind_when_resource_type_classifies()
+    {
+        ScopeContext scope = new() { TenantId = Guid.NewGuid() };
+
+        Mock<ICloudResourceIdentityDirectory> identityDirectory = new();
+        identityDirectory
+            .Setup(directory => directory.ListForExplorerAsync(
+                scope,
+                null,
+                null,
+                null,
+                CloudResourceExplorerWorkQueue.All,
+                1,
+                50,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                new List<CloudResourceExplorerListItem>
+                {
+                    new()
+                    {
+                        Identity = new CloudResourceIdentityRecord
+                        {
+                            CloudResourceId = Guid.NewGuid(),
+                            TenantId = scope.TenantId,
+                            ExternalResourceIdNormalized =
+                                "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Search/searchServices/idx",
+                            ResourceType = "Microsoft.Search/searchServices",
+                            LastSeenUtc = DateTime.UtcNow,
+                        },
+                    },
+                },
+                1));
+
+        CloudResourceExplorerQueryService service = new(identityDirectory.Object);
+
+        PagedResponse<CloudResourceSummary> response = await service.ListCloudResourcesAsync(
+            scope,
+            null,
+            null,
+            null,
+            CloudResourceExplorerWorkQueue.All,
+            1,
+            50,
+            CancellationToken.None);
+
+        response.Items.Single().AiWorkloadKind.Should().Be(AzureAiWorkloadKindWireNames.AiSearchService);
     }
 }

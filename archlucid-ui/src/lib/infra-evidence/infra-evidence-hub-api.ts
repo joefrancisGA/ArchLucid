@@ -278,6 +278,8 @@ function mapHubResponse(raw: Record<string, unknown>): CloudResourceEvidenceHubR
   const currentConfigurationRaw = raw.currentConfiguration as Record<string, unknown> | null | undefined;
   const diagramRaw = raw.diagramCorrespondence as Record<string, unknown> | null | undefined;
   const auditRaw = raw.auditLineageLink as Record<string, unknown> | undefined;
+  const aiExposureRaw = raw.aiWorkloadExposure as Record<string, unknown> | undefined;
+  const aiWorkloadKind = mapRequiredText(aiExposureRaw?.aiWorkloadKind);
 
   return {
     cloudResourceId: mapRequiredText(raw.cloudResourceId),
@@ -298,6 +300,30 @@ function mapHubResponse(raw: Record<string, unknown>): CloudResourceEvidenceHubR
             properties: stringRecord(currentConfigurationRaw.properties),
             tags: stringRecord(currentConfigurationRaw.tags),
           },
+    aiWorkloadExposure: (() => {
+      const aiExposure = aiExposureRaw as Record<string, unknown> | null | undefined;
+      if (aiExposure == null) {
+        return null;
+      }
+
+      const aiWorkloadKind = Array.isArray(aiExposure.aiWorkloadKind)
+        ? aiExposure.aiWorkloadKind
+            .filter((x): x is string => typeof x === "string")
+            .map((x) => x.trim())
+            .filter((x) => x.length > 0)
+        : [];
+
+      if (aiWorkloadKind.length === 0) {
+        return null;
+      }
+
+      return {
+        aiWorkloadKind,
+        hasIdentityBinding: aiExposure.hasIdentityBinding === true,
+        identityAzureResourceId: mapOptionalText(aiExposure.identityAzureResourceId),
+        identityBindingProvenance: mapOptionalText(aiExposure.identityBindingProvenance),
+      };
+    })(),
     terraformAddress: typeof raw.terraformAddress === "string" ? raw.terraformAddress : null,
     terraformGenerationMethod:
       typeof raw.terraformGenerationMethod === "string" ? raw.terraformGenerationMethod : null,

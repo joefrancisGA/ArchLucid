@@ -14,6 +14,7 @@ export function buildResourceHubTestMockHub(
     externalResourceId:
       "/subscriptions/sub/resourceGroups/rg-net/providers/Microsoft.Network/publicIPAddresses/gateway",
     resourceType: "Microsoft.Network/publicIPAddresses",
+    aiWorkloadExposure: null,
     currentConfiguration: {
       snapshotId: RESOURCE_HUB_TEST_SNAPSHOT_ID,
       azureResourceId:
