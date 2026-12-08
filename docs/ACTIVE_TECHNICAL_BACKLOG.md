@@ -699,15 +699,12 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | TB-1900 | Internal developer tools — Vitest gate + catalog + CLI copy | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — with **TB-1896** |
 | TB-1941 | Sealed records list — traffic section honesty (not Marketing) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SI ~50 |
 
-#### 2.0 foundations — SecureNow AI agent exposure (3)
+#### 2.0 foundations — SecureNow AI agent exposure (0 active rows)
 
-Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). **FND-187**–**FND-190** engineering closed on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158) (closeouts under `docs/assurance/FND187`–`FND190_ENGINEERING_CLOSEOUT.md`). A row does not authorize implementation. Owner directs one FND per session. Do not pull these ahead of Critical QA.
+Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). **All FND-185–FND-193 engineering rows closed** (closeouts under `docs/assurance/`). Optional follow-ups: [`FND185_FND186_AI_EXPOSURE_REMAINDER.md`](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md). Live dogfood and marketing remain GTM.
 
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. **Classifier shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); explorer + hub tags + list **`aiWorkloadKind`** + ML data-flow **Transform** stage shipped. Remaining: optional SQL identity column ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
-| FND-186 | AI workload identity binding | **Binder shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); hub **`aiWorkloadExposure`** + **`ai-workload-identity-bindings`** list API shipped. Remaining: optional materialized binding table ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
-| FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
+- **Closed FND-185 and FND-186 for delivered engineering scope (2026-12-08):** [engineering closeout](assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md).
+- **Closed FND-193 for delivered engineering scope (2026-12-08):** Pinned oracle + CI + Python mirror ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND193_ENGINEERING_CLOSEOUT.md)). Live subscription dogfood is owner/GTM only.
 
 ### Medium
 
