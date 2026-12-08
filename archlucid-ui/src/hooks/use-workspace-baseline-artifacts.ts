@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiGet } from "@/lib/api/http";
 import { AUTH_MODE } from "@/lib/auth-config";
@@ -23,9 +23,14 @@ export function useWorkspaceBaselineArtifactsPresence(): {
 } {
   const [loading, setLoading] = useState(true);
   const [hasBaselineArtifacts, setHasBaselineArtifacts] = useState<boolean | null>(null);
+  const mountedRef = useRef(true);
 
   const reload = useCallback(async () => {
     if (isNextPublicDemoMode()) {
+      if (!mountedRef.current) {
+        return;
+      }
+
       setHasBaselineArtifacts(true);
       setLoading(false);
 
@@ -33,29 +38,50 @@ export function useWorkspaceBaselineArtifactsPresence(): {
     }
 
     if (AUTH_MODE !== "development-bypass" && isJwtAuthMode() && !isLikelySignedIn()) {
+      if (!mountedRef.current) {
+        return;
+      }
+
       setHasBaselineArtifacts(null);
       setLoading(false);
 
       return;
     }
 
-    setLoading(true);
+    if (mountedRef.current) {
+      setLoading(true);
+    }
 
     try {
       const json = await apiGet<TenantWorkspaceBaselineArtifactsPayload>(
         "/v1/tenant/workspace-baseline-artifacts",
       );
 
+      if (!mountedRef.current) {
+        return;
+      }
+
       setHasBaselineArtifacts(json.hasBaselineArtifacts === true);
     } catch {
+      if (!mountedRef.current) {
+        return;
+      }
+
       setHasBaselineArtifacts(null);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     void reload();
+
+    return () => {
+      mountedRef.current = false;
+    };
   }, [reload]);
 
   return { loading, hasBaselineArtifacts, reload };

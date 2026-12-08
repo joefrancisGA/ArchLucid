@@ -19,6 +19,7 @@ import {
   updateTenantWorkOwnershipDeletePolicy,
 } from "@/lib/tenant-work-ownership-delete-policy-client";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
+import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import { cn } from "@/lib/utils";
 
 function PolicyToggle(props: {
@@ -63,7 +64,7 @@ export function TenantWorkOwnershipDeletePolicyCard(): React.JSX.Element {
     mutationFn: updateTenantWorkOwnershipDeletePolicy,
     onSuccess: async (saved) => {
       setDraft(saved);
-      await queryClient.invalidateQueries({ queryKey: ["tenant-work-ownership-delete-policy"] });
+      await queryClient.invalidateQueries({ queryKey: operatorQueryKeys.tenantWorkOwnershipDeletePolicy });
       toast.success("Work ownership delete policy saved.");
     },
     onError: () => {
