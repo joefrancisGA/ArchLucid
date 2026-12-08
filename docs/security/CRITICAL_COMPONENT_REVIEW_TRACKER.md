@@ -2,7 +2,7 @@
 
 Living register for **architecture-critical** surfaces that share the same review bar as database routing, auth, and transactional audit (INV-003). Method: code read against `ARCHITECTURE_INVARIANTS.md`, `TENANT_ISOLATION_DEFENSE_IN_DEPTH.md`, `SAME_TX_GOVERNANCE_AUDIT_DESIGN.md`, plus focused unit/architecture tests.
 
-**Program status:** **Wave 3 in progress** (waves 1–2 complete). No open product defects; one **remediated** architecture-gate drift on trunk (see wave 3).
+**Program status:** **Wave 3 complete** (waves 1–3 complete; wave 4 queued). No open product defects; one **remediated** architecture-gate drift on trunk (see wave 3).
 
 **Status legend:** `not_started` | `in_review` | `pass_with_notes` | `finding_open` | `remediated`
 
