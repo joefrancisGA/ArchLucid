@@ -137,7 +137,7 @@ public static class HostedAzureExtractorZipBuilder
                 location = r.Location,
                 sku = r.Sku,
                 tags = r.Tags,
-                properties = r.Properties
+                properties = AzureExtractorPackageSecretPathCatalog.RedactProperties(r.Properties)
             })
             .ToArray<object>();
 
