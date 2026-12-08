@@ -12,10 +12,15 @@
 
 Signals considered without reading secrets: `publicNetworkAccess`, managed-network `isolationMode`, and managed identity presence.
 
-## Remaining
+## Reconciliation (engineering closed)
 
-- Reconcile against SecureNow extraction inventory and shared outbound-approval controls.
-- Hosted evidence on authorized tenant inventories.
+See [FND102_INVENTORY_RECONCILIATION.md](FND102_INVENTORY_RECONCILIATION.md) and [FND102_ENGINEERING_CLOSEOUT.md](FND102_ENGINEERING_CLOSEOUT.md).
+
+Capability receipts wire through `AzureInventoryBaselineResourceCoverage` for `Microsoft.MachineLearningServices/workspaces` / `network-isolation`.
+
+## Owner remainder
+
+- Hosted spot-check on authorized tenant inventory (GTM / owner execution; not a Cursor engineering row).
 
 ## Focused verification
 
