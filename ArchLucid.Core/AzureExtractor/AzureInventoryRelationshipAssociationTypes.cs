@@ -238,6 +238,46 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string ApiManagementLocationToSubnet = "apiManagementLocationToSubnet";
 
+    public const string NicToLoadBalancerBackendPool = "nicToLoadBalancerBackendPool";
+
+    public const string NicToApplicationGatewayBackendPool = "nicToApplicationGatewayBackendPool";
+
+    public const string NicToGatewayLoadBalancer = "nicToGatewayLoadBalancer";
+
+    public const string VmToAvailabilitySet = "vmToAvailabilitySet";
+
+    public const string VmToProximityPlacementGroup = "vmToProximityPlacementGroup";
+
+    public const string VmToBootDiagnosticsStorage = "vmToBootDiagnosticsStorage";
+
+    public const string DiskToDiskAccess = "diskToDiskAccess";
+
+    public const string RestorePointCollectionToVirtualMachine = "restorePointCollectionToVirtualMachine";
+
+    public const string HostingPlanToAppServiceEnvironment = "hostingPlanToAppServiceEnvironment";
+
+    public const string DnsResolverToVirtualNetwork = "dnsResolverToVirtualNetwork";
+
+    public const string DnsForwardingRulesetToOutboundEndpoint = "dnsForwardingRulesetToOutboundEndpoint";
+
+    public const string RoutingIntentToNextHop = "routingIntentToNextHop";
+
+    public const string EventHubDisasterRecoveryToPartner = "eventHubDisasterRecoveryToPartner";
+
+    public const string ManagedClusterToApplicationGateway = "managedClusterToApplicationGateway";
+
+    public const string ResourceToUserAssignedIdentity = "resourceToUserAssignedIdentity";
+
+    public const string SqlReplicationLinkToPartner = "sqlReplicationLinkToPartner";
+
+    public const string RedisToLinkedServer = "redisToLinkedServer";
+
+    public const string ApplicationInsightsToWorkspace = "applicationInsightsToWorkspace";
+
+    public const string DataCollectionRuleToDestination = "dataCollectionRuleToDestination";
+
+    public const string DatabricksAccessConnectorToStorage = "databricksAccessConnectorToStorage";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -1027,6 +1067,126 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.Subnet,
             "CONNECTS_TO",
             "inventory-api-management-location-subnet"),
+        Observed(
+            NicToLoadBalancerBackendPool,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-nic-load-balancer-backend-pool"),
+        Observed(
+            NicToApplicationGatewayBackendPool,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            "CONNECTS_TO",
+            "inventory-nic-application-gateway-backend-pool"),
+        Observed(
+            NicToGatewayLoadBalancer,
+            AzureInventoryRelationshipArmKind.NetworkInterface,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-nic-gateway-load-balancer"),
+        Observed(
+            VmToAvailabilitySet,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-availability-set"),
+        Observed(
+            VmToProximityPlacementGroup,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            "CONNECTS_TO",
+            "inventory-vm-proximity-placement-group"),
+        Observed(
+            VmToBootDiagnosticsStorage,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-vm-boot-diagnostics-storage"),
+        Observed(
+            DiskToDiskAccess,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-disk-disk-access"),
+        Observed(
+            RestorePointCollectionToVirtualMachine,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.VirtualMachine,
+            "CONNECTS_TO",
+            "inventory-restore-point-collection-vm"),
+        Observed(
+            HostingPlanToAppServiceEnvironment,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.AppService,
+            "CONNECTS_TO",
+            "inventory-hosting-plan-app-service-environment"),
+        Observed(
+            DnsResolverToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-dns-resolver-virtual-network"),
+        Observed(
+            DnsForwardingRulesetToOutboundEndpoint,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-dns-forwarding-ruleset-outbound-endpoint"),
+        Observed(
+            RoutingIntentToNextHop,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "ROUTES_TO",
+            "inventory-routing-intent-next-hop"),
+        Observed(
+            EventHubDisasterRecoveryToPartner,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            AzureInventoryRelationshipArmKind.MessagingNamespace,
+            "CONNECTS_TO",
+            "inventory-event-hub-disaster-recovery-partner"),
+        Observed(
+            ManagedClusterToApplicationGateway,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            "CONNECTS_TO",
+            "inventory-managed-cluster-application-gateway"),
+        Observed(
+            ResourceToUserAssignedIdentity,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "USES_IDENTITY",
+            "inventory-resource-user-assigned-identity"),
+        Observed(
+            SqlReplicationLinkToPartner,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-sql-replication-link-partner"),
+        Observed(
+            RedisToLinkedServer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-redis-linked-server"),
+        Observed(
+            ApplicationInsightsToWorkspace,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-application-insights-workspace"),
+        Observed(
+            DataCollectionRuleToDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            AzureInventoryRelationshipArmKind.DiagnosticDestination,
+            "CONNECTS_TO",
+            "inventory-data-collection-rule-destination"),
+        Observed(
+            DatabricksAccessConnectorToStorage,
+            AzureInventoryRelationshipArmKind.DatabricksWorkspace,
+            AzureInventoryRelationshipArmKind.StorageAccount,
+            "CONNECTS_TO",
+            "inventory-databricks-access-connector-storage"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =

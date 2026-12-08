@@ -90,6 +90,7 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_batch23_plan_subnet_disk_cmk_and_hub_associations",
     "BuildDiagnosticSettingAssociations_emits_storage_workspace_and_event_hub_rows",
     "Build_emits_batch24_diagnostic_dr_vwan_ase_and_platform_associations",
+    "Build_emits_batch25_nic_vm_dns_and_platform_associations",
     "CompareQuality_Analyze_detects_public_network_mismatch_when_managed_hsm_omits_public_network_access",
     "CompareQuality_Analyze_maps_api_management_internal_vnet_type_to_public_network_disabled",
     "CompareQuality_Analyze_detects_mariadb_single_server_firewall_rules_as_network_acl_deny",
