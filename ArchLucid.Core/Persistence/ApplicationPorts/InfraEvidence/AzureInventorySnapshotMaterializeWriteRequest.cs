@@ -206,4 +206,10 @@ public sealed class AzureInventorySnapshotMaterializeWriteRequest
         get;
         init;
     } = [];
+
+    public IReadOnlyList<AzureAiWorkloadIdentityBindingWrite> AiWorkloadIdentityBindings
+    {
+        get;
+        init;
+    } = [];
 }

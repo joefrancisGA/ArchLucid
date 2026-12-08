@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Governance;
 
-namespace ArchLucid.Assurance.Fnd140;
+namespace ArchLucid.Application.Assurance.Fnd140;
 
 internal static class Fnd140SyntheticBindings
 {
