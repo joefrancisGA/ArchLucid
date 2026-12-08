@@ -9,6 +9,7 @@ public sealed class AzureAiWorkloadClassifierResolverParityTests
 {
     [Theory]
     [InlineData("Microsoft.CognitiveServices/accounts")]
+    [InlineData("Microsoft.MachineLearningServices/workspaces")]
     [InlineData("Microsoft.Search/searchServices")]
     public void Classified_ai_workload_types_have_data_flow_stage(string resourceType)
     {

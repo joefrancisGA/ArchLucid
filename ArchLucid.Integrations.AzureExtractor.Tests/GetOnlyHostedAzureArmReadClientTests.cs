@@ -453,7 +453,7 @@ public sealed class GetOnlyHostedAzureArmReadClientTests
         GetOnlyHostedAzureArmReadClient client = new(httpClient, NullLogger<GetOnlyHostedAzureArmReadClient>.Instance);
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
-            client.ListSubscriptionResourcesAsync("token-abc", subscriptionId, CancellationToken.None).AsTask());
+            client.ListSubscriptionResourcesAsync("token-abc", subscriptionId, CancellationToken.None));
 
         Assert.Equal(2, requestCount);
     }

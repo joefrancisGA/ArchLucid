@@ -12,11 +12,15 @@ python3 -m unittest \
   scripts.ci.tests.test_fnd140_securenow_parity \
   scripts.ci.tests.test_fnd140_first_verification_slice \
   scripts.ci.tests.test_fnd140_all_worlds_checkpoints \
-  scripts.ci.tests.test_fnd140_incremental_matches_full -v
+  scripts.ci.tests.test_fnd140_incremental_matches_full \
+  scripts.ci.tests.test_fnd140_approval_digest_immutable -v
 python3 -m unittest \
   scripts.tests.test_fnd140_evidence_smoke \
   scripts.tests.test_fnd140_closeout_doc_smoke \
-  scripts.tests.test_fnd140_active_backlog_smoke -v
+  scripts.tests.test_fnd140_active_backlog_smoke \
+  scripts.tests.test_fnd140_regression_script_smoke \
+  scripts.tests.test_fnd140_workflows_registered_smoke \
+  scripts.tests.test_fnd140_preflight_gates_smoke -v
 dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release >/dev/null
 
 if [[ -n "${ARCHLUCID_SQL_TEST:-}" ]]; then

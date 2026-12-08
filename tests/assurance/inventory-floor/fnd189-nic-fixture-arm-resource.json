@@ -1,0 +1,18 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/nicfixture",
+  "name": "nicfixture",
+  "type": "Microsoft.Network/networkInterfaces",
+  "location": "eastus",
+  "properties": {
+    "ipConfigurations": [
+      {
+        "name": "ipconfig1",
+        "properties": {
+          "subnet": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnetfixture/subnets/apps"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -18,6 +18,8 @@ class Fnd140ActiveBacklogSmokeTests(unittest.TestCase):
         section = text[section_start : section_start + 1200]
         self.assertIn("FND140_CONDITIONAL_RISK_ACCEPTANCE.md", section)
         self.assertIn("FND140_ENGINEERING_CLOSEOUT.md", section)
+        self.assertIn("FND140_PREFLIGHT_GATES.md", section)
+        self.assertIn("LATEST", section)
         self.assertIn("Engineering slice shipped", section)
 
 
