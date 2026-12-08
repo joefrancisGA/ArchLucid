@@ -1,7 +1,7 @@
 name: FND-005-010-014-015 Consolidated Reference Verification
 on:
   pull_request:
-    branches: [master, main, architecture/fnd014-isolated-dry-run-runner]
+    branches: [master, main]
     paths:
       - ".github/workflows/fnd015-consolidated-reference-verification.yml"
       - "schemas/**"

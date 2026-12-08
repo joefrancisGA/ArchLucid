@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Explicit master/RC49/RC50 enum boundary verification; never approves findings automatically."""
+"""Explicit trunk enum boundary verification; never approves findings automatically."""
 import argparse
 import hashlib
 import json
@@ -21,12 +21,12 @@ def run(*args):
 
 def assert_audit_ref():
     head = git("rev-parse", "--abbrev-ref", "HEAD")
-    if head in {"master", "RC49", "RC50"}:
+    if head in {"master", "main"}:
         return
-    if (head == "HEAD" and os.environ.get("GITHUB_REF") in {"refs/heads/master", "refs/heads/RC49", "refs/heads/RC50"}
+    if (head == "HEAD" and os.environ.get("GITHUB_REF") in {"refs/heads/master", "refs/heads/main"}
             and os.environ.get("GITHUB_SHA") == git("rev-parse", "HEAD")):
         return
-    raise SystemExit("Explicit full enum inventory is restricted to master, RC49 or RC50.")
+    raise SystemExit("Explicit full enum inventory is restricted to master or main.")
 
 def findings_from_reports(directory):
     findings = {}

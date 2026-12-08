@@ -13,7 +13,6 @@ python3 scripts/ci/check_playwright_skip_reasons.py
 python3 scripts/ci/check_temporary_behavior_registry.py
 python3 scripts/ci/check_sponsor_export_execution_mode_label.py
 python3 scripts/ci/check_live_api_private_beta_access_ci_wiring.py
-python3 scripts/ci/check_private_beta_frozen_branch_pin.py
 python3 scripts/ci/check_auth_beta_readiness_invite_callout_surfaces.py
 python3 scripts/ci/check_ui_jwt_bearer_build_on_push_corset.py
 python3 scripts/ci/check_push_corset_openapi_snapshot.py

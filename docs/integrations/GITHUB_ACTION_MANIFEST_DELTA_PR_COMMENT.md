@@ -87,7 +87,7 @@ The sticky behavior is identity-by-marker: a hidden HTML comment line.
 
 ## 6. Example workflow
 
-The [repository example](../../.github/workflows/example-manifest-delta-pr-comment.yml) uses `workflow_dispatch` with an explicit PR number and run IDs. It does not run on every PR in this repository.
+Copy a `workflow_dispatch` workflow from the **Example** section in this document into your repository. The ArchLucid monorepo no longer registers an example workflow file under `.github/workflows/`.
 
 To enable automatic updates in a configured caller workflow, add `on.pull_request` (for example, `opened`, `synchronize`, and `reopened`), provide the comparison inputs, and pass `${{ github.event.pull_request.number }}` as the action's `pr-number`.
 

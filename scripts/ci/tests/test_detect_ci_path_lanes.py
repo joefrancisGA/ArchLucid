@@ -103,15 +103,15 @@ class DetectCiPathLanesTests(unittest.TestCase):
         self.assertIn("  workflow_dispatch:", events)
         concurrency = workflow.split("\nconcurrency:\n", 1)[1].split("\n\n", 1)[0]
         self.assertIn("github.event.pull_request.number || github.ref", concurrency)
-        self.assertIn("github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49'", concurrency)
-        self.assertIn("'rc49-dispatch'", concurrency)
+        self.assertIn("startsWith(github.ref, 'refs/heads/RC')", concurrency)
+        self.assertIn("rc-dispatch-", concurrency)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", concurrency)
 
     def test_full_ci_dispatch_rejects_non_numbered_rc_refs_before_build(self) -> None:
         workflow = (_REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         guard = workflow.split("\n  validate-full-ci-dispatch:\n", 1)[1].split("\n  gitleaks:\n", 1)[0]
         self.assertIn("if: github.event_name == 'workflow_dispatch'", guard)
-        self.assertIn('if [[ ! "$GITHUB_REF" =~ ^refs/heads/RC[0-9]+$ ]]; then', guard)
+        self.assertIn('if [[ ! "$GITHUB_REF" =~ ^refs/heads/(RC[0-9]+|master|main)$ ]]; then', guard)
         self.assertIn("exit 1", guard)
         for job in ("gitleaks", "ci-path-lanes", "dotnet-fast-core"):
             with self.subTest(job=job):
@@ -120,10 +120,10 @@ class DetectCiPathLanesTests(unittest.TestCase):
                 self.assertRegex(block, r"needs: validate-full-ci-dispatch|\n      - validate-full-ci-dispatch")
                 self.assertIn("needs.validate-full-ci-dispatch.result == 'success'", block)
 
-    def test_rc49_pre_corset_guards_are_blocking(self) -> None:
+    def test_rc_dispatch_pre_corset_guards_are_blocking(self) -> None:
         workflow = (_REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         guard_section = workflow.split("\n  guards-pre-corset:\n", 1)[1].split("\n  dotnet-fast-core-build:\n", 1)[0]
-        self.assertIn("github.ref != 'refs/heads/RC49'", guard_section)
+        self.assertIn("!startsWith(github.ref, 'refs/heads/RC')", guard_section)
 
     def test_initial_rc_push_uses_first_parent_diff_for_guards(self) -> None:
         """An all-zero before SHA on the first branch push must never disable diff guards."""

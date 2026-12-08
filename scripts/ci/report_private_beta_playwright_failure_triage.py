@@ -16,7 +16,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNBOOK = REPO_ROOT / "docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md"
-FROZEN_RUNBOOK = REPO_ROOT / "docs/runbooks/PRIVATE_BETA_FROZEN_BRANCH.md"
 SPEC_ORDER = [
     "archlucid-ui/e2e/live-api-scim-invite-substitute-smoke.spec.ts",
     "archlucid-ui/e2e/live-api-invite-flow.spec.ts",
@@ -26,14 +25,12 @@ SPEC_ORDER = [
 HEAVY_SPEC = SPEC_ORDER[-1]
 
 LANE_ARTIFACT_PREFIX: dict[str, str] = {
-    "trunk": "ui-e2e-live-beta-access-on-push",
-    "smoke-branch": "ui-e2e-live-beta-access-smoke-branch",
     "full-matrix": "ui-e2e-live-beta-access",
 }
 
 
 def artifact_name(lane: str, suffix: str) -> str:
-    prefix = LANE_ARTIFACT_PREFIX.get(lane, LANE_ARTIFACT_PREFIX["trunk"])
+    prefix = LANE_ARTIFACT_PREFIX.get(lane, LANE_ARTIFACT_PREFIX["full-matrix"])
     return f"{prefix}-{suffix}"
 
 
@@ -86,11 +83,7 @@ def classify_retry_reliability(log_text: str) -> dict[str, str]:
 
 
 def build_triage_steps(lane: str) -> list[dict[str, str]]:
-    cancel_hint = (
-        "Frozen/smoke-branch lane uses cancel-in-progress: false; trunk push may cancel older SHAs."
-        if lane == "smoke-branch"
-        else "Ignore superseded runs when branch concurrency cancelled an older SHA."
-    )
+    cancel_hint = "Re-dispatch full CI on master if the run was cancelled or skipped mid-matrix."
 
     return [
         {
@@ -157,17 +150,11 @@ def build_summary(
 
     overall = "PASS" if runbook_exists and heavy_spec_exists else "INCONCLUSIVE"
 
-    frozen_runbook_path = None
-
-    if (root / FROZEN_RUNBOOK.relative_to(root)).is_file():
-        frozen_runbook_path = str(FROZEN_RUNBOOK.relative_to(root))
-
     summary: dict[str, object] = {
         "generatedUtc": datetime.now(timezone.utc).isoformat(),
         "overallDisposition": overall,
         "lane": lane,
         "runbookPath": str(RUNBOOK.relative_to(root)),
-        "frozenRunbookPath": frozen_runbook_path,
         "specOrder": SPEC_ORDER,
         "heavySpecPath": HEAVY_SPEC,
         "stepCount": len(steps),
@@ -230,11 +217,6 @@ def render_markdown(summary: dict[str, object]) -> str:
             lines.append(
                 f"**{label}:** `{classification.get('status')}` — {classification.get('detail')}",
             )
-
-    frozen_path = summary.get("frozenRunbookPath")
-
-    if frozen_path:
-        lines.append(f"**Frozen lane runbook:** `{frozen_path}`")
 
     lines.extend(
         [

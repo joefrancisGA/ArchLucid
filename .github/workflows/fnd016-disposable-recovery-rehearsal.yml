@@ -1,7 +1,7 @@
 name: FND-016 Disposable Recovery Rehearsal
 on:
   pull_request:
-    branches: [master, main, architecture/fnd016-isolated-recovery-rehearsal]
+    branches: [master, main]
     paths:
       - ".github/workflows/fnd016-disposable-recovery-rehearsal.yml"
       - "scripts/ci/**"

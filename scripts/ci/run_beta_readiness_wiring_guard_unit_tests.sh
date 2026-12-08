@@ -13,7 +13,6 @@ python3 -m unittest discover -s scripts/ci/tests -p "test_check_direct_clock_acc
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_temporary_behavior_registry.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_sponsor_export_execution_mode_label.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_live_api_private_beta_access_ci_wiring.py"
-python3 -m unittest discover -s scripts/ci/tests -p "test_check_private_beta_frozen_branch_pin.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_ui_jwt_bearer_build_on_push_corset.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_push_corset_openapi_snapshot.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_api_types_package_in_sync.py"

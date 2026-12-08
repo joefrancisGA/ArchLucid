@@ -55,7 +55,6 @@ def _check_required_files(root: Path) -> list[str]:
         "scripts/ci/check_private_beta_access_coverage.py",
         "scripts/ci/check_private_beta_openapi_provisioning_routes.py",
         "scripts/ci/check_private_beta_evidence_consistency.py",
-        "scripts/ci/check_private_beta_frozen_branch_pin.py",
     ) + REQUIRED_SPECS
 
     return [
