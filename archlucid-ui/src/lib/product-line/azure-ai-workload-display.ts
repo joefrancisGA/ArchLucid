@@ -26,3 +26,21 @@ export function azureAiWorkloadLabelForResourceType(
 
   return azureAiWorkloadKindLabel(kind);
 }
+
+const AI_WORKLOAD_KIND_WIRE_NAMES: ReadonlySet<AzureAiWorkloadKindWireName> = new Set([
+  "cognitiveServicesAccount",
+  "machineLearningWorkspace",
+  "aiSearchService",
+]);
+
+/** Prefer server-classified `aiWorkloadKind`; fall back to client classifier on `resourceType`. */
+export function resolveAzureAiWorkloadKindForResource(
+  apiAiWorkloadKind: string | null | undefined,
+  resourceType: string | null | undefined,
+): AzureAiWorkloadKindWireName | null {
+  if (apiAiWorkloadKind != null && AI_WORKLOAD_KIND_WIRE_NAMES.has(apiAiWorkloadKind as AzureAiWorkloadKindWireName)) {
+    return apiAiWorkloadKind as AzureAiWorkloadKindWireName;
+  }
+
+  return tryClassifyAzureAiWorkloadResourceType(resourceType);
+}

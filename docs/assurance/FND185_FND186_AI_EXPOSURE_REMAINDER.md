@@ -12,7 +12,8 @@
 | Data-flow stage parity test (classified types resolve a stage) | Shipped (this slice) |
 | Explorer list API `aiWorkloadKind` on `CloudResourceSummary` | Shipped (this slice) |
 | Persisted workload tag column on `CloudResourceIdentities` | **Open** — optional SQL polish; list API classifies from `resourceType` |
-| ML workspace data-flow stage parity | **Open** — known gap in `AzureInventoryDataFlowStageResolver` |
+| ML workspace data-flow stage parity | Shipped (Transform stage in `AzureInventoryDataFlowStageResolver`) |
+| Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped (this slice) |
 
 ## FND-186 — Workload identity binding
 

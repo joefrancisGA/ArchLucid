@@ -21,6 +21,7 @@ type CloudResourceExplorerApiRow = {
   externalResourceId?: string;
   displayName?: string | null;
   resourceType?: string | null;
+  aiWorkloadKind?: string | null;
   resourceGroup?: string | null;
   region?: string | null;
   lastSeenUtc?: string;
@@ -92,6 +93,7 @@ export async function fetchCloudResourceExplorerPage(
       externalResourceId: row.externalResourceId,
       displayName: typeof row.displayName === "string" ? row.displayName : null,
       resourceType: typeof row.resourceType === "string" ? row.resourceType : null,
+      aiWorkloadKind: typeof row.aiWorkloadKind === "string" ? row.aiWorkloadKind : null,
       resourceGroup: typeof row.resourceGroup === "string" ? row.resourceGroup : null,
       region: typeof row.region === "string" ? row.region : null,
       lastSeenUtc: row.lastSeenUtc,
