@@ -4,9 +4,9 @@ namespace ArchLucid.Application.Governance;
 /// FND-138 offline evaluator for approved conditional-acceptance predicates against fresh evidence.
 /// Mirrors the FND-140 full-state oracle without mutating waivers or sending notices.
 /// </summary>
-internal static class ConditionalRiskAcceptanceConditionValidity
+public static class ConditionalRiskAcceptanceConditionValidity
 {
-    internal enum Outcome
+    public enum Outcome
     {
         Covered,
         ReviewRequired,
@@ -17,26 +17,26 @@ internal static class ConditionalRiskAcceptanceConditionValidity
         OutOfScope,
     }
 
-    internal sealed record ApprovedConditions(
+    public sealed record ApprovedConditions(
         IReadOnlyList<string> Surface,
         int BaselineRisk,
         int MaterialIncrease,
         bool ControlRequired);
 
-    internal sealed record ObservedEvidence(
+    public sealed record ObservedEvidence(
         IReadOnlyList<string> Surface,
         int Risk,
         IReadOnlyList<bool> ControlObservations,
         int? ControlValidUntilTick = null);
 
-    internal sealed record Approval(
+    public sealed record Approval(
         IReadOnlyList<string> Scope,
         string ApproverId,
         int ApprovedAtTick,
         int ExpiresAtTick,
         ApprovedConditions? Conditions);
 
-    internal static Outcome Evaluate(
+    public static Outcome Evaluate(
         IReadOnlyList<string> worldScope,
         IReadOnlyCollection<string> authorizedApprovers,
         Approval approval,
@@ -80,7 +80,7 @@ internal static class ConditionalRiskAcceptanceConditionValidity
         return Outcome.Covered;
     }
 
-    internal static string ToWire(Outcome outcome) => outcome switch
+    public static string ToWire(Outcome outcome) => outcome switch
     {
         Outcome.Covered => "covered",
         Outcome.ReviewRequired => "review-required",

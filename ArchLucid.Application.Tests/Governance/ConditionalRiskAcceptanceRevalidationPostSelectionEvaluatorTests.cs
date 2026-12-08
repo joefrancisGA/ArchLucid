@@ -5,6 +5,7 @@ using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.Governance;
 using ArchLucid.Persistence.Interfaces;
 
 using FluentAssertions;
@@ -59,12 +60,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
         reader.Setup(r => r.ReadLatestAsync(scope, riskExceptionId, "finding-a", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.Recorded, basis));
 
-        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = new(
+        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = BuildSut(
             store,
             reader.Object,
             new ConditionalRiskAcceptanceObservedEvidenceProducer(),
-            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
-            TimeProvider.System);
+            new ConditionalRiskAcceptanceRevalidationInventoryContext());
 
         await sut.EvaluateAndLogPreviewAsync(
             scope,
@@ -129,12 +129,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
 
         ConditionalRiskAcceptanceObservedEvidenceProducer producer = new(
             findingInspectReadRepository: inspect.Object);
-        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = new(
+        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator sut = BuildSut(
             store,
             reader.Object,
             producer,
-            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
-            TimeProvider.System);
+            new ConditionalRiskAcceptanceRevalidationInventoryContext());
 
         List<string> logLines = [];
         CapturingLogger logger = new(logLines);
@@ -146,6 +145,19 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
         reader.VerifyAll();
         inspect.VerifyAll();
     }
+
+    private static ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator BuildSut(
+        IConditionalRiskAcceptanceRevalidationIndexStore indexStore,
+        IRiskExceptionConditionalApprovalReader approvalReader,
+        IConditionalRiskAcceptanceObservedEvidenceProducer observedEvidenceProducer,
+        ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext) =>
+        new(new ConditionalRiskAcceptancePostSelectionLifecycleService(
+            indexStore,
+            approvalReader,
+            observedEvidenceProducer,
+            inventoryContext,
+            new InMemoryConditionalRiskAcceptanceLifecycleStore(),
+            TimeProvider.System));
 
     private sealed class CapturingLogger(List<string> lines) : ILogger
     {
