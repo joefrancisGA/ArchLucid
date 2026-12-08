@@ -3,6 +3,10 @@ name: FND-011 Pure Snapshot Adapter Tests
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd011-snapshot-adapter.yml"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd011_snapshot_adapter.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
