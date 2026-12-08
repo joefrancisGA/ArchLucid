@@ -149,7 +149,7 @@ describe("TenantSettingsPageView buyer-polished shell (ATE)", () => {
       screen.getByRole("heading", { level: 2, name: TENANT_SETTINGS_SETTINGS_START_HERE_CARD_TITLE }),
     ).toBeInTheDocument();
     expect(screen.getByTestId(TENANT_SETTINGS_SETTINGS_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
-      TENANT_SETTINGS_CLAIM_DISCIPLINE.slice(0, 40),
+      TENANT_SETTINGS_CLAIM_DISCIPLINE,
     );
     expect(screen.queryByRole("button", { name: "Page help" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("tenant-settings-active-scope-summary")).not.toBeInTheDocument();

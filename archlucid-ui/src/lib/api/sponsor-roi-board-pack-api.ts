@@ -3,7 +3,7 @@ import { formatExportSealedManifestAwareApiError } from "@/lib/api/export-sealed
 import { sponsorRoiBoardPackMutationBlockedReason } from "@/lib/pilots/sponsor-roi-board-pack-mutation-blocked-reason";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { buildApiRequestErrorFromParts } from "@/lib/api-error";
-import { applyCorrelationHeaders } from "@/lib/api/http";
+import { applyCorrelationHeaders, ensureOidcBearerReady } from "@/lib/api/http";
 import { assertBinaryDownloadContentType } from "./downloads-blob-trigger-guard";
 import { triggerBrowserBlobDownload } from "./downloads-blob-trigger-browser";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
@@ -16,6 +16,8 @@ export async function downloadSponsorRoiBoardPack(options: {
   if (typeof window === "undefined") {
     throw new Error("downloadSponsorRoiBoardPack is only supported in the browser.");
   }
+
+  await ensureOidcBearerReady();
 
   const params = new URLSearchParams({ format: options.format });
 
