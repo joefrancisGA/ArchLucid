@@ -13,14 +13,15 @@ export function remediationFactoryPriorityQueueEmptyForProductLine(
   }
 
   const actions = state.actions ?? [];
-  const hasCollection = actions.some((action) => action.href === CLOUD_CONNECTIONS_PATH);
+  const collection = actions.filter((action) => action.href === CLOUD_CONNECTIONS_PATH);
+
+  if (collection.length > 0) {
+    return { ...state, actions: collection };
+  }
+
   const next = actions.flatMap((action) => {
     if (action.href !== REVIEWS_NEW_PATH) {
       return [action];
-    }
-
-    if (hasCollection) {
-      return [];
     }
 
     return [{ ...action, label: "Open collection", href: CLOUD_CONNECTIONS_PATH }];

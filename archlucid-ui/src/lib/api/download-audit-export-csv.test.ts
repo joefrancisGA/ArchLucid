@@ -1,11 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-const triggerBrowserBlobDownload = vi.hoisted(() => vi.fn(async () => undefined));
-
-vi.mock("./downloads-blob-trigger-browser", () => ({
-  parseFilenameFromContentDisposition: () => "audit-export.csv",
-  triggerBrowserBlobDownload: (...args: unknown[]) => triggerBrowserBlobDownload(...args),
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./http", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./http")>();
@@ -22,9 +15,14 @@ vi.mock("./http", async (importOriginal) => {
 import { downloadAuditExportCsv } from "./audit-api";
 
 describe("downloadAuditExportCsv", () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:audit-export-csv");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
-    triggerBrowserBlobDownload.mockClear();
   });
 
   it("does not save a 200 HTML page as audit export CSV", async () => {
@@ -45,7 +43,7 @@ describe("downloadAuditExportCsv", () => {
       }),
     ).rejects.toThrow(/text\/html/);
 
-    expect(triggerBrowserBlobDownload).not.toHaveBeenCalled();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });
 
   it("still downloads when content type is text/csv with charset", async () => {
@@ -64,7 +62,7 @@ describe("downloadAuditExportCsv", () => {
       toUtcIso: "2026-01-02T00:00:00.000Z",
     });
 
-    expect(triggerBrowserBlobDownload).toHaveBeenCalledTimes(1);
-    expect(triggerBrowserBlobDownload.mock.calls[0]?.[1]).toBe("audit-export.csv");
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

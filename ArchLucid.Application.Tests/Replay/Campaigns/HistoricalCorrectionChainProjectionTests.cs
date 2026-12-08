@@ -6,6 +6,8 @@ using static ArchLucid.Application.Replay.Historical.Campaigns.HistoricalCorrect
 
 namespace ArchLucid.Application.Tests.Replay.Campaigns;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class HistoricalCorrectionChainProjectionTests
 {
     private static readonly ProjectScopeKey Scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

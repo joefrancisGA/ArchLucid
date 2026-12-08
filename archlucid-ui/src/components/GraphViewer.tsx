@@ -262,7 +262,7 @@ export function GraphViewer({
     }
 
     return (
-      <OperatorEmptyState title="No graph nodes in this response">
+      <OperatorEmptyState title="No graph data to display">
         <p className="m-0">The architecture graph response listed no nodes. That does not mean this architecture has no components.</p>
       </OperatorEmptyState>
     );

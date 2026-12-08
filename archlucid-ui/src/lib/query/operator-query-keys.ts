@@ -183,6 +183,8 @@ export const operatorQueryKeys = {
   policyPackVersionDetail: (packId: string, version: string) =>
     ["operator", "governance", "policy-pack-version", packId, version] as const,
   policyPackDetailPage: (packId: string) => ["operator", "governance", "policy-pack-detail-page", packId] as const,
+  policyPacksList: (scope: OperatorScopeQueryKey) =>
+    ["operator", "governance", "policy-packs-list", scope] as const,
   compareRunsEndToEnd: (baselineRunId: string, targetRunId: string) =>
     ["operator", "compare", "end-to-end", baselineRunId, targetRunId] as const,
   compareGovernanceDiff: (baselineRunId: string, targetRunId: string) =>

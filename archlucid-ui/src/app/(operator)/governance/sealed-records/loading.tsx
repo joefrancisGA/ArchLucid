@@ -1,6 +1,6 @@
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { GovernanceSealedRecordsListBreadcrumb } from "@/components/governance/GovernanceSealedRecordsListBreadcrumb";
-import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
+import { resolveProductionEvalChromeForServer } from "@/lib/production-desk-chrome";
 import {
   GOVERNANCE_SIGNED_RECORDS_LIST_PRIMARY_CONTENT_ID,
   GOVERNANCE_SIGNED_RECORDS_LIST_SKIP_LINK_LABEL,
@@ -15,7 +15,7 @@ import { signedRecordsListPageSubtitle } from "./_sections/signed-records-list-p
 
 /** Structured navigation shell while the deferred list chunk loads — avoids anonymous pulse blocks. */
 export default function SignedRecordsListLoading(): React.JSX.Element {
-  const pageSubtitle = signedRecordsListPageSubtitle(isBuyerPolishedOperatorShellEnv());
+  const pageSubtitle = signedRecordsListPageSubtitle(resolveProductionEvalChromeForServer());
 
   return (
     <div className="space-y-4 p-4" data-testid="signed-records-list-route-loading">

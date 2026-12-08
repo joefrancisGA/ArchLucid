@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
@@ -420,20 +421,25 @@ public sealed class AzureInventorySnapshotMaterializer(
                 }
             }
 
-            ScopedSnapshotCoherenceAssessment? temporalCoherence = null;
+            InventorySnapshotTemporalReconciliation.Result? temporalReconciliation = null;
             AzureInventorySnapshotRecord? temporalHeader =
                 await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
 
             if (temporalHeader is not null)
             {
-                temporalCoherence = AzureInventorySnapshotTemporalProducer.ClassifyMaterializedSnapshot(
+                temporalReconciliation = await InventorySnapshotTemporalReconciliation.ReconcileAsync(
                     temporalHeader,
-                    resources);
+                    resources,
+                    DecliningTemporalObservationRefreshReader.Instance,
+                    TimeProvider.System,
+                    cancellationToken);
 
                 logger.LogDebug(
-                    "Scoped snapshot temporal coherence {Band} ({Reason}) for SnapshotId={SnapshotId}.",
-                    temporalCoherence.Band,
-                    temporalCoherence.Reason,
+                    "Scoped snapshot temporal coherence {Band} ({Reason}) recollection {Disposition} attempts={Attempts} for SnapshotId={SnapshotId}.",
+                    temporalReconciliation.Coherence.Band,
+                    temporalReconciliation.Coherence.Reason,
+                    temporalReconciliation.Receipt.RecollectionDisposition,
+                    temporalReconciliation.Receipt.RecollectionAttempts,
                     snapshotId);
             }
 
@@ -445,8 +451,10 @@ public sealed class AzureInventorySnapshotMaterializer(
                 ResourceCount = resources.Count,
                 RelationshipCount = securityEdges.Relationships.Count,
                 ContentHashSha256 = contentHash,
-                ScopedSnapshotTemporalCoherenceBand = temporalCoherence?.Band.ToString(),
-                ScopedSnapshotTemporalCoherenceReason = temporalCoherence?.Reason,
+                ScopedSnapshotTemporalCoherenceBand = temporalReconciliation?.Coherence.Band.ToString(),
+                ScopedSnapshotTemporalCoherenceReason = temporalReconciliation?.Coherence.Reason,
+                TemporalRecollectionDisposition = temporalReconciliation?.Receipt.RecollectionDisposition,
+                TemporalRecollectionAttempts = temporalReconciliation?.Receipt.RecollectionAttempts,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
