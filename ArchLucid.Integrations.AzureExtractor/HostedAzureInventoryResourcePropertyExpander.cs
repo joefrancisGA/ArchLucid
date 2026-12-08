@@ -848,6 +848,89 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonObjectProperty(propertiesElement, properties, "storageProfile");
         }
 
+        if (resourceType.Contains("Microsoft.Synapse/workspaces/integrationRuntimes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "typeProperties");
+        }
+
+        if (resourceType.Equals("Microsoft.HDInsight/clusters", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "computeProfile");
+            AddJsonObjectProperty(propertiesElement, properties, "storageProfile");
+        }
+
+        if (resourceType.Contains("Microsoft.StreamAnalytics/streamingjobs/outputs", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("Microsoft.StreamAnalytics/streamingjobs/inputs", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "datasource");
+        }
+
+        if (resourceType.Equals("Microsoft.Purview/accounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "managedResources");
+        }
+
+        if (resourceType.Equals("Microsoft.Devices/provisioningServices", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "iotHubs");
+        }
+
+        if (resourceType.Contains("Microsoft.MachineLearningServices/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("onlineEndpoints", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "compute");
+        }
+
+        if (resourceType.Contains("/encryptionScopes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "keyVaultProperties");
+        }
+
+        if (resourceType.Contains("Microsoft.Logic/workflows", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "integrationAccount");
+        }
+
+        if (resourceType.Contains("hybridConnection", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "relayArmUri");
+        }
+
+        if (resourceType.Equals("Microsoft.AppPlatform/Spring", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "networkProfile");
+        }
+
+        if (resourceType.Equals("Microsoft.ServiceFabric/managedClusters", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+        }
+
+        if (resourceType.Contains("Microsoft.OperationalInsights/workspaces", StringComparison.OrdinalIgnoreCase)
+            && !resourceType.Contains("/linkedStorageAccounts", StringComparison.OrdinalIgnoreCase)
+            && !resourceType.Contains("/dataExports", StringComparison.OrdinalIgnoreCase))
+        {
+            AddWorkspaceCustomerId(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("Microsoft.Cdn/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/origins", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "sharedPrivateLinkResource");
+        }
+
+        if (resourceType.Contains("Microsoft.Cdn/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/routes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "originGroup");
+        }
+
+        if (resourceType.Contains("Microsoft.ApiManagement/", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/backends", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "resourceId");
+        }
+
         return properties;
     }
 
@@ -2705,33 +2788,77 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         JsonElement propertiesElement,
         Dictionary<string, object?> properties)
     {
-        if (!propertiesElement.TryGetProperty("vnetConfiguration", out JsonElement vnetConfiguration)
-            || vnetConfiguration.ValueKind is not JsonValueKind.Object)
+        if (propertiesElement.TryGetProperty("vnetConfiguration", out JsonElement vnetConfiguration)
+            && vnetConfiguration.ValueKind is JsonValueKind.Object)
+        {
+            properties["vnetConfiguration"] = vnetConfiguration.GetRawText();
+
+            string? subnetId = TryReadNestedString(vnetConfiguration, "infrastructureSubnetId");
+
+            if (!string.IsNullOrWhiteSpace(subnetId))
+            {
+                properties["vnetConfiguration.infrastructureSubnetId"] = subnetId.Trim();
+            }
+
+            if (vnetConfiguration.TryGetProperty("internal", out JsonElement internalFlag)
+                && internalFlag.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                properties["vnetConfiguration.internal"] = internalFlag.GetBoolean();
+            }
+
+            string? dockerBridgeCidr = TryReadNestedString(vnetConfiguration, "dockerBridgeCidr");
+
+            if (!string.IsNullOrWhiteSpace(dockerBridgeCidr))
+            {
+                properties["vnetConfiguration.dockerBridgeCidr"] = dockerBridgeCidr.Trim();
+            }
+        }
+
+        // customerId joins to a workspace. sharedKey is a secret and is not copied.
+        string? customerId = TryReadNestedString(
+            propertiesElement,
+            "appLogsConfiguration",
+            "logAnalyticsConfiguration",
+            "customerId");
+
+        if (!string.IsNullOrWhiteSpace(customerId))
+        {
+            properties["appLogsConfiguration.logAnalyticsConfiguration.customerId"] = customerId.Trim();
+        }
+
+        string? workspaceResourceId = TryReadNestedString(
+            propertiesElement,
+            "appLogsConfiguration",
+            "logAnalyticsConfiguration",
+            "workspaceResourceId");
+
+        if (string.IsNullOrWhiteSpace(workspaceResourceId))
+        {
+            workspaceResourceId = TryReadNestedString(
+                propertiesElement,
+                "appLogsConfiguration",
+                "logAnalyticsConfiguration",
+                "workspaceId");
+        }
+
+        if (!string.IsNullOrWhiteSpace(workspaceResourceId))
+        {
+            properties["appLogsConfiguration.logAnalyticsConfiguration.workspaceResourceId"] = workspaceResourceId.Trim();
+        }
+    }
+
+    private static void AddWorkspaceCustomerId(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        string? customerId = TryReadNestedString(propertiesElement, "customerId");
+
+        if (string.IsNullOrWhiteSpace(customerId))
         {
             return;
         }
 
-        properties["vnetConfiguration"] = vnetConfiguration.GetRawText();
-
-        string? subnetId = TryReadNestedString(vnetConfiguration, "infrastructureSubnetId");
-
-        if (!string.IsNullOrWhiteSpace(subnetId))
-        {
-            properties["vnetConfiguration.infrastructureSubnetId"] = subnetId.Trim();
-        }
-
-        if (vnetConfiguration.TryGetProperty("internal", out JsonElement internalFlag)
-            && internalFlag.ValueKind is JsonValueKind.True or JsonValueKind.False)
-        {
-            properties["vnetConfiguration.internal"] = internalFlag.GetBoolean();
-        }
-
-        string? dockerBridgeCidr = TryReadNestedString(vnetConfiguration, "dockerBridgeCidr");
-
-        if (!string.IsNullOrWhiteSpace(dockerBridgeCidr))
-        {
-            properties["vnetConfiguration.dockerBridgeCidr"] = dockerBridgeCidr.Trim();
-        }
+        properties["customerId"] = customerId.Trim();
     }
 
     private static void AddVirtualNetworkSubnetPolicyFlatten(

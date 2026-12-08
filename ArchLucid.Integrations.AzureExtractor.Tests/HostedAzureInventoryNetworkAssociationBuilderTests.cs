@@ -1509,6 +1509,87 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch28_data_platform_and_edge_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000007";
+        string Arm(string rest) => $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/{rest}";
+        string subnetId = Arm("Microsoft.Network/virtualNetworks/vnet1/subnets/s1");
+        string storageId = Arm("Microsoft.Storage/storageAccounts/store1");
+        string eventHubId = Arm("Microsoft.EventHub/namespaces/eh1");
+        string iotHubId = Arm("Microsoft.Devices/IotHubs/hub1");
+        string builtHubId = $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Devices/IotHubs/hub2";
+        string connectorId = Arm("Microsoft.Databricks/accessConnectors/ac1");
+        string computeId = Arm("Microsoft.MachineLearningServices/workspaces/ws1/computes/cpu");
+        string vaultId = Arm("Microsoft.KeyVault/vaults/kv1");
+        string integrationAccountId = Arm("Microsoft.Logic/integrationAccounts/ia1");
+        string relayId = Arm("Microsoft.Relay/namespaces/relay1/hybridConnections/hc1");
+        string runtimeSubnetId = Arm("Microsoft.Network/virtualNetworks/vnet1/subnets/runtime");
+        string appSubnetId = Arm("Microsoft.Network/virtualNetworks/vnet1/subnets/apps");
+        string privateLinkId = Arm("Microsoft.Network/privateLinkServices/pls1");
+        string originGroupId = Arm("Microsoft.Cdn/profiles/afd1/originGroups/og1");
+        string workspaceId = Arm("Microsoft.OperationalInsights/workspaces/law1");
+        string functionId = Arm("Microsoft.Web/sites/func1");
+        const string customerId = "11111111-2222-3333-4444-555555555555";
+        string typeProperties = $$"""{ "computeProperties": { "customerVirtualNetwork": { "subnetId": "{{subnetId}}" } } }""";
+        string computeProfile = $$"""{ "roles": [ { "virtualNetworkProfile": { "subnet": "{{subnetId}}" } } ] }""";
+        string storageProfile = $$"""{ "storageaccounts": [ { "resourceId": "{{storageId}}" } ] }""";
+        string outputDatasource = $$"""{ "properties": { "resourceId": "{{storageId}}" } }""";
+        string inputDatasource = $$"""{ "properties": { "eventHubResourceId": "{{eventHubId}}" } }""";
+        string managedResources = $$"""{ "storageAccount": "{{storageId}}", "eventHubNamespace": "{{eventHubId}}" }""";
+        string iotHubs = $$"""[ { "resourceId": "{{iotHubId}}" }, { "subscriptionId": "{{subscriptionId}}", "resourceGroup": "rg", "name": "hub2" } ]""";
+        string keyVaultProperties = """{ "keyUri": "https://kv1.vault.azure.net/keys/k" }""";
+        string networkProfile = $$"""{ "serviceRuntimeSubnetId": "{{runtimeSubnetId}}", "appSubnetId": "{{appSubnetId}}" }""";
+        string privateLink = $$"""{ "privateLink": { "id": "{{privateLinkId}}" } }""";
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new("Microsoft.Synapse/workspaces/integrationRuntimes", Arm("Microsoft.Synapse/workspaces/syn1/integrationRuntimes/ir1"), "ir1", "eastus", null, null, new Dictionary<string, object?> { ["typeProperties"] = typeProperties }),
+            new("Microsoft.HDInsight/clusters", Arm("Microsoft.HDInsight/clusters/hdi1"), "hdi1", "eastus", null, null, new Dictionary<string, object?> { ["computeProfile"] = computeProfile, ["storageProfile"] = storageProfile }),
+            new("Microsoft.StreamAnalytics/streamingjobs/outputs", Arm("Microsoft.StreamAnalytics/streamingjobs/job1/outputs/out1"), "out1", "eastus", null, null, new Dictionary<string, object?> { ["datasource"] = outputDatasource }),
+            new("Microsoft.StreamAnalytics/streamingjobs/inputs", Arm("Microsoft.StreamAnalytics/streamingjobs/job1/inputs/in1"), "in1", "eastus", null, null, new Dictionary<string, object?> { ["datasource"] = inputDatasource }),
+            new("Microsoft.Purview/accounts", Arm("Microsoft.Purview/accounts/pv1"), "pv1", "eastus", null, null, new Dictionary<string, object?> { ["managedResources"] = managedResources }),
+            new("Microsoft.Devices/provisioningServices", Arm("Microsoft.Devices/provisioningServices/dps1"), "dps1", "eastus", null, null, new Dictionary<string, object?> { ["iotHubs"] = iotHubs }),
+            new("Microsoft.Databricks/workspaces", Arm("Microsoft.Databricks/workspaces/dbw1"), "dbw1", "eastus", null, null, new Dictionary<string, object?> { ["accessConnector.id"] = connectorId }),
+            new("Microsoft.MachineLearningServices/workspaces/onlineEndpoints", Arm("Microsoft.MachineLearningServices/workspaces/ws1/onlineEndpoints/ep1"), "ep1", "eastus", null, null, new Dictionary<string, object?> { ["compute"] = computeId }),
+            new("Microsoft.Storage/storageAccounts/encryptionScopes", Arm("Microsoft.Storage/storageAccounts/store1/encryptionScopes/scope1"), "scope1", "eastus", null, null, new Dictionary<string, object?> { ["keyVaultProperties"] = keyVaultProperties }),
+            new("Microsoft.Logic/workflows", Arm("Microsoft.Logic/workflows/wf1"), "wf1", "eastus", null, null, new Dictionary<string, object?> { ["integrationAccount.id"] = integrationAccountId }),
+            new("Microsoft.Web/sites/hybridConnectionNamespaces/relays", Arm("Microsoft.Web/sites/app1/hybridConnectionNamespaces/relay1/relays/hc1"), "hc1", "eastus", null, null, new Dictionary<string, object?> { ["relayArmUri"] = relayId }),
+            new("Microsoft.AppPlatform/Spring", Arm("Microsoft.AppPlatform/Spring/spring1"), "spring1", "eastus", null, null, new Dictionary<string, object?> { ["networkProfile"] = networkProfile }),
+            new("Microsoft.ServiceFabric/managedClusters", Arm("Microsoft.ServiceFabric/managedClusters/sf1"), "sf1", "eastus", null, null, new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new("Microsoft.OperationalInsights/workspaces", workspaceId, "law1", "eastus", null, null, new Dictionary<string, object?> { ["customerId"] = customerId }),
+            new("Microsoft.App/managedEnvironments", Arm("Microsoft.App/managedEnvironments/env1"), "env1", "eastus", null, null, new Dictionary<string, object?> { ["appLogsConfiguration.logAnalyticsConfiguration.customerId"] = customerId }),
+            new("Microsoft.Cdn/profiles/originGroups/origins", Arm("Microsoft.Cdn/profiles/afd1/originGroups/og1/origins/origin1"), "origin1", "eastus", null, null, new Dictionary<string, object?> { ["sharedPrivateLinkResource"] = privateLink }),
+            new("Microsoft.Cdn/profiles/afdEndpoints/routes", Arm("Microsoft.Cdn/profiles/afd1/afdEndpoints/ep1/routes/route1"), "route1", "eastus", null, null, new Dictionary<string, object?> { ["originGroup.id"] = originGroupId }),
+            new("Microsoft.ApiManagement/service/backends", Arm("Microsoft.ApiManagement/service/apim1/backends/be1"), "be1", "eastus", null, null, new Dictionary<string, object?> { ["resourceId"] = functionId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SynapseIntegrationRuntimeToSubnet && row.ToResourceId == subnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HdInsightToSubnet && row.ToResourceId == subnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HdInsightToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StreamAnalyticsOutputToTarget && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StreamAnalyticsInputToSource && row.ToResourceId == eventHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PurviewToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PurviewToEventHub && row.ToResourceId == eventHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ProvisioningServiceToIotHub && row.ToResourceId == iotHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ProvisioningServiceToIotHub && row.ToResourceId == builtHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DatabricksWorkspaceToAccessConnector && row.ToResourceId == connectorId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MlOnlineEndpointToCompute && row.ToResourceId == computeId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EncryptionScopeToKeyVault && row.ToResourceId == vaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LogicWorkflowToIntegrationAccount && row.ToResourceId == integrationAccountId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HybridConnectionToRelay && row.ToResourceId == relayId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SpringToRuntimeSubnet && row.ToResourceId == runtimeSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SpringToAppSubnet && row.ToResourceId == appSubnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ServiceFabricToSubnet && row.ToResourceId == subnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerAppEnvironmentToLogAnalytics && row.ToResourceId == workspaceId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorOriginToPrivateLink && row.ToResourceId == privateLinkId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AfdRouteToOriginGroup && row.ToResourceId == originGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApimBackendToResource && row.ToResourceId == functionId);
+    }
+
+    [Fact]
     public void Build_emits_batch27_compute_network_and_data_associations()
     {
         const string subscriptionId = "00000000-0000-0000-0000-000000000006";

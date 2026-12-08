@@ -130,8 +130,10 @@ internal static partial class HostedAzureInventoryNetworkAssociationBuilder
             AddDatabricksAccessConnectorStorageAssociations(resource, rows, keys);
             AddAssociationTailBatch26(resource, rows, keys);
             AddAssociationTailBatch27(resource, rows, keys);
+            AddAssociationTailBatch28(resource, rows, keys);
         }
 
+        AddContainerAppEnvironmentLogAnalyticsAssociations(resources, rows, keys);
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
         AddFrontDoorSecurityPolicyAssociations(resources, rows, keys);
         AddFirewallPolicyRuleCollectionAssociations(resources, rows, keys);

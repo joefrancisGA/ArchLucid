@@ -358,6 +358,46 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string AdfIntegrationRuntimeToSubnet = "adfIntegrationRuntimeToSubnet";
 
+    public const string SynapseIntegrationRuntimeToSubnet = "synapseIntegrationRuntimeToSubnet";
+
+    public const string HdInsightToSubnet = "hdinsightToSubnet";
+
+    public const string HdInsightToStorage = "hdinsightToStorage";
+
+    public const string StreamAnalyticsOutputToTarget = "streamAnalyticsOutputToTarget";
+
+    public const string StreamAnalyticsInputToSource = "streamAnalyticsInputToSource";
+
+    public const string PurviewToStorage = "purviewToStorage";
+
+    public const string PurviewToEventHub = "purviewToEventHub";
+
+    public const string ProvisioningServiceToIotHub = "provisioningServiceToIotHub";
+
+    public const string DatabricksWorkspaceToAccessConnector = "databricksWorkspaceToAccessConnector";
+
+    public const string MlOnlineEndpointToCompute = "mlOnlineEndpointToCompute";
+
+    public const string EncryptionScopeToKeyVault = "encryptionScopeToKeyVault";
+
+    public const string LogicWorkflowToIntegrationAccount = "logicWorkflowToIntegrationAccount";
+
+    public const string HybridConnectionToRelay = "hybridConnectionToRelay";
+
+    public const string SpringToRuntimeSubnet = "springToRuntimeSubnet";
+
+    public const string SpringToAppSubnet = "springToAppSubnet";
+
+    public const string ServiceFabricToSubnet = "serviceFabricToSubnet";
+
+    public const string ContainerAppEnvironmentToLogAnalytics = "containerAppEnvironmentToLogAnalytics";
+
+    public const string FrontDoorOriginToPrivateLink = "frontDoorOriginToPrivateLink";
+
+    public const string AfdRouteToOriginGroup = "afdRouteToOriginGroup";
+
+    public const string ApimBackendToResource = "apimBackendToResource";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -1307,6 +1347,26 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(RedisEnterpriseToSubnet, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-redis-enterprise-subnet"),
         Observed(SqlManagedInstanceToPrivateDnsZone, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.PrivateDnsZone, "CONNECTS_TO", "inventory-sql-mi-private-dns-zone"),
         Observed(AdfIntegrationRuntimeToSubnet, AzureInventoryRelationshipArmKind.IntegrationRuntime, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-adf-integration-runtime-subnet"),
+        Observed(SynapseIntegrationRuntimeToSubnet, AzureInventoryRelationshipArmKind.IntegrationRuntime, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-synapse-integration-runtime-subnet"),
+        Observed(HdInsightToSubnet, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-hdinsight-subnet"),
+        Observed(HdInsightToStorage, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-hdinsight-storage"),
+        Observed(StreamAnalyticsOutputToTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-stream-analytics-output-target"),
+        Observed(StreamAnalyticsInputToSource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-stream-analytics-input-source"),
+        Observed(PurviewToStorage, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-purview-storage"),
+        Observed(PurviewToEventHub, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.EventHub, "CONNECTS_TO", "inventory-purview-event-hub"),
+        Observed(ProvisioningServiceToIotHub, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.MessagingNamespace, "CONNECTS_TO", "inventory-provisioning-service-iot-hub"),
+        Observed(DatabricksWorkspaceToAccessConnector, AzureInventoryRelationshipArmKind.DatabricksWorkspace, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-databricks-workspace-access-connector"),
+        Observed(MlOnlineEndpointToCompute, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-ml-online-endpoint-compute"),
+        Observed(EncryptionScopeToKeyVault, AzureInventoryRelationshipArmKind.StorageAccount, AzureInventoryRelationshipArmKind.KeyVault, "CONNECTS_TO", "inventory-encryption-scope-key-vault"),
+        Observed(LogicWorkflowToIntegrationAccount, AzureInventoryRelationshipArmKind.LogicApp, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-logic-workflow-integration-account"),
+        Observed(HybridConnectionToRelay, AzureInventoryRelationshipArmKind.AppService, AzureInventoryRelationshipArmKind.MessagingNamespace, "CONNECTS_TO", "inventory-hybrid-connection-relay"),
+        Observed(SpringToRuntimeSubnet, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-spring-runtime-subnet"),
+        Observed(SpringToAppSubnet, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-spring-app-subnet"),
+        Observed(ServiceFabricToSubnet, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-service-fabric-subnet"),
+        Observed(ContainerAppEnvironmentToLogAnalytics, AzureInventoryRelationshipArmKind.ContainerAppEnvironment, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-container-app-environment-log-analytics"),
+        Observed(FrontDoorOriginToPrivateLink, AzureInventoryRelationshipArmKind.FrontDoor, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-front-door-origin-private-link"),
+        Observed(AfdRouteToOriginGroup, AzureInventoryRelationshipArmKind.FrontDoor, AzureInventoryRelationshipArmKind.FrontDoor, "ROUTES_TO", "inventory-afd-route-origin-group"),
+        Observed(ApimBackendToResource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-apim-backend-resource"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =
