@@ -330,6 +330,7 @@ public sealed class Wave73SealedManifestRuntimeConflictTests
             actor.Object,
             Mock.Of<IFindingDispositionService>(),
             riskExceptionService,
+            Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
             Mock.Of<IArchitectureRiskRegisterService>(),
             Mock.Of<IArchitectureDecisionRegisterService>(),
             Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),

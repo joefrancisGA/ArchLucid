@@ -151,6 +151,7 @@ public sealed class SecureNowSqlPrivilegeEngineReplayTests(SqlServerDisposablePe
             snapshotRepository,
             pathRepository,
             findings,
+            new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             searchCoverage);
 

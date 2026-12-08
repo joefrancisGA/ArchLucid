@@ -235,6 +235,7 @@ public sealed class GovernanceStickinessDispositionSealedManifestRuntimeConflict
             actor.Object,
             dispositionService,
             Mock.Of<IRiskExceptionService>(),
+            Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
             Mock.Of<IArchitectureRiskRegisterService>(),
             Mock.Of<IArchitectureDecisionRegisterService>(),
             Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),

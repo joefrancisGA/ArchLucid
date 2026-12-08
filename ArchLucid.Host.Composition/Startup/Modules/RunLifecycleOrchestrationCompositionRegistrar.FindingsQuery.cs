@@ -93,6 +93,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IFindingDispositionService, FindingDispositionService>();
         services.AddScoped<IRunOperatorGovernanceDispositionService, RunOperatorGovernanceDispositionService>();
         services.AddScoped<IRiskExceptionService, RiskExceptionService>();
+        services.AddScoped<RiskExceptionConditionalApprovalRecordingService>();
         services.AddScoped<IConditionalRiskAcceptanceCurrentPolicyRevisionResolver,
             ConditionalRiskAcceptanceCurrentPolicyRevisionResolver>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationInventoryContext>();
