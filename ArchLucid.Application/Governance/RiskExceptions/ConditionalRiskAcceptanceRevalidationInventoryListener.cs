@@ -7,10 +7,11 @@ namespace ArchLucid.Application.Governance;
 
 public sealed class ConditionalRiskAcceptanceRevalidationInventoryListener(
     ConditionalRiskAcceptanceRevalidationCoordinator coordinator,
+    ConditionalRiskAcceptanceRevalidationIndexSynchronizer indexSynchronizer,
     TimeProvider timeProvider,
     ILogger<ConditionalRiskAcceptanceRevalidationInventoryListener>? logger = null) : IConditionalRiskAcceptanceRevalidationListener
 {
-    public Task NotifyInventoryMaterializedAsync(
+    public async Task NotifyInventoryMaterializedAsync(
         ScopeContext scope,
         AzureInventoryDiffComputeResult? diff,
         CancellationToken cancellationToken = default)
@@ -19,6 +20,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationInventoryListener(
         cancellationToken.ThrowIfCancellationRequested();
 
         ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+        await indexSynchronizer.SyncProjectScopeAsync(projectScope, cancellationToken);
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
         ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changes =
             ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null);
@@ -35,6 +37,5 @@ public sealed class ConditionalRiskAcceptanceRevalidationInventoryListener(
                 selected.Count);
         }
 
-        return Task.CompletedTask;
     }
 }
