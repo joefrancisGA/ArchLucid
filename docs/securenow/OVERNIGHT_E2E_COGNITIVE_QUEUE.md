@@ -15,12 +15,13 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 50 | Aspects-tenancy-slug | `cursor/test-aspects-tenancy-slug-577a` | `TenantSlugNormalizerTests` + `ProvenanceQueryServiceTests` boundaries |
+| 51 | Aspects-trial-abuse | `cursor/test-aspects-tenancy-engine-controls-577a` | `TenantTrialAbuseGuardTests` identity-link boundaries |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 50 | Aspects-tenancy-slug | #10261 |
 | 49 | Aspects-provenance | #10242 |
 | 48 | Aspects-app-gov-snapshot | #10226 |
 | 47 | Aspects-app-gov | #10208 |
