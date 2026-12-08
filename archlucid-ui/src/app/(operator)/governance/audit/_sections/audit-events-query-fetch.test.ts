@@ -75,8 +75,8 @@ describe("fetchAuditEventsSearch", () => {
     );
 
     expect(searchAuditEvents).toHaveBeenCalledWith({
-      fromUtc: new Date("2026-01-15").toISOString(),
-      toUtc: new Date("2026-01-16").toISOString(),
+      fromUtc: new Date(Date.UTC(2026, 0, 15)).toISOString(),
+      toUtc: new Date(Date.UTC(2026, 0, 16)).toISOString(),
       cursor,
       actorUserId: "actor-9",
       take: AUDIT_PAGE_SIZE,
