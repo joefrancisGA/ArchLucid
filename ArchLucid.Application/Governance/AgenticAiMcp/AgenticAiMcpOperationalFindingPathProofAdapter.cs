@@ -17,8 +17,14 @@ public static class AgenticAiMcpOperationalFindingPathProofAdapter
 
         foreach (OperationalSecurityFindingRecord finding in findings)
         {
-            if (finding is null || finding.Status != OperationalSecurityFindingStatus.Open)
+            if (finding is null)
                 continue;
+
+            if (finding.Status is not OperationalSecurityFindingStatus.Open
+                and not OperationalSecurityFindingStatus.Recurred)
+            {
+                continue;
+            }
 
             if (!metadataByFindingId.TryGetValue(finding.FindingId, out IReadOnlyList<OperationalSecurityFindingMetadataRecord>? metadataRows))
                 continue;
