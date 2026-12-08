@@ -1,6 +1,6 @@
 # FND-191 — AI-06 agentic posture pack (engineering closeout — partial)
 
-**Status:** Partial ship 2026-12-08 (v1.6). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), and **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row. Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
+**Status:** Partial ship 2026-12-08 (v1.7). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row, and operator **pre-finalize UI bullets** for those summaries. Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
 
 ## Shipped
 
@@ -16,7 +16,7 @@
 ## Not done (leftovers)
 
 - **GPI depth:** richer `evidenceHints` paths (relationships, tags, nested fields) beyond governance/services/metadata literals.
-- **SecureNow disposition** surfacing per-rule path proof status in operator UI.
+- **Policy pack detail UI** — per-rule SecureNow / GPI disposition on AI-06 pack detail (pre-finalize panel ships first).
 - Live buyer dogfood narrative (GTM; not engineering closure).
 
 ## Verification
