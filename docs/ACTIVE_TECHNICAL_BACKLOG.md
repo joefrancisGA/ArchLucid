@@ -174,6 +174,8 @@
 
 - **Closed FND-133 for delivered engineering scope (2026-12-08):** Shadow stack, signed cohort reader, SQL rehearsal, maintenance placement resolver, inventory/path temporal deferral, Host `OperationalSafetyPolicySettings` wiring. [Engineering closeout](assurance/FND133_ENGINEERING_CLOSEOUT.md). Production dispatcher / live deferral / staffed cohort → **[G-ASSURANCE-45](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)**. Risk-acceptance cluster continues **FND-136+**. Row removed from the active Critical queue.
 
+- **Closed FND-136 for delivered engineering scope (2026-12-08):** Versioned conditional-approval basis, append-only SQL history, governance read projection and `GET …/conditional-approval-history`, evaluator mapping seam. [Engineering closeout](assurance/FND136_ENGINEERING_CLOSEOUT.md). Publisher activation and product receipts → **FND-137–140**. Row removed from the active Critical queue.
+
 - **Closed FND-118, FND-122, FND-134, and FND-135 engineering rows (2026-12-07):** Agent/offline assurance slices are on `master` with [FND118](assurance/FND118_ENGINEERING_CLOSEOUT.md), [FND122](assurance/FND122_ENGINEERING_CLOSEOUT.md), [FND134](assurance/FND134_ENGINEERING_CLOSEOUT.md), and [FND135](assurance/FND135_ENGINEERING_CLOSEOUT.md) closeouts. Consolidated temporal CI: `fnd134-fnd135-offline-assurance.yml`; FND-134 mounted SQL case added to focused API SQL. Owner remainder → **G-ASSURANCE-22** (FND-118 production collection), **G-ASSURANCE-23** (FND-122 live rehearsal/custodian), **G-ASSURANCE-27** / **G-ASSURANCE-28** (temporal lifecycle + product receipts). These rows are removed from the active Critical queue.
 
 - **Closed FND-163 for the test-integrity review procedure (2026-12-03):** [#8328](https://github.com/joefrancisGA/ArchLucid/pull/8328) delivered the [canonical cross-agent procedure](engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md#23-mandatory-test-integrity-and-regression-preservation) and its [always-applied Cursor rule](../.cursor/rules/Test-Integrity-Regression-Preservation.mdc). All eight [local policy checks](../scripts/ci/tests/test_test_integrity_governance.py) passed against [pinned master](https://github.com/joefrancisGA/ArchLucid/commit/fafd5d43d8bc47679ddf88a989a1ea4636b470bc), covering ten review examples and negative controls for a weakened assertion and a disabled rule. This closes the procedural requirement in TG-AUD-01, not automated PR enforcement (FND-165) or broader oracle traceability (FND-171).
@@ -213,7 +215,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 39 | 0 | 0 | 39 |
+| Critical | 38 | 0 | 0 | 38 |
 | High | 267 | 136 | 0 | 403 |
 | Medium | 16 | 2 | 15 | 33 |
 | Low | 0 | 0 | 59 | 59 |
@@ -230,12 +232,11 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (36)
+#### QA & stabilization (35)
 
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-136 | Evidence-bound conditional risk acceptance contract and baseline | Critical cross-product extension of TB-059/TB-2193, RiskExceptionRecord, existing risk dispositions and FND-012/062/071/094/109/120/126. Extend existing waiver and approval contracts with versioned acceptance scope, original severity/exposure, business justification, owner/approver, expiry, policy limits, asset criticality, evidence-linked assumptions and verifiable compensating-control predicates. Preserve original approval and distinguish finding disposition from temporary exception coverage; migrate legacy records conservatively without inventing conditions or silently widening approvals. Test authorization, scope, expiry, version compatibility, missing assumptions and immutable decision history. |
 | FND-137 | Selective risk acceptance dependency tracking and change-driven revalidation | **Offline slice:** `ConditionalRiskAcceptanceRevalidationSelector` selects impacted acceptances for finding/control/resource/surface changes, clock expiry, policy drift, and incomplete-lineage widening. Critical implementation slice of FND-075/076/083/084/086/107/124–126/130–132/136. Remaining: bind to shared dependency graph / reverse index and event-driven inventory reconciliation; proven semantic-equivalence stop conditions. |
 | FND-138 | Deterministic risk acceptance materiality and condition validity evaluation | **Offline slice:** `ConditionalRiskAcceptanceConditionValidity` mirrors the FND-140 full-state oracle (surface expansion, cumulative risk, control loss, insufficient evidence, expiry/authority/legacy). Critical extension of FND-012/069/071/072/077/109/112–116/126–128/134/136–137. Remaining: durable approved-conditions producer, lifecycle status extension, and product receipt wiring. |
 | FND-139 | Governed risk acceptance reconsideration, exception coverage and notification lifecycle | **Offline slice:** `ConditionalRiskAcceptanceReconsiderationPreview` opens review sets and captures first-open notice intents without sending customer notices. Critical extension of TB-059/TB-2193 and FND-050/077/080/105/109–111/120/128/136–138. Remaining: durable reconsideration episodes, authorized delivery, escalation, and UI/API/export parity. |
