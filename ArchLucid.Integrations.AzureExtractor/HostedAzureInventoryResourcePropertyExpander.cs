@@ -109,6 +109,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
                 propertiesElement,
                 properties,
                 AzureInventoryVnetPeeringParser.PeeringsPropertyKey);
+            AddVirtualNetworkSubnetPolicyFlatten(propertiesElement, properties);
         }
 
         if (AzureInventoryVnetPeeringParser.IsPeeringResourceType(resourceType))
@@ -119,6 +120,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("networkSecurityPerimeters/resourceAssociations", StringComparison.OrdinalIgnoreCase))
         {
             AddArmReferenceProperty(propertiesElement, properties, "privateLinkResource");
+            AddArmReferenceProperty(propertiesElement, properties, "resource");
             AddArmReferenceProperty(propertiesElement, properties, "profile");
 
             if (propertiesElement.TryGetProperty("accessMode", out JsonElement accessModeElement)
@@ -136,6 +138,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (AzureInventoryMonitorPrivateLinkScopeResourceTypes.IsScopeResourceType(resourceType))
         {
             AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+            AddJsonArrayProperty(propertiesElement, properties, "scopedResources");
         }
 
         if (resourceType.Contains("privateLinkScopes/scopedResources", StringComparison.OrdinalIgnoreCase))
@@ -206,6 +209,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             || resourceType.Equals("Microsoft.EventHub/namespaces", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonObjectProperty(propertiesElement, properties, "networkRuleSets");
+            AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
         }
 
         if (resourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase))
@@ -316,6 +320,11 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Equals("Microsoft.Cache/redis", StringComparison.OrdinalIgnoreCase))
         {
             AddRedisCacheNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("Microsoft.Cache/redis/firewallRules", StringComparison.OrdinalIgnoreCase))
+        {
+            AddRedisFirewallRuleProperties(propertiesElement, properties);
         }
 
         if (resourceType.Equals("Microsoft.Search/searchServices", StringComparison.OrdinalIgnoreCase))
@@ -1056,6 +1065,9 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
     {
         AddJsonArrayProperty(propertiesElement, properties, "backendPools");
         AddJsonArrayProperty(propertiesElement, properties, "originGroups");
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+        AddJsonObjectProperty(propertiesElement, properties, "privateLinkService");
     }
 
     private static void AddContainerAppProperties(
@@ -1114,6 +1126,28 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             if (!string.IsNullOrWhiteSpace(value))
             {
                 properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+
+        if (propertiesElement.TryGetProperty("restrictOutboundNetworkAccess", out JsonElement restrictOutbound)
+            && restrictOutbound.ValueKind is JsonValueKind.String)
+        {
+            string? value = restrictOutbound.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["restrictOutboundNetworkAccess"] = value.Trim();
+            }
+        }
+
+        if (propertiesElement.TryGetProperty("minimalTlsVersion", out JsonElement minimalTls)
+            && minimalTls.ValueKind is JsonValueKind.String)
+        {
+            string? value = minimalTls.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["minimalTlsVersion"] = value.Trim();
             }
         }
     }
@@ -1241,6 +1275,23 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         {
             properties["isVirtualNetworkFilterEnabled"] = vnetFilter.GetBoolean();
         }
+
+        if (propertiesElement.TryGetProperty("disableLocalAuth", out JsonElement disableLocalAuth)
+            && disableLocalAuth.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["disableLocalAuth"] = disableLocalAuth.GetBoolean();
+        }
+
+        if (propertiesElement.TryGetProperty("networkAclBypass", out JsonElement networkAclBypass)
+            && networkAclBypass.ValueKind is JsonValueKind.String)
+        {
+            string? value = networkAclBypass.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["networkAclBypass"] = value.Trim();
+            }
+        }
     }
 
     private static void AddRedisCacheNetworkProperties(
@@ -1248,8 +1299,17 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddJsonArrayProperty(propertiesElement, properties, "firewallRules");
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
         AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+    }
+
+    private static void AddRedisFirewallRuleProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "startIpAddress");
+        AddArmReferenceProperty(propertiesElement, properties, "endIpAddress");
     }
 
     private static void AddSearchServiceNetworkProperties(
@@ -1562,11 +1622,78 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             return;
         }
 
+        properties["vnetConfiguration"] = vnetConfiguration.GetRawText();
+
         string? subnetId = TryReadNestedString(vnetConfiguration, "infrastructureSubnetId");
 
         if (!string.IsNullOrWhiteSpace(subnetId))
         {
             properties["vnetConfiguration.infrastructureSubnetId"] = subnetId.Trim();
+        }
+
+        if (vnetConfiguration.TryGetProperty("internal", out JsonElement internalFlag)
+            && internalFlag.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["vnetConfiguration.internal"] = internalFlag.GetBoolean();
+        }
+
+        string? dockerBridgeCidr = TryReadNestedString(vnetConfiguration, "dockerBridgeCidr");
+
+        if (!string.IsNullOrWhiteSpace(dockerBridgeCidr))
+        {
+            properties["vnetConfiguration.dockerBridgeCidr"] = dockerBridgeCidr.Trim();
+        }
+    }
+
+    private static void AddVirtualNetworkSubnetPolicyFlatten(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("subnets", out JsonElement subnets)
+            || subnets.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (JsonElement subnet in subnets.EnumerateArray())
+        {
+            string? subnetName = TryReadNestedString(subnet, "name");
+
+            if (string.IsNullOrWhiteSpace(subnetName))
+            {
+                continue;
+            }
+
+            JsonElement subnetProperties = subnet;
+
+            if (subnet.TryGetProperty("properties", out JsonElement nestedProperties)
+                && nestedProperties.ValueKind is JsonValueKind.Object)
+            {
+                subnetProperties = nestedProperties;
+            }
+
+            if (subnetProperties.TryGetProperty("privateEndpointNetworkPolicies", out JsonElement pePolicies)
+                && pePolicies.ValueKind is JsonValueKind.String)
+            {
+                string? policy = pePolicies.GetString();
+
+                if (!string.IsNullOrWhiteSpace(policy))
+                {
+                    properties[$"subnet.{subnetName}.privateEndpointNetworkPolicies"] = policy.Trim();
+                }
+            }
+
+            if (subnetProperties.TryGetProperty("defaultOutboundAccess", out JsonElement defaultOutboundAccess)
+                && defaultOutboundAccess.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                properties[$"subnet.{subnetName}.defaultOutboundAccess"] = defaultOutboundAccess.GetBoolean();
+            }
+
+            if (subnetProperties.TryGetProperty("serviceEndpointPolicies", out JsonElement serviceEndpointPolicies)
+                && serviceEndpointPolicies.ValueKind is JsonValueKind.Array)
+            {
+                properties[$"subnet.{subnetName}.serviceEndpointPolicies"] = serviceEndpointPolicies.GetRawText();
+            }
         }
     }
 
@@ -1654,6 +1781,27 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         {
             properties["parameters.customPublicSubnetName"] = publicSubnetName.Trim();
         }
+
+        string? customNsgId = TryReadDatabricksParameterValue(parametersElement, "customNsgId");
+        string? customPrivateNsgId = TryReadDatabricksParameterValue(parametersElement, "customPrivateNsgId");
+        string? customPublicNsgId = TryReadDatabricksParameterValue(parametersElement, "customPublicNsgId");
+
+        if (!string.IsNullOrWhiteSpace(customNsgId))
+        {
+            properties["parameters.customNsgId"] = customNsgId.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(customPrivateNsgId))
+        {
+            properties["parameters.customPrivateNsgId"] = customPrivateNsgId.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(customPublicNsgId))
+        {
+            properties["parameters.customPublicNsgId"] = customPublicNsgId.Trim();
+        }
+
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
     }
 
     private static void AddDatabricksAccessConnectorProperties(

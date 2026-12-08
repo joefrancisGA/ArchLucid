@@ -707,6 +707,190 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_network_security_perimeter_to_resource_from_resource_id_member()
+    {
+        const string perimeterId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityPerimeters/databricks-nsp";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string associationId = $"{perimeterId}/resourceAssociations/storage-1";
+
+        HostedAzureArmResourceRecord association = new(
+            ResourceType: "Microsoft.Network/networkSecurityPerimeters/resourceAssociations",
+            ResourceId: associationId,
+            Name: "storage-1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["resource.id"] = storageId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([association]);
+
+        Assert.Single(associations);
+        Assert.Equal(storageId, associations[0].ToResourceId);
+    }
+
+    [Fact]
+    public void Build_emits_subnet_service_endpoint_policy_association()
+    {
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string subnetId = $"{vnetId}/subnets/data";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/serviceEndpointPolicies/sepol1";
+        const string subnetsJson = $$"""
+            [
+              {
+                "name": "data",
+                "id": "{{subnetId}}",
+                "properties": {
+                  "serviceEndpointPolicies": [ { "id": "{{policyId}}" } ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord vnet = new(
+            ResourceType: "Microsoft.Network/virtualNetworks",
+            ResourceId: vnetId,
+            Name: "vnet1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnets"] = subnetsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([vnet]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SubnetToServiceEndpointPolicy
+                   && row.FromResourceId == subnetId
+                   && row.ToResourceId == policyId);
+    }
+
+    [Fact]
+    public void Build_emits_databricks_nsg_association_from_parameters()
+    {
+        const string workspaceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Databricks/workspaces/dbx1";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg";
+
+        HostedAzureArmResourceRecord workspace = new(
+            ResourceType: "Microsoft.Databricks/workspaces",
+            ResourceId: workspaceId,
+            Name: "dbx1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["parameters.customNsgId"] = nsgId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([workspace]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DatabricksWorkspaceToNsg
+                   && row.ToResourceId == nsgId);
+    }
+
+    [Fact]
+    public void Build_emits_ampls_embedded_scoped_resource_associations()
+    {
+        const string scopeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Insights/privateLinkScopes/pls1";
+        const string componentId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Insights/components/app1";
+        const string scopedResourcesJson = $$"""
+            [
+              {
+                "properties": {
+                  "linkedResourceId": "{{componentId}}"
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord scope = new(
+            ResourceType: "Microsoft.Insights/privateLinkScopes",
+            ResourceId: scopeId,
+            Name: "pls1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["scopedResources"] = scopedResourcesJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([scope]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MonitorPrivateLinkScopeToScopedResource
+                   && row.FromResourceId == scopeId
+                   && row.ToResourceId == componentId);
+    }
+
+    [Fact]
+    public void Build_emits_afd_private_link_origin_association()
+    {
+        const string profileId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cdn/profiles/afd1";
+        const string privateLinkTarget =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string originGroupsJson = $$"""
+            [
+              {
+                "properties": {
+                  "origins": [
+                    {
+                      "properties": {
+                        "privateLink": {
+                          "privateLinkServiceId": "{{privateLinkTarget}}"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord profile = new(
+            ResourceType: "Microsoft.Cdn/profiles",
+            ResourceId: profileId,
+            Name: "afd1",
+            Location: "global",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["originGroups"] = originGroupsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([profile]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FrontDoorToOrigin
+                   && row.ToResourceId == privateLinkTarget);
+    }
+
+    [Fact]
     public void Build_emits_monitor_private_link_scope_to_scoped_resource_association()
     {
         const string scopeId =

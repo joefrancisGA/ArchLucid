@@ -32,7 +32,11 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string SubnetToRouteTable = "subnetToRouteTable";
 
+    public const string SubnetToServiceEndpointPolicy = "subnetToServiceEndpointPolicy";
+
     public const string SubnetServiceEndpoint = "subnetServiceEndpoint";
+
+    public const string DatabricksWorkspaceToNsg = "databricksWorkspaceToNsg";
 
     public const string VnetPeering = "vnetPeering";
 
@@ -175,6 +179,18 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(NicToNsg, AzureInventoryRelationshipArmKind.NetworkInterface, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-nic-nsg"),
         Observed(SubnetToNsg, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.NetworkSecurityGroup, "APPLIES_TO", "inventory-subnet-nsg"),
         Observed(SubnetToRouteTable, AzureInventoryRelationshipArmKind.Subnet, AzureInventoryRelationshipArmKind.RouteTable, "APPLIES_TO", "inventory-subnet-route-table"),
+        Observed(
+            SubnetToServiceEndpointPolicy,
+            AzureInventoryRelationshipArmKind.Subnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-subnet-service-endpoint-policy"),
+        Observed(
+            DatabricksWorkspaceToNsg,
+            AzureInventoryRelationshipArmKind.DatabricksWorkspace,
+            AzureInventoryRelationshipArmKind.NetworkSecurityGroup,
+            "APPLIES_TO",
+            "inventory-databricks-workspace-nsg"),
         Inferred(
             SubnetServiceEndpoint,
             AzureInventoryRelationshipArmKind.Subnet,

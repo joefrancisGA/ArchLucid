@@ -61,6 +61,17 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_api_management_and_netapp_subnet_associations",
     "Build_emits_machine_learning_compute_to_subnet_association",
     "Expand_flattens_search_shared_private_link_and_storage_hns_properties",
+    "CompareQuality_Analyze_detects_service_bus_public_network_access_mismatch",
+    "CompareQuality_Analyze_detects_sql_restrict_outbound_network_access_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_redis_firewall_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_cosmos_network_acl_bypass_azure_services_as_allow",
+    "Build_emits_network_security_perimeter_to_resource_from_resource_id_member",
+    "Build_emits_subnet_service_endpoint_policy_association",
+    "Build_emits_databricks_nsg_association_from_parameters",
+    "Build_emits_ampls_embedded_scoped_resource_associations",
+    "Build_emits_afd_private_link_origin_association",
+    "Expand_flattens_managed_environment_vnet_configuration_and_subnet_policies",
+    "Expand_flattens_databricks_public_network_and_nsg_parameters",
 )
 
 REQUIRED_SOURCE_FILES = (
