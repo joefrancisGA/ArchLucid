@@ -16,6 +16,10 @@ Inherited controls, negative dependencies, and resource-lifetime attestations st
 
 The retained-path review adapter (`TemporalPathConclusionReview`) loads scoped path/hops and applies the adopted adapter through an authorized evidence callback. No automatic finalization hook or live collection is enabled by this closeout.
 
+## FND-132 bounded recollection orchestration (engineering closed 2026-12-07)
+
+`InventorySnapshotTemporalReconciliation` and `RetainedPathTemporalReconciliation` run after FND-130/131 classification when coherence or path compatibility is not substantiated. They build a bounded plan, execute `TemporalRecollectionRunner` against `ITemporalObservationRefreshReader`, and emit `TemporalSnapshotReconciliationReceipt` without mutating sealed snapshot bytes. Default production binding `DecliningTemporalObservationRefreshReader` reports **Unavailable** so budgets exhaust honestly until **G-ASSURANCE-44** live targeted refresh exists. Terminal path hops are prioritized before earlier hops. See [FND132 engineering closeout](FND132_ENGINEERING_CLOSEOUT.md).
+
 ## FND-134 decision-grade CSV slice
 
 The committed findings CSV is a read-only derivative. It honors an explicit temporal hold on a finding in the exact authorized, manifest-pinned snapshot, before selecting a representation for export. This also withholds an otherwise independently verified agent row with the same finding identity. Missing and incompatible evidence, including an unrecognized stored hold value, cannot silently appear as a decision-grade finding in this export. Findings with no hold retain the previous export path. The CSV retains its columns and adds a reviewer note only when it withholds decision-grade content for timing. The note does not establish absence of exposure.
