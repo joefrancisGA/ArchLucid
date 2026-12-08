@@ -9,3 +9,7 @@ Unknown, partial, stale or unstable responses consume attempts. A throttled, out
 Tests cover a supported refresh, fair retry ordering, version and generation disagreement, missing journal support, stale evidence, partial coverage, throttling, foreign responses, elapsed budget, and caller cancellation.
 
 Temporal evidence accepts retained hop references up to the existing 512-character storage limit. Resource-version and assertion-key limits do not change. A reference is identity only and does not establish provenance, continuity, or authoritative validity by itself.
+
+## Engineering closeout (2026-12-07)
+
+Product wiring lands in `InventorySnapshotTemporalReconciliation` (inventory materialize) and `RetainedPathTemporalReconciliation` (intended-reachability persist) with immutable `TemporalSnapshotReconciliationReceipt` records and the default declining refresh seam. Full detail: [FND132 engineering closeout](FND132_ENGINEERING_CLOSEOUT.md). Live per-assertion Azure reads: **G-ASSURANCE-44**.
