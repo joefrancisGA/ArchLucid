@@ -115,4 +115,18 @@ public sealed class AzureExtractorPackageSecretPathCatalogTests
             .Should()
             .Be("[REDACTED]");
     }
+
+    [Fact]
+    public void RedactArmResourceDocument_replaces_connection_string_in_properties()
+    {
+        const string secret = "Password=forensic-hunter";
+        string arm = $$"""
+            { "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Web/sites/app1", "type": "Microsoft.Web/sites", "properties": { "connectionString": "{{secret}}" } }
+            """;
+
+        string redacted = AzureExtractorPackageSecretPathCatalog.RedactArmResourceDocument(arm);
+
+        redacted.Should().Contain(AzureExtractorPackageSecretPathCatalog.Placeholder);
+        redacted.Should().NotContain(secret);
+    }
 }

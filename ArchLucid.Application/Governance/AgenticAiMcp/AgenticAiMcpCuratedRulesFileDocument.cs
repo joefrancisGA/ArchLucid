@@ -45,6 +45,13 @@ public sealed class AgenticAiMcpCuratedRulesFileRule
         set;
     }
 
+    [JsonPropertyName("title")]
+    public string? Title
+    {
+        get;
+        set;
+    }
+
     [JsonPropertyName("severity")]
     public string? Severity
     {

@@ -103,6 +103,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexMaintainer, ConditionalRiskAcceptanceRevalidationIndexMaintainer>();
         services.AddScoped<IRiskExceptionConditionalApprovalRecordedListener,
             ConditionalRiskAcceptanceRevalidationApprovalRecordedListener>();
+        services.AddScoped<RiskExceptionConditionalApprovalRecordedPublisher>();
         services.AddScoped<IConditionalRiskAcceptanceObservedEvidenceProducer>(static sp =>
             new ConditionalRiskAcceptanceObservedEvidenceProducer(
                 sp.GetService<IAuditControlEvaluationRepository>(),
@@ -121,6 +122,9 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceRevalidationControlListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
         services.AddScoped<ConditionalRiskAcceptanceAuditControlEvaluationRevalidationNotifier>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationTenantClockNotifier>();
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationClockListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
         services.AddScoped<ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier>();
         services.AddScoped<IArchitectureRiskRegisterService, ArchitectureRiskRegisterService>();
         services.AddScoped<IArchitectureDecisionRegisterService, ArchitectureDecisionRegisterService>();
