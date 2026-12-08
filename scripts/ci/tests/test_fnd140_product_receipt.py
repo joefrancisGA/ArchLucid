@@ -3,21 +3,23 @@
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-HARNESS = ROOT / "scripts" / "assurance" / "evaluate_conditional_risk_acceptance.py"
-SUITE = ROOT / "tests" / "assurance" / "fnd140" / "waiver-worlds.json"
-SUITE_PIN = "53aadf7f9c74d3e514b59fcf31f06d3d21b758e14379cb0c05cc62332c769931"
-PROJECT = ROOT / "scripts/assurance/fnd140-conditional-receipt/ArchLucidConditionalRiskReceipt.csproj"
-REVISION = subprocess.run(
-    ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
-    check=True,
-    capture_output=True,
-    text=True,
-).stdout.strip()
+_ci_tests = Path(__file__).resolve().parent
+if str(_ci_tests) not in sys.path:
+    sys.path.insert(0, str(_ci_tests))
+
+from fnd140_receipt_test_support import (  # noqa: E402
+    HARNESS,
+    SUITE,
+    SUITE_PIN,
+    build_receipt_project,
+    receipt_document,
+    release_sha,
+)
 
 
 def digest(document):
@@ -28,68 +30,25 @@ def digest(document):
 class Fnd140ProductReceiptTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        subprocess.run(
-            [
-                "dotnet",
-                "build",
-                str(PROJECT),
-                "-c",
-                "Release",
-                f"-p:EngineRevision={REVISION}",
-            ],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-        )
-        cls.dll = (
-            ROOT
-            / "scripts/assurance/fnd140-conditional-receipt/bin/Release/net10.0/ArchLucidConditionalRiskReceipt.dll"
-        )
-
-    def receipt(self, product, mode):
-        request = subprocess.run(
-            [
-                "python3",
-                str(HARNESS),
-                "--suite",
-                str(SUITE),
-                "--suite-sha256",
-                SUITE_PIN,
-                "--release-sha",
-                REVISION,
-                "request",
-                "--product",
-                product,
-                "--mode",
-                mode,
-            ],
-            check=True,
-            capture_output=True,
-        )
-        produced = subprocess.run(
-            ["dotnet", str(self.dll), SUITE_PIN, product],
-            input=request.stdout,
-            check=True,
-            capture_output=True,
-        )
-        return json.loads(produced.stdout.decode("utf-8"))
+        cls.release = release_sha()
+        cls.dll = build_receipt_project(cls.release)
 
     def test_four_product_receipts_match_reviewed_expectations(self):
         receipts = []
         args = [
-            "python3",
+            sys.executable,
             str(HARNESS),
             "--suite",
             str(SUITE),
             "--suite-sha256",
             SUITE_PIN,
             "--release-sha",
-            REVISION,
+            self.release,
             "compare",
         ]
         for product in ("ArchLucid", "SecureNow"):
             for mode in ("full", "incremental"):
-                document = self.receipt(product, mode)
+                document = receipt_document(self.release, product, mode, self.dll)
                 receipts.append((document, digest(document)))
 
         with tempfile.TemporaryDirectory() as temp:
