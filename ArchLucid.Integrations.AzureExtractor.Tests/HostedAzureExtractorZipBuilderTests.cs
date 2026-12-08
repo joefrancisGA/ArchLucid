@@ -672,4 +672,46 @@ public sealed class HostedAzureExtractorZipBuilderTests
         Assert.Contains(AzureInventoryRelationshipCompletenessWarningCodes.AppSettingsNotCollectedHostedGetOnly, warnings);
         Assert.Null(archive.GetEntry(AzureExtractorPackageZipEntryNames.AppSettingsHosts));
     }
+
+    [Fact]
+    public void BuildZip_replaces_classified_secrets_before_the_package_is_written()
+    {
+        const string connectionSecret = "Server=sql.example;Password=package-hunter";
+        const string connectionId = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Web/connections/blob";
+        string connections = $$"""
+            { "blob": { "connectionId": "{{connectionId}}", "parameterValues": { "accessKey": "package-access-key" } } }
+            """;
+        HostedAzureArmResourceRecord resource = new(
+            "Microsoft.Web/sites",
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Web/sites/app1",
+            "app1",
+            "eastus",
+            null,
+            null,
+            new Dictionary<string, object?>
+            {
+                ["connectionString"] = connectionSecret,
+                ["parameters.$connections.value"] = connections,
+                ["provisioningState"] = "Succeeded",
+            });
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            [resource],
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"));
+
+        using MemoryStream stream = new(zipBytes);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream resourcesStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.Resources)!.Open();
+        using StreamReader reader = new(resourcesStream);
+        string resourcesJson = reader.ReadToEnd();
+
+        Assert.Contains(AzureExtractorPackageSecretPathCatalog.Placeholder, resourcesJson, StringComparison.Ordinal);
+        Assert.Contains(connectionId, resourcesJson, StringComparison.Ordinal);
+        Assert.Contains("Succeeded", resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(connectionSecret, resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("package-hunter", resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("package-access-key", resourcesJson, StringComparison.Ordinal);
+    }
 }
