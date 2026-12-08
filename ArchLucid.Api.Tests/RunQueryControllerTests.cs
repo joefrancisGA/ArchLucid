@@ -505,7 +505,11 @@ public sealed class RunQueryControllerTests
                 Mock.Of<IFindingTrustLabelMapper>(),
                 Mock.Of<IReasoningSummaryBuilder>(),
                 scopeProvider.Object,
-                Mock.Of<IAuthorityQueryService>()),
+                Mock.Of<IAuthorityQueryService>(),
+                new ArchLucid.Application.Governance.ConditionalRiskAcceptanceFindingDispositionSuppressionResolver(
+                    Mock.Of<ArchLucid.Persistence.Data.Repositories.IRiskExceptionRepository>(),
+                    Mock.Of<ArchLucid.Core.Persistence.ApplicationPorts.Governance.IConditionalRiskAcceptanceLifecycleStore>(),
+                    TimeProvider.System)),
             runs.Object,
             Mock.Of<IFindingEvidenceChainService>(),
             scopeProvider.Object);

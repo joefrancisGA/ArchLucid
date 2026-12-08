@@ -24,9 +24,10 @@ public sealed class BuyerSafeArtifactIntegrityHasherTests
 
             entries.Should().ContainSingle();
             entries[0].FileName.Should().Be("sample.txt");
-            entries[0].ByteCount.Should().BeGreaterThan(0);
-            entries[0].Sha256Hex.Should().HaveLength(64);
+            entries[0].ByteCount.Should().Be(10);
+            entries[0].Sha256Hex.Should().Be("2ecade296f661b587bfb97f114785628affc11124b62e1817e6dcc4fd1e76013");
             entries[0].RedactionStatus.Should().Be("PASS");
+            entries.Select(entry => entry.FileName).Should().NotContain("missing.txt");
         }
         finally
         {

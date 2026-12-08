@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 
 using ArchLucid.Core.AzureExtractor;
 
@@ -197,6 +199,74 @@ public sealed class HostedAzureForensicArmResourceDocumentCollectorTests
         Assert.Contains(AzureExtractorPackageSecretPathCatalog.Placeholder, document, StringComparison.Ordinal);
         Assert.DoesNotContain("secret-value", document, StringComparison.Ordinal);
         Assert.Contains("supportsHttpsTrafficOnly", document, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Collect_build_zip_manifest_round_trips_subscription_budget_warning()
+    {
+        const string thinListJson = """{"properties":{"provisioningState":"Succeeded"}}""";
+        const string readerJson = """{"properties":{"provisioningState":"Succeeded","supportsHttpsTrafficOnly":true}}""";
+        const string subscriptionId = "11111111-1111-1111-1111-111111111111";
+
+        StubHttpMessageHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(readerJson, Encoding.UTF8, "application/json"),
+        });
+        GetOnlyHostedAzureArmReadClient client = new(new HttpClient(handler), NullLogger<GetOnlyHostedAzureArmReadClient>.Instance);
+
+        HostedAzureArmResourceRecord first = CreateStorageRecord(
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1");
+        HostedAzureArmResourceRecord second = CreateStorageRecord(
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa2");
+
+        HostedAzureForensicArmResourceDocumentCollectResult collected =
+            await HostedAzureForensicArmResourceDocumentCollector.CollectAsync(
+                client,
+                "token",
+                [first, second],
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [first.ResourceId] = thinListJson,
+                    [second.ResourceId] = thinListJson,
+                },
+                NullLogger.Instance,
+                maxReaderGetAttemptsOverride: null,
+                maxReaderGetAttemptsPerSubscriptionOverride: 1,
+                CancellationToken.None);
+
+        string expectedSubscriptionWarning =
+            $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetSubscriptionBudgetExhaustedPrefix}{subscriptionId}";
+
+        Assert.Contains(
+            collected.CollectionWarnings,
+            warning => warning.Equals(expectedSubscriptionWarning, StringComparison.Ordinal));
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            subscriptionId,
+            [],
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            forensicArmResourceDocuments: collected.Documents,
+            collectionWarnings: collected.CollectionWarnings.ToList());
+
+        using MemoryStream stream = new(zipBytes);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream manifestStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Open();
+        using JsonDocument manifest = JsonDocument.Parse(manifestStream);
+
+        JsonElement warnings = manifest.RootElement.GetProperty("warnings");
+        bool found = false;
+
+        foreach (JsonElement warning in warnings.EnumerateArray())
+        {
+            if (warning.GetString()?.Equals(expectedSubscriptionWarning, StringComparison.Ordinal) is true)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        Assert.True(found, "package manifest must preserve per-subscription GET budget warnings (FND-194).");
     }
 
     private static HostedAzureArmResourceRecord CreateStorageRecord(string armId) =>

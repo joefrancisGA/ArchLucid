@@ -36,12 +36,13 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
         self.assertIn("messaging", families)
         self.assertIn("aks", families)
         self.assertIn("subnetPlacement", families)
-        self.assertGreaterEqual(len(manifests), 10)
+        self.assertIn("firewallFloor", families)
+        self.assertGreaterEqual(len(manifests), 11)
 
         registry_path = FAMILY_DIR / "fnd189-registered-property-reads.json"
         self.assertTrue(registry_path.is_file())
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(registry.get("reads", [])), 1)
+        self.assertGreaterEqual(len(registry.get("reads", [])), 10)
 
 
 if __name__ == "__main__":

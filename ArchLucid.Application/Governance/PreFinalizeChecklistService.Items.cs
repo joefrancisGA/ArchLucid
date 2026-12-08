@@ -67,7 +67,8 @@ public sealed partial class PreFinalizeChecklistService
     private PreFinalizeChecklistItem BuildEvidenceLinkageItem(
         string runId,
         IReadOnlyList<Finding> findings,
-        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId)
+        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds)
     {
         ArgumentNullException.ThrowIfNull(latestDispositionsByFindingId);
 
@@ -92,12 +93,14 @@ public sealed partial class PreFinalizeChecklistService
                     && PreFinalizeActiveFindingCounter.IsActiveForChecklist(
                         finding,
                         FindingSeverity.Critical,
-                        latestDispositionsByFindingId))
+                        latestDispositionsByFindingId,
+                        conditionalLifecycleSuppressedFindingIds))
                 || (finding.Severity == FindingSeverity.Error
                     && PreFinalizeActiveFindingCounter.IsActiveForChecklist(
                         finding,
                         FindingSeverity.Error,
-                        latestDispositionsByFindingId)))
+                        latestDispositionsByFindingId,
+                        conditionalLifecycleSuppressedFindingIds)))
             .ToList();
 
         IReadOnlyList<Finding>? linkageGaps =

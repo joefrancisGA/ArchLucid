@@ -14,5 +14,6 @@ describe("remediation UI safety copy", () => {
 
     expect(clientSource.toLowerCase()).not.toContain("terraform apply");
     expect(clientSource).toContain("REMEDIATION_EXECUTE_DISCLAIMER");
+    expect(clientSource).toMatch(/\{REMEDIATION_EXECUTE_DISCLAIMER\}/);
   });
 });

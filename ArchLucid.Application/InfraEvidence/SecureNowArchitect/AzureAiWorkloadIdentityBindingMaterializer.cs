@@ -38,6 +38,7 @@ public static class AzureAiWorkloadIdentityBindingMaterializer
                 HasIdentityBinding = binding.HasIdentityBinding,
                 IdentityAzureResourceId = binding.IdentityNodeId,
                 BindingProvenance = binding.BindingProvenance,
+                EntraDirectGroupNodeIds = binding.EntraDirectGroupNodeIds,
             })
             .ToList();
     }

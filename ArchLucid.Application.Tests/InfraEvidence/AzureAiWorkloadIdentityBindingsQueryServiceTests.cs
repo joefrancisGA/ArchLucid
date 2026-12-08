@@ -163,4 +163,53 @@ public sealed class AzureAiWorkloadIdentityBindingsQueryServiceTests
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    [Fact]
+    public async Task TryListForSnapshotAsync_maps_entra_groups_from_materialized_rows()
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+
+        Guid snapshotId = Guid.NewGuid();
+        const string groupNode = "azure-ad://principal/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+        AzureInventorySnapshotRecord header = new()
+        {
+            SnapshotId = snapshotId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+        };
+
+        Mock<IAzureInventorySnapshotRepository> inventory = new();
+        inventory
+            .Setup(repository => repository.TryGetBySnapshotIdAsync(scope, snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(header);
+        inventory
+            .Setup(repository => repository.ListMaterializedAiWorkloadIdentityBindingsAsync(
+                scope, snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AzureAiWorkloadIdentityBindingRecord
+                {
+                    WorkloadAzureResourceId = CognitiveArm,
+                    AiWorkloadKind = AzureAiWorkloadKindWireNames.CognitiveServicesAccount,
+                    HasIdentityBinding = true,
+                    IdentityAzureResourceId = ManagedIdentityArm,
+                    EntraDirectGroupNodeIds = [groupNode],
+                },
+            ]);
+
+        AzureAiWorkloadIdentityBindingsQueryService service = new(inventory.Object);
+
+        AzureAiWorkloadIdentityBindingsResponse? response =
+            await service.TryListForSnapshotAsync(scope, snapshotId, CancellationToken.None);
+
+        response.Should().NotBeNull();
+        response!.Items.Single().EntraDirectGroupNodeIds.Should().ContainSingle().Which.Should().Be(groupNode);
+    }
 }

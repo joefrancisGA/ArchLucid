@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/fnd138-139-lifecycle.yml'
       - 'ArchLucid.Application/**/ConditionalRiskAcceptance*'
+      - 'ArchLucid.Application/Findings/ConditionalRiskAcceptanceFindingInspectEnricher.cs'
+      - 'ArchLucid.Application/Governance/PreFinalizeActiveFindingCounter.cs'
+      - 'ArchLucid.Application/Governance/PreCommitGateEvaluator.cs'
+      - 'ArchLucid.Contracts/Findings/FindingInspectResponse.cs'
       - 'ArchLucid.Application/Assurance/Fnd140/**'
       - 'ArchLucid.Core/Governance/ConditionalRiskAcceptance/**'
       - 'ArchLucid.Persistence/Governance/*ConditionalRiskAcceptance*'

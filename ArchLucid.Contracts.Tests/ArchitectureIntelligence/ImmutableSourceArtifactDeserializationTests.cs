@@ -31,4 +31,29 @@ public sealed class ImmutableSourceArtifactDeserializationTests
 
         artifact.Metadata.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_preserves_required_scalar_fields()
+    {
+        const string json = """
+            {
+              "artifactId": "artifact-1",
+              "tenantId": "tenant-1",
+              "contentSha256": "deadbeef",
+              "contentType": "application/json",
+              "ownershipClass": 1,
+              "createdUtc": "2026-01-02T03:04:05Z",
+              "version": "v2"
+            }
+            """;
+
+        ImmutableSourceArtifact artifact =
+            JsonSerializer.Deserialize<ImmutableSourceArtifact>(json, ContractJson.Default)!;
+
+        artifact.ArtifactId.Should().Be("artifact-1");
+        artifact.TenantId.Should().Be("tenant-1");
+        artifact.ContentSha256.Should().Be("deadbeef");
+        artifact.OwnershipClass.Should().Be(ArtifactOwnershipClass.Imported);
+        artifact.Version.Should().Be("v2");
+    }
 }

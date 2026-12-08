@@ -17078,6 +17078,22 @@
               }
             ]
           },
+          "conditionalRiskAcceptanceFindingSuppressed": {
+            "type": "boolean"
+          },
+          "conditionalRiskAcceptanceLifecycleOutcomeWire": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conditionalRiskAcceptanceSuppressingRiskExceptionId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "confidenceLevel": {
             "anyOf": [
               {
