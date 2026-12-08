@@ -1,6 +1,7 @@
 using ArchLucid.ArtifactSynthesis.Compilers;
 using ArchLucid.ArtifactSynthesis.Interfaces;
 using ArchLucid.ArtifactSynthesis.Models;
+using ArchLucid.ArtifactSynthesis.Renderers;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
@@ -81,5 +82,12 @@ public sealed class InventoryDiagramDataFlowFloorGapCaptionApplierTests
             line =>
                 line.StartsWith(AzureInventoryDataFlowFloorCaptions.InsufficientEvidence, StringComparison.Ordinal)
                 && line.Contains("source card", StringComparison.OrdinalIgnoreCase));
+
+        string mermaid = new MermaidDiagramRenderer().Render(ast);
+
+        mermaid.Should().Contain(
+            AzureInventoryDataFlowFloorCaptions.InsufficientEvidence,
+            "Mermaid export must surface floor gap captions as honesty comments");
+        mermaid.Should().Contain("source card", "Mermaid comment should name the missing floor item kind");
     }
 }
