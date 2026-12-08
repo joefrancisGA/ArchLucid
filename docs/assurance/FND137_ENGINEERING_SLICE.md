@@ -30,14 +30,15 @@
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence (interim) | `ConditionalRiskAcceptanceObservedEvidenceAssembler` from basis + inventory graph neighborhood |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` (graph neighborhood + scoped audit control evaluation when control id is a GUID) |
+| Severity ingest | New findings at Warning+ on sealed snapshot diff |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
 - FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
-- FND-138 control observations + live risk scores beyond interim graph/basis assembler
+- FND-138 live material risk scores (string control ids need mapping; risk still severity-derived)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 
