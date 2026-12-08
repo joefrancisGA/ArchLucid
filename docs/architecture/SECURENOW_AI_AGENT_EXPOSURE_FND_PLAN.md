@@ -147,6 +147,20 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | Separate “AI Defense” product or binary | Out of scope. Same API, same UI shell, same collector. |
 | Marketing site, SKU, or meter | GTM, after **FND-187** is inspectable. |
 
+## Implementation status (engineering snapshot)
+
+| FND | Shipped in repo | Not done yet |
+| --- | --- | --- |
+| **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
+| **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
+| **187** | Matchers, catalog, neighborhood seed augmenter (partial), regression tests | Operational findings filtered/tagged as AI exposure; capability-to-flow origin; full post-materialize coordinator hook; buyer-demo path in UI |
+| **188** | `AiRetrievalStoreWriteExposureMatcher`, regression case | Findings materialization and pack copy |
+| **189** | — | Capability-to-flow from AI-bound identities |
+| **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |
+| **191** | — | AI-06 pack rule extensions |
+| **192** | Decision doc shell | API verification and closed outcome |
+| **193** | Partial fixtures | Full matrix per plan; pinned ranker-independent gate |
+
 ## Session rule
 
 Implement one FND. Cite its id in the commit. Do not start the next FND in the same session unless the owner names it. Do not reopen SA-01–SA-21 as greenfield.

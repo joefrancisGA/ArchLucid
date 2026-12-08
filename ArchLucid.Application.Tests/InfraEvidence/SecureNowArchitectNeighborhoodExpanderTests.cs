@@ -49,6 +49,32 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
         seeds.Should().NotContain(StorageRg1Id);
     }
 
+    private static readonly Guid CognitiveWorkloadId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+    private const string CognitiveArm =
+        "/subscriptions/sub/resourceGroups/rg1/providers/Microsoft.CognitiveServices/accounts/foundry1";
+
+    [Fact]
+    public void Expand_ai_workload_change_seeds_workload_and_bound_identity_even_without_seed_change_type()
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshotWithCognitiveWorkload();
+
+        IReadOnlySet<Guid> seeds = SecureNowArchitectNeighborhoodExpander.Expand(
+            snapshot,
+            [
+                new AzureInventoryChangeRecord
+                {
+                    ChangeId = Guid.NewGuid(),
+                    ChangeType = AzureInventoryChangeType.ResourceModified,
+                    CloudResourceId = CognitiveWorkloadId,
+                    AzureResourceId = CognitiveArm,
+                },
+            ]);
+
+        seeds.Should().Contain(CognitiveWorkloadId);
+        seeds.Should().Contain(ManagedIdentityId);
+    }
+
     [Fact]
     public void Expand_rbac_change_on_managed_identity_includes_one_hop_neighbor()
     {
@@ -255,6 +281,67 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
         Assert.Equal(priorId, prior.Header.SnapshotId);
         Assert.Contains(prior.Resources, row => row.AzureResourceId == ip);
     }
+
+    private static AzureInventorySnapshotDetailReadModel BuildSnapshotWithCognitiveWorkload() =>
+        new()
+        {
+            Header = new AzureInventorySnapshotRecord
+            {
+                SnapshotId = Guid.NewGuid(),
+                TenantId = Guid.NewGuid(),
+                CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+            },
+            Resources =
+            [
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = StorageRg1Arm,
+                    ResourceType = "Microsoft.Storage/storageAccounts",
+                    CloudResourceId = StorageRg1Id,
+                    ResourceGroup = "rg1",
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = StorageRg2Arm,
+                    ResourceType = "Microsoft.Storage/storageAccounts",
+                    CloudResourceId = StorageRg2Id,
+                    ResourceGroup = "rg2",
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = ManagedIdentityArm,
+                    ResourceType = "Microsoft.ManagedIdentity/userAssignedIdentities",
+                    CloudResourceId = ManagedIdentityId,
+                    ResourceGroup = "rg1",
+                },
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = CognitiveArm,
+                    ResourceType = "Microsoft.CognitiveServices/accounts",
+                    CloudResourceId = CognitiveWorkloadId,
+                    ResourceGroup = "rg1",
+                },
+            ],
+            Relationships =
+            [
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = ManagedIdentityArm,
+                    ToAzureResourceId = StorageRg1Arm,
+                    RelationshipType = "usesIdentity",
+                },
+                new AzureInventoryResourceRelationshipReadModel
+                {
+                    FromAzureResourceId = CognitiveArm,
+                    ToAzureResourceId = ManagedIdentityArm,
+                    RelationshipType = "UsesIdentity",
+                },
+            ],
+        };
 
     private static AzureInventorySnapshotDetailReadModel BuildSnapshot() =>
         new()
