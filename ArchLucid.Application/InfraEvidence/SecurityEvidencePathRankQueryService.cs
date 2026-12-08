@@ -11,7 +11,8 @@ namespace ArchLucid.Application.InfraEvidence;
 public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidencePathRepository pathRepository,
     ISecurityEvidencePathRankRepository rankRepository,
-    ISecurityEvidenceCutPointRepository cutPointRepository) : ISecurityEvidencePathRankQueryService
+    ISecurityEvidenceCutPointRepository cutPointRepository,
+    IProjectScopedOperationalSecurityFindingRepository findingRepository) : ISecurityEvidencePathRankQueryService
 {
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
         ScopeContext scope,
@@ -110,6 +111,16 @@ public sealed class SecurityEvidencePathRankQueryService(
             }
         }
 
+        List<(Guid PathId, Guid SnapshotId)> rankedPathKeys = ranks
+            .Select(rank => (rank.PathId, rank.SnapshotId))
+            .ToList();
+
+        HashSet<Guid> aiAgentExposurePathIds = await OperationalSecurityPathAiAgentExposureResolver.ResolvePathIdsAsync(
+            projectScope,
+            rankedPathKeys,
+            findingRepository,
+            cancellationToken);
+
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
         foreach (SecurityEvidencePathRankRecord rank in ranks)
@@ -120,7 +131,11 @@ public sealed class SecurityEvidencePathRankQueryService(
             }
 
             cutPointsByPath.TryGetValue((path.SnapshotId, path.PathId), out List<SecurityEvidenceCutPointRecord>? relatedCutPoints);
-            summaries.Add(MapSummary(rank, path, relatedCutPoints ?? []));
+            summaries.Add(MapSummary(
+                rank,
+                path,
+                relatedCutPoints ?? [],
+                aiAgentExposurePathIds.Contains(rank.PathId)));
         }
 
         return new SecurityEvidencePathRankedPageResponse
@@ -226,7 +241,8 @@ public sealed class SecurityEvidencePathRankQueryService(
     private static SecurityEvidencePathRankSummaryResponse MapSummary(
         SecurityEvidencePathRankRecord rank,
         SecurityEvidencePathRecord path,
-        IReadOnlyList<SecurityEvidenceCutPointRecord> relatedCutPoints) =>
+        IReadOnlyList<SecurityEvidenceCutPointRecord> relatedCutPoints,
+        bool aiAgentExposure) =>
         new()
         {
             PathId = rank.PathId,
@@ -246,5 +262,6 @@ public sealed class SecurityEvidencePathRankQueryService(
             RelatedCutPoints = relatedCutPoints
                 .Select(SecurityEvidenceCutPointResponseMapper.MapSummary)
                 .ToList(),
+            AiAgentExposure = aiAgentExposure,
         };
 }

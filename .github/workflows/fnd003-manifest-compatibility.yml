@@ -3,6 +3,11 @@ name: FND-003 Manifest Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd003-manifest-compatibility.yml"
+      - "schemas/extensions/manifest/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd003_manifest_contract.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

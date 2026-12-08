@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { useAlertsInboxPageQuery } from "@/components/alerts/use-alerts-inbox-queries";
+import { useOperatorShellStatusConcernFetchEnabled } from "@/components/shell/OperatorShellStatusQueryGate";
 import { useOperatorHomeWorkspaceActivity } from "@/components/operator-home/operator-home-workspace-activity-context";
 import { useArchitectureDraftRegistryEntries } from "@/hooks/use-architecture-draft-registry-entries";
 import { useGovernanceReviewsAwaitingActionQuery } from "@/hooks/use-governance-reviews-awaiting-action-query";
@@ -22,10 +23,12 @@ export function useAttentionPartitionPreviews(): Readonly<Record<OperatorAttenti
   const incompleteWizards = listIncompleteWizardSignals();
   const { summaries } = useOperatorAttentionSummary({ runs });
   const { items: awaitingItems } = useGovernanceReviewsAwaitingActionQuery();
+  const concernFetchEnabled = useOperatorShellStatusConcernFetchEnabled();
   const alertsQuery = useAlertsInboxPageQuery({
     status: "Open",
     cursor: "",
     initialModel: null,
+    enabled: concernFetchEnabled,
   });
 
   const topUnfinishedItem = useMemo(

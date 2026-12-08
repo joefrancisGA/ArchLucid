@@ -13,6 +13,7 @@ export const operatorQueryKeys = {
   tenantWorkspacesList: (scope: OperatorScopeQueryKey) =>
     ["operator", "tenant", "workspaces", scope] as const,
   tenantCostSettings: ["operator", "tenant", "cost-settings"] as const,
+  tenantWorkOwnershipDeletePolicy: ["operator", "tenant", "work-ownership-delete-policy"] as const,
   agentOutputQualityGateMode: ["operator", "admin", "agent-output-quality-gate-mode"] as const,
   findingEngineControls: ["operator", "admin", "finding-engine-controls"] as const,
   tenantUsageStatus: ["operator", "tenant", "usage-status"] as const,
@@ -83,6 +84,10 @@ export const operatorQueryKeys = {
   governanceAssignedToMeFindingsCount: (scope: OperatorScopeQueryKey) =>
     ["operator", "governance", "findings-queue", "assigned-to-me-count", scope] as const,
   corePilotCommitContext: ["operator", "core-pilot", "commit-context"] as const,
+  corePilotCommitContextQueryKey: (seedRunIds: readonly string[] | null) =>
+    seedRunIds === null
+      ? operatorQueryKeys.corePilotCommitContext
+      : ([...operatorQueryKeys.corePilotCommitContext, { seedRunIds }] as const),
   corePilotTeamChecklist: ["operator", "tenant", "core-pilot-team-checklist"] as const,
   pilotRecentDeltas: (scope: OperatorScopeQueryKey, count: number) =>
     ["operator", "pilots", "recent-deltas", scope, { count }] as const,

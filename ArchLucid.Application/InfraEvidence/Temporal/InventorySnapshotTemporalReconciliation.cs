@@ -4,6 +4,7 @@ using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Application.InfraEvidence.Temporal.TemporalEvidence;
 using static ArchLucid.Application.InfraEvidence.Temporal.TemporalRecollectionRunner;
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
 
 namespace ArchLucid.Application.InfraEvidence.Temporal;
 
@@ -22,6 +23,7 @@ internal static class InventorySnapshotTemporalReconciliation
         IReadOnlyList<AzureInventoryResourceRecord> resources,
         ITemporalObservationRefreshReader refreshReader,
         TimeProvider clock,
+        Placement maintenanceCapturePlacement = Placement.OutsideAllWindows,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(header);
@@ -44,6 +46,22 @@ internal static class InventorySnapshotTemporalReconciliation
                     coherence.Band.ToString(),
                     coherence.Reason,
                     ScopedSnapshotTemporalReconciliationPolicy.DispositionSupportedWithoutRecollection,
+                    0,
+                    null,
+                    recordedUtc),
+                null);
+        }
+
+        if (MaintenanceAwareTemporalRecollectionGate.ShouldDeferRecollection(maintenanceCapturePlacement))
+        {
+            return new(
+                coherence,
+                new TemporalSnapshotReconciliationReceipt(
+                    scope,
+                    SourceInventoryMaterialize,
+                    coherence.Band.ToString(),
+                    coherence.Reason,
+                    MaintenanceAwareTemporalRecollectionGate.DeferralDisposition,
                     0,
                     null,
                     recordedUtc),
