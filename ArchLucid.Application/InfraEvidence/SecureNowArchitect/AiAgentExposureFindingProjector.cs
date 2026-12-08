@@ -25,6 +25,11 @@ public static class AiAgentExposureFindingProjector
         if (AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot))
         {
             metadata[SecureNowArchitectConstants.AiRetrievalStoreWriteExposureMetadataKey] = "true";
+
+            if (AiRetrievalStoreSearchIndexAclEvidence.RequiresInsufficientEvidenceForRetrievalWrite(snapshot, candidate))
+            {
+                metadata[SecureNowArchitectConstants.AiRetrievalStoreIndexAclInsufficientMetadataKey] = "true";
+            }
         }
     }
 
