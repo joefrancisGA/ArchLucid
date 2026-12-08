@@ -17,12 +17,18 @@ class Fnd185Fnd186AiExposureRemainderSmokeTests(unittest.TestCase):
         self.assertIn("aiworkloadexposure", remainder.replace(" ", ""))
         self.assertIn("ai-workload-identity-bindings", remainder)
         plan = PLAN.read_text(encoding="utf-8").lower()
-        self.assertIn("hub `aiworkloadexposure`", plan)
+        self.assertIn("hubexposure", plan.replace(" ", ""))
+        self.assertIn("bindings list api", plan)
 
-    def test_high_backlog_still_tracks_open_ai_exposure_rows(self) -> None:
-        text = BACKLOG.read_text(encoding="utf-8").lower()
-        for fid in ("fnd-185", "fnd-186", "fnd-193"):
-            self.assertIn(f"| {fid} |", text)
+    def test_backlog_ai_exposure_section_has_no_active_high_rows(self) -> None:
+        text = BACKLOG.read_text(encoding="utf-8")
+        start = text.find("#### 2.0 foundations — SecureNow AI agent exposure")
+        self.assertGreater(start, 0)
+        end = text.find("### Medium", start)
+        self.assertGreater(end, start)
+        section = text[start:end]
+        self.assertIn("(0 active rows)", section)
+        self.assertNotIn("| ID | Technical item |", section)
 
 
 if __name__ == "__main__":
