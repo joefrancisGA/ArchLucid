@@ -70,6 +70,8 @@ python3 scripts/tests/test_fnd187_inventory_closeout_smoke.py
 python3 scripts/tests/test_fnd140_evidence_smoke.py
 python3 scripts/tests/test_fnd191_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd192_foundry_visibility_decision_smoke.py
+python3 scripts/tests/test_fnd192_foundry_lab_package_analyzer.py
+python3 scripts/tests/test_fnd194_inventory_guardrails_id_smoke.py
 python3 scripts/tests/test_fnd102_closeout_smoke.py
 python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
 

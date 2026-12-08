@@ -66,7 +66,7 @@ Replace `NN` with 26, 27, 28, or 29.
 - Store secret values. A Key Vault secret URI is an id, not the secret.
 - Mint an ARM id from a connection string, FQDN-only backend, or IP address. Skip that row.
 - Put these edges on the Data flow canvas beyond the existing catalog `Row` / `Excluded` choice.
-- Reopen IE-RF-01–IE-RF-12, FND-185–FND-192, GTM M-90 / M-44 / M-91 / M-92, or TB-135 / TB-136.
+- Reopen IE-RF-01–IE-RF-12, inventory FND-185–FND-191 / FND-194, GTM M-90 / M-44 / M-91 / M-92, or TB-135 / TB-136.
 - Collapse review workspace tabs.
 
 If a property path below does not exist on a real ARM payload, skip that one edge, say so in the PR, and continue. Do not invent a stand-in property.
