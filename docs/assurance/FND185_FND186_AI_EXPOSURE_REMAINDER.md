@@ -1,6 +1,8 @@
-# FND-185 / FND-186 — AI exposure remainder (after 2026-12-08 slice)
+# FND-185 / FND-186 — AI exposure remainder (optional follow-ups)
 
-**Scope:** Tracks what is still open on the SecureNow AI agent exposure plan after classifier UI tags and hub `aiWorkloadExposure` (read-only binding).
+**Engineering closeout:** [`FND185_FND186_ENGINEERING_CLOSEOUT.md`](FND185_FND186_ENGINEERING_CLOSEOUT.md) (2026-12-08).
+
+**Scope:** Optional polish only — not required for FND-187+ path engines or operator inspect surfaces.
 
 ## FND-185 — AI workload classification
 
@@ -11,9 +13,10 @@
 | Resource hub kind tag | Shipped (this slice) |
 | Data-flow stage parity test (classified types resolve a stage) | Shipped (this slice) |
 | Explorer list API `aiWorkloadKind` on `CloudResourceSummary` | Shipped (this slice) |
-| Persisted workload tag column on `CloudResourceIdentities` | **Open** — optional SQL polish; list API classifies from `resourceType` |
+| Persisted workload tag column on `CloudResourceIdentities` | Shipped — migration **458**; materialize upsert + explorer prefers stored `AiWorkloadKind` with `resourceType` fallback |
 | ML workspace data-flow stage parity | Shipped (Transform stage in `AzureInventoryDataFlowStageResolver`) |
-| Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped (this slice) |
+| Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped |
+| Resource hub snapshot bindings panel | Shipped |
 
 ## FND-186 — Workload identity binding
 

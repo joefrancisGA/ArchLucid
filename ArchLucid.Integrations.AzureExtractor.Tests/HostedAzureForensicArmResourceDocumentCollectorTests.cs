@@ -89,12 +89,73 @@ public sealed class HostedAzureForensicArmResourceDocumentCollectorTests
                 listDocuments,
                 NullLogger.Instance,
                 maxReaderGetAttemptsOverride: 1,
+                maxReaderGetAttemptsPerSubscriptionOverride: null,
                 CancellationToken.None);
 
         Assert.Single(result.CollectionWarnings, warning =>
             warning.StartsWith(AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted, StringComparison.Ordinal));
         Assert.Equal(1, getCalls);
         Assert.Equal(2, result.Documents.Count);
+    }
+
+    [Fact]
+    public async Task CollectAsync_emits_per_subscription_budget_warning_without_blocking_other_subscriptions()
+    {
+        const string thinListJson = """{"properties":{"provisioningState":"Succeeded"}}""";
+        const string readerJson = """{"properties":{"provisioningState":"Succeeded","supportsHttpsTrafficOnly":true}}""";
+
+        int getCalls = 0;
+        StubHttpMessageHandler handler = new(_ =>
+        {
+            getCalls++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(readerJson, Encoding.UTF8, "application/json"),
+            };
+        });
+        GetOnlyHostedAzureArmReadClient client = new(new HttpClient(handler), NullLogger<GetOnlyHostedAzureArmReadClient>.Instance);
+
+        HostedAzureArmResourceRecord subA1 = CreateStorageRecord(
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1");
+        HostedAzureArmResourceRecord subA2 = CreateStorageRecord(
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa2");
+        HostedAzureArmResourceRecord subB1 = CreateStorageRecord(
+            "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sb1");
+
+        HostedAzureArmResourceRecord[] resources = [subA1, subA2, subB1];
+        Dictionary<string, string> listDocuments = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            listDocuments[resource.ResourceId] = thinListJson;
+        }
+
+        HostedAzureForensicArmResourceDocumentCollectResult result =
+            await HostedAzureForensicArmResourceDocumentCollector.CollectAsync(
+                client,
+                "token",
+                resources,
+                listDocuments,
+                NullLogger.Instance,
+                maxReaderGetAttemptsOverride: null,
+                maxReaderGetAttemptsPerSubscriptionOverride: 1,
+                CancellationToken.None);
+
+        Assert.Single(
+            result.CollectionWarnings,
+            warning =>
+                warning.Equals(
+                    $"{AzureInventoryForensicCompletenessWarningCodes.ReaderGetSubscriptionBudgetExhaustedPrefix}11111111-1111-1111-1111-111111111111",
+                    StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            result.CollectionWarnings,
+            warning => warning.Contains("22222222-2222-2222-2222-222222222222", StringComparison.Ordinal));
+        Assert.Equal(2, getCalls);
+
+        AzureInventoryForensicArmResourceDocumentRow subBRow = Assert.Single(
+            result.Documents,
+            row => row.ResourceId.Contains("sb1", StringComparison.Ordinal));
+        Assert.Equal(AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet, subBRow.CaptureSource);
     }
 
     [Fact]

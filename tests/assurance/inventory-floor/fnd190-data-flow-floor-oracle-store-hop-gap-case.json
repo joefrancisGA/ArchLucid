@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "caseId": "store-reach-hop-gap",
+  "resources": [],
+  "relationships": [
+    {
+      "fromResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe1",
+      "toResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+      "associationType": "peReachableTarget",
+      "fromArmType": "Microsoft.Network/privateEndpoints",
+      "toArmType": "Microsoft.Storage/storageAccounts"
+    }
+  ],
+  "canvasNodeIds": [],
+  "paintedEdgeKeys": [],
+  "expectedGapCount": 1,
+  "expectedGapKinds": ["StoreReachHop"]
+}

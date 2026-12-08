@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "caseId": "source-card-gap",
+  "resources": [
+    {
+      "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1/linkedServices/SqlLinked",
+      "armType": "Microsoft.DataFactory/factories/linkedservices",
+      "isExternalSource": true
+    }
+  ],
+  "relationships": [],
+  "canvasNodeIds": [],
+  "paintedEdgeKeys": [],
+  "expectedGapCount": 1,
+  "expectedGapKinds": ["SourceCard"]
+}
