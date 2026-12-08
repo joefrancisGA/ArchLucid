@@ -22,6 +22,8 @@ export type FindingInspectGovernanceStickinessPanelProps = {
   readonly recommendedActions?: readonly string[];
   readonly approvedDecisionTitles?: readonly string[];
   readonly latestDispositionRowVersionBase64?: string | null;
+  readonly conditionalRiskAcceptanceFindingSuppressed?: boolean;
+  readonly conditionalRiskAcceptanceLifecycleOutcomeWire?: string | null;
 };
 
 export function useFindingInspectGovernanceStickiness(
@@ -37,6 +39,8 @@ export function useFindingInspectGovernanceStickiness(
     recommendedActions = [],
     approvedDecisionTitles = [],
     latestDispositionRowVersionBase64 = null,
+    conditionalRiskAcceptanceFindingSuppressed = false,
+    conditionalRiskAcceptanceLifecycleOutcomeWire = null,
   } = props;
   const canMutate = useOperateCapability();
   const buyerPolishedShell = useProductionEvalChrome();
@@ -75,6 +79,7 @@ export function useFindingInspectGovernanceStickiness(
     setBusyAction,
     resolveMutationError,
     latestDispositionRowVersionBase64,
+    conditionalRiskAcceptanceFindingSuppressed,
   });
 
   const waivers = useFindingInspectGovernanceStickinessWaivers({
@@ -181,5 +186,7 @@ export function useFindingInspectGovernanceStickiness(
     dispositionConflict: dispositions.dispositionConflict,
     reloadDispositionConflict: dispositions.reloadDispositionConflict,
     dismissDispositionConflict: dispositions.dismissDispositionConflict,
+    conditionalRiskAcceptanceFindingSuppressed,
+    conditionalRiskAcceptanceLifecycleOutcomeWire,
   };
 }

@@ -24,6 +24,8 @@ class Fnd138139CloseoutDocSmokeTests(unittest.TestCase):
             lower = text.lower()
             self.assertIn("fnd138_139_engineering_slice.md", lower)
             self.assertIn("g-assurance-46", lower)
+            self.assertIn("owner sign-off", lower)
+            self.assertIn("disposition suppression", lower)
 
         self.assertIn("G-ASSURANCE-46", text138)
         self.assertIn("458", text138)
