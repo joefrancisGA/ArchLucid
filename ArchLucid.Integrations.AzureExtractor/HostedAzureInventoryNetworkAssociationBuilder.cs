@@ -131,6 +131,7 @@ internal static partial class HostedAzureInventoryNetworkAssociationBuilder
             AddAssociationTailBatch26(resource, rows, keys);
             AddAssociationTailBatch27(resource, rows, keys);
             AddAssociationTailBatch28(resource, rows, keys);
+            AddAssociationTailBatch29(resource, rows, keys);
         }
 
         AddContainerAppEnvironmentLogAnalyticsAssociations(resources, rows, keys);

@@ -398,6 +398,40 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string ApimBackendToResource = "apimBackendToResource";
 
+    public const string ApimCertificateToKeyVault = "apimCertificateToKeyVault";
+
+    public const string ActionGroupToArmReceiver = "actionGroupToArmReceiver";
+
+    public const string ActivityLogAlertToActionGroup = "activityLogAlertToActionGroup";
+
+    public const string ActivityLogAlertToScope = "activityLogAlertToScope";
+
+    public const string ScheduledQueryRuleToActionGroup = "scheduledQueryRuleToActionGroup";
+
+    public const string ScheduledQueryRuleToWorkspace = "scheduledQueryRuleToWorkspace";
+
+    public const string DataCollectionRuleToEndpoint = "dataCollectionRuleToEndpoint";
+
+    public const string LogAnalyticsDataExportToDestination = "logAnalyticsDataExportToDestination";
+
+    public const string AlertProcessingRuleToScope = "alertProcessingRuleToScope";
+
+    public const string MaintenanceAssignmentToConfiguration = "maintenanceAssignmentToConfiguration";
+
+    public const string BackupInstanceToPolicy = "backupInstanceToPolicy";
+
+    public const string StorageSyncCloudEndpointToStorage = "storageSyncCloudEndpointToStorage";
+
+    public const string SqlVulnerabilityAssessmentToStorage = "sqlVulnerabilityAssessmentToStorage";
+
+    public const string PolicyAssignmentToScope = "policyAssignmentToScope";
+
+    public const string AppConfigurationReplicaToStore = "appConfigurationReplicaToStore";
+
+    public const string DigitalTwinsToEventHub = "digitalTwinsToEventHub";
+
+    public const string BotServiceToApplicationInsights = "botServiceToApplicationInsights";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -1367,6 +1401,23 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(FrontDoorOriginToPrivateLink, AzureInventoryRelationshipArmKind.FrontDoor, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-front-door-origin-private-link"),
         Observed(AfdRouteToOriginGroup, AzureInventoryRelationshipArmKind.FrontDoor, AzureInventoryRelationshipArmKind.FrontDoor, "ROUTES_TO", "inventory-afd-route-origin-group"),
         Observed(ApimBackendToResource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-apim-backend-resource"),
+        Observed(ApimCertificateToKeyVault, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.KeyVault, "CONNECTS_TO", "inventory-apim-certificate-key-vault"),
+        Observed(ActionGroupToArmReceiver, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-action-group-arm-receiver"),
+        Observed(ActivityLogAlertToActionGroup, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-activity-log-alert-action-group"),
+        Observed(ActivityLogAlertToScope, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-activity-log-alert-scope"),
+        Observed(ScheduledQueryRuleToActionGroup, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-scheduled-query-rule-action-group"),
+        Observed(ScheduledQueryRuleToWorkspace, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-scheduled-query-rule-workspace"),
+        Observed(DataCollectionRuleToEndpoint, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-data-collection-rule-endpoint"),
+        Observed(LogAnalyticsDataExportToDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-log-analytics-data-export-destination"),
+        Observed(AlertProcessingRuleToScope, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-alert-processing-rule-scope"),
+        Observed(MaintenanceAssignmentToConfiguration, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-maintenance-assignment-configuration"),
+        Observed(BackupInstanceToPolicy, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-backup-instance-policy"),
+        Observed(StorageSyncCloudEndpointToStorage, AzureInventoryRelationshipArmKind.StorageAccount, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-storage-sync-cloud-endpoint-storage"),
+        Observed(SqlVulnerabilityAssessmentToStorage, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.StorageAccount, "CONNECTS_TO", "inventory-sql-vulnerability-assessment-storage"),
+        Observed(PolicyAssignmentToScope, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-policy-assignment-scope"),
+        Observed(AppConfigurationReplicaToStore, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-app-configuration-replica-store"),
+        Observed(DigitalTwinsToEventHub, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.EventHub, "CONNECTS_TO", "inventory-digital-twins-event-hub"),
+        Observed(BotServiceToApplicationInsights, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-bot-service-application-insights"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =

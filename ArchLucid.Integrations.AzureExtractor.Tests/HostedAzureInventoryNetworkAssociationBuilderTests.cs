@@ -1509,6 +1509,95 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch29_monitor_backup_and_governance_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000008";
+        string Arm(string rest) => $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/{rest}";
+        string vaultId = Arm("Microsoft.KeyVault/vaults/kv1");
+        string logicAppId = Arm("Microsoft.Logic/workflows/wf1");
+        string functionId = Arm("Microsoft.Web/sites/func1");
+        string automationId = Arm("Microsoft.Automation/automationAccounts/aa1");
+        string actionGroupId = Arm("Microsoft.Insights/actionGroups/ag1");
+        string vmId = Arm("Microsoft.Compute/virtualMachines/vm1");
+        string workspaceId = Arm("Microsoft.OperationalInsights/workspaces/law1");
+        string endpointId = Arm("Microsoft.Insights/dataCollectionEndpoints/dce1");
+        string storageId = Arm("Microsoft.Storage/storageAccounts/audit");
+        string configurationId = Arm("Microsoft.Maintenance/maintenanceConfigurations/cfg1");
+        string policyId = Arm("Microsoft.DataProtection/backupVaults/bv1/backupPolicies/pol1");
+        string eventHubId = Arm("Microsoft.EventHub/namespaces/eh1");
+        string insightsId = Arm("Microsoft.Insights/components/ai1");
+        string storeId = Arm("Microsoft.AppConfiguration/configurationStores/appcs1");
+        string scopeId = $"/subscriptions/{subscriptionId}";
+        string assignmentId = $"{scopeId}/providers/Microsoft.Authorization/policyAssignments/assign1";
+        string recordScopeId = $"/subscriptions/{subscriptionId}/resourceGroups/rg";
+        string recordAssignmentId = $"{recordScopeId}/providers/Microsoft.Authorization/policyAssignments/assign2";
+        string logicReceivers = $$"""[ { "resourceId": "{{logicAppId}}" } ]""";
+        string functionReceivers = $$"""[ { "functionAppResourceId": "{{functionId}}" } ]""";
+        string automationReceivers = $$"""[ { "automationAccountId": "{{automationId}}" } ]""";
+        string alertActions = $$"""{ "actionGroups": [ { "actionGroupId": "{{actionGroupId}}" } ] }""";
+        string alertScopes = $$"""[ "{{vmId}}" ]""";
+        string queryActions = $$"""{ "actionGroups": [ "{{actionGroupId}}" ] }""";
+        string querySource = $$"""{ "dataSourceId": "{{workspaceId}}" }""";
+        string queryScopes = $$"""[ "{{workspaceId}}", "{{vmId}}" ]""";
+        string destination = $$"""{ "resourceId": "{{storageId}}" }""";
+        string processingScopes = $$"""[ "{{vmId}}" ]""";
+        string policyInfo = $$"""{ "policyId": "{{policyId}}" }""";
+        string keyVault = """{ "secretIdentifier": "https://kv1.vault.azure.net/secrets/cert" }""";
+        string maintenanceId = $"{vmId}/providers/Microsoft.Maintenance/configurationAssignments/assign1";
+        string exportId = $"{workspaceId}/dataExports/export1";
+        string replicaId = $"{storeId}/replicas/rep1";
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new("Microsoft.ApiManagement/service/certificates", Arm("Microsoft.ApiManagement/service/apim1/certificates/cert1"), "cert1", "eastus", null, null, new Dictionary<string, object?> { ["keyVault"] = keyVault }),
+            new("Microsoft.Insights/actionGroups", Arm("Microsoft.Insights/actionGroups/ag1"), "ag1", "eastus", null, null, new Dictionary<string, object?> { ["logicAppReceivers"] = logicReceivers, ["azureFunctionReceivers"] = functionReceivers, ["automationRunbookReceivers"] = automationReceivers }),
+            new("Microsoft.Insights/activityLogAlerts", Arm("Microsoft.Insights/activityLogAlerts/ala1"), "ala1", "eastus", null, null, new Dictionary<string, object?> { ["actions"] = alertActions, ["scopes"] = alertScopes }),
+            new("Microsoft.Insights/scheduledQueryRules", Arm("Microsoft.Insights/scheduledQueryRules/sqr1"), "sqr1", "eastus", null, null, new Dictionary<string, object?> { ["actions"] = queryActions, ["source"] = querySource, ["scopes"] = queryScopes }),
+            new("Microsoft.Insights/dataCollectionRules", Arm("Microsoft.Insights/dataCollectionRules/dcr1"), "dcr1", "eastus", null, null, new Dictionary<string, object?> { ["dataCollectionEndpointId"] = endpointId }),
+            new("Microsoft.OperationalInsights/workspaces/dataExports", exportId, "export1", "eastus", null, null, new Dictionary<string, object?> { ["destination"] = destination }),
+            new("Microsoft.AlertsManagement/alertProcessingRules", Arm("Microsoft.AlertsManagement/alertProcessingRules/apr1"), "apr1", "eastus", null, null, new Dictionary<string, object?> { ["scopes"] = processingScopes }),
+            new("Microsoft.Maintenance/configurationAssignments", maintenanceId, "assign1", "eastus", null, null, new Dictionary<string, object?> { ["maintenanceConfigurationId"] = configurationId }),
+            new("Microsoft.DataProtection/backupVaults/backupInstances", Arm("Microsoft.DataProtection/backupVaults/bv1/backupInstances/bi1"), "bi1", "eastus", null, null, new Dictionary<string, object?> { ["policyInfo"] = policyInfo }),
+            new("Microsoft.StorageSync/storageSyncServices/syncGroups/cloudEndpoints", Arm("Microsoft.StorageSync/storageSyncServices/ss1/syncGroups/sg1/cloudEndpoints/ce1"), "ce1", "eastus", null, null, new Dictionary<string, object?> { ["storageAccountResourceId"] = storageId }),
+            new("Microsoft.Sql/servers/vulnerabilityAssessments", Arm("Microsoft.Sql/servers/sql1/vulnerabilityAssessments/default"), "default", "eastus", null, null, new Dictionary<string, object?> { ["storageContainerPath"] = "https://audit.blob.core.windows.net/vulnerability-assessment" }),
+            new("Microsoft.Authorization/policyAssignments", assignmentId, "assign1", "eastus", null, null, new Dictionary<string, object?> { ["scope"] = scopeId }),
+            new("Microsoft.AppConfiguration/configurationStores/replicas", replicaId, "rep1", "eastus", null, null, new Dictionary<string, object?>()),
+            new("Microsoft.DigitalTwins/digitalTwinsInstances/endpoints", Arm("Microsoft.DigitalTwins/digitalTwinsInstances/dt1/endpoints/eh"), "eh", "eastus", null, null, new Dictionary<string, object?> { ["eventHubResourceId"] = eventHubId }),
+            new("Microsoft.BotService/botServices", Arm("Microsoft.BotService/botServices/bot1"), "bot1", "eastus", null, null, new Dictionary<string, object?> { ["applicationInsightsResourceId"] = insightsId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> policyRows =
+            HostedAzureInventoryNetworkAssociationBuilder.BuildPolicyAssignmentScopeAssociations(
+            [
+                new HostedAzureArmPolicyAssignmentRecord(recordScopeId, Arm("Microsoft.Authorization/policyDefinitions/def1"), "assign2", recordAssignmentId),
+            ]);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApimCertificateToKeyVault && row.ToResourceId == vaultId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ActionGroupToArmReceiver && row.ToResourceId == logicAppId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ActionGroupToArmReceiver && row.ToResourceId == functionId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ActionGroupToArmReceiver && row.ToResourceId == automationId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ActivityLogAlertToActionGroup && row.ToResourceId == actionGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ActivityLogAlertToScope && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ScheduledQueryRuleToActionGroup && row.ToResourceId == actionGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ScheduledQueryRuleToWorkspace && row.ToResourceId == workspaceId);
+        Assert.DoesNotContain(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ScheduledQueryRuleToWorkspace && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DataCollectionRuleToEndpoint && row.ToResourceId == endpointId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LogAnalyticsDataExportToDestination && row.FromResourceId == workspaceId && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AlertProcessingRuleToScope && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MaintenanceAssignmentToConfiguration && row.FromResourceId == vmId && row.ToResourceId == configurationId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BackupInstanceToPolicy && row.ToResourceId == policyId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StorageSyncCloudEndpointToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlVulnerabilityAssessmentToStorage && row.ToResourceId == storageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PolicyAssignmentToScope && row.FromResourceId == assignmentId && row.ToResourceId == scopeId);
+        Assert.Contains(policyRows, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PolicyAssignmentToScope && row.FromResourceId == recordAssignmentId && row.ToResourceId == recordScopeId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AppConfigurationReplicaToStore && row.ToResourceId == storeId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DigitalTwinsToEventHub && row.ToResourceId == eventHubId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BotServiceToApplicationInsights && row.ToResourceId == insightsId);
+    }
+
+    [Fact]
     public void Build_emits_batch28_data_platform_and_edge_associations()
     {
         const string subscriptionId = "00000000-0000-0000-0000-000000000007";

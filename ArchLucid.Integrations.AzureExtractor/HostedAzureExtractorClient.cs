@@ -152,6 +152,9 @@ public sealed class HostedAzureExtractorClient(
         networkAssociations.AddRange(
             HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(diagnosticSettings));
 
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildPolicyAssignmentScopeAssociations(policyAssignments));
+
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
         networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
 
@@ -526,6 +529,9 @@ public sealed class HostedAzureExtractorClient(
 
         networkAssociations.AddRange(
             HostedAzureInventoryNetworkAssociationBuilder.BuildDiagnosticSettingAssociations(diagnosticSettings));
+
+        networkAssociations.AddRange(
+            HostedAzureInventoryNetworkAssociationBuilder.BuildPolicyAssignmentScopeAssociations(policyAssignments));
 
         networkAssociations.AddRange(HostedAzureInventoryNsgAllowRuleBuilder.Build(resources));
         networkAssociations.AddRange(HostedAzureInventorySubnetServiceEndpointAssociationBuilder.Build(resources));
