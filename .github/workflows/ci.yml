@@ -87,7 +87,13 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - name: Require a numbered RC branch
+      - name: Block dispatch when repository kill-switch is set
+        if: vars.ARCHLUCID_CI_FULL_DISPATCH_DISABLED == 'true'
+        run: |
+          echo "::error::Full CI workflow_dispatch is disabled (set repository variable ARCHLUCID_CI_FULL_DISPATCH_DISABLED)."
+          exit 1
+
+      - name: Require master, main, or a numbered RC branch
         shell: bash
         run: |
           if [[ ! "$GITHUB_REF" =~ ^refs/heads/(RC[0-9]+|master|main)$ ]]; then

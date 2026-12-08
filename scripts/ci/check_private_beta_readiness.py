@@ -273,7 +273,7 @@ def _check_staging_dispatch(root: Path) -> list[str]:
     )
 
     return [
-        f"staging workflow is missing owner-approved RC35 dispatch marker: {marker}"
+        f"staging workflow is missing owner-approved trunk staging dispatch marker: {marker}"
         for marker in required_markers
         if marker not in content
     ]

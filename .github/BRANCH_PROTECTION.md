@@ -58,11 +58,9 @@ GitHub cannot apply rulesets from files in the repo. The list below is historica
 **Not in the five-check JSON** (do not pretend the live ruleset requires them):
 
 - `.NET: OpenAPI v1 contract snapshot (fail-fast)` — manual-dispatch only in `CI` and the push-corset workflow. Do not add this check as a required PR, merge-group or push context.
-- `Operator UI: private-beta access-path (JwtBearer)` — produced by `.github/workflows/private-beta-access-on-push.yml` on trunk push. **Do not** add as a sixth golden-cohort required check until the owner applies it after a green run. After the first green private-beta smoke on `master`, apply [`.github/rulesets/golden-cohort-gate-private-beta-addon.json`](rulesets/golden-cohort-gate-private-beta-addon.json) via `.\scripts\ci\apply-golden-cohort-gate-ruleset.ps1 -PayloadPath .github/rulesets/golden-cohort-gate-private-beta-addon.json` (or merge into `golden-cohort-gate-required-check.json`) and re-run the script (or add the check in GitHub Rulesets UI).
+- `Operator UI: private-beta access-path (JwtBearer)` — produced by **`ci.yml`** on **manual full CI** (`workflow_dispatch` on `master`). **Do not** add as a sixth golden-cohort required check until the owner witnesses a green run and applies [`.github/rulesets/golden-cohort-gate-private-beta-addon.json`](rulesets/golden-cohort-gate-private-beta-addon.json).
 
-Owner apply: `.\scripts\ci\apply-golden-cohort-gate-ruleset.ps1` after one green `ui-typecheck-on-push.yml` run that includes the beta-readiness job.
-
-**RC35 cut (2026-10-10):** branch `RC35` at `c059d8a2e2` — master plus `origin/RC34` merge (trunk-preferred). Re-run push corset and private-beta witnesses on `RC35` before applying ruleset changes.
+Owner apply: `.\scripts\ci\apply-golden-cohort-gate-ruleset.ps1` after green push corset + optional green private-beta full CI on `master`. See [`docs/engineering/GITHUB_ACTIONS_HYGIENE.md`](docs/engineering/GITHUB_ACTIONS_HYGIENE.md).
 
 **RC34 witness (2026-10-07):** completed run `37642959507` on SHA `5396261f3d` produced green gitleaks, typecheck, OpenAPI, beta-readiness, and push-corset jobs; private-beta JwtBearer run `37642959086` was also green. The live ruleset still targets `master`/`main`, so the private-beta addon remains an owner decision after a green `master` JwtBearer run. **Do not** apply [`.github/rulesets/golden-cohort-gate-private-beta-addon.json`](rulesets/golden-cohort-gate-private-beta-addon.json) until that condition is met.
 

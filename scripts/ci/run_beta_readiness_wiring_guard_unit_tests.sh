@@ -29,6 +29,7 @@ python3 -m unittest discover -s scripts/ci/tests -p "test_check_status_tag_kind_
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_npm_overrides_lockfile_sync.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_live_e2e_simulator_azure_openai_env.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_github_actions_run_block_scalars.py"
+python3 -m unittest discover -s scripts/ci/tests -p "test_check_workflow_pull_request_branches.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_workspace_mode_client_boundary.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_schemathesis_light_auth_paths.py"
 python3 -m unittest discover -s scripts/ci/tests -p "test_check_private_beta_access_coverage.py"

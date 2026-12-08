@@ -61,13 +61,13 @@ def main(argv: list[str] | None = None) -> int:
         if _E2E_DEMO_MARKER not in text:
             errors.append(
                 f"{_PUSH_REL}: {_JOB_NAME} must set {_E2E_DEMO_MARKER} "
-                "(parity with private-beta-access-on-push build)",
+                "(parity with ci.yml ui-e2e-live-beta-access build)",
             )
 
         if "npm run build:live-e2e" not in text:
             errors.append(
                 f"{_PUSH_REL}: {_JOB_NAME} must use npm run build:live-e2e "
-                "(parity with private-beta-access-on-push; skip build:docs-pdf)",
+                "(parity with ci.yml private-beta job; skip build:docs-pdf)",
             )
 
         if _LOCKFILE_GUARD not in text:

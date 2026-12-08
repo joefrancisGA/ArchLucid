@@ -1,7 +1,7 @@
 name: FND-010 Manifest Identity Persistence
 on:
   pull_request:
-    branches: [master, main, RC49]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Core/Manifest/IGoldenManifestRepository.cs'
       - 'ArchLucid.Persistence/Sql/GoldenManifestReadSql.cs'

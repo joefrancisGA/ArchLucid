@@ -28,6 +28,7 @@ python3 scripts/ci/check_status_tag_kind_warning.py
 python3 scripts/ci/check_npm_overrides_lockfile_sync.py
 python3 scripts/ci/check_live_e2e_simulator_azure_openai_env.py
 python3 scripts/ci/check_github_actions_run_block_scalars.py
+python3 scripts/ci/check_workflow_pull_request_branches.py
 python3 scripts/ci/check_workspace_mode_client_boundary.py
 python3 scripts/ci/check_schemathesis_light_auth_paths.py
 python3 scripts/ci/check_private_beta_access_coverage.py

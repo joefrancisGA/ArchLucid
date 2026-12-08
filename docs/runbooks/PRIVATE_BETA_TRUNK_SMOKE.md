@@ -1,4 +1,4 @@
-> **Scope:** Engineering triage for `private-beta-access-on-push.yml` — invite-wave JwtBearer Playwright on trunk. Human proof runs (Gate 1, G-REAL-06) are separate. Insight-density findings in beta reviews remain **advisory** under the ADR 0070 gate (`typed-engine-scored` telemetry) — do not treat them as procurement attestations.
+> **Scope:** Engineering triage for JwtBearer private-beta Playwright on trunk via **manual full CI** (`ci.yml` job `ui-e2e-live-beta-access`). Human proof runs (Gate 1, G-REAL-06) are separate. Insight-density findings in beta reviews remain **advisory** under the ADR 0070 gate (`typed-engine-scored` telemetry) — do not treat them as procurement attestations.
 
 # Private-beta trunk smoke — triage runbook
 
@@ -6,9 +6,10 @@
 
 | Field | Value |
 | --- | --- |
-| Workflow | `.github/workflows/private-beta-access-on-push.yml` |
+| Workflow | `.github/workflows/ci.yml` (`workflow_dispatch` on `master` / `main`) |
+| Job key | `ui-e2e-live-beta-access` |
 | Display name | `Operator UI: private-beta access-path (JwtBearer)` |
-| Specs (push workflow, `--workers=1`) | `live-api-scim-invite-substitute-smoke.spec.ts`, `live-api-invite-flow.spec.ts`, `live-api-private-beta-wave-3.spec.ts`, `live-api-private-beta-access.spec.ts` (lighter specs first for faster CI signal) |
+| Specs (`--workers=1`) | `live-api-private-beta-wave-3.spec.ts`, `live-api-private-beta-access.spec.ts` (invite-path specs run in other live-e2e jobs on full CI) |
 | Timeout | 120 minutes (job); 45 minutes per Playwright test in CI |
 
 ## Happy path (CI step order)
@@ -22,12 +23,7 @@
 
 ## Trunk hygiene during corset outages
 
-When `ui-typecheck-on-push.yml` is red on `master`, **pause feature merges** until push corset is green again. Burst merges bury the failing job name in the Actions queue and delay the first post-fix `private-beta-access-on-push` run. After a typecheck hotfix lands, wait for **both**:
-
-1. `Operator UI: typecheck (blocking)` **success** on `master`
-2. `Operator UI: private-beta access-path (JwtBearer)` to finish (success or actionable Playwright failure)
-
-Only then dispatch the full matrix (`bash scripts/ci/dispatch_full_ci_matrix.sh master`) or widen required ruleset checks.
+When `ui-typecheck-on-push.yml` is red on `master`, **pause feature merges** until push corset is green again. After a typecheck hotfix lands, wait for **`Operator UI: typecheck (blocking)`** on `master`, then run **Actions → CI → Run workflow** on `master` (or `bash scripts/ci/retrigger_private_beta_access_on_push.sh master`) when you need a fresh JwtBearer witness inside the full matrix.
 
 ## Trunk milestones (2026-09-06)
 
@@ -64,8 +60,8 @@ Only then dispatch the full matrix (`bash scripts/ci/dispatch_full_ci_matrix.sh 
 | create-run retry exhaustion | Cold SQL / Simulator queue | `LIVE_E2E_PRIVATE_BETA_ACCESS=1` caps attempts at **5** with 120s pre-create health poll (see `live-api-client.ts`) |
 | Reviews hub row not visible | Run list poll lag | `waitForArchitectureRunListIncludesRun` + `reviews-hub-row-{runId}` test id |
 | Authenticated dead-review navigation is flaky | Scope/session bootstrap or the first navigation settles after the route assertion starts | Retry the navigation and branded-not-found assertion together; do not turn a retry-only pass into a clean reliability claim |
-| Actions queue backlog | Many trunk merges enqueue parallel private-beta runs on different SHAs | Workflow uses **ref-level concurrency** (`private-beta-access-on-push-${{ github.ref }}`, `cancel-in-progress: true`) — only the latest `master` push runs; superseded SHAs cancel mid-flight. After heavy merge churn, **wait for the queue to drain** then `bash scripts/ci/retrigger_private_beta_access_on_push.sh master` so one run can finish Playwright. |
-| Superseded run `cancelled` mid-Playwright | New trunk push cancelled an older SHA smoke | Expected with branch concurrency; triage only the newest run for the SHA you care about |
+| Long full CI queue | Manual dispatch competes with other `workflow_dispatch` runs | Use `rc-dispatch-*` concurrency on numbered RC branches; on `master`, wait for the active matrix to finish or set `ARCHLUCID_CI_FULL_DISPATCH_DISABLED` only during emergencies (blocks new dispatches). |
+| Superseded run `cancelled` mid-Playwright | A newer dispatch or PR cancel supersedes the run | Triage the **newest** completed or failed run for the SHA you care about. |
 
 **Re-trigger after cancellation:** from a clone with `gh` authenticated:
 
@@ -73,49 +69,17 @@ Only then dispatch the full matrix (`bash scripts/ci/dispatch_full_ci_matrix.sh 
 bash scripts/ci/retrigger_private_beta_access_on_push.sh master
 ```
 
-Or **Actions → Private-beta access on push → Run workflow** (`workflow_dispatch`).
-
-### Smoke branch (merge-heavy trunk)
-
-When `master` merge churn keeps cancelling `private-beta-access-on-push` mid-Playwright, use the **frozen** isolated lane (do not merge `master` into it until the run finishes):
-
-| Field | Value |
-| --- | --- |
-| Branch | `cursor/al-beta-private-beta-frozen-7730` |
-| Pin | `scripts/ci/private_beta_frozen_branch.sha` |
-| Workflow | `.github/workflows/private-beta-access-smoke-branch.yml` |
-| Concurrency | `cancel-in-progress: false` (runs finish even if the lane branch is pushed again) |
-| Runbook | [PRIVATE_BETA_FROZEN_BRANCH.md](./PRIVATE_BETA_FROZEN_BRANCH.md) |
-
-Legacy lane branches (`cursor/al-beta-private-beta-smoke-lane-7730`, `cursor/al-beta-private-beta-e2e-fixes-7730`) may still exist; use **`workflow_dispatch`** or the frozen branch for new point-in-time runs.
-
-```bash
-bash scripts/ci/retrigger_private_beta_smoke_branch.sh cursor/al-beta-private-beta-frozen-7730
-```
-
-Artifact names use the `-smoke-branch` suffix (e.g. `ui-e2e-live-beta-access-smoke-branch-playwright-report`).
-
-Before changing `scripts/ci/private_beta_frozen_branch.sha`, pass the latest completed
-JwtBearer conclusion through the witness guard:
-
-```bash
-python3 scripts/ci/check_private_beta_pin_witness.py --conclusion success
-```
-
-The guard rejects `failure`, `cancelled`, and other non-success conclusions. With no
-conclusion it prints a notice and authorizes no pin change; the caller must still leave
-the pin unchanged. Do not advance the pin while the current frozen smoke is running.
+Or **Actions → CI → Run workflow** on `master`.
 
 ## Artifacts
 
-On failure, download from the workflow run (newest non-cancelled run on the target SHA):
+On failure, download from the workflow run (newest non-cancelled full CI run on the target SHA):
 
-1. `ui-e2e-live-beta-access-on-push-api-log` — API stderr from `dotnet run` (SQL timeouts, auth, Simulator faults)
-2. `ui-e2e-live-beta-access-on-push-playwright-report` — HTML trace summary
-3. `ui-e2e-live-beta-access-on-push-test-results` — per-test screenshots and traces
-4. `ui-e2e-live-beta-access-on-push-blob-report` — blob report for Playwright merge
-5. `ui-e2e-live-beta-access-on-push-failure-triage` — machine-readable triage rollup (push workflow)
-6. `ui-e2e-live-beta-access-failure-triage` — same rollup from full-matrix `ci.yml` job
+1. `ui-e2e-live-beta-access-api-log` — API stderr from `dotnet run` (SQL timeouts, auth, Simulator faults)
+2. `ui-e2e-live-beta-access-playwright-report` — HTML trace summary
+3. `ui-e2e-live-beta-access-test-results` — per-test screenshots and traces
+4. `ui-e2e-live-beta-access-blob-report` — blob report for Playwright merge
+5. `ui-e2e-live-beta-access-failure-triage` — machine-readable triage rollup
 
 **Triage order:** confirm Playwright step started (not stuck in queue) → check post-warm `/health/ready` lines in job log → open API log for exceptions during `createRun` → inspect Playwright trace for proxy/JWT failures.
 
@@ -124,10 +88,8 @@ For a machine-readable checklist, run `python3 scripts/ci/report_private_beta_pl
 **Download artifacts from a finished smoke run:**
 
 ```bash
-bash scripts/ci/fetch_private_beta_smoke_artifacts.sh <run-id> ./triage-out --lane smoke-branch
+bash scripts/ci/fetch_private_beta_smoke_artifacts.sh <run-id> ./triage-out --lane full-matrix
 ```
-
-Use `--lane trunk` for `private-beta-access-on-push` or `--lane full-matrix` for `ci.yml` `ui-e2e-live-beta-access`.
 
 **OpenAPI drift on push corset:** when `.NET: OpenAPI v1 contract snapshot (fail-fast)` fails after architecture or infrastructure API merges, regenerate from repo root:
 
@@ -144,15 +106,14 @@ Requires SQL Server, API with JwtBearer PEM, and `archlucid-ui` live-e2e build. 
 
 ## Full-matrix dispatch (optional)
 
-The same spec also runs in `.github/workflows/ci.yml` job `ui-e2e-live-beta-access` on **`workflow_dispatch`** full CI. Use **Actions → CI → Run workflow** on `master` when you need the private-beta smoke inside the full regression matrix (not only trunk push).
+Private-beta smoke runs only inside **`.github/workflows/ci.yml`** on **`workflow_dispatch`** (`master`, `main`, or a numbered `RC<n>` branch). There is no automatic push-triggered invite-wave workflow.
 
-Before promoting a fix between the default branch and the release cut, compare
-the canonical workflow and invitee proof directly from both refs:
+Compare workflow markers between refs when releasing:
 
 ```bash
 python3 scripts/ci/check_private_beta_ref_parity.py \
   --base-ref origin/master \
-  --release-ref origin/RC35
+  --release-ref origin/master
 ```
 
 ```bash
@@ -160,8 +121,6 @@ bash scripts/ci/dispatch_full_ci_matrix.sh master
 # Optional extended live-a11y matrix:
 bash scripts/ci/dispatch_full_ci_matrix.sh master true
 ```
-
-You can also re-run invite-wave smoke alone via **Actions → Private-beta access on push → Run workflow** (`workflow_dispatch` on `.github/workflows/private-beta-access-on-push.yml`).
 
 ```bash
 bash scripts/ci/retrigger_private_beta_access_on_push.sh master
@@ -177,6 +136,10 @@ cd archlucid-ui && npx playwright test live-api-private-beta-access.spec.ts --wo
 ```bash
 cd archlucid-ui && npx playwright test live-api-scim-invite-substitute-smoke.spec.ts live-api-invite-flow.spec.ts live-api-private-beta-wave-3.spec.ts live-api-private-beta-access.spec.ts --workers=1
 ```
+
+## Historical archive (RC35 release cut — retired)
+
+The sections below record **RC35-era** CI observations. Trunk operations use **`master`** and manual **`ci.yml`** dispatch only. Do not re-open `private-beta-access-on-push.yml`, frozen-branch smoke, or RC35 ruleset targets.
 
 ## RC35 staging-dispatch record — `c8c9102b2e`
 

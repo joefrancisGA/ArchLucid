@@ -3,7 +3,7 @@ name: FND-010 Scoped Admin Archive Regression
 # Validate the PR checkout only. Never dispatch a comprehensive master build.
 on:
   pull_request:
-    branches: [master, RC49]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Api/Services/Admin/AdminRunArchiveDiagnosticsService.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Interfaces/IRunRepository.cs'

@@ -92,7 +92,7 @@ After Gate 1 produces a sealed run, optional **FND-110** supersession pin proof:
 
 **Optional agent slices (no SQL):** run **`bash scripts/ci/run_optional_agent_slices.sh`** from repo root (FND-116 oracle, FND-111 preview parity, FND-110 in-memory HTTP pin, FND-118 scoped-absence harness). Index: [FND_ASSURANCE_AGENT_SLICES.md](../assurance/FND_ASSURANCE_AGENT_SLICES.md). FND-115 workbench contradiction mocks run in CI workflow `pr-fnd115-architecture-hub-contradiction.yml` (hub / diagrams / drift / diagram-reconcile matrix). Manual catalog: **Actions → FND assurance manual slice catalog** (`.github/workflows/fnd-assurance-manual-slice-catalog.yml`). Not part of default `release-smoke.ps1` unless you add `-RunPlaywright` with a targeted grep.
 
-**Access-path witness without local SQL:** rely on CI **`private-beta-access-on-push.yml`** (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
+**Access-path witness without local SQL:** dispatch **`ci.yml`** on `master` (`Operator UI: private-beta access-path (JwtBearer)`). Triage: [`docs/runbooks/PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 
 Attach success artifacts to RC per [`docs/runbooks/GATE_1_SHIP_GATE_EVIDENCE.md`](../runbooks/GATE_1_SHIP_GATE_EVIDENCE.md).
 
