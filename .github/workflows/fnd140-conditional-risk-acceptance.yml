@@ -53,5 +53,5 @@ jobs:
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
           python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice scripts.ci.tests.test_fnd140_all_worlds_checkpoints scripts.ci.tests.test_fnd140_incremental_matches_full -v
-          python3 -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke -v
+          python -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke scripts.tests.test_fnd140_regression_script_smoke -v
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release
