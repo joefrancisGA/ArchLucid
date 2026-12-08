@@ -3,6 +3,11 @@ name: FND-012 Risk Semantics Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd012-risk-semantics.yml"
+      - "schemas/risk/exposure-semantics/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd012_risk_semantics.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

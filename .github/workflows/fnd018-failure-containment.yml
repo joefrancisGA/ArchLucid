@@ -2,6 +2,11 @@ name: FND-018 Failure Containment Reference
 on:
   pull_request:
     branches: [master, main, architecture/fnd018-failure-containment]
+    paths:
+      - ".github/workflows/fnd018-failure-containment.yml"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd018_failure_containment.py"
+      - "scripts/tests/test_fnd018_resilience_controls.py"
   workflow_dispatch:
 permissions:
   contents: read
