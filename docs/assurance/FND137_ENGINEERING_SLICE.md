@@ -30,7 +30,7 @@
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` (graph neighborhood + scoped audit control evaluation when control id is a GUID) |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + `ConditionalRiskAcceptanceFindingLiveRiskResolver` (inspect repo wired in composition; graph neighborhood; GUID audit control eval) |
 | Severity ingest | New findings at Warning+ on sealed snapshot diff |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
@@ -38,7 +38,7 @@
 ## Not closed (remainder for FND-137 row)
 
 - FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
-- FND-138 live material risk scores (string control ids need mapping; risk still severity-derived)
+- FND-138 numeric material risk beyond finding-inspect severity mapping (string control ids still need audit mapping)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 
@@ -48,4 +48,5 @@
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
   --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 ```

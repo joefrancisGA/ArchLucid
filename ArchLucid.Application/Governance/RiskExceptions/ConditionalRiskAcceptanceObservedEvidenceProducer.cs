@@ -2,12 +2,14 @@ using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
 
 namespace ArchLucid.Application.Governance;
 
 /// <summary>Assembles FND-138 observed evidence from basis, inventory graph, and scoped audit control evaluations.</summary>
 public sealed class ConditionalRiskAcceptanceObservedEvidenceProducer(
-    IAuditControlEvaluationRepository? auditControlEvaluationRepository = null)
+    IAuditControlEvaluationRepository? auditControlEvaluationRepository = null,
+    IFindingInspectReadRepository? findingInspectReadRepository = null)
     : IConditionalRiskAcceptanceObservedEvidenceProducer
 {
     public async Task<ConditionalRiskAcceptanceObservedEvidenceDto?> TryAssembleAsync(
@@ -31,9 +33,17 @@ public sealed class ConditionalRiskAcceptanceObservedEvidenceProducer(
             basis,
             cancellationToken);
 
+        int? liveRisk = await ConditionalRiskAcceptanceFindingLiveRiskResolver.TryResolveRiskScoreAsync(
+            findingInspectReadRepository,
+            scope,
+            basis,
+            cancellationToken);
+
+        int risk = liveRisk ?? baseline.Risk;
+
         return new ConditionalRiskAcceptanceObservedEvidenceDto(
             baseline.Surface,
-            baseline.Risk,
+            risk,
             controlObservations,
             baseline.ControlValidUntilTick);
     }

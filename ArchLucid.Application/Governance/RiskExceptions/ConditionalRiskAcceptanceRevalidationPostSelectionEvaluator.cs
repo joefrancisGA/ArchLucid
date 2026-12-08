@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ArchLucid.Application.Governance;
 
-/// <summary>FND-137 → FND-138/139 read-only evaluation after selection (no observed-evidence producer yet).</summary>
+/// <summary>FND-137 → FND-138/139 read-only evaluation after selection via observed-evidence producer.</summary>
 public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator(
     IConditionalRiskAcceptanceRevalidationIndexStore indexStore,
     IRiskExceptionConditionalApprovalReader conditionalApprovalReader,

@@ -58,6 +58,8 @@ using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.Http;
 using ArchLucid.Core.Persistence.ApplicationPorts.Agents;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Core.Hosting;
 using ArchLucid.Core.Runs;
 using ArchLucid.Host.Core.Demo;
@@ -101,7 +103,10 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexMaintainer, ConditionalRiskAcceptanceRevalidationIndexMaintainer>();
         services.AddScoped<IRiskExceptionConditionalApprovalRecordedListener,
             ConditionalRiskAcceptanceRevalidationApprovalRecordedListener>();
-        services.AddScoped<IConditionalRiskAcceptanceObservedEvidenceProducer, ConditionalRiskAcceptanceObservedEvidenceProducer>();
+        services.AddScoped<IConditionalRiskAcceptanceObservedEvidenceProducer>(static sp =>
+            new ConditionalRiskAcceptanceObservedEvidenceProducer(
+                sp.GetService<IAuditControlEvaluationRepository>(),
+                sp.GetRequiredService<IFindingInspectReadRepository>()));
         services.AddScoped<ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationListener>();
         services.AddScoped<IConditionalRiskAcceptanceRevalidationListener>(static sp =>

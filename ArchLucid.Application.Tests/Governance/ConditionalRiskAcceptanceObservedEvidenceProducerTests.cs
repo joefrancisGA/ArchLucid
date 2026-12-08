@@ -5,6 +5,7 @@ using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
 
 using FluentAssertions;
 
@@ -16,6 +17,31 @@ namespace ArchLucid.Application.Tests.Governance;
 [Trait("Category", "Unit")]
 public sealed class ConditionalRiskAcceptanceObservedEvidenceProducerTests
 {
+    [Fact]
+    public async Task Uses_live_finding_severity_when_inspect_is_available()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RiskExceptionConditionalApprovalBasis basis = CreateBasis(Guid.NewGuid().ToString("D"));
+
+        Mock<IFindingInspectReadRepository> inspect = new(MockBehavior.Strict);
+        inspect.Setup(r => r.GetInspectAsync(
+                It.Is<ScopeContext>(s => s.ProjectId == scope.ProjectId),
+                "finding-a",
+                It.IsAny<CancellationToken>(),
+                FindingInspectReadOptions.MetadataOnly))
+            .ReturnsAsync(new FindingInspectResponse { Severity = FindingSeverity.Critical });
+
+        ConditionalRiskAcceptanceObservedEvidenceProducer sut = new(
+            auditControlEvaluationRepository: null,
+            findingInspectReadRepository: inspect.Object);
+
+        ConditionalRiskAcceptanceObservedEvidenceDto? evidence =
+            await sut.TryAssembleAsync(scope, inventoryGraph: null, basis);
+
+        evidence.Should().NotBeNull();
+        evidence!.Risk.Should().Be(30);
+    }
+
     [Fact]
     public async Task Loads_control_observation_when_control_id_is_guid_and_evaluation_exists()
     {
