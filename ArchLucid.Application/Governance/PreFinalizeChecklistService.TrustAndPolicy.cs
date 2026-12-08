@@ -64,6 +64,8 @@ public sealed partial class PreFinalizeChecklistService
             findings,
             findingsSnapshot);
 
+        Guid? azureEvidencePackageId = AgenticAiMcpRunAzureEvidencePackageResolver.TryGetAzureEvidencePackageId(run);
+
         PolicyPackCoverageProofOptions? coverageProofOptions =
             await AgenticAiMcpPackCoverageProofOptionsBuilder
                 .TryBuildAsync(
@@ -72,6 +74,8 @@ public sealed partial class PreFinalizeChecklistService
                     updatedScopeJson,
                     _operationalSecurityFindingRepository,
                     _unifiedGoldenManifestReader,
+                    _azureInventorySnapshotRepository,
+                    azureEvidencePackageId,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -96,8 +100,9 @@ public sealed partial class PreFinalizeChecklistService
         {
             ItemId = "policy-pack-coverage-proof",
             Title = "Policy pack evaluation coverage",
-            Detail =
-                $"{proof.UnprovenAssignmentCount} assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification.",
+            Detail = AgenticAiMcpPackCoverageProofDiagnostics.FormatChecklistDetail(
+                proof.UnprovenAssignmentCount,
+                proof.UnprovenAgentRuleSummaries),
             Status = PreFinalizeChecklistItemStatus.Advisory,
             Count = proof.UnprovenAssignmentCount,
         };

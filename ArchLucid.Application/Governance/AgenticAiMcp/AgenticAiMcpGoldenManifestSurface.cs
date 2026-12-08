@@ -38,8 +38,12 @@ public static class AgenticAiMcpGoldenManifestSurface
 
         foreach (ManifestRelationship relationship in manifest.Relationships)
         {
-            if (relationship.RelationshipType is RelationshipType.Calls or RelationshipType.AuthenticatesWith)
+            if (relationship.RelationshipType is RelationshipType.Calls
+                or RelationshipType.AuthenticatesWith
+                or RelationshipType.InvokesTool)
+            {
                 return true;
+            }
 
             if (ContainsToolLexeme(relationship.Description))
                 return true;

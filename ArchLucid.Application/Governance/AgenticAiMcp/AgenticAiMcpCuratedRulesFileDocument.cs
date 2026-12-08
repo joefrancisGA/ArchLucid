@@ -58,6 +58,13 @@ public sealed class AgenticAiMcpCuratedRulesFileRule
         get;
         set;
     }
+
+    [JsonPropertyName("evidenceHints")]
+    public List<string>? EvidenceHints
+    {
+        get;
+        set;
+    }
 }
 
 public sealed class AgenticAiMcpCuratedRulesFilePathEvidence
