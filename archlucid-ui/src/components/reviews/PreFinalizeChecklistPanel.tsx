@@ -19,10 +19,8 @@ import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mo
 import { isApiRequestError } from "@/lib/api-request-error";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { OPERATOR_CARD, OPERATOR_TYPOGRAPHY, type EnterpriseStatusKind } from "@/lib/design-tokens";
-import {
-  parsePolicyPackCoverageProofDetail,
-  POLICY_PACK_COVERAGE_PROOF_ITEM_ID,
-} from "@/lib/governance/policy-pack-coverage-proof-detail";
+import { POLICY_PACK_COVERAGE_PROOF_ITEM_ID } from "@/lib/governance/policy-pack-coverage-proof-detail";
+import { resolvePolicyPackCoverageProofDisplay } from "@/lib/governance/policy-pack-coverage-proof-display";
 import { preFinalizeChecklistBlockedReason } from "@/lib/runs/pre-finalize-checklist-blocked-reason";
 import type {
   PreFinalizeChecklistItem,
@@ -77,7 +75,7 @@ function StatusIcon({ status }: { readonly status: PreFinalizeChecklistItemStatu
 function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): React.JSX.Element {
   const coverageProofDetail =
     item.itemId === POLICY_PACK_COVERAGE_PROOF_ITEM_ID
-      ? parsePolicyPackCoverageProofDetail(item.detail)
+      ? resolvePolicyPackCoverageProofDisplay(item)
       : null;
 
   return (

@@ -44,6 +44,10 @@ public sealed class AgenticAiMcpPackCoverageProofDiagnosticsTests
         proof.UnprovenAgentRuleSummaries.Should().ContainSingle(summary =>
             summary.Contains("agent-registry-001", StringComparison.Ordinal)
             && summary.Contains("GPI manifest", StringComparison.Ordinal));
+
+        proof.UnprovenAgentRules.Should().ContainSingle(row =>
+            row.RuleId == "agent-registry-001"
+            && row.ProofKind == "GPI manifest");
     }
 
     [Fact]
