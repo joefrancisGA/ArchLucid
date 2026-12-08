@@ -2370,6 +2370,191 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_detects_cosmos_disabled_public_with_ip_rules_as_effective_public_enabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "cosmos-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "cdb",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cdb",
+                        ["tf.public_network_access"] = "Disabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.DocumentDB/databaseAccounts",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DocumentDB/databaseAccounts/cdb",
+                "properties": {
+                  "publicNetworkAccess": "Disabled",
+                  "ipRules": [ { "ipAddressOrRange": "10.0.0.4" } ]
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Enabled");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_event_hub_ip_rules_as_network_acl_deny()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "eh-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "eh",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh",
+                        ["tf.default_action"] = "Allow",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.EventHub/namespaces",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/eh",
+                "properties": {
+                  "networkRuleSets": {
+                    "defaultAction": "Allow",
+                    "ipRules": [ { "ipMask": "10.0.0.0/29" } ]
+                  }
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Deny");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_treats_hns_storage_with_network_acl_deny_as_public_network_disabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "st-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "st",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st",
+                        ["tf.public_network_access"] = "Enabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.Storage/storageAccounts",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st",
+                "properties": {
+                  "isHnsEnabled": true,
+                  "networkAcls": { "defaultAction": "Deny" }
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Disabled");
+    }
+
+    [Fact]
+    public void CompareQuality_Analyze_detects_redis_enterprise_public_network_access_mismatch()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "re-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "re",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cache/redisEnterprise/re1",
+                        ["tf.public_network_access"] = "Enabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.Cache/redisEnterprise",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Cache/redisEnterprise/re1",
+                "properties": {
+                  "publicNetworkAccess": "Disabled"
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Disabled");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_detects_cosmos_virtual_network_filter_as_network_acl_deny()
     {
         GraphSnapshot graph = new()

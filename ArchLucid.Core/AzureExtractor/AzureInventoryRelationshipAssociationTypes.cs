@@ -56,6 +56,12 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string RedisCacheToSubnet = "redisCacheToSubnet";
 
+    public const string ApiManagementToSubnet = "apiManagementToSubnet";
+
+    public const string MachineLearningComputeToSubnet = "machineLearningComputeToSubnet";
+
+    public const string NetAppVolumeToSubnet = "netAppVolumeToSubnet";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -207,6 +213,24 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.Subnet,
             "CONNECTS_TO",
             "inventory-redis-cache-subnet"),
+        Observed(
+            ApiManagementToSubnet,
+            AzureInventoryRelationshipArmKind.AppService,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-apim-subnet"),
+        Observed(
+            MachineLearningComputeToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-ml-compute-subnet"),
+        Observed(
+            NetAppVolumeToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-netapp-volume-subnet"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),

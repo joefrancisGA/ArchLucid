@@ -913,6 +913,133 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_application_gateway_to_api_management_backend_from_fqdn()
+    {
+        const string apimId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string agwId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string backendPoolsJson = """
+            [
+              {
+                "properties": {
+                  "backendAddresses": [
+                    { "fqdn": "apim1.azure-api.net" }
+                  ]
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord apim = new(
+            ResourceType: "Microsoft.ApiManagement/service",
+            ResourceId: apimId,
+            Name: "apim1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>());
+
+        HostedAzureArmResourceRecord agw = new(
+            ResourceType: "Microsoft.Network/applicationGateways",
+            ResourceId: agwId,
+            Name: "agw1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["backendAddressPools"] = backendPoolsJson,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([apim, agw]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AgwToBackend
+                   && row.FromResourceId == agwId
+                   && row.ToResourceId == apimId);
+    }
+
+    [Fact]
+    public void Build_emits_api_management_and_netapp_subnet_associations()
+    {
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string apimId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/apim1";
+        const string volumeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.NetApp/netAppAccounts/na1/capacityPools/pool1/volumes/vol1";
+
+        HostedAzureArmResourceRecord apim = new(
+            ResourceType: "Microsoft.ApiManagement/service",
+            ResourceId: apimId,
+            Name: "apim1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["virtualNetworkConfiguration.subnetResourceId"] = subnetId,
+            });
+
+        HostedAzureArmResourceRecord volume = new(
+            ResourceType: "Microsoft.NetApp/netAppAccounts/capacityPools/volumes",
+            ResourceId: volumeId,
+            Name: "vol1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([apim, volume]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApiManagementToSubnet
+                   && row.ToResourceId == subnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NetAppVolumeToSubnet
+                   && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
+    public void Build_emits_machine_learning_compute_to_subnet_association()
+    {
+        const string computeId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ws1/computes/cluster1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/ml";
+
+        HostedAzureArmResourceRecord compute = new(
+            ResourceType: "Microsoft.MachineLearningServices/workspaces/computes",
+            ResourceId: computeId,
+            Name: "cluster1",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["subnetId"] = subnetId,
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([compute]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.MachineLearningComputeToSubnet
+                   && row.FromResourceId == computeId
+                   && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
     public void Build_emits_flexible_server_subnet_and_private_dns_associations()
     {
         const string serverId =

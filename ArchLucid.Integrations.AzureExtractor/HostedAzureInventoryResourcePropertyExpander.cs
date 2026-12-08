@@ -93,6 +93,8 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("storageAccounts", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
+            AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+            AddStorageAccountHnsProperty(propertiesElement, properties);
         }
 
         if (resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
@@ -350,6 +352,28 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             || resourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
         {
             AddFlexibleServerNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Cache/redisEnterprise", StringComparison.OrdinalIgnoreCase))
+        {
+            AddRedisEnterpriseNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("Microsoft.MachineLearningServices/workspaces/computes", StringComparison.OrdinalIgnoreCase))
+        {
+            AddMachineLearningComputeProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("/volumes", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("Microsoft.NetApp", StringComparison.OrdinalIgnoreCase))
+        {
+            AddNetAppVolumeNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Fabric/capacities", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.PowerBIDedicated/capacities", StringComparison.OrdinalIgnoreCase))
+        {
+            AddCapacityPublicNetworkAccess(propertiesElement, properties);
         }
 
         return properties;
@@ -1194,6 +1218,14 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         AddArmReferenceProperty(propertiesElement, properties, "publicIpAddressId");
+
+        if (propertiesElement.TryGetProperty("virtualNetworkConfiguration", out JsonElement virtualNetworkConfiguration)
+            && virtualNetworkConfiguration.ValueKind is JsonValueKind.Object)
+        {
+            AddArmReferenceProperty(virtualNetworkConfiguration, properties, "subnetResourceId");
+        }
+
+        AddJsonArrayProperty(propertiesElement, properties, "hostnameConfigurations");
     }
 
     private static void AddCosmosNetworkProperties(
@@ -1225,6 +1257,10 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonObjectProperty(propertiesElement, properties, "networkRuleSet");
+        AddJsonObjectProperty(propertiesElement, properties, "encryptionWithCmk");
+        AddJsonObjectProperty(propertiesElement, properties, "identity");
+        AddJsonArrayProperty(propertiesElement, properties, "sharedPrivateLinkResourceIds");
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
     }
 
@@ -1273,6 +1309,53 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         {
             properties["publicDataEndpointEnabled"] = publicDataEndpoint.GetBoolean();
         }
+    }
+
+    private static void AddStorageAccountHnsProperty(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("isHnsEnabled", out JsonElement isHnsEnabled)
+            && isHnsEnabled.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["isHnsEnabled"] = isHnsEnabled.GetBoolean();
+        }
+    }
+
+    private static void AddRedisEnterpriseNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddMachineLearningComputeProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+
+        if (propertiesElement.TryGetProperty("properties", out JsonElement nestedProperties)
+            && nestedProperties.ValueKind is JsonValueKind.Object)
+        {
+            AddArmReferenceProperty(nestedProperties, properties, "subnetId");
+        }
+    }
+
+    private static void AddNetAppVolumeNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "subnetId");
+        AddJsonObjectProperty(propertiesElement, properties, "exportPolicy");
+    }
+
+    private static void AddCapacityPublicNetworkAccess(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
     }
 
     private static void AddFlexibleServerNetworkProperties(
