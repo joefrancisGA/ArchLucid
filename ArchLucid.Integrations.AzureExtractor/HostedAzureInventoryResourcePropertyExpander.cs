@@ -580,6 +580,72 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddCapacityPublicNetworkAccess(propertiesElement, properties);
         }
 
+        if (resourceType.Contains("/failoverGroups/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "partnerServers");
+        }
+
+        if (resourceType.Contains("/disasterRecoveryConfigs/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "partnerNamespace");
+            AddArmReferenceProperty(propertiesElement, properties, "partnerArmResourceId");
+        }
+
+        if (resourceType.Contains("/sharedPrivateLinkResources/", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "privateLinkResourceId");
+        }
+
+        if (resourceType.Equals("Microsoft.Network/virtualWans", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "virtualHubs");
+        }
+
+        if (resourceType.Contains("hostingEnvironments", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "virtualNetwork");
+            AddArmReferenceProperty(propertiesElement, properties, "vnetSubnetId");
+        }
+
+        if (resourceType.Equals("Microsoft.Web/certificates", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "keyVaultId");
+            AddArmReferenceProperty(propertiesElement, properties, "keyVaultSecretName");
+        }
+
+        if (resourceType.Equals("Microsoft.EventHub/namespaces", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "clusterArmId");
+        }
+
+        if (resourceType.Equals("Microsoft.DBforPostgreSQL/flexibleServers", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "sourceServerResourceId");
+            AddJsonObjectProperty(propertiesElement, properties, "dataEncryption");
+        }
+
+        if (resourceType.Equals("Microsoft.Devices/IotHubs", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "routing");
+        }
+
+        if (resourceType.Equals("Microsoft.Batch/batchAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "autoStorage");
+        }
+
+        if (resourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "additionalLocations");
+        }
+
+        if (resourceType.Contains("frontDoors", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("Microsoft.Cdn/profiles", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "secrets");
+        }
+
         return properties;
     }
 
@@ -1190,8 +1256,49 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                     properties[$"ipConfiguration.subnet.id[{index}]"] = subnetId.Trim();
                 }
 
+                AddVmssLoadBalancerBackendPoolIds(ipConfiguration, properties, index);
+
                 index++;
             }
+        }
+    }
+
+    private static void AddVmssLoadBalancerBackendPoolIds(
+        JsonElement ipConfiguration,
+        Dictionary<string, object?> properties,
+        int ipConfigurationIndex)
+    {
+        JsonElement propertiesElement = ipConfiguration;
+
+        if (ipConfiguration.TryGetProperty("properties", out JsonElement nestedProperties)
+            && nestedProperties.ValueKind is JsonValueKind.Object)
+        {
+            propertiesElement = nestedProperties;
+        }
+
+        if (!propertiesElement.TryGetProperty("loadBalancerBackendAddressPools", out JsonElement pools)
+            || pools.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int poolIndex = 0;
+
+        foreach (JsonElement pool in pools.EnumerateArray())
+        {
+            string? poolId = TryReadNestedString(pool, "id");
+
+            if (string.IsNullOrWhiteSpace(poolId))
+            {
+                poolId = TryReadNestedString(pool, "properties", "id");
+            }
+
+            if (!string.IsNullOrWhiteSpace(poolId))
+            {
+                properties[$"loadBalancerBackendAddressPool.id[{ipConfigurationIndex}:{poolIndex}]"] = poolId.Trim();
+            }
+
+            poolIndex++;
         }
     }
 
@@ -1389,6 +1496,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             }
         }
 
+        AddJsonObjectProperty(propertiesElement, properties, "configuration");
         AddContainerImageProperties(propertiesElement, properties);
     }
 
@@ -2064,6 +2172,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "addressPrefixes");
+        AddArmReferenceProperty(propertiesElement, properties, "virtualWan");
     }
 
     private static void AddSynapseManagedPrivateEndpointProperties(
@@ -2390,6 +2499,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "agentPoolProfiles");
+        AddJsonObjectProperty(propertiesElement, properties, "addonProfiles");
 
         string? nodeResourceGroup = TryReadNestedString(propertiesElement, "nodeResourceGroup");
 
