@@ -1,0 +1,14 @@
+{
+  "oracleCompareStatus": "pass",
+  "promotionAuthorized": false,
+  "receiptSha256": {
+    "ArchLucid:full": "966e8c42a80fe8e324d21fc4f5775a1cdacf2c10d5afb10780777386a7f3ccef",
+    "ArchLucid:incremental": "e15f2e4ae8bdcc5b8f1b51328cebc41a91b7b38116a6447e8caae911f8847d35",
+    "SecureNow:full": "8a5711c8dbb7b85b9503b1932ae7fc2bbdddaa36a34e25b5bfeed0895d490b15",
+    "SecureNow:incremental": "ab56a7a36b738b676a8bf28581ec2d5de97e5b468f46dcaaf4b54c89f87d50de"
+  },
+  "releaseSha": "43ba1d9cabdc8560380f94ef768fee57f321e25a",
+  "schemaVersion": 1,
+  "scope": "fnd140-synthetic-risk-acceptance",
+  "suiteSha256": "53aadf7f9c74d3e514b59fcf31f06d3d21b758e14379cb0c05cc62332c769931"
+}

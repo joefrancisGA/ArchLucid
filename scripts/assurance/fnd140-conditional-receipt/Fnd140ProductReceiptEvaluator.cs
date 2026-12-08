@@ -9,8 +9,6 @@ namespace ArchLucid.Assurance.Fnd140;
 /// </summary>
 internal static class Fnd140ProductReceiptEvaluator
 {
-    private const int MaxTick = 365;
-
     internal static JsonElement EvaluateRequest(JsonElement request, string expectedProduct)
     {
         ValidateHeader(request, expectedProduct);
@@ -71,31 +69,51 @@ internal static class Fnd140ProductReceiptEvaluator
             row => Fnd140CanonicalJson.Sha256Hex(row),
             StringComparer.Ordinal);
 
+        IReadOnlyList<ConditionalRiskAcceptanceRevalidationSelector.Binding> bindings =
+            Fnd140SyntheticBindings.FromWorld(world);
         Dictionary<string, JsonElement> facts = new(StringComparer.Ordinal);
-        Dictionary<string, DecisionCacheEntry> cache = new(StringComparer.Ordinal);
-        Dictionary<string, DecisionRow> decisions = new(StringComparer.Ordinal);
+        Dictionary<string, JsonElement> previousFacts = new(StringComparer.Ordinal);
+        Dictionary<string, DecisionRow> cache = new(StringComparer.Ordinal);
         HashSet<string> previouslyOpen = new(StringComparer.Ordinal);
         List<Dictionary<string, object?>> checkpoints = new();
 
         foreach (JsonElement frame in world.GetProperty("checkpoints").EnumerateArray())
         {
             int at = frame.GetProperty("at").GetInt32();
+            Dictionary<string, JsonElement> factChanges = new(StringComparer.Ordinal);
+            HashSet<string> selectedAcceptances;
+
             if (incremental)
             {
                 if (frame.TryGetProperty("changes", out JsonElement changes))
                 {
                     foreach (JsonProperty change in changes.EnumerateObject())
+                    {
+                        factChanges[change.Name] = change.Value;
                         facts[change.Name] = change.Value;
+                    }
                 }
+
+                ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changeSet =
+                    Fnd140SyntheticBindings.FromFactChanges(at, previousFacts, factChanges);
+                selectedAcceptances = new HashSet<string>(
+                    ConditionalRiskAcceptanceRevalidationSelector.Select(bindings, changeSet),
+                    StringComparer.Ordinal);
+                previousFacts = facts.ToDictionary(static pair => pair.Key, static pair => pair.Value, StringComparer.Ordinal);
             }
             else
             {
                 facts.Clear();
                 foreach (JsonProperty fact in frame.GetProperty("facts").EnumerateObject())
                     facts[fact.Name] = fact.Value;
+
+                selectedAcceptances = new HashSet<string>(
+                    approvals.Select(row => row.GetProperty("id").GetString()!),
+                    StringComparer.Ordinal);
             }
 
             List<ConditionalRiskAcceptanceReconsiderationPreview.Step> steps = new();
+            Dictionary<string, DecisionRow> decisions = new(StringComparer.Ordinal);
             foreach (JsonElement approvalRow in approvals)
             {
                 string approvalId = approvalRow.GetProperty("id").GetString()!;
@@ -105,14 +123,15 @@ internal static class Fnd140ProductReceiptEvaluator
 
                 ConditionalRiskAcceptanceConditionValidity.Approval approval = MapApproval(approvalRow);
                 ConditionalRiskAcceptanceConditionValidity.ObservedEvidence evidence = MapEvidence(fact);
+                string severity = fact.GetProperty("severity").GetString()!;
                 DecisionRow decision;
 
                 if (incremental
-                    && cache.TryGetValue(approvalId, out DecisionCacheEntry? cached)
+                    && cache.TryGetValue(approvalId, out DecisionRow? cached)
                     && cached is not null
-                    && cached.Key == BuildCacheKey(approvalRow, fact, at, approval))
+                    && !selectedAcceptances.Contains(approvalId))
                 {
-                    decision = cached.Row;
+                    decision = cached with { Severity = severity };
                 }
                 else
                 {
@@ -122,9 +141,9 @@ internal static class Fnd140ProductReceiptEvaluator
                     decision = new DecisionRow(
                         wire,
                         wire == "covered",
-                        fact.GetProperty("severity").GetString()!,
+                        severity,
                         approvalDigests[approvalId]);
-                    cache[approvalId] = new DecisionCacheEntry(BuildCacheKey(approvalRow, fact, at, approval), decision);
+                    cache[approvalId] = decision;
                 }
 
                 decisions[approvalId] = decision;
@@ -162,33 +181,6 @@ internal static class Fnd140ProductReceiptEvaluator
             ["worldId"] = worldId,
             ["checkpoints"] = checkpoints,
         };
-    }
-
-    private static string BuildCacheKey(
-        JsonElement approvalRow,
-        JsonElement fact,
-        int at,
-        ConditionalRiskAcceptanceConditionValidity.Approval approval)
-    {
-        int approvedAt = approval.ApprovedAtTick;
-        int expiresAt = approval.ExpiresAtTick;
-        string phase = at < approvedAt ? "unstarted" : at < expiresAt ? "live" : "elapsed";
-        int controlValidUntil = fact.TryGetProperty("controlValidUntil", out JsonElement until)
-            ? until.GetInt32()
-            : MaxTick + 1;
-        bool controlStale = at >= controlValidUntil;
-        string surface = string.Join(",", ReadTokens(fact.GetProperty("surface")).OrderBy(x => x, StringComparer.Ordinal));
-        string control = controlStale
-            ? string.Empty
-            : string.Join(",", fact.GetProperty("control").EnumerateArray().Select(item => item.GetBoolean() ? "1" : "0"));
-
-        return string.Join('|',
-            phase,
-            surface,
-            fact.GetProperty("risk").GetInt32().ToString(),
-            control,
-            fact.GetProperty("severity").GetString(),
-            approvalRow.GetProperty("approver").GetString());
     }
 
     private static ConditionalRiskAcceptanceConditionValidity.Outcome WireToOutcome(string wire) => wire switch
@@ -240,6 +232,4 @@ internal static class Fnd140ProductReceiptEvaluator
         array.EnumerateArray().Select(item => item.GetString()!).ToArray();
 
     private sealed record DecisionRow(string State, bool Suppressed, string Severity, string ApprovalSha256);
-
-    private sealed record DecisionCacheEntry(string Key, DecisionRow Row);
 }
