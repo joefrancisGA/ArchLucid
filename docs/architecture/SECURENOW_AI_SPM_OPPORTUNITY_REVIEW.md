@@ -1,6 +1,6 @@
 > **Scope:** Architecture review of a third-party (OpenAI-authored) proposal to extend SecureNow into AI Security Posture Management (AI-SPM). Internal product and engineering only — not buyer-facing procurement copy.
 > **Spine:** [`../library/SECURENOW_ARCHITECT_PLANE.md`](../library/SECURENOW_ARCHITECT_PLANE.md) · [`../securenow/TECHNICAL_BACKLOG.md`](../securenow/TECHNICAL_BACKLOG.md) · [`SECURENOW_ARCHITECT_COMPOSER_PROMPTS.md`](SECURENOW_ARCHITECT_COMPOSER_PROMPTS.md)
-> **Status:** Review record (2026-12-08). Does not authorize implementation. Backlog promotion requires owner-directed rows and existing ADR/backlog governance.
+> **Status:** Review record (2026-12-08). Implementation plan: [`SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md) (**FND-185**–**FND-193**). A row does not authorize implementation.
 
 # SecureNow — AI-SPM opportunity review
 
@@ -181,6 +181,7 @@ Re-rank for **SecureNow on master**, not greenfield AI-SPM:
 | [`SPEC_AI06_AGENTIC_AI.md`](../library/ai-pack-design-specs/SPEC_AI06_AGENTIC_AI.md) | Agentic / MCP architecture posture pack |
 | [`MCP_AND_AGENT_ECOSYSTEM_BACKLOG.md`](../library/MCP_AND_AGENT_ECOSYSTEM_BACKLOG.md) | MCP membrane and approval classes |
 | [`SECURENOW_AGENT_READINESS_COMPOSER_PROMPTS.md`](SECURENOW_AGENT_READINESS_COMPOSER_PROMPTS.md) | Constrained path explanation increments |
+| [`SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md) | Implementation plan **FND-185**–**FND-193** |
 
 ---
 

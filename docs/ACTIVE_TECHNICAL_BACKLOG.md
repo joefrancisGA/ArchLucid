@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
+
 - **Closed TB-2029 for V1 progress polling (2026-12-02):** The [historical backlog](library/TECH_BACKLOG.md) records the original shell banner policy. The [hook regression](../archlucid-ui/src/hooks/useRunSummaryStream.test.tsx) verifies one shared transport for the review tracker and findings refresher, one visible-tab fallback loop and in-flight request, native reconnect, cancellation and terminal cleanup. Shell banner polling stays independently visibility-gated. No deployed traffic reduction is claimed.
 
 - **Closed TB-2030 for First Load JS gate coverage (2026-12-02):** The [RC51 production-build diagnostics](https://github.com/joefrancisGA/ArchLucid/actions/runs/46508435243) measure `/`, `/governance/alerts`, and `/governance/alert-rules` at 2746.6, 2744.6, and 2405.2 kB respectively. The original gate correctly rejected Overview and review-detail regressions against its then-current budgets. Replaying the retained Next.js diagnostics against the [current committed baseline](../archlucid-ui/performance/first-load-js-baseline.v1.json) passes all nine routes. The gate rejects a missing alert-rules measurement and an Overview increase beyond the existing 25 kB tolerance. This closes measurement and enforcement coverage, not a new reduction in bundle size. Residual beta-candidate First Load JS evidence for **TB-2028** is owner-tracked as GTM **G-QA-10** (engineering shell cut remains **Done** on **TB-2028**).
@@ -667,6 +669,22 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | TB-1896 | Internal developer tools — traffic honesty (gated / not buyer Settings) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SED ~42 |
 | TB-1900 | Internal developer tools — Vitest gate + catalog + CLI copy | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — with **TB-1896** |
 | TB-1941 | Sealed records list — traffic section honesty (not Marketing) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SI ~50 |
+
+#### 2.0 foundations — SecureNow AI agent exposure (9)
+
+Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). A row does not authorize implementation. Owner directs one FND per session. Do not pull these ahead of Critical QA.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. Unknown types stay untagged. Reuse existing stage and baseline classifiers. No new collector. |
+| FND-186 | AI workload identity binding | Join **FND-185** workloads to snapshot managed identities and role assignments. A missing identity is `InsufficientEvidence`, not “no access.” No Entra Graph call in this slice. |
+| FND-187 | Agent blast radius from workload identities | Start existing privilege, intended-reachability, and capability-to-flow runners from **FND-186** bindings. Operational findings cite `PathId`. No new `IFindingEngine` and no new score. First slice a reviewer can inspect. |
+| FND-188 | Retrieval-store write exposure | Privilege path for write roles on AI Search and snapshot-linked backing storage. States who can modify the store. Does not claim poisoning or intact integrity when index ACLs are absent. |
+| FND-189 | AI egress capability-to-flow | May-reach paths from the bound identity to inference, search, and logging resources on the snapshot. Missing flow logs stay intended reachability. Copy does not say data leaked. |
+| FND-190 | Declared influence edges | Human assertion with required expiry only. Provenance `HumanAssertion`. Resource Graph must not create the edge. Expired assertions do not participate. |
+| FND-191 | AI agent exposure posture pack | Extend **AI-06**. Rules pass only on cited path or configuration evidence. An enabled prompt filter alone is not a pass. Map to pinned ATLAS, OWASP, and NIST AI RMF entries where the mapping is real. Not a runtime safety certification. |
+| FND-192 | Foundry agent, tool, and MCP visibility decision | Read-only record of whether Reader collection can see Foundry agents, tools, and MCP registrations. Visible names a later companion. Not visible defers MCP tool posture. No guessed edges. Does not block **FND-185**–**FND-187**. |
+| FND-193 | AI agent exposure regression gate | Synthetic snapshots for read reach, no role, retrieval write versus read, egress versus no edge, current versus expired influence, and a non-AI resource. Live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by these tests. |
 
 ### Medium
 
