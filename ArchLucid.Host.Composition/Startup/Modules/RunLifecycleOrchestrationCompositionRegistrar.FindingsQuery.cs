@@ -91,6 +91,8 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IFindingDispositionService, FindingDispositionService>();
         services.AddScoped<IRunOperatorGovernanceDispositionService, RunOperatorGovernanceDispositionService>();
         services.AddScoped<IRiskExceptionService, RiskExceptionService>();
+        services.AddScoped<IConditionalRiskAcceptanceCurrentPolicyRevisionResolver,
+            ConditionalRiskAcceptanceCurrentPolicyRevisionResolver>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationInventoryContext>();
         services.AddScoped<IConditionalRiskAcceptanceRevalidationChangeExpander, OperationalDependencyConditionalRiskAcceptanceChangeExpander>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationCoordinator>();
@@ -99,6 +101,8 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceRevalidationListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
         services.AddScoped<IConditionalRiskAcceptanceRevalidationFindingListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationPolicyListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
         services.AddScoped<IArchitectureRiskRegisterService, ArchitectureRiskRegisterService>();
         services.AddScoped<IArchitectureDecisionRegisterService, ArchitectureDecisionRegisterService>();

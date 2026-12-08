@@ -11,9 +11,12 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
     ConditionalRiskAcceptanceRevalidationIndexSynchronizer indexSynchronizer,
     ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext,
     OperationalDependencyGraphQuery dependencyGraphQuery,
+    IConditionalRiskAcceptanceCurrentPolicyRevisionResolver policyRevisionResolver,
     TimeProvider timeProvider,
     ILogger<ConditionalRiskAcceptanceRevalidationListener>? logger = null)
-    : IConditionalRiskAcceptanceRevalidationListener, IConditionalRiskAcceptanceRevalidationFindingListener
+    : IConditionalRiskAcceptanceRevalidationListener,
+        IConditionalRiskAcceptanceRevalidationFindingListener,
+        IConditionalRiskAcceptanceRevalidationPolicyListener
 {
     public async Task NotifyInventoryMaterializedAsync(
         ScopeContext scope,
@@ -28,12 +31,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
             ? null
             : await dependencyGraphQuery.ReadForSecureNowInventoryAsync(scope, inventorySnapshotId, cancellationToken);
 
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
         await RunSelectionAsync(
-            ProjectScopeKey.From(scope),
-            ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(
-                diff,
-                ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow()),
-                currentPolicyRevision: null),
+            scope,
+            ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null),
             "inventory materialize",
             cancellationToken);
     }
@@ -49,26 +51,59 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
 
         inventoryContext.InventoryGraph = null;
 
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
         return RunSelectionAsync(
-            ProjectScopeKey.From(scope),
+            scope,
             ConditionalRiskAcceptanceFindingChangeAdapter.FromFindingTouches(
                 touchedFindingIds,
-                ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow()),
+                atTick,
                 currentPolicyRevision: null),
             "finding touch",
             cancellationToken);
     }
 
+    public async Task NotifyPolicyPinsChangedAsync(ScopeContext scope, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        inventoryContext.InventoryGraph = null;
+
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
+        await RunSelectionAsync(
+            scope,
+            new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
+                TouchedFindings: [],
+                TouchedControls: [],
+                TouchedResources: [],
+                TouchedSurfaceTokens: [],
+                CurrentPolicyRevision: null,
+                AtTick: atTick,
+                IncompleteLineage: false),
+            "policy pin",
+            cancellationToken);
+    }
+
     private async Task RunSelectionAsync(
-        ProjectScopeKey projectScope,
+        ScopeContext scope,
         ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changes,
         string trigger,
         CancellationToken cancellationToken)
     {
+        ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+        string? currentPolicyRevision = await policyRevisionResolver.ResolveAsync(scope, cancellationToken);
+
+        ConditionalRiskAcceptanceRevalidationSelector.ChangeSet expandedChanges = changes with
+        {
+            CurrentPolicyRevision = currentPolicyRevision,
+        };
+
         await indexSynchronizer.SyncProjectScopeAsync(projectScope, cancellationToken);
 
         IReadOnlyList<Guid> selected =
-            await coordinator.SelectRiskExceptionIdsAsync(projectScope, changes, cancellationToken);
+            await coordinator.SelectRiskExceptionIdsAsync(projectScope, expandedChanges, cancellationToken);
 
         if (selected.Count > 0)
         {

@@ -19,7 +19,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationCoordinator(
             expander.Expand(scope, changes);
 
         IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow> rows =
-            await indexStore.ListBindingsAsync(scope, cancellationToken);
+            await ConditionalRiskAcceptanceRevalidationIndexLoad.ListBindingsAsync(
+                indexStore,
+                scope,
+                expanded,
+                cancellationToken);
 
         List<ConditionalRiskAcceptanceRevalidationSelector.Binding> bindings = new(rows.Count);
 

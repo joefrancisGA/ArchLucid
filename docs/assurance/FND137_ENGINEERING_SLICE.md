@@ -16,6 +16,9 @@
 | `ConditionalRiskAcceptanceRevalidationListener` | Inventory + finding hooks; sync index; log-only selection |
 | `OperationalDependencyConditionalRiskAcceptanceChangeExpander` | FND-117 graph touch expansion on inventory materialize |
 | `FindingDispositionService` hook | `IConditionalRiskAcceptanceRevalidationFindingListener` after audit append |
+| `ConditionalRiskAcceptanceCurrentPolicyRevisionResolver` | Policy-pack pin hash hex on every selection |
+| `IConditionalRiskAcceptanceRevalidationPolicyListener` | Assignment enable/disable → drift selection |
+| `ListBindingsForTouchesAsync` | SQL keys + in-memory narrow when policy/clock/lineage inert |
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
 | Tests | `ConditionalRiskAcceptanceRevalidationIndexTests` + existing offline slice tests |
@@ -23,7 +26,6 @@
 ## Not closed (remainder for FND-137 row)
 
 - SQL-key–driven narrow in database (today: list bindings + in-memory narrow in coordinator)
-- Policy-revision `ChangeSet` producer (pinned policy drift source)
 - Severity-only finding change producer (disposition wired; severity path open)
 - Index sync on authorized approval append (blocked on publisher principal)
 - Hand-off to FND-138 validity evaluation and product receipts

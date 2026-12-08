@@ -31,7 +31,8 @@ public sealed partial class PolicyPackWorkflowFacade(
     IPolicyPackContentAuthoringValidationService policyPackContentAuthoringValidationService,
     PolicyPackWorkspaceSelectionService workspaceSelectionService,
     IPlatformBundledPolicyPackAvailability platformAvailability,
-    IAuditService auditService) : IPolicyPackWorkflowFacade
+    IAuditService auditService,
+    IConditionalRiskAcceptanceRevalidationPolicyListener? conditionalRiskAcceptanceRevalidation = null) : IPolicyPackWorkflowFacade
 {
     private readonly IScopeContextProvider _scopeProvider =
         scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
@@ -84,6 +85,9 @@ public sealed partial class PolicyPackWorkflowFacade(
 
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
+
+    private readonly IConditionalRiskAcceptanceRevalidationPolicyListener? _conditionalRiskAcceptanceRevalidation =
+        conditionalRiskAcceptanceRevalidation;
 
     /// <inheritdoc />
     public async Task<PolicyPack> CreatePackAsync(
@@ -283,6 +287,9 @@ public sealed partial class PolicyPackWorkflowFacade(
                     DataJson = JsonSerializer.Serialize(new { assignmentId, isEnabled }),
                 },
                 ct);
+
+            if (_conditionalRiskAcceptanceRevalidation is not null)
+                await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
         }
 
         return PolicyPackSetAssignmentEnabledOutcome.Updated;

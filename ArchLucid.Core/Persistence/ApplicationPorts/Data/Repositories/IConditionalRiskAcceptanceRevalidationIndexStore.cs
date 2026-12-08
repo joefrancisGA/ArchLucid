@@ -20,6 +20,14 @@ public interface IConditionalRiskAcceptanceRevalidationIndexStore
     Task<IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow>> ListBindingsAsync(
         ProjectScopeKey scope,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow>> ListBindingsForTouchesAsync(
+        ProjectScopeKey scope,
+        IReadOnlyList<string> touchedFindingIds,
+        IReadOnlyList<string> touchedControlIds,
+        IReadOnlyList<string> touchedResourceIds,
+        IReadOnlyList<string> touchedSurfaceTokens,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Durable projection row for FND-137 selection (not a coverage decision).</summary>

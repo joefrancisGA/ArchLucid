@@ -122,6 +122,102 @@ public sealed class SqlConditionalRiskAcceptanceRevalidationIndexStore(ISqlConne
         return bindings;
     }
 
+    public async Task<IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow>> ListBindingsForTouchesAsync(
+        ProjectScopeKey scope,
+        IReadOnlyList<string> touchedFindingIds,
+        IReadOnlyList<string> touchedControlIds,
+        IReadOnlyList<string> touchedResourceIds,
+        IReadOnlyList<string> touchedSurfaceTokens,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(touchedFindingIds);
+        ArgumentNullException.ThrowIfNull(touchedControlIds);
+        ArgumentNullException.ThrowIfNull(touchedResourceIds);
+        ArgumentNullException.ThrowIfNull(touchedSurfaceTokens);
+
+        string[] findings = NormalizeKeys(touchedFindingIds);
+        string[] controls = NormalizeKeys(touchedControlIds);
+        string[] resources = NormalizeKeys(touchedResourceIds);
+        string[] surfaces = NormalizeKeys(touchedSurfaceTokens);
+
+        if (findings.Length == 0 && controls.Length == 0 && resources.Length == 0 && surfaces.Length == 0)
+            return [];
+
+        List<string> touchPredicates = new();
+
+        if (findings.Length > 0)
+            touchPredicates.Add("(k.KeyKind = @FindingKind AND k.KeyValue IN @Findings)");
+
+        if (controls.Length > 0)
+            touchPredicates.Add("(k.KeyKind = @ControlKind AND k.KeyValue IN @Controls)");
+
+        if (resources.Length > 0)
+            touchPredicates.Add("(k.KeyKind = @ResourceKind AND k.KeyValue IN @Resources)");
+
+        if (surfaces.Length > 0)
+            touchPredicates.Add("(k.KeyKind = @SurfaceKind AND k.KeyValue IN @Surfaces)");
+
+        string touchFilter = string.Join(" OR ", touchPredicates);
+
+        await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        string sql = $"""
+            SELECT DISTINCT b.RiskExceptionId, b.FindingId, b.ControlId, b.ResourceId, b.SurfaceTokensJson,
+                            b.ExpiresAtUtc, b.PolicyRevision
+            FROM dbo.RiskExceptionConditionalRevalidationBindings b
+            INNER JOIN dbo.RiskExceptionConditionalRevalidationKeys k
+              ON b.TenantId = k.TenantId AND b.WorkspaceId = k.WorkspaceId AND b.ProjectId = k.ProjectId
+             AND b.RiskExceptionId = k.RiskExceptionId
+            WHERE b.TenantId = @TenantId AND b.WorkspaceId = @WorkspaceId AND b.ProjectId = @ProjectId
+              AND ({touchFilter})
+            ORDER BY b.RiskExceptionId;
+            """;
+
+        IEnumerable<BindingRow> rows = await connection.QueryAsync<BindingRow>(
+            sql,
+            new
+            {
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                FindingKind = (byte)ConditionalRiskAcceptanceRevalidationKeyKind.Finding,
+                ControlKind = (byte)ConditionalRiskAcceptanceRevalidationKeyKind.Control,
+                ResourceKind = (byte)ConditionalRiskAcceptanceRevalidationKeyKind.Resource,
+                SurfaceKind = (byte)ConditionalRiskAcceptanceRevalidationKeyKind.Surface,
+                Findings = findings,
+                Controls = controls,
+                Resources = resources,
+                Surfaces = surfaces,
+            });
+
+        List<ConditionalRiskAcceptanceRevalidationBindingRow> bindings = new();
+
+        foreach (BindingRow row in rows)
+        {
+            string[] surfaceTokens = JsonSerializer.Deserialize<string[]>(row.SurfaceTokensJson, JsonOptions) ?? [];
+
+            bindings.Add(new ConditionalRiskAcceptanceRevalidationBindingRow(
+                row.RiskExceptionId,
+                row.FindingId,
+                row.ControlId,
+                row.ResourceId,
+                surfaceTokens,
+                row.ExpiresAtUtc,
+                row.PolicyRevision));
+        }
+
+        return bindings;
+    }
+
+    private static string[] NormalizeKeys(IReadOnlyList<string> values) =>
+        values
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Select(static value => value.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static value => value, StringComparer.Ordinal)
+            .ToArray();
+
     private static async Task InsertKeyAsync(
         SqlConnection connection,
         SqlTransaction transaction,
