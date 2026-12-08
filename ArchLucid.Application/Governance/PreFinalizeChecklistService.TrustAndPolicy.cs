@@ -72,6 +72,7 @@ public sealed partial class PreFinalizeChecklistService
                     updatedScopeJson,
                     _operationalSecurityFindingRepository,
                     _unifiedGoldenManifestReader,
+                    _azureInventorySnapshotRepository,
                     cancellationToken)
                 .ConfigureAwait(false);
 

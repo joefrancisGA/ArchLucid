@@ -47,7 +47,7 @@ public sealed class AgenticAiMcpPackCoverageProofOptionsBuilderTests
                 scopeJson,
                 repository.Object,
                 manifestReader: null,
-                CancellationToken.None);
+                cancellationToken: CancellationToken.None);
 
         options.Should().BeNull();
     }
@@ -112,11 +112,82 @@ public sealed class AgenticAiMcpPackCoverageProofOptionsBuilderTests
                 scopeJson,
                 repository.Object,
                 manifestReader: null,
-                CancellationToken.None);
+                cancellationToken: CancellationToken.None);
 
         options.Should().NotBeNull();
         options!.SecureNowPathFindings.Should().ContainSingle(finding =>
             finding.PathId == pathId
             && finding.Metadata.ContainsKey(SecureNowArchitectConstants.AiAgentExposureMetadataKey));
+    }
+
+    [Fact]
+    public async Task TryBuild_sets_content_safety_when_agent_gate_requires_inventory_probe()
+    {
+        Guid cognitiveRowId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        Guid snapshotId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+        string scopeJson = ExecutedEffectiveGovernanceSnapshotJson.Serialize(new ExecutedEffectiveGovernanceSnapshotDescriptor
+        {
+            PackAssignments =
+            [
+                new CommittedGovernancePackAssignmentSnapshot
+                {
+                    PolicyPackId = Guid.NewGuid(),
+                    PolicyPackVersion = "1.1.0",
+                    ComplianceRuleKeys = ["agent-gate-003"],
+                },
+            ],
+        });
+
+        Mock<IAzureInventorySnapshotRepository> inventory = new();
+        inventory
+            .Setup(r => r.ListSnapshotsAsync(
+                TestScope,
+                1,
+                It.IsAny<int>(),
+                null,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                (IReadOnlyList<AzureInventorySnapshotRecord>)[
+                    new AzureInventorySnapshotRecord { SnapshotId = snapshotId },
+                ],
+                1));
+
+        inventory
+            .Setup(r => r.TryGetSnapshotDetailAsync(TestScope, snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AzureInventorySnapshotDetailReadModel
+            {
+                Resources =
+                [
+                    new AzureInventoryResourceRecord
+                    {
+                        ResourceRowId = cognitiveRowId,
+                        ResourceType = "Microsoft.CognitiveServices/accounts",
+                        AzureResourceId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/cog1",
+                    },
+                ],
+                Properties =
+                [
+                    new AzureInventoryResourcePropertyReadModel
+                    {
+                        ResourceRowId = cognitiveRowId,
+                        PropertyKey = "contentSafety.enabled",
+                        PropertyValue = "true",
+                    },
+                ],
+            });
+
+        PolicyPackCoverageProofOptions? options = await AgenticAiMcpPackCoverageProofOptionsBuilder
+            .TryBuildAsync(
+                TestScope,
+                Guid.NewGuid(),
+                scopeJson,
+                findingRepository: null,
+                manifestReader: null,
+                inventorySnapshotRepository: inventory.Object,
+                CancellationToken.None);
+
+        options.Should().NotBeNull();
+        options!.ContentSafetyFilterEnabled.Should().BeTrue();
     }
 }
