@@ -139,7 +139,7 @@ public static class GovernanceStickinessHttpMapper
             return new GovernanceHttpValidation("acceptedEvidenceReference is required.", ProblemTypes.ValidationFailed);
 
         if (request.AcceptedEvidenceSha256 is not { Length: 64 })
-            return new GovernanceHttpValidation("acceptedEvidenceSha256 must be 64 hex characters.", ProblemTypes.ValidationFailed);
+            return new GovernanceHttpValidation("acceptedEvidenceSha256 must be 64 characters.", ProblemTypes.ValidationFailed);
 
         if (request.ApprovedUtc == default || request.ApprovedUtc.Offset != TimeSpan.Zero)
             return new GovernanceHttpValidation("approvedUtc must be a zoned timestamp.", ProblemTypes.ValidationFailed);
