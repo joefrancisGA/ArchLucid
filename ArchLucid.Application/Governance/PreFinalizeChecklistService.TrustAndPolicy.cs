@@ -100,8 +100,9 @@ public sealed partial class PreFinalizeChecklistService
         {
             ItemId = "policy-pack-coverage-proof",
             Title = "Policy pack evaluation coverage",
-            Detail =
-                $"{proof.UnprovenAssignmentCount} assigned pack(s) lack evaluation proof — evidence of scope, not compliance certification.",
+            Detail = AgenticAiMcpPackCoverageProofDiagnostics.FormatChecklistDetail(
+                proof.UnprovenAssignmentCount,
+                proof.UnprovenAgentRuleSummaries),
             Status = PreFinalizeChecklistItemStatus.Advisory,
             Count = proof.UnprovenAssignmentCount,
         };

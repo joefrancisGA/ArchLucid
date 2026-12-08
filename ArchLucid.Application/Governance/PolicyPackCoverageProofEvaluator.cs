@@ -1,6 +1,7 @@
 using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance.Resolution;
+using ArchLucid.Contracts.Manifest;
 
 namespace ArchLucid.Application.Governance;
 
@@ -17,6 +18,12 @@ public sealed class PolicyPackCoverageProofResult
         get;
         init;
     }
+
+    public IReadOnlyList<string> UnprovenAgentRuleSummaries
+    {
+        get;
+        init;
+    } = [];
 }
 
 public static class PolicyPackCoverageProofEvaluator
@@ -54,6 +61,7 @@ public static class PolicyPackCoverageProofEvaluator
         bool contentSafetyEnabled = options?.ContentSafetyFilterEnabled ?? false;
 
         int unproven = 0;
+        List<string> unprovenAgentRuleSummaries = [];
 
         foreach (CommittedGovernancePackAssignmentSnapshot assignment in assignments)
         {
@@ -72,6 +80,13 @@ public static class PolicyPackCoverageProofEvaluator
                     && !pathRulesProven)
                 {
                     unproven++;
+                    AppendAgentRuleSummaries(
+                        unprovenAgentRuleSummaries,
+                        assignment,
+                        agenticRules,
+                        pathFindings,
+                        contentSafetyEnabled,
+                        options?.ExecuteGoldenManifest);
 
                     continue;
                 }
@@ -96,6 +111,17 @@ public static class PolicyPackCoverageProofEvaluator
             if (hasFindingSignal)
                 continue;
 
+            if (agenticRules is not null && AgenticAiMcpPackAssignmentDetector.ContainsAgenticRuleKeys(assignment))
+            {
+                AppendAgentRuleSummaries(
+                    unprovenAgentRuleSummaries,
+                    assignment,
+                    agenticRules,
+                    pathFindings,
+                    contentSafetyEnabled,
+                    options?.ExecuteGoldenManifest);
+            }
+
             unproven++;
         }
 
@@ -103,7 +129,30 @@ public static class PolicyPackCoverageProofEvaluator
         {
             AssignmentCount = assignments.Count,
             UnprovenAssignmentCount = unproven,
+            UnprovenAgentRuleSummaries = unprovenAgentRuleSummaries,
         };
+    }
+
+    private static void AppendAgentRuleSummaries(
+        List<string> destination,
+        CommittedGovernancePackAssignmentSnapshot assignment,
+        AgenticAiMcpCuratedRulesFileDocument curatedRules,
+        IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> pathFindings,
+        bool contentSafetyFilterEnabled,
+        GoldenManifest? manifest)
+    {
+        IReadOnlyList<string> summaries = AgenticAiMcpPackCoverageProofDiagnostics.CollectUnprovenAssignedRuleSummaries(
+            assignment,
+            curatedRules,
+            pathFindings,
+            contentSafetyFilterEnabled,
+            manifest);
+
+        foreach (string summary in summaries)
+        {
+            if (!destination.Contains(summary, StringComparer.Ordinal))
+                destination.Add(summary);
+        }
     }
 
     private static bool HasAssignedNonPathAgentKeys(
