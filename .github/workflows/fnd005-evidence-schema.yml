@@ -3,6 +3,11 @@ name: FND-005 Evidence Schema Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd005-evidence-schema.yml"
+      - "schemas/evidence/canonical-record/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd005_evidence_schema.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
