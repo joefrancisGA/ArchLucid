@@ -114,6 +114,7 @@ public sealed class TenantItsmOutboundSettingsIntegrationTests(JwtLocalSigningWe
         saved.Should().NotBeNull();
         saved!.JiraProjectKeyOverride.Should().Be("ARCH");
         saved.JiraSendInfoSeverity.Should().BeTrue();
+        saved.JiraIssueTypeBySeverityJson.Should().Be("{\"Critical\":\"Bug\"}");
         saved.ServiceNowAutoCreateCmdbCi.Should().BeTrue();
         saved.DeploymentCredentials.Should().NotBeNull();
 
@@ -128,5 +129,6 @@ public sealed class TenantItsmOutboundSettingsIntegrationTests(JwtLocalSigningWe
         loaded.Should().NotBeNull();
         loaded!.HasTenantOverrides.Should().BeTrue();
         loaded.JiraProjectKeyOverride.Should().Be("ARCH");
+        loaded.JiraIssueTypeBySeverityJson.Should().Be("{\"Critical\":\"Bug\"}");
     }
 }
