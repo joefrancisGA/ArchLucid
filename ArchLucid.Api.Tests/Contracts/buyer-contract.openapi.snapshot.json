@@ -32204,6 +32204,9 @@
       },
       "RemediationPrioritizedFinding": {
         "properties": {
+          "aiAgentExposure": {
+            "type": "boolean"
+          },
           "breakdownJson": {
             "type": "string"
           },
