@@ -138,6 +138,13 @@ def earliest_git_history(repo: Path, head: str, path: str) -> dict:
                                      if shallow else 'earliest reachable --follow history; not proof of original creation')}
 
 
+def decode_git_blob_payload(payload: bytes) -> str:
+    """Match systematic review manifests: UTF-16 LE/BE blobs decode before line splits."""
+    if payload.startswith(b"\xff\xfe") or payload.startswith(b"\xfe\xff"):
+        return payload.decode("utf-16")
+    return payload.decode("utf-8")
+
+
 def nonblank_counts(repo: Path, blobs: list[str]) -> dict[str, int]:
     """Bound peak memory by reading Git blobs in small batches instead of
     materializing the entire multi-million-line codebase into one response.
@@ -160,7 +167,8 @@ def nonblank_counts(repo: Path, blobs: list[str]) -> dict[str, int]:
             payload = response[start:start + size]
             if len(payload) != size or response[start + size:start + size + 1] != b'\n':
                 raise ValueError('Truncated Git batch blob response')
-            results[blob] = sum(bool(line.strip()) for line in payload.splitlines())
+            text = decode_git_blob_payload(payload)
+            results[blob] = sum(bool(line.strip()) for line in text.splitlines())
             pos = start + size + 1
         if pos != len(response):
             raise ValueError('Unexpected trailing Git batch output')
