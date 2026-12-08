@@ -128,6 +128,9 @@ public static class GraphEdgeInferenceSources
     public const string InventoryPeDnsZoneGroup = "inventory-pe-dns-zone-group";
 
     public const string InventoryPeReachableTarget = "inventory-pe-reachable-target";
+
+    /// <summary>SecureNow architect human assertion binding declared influence (FND-190).</summary>
+    public const string HumanDeclaredInfluenceAssertion = "human-declared-influence-assertion";
     public const string InventoryPolicyAssignment = "inventory-policy-assignment";
     public const string InventoryNsgAllowRule = "inventory-nsg-allow-rule";
 

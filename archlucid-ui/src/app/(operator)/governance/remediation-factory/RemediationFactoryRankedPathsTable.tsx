@@ -26,7 +26,12 @@ import { formatRemediationFactoryRankedPathsScopeCount } from "@/lib/remediation
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
 import { SecureNowPinPathButton } from "@/components/product-line/SecureNowPinPathButton";
 import { cn } from "@/lib/utils";
-import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
+import {
+  SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
+} from "@/lib/product-line/securenow-ai-agent-exposure";
 
 export function RemediationFactoryRankedPathsTable(props: {
   readonly rows: ReadonlyArray<SecurityEvidencePathRankSummary>;
@@ -138,6 +143,27 @@ export function RemediationFactoryRankedPathsTable(props: {
                         kind="needs-attention"
                         label={SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL}
                         data-testid={`remediation-ranked-path-ai-exposure-${row.pathId}`}
+                      />
+                    ) : null}
+                    {row.aiRetrievalStoreWriteExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-ranked-path-retrieval-write-${row.pathId}`}
+                      />
+                    ) : null}
+                    {row.aiEgressExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-ranked-path-ai-egress-${row.pathId}`}
+                      />
+                    ) : null}
+                    {row.aiDeclaredInfluenceExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-ranked-path-declared-influence-${row.pathId}`}
                       />
                     ) : null}
                     {selected ? <StatusTag kind="ready" label="Inspecting" /> : null}
