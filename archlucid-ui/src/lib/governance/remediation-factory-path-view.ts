@@ -11,15 +11,38 @@ export const REMEDIATION_FACTORY_PATH_VIEW_VALUES = [
   "privilege",
   "insufficient-evidence",
   "ai-agent-exposure",
+  "retrieval-store-write-exposure",
+  "ai-egress-exposure",
+  "declared-influence-exposure",
 ] as const;
 
 export type RemediationFactoryPathView = (typeof REMEDIATION_FACTORY_PATH_VIEW_VALUES)[number];
 
 export function resolveRemediationFactoryPathViewForRankedPath(
-  row: Pick<SecurityEvidencePathRankSummary, "pathKind" | "pathConfidenceBand" | "aiAgentExposure">,
+  row: Pick<
+    SecurityEvidencePathRankSummary,
+    | "pathKind"
+    | "pathConfidenceBand"
+    | "aiAgentExposure"
+    | "aiRetrievalStoreWriteExposure"
+    | "aiEgressExposure"
+    | "aiDeclaredInfluenceExposure"
+  >,
 ): RemediationFactoryPathView {
   if (row.aiAgentExposure === true) {
     return "ai-agent-exposure";
+  }
+
+  if (row.aiRetrievalStoreWriteExposure === true) {
+    return "retrieval-store-write-exposure";
+  }
+
+  if (row.aiEgressExposure === true) {
+    return "ai-egress-exposure";
+  }
+
+  if (row.aiDeclaredInfluenceExposure === true) {
+    return "declared-influence-exposure";
   }
 
   if (isInsufficientEvidencePathConfidenceBand(row.pathConfidenceBand)) {
@@ -53,6 +76,12 @@ export function remediationFactoryPathViewLabel(view: RemediationFactoryPathView
       return "Insufficient evidence";
     case "ai-agent-exposure":
       return "AI agent exposure";
+    case "retrieval-store-write-exposure":
+      return "Retrieval store write exposure";
+    case "ai-egress-exposure":
+      return "AI egress exposure";
+    case "declared-influence-exposure":
+      return "Declared influence exposure";
     case "all":
       return "All paths";
     default: {
