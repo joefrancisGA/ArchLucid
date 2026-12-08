@@ -3,6 +3,11 @@ name: FND-002 Contract Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd002-contract-compatibility.yml"
+      - "schemas/cross-product/architecture-snapshot-published/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd002_contract.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

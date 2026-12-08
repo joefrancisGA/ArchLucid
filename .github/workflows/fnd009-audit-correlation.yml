@@ -3,6 +3,11 @@ name: FND-009 Audit Correlation Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd009-audit-correlation.yml"
+      - "schemas/audit/defense-trace/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd009_audit_correlation.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
