@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 51 | Aspects-trial-abuse | `cursor/test-aspects-tenancy-engine-controls-577a` | `TenantTrialAbuseGuardTests` identity-link boundaries |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
@@ -40,7 +40,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 51 | Aspects-trial-abuse | #10276 | `cursor/test-aspects-tenancy-engine-controls-577a` |
 
 ## Queued (dequeue in order)
 
