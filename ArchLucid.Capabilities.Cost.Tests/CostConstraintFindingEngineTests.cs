@@ -263,6 +263,7 @@ public sealed class CostConstraintFindingEngineTests
 
         Finding f = findings.Should().ContainSingle().Subject;
         f.Severity.Should().Be(FindingSeverity.Warning);
+        f.Title.Should().Be("Cost constraint: Prod");
         f.PayloadType.Should().Be(nameof(CostConstraintFindingPayload));
         CostConstraintFindingPayload payload = f.Payload.Should().BeOfType<CostConstraintFindingPayload>().Subject;
         payload.BudgetName.Should().Be("Prod");
