@@ -11,12 +11,7 @@ public static class KnowledgeGraphCommunityEmbeddingTextComposer
         ArgumentException.ThrowIfNullOrWhiteSpace(summary);
         ArgumentNullException.ThrowIfNull(memberNodes);
 
-        List<string> memberLabels = memberNodes
-            .Select(static node => string.IsNullOrWhiteSpace(node.Label) ? node.NodeId : node.Label.Trim())
-            .Where(static label => !string.IsNullOrWhiteSpace(label))
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(static label => label, StringComparer.Ordinal)
-            .ToList();
+        IReadOnlyList<string> memberLabels = BuildOrderedMemberLabels(memberNodes);
 
         string members = memberLabels.Count == 0 ? "(no labeled members)" : string.Join(", ", memberLabels);
 
@@ -30,11 +25,33 @@ public static class KnowledgeGraphCommunityEmbeddingTextComposer
         return $"graph-{graphSnapshotId:N}-community-{SanitizeCommunityId(communityId)}";
     }
 
-    public static string BuildContentHashSeed(Guid graphSnapshotId, string communityId, IReadOnlyList<string> memberNodeIds)
+    public static string BuildContentHashSeed(
+        Guid graphSnapshotId,
+        string communityId,
+        IReadOnlyList<GraphNode> memberNodes)
     {
-        string members = string.Join("|", memberNodeIds.OrderBy(static id => id, StringComparer.Ordinal));
+        ArgumentNullException.ThrowIfNull(memberNodes);
 
-        return $"{graphSnapshotId:N}|{communityId}|{members}";
+        string memberNodeIds = string.Join(
+            "|",
+            memberNodes
+                .Select(static node => node.NodeId)
+                .Where(static id => !string.IsNullOrWhiteSpace(id))
+                .OrderBy(static id => id, StringComparer.Ordinal));
+
+        string memberLabels = string.Join("|", BuildOrderedMemberLabels(memberNodes));
+
+        return $"{graphSnapshotId:N}|{communityId}|{memberNodeIds}|{memberLabels}";
+    }
+
+    private static IReadOnlyList<string> BuildOrderedMemberLabels(IReadOnlyList<GraphNode> memberNodes)
+    {
+        return memberNodes
+            .Select(static node => string.IsNullOrWhiteSpace(node.Label) ? node.NodeId : node.Label.Trim())
+            .Where(static label => !string.IsNullOrWhiteSpace(label))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static label => label, StringComparer.Ordinal)
+            .ToList();
     }
 
     private static string SanitizeCommunityId(string communityId)
