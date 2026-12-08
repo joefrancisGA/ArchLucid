@@ -96,8 +96,12 @@ def union_ledger(master_records: list[dict], branch_records: list[dict]) -> list
 def blob_from_index(repo: Path, stage: str, rel_path: str) -> str:
     try:
         return run_git(repo, "show", f":{stage}:{rel_path}")
-    except subprocess.CalledProcessError:
-        return ""
+    except subprocess.CalledProcessError as exc:
+        # Do not silently treat missing stages as empty content: this can overwrite files.
+        raise RuntimeError(
+            f"Failed to read git index stage {stage} for path {rel_path!r} "
+            f"(git show :{stage}:{rel_path})."
+        ) from exc
 
 
 def unmerged_paths(repo: Path) -> list[str]:
