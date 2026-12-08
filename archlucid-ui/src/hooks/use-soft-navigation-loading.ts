@@ -36,7 +36,7 @@ export function useSoftNavigationLoading(options: UseSoftNavigationLoadingOption
 
   const router = useRouter();
   const pathname = usePathname();
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [isNavigating, setIsNavigating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const timeoutIdRef = useRef<number | null>(null);
@@ -60,6 +60,15 @@ export function useSoftNavigationLoading(options: UseSoftNavigationLoadingOption
     releaseNavigation();
     setError(null);
   }, [releaseNavigation]);
+
+  // RSC refresh keeps the same pathname; release when the transition settles instead of the URL effect.
+  useEffect(() => {
+    if (!isNavigating || pendingModeRef.current !== "refresh" || isPending) {
+      return;
+    }
+
+    releaseNavigation();
+  }, [isNavigating, isPending, releaseNavigation]);
 
   // Release only after the URL actually commits — not when startTransition's isPending flickers.
   useEffect(() => {
