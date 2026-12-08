@@ -134,12 +134,15 @@ def resolve_file(repo: Path, rel_path: str) -> None:
 
         # Prefer master implementation, then re-apply branch-only test additions if any.
         if rel_path.endswith("Tests.cs"):
-            master_records = master_text
-            branch_records = branch_text
+            master_text_for_tests = master_text
+            branch_text_for_tests = branch_text
 
-            if branch_records != master_records and branch_records.startswith(master_records):
+            if (
+                branch_text_for_tests != master_text_for_tests
+                and branch_text_for_tests.startswith(master_text_for_tests)
+            ):
                 target = repo / rel_path
-                target.write_text(branch_records, encoding="utf-8")
+                target.write_text(branch_text_for_tests, encoding="utf-8")
                 run_git(repo, "add", "--", rel_path)
 
                 return
