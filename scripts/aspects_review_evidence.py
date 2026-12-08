@@ -115,6 +115,14 @@ def git(repo, *args):
                           capture_output=True).stdout.decode("utf-8")
 
 
+def git_blob_text(repo, objectish: str) -> str:
+    payload = subprocess.run(["git", "-C", str(repo), "show", objectish], check=True,
+                             capture_output=True).stdout
+    if payload.startswith(b"\xff\xfe") or payload.startswith(b"\xfe\xff"):
+        return payload.decode("utf-16")
+    return payload.decode("utf-8")
+
+
 def verified_observation(repo, baseline, path, spans, defect_id=None):
     """Fail closed unless spans exist and contain only nonblank source lines at baseline."""
     if not SHA.fullmatch(baseline):
@@ -126,7 +134,7 @@ def verified_observation(repo, baseline, path, spans, defect_id=None):
         raise ValueError("Git did not resolve a source blob")
     # Git line numbers advance at LF. Universal newline handling would count
     # an extra physical line in a blob with repeated CR before an LF.
-    source = git(repo, "show", f"{baseline}:{path}").split("\n")
+    source = git_blob_text(repo, f"{baseline}:{path}").split("\n")
     if not source[-1]:
         source.pop()
     for start, end in parsed:

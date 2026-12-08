@@ -56,8 +56,8 @@ class EvidenceTests(unittest.TestCase):
             source.write_text('{"baseline":"' + SHA1 + '","blob":"' + SHA2
                               + '","path":"src/a.cs","spans":[[1,2]],'
                               + '"defect_id":"D1","verified":true}\n', encoding="utf-8")
-            with patch.object(mod, "git", side_effect=lambda repo, *args:
-                              SHA2 if args[0] == "rev-parse" else "first\nsecond"):
+            with patch.object(mod, "git", return_value=SHA2), patch.object(
+                    mod, "git_blob_text", return_value="first\nsecond"):
                 first = mod.import_verified_records(".", ledger, [source])
                 second = mod.import_verified_records(".", ledger, [source])
             self.assertEqual(first["imported_records"], 1)
@@ -70,8 +70,8 @@ class EvidenceTests(unittest.TestCase):
             source.write_text('{"baseline":"' + SHA1 + '","blob":"' + SHA1
                               + '","path":"src/a.cs","spans":[[1,2]],'
                               + '"verified":true}\n', encoding="utf-8")
-            with patch.object(mod, "git", side_effect=lambda repo, *args:
-                              SHA2 if args[0] == "rev-parse" else "first\nsecond"):
+            with patch.object(mod, "git", return_value=SHA2), patch.object(
+                    mod, "git_blob_text", return_value="first\nsecond"):
                 with self.assertRaisesRegex(ValueError, "Blob mismatch"):
                     mod.import_verified_records(".", Path(tmp) / "ledger.jsonl", [source])
 
@@ -86,10 +86,12 @@ class EvidenceTests(unittest.TestCase):
 
 
     def test_verified_observation_rejects_blank_and_out_of_range(self):
-        with patch.object(mod, "git", side_effect=[SHA2, "first\n\nthird"]):
+        with patch.object(mod, "git", return_value=SHA2), patch.object(
+                mod, "git_blob_text", return_value="first\n\nthird"):
             with self.assertRaisesRegex(ValueError, "blank"):
                 mod.verified_observation(".", SHA1, "src/a.cs", ["1-3"])
-        with patch.object(mod, "git", side_effect=[SHA2, "first\nsecond"]):
+        with patch.object(mod, "git", return_value=SHA2), patch.object(
+                mod, "git_blob_text", return_value="first\nsecond"):
             with self.assertRaisesRegex(ValueError, "exceeds"):
                 mod.verified_observation(".", SHA1, "src/a.cs", ["1-3"])
 
