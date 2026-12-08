@@ -31203,7 +31203,8 @@
           "WritesTo",
           "PublishesTo",
           "SubscribesTo",
-          "AuthenticatesWith"
+          "AuthenticatesWith",
+          "InvokesTool"
         ],
         "type": "string"
       },

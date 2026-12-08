@@ -15,6 +15,8 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
         string governanceScopeJson,
         IProjectScopedOperationalSecurityFindingRepository? findingRepository,
         IUnifiedGoldenManifestReader? manifestReader,
+        IAzureInventorySnapshotRepository? inventorySnapshotRepository = null,
+        Guid? azureEvidencePackageId = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -38,15 +40,37 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
                 .ReadByRunIdAsync(scope, runKey, cancellationToken)
                 .ConfigureAwait(false);
 
-            options = new PolicyPackCoverageProofOptions
-            {
-                ExecuteGoldenManifest = manifest,
-                SecureNowPathFindings = options.SecureNowPathFindings,
-                ContentSafetyFilterEnabled = options.ContentSafetyFilterEnabled,
-            };
+            options = CopyOptions(options, executeGoldenManifest: manifest);
+        }
+
+        if (AgenticAiMcpGovernanceScopeProbe.MayRequireContentSafetyInventoryProbe(governanceScopeJson)
+            && inventorySnapshotRepository is not null)
+        {
+            bool contentSafetyEnabled = await AgenticAiMcpContentSafetyInventoryLoader
+                .TryDetectContentSafetyEnabledAsync(
+                    scope,
+                    inventorySnapshotRepository,
+                    azureEvidencePackageId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            options = CopyOptions(options, contentSafetyFilterEnabled: contentSafetyEnabled);
         }
 
         return options;
+    }
+
+    private static PolicyPackCoverageProofOptions CopyOptions(
+        PolicyPackCoverageProofOptions source,
+        GoldenManifest? executeGoldenManifest = null,
+        bool? contentSafetyFilterEnabled = null)
+    {
+        return new PolicyPackCoverageProofOptions
+        {
+            ExecuteGoldenManifest = executeGoldenManifest ?? source.ExecuteGoldenManifest,
+            SecureNowPathFindings = source.SecureNowPathFindings,
+            ContentSafetyFilterEnabled = contentSafetyFilterEnabled ?? source.ContentSafetyFilterEnabled,
+        };
     }
 
     private static async Task<PolicyPackCoverageProofOptions> MergePathFindingsAsync(
@@ -110,11 +134,18 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
         IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding> adapted =
             AgenticAiMcpOperationalFindingPathProofAdapter.Adapt(secureNowFindings, readonlyMetadata);
 
+        return CopyOptions(seed, secureNowPathFindings: adapted);
+    }
+
+    private static PolicyPackCoverageProofOptions CopyOptions(
+        PolicyPackCoverageProofOptions source,
+        IReadOnlyList<AgenticAiMcpSecureNowPathRuleProofFinding>? secureNowPathFindings = null)
+    {
         return new PolicyPackCoverageProofOptions
         {
-            SecureNowPathFindings = adapted,
-            ContentSafetyFilterEnabled = seed.ContentSafetyFilterEnabled,
-            ExecuteGoldenManifest = seed.ExecuteGoldenManifest,
+            ExecuteGoldenManifest = source.ExecuteGoldenManifest,
+            SecureNowPathFindings = secureNowPathFindings ?? source.SecureNowPathFindings,
+            ContentSafetyFilterEnabled = source.ContentSafetyFilterEnabled,
         };
     }
 
