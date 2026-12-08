@@ -1,8 +1,11 @@
+using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Authority;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Concurrency;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Host.Core.DataConsistency;
 using ArchLucid.Host.Core.Hosted;
@@ -12,8 +15,10 @@ using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Coordination.Compare;
 using ArchLucid.Persistence.Coordination.Replay;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Orchestration;
+using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Persistence.Orchestration.RunStageOutcomes;
 using ArchLucid.Persistence.Queries;
 
@@ -36,6 +41,14 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddSingleton<IAsyncAuthorityPipelineModeResolver, DisabledAsyncAuthorityPipelineModeResolver>();
         services.AddSingleton<IRunStageOutcomesRepository, InMemoryRunStageOutcomesRepository>();
         services.AddScoped<IAuthorityPipelineStagesExecutor, AuthorityPipelineStagesExecutor>();
+        services.AddScoped<IAnalysisRecoveryRepository, InMemoryAnalysisRecoveryRepository>();
+        services.AddScoped<AuthorityTopologyRuntimeShadow>();
+        services.AddScoped<IPostureObservationLedger, InMemoryPostureObservationLedger>();
+        services.AddScoped<AnalysisDependencyConfiguration>();
+        services.AddScoped<SecureNowDependencyInputs>();
+        services.AddScoped<ISecureNowAnalysisRecoveryJobs, InMemorySecureNowAnalysisRecoveryJobs>();
+        services.AddScoped<SecureNowPostureCapture>();
+        services.AddScoped<SecureNowPostureTrend>();
         services.AddScoped<IAuthorityCommittedPipelineFinalizer, AuthorityCommittedPipelineFinalizer>();
         services.AddScoped<IAuthorityPipelineStagesExecutionDriver, InlineAuthorityPipelineStagesExecutionDriver>();
         services.AddSingleton<ITenantAuthorityPipelineConcurrencyGate, InMemoryTenantAuthorityPipelineConcurrencyGate>();

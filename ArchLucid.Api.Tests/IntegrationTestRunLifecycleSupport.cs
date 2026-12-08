@@ -243,6 +243,18 @@ public static class IntegrationTestRunLifecycleSupport
             cancellationToken);
     }
 
+    public static Task<HttpResponseMessage> PostCommittedReviewReplayForPolicyDriftTestAsync(
+        this HttpClient client,
+        string runId,
+        string manifestVersionOverride,
+        CancellationToken cancellationToken) =>
+        client.PostReviewReplayForTestAsync(
+            null,
+            runId,
+            commitReplay: true,
+            manifestVersionOverride: manifestVersionOverride,
+            cancellationToken: cancellationToken);
+
     public static async Task<bool> IsAuthorityPipelineCompleteExecuteConflictAsync(
         this HttpResponseMessage response,
         CancellationToken cancellationToken = default)
