@@ -783,4 +783,29 @@ public sealed class HostedAzureExtractorZipBuilderTests
         Assert.Equal(spillEntry, resolved.PackageSpillEntry);
         Assert.Contains("padding", resolved.DocumentJson, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AppendManifestWarnings_merges_warnings_without_dropping_entries()
+    {
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            Array.Empty<HostedAzureArmResourceRecord>(),
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            collectionWarnings: ["existing-warning"]);
+
+        byte[] patched = HostedAzureExtractorZipBuilder.AppendManifestWarnings(
+            zipBytes,
+            [AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge]);
+
+        using MemoryStream stream = new(patched);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream manifestStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Open();
+        using StreamReader reader = new(manifestStream);
+        string manifestJson = reader.ReadToEnd();
+
+        Assert.Contains("existing-warning", manifestJson, StringComparison.Ordinal);
+        Assert.Contains(AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge, manifestJson, StringComparison.Ordinal);
+        Assert.NotNull(archive.GetEntry(AzureExtractorPackageZipEntryNames.Resources));
+    }
 }
