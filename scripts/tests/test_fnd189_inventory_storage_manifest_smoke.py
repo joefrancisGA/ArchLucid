@@ -31,6 +31,12 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
 
         self.assertIn("storage", families)
         self.assertIn("privateEndpoints", families)
+        self.assertIn("sqlCosmos", families)
+        self.assertIn("networkControl", families)
+        self.assertIn("messaging", families)
+        self.assertIn("aks", families)
+        self.assertIn("subnetPlacement", families)
+        self.assertGreaterEqual(len(manifests), 10)
 
         registry_path = FAMILY_DIR / "fnd189-registered-property-reads.json"
         self.assertTrue(registry_path.is_file())
