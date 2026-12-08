@@ -30,7 +30,7 @@
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + `ConditionalRiskAcceptanceFindingLiveRiskResolver` (inspect repo wired in composition; graph neighborhood; GUID audit control eval) |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect; graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
 | Severity ingest | New findings at Warning+ on sealed snapshot diff |
 | Audit control evaluation | `AuditControlEvaluationService` → control touch selection (GUID + catalog control number) |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
@@ -39,7 +39,7 @@
 ## Not closed (remainder for FND-137 row)
 
 - FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
-- FND-138 numeric material risk beyond finding-inspect severity mapping (non-GUID compensating id → audit eval lookup still unresolved for observed evidence)
+- FND-138 numeric material risk beyond finding-inspect severity mapping (no active assessment/snapshot → no control observations)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 

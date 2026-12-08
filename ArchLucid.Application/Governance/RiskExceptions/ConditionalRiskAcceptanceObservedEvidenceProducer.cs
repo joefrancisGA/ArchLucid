@@ -9,7 +9,10 @@ namespace ArchLucid.Application.Governance;
 /// <summary>Assembles FND-138 observed evidence from basis, inventory graph, and scoped audit control evaluations.</summary>
 public sealed class ConditionalRiskAcceptanceObservedEvidenceProducer(
     IAuditControlEvaluationRepository? auditControlEvaluationRepository = null,
-    IFindingInspectReadRepository? findingInspectReadRepository = null)
+    IFindingInspectReadRepository? findingInspectReadRepository = null,
+    IAuditAssessmentRepository? auditAssessmentRepository = null,
+    IAuditEvidenceSnapshotRepository? auditEvidenceSnapshotRepository = null,
+    IAuditFrameworkRepository? auditFrameworkRepository = null)
     : IConditionalRiskAcceptanceObservedEvidenceProducer
 {
     public async Task<ConditionalRiskAcceptanceObservedEvidenceDto?> TryAssembleAsync(
@@ -54,25 +57,25 @@ public sealed class ConditionalRiskAcceptanceObservedEvidenceProducer(
         RiskExceptionConditionalApprovalBasis basis,
         CancellationToken cancellationToken)
     {
-        if (auditControlEvaluationRepository is null
-            || inventoryGraph is null
-            || string.IsNullOrWhiteSpace(basis.CompensatingControlId))
-        {
-            return [];
-        }
-
-        if (!Guid.TryParse(basis.CompensatingControlId.Trim(), out Guid controlId))
+        if (auditControlEvaluationRepository is null || string.IsNullOrWhiteSpace(basis.CompensatingControlId))
             return [];
 
-        Guid snapshotId = inventoryGraph.Snapshot.SnapshotId;
+        ConditionalRiskAcceptanceObservedAuditControlContext? auditContext =
+            await ConditionalRiskAcceptanceObservedAuditControlContextResolver.TryResolveAsync(
+                scope,
+                basis,
+                auditAssessmentRepository,
+                auditEvidenceSnapshotRepository,
+                auditFrameworkRepository,
+                cancellationToken);
 
-        if (snapshotId == Guid.Empty)
+        if (auditContext is null)
             return [];
 
         AuditControlEvaluationRecord? evaluation = await auditControlEvaluationRepository.TryGetLatestByControlInScopeAsync(
             scope,
-            controlId,
-            snapshotId,
+            auditContext.ControlId,
+            auditContext.AuditEvidenceSnapshotId,
             cancellationToken);
 
         return ConditionalRiskAcceptanceControlObservationMapper.FromEvaluation(evaluation);
