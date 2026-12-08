@@ -2,7 +2,6 @@
 """Smoke: fnd140_regression.sh exists and is executable."""
 from __future__ import annotations
 
-import os
 import stat
 import unittest
 from pathlib import Path
