@@ -13,6 +13,8 @@ export type CloudResourceSummary = {
   externalResourceId: string;
   displayName: string | null;
   resourceType: string | null;
+  /** Server `AzureAiWorkloadClassifier` wire kind when the resource is an AI workload. */
+  aiWorkloadKind?: string | null;
   resourceGroup: string | null;
   region: string | null;
   lastSeenUtc: string;

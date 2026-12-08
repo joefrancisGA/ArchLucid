@@ -15,7 +15,7 @@ import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
 import { Button } from "@/components/ui/button";
 import { AzureAiWorkloadStatusTag } from "@/components/infra-evidence/AzureAiWorkloadStatusTag";
 import { StatusTag } from "@/components/ui/status-tag";
-import { tryClassifyAzureAiWorkloadResourceType } from "@/lib/product-line/azure-ai-workload-classifier";
+import { resolveAzureAiWorkloadKindForResource } from "@/lib/product-line/azure-ai-workload-display";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import {
   EnterpriseTable,
@@ -863,7 +863,7 @@ export function ResourcesExplorerClient() {
             const isResourceIdDisclosed = infraResourceRowArmIdKey === row.cloudResourceId;
             const displayName = formatCloudResourceDisplayName(row);
             const disclosureId = `infra-resource-row-arm-id-disclosure-${row.cloudResourceId}`;
-            const aiWorkloadKind = tryClassifyAzureAiWorkloadResourceType(row.resourceType);
+            const aiWorkloadKind = resolveAzureAiWorkloadKindForResource(row.aiWorkloadKind, row.resourceType);
 
             return (
             <EnterpriseTableRow

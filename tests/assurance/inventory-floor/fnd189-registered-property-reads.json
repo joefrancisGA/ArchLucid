@@ -45,6 +45,11 @@
       "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
       "resourceType": "Microsoft.Web/sites",
       "propertyKey": "virtualNetworkSubnetId"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Sql/servers",
+      "propertyKey": "virtualNetworkRules"
     }
   ]
 }
