@@ -2,6 +2,25 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const useNavCallerAuthorityRank = vi.hoisted(() => vi.fn(() => 3));
+const operatorScopeFixture = vi.hoisted(() => ({
+  workspaceId: "ws-1",
+  workspaceLabel: "Pilot workspace",
+}));
+const supportBundleDownloadMock = vi.hoisted(() => ({
+  downloading: false,
+  bundleStatus: "idle" as const,
+  error: null,
+  lastGeneratedAt: null,
+  onDownload: vi.fn(async () => undefined),
+}));
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const { extendNextNavigationVitestMock } = await import("@/testing/next-navigation-vitest-mock");
+
+  return extendNextNavigationVitestMock(importOriginal as () => Promise<typeof import("next/navigation")>, {
+    usePathname: () => "/help/contact-support",
+  });
+});
 
 vi.mock("@/components/operator/OperatorNavAuthorityProvider", () => ({
   useNavCallerAuthorityRank: () => useNavCallerAuthorityRank(),
@@ -12,13 +31,7 @@ vi.mock("@/app/(operator)/help/HelpTopicHashScroll", () => ({
 }));
 
 vi.mock("@/lib/use-support-bundle-download", () => ({
-  useSupportBundleDownload: () => ({
-    downloading: false,
-    bundleStatus: "idle",
-    error: null,
-    lastGeneratedAt: null,
-    onDownload: vi.fn(),
-  }),
+  useSupportBundleDownload: () => supportBundleDownloadMock,
 }));
 
 vi.mock("@/lib/operator/operator-scope-storage", async (importOriginal) => {
@@ -26,10 +39,7 @@ vi.mock("@/lib/operator/operator-scope-storage", async (importOriginal) => {
 
   return {
     ...actual,
-    readOperatorScopeFromStorage: () => ({
-      workspaceId: "ws-1",
-      workspaceLabel: "Pilot workspace",
-    }),
+    readOperatorScopeFromStorage: () => operatorScopeFixture,
   };
 });
 

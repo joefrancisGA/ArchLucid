@@ -24,6 +24,14 @@ data "azurerm_search_service" "search_consumed" {
   resource_group_name = local.azure_search_resource_group_name
 }
 
+# AzureRM 4.x search data source does not export location; AzAPI reads the ARM location for TB-916.
+data "azapi_resource" "search_consumed_arm" {
+  count = local.azure_search_service_configured && length(local.azure_search_service_name) > 0 ? 1 : 0
+
+  type        = "Microsoft.Search/searchServices@2025-05-01"
+  resource_id = local.azure_search_arm_id
+}
+
 resource "azurerm_role_assignment" "api_search_index_contributor" {
   count = local.azure_search_service_configured ? 1 : 0
 

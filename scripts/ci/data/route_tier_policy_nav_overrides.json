@@ -22,6 +22,7 @@
     "E2e/E2eHarnessController.cs": "e2e_nonprod_harness",
     "Integrations/ItsmInboundWebhooksController.cs": "partner_webhook_ingest",
     "Integrations/SlackInteractivityController.cs": "partner_webhook_ingest",
+    "Integrations/TeamsInteractivityController.cs": "partner_webhook_ingest",
     "Marketing/EnterpriseComparisonMarketingController.cs": "marketing_public_api",
     "Marketing/MarketingEarlyAccessRequestController.cs": "marketing_public_api",
     "Marketing/MarketingPricingQuoteRequestController.cs": "marketing_public_api",

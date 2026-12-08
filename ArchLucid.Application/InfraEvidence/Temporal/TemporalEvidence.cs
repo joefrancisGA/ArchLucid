@@ -27,7 +27,8 @@ internal static class TemporalEvidence
         DateTimeOffset? EffectiveUntilUtc,
         TimeSpan ClockUncertainty,
         string? ResourceVersion,
-        bool ContinuityVerified)
+        bool ContinuityVerified,
+        bool EventCompletenessClaimed = false)
     {
         internal TemporalObservation ToCore() => new(
             Scope,
@@ -41,7 +42,8 @@ internal static class TemporalEvidence
             EffectiveUntilUtc,
             ClockUncertainty,
             ResourceVersion,
-            ContinuityVerified);
+            ContinuityVerified,
+            EventCompletenessClaimed);
     }
 
     internal sealed record Assessment(Outcome Status, DateTimeOffset? CommonFromUtc, DateTimeOffset? CommonUntilUtc,

@@ -13,6 +13,6 @@ export const RUN_DETAIL_DELIVERABLES_BUYER_TABLE_LEAD =
 export const RUN_DETAIL_SPONSOR_HANDOFF_TITLE = "Send to sponsor";
 
 export const RUN_DETAIL_SPONSOR_HANDOFF_LEAD =
-  "The architecture report (DOCX) and the Markdown sponsor summary are separate downloads. Sharing one does not include the other.";
+  "Download the sponsor review summary or architecture report. The architecture report (DOCX) and the Markdown sponsor summary are separate downloads. Sharing one does not include the other.";
 
 export const RUN_DETAIL_SPONSOR_HANDOFF_MORE_EXPORTS_LABEL = "More sponsor exports";

@@ -84,6 +84,7 @@ public sealed class TemporalPathConclusionReviewTests
     public async Task Foreign_or_revoked_scope_cannot_request_temporal_evidence(bool beforeRead)
     {
         var fixture = new Fixture();
+
         if (beforeRead)
             fixture.Active = new();
         else
@@ -92,6 +93,7 @@ public sealed class TemporalPathConclusionReviewTests
         var result = await fixture.Review.AssessAndMarkAsync(Scope, PathId, new Finding { FindingId = "held" },
             (_, _, _) => throw new InvalidOperationException("Invalid scope must not request evidence."));
         Assert.Equal(Outcome.Unknown, result.Status);
+
         if (beforeRead)
             fixture.Repository.VerifyNoOtherCalls();
     }
