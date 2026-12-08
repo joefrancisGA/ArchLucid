@@ -96,21 +96,27 @@ public sealed class RiskExceptionConditionalApprovalRecordingService(
 
         await recordedPublisher.PublishRecordedAsync(scope, riskExceptionId, record.FindingId, cancellationToken);
 
-        await auditService.LogAsync(
-            new AuditEvent
-            {
-                EventType = AuditEventTypes.RiskExceptionConditionalApprovalRecorded,
-                ActorUserId = actor,
-                ActorUserName = actor,
-                TenantId = scope.TenantId,
-                WorkspaceId = scope.WorkspaceId,
-                ProjectId = scope.ProjectId,
-                RunId = record.RunId,
-                DataJson = JsonSerializer.Serialize(
-                    new { riskExceptionId, record.FindingId, revision },
-                    AuditJsonSerializationOptions.Instance),
-            },
-            cancellationToken);
+        AuditEvent auditEvent = new()
+        {
+            EventType = AuditEventTypes.RiskExceptionConditionalApprovalRecorded,
+            ActorUserId = actor,
+            ActorUserName = actor,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            RunId = record.RunId,
+            DataJson = JsonSerializer.Serialize(
+                new { riskExceptionId, record.FindingId, revision },
+                AuditJsonSerializationOptions.Instance),
+        };
+
+        // FND-136 durable basis append uses a separate SQL writer; audit follows with bounded retry (not same-TX).
+        await DurableAuditLogRetry.LogOrThrowAsync(
+            ct => auditService.LogAsync(auditEvent, ct),
+            logger,
+            $"{nameof(RiskExceptionConditionalApprovalRecordingService)}.{nameof(RecordAsync)}",
+            cancellationToken,
+            auditEventTypeForMetrics: AuditEventTypes.RiskExceptionConditionalApprovalRecorded);
 
         logger.LogInformation(
             "Recorded conditional approval basis revision {Revision} for risk exception {RiskExceptionId} finding {FindingId}",
