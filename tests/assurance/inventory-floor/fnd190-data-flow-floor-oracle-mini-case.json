@@ -30,5 +30,7 @@
     }
   ],
   "canvasNodeIds": [],
-  "paintedEdgeKeys": []
+  "paintedEdgeKeys": [],
+  "expectedGapCount": 3,
+  "expectedGapKinds": ["SourceCard", "MovementEdge", "StoreReachHop"]
 }

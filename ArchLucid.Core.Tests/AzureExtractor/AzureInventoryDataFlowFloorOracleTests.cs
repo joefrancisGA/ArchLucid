@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using ArchLucid.Core.AzureExtractor;
 
 using FluentAssertions;
@@ -9,6 +7,34 @@ namespace ArchLucid.Core.Tests.AzureExtractor;
 [Trait("Category", "Unit")]
 public sealed class AzureInventoryDataFlowFloorOracleTests
 {
+    public static IEnumerable<object[]> OracleCaseFiles =>
+        InventoryFloorDataFlowOracleAssuranceFixtureReader
+            .ListOracleCaseFilenames()
+            .Select(filename => new object[] { filename });
+
+    [Theory]
+    [MemberData(nameof(OracleCaseFiles))]
+    public void Assurance_fixture_matches_oracle_expectations(string caseFilename)
+    {
+        string json = InventoryFloorDataFlowOracleAssuranceFixtureReader.ReadText(caseFilename);
+        AzureInventoryDataFlowFloorOracleAssuranceCase assuranceCase =
+            AzureInventoryDataFlowFloorOracleAssuranceCase.Parse(json);
+
+        IReadOnlyList<AzureInventoryDataFlowFloorGap> gaps = assuranceCase.EvaluateGaps();
+
+        if (assuranceCase.ExpectedGapCount is int expectedCount)
+        {
+            gaps.Count.Should().Be(expectedCount, $"case '{assuranceCase.CaseId}' in {caseFilename}");
+        }
+
+        if (assuranceCase.ExpectedGapKinds.Count > 0)
+        {
+            gaps.Select(gap => gap.Kind).Should().BeEquivalentTo(assuranceCase.ExpectedGapKinds);
+        }
+
+        gaps.Should().OnlyContain(gap => gap.Caption == AzureInventoryDataFlowFloorCaptions.InsufficientEvidence);
+    }
+
     [Fact]
     public void FindGaps_reports_source_movement_and_store_hop_when_unpainted()
     {
@@ -116,80 +142,5 @@ public sealed class AzureInventoryDataFlowFloorOracleTests
             AzureInventoryDataFlowFloorOracle.FindGaps(resources, relationships, canvasNodeIds, paintedEdgeKeys);
 
         gaps.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Mini_assurance_fixture_matches_oracle_expectations()
-    {
-        string fixturePath = LocateMiniCaseFixture();
-
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(fixturePath));
-        JsonElement root = document.RootElement;
-
-        List<AzureInventoryDataFlowFloorResource> resources = [];
-
-        foreach (JsonElement resourceElement in root.GetProperty("resources").EnumerateArray())
-        {
-            resources.Add(
-                new AzureInventoryDataFlowFloorResource
-                {
-                    ResourceId = resourceElement.GetProperty("resourceId").GetString()!,
-                    ArmType = resourceElement.TryGetProperty("armType", out JsonElement armType)
-                        ? armType.GetString()
-                        : null,
-                    IsExternalSource = resourceElement.TryGetProperty("isExternalSource", out JsonElement external)
-                        && external.ValueKind == JsonValueKind.True,
-                });
-        }
-
-        List<AzureInventoryDataFlowFloorRelationship> relationships = [];
-
-        foreach (JsonElement relationshipElement in root.GetProperty("relationships").EnumerateArray())
-        {
-            relationships.Add(
-                new AzureInventoryDataFlowFloorRelationship
-                {
-                    FromResourceId = relationshipElement.GetProperty("fromResourceId").GetString()!,
-                    ToResourceId = relationshipElement.GetProperty("toResourceId").GetString()!,
-                    AssociationType = relationshipElement.GetProperty("associationType").GetString()!,
-                    FromArmType = relationshipElement.TryGetProperty("fromArmType", out JsonElement fromArmType)
-                        ? fromArmType.GetString()
-                        : null,
-                    ToArmType = relationshipElement.TryGetProperty("toArmType", out JsonElement toArmType)
-                        ? toArmType.GetString()
-                        : null,
-                });
-        }
-
-        HashSet<string> canvasNodeIds = new(StringComparer.OrdinalIgnoreCase);
-        HashSet<string> paintedEdgeKeys = new(StringComparer.OrdinalIgnoreCase);
-
-        IReadOnlyList<AzureInventoryDataFlowFloorGap> gaps =
-            AzureInventoryDataFlowFloorOracle.FindGaps(resources, relationships, canvasNodeIds, paintedEdgeKeys);
-
-        gaps.Count.Should().Be(3);
-        gaps.Select(g => g.Kind).Should().BeEquivalentTo(
-        [
-            AzureInventoryDataFlowFloorGapKind.SourceCard,
-            AzureInventoryDataFlowFloorGapKind.MovementEdge,
-            AzureInventoryDataFlowFloorGapKind.StoreReachHop,
-        ]);
-    }
-
-    private static string LocateMiniCaseFixture()
-    {
-        const string relativePath = "tests/assurance/inventory-floor/fnd190-data-flow-floor-oracle-mini-case.json";
-
-        for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            string candidate = Path.Combine(directory.FullName, relativePath);
-
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException($"Fixture '{relativePath}' was not found.");
     }
 }
