@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ArchLucid.Assurance.Fnd140;
+namespace ArchLucid.Application.Assurance.Fnd140;
 
-internal static class Fnd140CanonicalJson
+public static class Fnd140CanonicalJson
 {
     public static string Sha256Hex(JsonElement value)
     {

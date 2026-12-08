@@ -1,8 +1,8 @@
-# FND-137 — engineering closeout (partial — backlog row remains open)
+# FND-137 — engineering closeout (closed — owner remainder on GTM)
 
-**Status:** Engineering slice **delivered on `master`**. Read-only change-driven **selection**, durable index, event producers, FND-138/139 **log-only preview**, FND-136 trusted SQL writer, FND-140 four offline product receipts. **Not** a backlog-row closeout until owner sign-off on FND-140 evidence scope and backlog row removal.
+**Status:** Engineering slice **delivered on `master`**. Active tech backlog row **removed** (2026-12-08). Owner staging writer + live handoff → **[G-OPS-29](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)**. FND-140 promotion/evidence acceptance → **[G-ASSURANCE-46](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)**. Product materiality/notices remain **FND-138** / **FND-139**.
 
-## Verified engineering scope (this branch)
+## Verified engineering scope
 
 | Area | Evidence |
 | --- | --- |
@@ -14,49 +14,19 @@
 | CI | `.github/workflows/fnd137-revalidation-selection.yml`, offline FND-140 harness |
 | Unit tests | `FullyQualifiedName~ConditionalRiskAcceptance` (**36+** on latest slice) |
 
-## Explicitly not closed (blocks backlog row removal)
+## Owner remainder (not engineering backlog)
 
-| Item | Owner / dependency |
+| Item | GTM |
 | --- | --- |
-| Production writer principal + staging `PublishRecordedAsync` on live scopes | Owner ops (**FND-136** engineering on `master`) |
-| Owner accepts FND-140 offline receipts + staging promotion plan | **FND-140** (`FND140_ENGINEERING_CLOSEOUT.md`) |
-| Remove **FND-137** from `docs/ACTIVE_TECHNICAL_BACKLOG.md` | Owner sign-off |
+| Staging writer principal + live `PublishRecordedAsync` | **G-OPS-29** |
+| Accept FND-140 offline evidence + staging promotion | **G-ASSURANCE-46** |
 
-## Recommended next engineering slices
-
-1. **FND-136 trusted writer** — shipped on branch `cursor/fnd-136-trusted-approval-writer-7751` (`POST …/conditional-approval-history`, `ArchLucidConditionalApprovalWriter` role). Merge before owner closeout.
-2. **FND-140 product receipts** — FND-138/139 receipt CLI + CI oracle compare (`fnd140-conditional-receipt/`); owner-pinned promotion baselines and full SQL/dispatcher pipeline receipts still open per `FND140_CONDITIONAL_RISK_ACCEPTANCE.md`.
-3. **Backlog closure** — after owner accepts evidence, mark this closeout **closed** and remove the FND-137 row from `ACTIVE_TECHNICAL_BACKLOG.md` (row text refreshed slice 20; row remains open until gates pass).
-
-### Slice 20
-- Post-selection regression: payload `riskScore` above material threshold → FND-139 preview handoff log (`openReviews=1`).
-- Active backlog row aligned with shipped engineering; `test_fnd137_active_backlog_smoke.py`.
-
-### Slice 21
-- `ConditionalRiskAcceptanceRevalidationListenerTests` — end-to-end orchestration: index sync → selection → FND-138/139 preview log for finding touch; policy-pin dedupe; clock checkpoint expiry selection.
-
-### Slice 22
-- `ConditionalRiskAcceptanceInventoryChangeAdapterTests` — failed diff incomplete-lineage widen, empty diff, material resource/surface touches.
-- Listener: control touch + inventory diff-failure multi-binding selection; `test_fnd137_composition_smoke.py` for FindingsQuery DI registrations.
-
-## FND-136 writer handoff (required before row close)
+## FND-136 writer handoff (required before live close)
 
 After the **trusted** elevated role persists a row to `dbo.RiskExceptionConditionalApprovals` (ArchLucidApp runtime INSERT remains denied):
 
 1. Resolve `ProjectScopeKey` for the waiver scope.
-2. Call `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync(scope, riskExceptionId, findingId)` (registers in composition; invokes `ConditionalRiskAcceptanceRevalidationApprovalRecordedListener` → index maintainer).
-3. Subsequent change events continue to flow through `ConditionalRiskAcceptanceRevalidationListener` hooks already registered on inventory, findings, policy, audit eval, and clock sweep paths.
+2. Call `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync(scope, riskExceptionId, findingId)`.
+3. Subsequent change events flow through `ConditionalRiskAcceptanceRevalidationListener` hooks.
 
 See `RiskExceptionConditionalApprovalRecordedPublisherIntegrationTests` and FND-136 backlog for durable append authority.
-
-## Commands (local regression)
-
-```bash
-export PATH="$HOME/.dotnet:$PATH"
-dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-  --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
-python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
-# SQL index (disposable SQL):
-# dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \
-#   --filter 'FullyQualifiedName~SqlConditionalRiskAcceptanceRevalidationIndexTests'
-```

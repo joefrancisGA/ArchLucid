@@ -112,7 +112,11 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
                 sp.GetService<IAuditAssessmentRepository>(),
                 sp.GetService<IAuditEvidenceSnapshotRepository>(),
                 sp.GetService<IAuditFrameworkRepository>()));
+        services.AddScoped<IConditionalRiskAcceptanceApprovedConditionsProducer,
+            ConditionalRiskAcceptanceApprovedConditionsProducer>();
+        services.AddScoped<ConditionalRiskAcceptancePostSelectionLifecycleService>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator>();
+        services.AddScoped<ConditionalRiskAcceptanceLifecycleReadService>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationListener>();
         services.AddScoped<IConditionalRiskAcceptanceRevalidationListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());

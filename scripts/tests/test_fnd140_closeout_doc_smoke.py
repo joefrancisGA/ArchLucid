@@ -14,11 +14,13 @@ class Fnd140CloseoutDocSmokeTests(unittest.TestCase):
     def test_closeout_doc_partial_and_blocking_gates_documented(self) -> None:
         text = CLOSEOUT.read_text(encoding="utf-8")
         lower = text.lower()
-        self.assertIn("partial", lower)
-        self.assertIn("backlog row remains open", lower)
+        self.assertIn("closed", lower)
+        self.assertIn("G-ASSURANCE-46", text)
         self.assertIn("promotionAuthorized", text)
         self.assertIn("fnd-138", lower)
         self.assertIn("test_fnd140_product_receipt", text)
+        self.assertIn("FND140_PREFLIGHT_GATES.md", text)
+        self.assertIn("FND140_STAGING_RECEIPT_CHECKLIST.md", text)
         self.assertTrue(RECEIPT_PROJECT.is_file())
 
 

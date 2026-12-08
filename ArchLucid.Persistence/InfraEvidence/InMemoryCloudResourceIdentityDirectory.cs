@@ -39,6 +39,12 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
 
         if (_byExternalKey.TryGetValue(externalKey, out CloudResourceIdentityRecord? existing))
         {
+            string? mergedResourceType = resourceType ?? existing.ResourceType;
+            string? aiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.MergeOnUpsert(
+                existing.AiWorkloadKind,
+                incomingKind: null,
+                mergedResourceType);
+
             CloudResourceIdentityRecord updated = CloneRecord(
                 existing,
                 snapshotId,
@@ -47,7 +53,8 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
                 subscriptionOrAccountId,
                 resourceGroupOrProject,
                 region,
-                displayName);
+                displayName,
+                aiWorkloadKind);
 
             CloudResourceKey key = new(scope.TenantId, updated.CloudResourceId);
             _byExternalKey[externalKey] = updated;
@@ -56,7 +63,7 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
             {
                 _ownerObservations.AddOrUpdate(key, updated,
                     (_, owned) => CloneRecord(owned, snapshotId, utcNow, resourceType,
-                        subscriptionOrAccountId, resourceGroupOrProject, region, displayName));
+                        subscriptionOrAccountId, resourceGroupOrProject, region, displayName, aiWorkloadKind));
             }
 
             return Task.FromResult(updated);
@@ -75,6 +82,7 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
             ResourceGroupOrProject = resourceGroupOrProject,
             Region = region,
             DisplayName = displayName,
+            AiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.ClassifyWireName(resourceType),
             FirstSeenSnapshotId = snapshotId,
             LastSeenSnapshotId = snapshotId,
             FirstSeenUtc = utcNow,
@@ -219,7 +227,8 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
         string? subscriptionOrAccountId,
         string? resourceGroupOrProject,
         string? region,
-        string? displayName)
+        string? displayName,
+        string? aiWorkloadKind)
         => new()
         {
             CloudResourceId = existing.CloudResourceId,
@@ -233,6 +242,7 @@ public sealed class InMemoryCloudResourceIdentityDirectory : ICloudResourceIdent
             ResourceGroupOrProject = resourceGroupOrProject ?? existing.ResourceGroupOrProject,
             Region = region ?? existing.Region,
             DisplayName = displayName ?? existing.DisplayName,
+            AiWorkloadKind = aiWorkloadKind ?? existing.AiWorkloadKind,
             FirstSeenSnapshotId = existing.FirstSeenSnapshotId ?? snapshotId,
             LastSeenSnapshotId = snapshotId,
             FirstSeenUtc = existing.FirstSeenUtc,
