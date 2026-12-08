@@ -39,6 +39,7 @@ python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_disposable_sql_pairing_meta_smoke.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
+python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
 python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
 python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
 python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py

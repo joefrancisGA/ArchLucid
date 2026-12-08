@@ -1,0 +1,408 @@
+using System.Text.Json;
+
+using ArchLucid.Application.InfraEvidence.OperationalSecurityFindings;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Contracts.Common;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Scoping;
+using ArchLucid.KnowledgeGraph;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Transactions;
+
+using FluentAssertions;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Moq;
+
+namespace ArchLucid.Application.Tests.InfraEvidence;
+
+/// <summary>
+/// FND-193 regression gate for FND-187: ranker-independent synthetic snapshots that pin agent blast-radius semantics.
+/// </summary>
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
+[Trait("FND", "FND-193")]
+public sealed class AiAgentExposureFnd193RegressionGateTests
+{
+    private static readonly Guid WorkspaceId = Guid.Parse("e2e2e2e2-e2e2-e2e2-e2e2-e2e2e2e2e2e2");
+    private static readonly Guid ProjectId = Guid.Parse("e3e3e3e3-e3e3-e3e3-e3e3-e3e3e3e3e3e3");
+
+    [Fact]
+    public async Task Pinned_ai_agent_exposure_oracle_matches_engines_and_matchers()
+    {
+        using JsonDocument document = JsonDocument.Parse(await File.ReadAllTextAsync(FindFixture()));
+        Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
+
+        foreach (JsonElement caseRow in document.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            string id = caseRow.GetProperty("id").GetString()!;
+            string kind = caseRow.GetProperty("fixture").GetProperty("kind").GetString()!;
+            JsonElement expect = caseRow.GetProperty("expect");
+
+            switch (kind)
+            {
+                case "privilegeEngineReadReach":
+                    await AssertPrivilegeEngineReadReachAsync(expect);
+                    break;
+                case "privilegeEngineNoRole":
+                    AssertPrivilegeEngineNoRole(expect);
+                    break;
+                case "storageOnlyClassifier":
+                    AssertStorageOnlyClassifier(expect);
+                    break;
+                case "retrievalStoreWriteMatcher":
+                    AssertRetrievalStoreWrite(expect, expectedWrite: true);
+                    break;
+                case "retrievalStoreReadOnlyMatcher":
+                    AssertRetrievalStoreWrite(expect, expectedWrite: false);
+                    break;
+                case "declaredInfluenceExpired":
+                    AssertInfluenceExpired(expect);
+                    break;
+                case "capabilityEngineHonestCopy":
+                    await AssertCapabilityHonestCopyAsync(expect);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unknown FND-193 fixture kind '{kind}' for case '{id}'.");
+            }
+        }
+    }
+
+    private static async Task AssertPrivilegeEngineReadReachAsync(JsonElement expect)
+    {
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot = AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+        PrivilegePathEngine engine = CreatePrivilegeEngine(snapshot, scope, findingRepository);
+
+        PrivilegePathEngineResult result = await engine.RunAsync(
+            scope,
+            AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        OperationalSecurityFindingRecord[] aiFindings = findingRepository.StoredFindings
+            .Where(finding => finding.Title is not null
+                && finding.Title.StartsWith("AI agent exposure:", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        aiFindings.Length.Should().BeGreaterThanOrEqualTo(expect.GetProperty("aiExposureFindingCountMin").GetInt32());
+
+        if (expect.GetProperty("requiresPathId").GetBoolean())
+        {
+            aiFindings.Should().AllSatisfy(finding => finding.PathId.Should().NotBeNull());
+        }
+
+        if (expect.GetProperty("requiresAiAgentExposureMetadata").GetBoolean())
+        {
+            findingRepository.StoredMetadata.Should().Contain(row =>
+                aiFindings.Any(finding => finding.FindingId == row.FindingId)
+                && row.MetadataKey == SecureNowArchitectConstants.AiAgentExposureMetadataKey
+                && row.MetadataValue == "true");
+        }
+    }
+
+    private static void AssertPrivilegeEngineNoRole(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = AiAgentExposureSyntheticSnapshots.AiWorkloadIdentityWithoutRole();
+        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot);
+        IReadOnlyList<PrivilegePathCandidate> candidates =
+            PrivilegePathEnumerator.Enumerate(graph, new PrivilegePathEngineOptions());
+
+        int aiCandidates = candidates.Count(candidate =>
+            AiAgentExposurePathMatcher.PrivilegeCandidateOriginatesFromAiWorkload(candidate, snapshot));
+
+        aiCandidates.Should().Be(expect.GetProperty("aiPrivilegeCandidateCount").GetInt32());
+    }
+
+    private static void AssertStorageOnlyClassifier(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = AiAgentExposureSyntheticSnapshots.StorageAccountOnly();
+        AzureAiWorkloadCatalog.List(snapshot).Count.Should().Be(expect.GetProperty("aiWorkloadCount").GetInt32());
+    }
+
+    private static void AssertRetrievalStoreWrite(JsonElement expect, bool expectedWrite)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = expectedWrite
+            ? AiAgentExposureSyntheticSnapshots.SearchWriteViaManagedIdentity()
+            : AiAgentExposureSyntheticSnapshots.SearchReadOnlyViaManagedIdentity();
+
+        PrivilegePathCandidate candidate = new()
+        {
+            Hops =
+            [
+                new PrivilegePathEdge
+                {
+                    FromNodeId = AzureInventoryPrincipalNodeId.Format(AiAgentExposureSyntheticSnapshots.ManagedIdentityPrincipalId),
+                    ToNodeId = AiAgentExposureSyntheticSnapshots.SearchArm,
+                    EdgeType = expectedWrite ? GraphEdgeTypes.CanWrite : GraphEdgeTypes.CanRead,
+                    ProvenanceKind = ProvenanceKind.DerivedFact,
+                },
+            ],
+        };
+
+        AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot)
+            .Should().Be(expect.GetProperty("isRetrievalStoreWritePath").GetBoolean());
+    }
+
+    private static void AssertInfluenceExpired(JsonElement expect)
+    {
+        Guid workloadCloudId = Guid.NewGuid();
+        DateTime utcNow = new(2026, 6, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = new AzureInventorySnapshotRecord
+            {
+                SnapshotId = AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+                TenantId = AiAgentExposureSyntheticSnapshots.PinnedTenantId,
+            },
+            Resources =
+            [
+                new AzureInventoryResourceRecord
+                {
+                    AzureResourceId = AiAgentExposureSyntheticSnapshots.CognitiveArm,
+                    ResourceType = "Microsoft.CognitiveServices/accounts",
+                    CloudResourceId = workloadCloudId,
+                },
+            ],
+        };
+
+        List<SecurityAssetAssertionRecord> assertions =
+        [
+            new()
+            {
+                AssertionId = Guid.NewGuid(),
+                CloudResourceId = workloadCloudId,
+                Status = SecurityAssetAssertionStatus.Active,
+                ExpirationUtc = utcNow.AddDays(-1),
+                EvidenceReference = AiDeclaredInfluenceEvidenceReference.Format("expired-corpus"),
+            },
+        ];
+
+        AiDeclaredInfluenceCatalog.ListActive(snapshot, assertions, utcNow).Count
+            .Should().Be(expect.GetProperty("activeInfluenceBindingCount").GetInt32());
+    }
+
+    private static async Task AssertCapabilityHonestCopyAsync(JsonElement expect)
+    {
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot = AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+        CapabilityToFlowEngine engine = CreateCapabilityEngine(snapshot, scope, findingRepository);
+
+        PrivilegePathEngineResult result = await engine.RunAsync(
+            scope,
+            AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        findingRepository.StoredFindings.Should().NotBeEmpty();
+
+        foreach (OperationalSecurityFindingRecord finding in findingRepository.StoredFindings)
+        {
+            if (expect.GetProperty("findingTitleHonest").GetBoolean())
+            {
+                CapabilityToFlowCopyGuard.IsHonestCopy(finding.Title).Should().BeTrue();
+            }
+
+            string description = finding.Description ?? string.Empty;
+
+            foreach (JsonElement forbidden in expect.GetProperty("descriptionMustNotContain").EnumerateArray())
+            {
+                description.ToLowerInvariant().Should().NotContain(forbidden.GetString()!.ToLowerInvariant());
+            }
+        }
+    }
+
+    private static ScopeContext CreateScope() =>
+        new()
+        {
+            TenantId = AiAgentExposureSyntheticSnapshots.PinnedTenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+        };
+
+    private static PrivilegePathEngine CreatePrivilegeEngine(
+        AzureInventorySnapshotDetailReadModel snapshot,
+        ScopeContext scope,
+        InMemoryOperationalSecurityFindingRepository findingRepository)
+    {
+        Mock<IAzureInventorySnapshotRepository> snapshots = new();
+        snapshots.Setup(repository => repository.TryGetSnapshotDetailAsync(
+                scope,
+                AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        return new PrivilegePathEngine(
+            snapshots.Object,
+            CreatePathRepositoryMock(),
+            CreateIngestService(findingRepository),
+            NullLogger<PrivilegePathEngine>.Instance,
+            new NoOpSecurityEvidencePathSearchCoverageRepository());
+    }
+
+    private static CapabilityToFlowEngine CreateCapabilityEngine(
+        AzureInventorySnapshotDetailReadModel snapshot,
+        ScopeContext scope,
+        InMemoryOperationalSecurityFindingRepository findingRepository)
+    {
+        Mock<IAzureInventorySnapshotRepository> snapshots = new();
+        snapshots.Setup(repository => repository.TryGetSnapshotDetailAsync(
+                scope,
+                AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        return new CapabilityToFlowEngine(
+            snapshots.Object,
+            CreatePathRepositoryMock(),
+            CreateIngestService(findingRepository),
+            NullLogger<CapabilityToFlowEngine>.Instance);
+    }
+
+    private static ISecurityEvidencePathRepository CreatePathRepositoryMock()
+    {
+        Mock<ISecurityEvidencePathRepository> paths = new();
+        paths.Setup(repository => repository.InsertBatchIfNotExistsAsync(
+                It.IsAny<IReadOnlyList<SecurityEvidencePathWithHops>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyList<SecurityEvidencePathWithHops> writes, CancellationToken _) =>
+                (IReadOnlyList<SecurityEvidencePathInsertResult>)writes.Select(write => new SecurityEvidencePathInsertResult
+                {
+                    PathId = write.Path.PathId != Guid.Empty ? write.Path.PathId : Guid.NewGuid(),
+                    Created = true,
+                }).ToList());
+
+        paths.Setup(repository => repository.InsertIfNotExistsAsync(
+                It.IsAny<SecurityEvidencePathRecord>(),
+                It.IsAny<IReadOnlyList<SecurityEvidencePathHopRecord>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((SecurityEvidencePathRecord path, IReadOnlyList<SecurityEvidencePathHopRecord> _, CancellationToken _) =>
+                new SecurityEvidencePathInsertResult
+                {
+                    PathId = path.PathId != Guid.Empty ? path.PathId : Guid.NewGuid(),
+                    Created = true,
+                });
+
+        return paths.Object;
+    }
+
+    private static OperationalSecurityFindingIngestService CreateIngestService(
+        InMemoryOperationalSecurityFindingRepository repository)
+    {
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        return new OperationalSecurityFindingIngestService(
+            repository,
+            auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory(),
+            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+    }
+
+    private sealed class InMemoryOperationalSecurityFindingRepository : IOperationalSecurityFindingRepository
+    {
+        public List<OperationalSecurityFindingRecord> StoredFindings { get; } = [];
+        public List<OperationalSecurityFindingMetadataRecord> StoredMetadata { get; } = [];
+
+        public Task<OperationalSecurityFindingRecord?> TryGetByNaturalKeyAsync(
+            Guid tenantId,
+            CloudProvider provider,
+            string sourceSystem,
+            string sourceFindingId,
+            CancellationToken cancellationToken = default)
+        {
+            OperationalSecurityFindingRecord? match = StoredFindings.FirstOrDefault(finding =>
+                finding.TenantId == tenantId
+                && finding.Provider == provider
+                && finding.SourceSystem == sourceSystem
+                && finding.SourceFindingId == sourceFindingId);
+
+            return Task.FromResult(match);
+        }
+
+        public Task<OperationalSecurityFindingRecord?> TryGetByIdAsync(
+            Guid tenantId,
+            Guid findingId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<OperationalSecurityFindingRecord?>(null);
+
+        public Task<IReadOnlyList<OperationalSecurityFindingRecord>> ListByTenantAsync(
+            Guid tenantId,
+            OperationalSecurityFindingStatus? status,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<OperationalSecurityFindingRecord>>(StoredFindings.ToList());
+
+        public Task<(IReadOnlyList<OperationalSecurityFindingRecord> Items, int TotalCount)> ListByCloudResourceIdPagedAsync(
+            Guid tenantId,
+            Guid cloudResourceId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<(IReadOnlyList<OperationalSecurityFindingRecord> Items, int TotalCount)>(([], 0));
+
+        public Task<IReadOnlyList<Guid>> ListFindingIdsByPathIdAsync(
+            Guid tenantId,
+            Guid pathId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
+
+        public Task<IReadOnlyList<OperationalSecurityFindingMetadataRecord>> ListMetadataByFindingAsync(
+            Guid tenantId,
+            Guid findingId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<OperationalSecurityFindingMetadataRecord>>([]);
+
+        public Task<IReadOnlyList<OperationalSecurityFindingObservationRecord>> ListObservationsByFindingAsync(
+            Guid tenantId,
+            Guid findingId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<OperationalSecurityFindingObservationRecord>>([]);
+
+        public Task InsertAsync(
+            OperationalSecurityFindingRecord finding,
+            IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
+            OperationalSecurityFindingObservationRecord observation,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
+        {
+            StoredFindings.Add(finding);
+            StoredMetadata.AddRange(metadata);
+            return Task.CompletedTask;
+        }
+
+        public Task UpdateAsync(
+            OperationalSecurityFindingRecord finding,
+            IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
+            OperationalSecurityFindingObservationRecord? observation,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
+            Task.CompletedTask;
+    }
+
+    private static string FindFixture()
+    {
+        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            string path = Path.Combine(dir.FullName, "tests", "assurance", "fnd193", "ai-agent-exposure-regression-cases.json");
+
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("FND-193 ai-agent-exposure regression oracle fixture is absent.");
+    }
+}
