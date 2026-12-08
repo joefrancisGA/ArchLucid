@@ -1,6 +1,6 @@
 using ArchLucid.Contracts.Governance;
 
-namespace ArchLucid.Persistence.Data.Repositories;
+namespace ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 
 /// <summary>
 /// Trusted append to <c>dbo.RiskExceptionConditionalApprovals</c>. Not implemented on the
