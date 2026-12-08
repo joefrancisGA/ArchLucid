@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "caseId": "satisfied-floor",
+  "resources": [
+    {
+      "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1/linkedServices/SqlLinked",
+      "armType": "Microsoft.DataFactory/factories/linkedservices",
+      "isExternalSource": true
+    }
+  ],
+  "relationships": [
+    {
+      "fromResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1",
+      "toResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+      "associationType": "adfWritesTo",
+      "fromArmType": "Microsoft.DataFactory/factories",
+      "toArmType": "Microsoft.Storage/storageAccounts"
+    }
+  ],
+  "canvasNodeIds": [
+    "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1/linkedServices/SqlLinked"
+  ],
+  "paintedEdgeKeys": [
+    "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1|adfWritesTo|/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1"
+  ],
+  "expectedGapCount": 0,
+  "expectedGapKinds": []
+}

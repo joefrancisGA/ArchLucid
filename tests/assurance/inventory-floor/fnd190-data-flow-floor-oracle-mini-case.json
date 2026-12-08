@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "caseId": "mini-floor-oracle",
+  "resources": [
+    {
+      "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1/linkedServices/SqlLinked",
+      "armType": "Microsoft.DataFactory/factories/linkedservices",
+      "isExternalSource": true
+    },
+    {
+      "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+      "armType": "Microsoft.Storage/storageAccounts",
+      "isExternalSource": false
+    }
+  ],
+  "relationships": [
+    {
+      "fromResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1",
+      "toResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+      "associationType": "adfWritesTo",
+      "fromArmType": "Microsoft.DataFactory/factories",
+      "toArmType": "Microsoft.Storage/storageAccounts"
+    },
+    {
+      "fromResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe1",
+      "toResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+      "associationType": "peReachableTarget",
+      "fromArmType": "Microsoft.Network/privateEndpoints",
+      "toArmType": "Microsoft.Storage/storageAccounts"
+    }
+  ],
+  "canvasNodeIds": [],
+  "paintedEdgeKeys": [],
+  "expectedGapCount": 3,
+  "expectedGapKinds": ["SourceCard", "MovementEdge", "StoreReachHop"]
+}
