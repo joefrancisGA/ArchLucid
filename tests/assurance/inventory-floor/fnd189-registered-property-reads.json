@@ -15,6 +15,16 @@
       "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
       "resourceType": "Microsoft.Network/privateEndpoints",
       "propertyKey": "subnet.id"
+    },
+    {
+      "consumer": "InventoryStorageMinimumTlsVerifier",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "propertyKey": "minimumTlsVersion"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "propertyKey": "privateEndpointConnections"
     }
   ]
 }
