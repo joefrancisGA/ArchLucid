@@ -6,10 +6,16 @@ import { useAgentExecutionMode } from "@/hooks/use-agent-execution-mode";
 import { DESIGN_TOKENS, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { isRehearsalStructuralExecutionMode } from "@/lib/governance/simulator-career-honesty";
 import {
+  MIXED_MODE_AI_OPERATION_NOTICE_BODY,
+  MIXED_MODE_AI_OPERATION_NOTICE_TITLE,
   SIMULATOR_MODE_AI_OPERATION_NOTICE_BODY,
   SIMULATOR_MODE_AI_OPERATION_NOTICE_TITLE,
 } from "@/lib/simulator-mode-chrome-copy";
-import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
+import {
+  normalizeStructuralExecutionModeWire,
+  StructuralExecutionModeWire,
+  type StructuralExecutionModeInput,
+} from "@/lib/structural-execution-mode";
 import { cn } from "@/lib/utils";
 
 export type SimulatorRunRehearsalCaptionProps = {
@@ -26,10 +32,18 @@ export function SimulatorRunRehearsalCaption(
   props: SimulatorRunRehearsalCaptionProps,
 ): ReactElement | null {
   const { isSimulator: hostSimulator } = useAgentExecutionMode();
+  const normalizedMode =
+    props.structuralExecutionMode !== undefined
+      ? normalizeStructuralExecutionModeWire(props.structuralExecutionMode)
+      : null;
+  const isMixedRun = normalizedMode === StructuralExecutionModeWire.Mixed;
   const runRehearsal =
     props.structuralExecutionMode !== undefined
       && isRehearsalStructuralExecutionMode(props.structuralExecutionMode);
-  const showCaption = runRehearsal || (props.structuralExecutionMode === undefined && hostSimulator);
+  const showCaption =
+    isMixedRun || runRehearsal || (props.structuralExecutionMode === undefined && hostSimulator);
+  const title = isMixedRun ? MIXED_MODE_AI_OPERATION_NOTICE_TITLE : SIMULATOR_MODE_AI_OPERATION_NOTICE_TITLE;
+  const body = isMixedRun ? MIXED_MODE_AI_OPERATION_NOTICE_BODY : SIMULATOR_MODE_AI_OPERATION_NOTICE_BODY;
 
   if (!showCaption) {
     return null;
@@ -46,10 +60,10 @@ export function SimulatorRunRehearsalCaption(
       data-testid={props.testId ?? "simulator-run-rehearsal-caption"}
     >
       <p className={cn("m-0 font-bold uppercase tracking-wide text-amber-950 dark:text-amber-100", OPERATOR_TYPOGRAPHY.body)}>
-        {SIMULATOR_MODE_AI_OPERATION_NOTICE_TITLE}
+        {title}
       </p>
       <p className={cn("m-0 mt-1 text-amber-950 dark:text-amber-100", OPERATOR_TYPOGRAPHY.helper)}>
-        {SIMULATOR_MODE_AI_OPERATION_NOTICE_BODY}
+        {body}
       </p>
     </div>
   );

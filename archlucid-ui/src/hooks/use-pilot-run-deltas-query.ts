@@ -5,6 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useOperatorScopeQueryKey } from "@/hooks/use-operator-scope-query-key";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import type { PilotRunDeltasProofSummaryJson } from "@/lib/pilot-proof-readiness";
+import {
+  shouldDisableLiveRunScopedOperatorQuery,
+  SHOWCASE_PILOT_RUN_DELTAS_SKIPPED_MESSAGE,
+} from "@/lib/operator-static-demo/run-scoped-live-operator-query";
 import { pilotRunDeltasBlockedReason } from "@/lib/pilots/pilot-run-deltas-blocked-reason";
 import { fetchPilotRunDeltas } from "@/lib/pilots/pilot-run-deltas-client";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
@@ -28,10 +32,27 @@ export function resolvePilotRunDeltasQueryErrorMessage(error: unknown): string {
  */
 export function usePilotRunDeltasQuery(runId: string, options?: UsePilotRunDeltasQueryOptions) {
   const scope = useOperatorScopeQueryKey();
+  const trimmed = runId.trim();
+  const skipLiveRunScopedApi = shouldDisableLiveRunScopedOperatorQuery(trimmed);
+  const enabled = (options?.enabled ?? true) && trimmed.length > 0 && !skipLiveRunScopedApi;
 
-  return useQuery<PilotRunDeltasProofSummaryJson>({
+  const query = useQuery<PilotRunDeltasProofSummaryJson>({
     queryKey: operatorQueryKeys.pilotRunDeltas(scope, runId),
     queryFn: () => fetchPilotRunDeltas(runId),
-    enabled: (options?.enabled ?? true) && runId.trim().length > 0,
+    enabled,
   });
+
+  if (skipLiveRunScopedApi) {
+    return {
+      ...query,
+      isPending: false,
+      isFetching: false,
+      isFetched: true,
+      isError: true,
+      error: new Error(SHOWCASE_PILOT_RUN_DELTAS_SKIPPED_MESSAGE),
+      data: undefined,
+    };
+  }
+
+  return query;
 }
