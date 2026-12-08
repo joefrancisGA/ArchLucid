@@ -72,6 +72,12 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_afd_private_link_origin_association",
     "Expand_flattens_managed_environment_vnet_configuration_and_subnet_policies",
     "Expand_flattens_databricks_public_network_and_nsg_parameters",
+    "CompareQuality_Analyze_detects_app_service_ip_security_restrictions_as_network_acl_deny",
+    "CompareQuality_Analyze_detects_container_registry_network_rule_ip_rules_as_deny",
+    "CompareQuality_Analyze_detects_app_configuration_public_network_access_mismatch",
+    "CompareQuality_Analyze_treats_managed_disk_deny_all_as_public_network_disabled",
+    "Build_emits_batch18_network_associations_for_pls_kusto_and_firewall_policy",
+    "Expand_flattens_batch18_app_service_acr_and_kusto_network_properties",
 )
 
 REQUIRED_SOURCE_FILES = (

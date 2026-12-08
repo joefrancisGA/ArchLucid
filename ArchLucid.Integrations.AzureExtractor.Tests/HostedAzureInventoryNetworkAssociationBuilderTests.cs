@@ -845,6 +845,135 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch18_network_associations_for_pls_kusto_and_firewall_policy()
+    {
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string loadBalancerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1";
+        const string plsId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateLinkServices/pls1";
+        const string policyId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/firewallPolicies/fwp1";
+        const string firewallId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        const string kustoId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Kusto/clusters/kusto1";
+        const string poolId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Batch/batchAccounts/ba1/pools/pool1";
+        const string containerGroupId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ContainerInstance/containerGroups/cg1";
+        const string resolverEndpointId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsResolvers/res1/inboundEndpoints/in1";
+        const string rulesetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsForwardingRulesets/rs1";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+
+        const string plsIpConfigurationsJson = $$"""
+            [
+              {
+                "properties": {
+                  "subnet": { "id": "{{subnetId}}" },
+                  "primary": true,
+                  "loadBalancerFrontendIPConfigurations": {
+                    "id": "{{loadBalancerId}}/frontendIPConfigurations/fe1"
+                  }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/privateLinkServices",
+                ResourceId: plsId,
+                Name: "pls1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfigurations"] = plsIpConfigurationsJson }),
+            new(
+                ResourceType: "Microsoft.Network/azureFirewalls",
+                ResourceId: firewallId,
+                Name: "fw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["firewallPolicy.id"] = policyId }),
+            new(
+                ResourceType: "Microsoft.Kusto/clusters",
+                ResourceId: kustoId,
+                Name: "kusto1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.Batch/batchAccounts/ba1/pools",
+                ResourceId: poolId,
+                Name: "pool1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.ContainerInstance/containerGroups",
+                ResourceId: containerGroupId,
+                Name: "cg1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["subnetIds"] = $$"""[ "{{subnetId}}" ]""",
+                }),
+            new(
+                ResourceType: "Microsoft.Network/dnsResolvers/inboundEndpoints",
+                ResourceId: resolverEndpointId,
+                Name: "in1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnet.id"] = subnetId }),
+            new(
+                ResourceType: "Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks",
+                ResourceId: $"{rulesetId}/virtualNetworkLinks/link1",
+                Name: "link1",
+                Location: "global",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["virtualNetwork.id"] = vnetId }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PrivateLinkServiceToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FirewallToFirewallPolicy);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.KustoClusterToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.BatchPoolToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ContainerGroupToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsResolverEndpointToSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsForwardingRulesetToVirtualNetwork);
+    }
+
+    [Fact]
     public void Build_emits_afd_private_link_origin_association()
     {
         const string profileId =

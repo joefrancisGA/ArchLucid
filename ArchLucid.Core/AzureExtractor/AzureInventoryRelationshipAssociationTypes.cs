@@ -66,6 +66,22 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string NetAppVolumeToSubnet = "netAppVolumeToSubnet";
 
+    public const string ContainerGroupToSubnet = "containerGroupToSubnet";
+
+    public const string KustoClusterToSubnet = "kustoClusterToSubnet";
+
+    public const string BatchPoolToSubnet = "batchPoolToSubnet";
+
+    public const string PrivateLinkServiceToSubnet = "privateLinkServiceToSubnet";
+
+    public const string PrivateLinkServiceToLoadBalancer = "privateLinkServiceToLoadBalancer";
+
+    public const string FirewallToFirewallPolicy = "firewallToFirewallPolicy";
+
+    public const string DnsResolverEndpointToSubnet = "dnsResolverEndpointToSubnet";
+
+    public const string DnsForwardingRulesetToVirtualNetwork = "dnsForwardingRulesetToVirtualNetwork";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -247,6 +263,54 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.Subnet,
             "CONNECTS_TO",
             "inventory-netapp-volume-subnet"),
+        Observed(
+            ContainerGroupToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-container-group-subnet"),
+        Observed(
+            KustoClusterToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-kusto-cluster-subnet"),
+        Observed(
+            BatchPoolToSubnet,
+            AzureInventoryRelationshipArmKind.Compute,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-batch-pool-subnet"),
+        Observed(
+            PrivateLinkServiceToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-private-link-service-subnet"),
+        Observed(
+            PrivateLinkServiceToLoadBalancer,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LoadBalancer,
+            "CONNECTS_TO",
+            "inventory-private-link-service-load-balancer"),
+        Observed(
+            FirewallToFirewallPolicy,
+            AzureInventoryRelationshipArmKind.AzureFirewall,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-firewall-policy"),
+        Observed(
+            DnsResolverEndpointToSubnet,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.Subnet,
+            "CONNECTS_TO",
+            "inventory-dns-resolver-endpoint-subnet"),
+        Observed(
+            DnsForwardingRulesetToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-dns-forwarding-ruleset-vnet"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),

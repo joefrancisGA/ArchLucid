@@ -39,6 +39,54 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_batch18_app_service_acr_and_kusto_network_properties()
+    {
+        using JsonDocument app = JsonDocument.Parse("""
+            {
+              "siteConfig": {
+                "ipSecurityRestrictions": [ { "ipAddress": "10.0.0.0/24", "action": "Allow" } ]
+              }
+            }
+            """);
+        Dictionary<string, object?> appProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Web/sites",
+            app.RootElement,
+            []);
+        Assert.Contains("ipSecurityRestrictions", appProperties.Keys);
+
+        using JsonDocument acr = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "networkRuleSet": { "defaultAction": "Deny" },
+              "loginServer": "acr1.azurecr.io"
+            }
+            """);
+        Dictionary<string, object?> acrProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.ContainerRegistry/registries",
+            acr.RootElement,
+            []);
+        Assert.Equal("Disabled", acrProperties["publicNetworkAccess"]);
+        Assert.Contains("networkRuleSet", acrProperties.Keys);
+
+        using JsonDocument kusto = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "virtualNetworkConfiguration": {
+                "subnetId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data"
+              }
+            }
+            """);
+        Dictionary<string, object?> kustoProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Kusto/clusters",
+            kusto.RootElement,
+            []);
+        Assert.Equal("Disabled", kustoProperties["publicNetworkAccess"]);
+        Assert.Equal(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data",
+            kustoProperties["subnetId"]);
+    }
+
+    [Fact]
     public void Expand_flattens_managed_environment_vnet_configuration_and_subnet_policies()
     {
         using JsonDocument environment = JsonDocument.Parse("""
