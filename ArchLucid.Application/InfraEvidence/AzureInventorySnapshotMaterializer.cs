@@ -3,9 +3,9 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.OperationalDependencies;
-using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
@@ -13,6 +13,7 @@ using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
@@ -26,11 +27,14 @@ public sealed class AzureInventorySnapshotMaterializer(
     ICloudResourceIdentityDirectory cloudResourceIdentityDirectory,
     IAzureInventorySnapshotPostMaterializeCoordinator postMaterializeCoordinator,
     ILogger<AzureInventorySnapshotMaterializer> logger,
+    IArtifactBlobStore? artifactBlobStore = null,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     IOptions<SecureNowArchitectNeighborhoodOptions>? neighborhoodOptions = null,
     IOptions<InventoryChangeDeliveryCheckpointOptions>? deliveryCheckpointOptions = null,
     OperationalSafetyPolicySettings? operationalSafetyPolicySettings = null) : IAzureInventorySnapshotMaterializer
 {
+    private readonly IArtifactBlobStore? _artifactBlobStore = artifactBlobStore;
+
     public async Task<AzureInventorySnapshotMaterializeResult> TryMaterializePackageAsync(
         ScopeContext scope,
         Guid snapshotId,
@@ -74,6 +78,28 @@ public sealed class AzureInventorySnapshotMaterializer(
                     CaptureStatus = AzureInventoryCaptureStatus.Failed,
                     ErrorMessage = inventory.Error ?? "Inventory read failed.",
                 };
+            }
+
+            if (inventory.ForensicArmResourceDocumentsFilePresent
+                && _artifactBlobStore is not null)
+            {
+                IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> hydratedForensic =
+                    await AzureExtractorForensicArmDocumentBlobHydrator.HydrateAsync(
+                        inventory.ForensicArmResourceDocuments,
+                        _artifactBlobStore,
+                        cancellationToken).ConfigureAwait(false);
+
+                int missingBlobPayloadCount = hydratedForensic.Count(static row =>
+                    row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledToArtifactBlob
+                    && string.IsNullOrWhiteSpace(row.DocumentJson));
+
+                if (missingBlobPayloadCount > 0)
+                {
+                    logger.LogWarning(
+                        "Forensic ARM documents missing blob payload for {MissingCount} resources on PackageId={PackageId}.",
+                        missingBlobPayloadCount,
+                        packageId);
+                }
             }
 
             List<AzureInventoryResourceRecord> resources = [];

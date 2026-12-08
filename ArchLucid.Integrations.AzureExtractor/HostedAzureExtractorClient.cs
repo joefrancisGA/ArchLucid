@@ -370,6 +370,13 @@ public sealed class HostedAzureExtractorClient(
             policyLinks: policyLinks,
             forensicArmResourceDocuments: forensicArmDocuments.Documents);
 
+        if (zipBytes.Length >= HostedAzureExtractorPackageSizeGuardrails.LargePackageWarningBytes)
+        {
+            zipBytes = HostedAzureExtractorZipBuilder.AppendManifestWarnings(
+                zipBytes,
+                [AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge]);
+        }
+
         string fileName =
             $"archlucid-hosted-azure-{subscriptionId.ToLowerInvariant()}-{collectionTimestampUtc:yyyyMMddHHmmss}.zip";
 
@@ -715,6 +722,13 @@ public sealed class HostedAzureExtractorClient(
             defenderVulnerabilityCounts: defenderVulnerabilityCounts,
             defenderVulnerabilityFindings: defenderVulnerabilityFindings,
             forensicArmResourceDocuments: forensicArmDocuments.Documents);
+
+        if (zipBytes.Length >= HostedAzureExtractorPackageSizeGuardrails.LargePackageWarningBytes)
+        {
+            zipBytes = HostedAzureExtractorZipBuilder.AppendManifestWarnings(
+                zipBytes,
+                [AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge]);
+        }
 
         string fileName =
             $"archlucid-hosted-azure-mg-{managementGroupId.ToLowerInvariant()}-{collectionTimestampUtc:yyyyMMddHHmmss}.zip";

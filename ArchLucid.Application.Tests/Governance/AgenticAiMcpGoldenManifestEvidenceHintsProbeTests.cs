@@ -51,6 +51,28 @@ public sealed class AgenticAiMcpGoldenManifestEvidenceHintsProbeTests
     }
 
     [Fact]
+    public void SatisfiesAnyHint_true_for_services_tags_path()
+    {
+        GoldenManifest manifest = new()
+        {
+            RunId = Guid.NewGuid().ToString("D"),
+            SystemName = "hints-demo",
+            Services =
+            [
+                new ManifestService
+                {
+                    ServiceName = "agent-orchestrator",
+                    Tags = ["identity:workload"],
+                },
+            ],
+        };
+
+        AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(
+            manifest,
+            ["services[].Tags"]).Should().BeTrue();
+    }
+
+    [Fact]
     public void SatisfiesAnyHint_true_for_relationship_type_hint_with_invokes_tool()
     {
         GoldenManifest manifest = new()
