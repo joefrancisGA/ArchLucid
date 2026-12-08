@@ -55,6 +55,7 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
         AddApplicationGatewayApiManagementBackendAssociations(resources, rows, keys);
+        AddMonitorPrivateLinkScopeEmbeddedScopedResourceAssociations(resources, rows, keys);
 
         return rows;
     }
@@ -236,10 +237,55 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
                         routeTableId,
                         AzureInventoryRelationshipAssociationTypes.SubnetToRouteTable);
                 }
+
+                AddSubnetServiceEndpointPolicyAssociations(subnet, subnetId, rows, keys);
             }
         }
         catch (JsonException)
         {
+        }
+    }
+
+    private static void AddSubnetServiceEndpointPolicyAssociations(
+        JsonElement subnet,
+        string subnetId,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        JsonElement subnetProperties = subnet;
+
+        if (subnet.TryGetProperty("properties", out JsonElement nestedProperties)
+            && nestedProperties.ValueKind is JsonValueKind.Object)
+        {
+            subnetProperties = nestedProperties;
+        }
+
+        if (!subnetProperties.TryGetProperty("serviceEndpointPolicies", out JsonElement policies)
+            || policies.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (JsonElement policy in policies.EnumerateArray())
+        {
+            string? policyId = TryReadNestedArmId(policy, "id");
+
+            if (string.IsNullOrWhiteSpace(policyId))
+            {
+                policyId = TryReadNestedArmId(policy, "properties", "id");
+            }
+
+            if (string.IsNullOrWhiteSpace(policyId))
+            {
+                continue;
+            }
+
+            AddRow(
+                rows,
+                keys,
+                subnetId,
+                policyId,
+                AzureInventoryRelationshipAssociationTypes.SubnetToServiceEndpointPolicy);
         }
     }
 
@@ -1173,6 +1219,33 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
                 foreach (JsonElement origin in origins.EnumerateArray())
                 {
+                    string? privateLinkTarget = TryReadNestedArmId(
+                        origin,
+                        "properties",
+                        "sharedPrivateLinkResource",
+                        "id");
+
+                    if (string.IsNullOrWhiteSpace(privateLinkTarget))
+                    {
+                        privateLinkTarget = TryReadNestedArmId(
+                            origin,
+                            "properties",
+                            "privateLink",
+                            "privateLinkServiceId");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(privateLinkTarget))
+                    {
+                        AddRow(
+                            rows,
+                            keys,
+                            resource.ResourceId,
+                            privateLinkTarget,
+                            AzureInventoryRelationshipAssociationTypes.FrontDoorToOrigin);
+
+                        continue;
+                    }
+
                     string? hostName = TryReadNestedArmId(origin, "properties", "hostName");
 
                     if (string.IsNullOrWhiteSpace(hostName))
@@ -1308,6 +1381,35 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
 
         AddDatabricksSubnetAssociation(resource, rows, keys, virtualNetworkId, privateSubnetName);
         AddDatabricksSubnetAssociation(resource, rows, keys, virtualNetworkId, publicSubnetName);
+        AddDatabricksNsgAssociations(resource, rows, keys);
+    }
+
+    private static void AddDatabricksNsgAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        foreach (string nsgPropertyKey in new[]
+                 {
+                     "parameters.customNsgId",
+                     "parameters.customPrivateNsgId",
+                     "parameters.customPublicNsgId",
+                 })
+        {
+            string? nsgId = TryReadProperty(resource.Properties, nsgPropertyKey);
+
+            if (string.IsNullOrWhiteSpace(nsgId))
+            {
+                continue;
+            }
+
+            AddRow(
+                rows,
+                keys,
+                resource.ResourceId,
+                nsgId,
+                AzureInventoryRelationshipAssociationTypes.DatabricksWorkspaceToNsg);
+        }
     }
 
     private static void AddNetworkSecurityPerimeterResourceAssociation(
@@ -1331,11 +1433,18 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         string? memberId = TryReadProperty(
             resource.Properties,
             "privateLinkResource.id",
-            "properties.privateLinkResource.id");
+            "properties.privateLinkResource.id",
+            "resource.id",
+            "properties.resource.id");
 
         if (string.IsNullOrWhiteSpace(memberId))
         {
             memberId = TryReadNestedArmIdFromProperties(resource.Properties, "privateLinkResource");
+        }
+
+        if (string.IsNullOrWhiteSpace(memberId))
+        {
+            memberId = TryReadNestedArmIdFromProperties(resource.Properties, "resource");
         }
 
         if (string.IsNullOrWhiteSpace(memberId))
@@ -1390,6 +1499,62 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             scopeId,
             linkedResourceId,
             AzureInventoryRelationshipAssociationTypes.MonitorPrivateLinkScopeToScopedResource);
+    }
+
+    private static void AddMonitorPrivateLinkScopeEmbeddedScopedResourceAssociations(
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (!AzureInventoryMonitorPrivateLinkScopeResourceTypes.IsScopeResourceType(resource.ResourceType))
+            {
+                continue;
+            }
+
+            string? scopedResourcesJson = TryReadProperty(resource.Properties, "scopedResources");
+
+            if (string.IsNullOrWhiteSpace(scopedResourcesJson))
+            {
+                continue;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(scopedResourcesJson);
+
+                if (document.RootElement.ValueKind is not JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (JsonElement scopedResource in document.RootElement.EnumerateArray())
+                {
+                    string? linkedResourceId = TryReadNestedArmId(scopedResource, "properties", "linkedResourceId");
+
+                    if (string.IsNullOrWhiteSpace(linkedResourceId))
+                    {
+                        linkedResourceId = TryReadNestedArmId(scopedResource, "linkedResourceId");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(linkedResourceId))
+                    {
+                        continue;
+                    }
+
+                    AddRow(
+                        rows,
+                        keys,
+                        resource.ResourceId,
+                        linkedResourceId,
+                        AzureInventoryRelationshipAssociationTypes.MonitorPrivateLinkScopeToScopedResource);
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
     }
 
     private static void AddMonitorPrivateLinkScopePrivateEndpointConnections(

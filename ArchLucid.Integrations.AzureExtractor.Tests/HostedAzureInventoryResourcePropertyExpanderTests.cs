@@ -39,6 +39,71 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_managed_environment_vnet_configuration_and_subnet_policies()
+    {
+        using JsonDocument environment = JsonDocument.Parse("""
+            {
+              "vnetConfiguration": {
+                "infrastructureSubnetId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/infra",
+                "internal": true,
+                "dockerBridgeCidr": "10.0.0.0/24"
+              }
+            }
+            """);
+        Dictionary<string, object?> environmentProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.App/managedEnvironments",
+            environment.RootElement,
+            []);
+
+        Assert.Equal(true, environmentProperties["vnetConfiguration.internal"]);
+        Assert.Contains("vnetConfiguration", environmentProperties.Keys);
+
+        using JsonDocument vnet = JsonDocument.Parse("""
+            {
+              "subnets": [
+                {
+                  "name": "data",
+                  "properties": {
+                    "privateEndpointNetworkPolicies": "Disabled",
+                    "defaultOutboundAccess": false,
+                    "serviceEndpointPolicies": []
+                  }
+                }
+              ]
+            }
+            """);
+        Dictionary<string, object?> vnetProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Network/virtualNetworks",
+            vnet.RootElement,
+            []);
+
+        Assert.Equal("Disabled", vnetProperties["subnet.data.privateEndpointNetworkPolicies"]);
+        Assert.Equal(false, vnetProperties["subnet.data.defaultOutboundAccess"]);
+    }
+
+    [Fact]
+    public void Expand_flattens_databricks_public_network_and_nsg_parameters()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "parameters": {
+                "customNsgId": { "value": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg" }
+              }
+            }
+            """);
+        Dictionary<string, object?> properties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Databricks/workspaces",
+            document.RootElement,
+            []);
+
+        Assert.Equal("Disabled", properties["publicNetworkAccess"]);
+        Assert.Equal(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/dbx-nsg",
+            properties["parameters.customNsgId"]);
+    }
+
+    [Fact]
     public void Expand_flattens_search_shared_private_link_and_storage_hns_properties()
     {
         using JsonDocument search = JsonDocument.Parse("""

@@ -26,6 +26,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureMessagingNamespace(inventoryRow)
+            && TryReadProperty(properties, "publicNetworkAccess", out string? messagingPublicAccess))
+        {
+            value = messagingPublicAccess;
+            return true;
+        }
+
         foreach (string key in ResolveInventoryPropertyKeys(cloudProvider, logicalName))
         {
             if (TryReadProperty(properties, key, out string? candidate))
@@ -198,9 +207,27 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
             && cloudProvider is InventoryTopologyCloudProvider.Azure
             && IsAzureSqlServer(inventoryRow)
+            && TryReadSqlServerRestrictOutboundNetworkAccess(properties, out string? sqlOutboundAction))
+        {
+            value = sqlOutboundAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureSqlServer(inventoryRow)
             && TryReadSqlServerNetworkAclDefaultAction(properties, out string? sqlDefaultAction))
         {
             value = sqlDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureRedisCache(inventoryRow)
+            && TryReadRedisFirewallRulesDefaultAction(properties, out string? redisFirewallAction))
+        {
+            value = redisFirewallAction;
             return true;
         }
 
@@ -614,6 +641,48 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         {
             return false;
         }
+    }
+
+    private static bool TryReadSqlServerRestrictOutboundNetworkAccess(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadPropertyIgnoreCase(properties, "restrictOutboundNetworkAccess", out string? restrictOutbound)
+            && string.Equals(restrictOutbound, "Enabled", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadRedisFirewallRulesDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (!TryGetPropertyIgnoreCase(properties, "firewallRules", out JsonElement firewallRules))
+        {
+            return false;
+        }
+
+        if (firewallRules.ValueKind is JsonValueKind.Array
+            && firewallRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (firewallRules.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(firewallRules.GetString(), out JsonElement parsed)
+            && parsed.ValueKind is JsonValueKind.Array
+            && parsed.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryReadMessagingNetworkRuleSetDefaultAction(JsonElement properties, out string? value)
