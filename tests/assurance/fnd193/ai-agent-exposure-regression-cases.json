@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "fnd": "FND-193",
-  "scope": "FND-187 agent blast radius (ranker-independent synthetic snapshots)",
+  "scope": "FND-187 agent blast radius and FND-188 retrieval-store write (ranker-independent synthetic snapshots)",
   "pinnedSnapshotId": "a1870000-0000-4000-8000-000000000187",
   "cases": [
     {
@@ -40,6 +40,29 @@
       "fixture": { "kind": "retrievalStoreReadOnlyMatcher" },
       "expect": {
         "isRetrievalStoreWritePath": false
+      }
+    },
+    {
+      "id": "retrieval-linked-backing-storage-write",
+      "fixture": { "kind": "retrievalStoreLinkedBackingWriteMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": true
+      }
+    },
+    {
+      "id": "retrieval-unlinked-storage-write",
+      "fixture": { "kind": "retrievalStoreUnlinkedBackingWriteMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": false
+      }
+    },
+    {
+      "id": "retrieval-write-engine-tags-metadata",
+      "fixture": { "kind": "privilegeEngineRetrievalWrite" },
+      "expect": {
+        "retrievalWriteFindingCountMin": 1,
+        "requiresRetrievalWriteMetadata": true,
+        "requiresIndexAclInsufficientMetadata": true
       }
     },
     {

@@ -7,6 +7,7 @@ export type RemediationFactoryRankedPathViewCounts = {
   readonly privilege: number;
   readonly insufficientEvidence: number;
   readonly aiAgentExposure: number;
+  readonly retrievalStoreWriteExposure: number;
 };
 
 export type RemediationFactoryRankedPathViewValue =
@@ -14,7 +15,8 @@ export type RemediationFactoryRankedPathViewValue =
   | "public-exposure"
   | "privilege"
   | "insufficient-evidence"
-  | "ai-agent-exposure";
+  | "ai-agent-exposure"
+  | "retrieval-store-write-exposure";
 
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
@@ -26,6 +28,7 @@ export function isRemediationFactoryRankedPathViewFiltered(
     || normalized === "privilege"
     || normalized === "insufficient-evidence"
     || normalized === "ai-agent-exposure"
+    || normalized === "retrieval-store-write-exposure"
   );
 }
 
@@ -42,6 +45,10 @@ export function remediationFactoryRankedPathMatchesView(
     return row.aiAgentExposure === true;
   }
 
+  if (view === "retrieval-store-write-exposure") {
+    return row.aiRetrievalStoreWriteExposure === true;
+  }
+
   return resolveRemediationFactoryPathViewForRankedPath(row) === view;
 }
 
@@ -54,6 +61,8 @@ export function computeRemediationFactoryRankedPathViewCounts(
     privilege: rows.filter((row) => remediationFactoryRankedPathMatchesView("privilege", row)).length,
     insufficientEvidence: rows.filter((row) => remediationFactoryRankedPathMatchesView("insufficient-evidence", row)).length,
     aiAgentExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("ai-agent-exposure", row)).length,
+    retrievalStoreWriteExposure: rows.filter((row) =>
+      remediationFactoryRankedPathMatchesView("retrieval-store-write-exposure", row)).length,
   };
 }
 
@@ -67,6 +76,7 @@ export function normalizeRemediationFactoryPathViewQuery(
     || trimmed === "privilege"
     || trimmed === "insufficient-evidence"
     || trimmed === "ai-agent-exposure"
+    || trimmed === "retrieval-store-write-exposure"
   ) {
     return trimmed;
   }
@@ -128,6 +138,8 @@ export function remediationFactoryRankedPathViewFilteredCount(
       return counts.insufficientEvidence;
     case "ai-agent-exposure":
       return counts.aiAgentExposure;
+    case "retrieval-store-write-exposure":
+      return counts.retrievalStoreWriteExposure;
     default: {
       const _exhaustive: never = view;
 

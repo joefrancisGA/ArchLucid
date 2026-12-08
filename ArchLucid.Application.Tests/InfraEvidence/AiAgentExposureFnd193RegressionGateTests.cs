@@ -58,6 +58,15 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
                 case "retrievalStoreReadOnlyMatcher":
                     AssertRetrievalStoreWrite(expect, expectedWrite: false);
                     break;
+                case "retrievalStoreLinkedBackingWriteMatcher":
+                    AssertRetrievalStoreLinkedBackingWrite(expect);
+                    break;
+                case "retrievalStoreUnlinkedBackingWriteMatcher":
+                    AssertRetrievalStoreUnlinkedBackingWrite(expect);
+                    break;
+                case "privilegeEngineRetrievalWrite":
+                    await AssertPrivilegeEngineRetrievalWriteAsync(expect);
+                    break;
                 case "declaredInfluenceExpired":
                     AssertInfluenceExpired(expect);
                     break;
@@ -131,23 +140,91 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
             ? AiAgentExposureSyntheticSnapshots.SearchWriteViaManagedIdentity()
             : AiAgentExposureSyntheticSnapshots.SearchReadOnlyViaManagedIdentity();
 
-        PrivilegePathCandidate candidate = new()
+        PrivilegePathCandidate candidate = BuildWriteCandidate(
+            expectedWrite ? AiAgentExposureSyntheticSnapshots.SearchArm : AiAgentExposureSyntheticSnapshots.SearchArm,
+            expectedWrite);
+
+        AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot)
+            .Should().Be(expect.GetProperty("isRetrievalStoreWritePath").GetBoolean());
+    }
+
+    private static void AssertRetrievalStoreLinkedBackingWrite(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.LinkedBackingStorageWriteViaManagedIdentity();
+
+        PrivilegePathCandidate candidate = BuildWriteCandidate(AiAgentExposureSyntheticSnapshots.StorageArm, write: true);
+
+        AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot)
+            .Should().Be(expect.GetProperty("isRetrievalStoreWritePath").GetBoolean());
+    }
+
+    private static void AssertRetrievalStoreUnlinkedBackingWrite(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.UnlinkedStorageWriteViaManagedIdentity();
+
+        PrivilegePathCandidate candidate = BuildWriteCandidate(AiAgentExposureSyntheticSnapshots.StorageArm, write: true);
+
+        AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot)
+            .Should().Be(expect.GetProperty("isRetrievalStoreWritePath").GetBoolean());
+    }
+
+    private static async Task AssertPrivilegeEngineRetrievalWriteAsync(JsonElement expect)
+    {
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.SearchWriteViaManagedIdentity();
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+        PrivilegePathEngine engine = CreatePrivilegeEngine(snapshot, scope, findingRepository);
+
+        PrivilegePathEngineResult result = await engine.RunAsync(
+            scope,
+            AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        OperationalSecurityFindingRecord[] retrievalFindings = findingRepository.StoredFindings
+            .Where(finding => finding.Title is not null
+                && finding.Title.Contains("Retrieval store write exposure", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        retrievalFindings.Length.Should().BeGreaterThanOrEqualTo(
+            expect.GetProperty("retrievalWriteFindingCountMin").GetInt32());
+
+        if (expect.GetProperty("requiresRetrievalWriteMetadata").GetBoolean())
+        {
+            findingRepository.StoredMetadata.Should().Contain(row =>
+                retrievalFindings.Any(finding => finding.FindingId == row.FindingId)
+                && row.MetadataKey == SecureNowArchitectConstants.AiRetrievalStoreWriteExposureMetadataKey
+                && row.MetadataValue == "true");
+        }
+
+        if (expect.GetProperty("requiresIndexAclInsufficientMetadata").GetBoolean())
+        {
+            findingRepository.StoredMetadata.Should().Contain(row =>
+                retrievalFindings.Any(finding => finding.FindingId == row.FindingId)
+                && row.MetadataKey == SecureNowArchitectConstants.AiRetrievalStoreIndexAclInsufficientMetadataKey
+                && row.MetadataValue == "true");
+        }
+    }
+
+    private static PrivilegePathCandidate BuildWriteCandidate(string targetArm, bool write) =>
+        new()
         {
             Hops =
             [
                 new PrivilegePathEdge
                 {
                     FromNodeId = AzureInventoryPrincipalNodeId.Format(AiAgentExposureSyntheticSnapshots.ManagedIdentityPrincipalId),
-                    ToNodeId = AiAgentExposureSyntheticSnapshots.SearchArm,
-                    EdgeType = expectedWrite ? GraphEdgeTypes.CanWrite : GraphEdgeTypes.CanRead,
+                    ToNodeId = targetArm,
+                    EdgeType = write ? GraphEdgeTypes.CanWrite : GraphEdgeTypes.CanRead,
                     ProvenanceKind = ProvenanceKind.DerivedFact,
                 },
             ],
         };
-
-        AiRetrievalStoreWriteExposureMatcher.IsRetrievalStoreWritePath(candidate, snapshot)
-            .Should().Be(expect.GetProperty("isRetrievalStoreWritePath").GetBoolean());
-    }
 
     private static void AssertInfluenceExpired(JsonElement expect)
     {

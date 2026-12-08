@@ -114,9 +114,20 @@ describe("remediation-factory-path-view", () => {
     ).toBe("ai-agent-exposure");
   });
 
+  it("buckets retrieval store write exposure when only that flag is set", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "HighlyLikely",
+        aiRetrievalStoreWriteExposure: true,
+      }),
+    ).toBe("retrieval-store-write-exposure");
+  });
+
   it("labels path views for operator copy", () => {
     expect(remediationFactoryPathViewLabel("public-exposure")).toBe("Public exposure");
     expect(remediationFactoryPathViewLabel("ai-agent-exposure")).toBe("AI agent exposure");
+    expect(remediationFactoryPathViewLabel("retrieval-store-write-exposure")).toBe("Retrieval store write exposure");
   });
 
   it("does not say a hidden path matches the view", () => {

@@ -19,6 +19,18 @@ describe("remediation-factory-priority-view", () => {
     expect(computeRemediationFactoryPriorityViewCounts(rows)).toEqual({
       all: 2,
       "ai-agent-exposure": 1,
+      "retrieval-store-write-exposure": 0,
     });
+  });
+
+  it("filters ranked findings by aiRetrievalStoreWriteExposure flag", () => {
+    const rows = [
+      { findingId: "a", aiRetrievalStoreWriteExposure: true },
+      { findingId: "b", aiRetrievalStoreWriteExposure: false },
+    ] as const;
+
+    expect(
+      rows.filter((row) => remediationFactoryPriorityFindingMatchesView("retrieval-store-write-exposure", row)),
+    ).toHaveLength(1);
   });
 });

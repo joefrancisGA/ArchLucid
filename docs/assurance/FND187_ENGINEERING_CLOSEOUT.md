@@ -30,7 +30,7 @@
 
 | FND | Title |
 | --- | --- |
-| **FND-188** | Retrieval-store write exposure (pack copy / product split) |
+| **FND-188** | Engineering complete — [`FND188_ENGINEERING_CLOSEOUT.md`](FND188_ENGINEERING_CLOSEOUT.md) |
 | **FND-189** | AI egress capability-to-flow policy from bound identities |
 | **FND-190** | Declared influence graph edges + authoring UX |
 | **FND-191** | AI-06 posture pack rules citing paths |

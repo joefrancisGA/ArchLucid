@@ -11,9 +11,12 @@ CASES_PATH = Path("tests/assurance/fnd193/ai-agent-exposure-regression-cases.jso
 ALLOWED_KINDS = {
     "privilegeEngineReadReach",
     "privilegeEngineNoRole",
+    "privilegeEngineRetrievalWrite",
     "storageOnlyClassifier",
     "retrievalStoreWriteMatcher",
     "retrievalStoreReadOnlyMatcher",
+    "retrievalStoreLinkedBackingWriteMatcher",
+    "retrievalStoreUnlinkedBackingWriteMatcher",
     "declaredInfluenceExpired",
     "capabilityEngineHonestCopy",
 }
