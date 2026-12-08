@@ -44,7 +44,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 58 | Aspects-density-resolver | *(pending)* | `cursor/test-aspects-insight-density-resolver-577a` |
+| 58 | Aspects-density-resolver | #10338 | `cursor/test-aspects-insight-density-resolver-577a` |
 | 57 | Aspects-portfolio-resolver | #10334 | `cursor/test-aspects-portfolio-recurrence-resolver-577a` |
 | 56 | Aspects-engine-mutations | #10330 | `cursor/test-aspects-engine-controls-mutations-577a` |
 | 55 | Aspects-trial-oid | #10303 | `cursor/test-aspects-trial-entra-oid-577a` |
