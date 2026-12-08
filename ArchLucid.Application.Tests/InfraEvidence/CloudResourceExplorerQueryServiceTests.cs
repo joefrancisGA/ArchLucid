@@ -128,4 +128,54 @@ public sealed class CloudResourceExplorerQueryServiceTests
 
         response.Items.Single().AiWorkloadKind.Should().Be(AzureAiWorkloadKindWireNames.AiSearchService);
     }
+
+    [Fact]
+    public async Task ListCloudResourcesAsync_prefers_persisted_ai_workload_kind_on_identity()
+    {
+        ScopeContext scope = new() { TenantId = Guid.NewGuid() };
+
+        Mock<ICloudResourceIdentityDirectory> identityDirectory = new();
+        identityDirectory
+            .Setup(directory => directory.ListForExplorerAsync(
+                scope,
+                null,
+                null,
+                null,
+                CloudResourceExplorerWorkQueue.All,
+                1,
+                50,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((
+                new List<CloudResourceExplorerListItem>
+                {
+                    new()
+                    {
+                        Identity = new CloudResourceIdentityRecord
+                        {
+                            CloudResourceId = Guid.NewGuid(),
+                            TenantId = scope.TenantId,
+                            ExternalResourceIdNormalized =
+                                "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/blob",
+                            ResourceType = "Microsoft.Storage/storageAccounts",
+                            AiWorkloadKind = AzureAiWorkloadKindWireNames.MachineLearningWorkspace,
+                            LastSeenUtc = DateTime.UtcNow,
+                        },
+                    },
+                },
+                1));
+
+        CloudResourceExplorerQueryService service = new(identityDirectory.Object);
+
+        PagedResponse<CloudResourceSummary> response = await service.ListCloudResourcesAsync(
+            scope,
+            null,
+            null,
+            null,
+            CloudResourceExplorerWorkQueue.All,
+            1,
+            50,
+            CancellationToken.None);
+
+        response.Items.Single().AiWorkloadKind.Should().Be(AzureAiWorkloadKindWireNames.MachineLearningWorkspace);
+    }
 }

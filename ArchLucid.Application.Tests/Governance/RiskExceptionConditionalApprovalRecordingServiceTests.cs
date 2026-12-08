@@ -1,6 +1,7 @@
 using ArchLucid.Application.Governance.RiskExceptions;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Governance;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
@@ -73,6 +74,70 @@ public sealed class RiskExceptionConditionalApprovalRecordingServiceTests
         view.Status.Should().Be(RiskExceptionConditionalApprovalHistoryStatus.Recorded);
         writer.VerifyAll();
         listener.VerifyAll();
+    }
+
+    [Fact]
+    public async Task RecordAsync_retries_transient_audit_failure_before_success()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Guid riskExceptionId = Guid.NewGuid();
+
+        RiskExceptionRecord record = new()
+        {
+            RiskExceptionId = riskExceptionId,
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            FindingId = "finding-a",
+            OwnerUserId = "owner",
+            Status = RiskExceptionStatus.Active,
+            ExpiresAtUtc = DateTimeOffset.UtcNow.AddDays(7),
+            CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+        };
+
+        RecordRiskExceptionConditionalApprovalRequest request = CreateRequest("approver");
+
+        Mock<IRiskExceptionRepository> repository = new(MockBehavior.Strict);
+        repository.Setup(r => r.GetByIdAsync(scope.TenantId, riskExceptionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(record);
+
+        Mock<IRiskExceptionConditionalApprovalReader> reader = new(MockBehavior.Strict);
+        reader.SetupSequence(r => r.ReadLatestAsync(scope, riskExceptionId, "finding-a", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.LegacyWithoutConditionalBasis))
+            .ReturnsAsync(new ConditionalApprovalHistoryRead(
+                ConditionalApprovalHistoryStatus.Recorded,
+                CreateBasis(scope, riskExceptionId, request, revision: 1)));
+
+        Mock<IRiskExceptionConditionalApprovalWriter> writer = new(MockBehavior.Strict);
+        writer.Setup(w => w.AppendBasisAsync(It.IsAny<RiskExceptionConditionalApprovalBasis>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IRiskExceptionConditionalApprovalRecordedListener> listener = new(MockBehavior.Strict);
+        listener.Setup(l => l.NotifyRecordedAsync(scope, riskExceptionId, "finding-a", It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        RiskExceptionConditionalApprovalRecordedPublisher publisher = new(listener.Object);
+
+        Mock<IAuditService> audit = new(MockBehavior.Strict);
+        audit.SetupSequence(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new IOException("transient audit store"))
+            .Returns(Task.CompletedTask);
+
+        RiskExceptionConditionalApprovalRecordingService sut = new(
+            repository.Object,
+            reader.Object,
+            writer.Object,
+            publisher,
+            audit.Object,
+            NullLogger<RiskExceptionConditionalApprovalRecordingService>.Instance);
+
+        await sut.RecordAsync(scope, riskExceptionId, request, "approver");
+
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RiskExceptionConditionalApprovalRecorded),
+                It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 
     private static RecordRiskExceptionConditionalApprovalRequest CreateRequest(string approver) =>

@@ -5,6 +5,7 @@ using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.Governance;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 
@@ -174,12 +175,9 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             indexStore,
             new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
 
-        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelection = new(
+        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelection = BuildPostSelection(
             indexStore,
-            reader.Object,
-            new ConditionalRiskAcceptanceObservedEvidenceProducer(),
-            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
-            TimeProvider.System);
+            reader.Object);
 
         OperationalDependencyGraphQuery graphQuery = new(
             Mock.Of<IRunRepository>(),
@@ -272,12 +270,9 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             indexStore,
             new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
 
-        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelection = new(
+        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelection = BuildPostSelection(
             indexStore,
-            reader.Object,
-            new ConditionalRiskAcceptanceObservedEvidenceProducer(),
-            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
-            TimeProvider.System);
+            reader.Object);
 
         OperationalDependencyGraphQuery graphQuery = new(
             Mock.Of<IRunRepository>(),
@@ -333,6 +328,17 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             WorkspaceId = scope.WorkspaceId,
             ProjectId = scope.ProjectId,
         };
+
+    private static ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator BuildPostSelection(
+        IConditionalRiskAcceptanceRevalidationIndexStore indexStore,
+        IRiskExceptionConditionalApprovalReader approvalReader) =>
+        new(new ConditionalRiskAcceptancePostSelectionLifecycleService(
+            indexStore,
+            approvalReader,
+            new ConditionalRiskAcceptanceObservedEvidenceProducer(),
+            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
+            new InMemoryConditionalRiskAcceptanceLifecycleStore(),
+            TimeProvider.System));
 
     private sealed record TestListenerStack(
         Mock<IRiskExceptionRepository> Repository,
