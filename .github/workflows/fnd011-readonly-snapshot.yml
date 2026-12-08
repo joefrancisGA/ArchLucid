@@ -3,6 +3,11 @@ name: FND-011 Read-only Snapshot Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd011-readonly-snapshot.yml"
+      - "schemas/architecture/read-only-snapshot/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd011_readonly_snapshot.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
