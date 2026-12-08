@@ -2551,6 +2551,51 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_maps_container_app_external_ingress_to_public_network_enabled()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "aca-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "app",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.App/containerApps/app1",
+                        ["tf.public_network_access"] = "Disabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.App/containerApps",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.App/containerApps/app1",
+                "properties": {
+                  "configuration.ingress.external": true
+                }
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Enabled");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_detects_app_service_ip_security_restrictions_as_network_acl_deny()
     {
         GraphSnapshot graph = new()

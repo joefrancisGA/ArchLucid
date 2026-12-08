@@ -845,6 +845,190 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations()
+    {
+        const string gatewayId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworkGateways/vpngw1";
+        const string lngId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/localNetworkGateways/lng1";
+        const string remoteVnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/remote1";
+        const string sqlServerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string ddosPlanId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/ddosProtectionPlans/plan1";
+        const string vnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string natId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/natGateways/nat1";
+        const string publicIpId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip1";
+        const string loadBalancerId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/loadBalancers/lb1";
+        const string nicId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkInterfaces/nic1";
+        const string asgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/asg1";
+        const string hubId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1";
+        const string hubVpnGatewayId = $"{hubId}/vpnGateways/vpngw1";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/logs";
+        const string nsgId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1";
+        const string flowLogId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkWatchers/nw1/flowLogs/fl1";
+        const string rulesetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/dnsForwardingRulesets/ruleset1";
+        const string frontendJson = $$"""
+            [
+              {
+                "properties": {
+                  "publicIPAddress": { "id": "{{publicIpId}}" }
+                }
+              }
+            ]
+            """;
+        const string virtualNetworkRulesJson = $$"""
+            [
+              { "properties": { "virtualNetworkSubnetId": "{{subnetId}}" } }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/s2s1",
+                Name: "s2s1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["localNetworkGateway2.id"] = lngId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/connections",
+                ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/connections/vnet2vnet1",
+                Name: "vnet2vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["virtualNetworkGateway1.id"] = gatewayId,
+                    ["remoteVirtualNetwork.id"] = remoteVnetId,
+                }),
+            new(
+                ResourceType: "Microsoft.Sql/servers",
+                ResourceId: sqlServerId,
+                Name: "sql1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["virtualNetworkRules"] = virtualNetworkRulesJson }),
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworks",
+                ResourceId: vnetId,
+                Name: "vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ddosProtectionPlan.id"] = ddosPlanId }),
+            new(
+                ResourceType: "Microsoft.Network/natGateways",
+                ResourceId: natId,
+                Name: "nat1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["publicIpAddresses.id[0]"] = publicIpId }),
+            new(
+                ResourceType: "Microsoft.Network/loadBalancers",
+                ResourceId: loadBalancerId,
+                Name: "lb1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["frontendIPConfigurations"] = frontendJson }),
+            new(
+                ResourceType: "Microsoft.Network/networkInterfaces",
+                ResourceId: nicId,
+                Name: "nic1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.applicationSecurityGroups.id[0]"] = asgId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/vpnGateways/vpngw1",
+                ResourceId: hubVpnGatewayId,
+                Name: "vpngw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+            new(
+                ResourceType: "Microsoft.Network/networkWatchers/flowLogs",
+                ResourceId: flowLogId,
+                Name: "fl1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["storageId.id"] = storageId,
+                    ["targetResourceId.id"] = nsgId,
+                }),
+            new(
+                ResourceType: "Microsoft.Network/dnsForwardingRulesets/forwardingRules/rule1",
+                ResourceId: $"{rulesetId}/forwardingRules/rule1",
+                Name: "rule1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["targetDnsServers"] = """["10.0.0.4"]""" }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnConnectionToLocalNetworkGateway);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VnetGatewayToRemoteVirtualNetwork);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlServerToVirtualNetworkRuleSubnet);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualNetworkToDdosProtectionPlan);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NatGatewayToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LoadBalancerToPublicIp);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NicToApplicationSecurityGroup);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualHubToGateway);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.FlowLogToStorage);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DnsForwardingRuleToDestination);
+    }
+
+    [Fact]
     public void Build_emits_batch19_waf_hub_expressroute_and_policy_destination_associations()
     {
         const string agwId =
