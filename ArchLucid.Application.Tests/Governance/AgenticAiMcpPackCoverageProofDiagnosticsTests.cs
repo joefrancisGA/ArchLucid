@@ -88,5 +88,6 @@ public sealed class AgenticAiMcpPackCoverageProofDiagnosticsTests
 
         detail.Should().Contain("and 1 more rule(s)");
         detail.Should().NotContain("agent-f");
+        detail.Should().Contain("policyPackCoverageProof.unprovenAgentRules");
     }
 }

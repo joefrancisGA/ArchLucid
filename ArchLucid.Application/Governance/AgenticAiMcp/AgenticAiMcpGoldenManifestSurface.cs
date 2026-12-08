@@ -32,6 +32,40 @@ public static class AgenticAiMcpGoldenManifestSurface
         return false;
     }
 
+    /// <summary>True when any service tag value mentions agentic tool/MCP surface vocabulary.</summary>
+    public static bool HasServiceTagsWithAgenticLexeme(GoldenManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        foreach (ManifestService service in manifest.Services)
+        {
+            if (service.Tags is null)
+                continue;
+
+            foreach (string tag in service.Tags)
+            {
+                if (ContainsAgenticInventoryLexeme(tag))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when any <see cref="ManifestService.ServiceName"/> mentions agentic tool/MCP vocabulary.</summary>
+    public static bool HasServiceNameWithAgenticLexeme(GoldenManifest manifest)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        foreach (ManifestService service in manifest.Services)
+        {
+            if (ContainsAgenticInventoryLexeme(service.ServiceName))
+                return true;
+        }
+
+        return false;
+    }
+
     public static bool HasToolLikeRelationship(GoldenManifest manifest)
     {
         ArgumentNullException.ThrowIfNull(manifest);
@@ -150,6 +184,18 @@ public static class AgenticAiMcpGoldenManifestSurface
         return ContainsIgnoreCase(text, "tool")
             || ContainsIgnoreCase(text, "mcp")
             || ContainsIgnoreCase(text, "plugin");
+    }
+
+    private static bool ContainsAgenticInventoryLexeme(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+
+        if (ContainsToolLexeme(text))
+            return true;
+
+        return ContainsIgnoreCase(text, "agent")
+            || ContainsIgnoreCase(text, "orchestrat");
     }
 
     private static bool ContainsIgnoreCase(string? haystack, string needle)
