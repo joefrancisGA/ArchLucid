@@ -33,6 +33,8 @@ class Fnd192FoundryVisibilityDecisionSmokeTests(unittest.TestCase):
         runbook = RUNBOOK.read_text(encoding="utf-8").lower()
         self.assertIn("fnd-192", runbook)
         self.assertIn("not visible", runbook)
+        self.assertIn("analyze_fnd192_foundry_lab_package.py", runbook)
+        self.assertIn("fnd-194", runbook)
 
 
 if __name__ == "__main__":
