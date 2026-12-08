@@ -22,6 +22,7 @@ on:
       - 'scripts/assurance/generate_fnd140_product_receipts.sh'
       - 'scripts/ci/tests/test_fnd140_product_receipt.py'
       - 'scripts/ci/tests/test_fnd140_committed_evidence.py'
+      - 'scripts/ci/tests/test_fnd140_securenow_parity.py'
       - 'scripts/assurance/record_fnd140_evidence.py'
       - 'docs/assurance/evidence/fnd140/**'
       - 'scripts/tests/test_fnd140_evidence_smoke.py'
@@ -42,6 +43,6 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
-          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence -v
+          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity -v
           python3 scripts/tests/test_fnd140_evidence_smoke.py
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release
