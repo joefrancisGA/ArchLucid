@@ -1,6 +1,6 @@
 # FND-191 — AI-06 agentic posture pack (engineering closeout — partial)
 
-**Status:** Partial ship 2026-12-08 (v1.7). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row, and operator **pre-finalize UI bullets** for those summaries. Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
+**Status:** Partial ship 2026-12-08 (v1.8). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot), **per-rule unproven summaries** on the policy-pack-coverage-proof checklist row, operator **pre-finalize UI bullets** for those summaries, and **policy pack detail** proof-disposition table (`GET /v1/policy-packs/agentic-ai-06/proof-disposition`). Manifest contract includes **`RelationshipType.InvokesTool`** for GPI tool-surface proof.
 
 ## Shipped
 
@@ -15,8 +15,8 @@
 
 ## Not done (leftovers)
 
-- **GPI depth:** richer `evidenceHints` paths (relationships, tags, nested fields) beyond governance/services/metadata literals.
-- **Policy pack detail UI** — per-rule SecureNow / GPI disposition on AI-06 pack detail (pre-finalize panel ships first).
+- **GPI depth:** service tags and nested relationship fields beyond the current literal hint paths.
+- **Run-scoped live proof** on pack detail when `reviewId` is set (merge pre-finalize diagnostics with static disposition).
 - Live buyer dogfood narrative (GTM; not engineering closure).
 
 ## Verification
