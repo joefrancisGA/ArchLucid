@@ -55,6 +55,9 @@ public sealed class AzureInventorySnapshotMaterializeResult
 
     /// <summary>Refresh attempts consumed during reconciliation, when run.</summary>
     public int? TemporalRecollectionAttempts { get; init; }
+
+    /// <summary>Maintenance-window placement for the capture instant when operational safety settings were available.</summary>
+    public string? MaintenanceCapturePlacement { get; init; }
 }
 
 public interface IAzureInventorySnapshotMaterializer
