@@ -15,12 +15,14 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI (PR **#10098**) |
+| 48 | Aspects-app-gov-snapshot | `cursor/test-aspects-app-gov-snapshot-577a` | `PolicyPackBeforeAfterConfigurationSnapshotBuilderTests` gate/boundary guards |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 40 | Aspects-next | **Trunk** `a32c818` + `4ecda4ca7a` (TEST-ASPECTS-0024/0025); verified scoped `dotnet test` 2026-12-08 |
+| 39 | EL-CLI | #10098 |
 | 44 | EL-6c | #10106 |
 | 43 | EL-6b | #10095 |
 | 42 | EL-3m | #10078 |
@@ -33,13 +35,14 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | #10098 | `cursor/evidence-lab-sql-cli-577a` |
+| 46 | Aspects-0048 | #10191 | `cursor/test-aspects-0048-fix-577a` |
+| 47 | Aspects-app-gov | #10208 | `cursor/test-aspects-app-gov-scope-577a` |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| — | — | — | — | *(empty — add next row when scoped)* |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
