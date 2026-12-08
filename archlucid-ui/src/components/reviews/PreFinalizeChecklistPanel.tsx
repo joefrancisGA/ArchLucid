@@ -142,7 +142,7 @@ function ChecklistRow({
                     Open {AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME} proof table
                   </Link>
                   {" "}
-                  {coverageProofDetail.agenticPolicyPackId
+                  {coverageProofDetail?.agenticPolicyPackId
                     ? "(pack detail, this review scoped)."
                     : "(policy packs hub, this review scoped)."}
                 </p>
