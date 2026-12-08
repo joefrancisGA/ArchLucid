@@ -130,7 +130,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
             using HttpResponseMessage response =
                 await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
-            if (ShouldBreakForPaginationHttpFailure(response, requestCount - 1))
+            if (ShouldBreakForPaginationHttpFailure(response, resources.Count))
             {
                 partialCollection = true;
                 break;
@@ -139,7 +139,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
             await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 
             using JsonDocument? document =
-                await TryParseArmPaginationPageAsync(stream, requestCount - 1, cancellationToken).ConfigureAwait(false);
+                await TryParseArmPaginationPageAsync(stream, resources.Count, cancellationToken).ConfigureAwait(false);
 
             if (document is null)
             {
