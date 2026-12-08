@@ -9,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_PATHS = (
     "docs/assurance/FND137_ENGINEERING_SLICE.md",
+    "docs/assurance/FND137_ENGINEERING_CLOSEOUT.md",
     ".github/workflows/fnd137-revalidation-selection.yml",
     "ArchLucid.Persistence/Migrations/456_RiskExceptionConditionalRevalidationIndex.sql",
     "ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceRevalidationSelector.cs",

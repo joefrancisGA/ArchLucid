@@ -29,7 +29,7 @@ public sealed class ConditionalRiskAcceptanceObservedEvidenceProducerTests
                 "finding-a",
                 It.IsAny<CancellationToken>(),
                 FindingInspectReadOptions.MetadataOnly))
-            .ReturnsAsync(new FindingInspectResponse { Severity = FindingSeverity.Critical });
+            .ReturnsAsync(new FindingInspectResponse { Severity = FindingSeverity.Critical, SeverityStored = true });
 
         ConditionalRiskAcceptanceObservedEvidenceProducer sut = new(
             auditControlEvaluationRepository: null,

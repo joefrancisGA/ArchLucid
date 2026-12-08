@@ -31,7 +31,7 @@
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect; graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect (`riskScore`/`risk` in typed payload when present, else severity); graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
 | Severity ingest | New findings at Warning+ on sealed snapshot diff |
 | Audit control evaluation | `AuditControlEvaluationService` scoped persist paths → control touch selection (GUID + catalog control number) |
 | Clock checkpoint | `IConditionalRiskAcceptanceRevalidationClockListener` + tenant sweep before waiver expiry mark (`ListActive` path) |
