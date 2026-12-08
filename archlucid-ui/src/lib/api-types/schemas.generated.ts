@@ -815,6 +815,25 @@ export interface components {
             warnings?: string[];
         };
         AgentType: "Topology" | "Cost" | "Compliance" | "Critic";
+        AgenticAiMcpProofDispositionCatalogResponse: {
+            frameworkMappingDisclaimer?: null | string;
+            packDisplayName?: string;
+            rules?: components["schemas"]["AgenticAiMcpProofDispositionRow"][];
+            runId?: null | string;
+            runProofStatuses?: components["schemas"]["AgenticAiMcpRunRuleProofStatusRow"][];
+        };
+        AgenticAiMcpProofDispositionRow: {
+            proofKind?: string;
+            ruleId?: string;
+            satisfactionSummary?: string;
+            severity?: null | string;
+            title?: null | string;
+        };
+        AgenticAiMcpRunRuleProofStatusRow: {
+            proofStatus?: string;
+            reason?: null | string;
+            ruleId?: string;
+        };
         AlertActionLoopResponse: {
             /** Format: uuid */
             alertId?: string;
@@ -2562,6 +2581,12 @@ export interface components {
         };
         /** @enum {string} */
         CloudProvider: "None" | "Azure" | "Aws" | "Gcp";
+        CloudResourceAiWorkloadExposureSection: {
+            aiWorkloadKind?: string;
+            hasIdentityBinding?: boolean;
+            identityAzureResourceId?: null | string;
+            identityBindingProvenance?: null | string;
+        };
         CloudResourceAuditLineageLink: {
             /** Format: uuid */
             assessmentId?: null | string;
@@ -2623,6 +2648,7 @@ export interface components {
             totalCount?: number;
         };
         CloudResourceEvidenceHubResponse: {
+            aiWorkloadExposure?: null | components["schemas"]["CloudResourceAiWorkloadExposureSection"];
             architectureReviewFindings?: components["schemas"]["CloudResourceEvidenceFindingStreamPage"];
             auditLineageLink?: components["schemas"]["CloudResourceAuditLineageLink"];
             /** Format: uuid */
@@ -8028,6 +8054,16 @@ export interface components {
             /** Format: int32 */
             metadataEntryCount?: number;
         };
+        PolicyPackCoverageProofChecklistPayload: {
+            agenticPolicyPackId?: null | string;
+            headline?: null | string;
+            unprovenAgentRules?: components["schemas"]["PolicyPackCoverageProofUnprovenAgentRuleRow"][];
+        };
+        PolicyPackCoverageProofUnprovenAgentRuleRow: {
+            proofKind?: string;
+            reason?: null | string;
+            ruleId?: string;
+        };
         PolicyPackDryRunDeltaCounts: {
             /** Format: int32 */
             evaluated?: number;
@@ -8298,9 +8334,9 @@ export interface components {
             count?: number;
             detail?: null | string;
             itemId?: string;
+            policyPackCoverageProof?: null | components["schemas"]["PolicyPackCoverageProofChecklistPayload"];
             status?: components["schemas"]["PreFinalizeChecklistItemStatus"];
             title?: string;
-            policyPackCoverageProof?: components["schemas"]["PolicyPackCoverageProofChecklistPayload"];
         };
         /** @enum {string} */
         PreFinalizeChecklistItemStatus: "Clear" | "Advisory" | "Blocking";
@@ -9018,6 +9054,27 @@ export interface components {
             runId?: string;
             subjectId?: string;
         };
+        RecordRiskExceptionConditionalApprovalRequest: {
+            acceptedEvidenceReference?: string;
+            acceptedEvidenceSha256?: string;
+            /** Format: uuid */
+            approvalReceiptId?: string;
+            /** Format: date-time */
+            approvedUtc?: string;
+            approverUserId?: string;
+            assetCriticality?: string;
+            businessJustification?: string;
+            compensatingControlId?: string;
+            /** Format: date-time */
+            expiresUtc?: string;
+            originalExposure?: string;
+            originalSeverity?: components["schemas"]["FindingSeverity"];
+            ownerUserId?: string;
+            policyLimitReference?: string;
+            policyRevision?: string;
+            /** Format: uuid */
+            resourceId?: string;
+        };
         RecordRunOperatorGovernanceDispositionRequest: {
             decision: components["schemas"]["RunOperatorGovernanceDecision"];
             rationale?: null | string;
@@ -9402,6 +9459,9 @@ export interface components {
         };
         RemediationPrioritizedFinding: {
             aiAgentExposure?: boolean;
+            aiDeclaredInfluenceExposure?: boolean;
+            aiEgressExposure?: boolean;
+            aiRetrievalStoreWriteExposure?: boolean;
             breakdownJson?: string;
             /** Format: uuid */
             cloudResourceId?: null | string;
@@ -11035,6 +11095,9 @@ export interface components {
         };
         SecurityEvidencePathRankSummaryResponse: {
             aiAgentExposure?: boolean;
+            aiDeclaredInfluenceExposure?: boolean;
+            aiEgressExposure?: boolean;
+            aiRetrievalStoreWriteExposure?: boolean;
             /** Format: double */
             blastRadiusScore?: number | string;
             /** Format: double */
@@ -12998,16 +13061,6 @@ export interface components {
         };
         /** @enum {string} */
         WorkspaceSystemNameOccupancyKind: "Review" | "Architecture";
-        PolicyPackCoverageProofUnprovenAgentRuleRow: {
-            ruleId?: string;
-            proofKind?: string;
-            reason?: null | string;
-        };
-        PolicyPackCoverageProofChecklistPayload: {
-            headline?: null | string;
-            unprovenAgentRules?: components["schemas"]["PolicyPackCoverageProofUnprovenAgentRuleRow"][];
-            agenticPolicyPackId?: null | string;
-        };
     };
     responses: never;
     parameters: never;

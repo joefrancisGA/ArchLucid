@@ -278,6 +278,8 @@ function mapHubResponse(raw: Record<string, unknown>): CloudResourceEvidenceHubR
   const currentConfigurationRaw = raw.currentConfiguration as Record<string, unknown> | null | undefined;
   const diagramRaw = raw.diagramCorrespondence as Record<string, unknown> | null | undefined;
   const auditRaw = raw.auditLineageLink as Record<string, unknown> | undefined;
+  const aiExposureRaw = raw.aiWorkloadExposure as Record<string, unknown> | undefined;
+  const aiWorkloadKind = mapRequiredText(aiExposureRaw?.aiWorkloadKind);
 
   return {
     cloudResourceId: mapRequiredText(raw.cloudResourceId),
@@ -297,6 +299,15 @@ function mapHubResponse(raw: Record<string, unknown>): CloudResourceEvidenceHubR
             region: mapOptionalText(currentConfigurationRaw.region),
             properties: stringRecord(currentConfigurationRaw.properties),
             tags: stringRecord(currentConfigurationRaw.tags),
+          },
+    aiWorkloadExposure:
+      aiExposureRaw == null || aiWorkloadKind.length === 0
+        ? null
+        : {
+            aiWorkloadKind,
+            hasIdentityBinding: aiExposureRaw.hasIdentityBinding === true,
+            identityAzureResourceId: mapOptionalText(aiExposureRaw.identityAzureResourceId),
+            identityBindingProvenance: mapOptionalText(aiExposureRaw.identityBindingProvenance),
           },
     terraformAddress: typeof raw.terraformAddress === "string" ? raw.terraformAddress : null,
     terraformGenerationMethod:
