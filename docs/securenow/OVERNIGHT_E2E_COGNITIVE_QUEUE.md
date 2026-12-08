@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 52 | Aspects-engine-controls | #10282 |
 | 51 | Aspects-trial-abuse | #10276 |
 | 50 | Aspects-tenancy-slug | #10261 |
 | 49 | Aspects-provenance | #10242 |
@@ -41,7 +42,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 52 | Aspects-engine-controls | #10282 | `cursor/test-aspects-finding-engine-controls-577a` |
+| — | — | — | — |
 
 ## Queued (dequeue in order)
 
