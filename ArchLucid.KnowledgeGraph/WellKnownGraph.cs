@@ -77,6 +77,9 @@ public static class GraphEdgeTypes
 
     /// <summary>Derived network reachability between a position/workload and an endpoint (book Ch. 5–7 <c>canReach</c>).</summary>
     public const string CanReach = "CAN_REACH";
+
+    /// <summary>Human-declared untrusted content influence on an AI workload (FND-190); never from Resource Graph ingest.</summary>
+    public const string InfluencedBy = "INFLUENCED_BY";
 }
 
 /// <summary>

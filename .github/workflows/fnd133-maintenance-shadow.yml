@@ -11,6 +11,8 @@ on:
       - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotMaterializer.cs'
       - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityEngine.cs'
       - 'ArchLucid.Application/InfraEvidence/Temporal/RetainedPathTemporalReconciliation.cs'
+      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
+      - 'ArchLucid.Host.Composition.Tests/Startup/InfraEvidenceCompositionModuleTests.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IAzureInventorySnapshotMaterializer.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/MaintenanceCapturePlacementResolverTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/RetainedPathTemporalReconciliationTests.cs'
