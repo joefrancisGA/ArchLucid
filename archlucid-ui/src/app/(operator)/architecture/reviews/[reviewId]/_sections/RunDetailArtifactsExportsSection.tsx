@@ -84,6 +84,12 @@ import { RUN_DETAIL_EVIDENCE_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from
 import { RUN_DETAIL_MANIFEST_BUNDLE_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-manifest-bundle-export-finalize-not-load-failure-copy";
 import { RUN_DETAIL_ARCHITECTURE_REVIEW_DOCX_EXPORT_FINALIZE_NOT_LOAD_FAILURE_LINE } from "@/lib/runs/run-detail-architecture-review-docx-export-finalize-not-load-failure-copy";
 
+import type { AnalysisCoverage } from "@/lib/analysis-coverage";
+import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
+import { runDetailDeliverablesEvidenceConflictExportBlockedReason } from "@/lib/runs/run-detail-deliverables-evidence-conflict-export-blocked-reason";
+
+import { RunDetailAssessmentCorrectionStatusArtifactsAffordance } from "./RunDetailAssessmentCorrectionStatusArtifactsAffordance";
+
 export type RunDetailArtifactsExportsSectionProps = {
   readonly manifestId: string;
   readonly runId: string;
@@ -108,6 +114,10 @@ export type RunDetailArtifactsExportsSectionProps = {
   readonly graphSnapshot?: unknown;
   readonly findingsSnapshot?: unknown;
   readonly contextSnapshot?: unknown;
+  readonly analysisCoverage?: AnalysisCoverage | null;
+  /** Sealed assessment pin for FND-110 correction status export (defaults to runId + manifest hash). */
+  readonly assessmentCorrectionAssessmentId?: string | null;
+  readonly assessmentCorrectionDescriptorSha256?: string | null;
 };
 
 function resolveFeasibilityVerdict(
@@ -172,11 +182,15 @@ export function RunDetailArtifactsExportsSection(
     runId,
     manifestVersion: sealedManifestVersion,
   });
+  const evidenceConflictExportBlockedReason =
+    runDetailDeliverablesEvidenceConflictExportBlockedReason(props.analysisCoverage);
+  const deliverablesExportBlockedReason =
+    collateralExportBlockedReason ?? evidenceConflictExportBlockedReason;
   const showDecisionReceipt =
     feasibilityVerdict !== null && isExportableDecisionVerdict(feasibilityVerdict.kind);
   const packageSealedForDeliverables = sealedManifestVersion !== null;
   const showZipReadiness = deliverablesOpen && !buyerPolishedArtifactTable
-    && !usedStaticDemoRun && collateralExportBlockedReason === null;
+    && !usedStaticDemoRun && deliverablesExportBlockedReason === null;
   const zipReadiness = useRunExportHistoryQuery(runId, { enabled: showZipReadiness });
   const zipStatusId = useId();
   const zipCareerBlock = showZipReadiness ? zipReadiness.careerBlockedReason : null;
@@ -258,7 +272,7 @@ export function RunDetailArtifactsExportsSection(
   }, [runId]);
 
   const onDownloadEvidenceBundle = useCallback(() => {
-    if (collateralExportBlockedReason !== null) {
+    if (deliverablesExportBlockedReason !== null) {
       return;
     }
 
@@ -280,10 +294,10 @@ export function RunDetailArtifactsExportsSection(
           setBundleBusy(false);
         }
       });
-  }, [collateralExportBlockedReason, manifestId, runId]);
+  }, [deliverablesExportBlockedReason, manifestId, runId]);
 
   const onDownloadReviewExportZip = useCallback(() => {
-    if (collateralExportBlockedReason !== null || zipCareerBlock !== null || checkingZip) {
+    if (deliverablesExportBlockedReason !== null || zipCareerBlock !== null || checkingZip) {
       return;
     }
 
@@ -305,10 +319,10 @@ export function RunDetailArtifactsExportsSection(
           setReviewExportBusy(false);
         }
       });
-  }, [checkingZip, collateralExportBlockedReason, runId, zipCareerBlock]);
+  }, [checkingZip, deliverablesExportBlockedReason, runId, zipCareerBlock]);
 
   const onDownloadRunPackageDocx = useCallback(() => {
-    if (collateralExportBlockedReason !== null) {
+    if (deliverablesExportBlockedReason !== null) {
       return;
     }
 
@@ -330,10 +344,10 @@ export function RunDetailArtifactsExportsSection(
           setDocxExportBusy(false);
         }
       });
-  }, [collateralExportBlockedReason, runId]);
+  }, [deliverablesExportBlockedReason, runId]);
 
   const onDownloadManifestBundleZip = useCallback(() => {
-    if (collateralExportBlockedReason !== null) {
+    if (deliverablesExportBlockedReason !== null) {
       return;
     }
 
@@ -355,9 +369,16 @@ export function RunDetailArtifactsExportsSection(
           setBundleBusy(false);
         }
       });
-  }, [collateralExportBlockedReason, manifestId, runId]);
+  }, [deliverablesExportBlockedReason, manifestId, runId]);
 
   const exportUrlParams = new URLSearchParams(searchParams.toString());
+  const assessmentCorrectionPin = resolveRunDetailAssessmentCorrectionPin({
+    routeRunId: runId,
+    assessmentId: props.assessmentCorrectionAssessmentId,
+    descriptorSha256: props.assessmentCorrectionDescriptorSha256,
+    manifestHashForUi: manifestSummaryForUi?.manifestHash,
+    manifestHashFallback: manifestSummary?.manifestHash,
+  });
 
   return (
     <section id="artifacts-exports" className="scroll-mt-24">
@@ -421,7 +442,7 @@ export function RunDetailArtifactsExportsSection(
                   {FIRST_REVIEW_SAMPLE_EXPORT_BADGE_LINE}
                 </p>
               </div>
-            ) : collateralExportBlockedReason !== null ? (
+            ) : deliverablesExportBlockedReason !== null ? (
               <div className={cn("flex flex-col gap-1.5", OPERATOR_SHORT_HELPER_MEASURE_CLASS)}>
                 <Button variant="outline" disabled data-testid="run-detail-docx-export-blocked">
                   Download architecture review report (DOCX)
@@ -432,7 +453,7 @@ export function RunDetailArtifactsExportsSection(
                   className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
                   data-testid="run-detail-docx-export-blocked-reason"
                 >
-                  {collateralExportBlockedReason}
+                  {deliverablesExportBlockedReason}
                 </p>
                 <RunDetailDeliverablesBlockedPrerequisiteLine
                   packageSealed={packageSealedForDeliverables}
@@ -470,7 +491,7 @@ export function RunDetailArtifactsExportsSection(
                 <ExportFormatWhenToUseHint format="docx" />
               </div>
             )}
-            {requestId && collateralExportBlockedReason !== null ? (
+            {requestId && deliverablesExportBlockedReason !== null ? (
               <div className={cn("flex flex-col gap-1.5", OPERATOR_SHORT_HELPER_MEASURE_CLASS)}>
                 <Button type="button" variant="secondary" disabled data-testid="run-detail-architecture-request-json-export-blocked">
                   Download Request JSON
@@ -644,12 +665,12 @@ export function RunDetailArtifactsExportsSection(
           <div className="mt-4 flex flex-col gap-3">
             <SponsorExportSendHonestyStrip testIdPrefix="run-detail-exports" />
             <ExportPartialCaptureRecoveryHonesty
-              show={collateralExportBlockedReason !== null}
+              show={deliverablesExportBlockedReason !== null}
               testId="run-detail-deliverables-partial-capture-recovery"
               cloudConnectionsTestId="run-detail-deliverables-partial-capture-cloud-connections"
               extractUploadTestId="run-detail-deliverables-partial-capture-extract-upload"
             />
-            {collateralExportBlockedReason !== null ? (
+            {deliverablesExportBlockedReason !== null ? (
               <>
                 <RunDetailDeliverablesBlockedPrerequisiteLine
                   packageSealed={packageSealedForDeliverables}
@@ -670,10 +691,18 @@ export function RunDetailArtifactsExportsSection(
                 <RunDetailDeliverablesBlockedExportFinalizeAndPartialHonesty />
               </>
             ) : null}
+            {packageSealedForDeliverables ? (
+              <RunDetailAssessmentCorrectionStatusArtifactsAffordance
+                runId={runId}
+                assessmentId={assessmentCorrectionPin.assessmentId}
+                descriptorSha256={assessmentCorrectionPin.descriptorSha256}
+                tabbedWorkspace={buyerPolishedArtifactTable}
+              />
+            ) : null}
             {buyerPolishedArtifactTable ? (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex max-w-[14rem] flex-col gap-1">
-                  {collateralExportBlockedReason !== null ? (
+                  {deliverablesExportBlockedReason !== null ? (
                     <>
                       <Button variant="outline" size="sm" disabled data-testid="run-detail-evidence-bundle-export-blocked">
                         Download evidence bundle
@@ -683,7 +712,7 @@ export function RunDetailArtifactsExportsSection(
                         className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-evidence-bundle-export-blocked-reason"
                       >
-                        {collateralExportBlockedReason}
+                        {deliverablesExportBlockedReason}
                       </p>
                       <RunDetailDeliverablesBlockedPrerequisiteLine
                         packageSealed={packageSealedForDeliverables}
@@ -730,6 +759,7 @@ export function RunDetailArtifactsExportsSection(
                   findingsSnapshot={props.findingsSnapshot ?? null}
                   contextSnapshot={props.contextSnapshot ?? null}
                   usedStaticDemoRun={usedStaticDemoRun}
+                  exportBlockedReason={deliverablesExportBlockedReason}
                 />
               </div>
             ) : (
@@ -747,9 +777,10 @@ export function RunDetailArtifactsExportsSection(
                   findingsSnapshot={props.findingsSnapshot ?? null}
                   contextSnapshot={props.contextSnapshot ?? null}
                   usedStaticDemoRun={usedStaticDemoRun}
+                  exportBlockedReason={deliverablesExportBlockedReason}
                 />
                 <div className="flex max-w-[14rem] flex-col gap-1">
-                  {collateralExportBlockedReason !== null ? (
+                  {deliverablesExportBlockedReason !== null ? (
                     <>
                       <Button variant="outline" size="sm" disabled data-testid="run-detail-bundle-export-blocked">
                         Download bundle (ZIP)
@@ -759,7 +790,7 @@ export function RunDetailArtifactsExportsSection(
                         className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-bundle-export-blocked-reason"
                       >
-                        {collateralExportBlockedReason}
+                        {deliverablesExportBlockedReason}
                       </p>
                       <RunDetailDeliverablesBlockedPrerequisiteLine
                         packageSealed={packageSealedForDeliverables}
@@ -791,15 +822,27 @@ export function RunDetailArtifactsExportsSection(
                   )}
                   <ExportFormatWhenToUseHint format="zip" />
                 </div>
-                <ConsultingDocxExportButton runId={runId} manifestVersion={sealedManifestVersion} />
-                <ReviewBoardWhitelabelConsultingExportButton runId={runId} manifestVersion={sealedManifestVersion} />
-                <ExportTerraformAdvisoryButton runId={runId} manifestVersion={sealedManifestVersion} />
+                <ConsultingDocxExportButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
+                <ReviewBoardWhitelabelConsultingExportButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
+                <ExportTerraformAdvisoryButton
+                  runId={runId}
+                  manifestVersion={sealedManifestVersion}
+                  deliverablesExportBlockedReason={deliverablesExportBlockedReason}
+                />
               </div>
             )}
             {buyerPolishedArtifactTable ? null : (
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex max-w-[14rem] flex-col gap-1">
-                  {collateralExportBlockedReason !== null ? (
+                  {deliverablesExportBlockedReason !== null ? (
                     <>
                       <Button variant="outline" size="sm" disabled data-testid="run-detail-review-export-blocked">
                         Download review export (ZIP)
@@ -809,7 +852,7 @@ export function RunDetailArtifactsExportsSection(
                         className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
                         data-testid="run-detail-review-export-blocked-reason"
                       >
-                        {collateralExportBlockedReason}
+                        {deliverablesExportBlockedReason}
                       </p>
                       <RunDetailDeliverablesBlockedPrerequisiteLine
                         packageSealed={packageSealedForDeliverables}
@@ -902,7 +945,7 @@ export function RunDetailArtifactsExportsSection(
         exportRecordId={exportUrlParams.get("exportRecordId") ?? ""}
       />
       <RunDetailExportHistoryCallout runId={runId} />
-      <RunDetailExportBlobPushPanel runId={runId} disabled={collateralExportBlockedReason !== null} />
+      <RunDetailExportBlobPushPanel runId={runId} disabled={deliverablesExportBlockedReason !== null} />
       <RunDetailAssuranceGuardCallouts runId={runId} />
     </section>
   );

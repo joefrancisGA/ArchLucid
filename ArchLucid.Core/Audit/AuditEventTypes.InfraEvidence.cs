@@ -66,6 +66,15 @@ public static partial class AuditEventTypes
     /// <summary>Operator recorded Proceed / Extend / Stop for a SecureNow architect path.</summary>
     public const string SecureNowPilotPathDispositionRecorded = "SecureNowPilotPath.DispositionRecorded";
 
+    /// <summary>Operator answered a SecureNow inventory/pack question disposition.</summary>
+    public const string SecureNowQuestionDispositionAnswered = "SecureNowQuestionDisposition.Answered";
+
+    /// <summary>Operator ignored a SecureNow inventory/pack question disposition.</summary>
+    public const string SecureNowQuestionDispositionIgnored = "SecureNowQuestionDisposition.Ignored";
+
+    /// <summary>Operator reopened a SecureNow inventory/pack question disposition.</summary>
+    public const string SecureNowQuestionDispositionReopened = "SecureNowQuestionDisposition.Reopened";
+
     /// <summary>Operator-entered investigation effort inputs for the current scope. Not a customer ROI figure.</summary>
     public const string SecureNowInvestigationEffortInputsRecorded = "SecureNowInvestigationEffort.InputsRecorded";
 

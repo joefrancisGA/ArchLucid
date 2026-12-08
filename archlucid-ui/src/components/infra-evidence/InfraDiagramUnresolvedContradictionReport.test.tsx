@@ -4,9 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InfraDiagramUnresolvedContradictionReport } from "./InfraDiagramUnresolvedContradictionReport";
 
 const getRunDetailMock = vi.fn();
+const caseLinkMock = vi.fn();
 
 vi.mock("@/lib/api", () => ({
   getRunDetail: (...args: unknown[]) => getRunDetailMock(...args),
+}));
+
+vi.mock("@/lib/findings/use-evidence-contradiction-engineering-case-link", () => ({
+  useEvidenceContradictionEngineeringCaseLink: (...args: unknown[]) => caseLinkMock(...args),
 }));
 
 const runId = "c3064e60-85f6-41af-96d6-e8374e7b60b6";
@@ -60,6 +65,8 @@ const previousRunDetail = {
 describe("InfraDiagramUnresolvedContradictionReport", () => {
   beforeEach(() => {
     getRunDetailMock.mockReset();
+    caseLinkMock.mockReset();
+    caseLinkMock.mockReturnValue({ href: null });
   });
 
   it("mounts structured contradiction rows when coverage and run detail align", async () => {
@@ -78,6 +85,24 @@ describe("InfraDiagramUnresolvedContradictionReport", () => {
     });
     expect(screen.getByText("Neither exposure nor absence of exposure is established.")).toBeInTheDocument();
     expect(screen.getByText("Ask an authorized reviewer to compare both receipts.")).toBeInTheDocument();
+  });
+
+  it("mounts an engineering case link when the authorized case endpoint resolves", async () => {
+    getRunDetailMock.mockResolvedValue(previousRunDetail);
+    caseLinkMock.mockReturnValue({ href: "/api/proxy/v1/engineering/impacts" });
+
+    render(
+      <InfraDiagramUnresolvedContradictionReport
+        runId={runId}
+        snapshotId={snapshotId}
+        coverage={coverage}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Open engineering case impacts" })).toBeInTheDocument();
+    });
+    expect(caseLinkMock).toHaveBeenCalledWith(runId, "scoped-conflict", snapshotId);
   });
 
   it("hides the previous snapshot's report while the next matching assessment loads", async () => {

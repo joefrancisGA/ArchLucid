@@ -101,13 +101,7 @@ export function FindingPolicyTraceabilityBadges(props: FindingPolicyTraceability
         data-testid="finding-policy-traceability-badges"
       >
         {pack !== null ? (
-          <FindingPolicyPackBadge
-            policyPackId={pack.packId}
-            policyPackLabel={pack.packName}
-            onPreviewClick={() => {
-              setPreviewOpen(true);
-            }}
-          />
+          <FindingPolicyPackBadge policyPackId={pack.packId} policyPackLabel={pack.packName} />
         ) : null}
         {policy !== null ? (
           <FindingPolicyRuleBadge

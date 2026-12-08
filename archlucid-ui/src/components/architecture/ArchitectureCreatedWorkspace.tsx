@@ -62,7 +62,7 @@ import { mapArchitectureTabToReviewTab } from "@/lib/unified-review-workspace-ta
 import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/replace-if-href-changed";
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 import { resolveReviewWorkspaceVisibleTabs } from "@/lib/resolve-review-workspace-visible-tabs";
-import type { EvidenceContradictionReview } from "@/lib/findings/evidence-contradiction-review";
+import type { ScopedEvidenceContradictionReviewItem } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import { cn } from "@/lib/utils";
 import { OPERATOR_LAYOUT, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -114,7 +114,8 @@ export type ArchitectureCreatedWorkspaceProps = {
   readonly architectureSourceText: string;
   readonly canEditDiagram: boolean;
   readonly findings: readonly QuickDecisionFinding[];
-  readonly scopedEvidenceContradictionReviews?: readonly EvidenceContradictionReview[];
+  readonly scopedEvidenceContradictionReviews?: readonly ScopedEvidenceContradictionReviewItem[];
+  readonly evidenceGraphSnapshotId?: string | null;
   readonly findingsTriageVisibleCount?: number;
   readonly panels: ArchitectureCreatedWorkspacePanels;
   readonly correctionHref: string | null;
@@ -435,6 +436,7 @@ export function ArchitectureCreatedWorkspace(props: ArchitectureCreatedWorkspace
                 runId={props.baseline.runId}
                 findings={props.findings}
                 scopedEvidenceContradictionReviews={props.scopedEvidenceContradictionReviews}
+                evidenceGraphSnapshotId={props.evidenceGraphSnapshotId}
                 diagramNodes={diagramNodes}
                 onHighlightedNodeIdChange={setHighlightedNodeId}
                 diagram={

@@ -216,7 +216,7 @@ export function FindingDetailPageView(props: Props) {
       />
       <FindingDetailInspectBody presentation={presentation} />
       {showSecureNowPathInspect ? (
-        <SecurityEvidencePathInspectPanel findingId={decodedFindingId} />
+        <SecurityEvidencePathInspectPanel findingId={decodedFindingId} linkedRunId={runId} />
       ) : null}
       <FindingDetailActions presentation={presentation} />
     </OperatorPageContainer>

@@ -115,7 +115,40 @@ vi.mock("@/lib/use-nav-surface", () => ({
   }),
 }));
 
+vi.mock("@/components/product-line/ProductLineProvider", () => ({
+  useProductLine: () => ({ productLine: "security" }),
+}));
+
+vi.mock(
+  "@/app/(operator)/governance/infrastructure/resources/[cloudResourceId]/ResourceHubSnapshotEvidenceContradiction",
+  () => ({
+    ResourceHubSnapshotEvidenceContradiction: (props: { runId: string; snapshotId: string }) => (
+      <div
+        data-testid="diagram-reconcile-fnd115-contradiction-stub"
+        data-run-id={props.runId}
+        data-snapshot-id={props.snapshotId}
+      />
+    ),
+  }),
+);
+
 describe("DiagramReconcileWorkbenchClient", () => {
+  it("mounts FND-115 contradiction when SecureNow product line and runId + snapshot are set", async () => {
+    fetchArchitectureDiagramReconciliationMock.mockResolvedValue({
+      snapshotId: "11111111-1111-1111-1111-111111111111",
+      runId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      rows: [],
+      generatedUtc: "2026-01-01T00:00:00Z",
+    });
+
+    render(<DiagramReconcileWorkbenchClient />);
+
+    await waitFor(() => {
+      const stub = screen.getByTestId("diagram-reconcile-fnd115-contradiction-stub");
+      expect(stub).toHaveAttribute("data-run-id", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+      expect(stub).toHaveAttribute("data-snapshot-id", "11111111-1111-1111-1111-111111111111");
+    });
+  });
   it("uses omission copy for missing correspondence values", () => {
     expect(formatDiagramReconcileAssociationType(null)).toBe("Association type was not stored.");
     expect(formatDiagramReconcileAssociationType("PrivateEndpoint")).toBe("PrivateEndpoint");

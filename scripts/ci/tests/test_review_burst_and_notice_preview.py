@@ -20,12 +20,29 @@ class OfflineRehearsals(unittest.TestCase):
         with self.assertRaises(ValueError):
             preview_distinct_notices([replace(first, scope_verified=False)])
 
+    def test_pending_human_adjudication_blocks_notice_required(self):
+        correction = ReviewedCorrection(("tenant", "workspace", "project"), "correction",
+                                         Materiality.VERIFIED_MATERIAL, NoticeObligation.RECORDED_NONE, True, True)
+        self.assertEqual(preview_distinct_notices([correction]),
+                         {("tenant", "workspace", "project", "correction"): "review-required"})
+
     def test_conflicting_replay_requires_review_even_with_a_recorded_obligation(self):
         first = ReviewedCorrection(("tenant", "workspace", "project"), "correction",
                                    Materiality.VERIFIED_MATERIAL, NoticeObligation.RECORDED_REQUIRED, True)
         other = replace(first, materiality=Materiality.VERIFIED_NO_CHANGE)
         for rows in ([first, other], [other, first]):
             self.assertEqual(list(preview_distinct_notices(rows).values()), ["review-required"])
+
+    def test_human_adjudication_pending_blocks_notice_required(self):
+        pending = ReviewedCorrection(
+            ("tenant", "workspace", "project"),
+            "correction-pending",
+            Materiality.VERIFIED_MATERIAL,
+            NoticeObligation.RECORDED_NONE,
+            True,
+            human_adjudication_pending=True,
+        )
+        self.assertEqual(preview_distinct_notices([pending])[(pending.scope + (pending.correction_id,))], "review-required")
 
     def test_exercises_each_independent_limit_and_reports_ties(self):
         ledger = scenario_ledger()

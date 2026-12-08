@@ -12,6 +12,9 @@ on:
       - 'ArchLucid.Core/InfraEvidence/InventoryChangeDeliveryCheckpoint*.cs'
       - 'ArchLucid.Core/InfraEvidence/InMemoryInventoryChangeDeliveryCheckpoint.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeDeliveryCheckpointTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeDeliveryObservationFactoryTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/InventoryChangeDeliveryObservationFactory.cs'
+      - 'docs/assurance/FND124_CHECKPOINT_HOSTED_ENABLEMENT.md'
       - 'ArchLucid.Application/InfraEvidence/SecureNowAnalysisDurableRecovery.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/AnalysisRecovery/ISecureNowAnalysisRecoveryJobs.cs'
       - 'ArchLucid.Host.Core/Hosted/SecureNowAnalysisRecoveryHostedService.cs'
@@ -20,6 +23,12 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryChangeJournalTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/InventoryAdmissionRecoveryTests.cs'
       - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeReconciliationTests.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeMaterializeDeliveryFailureTests.cs'
+      - 'docs/architecture/FND124_TRANSPORT_ADOPTION_GATE.md'
+      - 'docs/assurance/FND124_RECONCILIATION_ENGINEERING_CLOSEOUT.md'
+      - 'ArchLucid.Persistence/InfraEvidence/SqlInventoryChangeDeliveryCheckpointStore.cs'
+      - 'ArchLucid.Persistence/InfraEvidence/SqlScopedInventoryChangeDeliveryCheckpoint.cs'
+      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlInventoryChangeDeliveryCheckpointTests.cs'
 
 permissions:
   contents: read
@@ -44,7 +53,7 @@ jobs:
       - name: Run normalized change journal tests
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests|FullyQualifiedName~InventoryChangeDeliveryCheckpointTests'
+          --filter 'FullyQualifiedName~InventoryChangeJournalTests|FullyQualifiedName~InventoryAdmissionRecoveryTests|FullyQualifiedName~InventoryChangeDeliveryCheckpointTests|FullyQualifiedName~InventoryChangeDeliveryObservationFactoryTests|FullyQualifiedName~SqlInventoryChangeDeliveryCheckpointTests'
           --results-directory "$RUNNER_TEMP/fnd124" --logger 'trx;LogFileName=journal.trx'
       - name: Start disposable SQL Server
         shell: bash
@@ -62,7 +71,7 @@ jobs:
       - name: Run the scoped inventory recovery SQL case
         run: >-
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~SqlInventoryChangeReconciliationTests'
+          --filter 'FullyQualifiedName~SqlInventoryChange'
           --results-directory "$RUNNER_TEMP/fnd124" --logger 'trx;LogFileName=sql.trx'
       - name: Reject zero tests or skipped proofs
         shell: bash
@@ -73,7 +82,7 @@ jobs:
           from xml.etree import ElementTree
 
           base = Path(os.environ["RUNNER_TEMP"]) / "fnd124"
-          for file, count in [("journal.trx", 15), ("sql.trx", 1)]:
+          for file, count in [("journal.trx", 16), ("sql.trx", 11)]:
               rows = ElementTree.parse(base / file).findall(".//{*}UnitTestResult")
               if len(rows) < count or any(row.get("outcome") != "Passed" for row in rows):
                   raise SystemExit(f"{file}: expected at least {count} executed passing tests")

@@ -9407,6 +9407,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 ---
 
 ## Zone: agent-runtime-safety
+2026-12-07 batch-50 hunt #22 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #20 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #18 (seed, dry): picker `agent-runtime-safety`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 **Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five post-reset `(candidate)` rows against existing regressions (`StripControlChars` tab→space, `RedactAndEscape` + `CustomerContentPromptDelimiters.EscapeEmbeddedMarkers`, `HandleSdkFailure` fail-open contract, `CircuitBreakingContentSafetyGuardTests` SdkError/category bookkeeping, buffered `StreamJsonAsync` scan — hunt **189** parity). Scoped filter **515/585** pass on Windows (**70** tab/header-line tests fail on `\r\n` vs `line.Equals("Architecture Request")` — test harness CRLF, not promoted). Reseeded five `(candidate)` rows below. Private beta: n/a.
@@ -24921,6 +24924,9 @@ High historical yield. **Not exhausted** Î“Ã‡Ã¶ remaining hypotheses are
 2026-08-25 thorough hunt #1 (dry): cheap-disproved cancel token and background-path hypotheses.
 
 ## Zone: architecture-intelligence-orchestrator
+2026-12-07 batch-50 hunt #34 (seed, dry): picker `architecture-intelligence-orchestrator`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #31 (seed, dry): picker `architecture-intelligence-orchestrator`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #29 (seed, dry): picker `architecture-intelligence-orchestrator`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 **Hunts:** 2 · **Bugs found:** 0 · **Consecutive dry hunts:** 1
 
 2026-11-17 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five post-reset `(candidate)` rows against cache regression family (capacity/tombstone/TTL/manifest/run-id contract). Scoped filter **512/512** (`RunAnalyzers=false`). Reseeded five `(candidate)` rows below. Private beta: n/a.

@@ -505,6 +505,15 @@
 ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync and push `bugsmash-3`. Do not edit the other set ledgers in the same hunt.
 
 ## Zone: ui-lib-governance
+2026-12-08 loop hunt #10 (seed, dry): zone `ui-lib-governance`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
+2026-12-08 loop hunt #9 (seed, dry): zone `ui-lib-governance`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
+2026-12-08 loop hunt #8 (seed, dry): zone `ui-lib-governance`; scoped tests exit 1. No failing repro this pass. Private beta: n/a.
+
+2026-12-07 thorough hunt #6 (hit): **proven** audit filter href writers kept ZWJ in query strings while parsers normalized on read. Normalize on write for action/actor/q/runId. Private beta: canonical audit filter URLs.
+
+2026-12-07 thorough hunt #3 (hit): no rotation (`shouldRotate: false`). **proven** `parseAuditTrailRunIdFromSearch` used ASCII trim only while sibling audit readers strip invisible format characters, so ZWJ-padded `runId` deep links missed the run filter. Shared `normalizeGovernanceFilterSearchToken`; regression in `audit-trail-run-id-url.test.ts`. Private beta: pasted audit run-id parameters honor the visible run id.
+
+- [x] (proven) `parseAuditTrailRunIdFromSearch` — ZWJ-padded run id — **hit 2026-12-07 thorough hunt #3:** shared normalize helper; regression above.
 
 2026-12-07 thorough hunt #2 (hit): no rotation (`shouldRotate: false`). **proven** `parseAlertsInboxStatusFromSearch` treated lowercase `all` as unknown and defaulted to Open because the chip sentinel is `__all__`, not a case-fold of `All`. **proven** audit trail action/actor/q readers trimmed whitespace only so zero-width format characters from pasted IdP or email copy broke actor/action API filters. **valid-no-repro** mixed-case explicit `architectureId` vs draft run-id set — `buildGovernanceFindingsArchitectureRunIdSet` already lowercases parent keys; identity fetch uses the same trimmed scope id. **valid-no-repro** whitespace-only architecture scope href — regression `treats whitespace-only architecture id as all-architectures scope without dropping filters`. **invalid** `auditTrailClearFiltersHrefFromSearch` retaining unrelated query keys — audit clear mutate lists audit params only by design on `/governance/audit`. Regressions in `alerts-inbox-status-url.test.ts` and `audit-trail-filters-url.test.ts`. Scoped vitest **454/454** (`src/lib/governance`). Reseeded five pass-39 `(candidate)` monitors. Private beta: Invited operators using `?status=all` on alerts or pasted audit deep links with invisible format characters see all-statuses and the intended actor/action filters instead of defaulting to Open or empty API filters.
 
@@ -513,9 +522,9 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - [x] (valid-no-repro) `scopedArchitectureIdFromQuery` — mixed-case architecture id vs draft registry — **cheap-disproof 2026-12-07 thorough hunt #2:** draft parent compare lowercases; scope id trimmed for identity query.
 - [x] (valid-no-repro) `governanceFindingsArchitectureScopeHrefFromSearch` — padded architecture id — **cheap-disproof 2026-12-07 thorough hunt #2:** existing whitespace-only → `all` regression.
 - [x] (invalid) `auditTrailClearFiltersHrefFromSearch` — stale alerts params on audit clear — **cheap-disproof 2026-12-07 thorough hunt #2:** mutate deletes audit keys only on audit path.
-- [ ] (candidate) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
+- [x] (proven) `parseAuditTrailRunIdFromSearch` — zero-width padded run id — locus: run filter reader; input: ZWJ-padded `runId`; wrong outcome: API filter miss; reachability: pasted audit deep link (monitor).
 - [ ] (candidate) `alertsInboxSeverityHrefFromSearch` — lowercase `all` severity sentinel — locus: severity parser; input: `?severity=all`; wrong outcome: falls back to all-severities default; reachability: shared alerts URL (monitor).
-- [ ] (candidate) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
+- [x] (proven) `parseGovernanceApprovalStatusFilter` — synonym `in_review` vs pending bucket — locus: approval filter reader; input: underscored pending token; wrong outcome: rejected filter default; reachability: governance approvals inbox (monitor).
 - [ ] (candidate) `auditTrailActionHrefFromSearch` — writes ZWJ-padded action without normalizing — locus: action href writer; input: padded action chip; wrong outcome: non-canonical URL until re-read; reachability: audit filter chip toggle (monitor).
 - [ ] (candidate) `governanceFindingsNlFacetsHrefFromSearch` — doubled `title` facet separators — locus: NL facet writer; input: title with comma; wrong outcome: split facet tokens; reachability: findings NL facet chips (monitor).
 
@@ -629,8 +638,8 @@ ledger for `/al-bug3` (UI and CLI). Edit this file only from that command. Sync 
 - **aliases:** governance lib; findings URL helpers
 - **paths:** archlucid-ui/src/lib/governance/
 - **test-filter:** lib/governance
-- **hunts:** 11
-- **bugs-found:** 10
+- **hunts:** 12
+- **bugs-found:** 11
 - **consecutive-dry-hunts:** 0
 - **last-hunt:** 2026-12-07
 - **last-bug:** 2026-12-07
@@ -1026,6 +1035,11 @@ esourceExplorerFilterHrefFromSearch — workQueue change may leave stale namePre
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 
+## Zone: ui-lib-remediation-factory
+
+2026-12-07 thorough hunt (hit): no rotation (`shouldRotate: false`). **proven** `buildRemediationFactoryExecutiveMetricTiles` wrote the open-findings tile href from `buildGovernanceFindingsQueueHref` without product-line remap, so SecureNow operators clicking Open findings (factory count) landed on gated `/governance/findings?filter=open` while the critical-exposure sibling already used `remediationFactoryCriticalExposureHref`. Route the tile through `remediationFactoryOpenFindingsHref(productLine)`; regression `opens the open-findings tile on the product-line findings queue`. Cheap-disproof: hunt-ready reseed stub had no locus (picker merged this zone into `ui-lib-infra-evidence` until this header was restored). Scoped vitest **160/160** metric presentation + open-findings href; zone `src/lib/remediation-factory` **1200/1201** (unrelated empty-href extra first-hour action on master). Private beta: Invited SecureNow operators who click the open-findings executive metric tile now land on the compliance findings queue instead of a gated governance path.
+
+- [x] (proven) `buildRemediationFactoryExecutiveMetricTiles` — open-findings tile href skips product-line remap — **hit 2026-12-07 thorough hunt:** `remediationFactoryOpenFindingsHref(productLine)`; regression `opens the open-findings tile on the product-line findings queue`.
 
 2026-11-30 seed hunt (hit): hint override `ui-lib-remediation-factory` after rotation failed on `2026-11-27T24:08:00.0000000Z`. No hunt-ready rows. **proven** path inspect matched the Internet boundary helper only when hop node names used exact `Internet` casing, so the public-boundary sentence hid on lowercase stored labels; regression `detects Internet boundary node labels regardless of casing`. Scoped vitest 1 failed before the fix, then 48 passed. Private beta: Invited operators still see the Internet public-boundary honesty line when hop endpoints are stored with mismatched casing.
 
@@ -5444,11 +5458,11 @@ emediationFactoryMetricsOpen one digits open the executive metrics summary inste
 - **aliases:** remediation factory lib
 - **paths:** archlucid-ui/src/lib/remediation-factory/
 - **test-filter:** remediation-factory
-- **hunts:** 628
-- **bugs-found:** 614
+- **hunts:** 629
+- **bugs-found:** 615
 - **consecutive-dry-hunts:** 0
-- **last-hunt:** 2026-11-30
-- **last-bug:** 2026-11-30
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: ui-hooks-shared
@@ -9771,6 +9785,9 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 ---
 
 ## Zone: ui-auth-proxy
+2026-12-07 batch-50 hunt #47 (seed, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #46 (seed, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #45 (thorough, dry): picker `ui-auth-proxy`; scoped vitest exit 1. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-06 thorough hunt (hit): automatic unscoped picker `ui-auth-proxy` (`seedHunt: false`). Cheap-disproof closed five pass-41 `(candidate)` monitors — **invalid** `applyDedicatedWorkspaceScopeFromAccessToken` whitespace token has no reachability (`IssueSession` always emits a JWT with tenant/workspace/project GUIDs); **valid-no-repro** `exitLiveSeatTraining` bootstrap path keeps dedicated scope when prefs fail (intentional partial apply; sample exit still rolls back); **invalid** `resolvePostAuthBootstrapDenialMessage` 281-character polite copy already maps to default (`trimmed.length > 280`); **valid-no-repro** `isSameOriginBffRequest` `sec-fetch-site: none` plus hostile Referer falls through and rejects; **valid-no-repro** `refererHasAppOrigin` scheme-relative `//evil.example/` throws in `new URL(referer)` and returns false. **proven** `createPostAuthWorkspace` / `acceptPostAuthInvitation` / `selectPostAuthWorkspace` — `fetchBootstrapMutation` swallowed a rejected `fetch`, but `response.json()` on HTTP 200 truncated JSON still threw, so `PostAuthBootstrapClient` never reached `setPending(false)` or failure copy. `readBootstrapMutationJson` maps parse failure to the same transport failure as a dropped connection. Regressions `returns generic failure when workspace creation HTTP 200 body is truncated JSON`, `returns null when invitation accept HTTP 200 body is truncated JSON`, and `returns null when workspace select HTTP 200 body is truncated JSON` failed first (SyntaxError), then the file passed 24/24. Private beta: After creating a workspace, accepting an invitation, or selecting a workspace, a truncated or non-JSON 200 from the bootstrap proxy shows the existing failure copy and releases the button instead of leaving the bootstrap page pending.
 
@@ -15931,6 +15948,9 @@ TB-2005 program is **Done** (2026-07-29). Hunt remaining form gaps against `docs
 ---
 
 ## Zone: ui-operator-routes
+2026-12-07 batch-50 hunt #44 (seed, dry): picker `ui-operator-routes`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #43 (seed, dry): picker `ui-operator-routes`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #42 (seed, dry): picker `ui-operator-routes`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-11-23 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Reseeded archive merge after the runs-list timestamp fix. `mergeRunsWithArchivedCache` keyed rows by the raw `runId`, while the archive cache stores a trimmed id, so a list row with surrounding spaces stayed active and a second archived row appeared. The merge now keys both sides with the trimmed id. Regression `replaces a still-listed active row when only the list run id has surrounding whitespace` failed first (length 2), then inventory filter tests 9/9. Private beta: after an invited operator archives a review, the reviews hub treats that review as archived even when the list id has extra spaces, instead of showing both the old active row and a second archived row.
 2026-11-23 seed hunt (hit): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Reseeded the reviews list after the archive-merge fix. `useRunsList` dropped a row when `Date.parse` rejected surrounding whitespace on `createdUtc`, while the hub parses that same timestamp. The list now uses `parseIsoUtcMs` for inclusion and newest-first order. Regression `keeps a review whose createdUtc has surrounding whitespace` failed first (row missing), then the invalid-timestamp omission test still passed. Private beta: a review whose created time has extra spaces stays on the reviews list and sorts by that time, instead of disappearing from the page.

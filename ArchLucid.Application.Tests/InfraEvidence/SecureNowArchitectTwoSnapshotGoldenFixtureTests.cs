@@ -6,12 +6,15 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
+
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -213,15 +216,8 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
     }
 
     private static OperationalSecurityFindingIngestService CreateIngestService(
-        InMemoryOperationalSecurityFindingRepository repository)
-    {
-        Mock<ArchLucid.Core.Audit.IAuditService> auditService = new();
-
-        return new OperationalSecurityFindingIngestService(
-            repository,
-            auditService.Object,
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
-    }
+        InMemoryOperationalSecurityFindingRepository repository) =>
+        OperationalSecurityFindingIngestTestFactory.Create(repository);
 
     private static System.Text.Json.JsonElement ParseJson(string json)
     {
@@ -399,7 +395,9 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             return Task.CompletedTask;
@@ -409,7 +407,9 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 }

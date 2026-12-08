@@ -12,6 +12,7 @@ import {
   POLICY_PACK_DETAIL_PAGE_LEAD,
   POLICY_PACK_DETAIL_PRIMARY_CONTENT_ID,
   POLICY_PACK_DETAIL_SKIP_LINK_LABEL,
+  POLICY_PACK_DETAIL_START_HERE_CARD_TITLE,
 } from "@/lib/policy/policy-pack-detail-page-copy";
 import { cn } from "@/lib/utils";
 
@@ -58,12 +59,24 @@ export function PolicyPackDetailEvidenceChrome(
             >
               {POLICY_PACK_DETAIL_PAGE_LEAD}
             </p>
-            <p
-              className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
-              data-testid="governance-policy-pack-detail-buyer-start-here-helper"
+            <section
+              className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50/80 p-4 dark:border-neutral-700 dark:bg-neutral-900/40"
+              data-testid="policy-pack-detail-start-here-panel"
+              aria-labelledby="policy-pack-detail-start-here-heading"
             >
-              {POLICY_PACK_DETAIL_BUYER_START_HERE_HELPER}
-            </p>
+              <h2
+                id="policy-pack-detail-start-here-heading"
+                className={cn("m-0 text-al-text-primary", OPERATOR_TYPOGRAPHY.sectionTitle)}
+              >
+                {POLICY_PACK_DETAIL_START_HERE_CARD_TITLE}
+              </h2>
+              <p
+                className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+                data-testid="governance-policy-pack-detail-buyer-start-here-helper"
+              >
+                {POLICY_PACK_DETAIL_BUYER_START_HERE_HELPER}
+              </p>
+            </section>
           </div>
         ) : null}
         {props.children}

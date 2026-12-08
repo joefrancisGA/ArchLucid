@@ -1,4 +1,4 @@
-> **Scope:** Contributor assurance for scoped SecureNow capture reuse and a synthetic paired recomputation harness. This is not a live rollout approval or a claim of production engine equivalence.
+> **Scope:** Contributor assurance for scoped SecureNow capture reuse and a synthetic paired recomputation harness. This is not a live rollout approval or a claim of production engine equivalence. **Engineering row closed:** [FND086 engineering closeout](FND086_ENGINEERING_CLOSEOUT.md); isolated pilot proof → **G-OPS-18** only.
 
 # FND-086 negative dependencies and incremental recomputation
 
@@ -24,8 +24,11 @@ Pinned changed control-state fixture (forces `recompute_complete_domain`, not ca
 
 ```bash
 python3 scripts/assurance/verify_incremental_equivalence.py \
-  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json
+  --case scripts/assurance/regression-evidence/fnd086-control-change-recompute.json \
+  --case-sha256 7c81dcaea7d0a95055f16c83c9386e165fdfe25738cd96c963c316cbdfbe1134
 ```
+
+PR smoke also runs `scripts/tests/test_fnd086_control_change_shadow_smoke.py`, which derives the digest at runtime.
 
 The first run warms the incremental input from the before snapshot. A changed complete domain is recomputed conservatively, and an identical complete domain can reuse its result. A full observation is independently executed from the after snapshot and shares neither the old result nor a cached walk. Both encoded receipts bind the same target evidence, policy, configuration and engine version through the existing [FND-078 paired evaluator](FND078_PAIRED_ENGINE_EVALUATION.md). A separate bounded transitive closure checks both observations. Pair agreement alone never establishes truth.
 
@@ -57,6 +60,47 @@ When `EnableDependencyAwareAnalysisReuse` is on, `Versioned_added_relationship_u
 `Versioned_coalesced_relationship_additions_use_neighborhood_recompute_and_match_full_oracle` mirrors the coalesced inventory shadow with a single diff and journal page carrying two local `RelationshipAdded` receipts (each with a bridge cloud resource id). The versioned coordinator must still admit `neighborhood_recompute` and match the full oracle hops.
 
 Relationship **removal** and other wide receipt classes stay on **`full_recompute`** in the versioned coordinator; the removal cohort is covered by `Versioned_removal_shadow_compares_only_read_only_exact_receipts`. A changed journal delivery whose `RelationshipAdded` receipt omits `CloudResourceId` sets **`WholeScopeRequired`** (`Relationship_added_without_cloud_resource_id_requires_whole_scope` in `SecureNowReassessmentJournalWindowTests`).
+
+## G-OPS-18 pilot checklist ↔ FND-116 authority conflict oracle
+
+Isolated incremental reuse pilot rehearsal (**G-OPS-18**, **FND-086** **1d–1e**) and mounted export honesty share the same authority-conflict vocabulary: sealed historical replay must not treat inventory carry-forward as adjudication, and deliverables stay blocked while `unresolved_evidence_conflict` remains. Before claiming pilot closure, run the pinned JSON oracle harness and read the SQL pairing map:
+
+- Oracle cases: `tests/assurance/fnd116/conflict-gate-cases.json`
+- Pairing doc: `tests/assurance/fnd116/SQL_PAIRING.md`
+- Scoped agent verification: `FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests|FullyQualifiedName~Fnd116MountedExportConflictGateTests`
+
+### G-OPS-18 pilot evidence attachment (owner)
+
+When closing **FND-086 1d–1e** or filing **G-OPS-18**, attach:
+
+1. Worker equivalence workflow run URL + commit SHA ([pr-securenow-restart-rehearsal](../../.github/workflows/pr-securenow-restart-rehearsal.yml)).
+2. FND-116 oracle command output (harness + mounted export tests above).
+3. `tests/assurance/fnd116/SQL_PAIRING.md` row citations for any SQL integration runs executed on disposable staging.
+4. Explicit statement that `EnableDependencyAwareAnalysisReuse` was enabled only in the isolated pilot scope.
+
+### Agent-printable template (no credentials)
+
+```bash
+python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py \
+  --pilot-scope "<isolated scope>" \
+  --workflow-run-url "<pr-securenow-restart-rehearsal run URL>" \
+  --commit-sha "<full git sha>"
+```
+
+Guarded by `scripts/tests/test_fnd086_assurance_doc_smoke.py` and `test_fnd086_gops18_pilot_evidence_template.py` in optional agent slices.
+
+### Copy-paste evidence block (owner)
+
+```text
+G-OPS-18 / FND-086 1d pilot evidence
+- Pilot scope (subscription / feature flag): <describe isolated scope>
+- EnableDependencyAwareAnalysisReuse: true only in that scope (yes/no + where)
+- Worker rehearsal workflow run: <pr-securenow-restart-rehearsal URL>
+- Commit SHA: <full git sha>
+- FND-116 harness: dotnet test ... Fnd116CrossProductConflictGateHarnessTests|Fnd116MountedExportConflictGateTests (attach TRX or log excerpt)
+- SQL pairing (if run): tests/assurance/fnd116/SQL_PAIRING.md rows + pr-focused-api-sql run URL
+- Rollout authorized: false (shadow/fixture only until owner signs separate decision)
+```
 
 ## Real Worker and disposable SQL rehearsal
 

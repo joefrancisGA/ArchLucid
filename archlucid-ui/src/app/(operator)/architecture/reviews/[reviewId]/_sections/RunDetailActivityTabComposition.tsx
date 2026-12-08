@@ -3,13 +3,17 @@ import { Suspense } from "react";
 
 import { cn } from "@/lib/utils";
 import { OPERATOR_LAYOUT, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
-import { RunDetailActivityTabSectionNav } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { resolveRunDetailLastFailureSummary } from "@/components/resolve-run-detail-last-failure-summary";
 import { resolveReviewFailureRecordedAtUtc } from "@/components/resolve-run-detail-last-failure-summary";
 import type { RunDetailDeferredSectionContext, RunDetailPageModel } from "./run-detail-page-model";
 import { resolveLibReviewProvenanceHref } from "@/lib/architecture/lib-open-review-href";
+import {
+  resolveRunDetailAssessmentCorrectionPin,
+  sealedAssessmentCorrectionPinReady,
+} from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 import { isReviewPipelineTerminalFailure } from "@/lib/review-pipeline-terminal-state";
 import {
+  RunDetailActivityTabSectionNavDeferred,
   RunDetailBelowFoldDeferredSkeleton,
   RunDetailBelowFoldSectionsDeferred,
   RunDetailLastFailureCardDeferred,
@@ -29,6 +33,16 @@ export function composeRunDetailActivityTab(
   const terminalFailure = isReviewPipelineTerminalFailure(m.pipelineDiagnosticContext);
   const doThisNextOwnsFailureRecovery = terminalFailure && !m.manifestId;
   const provenanceHref = resolveLibReviewProvenanceHref(m.resolvedDetail.run.runId);
+  const assessmentCorrectionPin = resolveRunDetailAssessmentCorrectionPin({
+    routeRunId: m.routeRunId,
+    manifestHashForUi: m.manifestSummaryForUi?.manifestHash,
+    manifestHashFallback: m.manifestSummary?.manifestHash,
+  });
+  const showAssessmentCorrectionStatus = Boolean(m.manifestId)
+    && sealedAssessmentCorrectionPinReady(
+      assessmentCorrectionPin.assessmentId,
+      assessmentCorrectionPin.descriptorSha256,
+    );
   const failureRecordedAtUtc = resolveReviewFailureRecordedAtUtc({
     pipelineSummary: m.progressForPipelineUi ?? null,
     runCompletedUtc: m.resolvedDetail.run.completedUtc ?? null,
@@ -37,8 +51,9 @@ export function composeRunDetailActivityTab(
   return (
     <div className={cn("flex flex-col xl:flex-row xl:items-start", OPERATOR_LAYOUT.unrelatedClusterGap, "xl:gap-6")}>
       <div className="min-w-0 flex-1 space-y-4">
-        <RunDetailActivityTabSectionNav
+        <RunDetailActivityTabSectionNavDeferred
           hasManifestId={Boolean(m.manifestId)}
+          showAssessmentCorrectionStatus={showAssessmentCorrectionStatus}
           showFailureDetails={!doThisNextOwnsFailureRecovery}
           placement="inline-top"
         />
@@ -112,8 +127,9 @@ export function composeRunDetailActivityTab(
         </Suspense>
       </section>
       </div>
-      <RunDetailActivityTabSectionNav
+      <RunDetailActivityTabSectionNavDeferred
         hasManifestId={Boolean(m.manifestId)}
+        showAssessmentCorrectionStatus={showAssessmentCorrectionStatus}
         showFailureDetails={!doThisNextOwnsFailureRecovery}
         placement="sidebar"
       />

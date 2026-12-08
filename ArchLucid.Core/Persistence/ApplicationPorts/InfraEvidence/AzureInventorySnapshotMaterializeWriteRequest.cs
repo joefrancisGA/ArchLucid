@@ -7,6 +7,8 @@ public sealed class AzureInventorySnapshotMaterializeWriteRequest
 {
     public SecureNowAnalysisRecoveryAdmission? AnalysisRecovery { get; init; }
 
+    public InventoryChangeDeliveryCheckpointWrite? DeliveryCheckpoint { get; init; }
+
     public AzureInventoryCaptureStatus CaptureStatus
     {
         get;

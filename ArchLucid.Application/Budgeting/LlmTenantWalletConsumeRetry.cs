@@ -109,7 +109,7 @@ internal sealed class LlmTenantWalletConsumeRetry(
                 continue;
             }
 
-            if (result.Succeeded)
+            if (result.Succeeded || result.DuplicateCorrelation)
             {
                 RecordBalanceGauge(tenantId, result.BalanceAfterUsd);
 

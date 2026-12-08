@@ -25,6 +25,20 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_preserves_storage_encryption_services_object()
+    {
+        using JsonDocument document = JsonDocument.Parse("""
+            {"encryption":{"services":{"file":{"enabled":true}}}}
+            """);
+        Dictionary<string, object?> properties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Storage/storageAccounts",
+            document.RootElement,
+            []);
+
+        Assert.Equal("""{"services":{"file":{"enabled":true}}}""", properties["encryption"]);
+    }
+
+    [Fact]
     public void Expand_does_not_invent_event_grid_security_defaults()
     {
         using JsonDocument document = JsonDocument.Parse("{}");

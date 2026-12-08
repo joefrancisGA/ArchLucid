@@ -8,6 +8,10 @@ export const REVIEW_GUIDE_HELP_CANONICAL_PATH = "/help/review-guide" as const;
 
 export const REVIEW_GUIDE_HELP_TOPIC_LABEL = "How the review guide works" as const;
 
+export const REVIEW_GUIDE_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover" as const;
+
+export const REVIEW_GUIDE_HELP_CLAIM_HEADING_ID = "help-review-guide-claim-discipline-heading" as const;
+
 export const REVIEW_GUIDE_HELP_CLAIM_DISCIPLINE =
   "This guide is field reference for the architecture review wizard — not a full audit export. Open Reviews, Findings, or Audit when you need live records.";
 

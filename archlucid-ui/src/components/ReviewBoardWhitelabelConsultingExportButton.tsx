@@ -43,6 +43,7 @@ import { resolveReviewUrlStatePathname } from "@/lib/architecture/review-url-sta
 export type ReviewBoardWhitelabelConsultingExportButtonProps = {
   runId: string;
   readonly manifestVersion?: string | null;
+  readonly deliverablesExportBlockedReason?: string | null;
 };
 
 async function readImageFileAsRawBase64(file: File): Promise<string> {
@@ -95,6 +96,9 @@ export function ReviewBoardWhitelabelConsultingExportButton(
     runId,
     manifestVersion,
   });
+  const deliverablesBlockedReason = props.deliverablesExportBlockedReason?.trim() ?? "";
+  const exportBlockedReason =
+    deliverablesBlockedReason.length > 0 ? deliverablesBlockedReason : sealedManifestBlockedReason;
 
   const resetForm = useCallback(() => {
     setFirmDisplayName("");
@@ -140,7 +144,7 @@ export function ReviewBoardWhitelabelConsultingExportButton(
   }
 
   async function onConfirmExport(): Promise<void> {
-    if (sealedManifestBlockedReason !== null) {
+    if (exportBlockedReason !== null) {
       return;
     }
 
@@ -191,23 +195,24 @@ export function ReviewBoardWhitelabelConsultingExportButton(
           size="sm"
           data-testid="open-whitelabel-consulting-export"
           className="h-9"
-          disabled={sealedManifestBlockedReason !== null}
+          disabled={exportBlockedReason !== null}
           onClick={() => {
             setOpen(true);
           }}
         >
           Firm-branded consulting export
         </Button>
-        {sealedManifestBlockedReason !== null ? (
+        {exportBlockedReason !== null ? (
           <>
             <p
               role="alert"
               className={cn("m-0 text-rose-700 dark:text-rose-300", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="whitelabel-consulting-export-blocked-reason"
             >
-              {sealedManifestBlockedReason}
+              {exportBlockedReason}
             </p>
-            {runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
+            {deliverablesBlockedReason.length === 0
+              && runCollateralExportBlockedBecauseUnsealed({ runId, manifestVersion }) ? (
               <RunDetailDeliverablesBlockedPrerequisiteLine
                 packageSealed={false}
                 testIdSuffix="whitelabel-consulting"

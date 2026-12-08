@@ -78,15 +78,6 @@ export function PersistentTrialStatusStrip() {
     return null;
   }
 
-  if (
-    payload.status === "Active"
-    && typeof payload.daysRemaining === "number"
-    && payload.daysRemaining >= 0
-    && payload.daysRemaining <= 7
-  ) {
-    return null;
-  }
-
   if (buyerPolishedShell && payload.status === "Active") {
     const sampleHref =
       productLine === "security"

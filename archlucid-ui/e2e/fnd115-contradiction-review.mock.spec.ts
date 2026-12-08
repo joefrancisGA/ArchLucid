@@ -6,11 +6,12 @@ import {
   FND115_FINDING_ID,
   FND115_IMPACTS_PATH,
   FND115_RUN_ID,
+  registerFnd115ContradictionMockRoutes,
 } from "./fixtures/fnd115-contradiction-review";
 
 const caseEndpoint = `/api/proxy/v1/runs/${FND115_RUN_ID}/findings/${FND115_FINDING_ID}/evidence-contradiction/engineering-case-link`;
 
-test.describe("FND-115 scoped evidence contradiction workbench", () => {
+test.describe("FND-115 scoped evidence contradiction workbench @fnd115-contradiction-review", () => {
   for (const { scenario, role, matched } of [
     { scenario: "matched admin", role: "Admin", matched: true },
     { scenario: "admin without a retained match", role: "Admin", matched: false },
@@ -19,6 +20,7 @@ test.describe("FND-115 scoped evidence contradiction workbench", () => {
     test(`${scenario} downloads both citations, while only an authorized match gets the case link`, async ({ page }) => {
       test.setTimeout(120_000);
       let caseReads = 0;
+      await registerFnd115ContradictionMockRoutes(page);
       await page.route((url) => url.pathname === "/api/proxy/api/auth/me", (route) => route.fulfill({
         json: { name: "FND-115 reviewer", claims: [{ type: "roles", value: role }], hasCommittedArchitectureReview: true },
       }));

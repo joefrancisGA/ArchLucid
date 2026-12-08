@@ -10,12 +10,15 @@ using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
+
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
@@ -401,18 +404,8 @@ public sealed class FourRealityDriftEngineTests
     }
 
     private static OperationalSecurityFindingIngestService CreateIngestService(
-        InMemoryOperationalSecurityFindingRepository repository)
-    {
-        Mock<IAuditService> auditService = new();
-        auditService
-            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        return new OperationalSecurityFindingIngestService(
-            repository,
-            auditService.Object,
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
-    }
+        InMemoryOperationalSecurityFindingRepository repository) =>
+        OperationalSecurityFindingIngestTestFactory.Create(repository);
 
     private static AzureInventorySnapshotDetailReadModel BuildSnapshot(
         Guid snapshotId,
@@ -645,7 +638,9 @@ public sealed class FourRealityDriftEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
 
@@ -656,7 +651,9 @@ public sealed class FourRealityDriftEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
             => Task.CompletedTask;
     }
 }

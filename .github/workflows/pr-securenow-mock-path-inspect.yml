@@ -1,0 +1,64 @@
+name: SecureNow mock path inspect (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-securenow-mock-path-inspect.yml'
+      - 'archlucid-ui/e2e/securenow-fixture-path-inspect.mock.spec.ts'
+      - 'archlucid-ui/e2e/fixtures/securenow-fixture-path-inspect.ts'
+      - 'archlucid-ui/e2e/fixtures/fnd115-contradiction-review.ts'
+      - 'archlucid-ui/src/components/infra-evidence/InfraDiagramUnresolvedContradictionReport.tsx'
+      - 'archlucid-ui/src/components/findings/EvidenceContradictionReviewMount.tsx'
+      - 'archlucid-ui/e2e/helpers/securenow-mock-e2e-harness.ts'
+      - 'archlucid-ui/playwright.securenow-mock.config.ts'
+      - 'archlucid-ui/scripts/sync-standalone-runtime-assets.ts'
+      - 'archlucid-ui/src/components/security/SecurityEvidencePathInspectPanel.tsx'
+      - 'archlucid-ui/src/lib/product-line/securenow-*.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securenow-mock-path-inspect-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sn-fixture-path-inspect:
+    name: "@sn-fixture-path-inspect (standalone SecureNow mock)"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Build SecureNow standalone mock UI and run tagged spec
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_DIST_DIR: .next-security
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.securenow-mock.config.ts \
+            --project=chromium-securenow-cognitive-mock \
+            --grep @sn-fixture-path-inspect
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sn-fixture-path-inspect-playwright-report
+          path: archlucid-ui/playwright-report
+          if-no-files-found: warn

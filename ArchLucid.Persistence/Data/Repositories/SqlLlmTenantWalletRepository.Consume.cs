@@ -102,6 +102,12 @@ public sealed partial class SqlLlmTenantWalletRepository
         if (amountUsd <= 0m)
             return LlmTenantWalletConsumeResult.Ok(0m);
 
+        decimal? priorConsumeBalance = await TryGetConsumeLedgerBalanceAfterAsync(tenantId, correlationId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (priorConsumeBalance.HasValue)
+            return LlmTenantWalletConsumeResult.Duplicate(priorConsumeBalance.Value);
+
         for (int attempt = 0; attempt < MaxOptimisticRetries; attempt++)
         {
             LlmTenantWalletStateReadModel state = await GetOrCreateAsync(tenantId, cancellationToken).ConfigureAwait(false);
@@ -154,19 +160,33 @@ public sealed partial class SqlLlmTenantWalletRepository
                                       (@TenantId, @EntryType, @AmountUsd, @BalanceAfterUsd, NULL, @CorrelationId);
                                   """;
 
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    ledger,
-                    new
-                    {
-                        TenantId = tenantId,
-                        EntryType = LlmTenantWalletLedgerEntryTypes.Consume,
-                        AmountUsd = -amountUsd,
-                        BalanceAfterUsd = balanceAfter,
-                        CorrelationId = correlationId,
-                    },
-                    transaction: transaction,
-                    cancellationToken: cancellationToken)).ConfigureAwait(false);
+            try
+            {
+                await connection.ExecuteAsync(
+                    new CommandDefinition(
+                        ledger,
+                        new
+                        {
+                            TenantId = tenantId,
+                            EntryType = LlmTenantWalletLedgerEntryTypes.Consume,
+                            AmountUsd = -amountUsd,
+                            BalanceAfterUsd = balanceAfter,
+                            CorrelationId = correlationId,
+                        },
+                        transaction: transaction,
+                        cancellationToken: cancellationToken)).ConfigureAwait(false);
+            }
+            catch (SqlException ex) when (ex.Number is 2601 or 2627)
+            {
+                transaction.Rollback();
+
+                decimal? duplicateBalance = await TryGetConsumeLedgerBalanceAfterAsync(tenantId, correlationId, cancellationToken)
+                    .ConfigureAwait(false);
+
+                return duplicateBalance.HasValue
+                    ? LlmTenantWalletConsumeResult.Duplicate(duplicateBalance.Value)
+                    : LlmTenantWalletConsumeResult.Conflict();
+            }
 
             transaction.Commit();
 

@@ -129,6 +129,8 @@ const bannedStaticImports = [
   '@/components/reviews/RunDetailInFlightPipelineChrome"',
   '@/components/reviews/ReviewDefensibilityStrip"',
   '@/components/runs/RunDetailSectionNav"',
+  '@/components/runs/RunDetailActivityTabSectionNav"',
+  '@/components/operator/OperatorRelatedSurfacesDisclosure"',
   './RunDetailOperatorTechnicalForensicsPanel"',
   './RunDetailArtifactsExportsSection"',
   './RunDetailWorkspaceChrome"',
@@ -232,6 +234,8 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredCompositionSource).toContain("RunDetailSponsorBottomLineDeferred");
     expect(deferredCompositionSource).toContain("RunDetailSectionNavDeferred");
     expect(deferredCompositionSource).toContain("RunDetailTabbedSectionNavDeferred");
+    expect(deferredCompositionSource).toContain("RunDetailActivityTabSectionNavDeferred");
+    expect(deferredCompositionSource).toContain("OperatorRelatedSurfacesDisclosureDeferred");
     expect(deferredCompositionSource).toContain("RunDetailManifestSummarySectionDeferred");
     expect(deferredCompositionSource).toContain("RunDetailSubmittedArchitectureSectionDeferred");
     expect(deferredCompositionSource).toContain("RunDetailCaptureEvidenceSectionDeferred");
@@ -339,6 +343,8 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredChunksSource).toContain('"run-detail-cto-demo-review-route-guard"');
     expect(deferredChunksSource).toContain('"run-detail-policy-pack-impact-callout"');
     expect(deferredChunksSource).toContain('"run-detail-tabbed-section-nav"');
+    expect(deferredChunksSource).toContain('"run-detail-activity-tab-section-nav"');
+    expect(deferredChunksSource).toContain('"run-detail-related-surfaces-disclosure"');
     expect(deferredChunksSource).toContain('"run-detail-before-after-delta-panel"');
     expect(deferredChunksSource).toContain('"run-detail-recurrence-schedule-post-commit-card"');
     expect(deferredChunksSource).toContain('"run-detail-retrieval-grounding-section"');
@@ -561,12 +567,15 @@ describe("run detail bundle deferred imports (TB-697 / TB-933 / TB-2021 / TB-211
     expect(deferredChunksSource).not.toContain('import("@/components/cto-demo/CtoDemoReviewRouteGuard")');
     expect(deferredChunksSource).not.toContain('import("@/components/findings/ReviewDetailPolicyPackImpactSection")');
     expect(deferredChunksSource).toContain("RunDetailTabbedSectionNavDeferred");
+    expect(deferredChunksSource).toContain("RunDetailActivityTabSectionNavDeferred");
+    expect(deferredChunksSource).toContain("OperatorRelatedSurfacesDisclosureDeferred");
     expect(deferredChunksSource).toContain("BeforeAfterDeltaPanelDeferred");
     expect(deferredChunksSource).toContain("RecurrenceSchedulePostCommitCardDeferred");
     expect(deferredChunksSource).toContain("RunDetailRetrievalGroundingSectionDeferred");
     expect(deferredChunksSource).toContain("RunDetailAdvancedAnalysisSectionDeferred");
     expect(deferredChunksSource).toContain("RunDetailSponsorReportCtaCardDeferred");
     expect(deferredChunksSource).not.toContain('import("@/components/runs/RunDetailTabbedSectionNav")');
+    expect(deferredChunksSource).not.toContain('import("@/components/runs/RunDetailActivityTabSectionNav")');
     expect(deferredChunksSource).not.toContain('import("@/components/BeforeAfterDeltaPanel")');
     expect(deferredChunksSource).not.toContain('import("@/components/governance/RecurrenceSchedulePostCommitCard")');
     expect(deferredChunksSource).not.toContain('import("./RunDetailRetrievalGroundingSection")');

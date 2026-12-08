@@ -50,6 +50,15 @@ describe("sealed-record finalization timestamps", () => {
   });
 });
 
+it("exposes signed-record-open test id on the open finalized record action", () => {
+  render(<SignedRecordsListTable rows={[olderRecord]} retryingRunId={null} onRetryRow={vi.fn()} />);
+
+  expect(screen.getByTestId("signed-record-open-older-run")).toHaveAttribute(
+    "href",
+    "/governance/sealed-records/older-manifest",
+  );
+});
+
 it("names the actual missing field to readers in each cell", () => {
   render(
     <SignedRecordsListTable

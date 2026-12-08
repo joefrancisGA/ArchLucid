@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import { useProductionEvalChrome } from "@/hooks/useProductionDeskChrome";
 
 import Link from "next/link";
@@ -52,6 +54,10 @@ import { SignedRecordsListEmptyStates } from "./SignedRecordsListEmptyStates";
 import { SignedRecordsListPartialCaptureFootnote } from "./SignedRecordsListPartialCaptureFootnote";
 import { SignedRecordsUnscopedListPartialHonesty } from "./SignedRecordsUnscopedListPartialHonesty";
 import { AssessmentCorrectionStatusPanel } from "@/components/governance/AssessmentCorrectionStatusPanel";
+import {
+  resolveRunDetailAssessmentCorrectionPin,
+  sealedAssessmentCorrectionPinReady,
+} from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 import { useSignedRecordsListClient } from "./use-signed-records-list-client";
 
 export default function SignedRecordsListClient() {
@@ -103,6 +109,24 @@ export default function SignedRecordsListClient() {
     nextCursor,
     clearFilters,
   } = useSignedRecordsListClient();
+
+  const scopedCorrectionPin = useMemo(() => {
+    if (!scopedRunFilterActive) {
+      return null;
+    }
+
+    const digestRow = filteredRows.find((row) => (row.sealDigestFull ?? "").trim().length > 0);
+    const pin = resolveRunDetailAssessmentCorrectionPin({
+      routeRunId: scopedRunId,
+      manifestHashForUi: digestRow?.sealDigestFull,
+    });
+
+    if (!sealedAssessmentCorrectionPinReady(pin.assessmentId, pin.descriptorSha256)) {
+      return null;
+    }
+
+    return pin;
+  }, [filteredRows, scopedRunFilterActive, scopedRunId]);
 
   const pageSubtitle = signedRecordsListPageSubtitle(buyerPolishedShell);
 
@@ -297,7 +321,11 @@ export default function SignedRecordsListClient() {
       ) : null}
 
       {scopedRunFilterActive ? <SignedRecordsListNextReviewFooterClient runId={scopedRunId} /> : null}
-      <AssessmentCorrectionStatusPanel />
+      <AssessmentCorrectionStatusPanel
+        initialOriginalAssessmentId={scopedCorrectionPin?.assessmentId}
+        initialOriginalDescriptorSha256={scopedCorrectionPin?.descriptorSha256}
+        autoLoad={scopedCorrectionPin !== null}
+      />
       {buyerPolishedShell ? <SignedRecordsListBuyerChrome /> : null}
     </>
   );

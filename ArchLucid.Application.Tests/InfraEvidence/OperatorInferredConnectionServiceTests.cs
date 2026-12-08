@@ -2,6 +2,7 @@ using ArchLucid.Application.InfraEvidence.OperatorInferredConnections;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -343,11 +344,21 @@ public sealed class OperatorInferredConnectionServiceTests
             .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
         return new OperatorInferredConnectionService(
             connectionRepository,
             snapshotRepository,
             generator,
             auditService.Object,
+            unitOfWorkFactory.Object,
             logger ?? NullLogger<OperatorInferredConnectionService>.Instance);
     }
 

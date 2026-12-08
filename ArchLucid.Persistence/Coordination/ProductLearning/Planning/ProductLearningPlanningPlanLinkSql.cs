@@ -89,9 +89,14 @@ internal static class ProductLearningPlanningPlanLinkSql
                                           WHERE PlanId = @PlanId
                                           """ + PersistenceTenantScope.AndTenantIdOrTrustedJob;
 
-    public const string ArchitectureRunExists = """
-                                                SELECT CASE WHEN EXISTS(SELECT 1 FROM dbo.Runs WHERE RunId = @RunId) THEN 1 ELSE 0 END;
-                                                """;
+    public const string ArchitectureRunExistsInScope = """
+                                                       SELECT CASE WHEN EXISTS(
+                                                           SELECT 1 FROM dbo.Runs
+                                                           WHERE RunId = @RunId
+                                                             AND TenantId = @TenantId
+                                                             AND WorkspaceId = @WorkspaceId
+                                                             AND ProjectId = @ProjectId) THEN 1 ELSE 0 END;
+                                                       """;
 
     public const string PilotSignalExistsInScope = """
                                                    SELECT CASE WHEN EXISTS(

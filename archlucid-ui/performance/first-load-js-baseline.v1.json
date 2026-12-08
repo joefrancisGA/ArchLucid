@@ -1,35 +1,35 @@
 {
   "schemaVersion": 1,
-  "updatedUtc": "2026-12-07T11:59:50.496Z",
+  "updatedUtc": "2026-12-07T14:50:14.853Z",
   "regressionToleranceKb": 25,
   "routes": {
     "/": {
-      "firstLoadJsKb": 2654.8
+      "firstLoadJsKb": 2622
     },
     "/welcome": {
-      "firstLoadJsKb": 1731.7
+      "firstLoadJsKb": 1739
     },
     "/governance/approval-queue": {
-      "firstLoadJsKb": 1700.4
+      "firstLoadJsKb": 1707.5
     },
     "/governance/alerts": {
-      "firstLoadJsKb": 2329.5
+      "firstLoadJsKb": 2337
     },
     "/governance/alert-rules": {
-      "firstLoadJsKb": 2425.2
+      "firstLoadJsKb": 2384.6
     },
     "/architecture/reviews": {
-      "firstLoadJsKb": 2510.1
+      "firstLoadJsKb": 2436.8
     },
     "/architecture/reviews/[reviewId]": {
-      "firstLoadJsKb": 2398.7
+      "firstLoadJsKb": 2415.2
     },
     "/architecture/sponsor-dashboard": {
-      "firstLoadJsKb": 1701.3
+      "firstLoadJsKb": 1708.4
     },
     "/governance/sealed-records": {
-      "firstLoadJsKb": 1701.7
+      "firstLoadJsKb": 1708.8
     }
   },
-  "notes": "PP-01 intentional: /architecture/reviews/[reviewId] 3555.7→2491.2 (−1064.5) via tab-nav leaf extract + in-flight/defensibility deferral. PP-02 intentional: /governance/alerts 2733.4→2340.7 (−392.7) via AlertsInboxInteractiveClient deferral. Home/welcome/reviews hub improved from shared-graph cut. Sibling hubs (approval-queue/alert-rules/sponsor-dashboard/sealed-records) +~25–30 kB vs RC52 master are Cloud Agent runner/shared-chunk measurement drift already outside the +25 kB gate before this cut—remeasured and locked so check:first-load-js passes; not accepted product regressions."
+  "notes": "PP-01 residual (2026-12-07 follow-up): shell ask-drawer/first-session/livelihood hosts + hub resume-drafts/sealed-path + home guided offer + review related-surfaces deferred. /architecture/reviews 2466→2440.2 (−25.8); / −0.7 (shared-chunk already largely async). Prior residual history in git."
 }

@@ -78,6 +78,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonArrayProperty(propertiesElement, properties, "routes");
         }
 
+        if (resourceType.Contains("storageAccounts", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "encryption");
+        }
+
         if (resourceType.EndsWith("/virtualNetworks", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonArrayProperty(propertiesElement, properties, "subnets");
@@ -176,6 +182,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("natGateways", StringComparison.OrdinalIgnoreCase))
         {
             AddNatGatewayProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.ServiceBus/namespaces", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.EventHub/namespaces", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "networkRuleSets");
         }
 
         if (resourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase))
@@ -359,6 +371,20 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         properties[propertyName] = arrayElement.GetRawText();
+    }
+
+    private static void AddJsonObjectProperty(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties,
+        string propertyName)
+    {
+        if (!propertiesElement.TryGetProperty(propertyName, out JsonElement objectElement)
+            || objectElement.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        properties[propertyName] = objectElement.GetRawText();
     }
 
     private static void AddVirtualMachineNetworkProfileProperties(
@@ -749,7 +775,33 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "subnets");
+        AddNatGatewaySubnetIds(propertiesElement, properties);
         AddJsonArrayProperty(propertiesElement, properties, "publicIpAddresses");
+    }
+
+    private static void AddNatGatewaySubnetIds(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("subnets", out JsonElement subnets)
+            || subnets.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int index = 0;
+
+        foreach (JsonElement subnet in subnets.EnumerateArray())
+        {
+            string? subnetId = TryReadNestedString(subnet, "id");
+
+            if (!string.IsNullOrWhiteSpace(subnetId))
+            {
+                properties[$"subnet.id[{index}]"] = subnetId.Trim();
+            }
+
+            index++;
+        }
     }
 
     private static void AddAzureFirewallProperties(
@@ -1034,6 +1086,33 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             && networkProfile.ValueKind is JsonValueKind.Object)
         {
             properties["networkProfile"] = networkProfile.GetRawText();
+        }
+
+        AddJsonObjectProperty(propertiesElement, properties, "apiServerAccessProfile");
+        AddAksApiServerAccessProfileFields(propertiesElement, properties);
+    }
+
+    private static void AddAksApiServerAccessProfileFields(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("apiServerAccessProfile", out JsonElement profile)
+            || profile.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        string? enablePrivateCluster = TryReadNestedString(profile, "enablePrivateCluster");
+
+        if (!string.IsNullOrWhiteSpace(enablePrivateCluster))
+        {
+            properties["apiServerAccessProfile.enablePrivateCluster"] = enablePrivateCluster.Trim();
+        }
+
+        if (profile.TryGetProperty("authorizedIPRanges", out JsonElement authorizedIpRanges)
+            && authorizedIpRanges.ValueKind is JsonValueKind.Array)
+        {
+            properties["apiServerAccessProfile.authorizedIPRanges"] = authorizedIpRanges.GetRawText();
         }
     }
 

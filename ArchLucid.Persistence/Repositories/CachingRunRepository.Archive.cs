@@ -1,6 +1,9 @@
+using System.Data;
+
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Caching;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
 
 namespace ArchLucid.Persistence.Repositories;
 
@@ -99,10 +102,22 @@ public sealed partial class CachingRunRepository
     }
 
     /// <inheritdoc />
-    public async Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct)
+    public async Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null)
     {
-        RunArchiveByIdsResult result = await _inner.ArchiveUnsealedRunAsync(scope, runId, ct);
-        await InvalidateArchiveByIdsAsync(result);
+        EnlistedConnectionTransactionPair.RequireBothOrNeither(connection, transaction);
+        RunArchiveByIdsResult result =
+            await _inner.ArchiveUnsealedRunAsync(scope, runId, ct, connection, transaction);
+
+        // Skip mid-transaction eviction only for paired enlistment; caller evicts after CommitAsync.
+        // RequireBothOrNeither already paired null/non-null; connection alone is the enlistment signal.
+        if (connection is null)
+            await InvalidateArchiveByIdsAsync(result);
+
         return result;
     }
 

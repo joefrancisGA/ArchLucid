@@ -250,8 +250,21 @@ public interface IRunRepository
     Task<RunArchiveByIdsResult> ArchiveRunsByIdsForScopeAsync(
         ScopeContext scope, IReadOnlyList<Guid> runIds, CancellationToken ct);
 
-    /// <summary>Archives an active run in the caller's scope only while it has no golden manifest.</summary>
-    Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(ScopeContext scope, Guid runId, CancellationToken ct);
+    /// <summary>
+    ///     Archives an active run in the caller's scope only while it has no golden manifest.
+    /// </summary>
+    /// <remarks>
+    ///     Optional <paramref name="connection" /> / <paramref name="transaction" /> must be provided as a pair
+    ///     (<c>RequireBothOrNeither</c>). When both are set, the SQL implementation enlists into the caller's
+    ///     unit of work and does not self-begin or self-commit. Caching wrappers skip mid-transaction eviction
+    ///     for enlisted calls; the caller must evict after <c>CommitAsync</c>.
+    /// </remarks>
+    Task<RunArchiveByIdsResult> ArchiveUnsealedRunAsync(
+        ScopeContext scope,
+        Guid runId,
+        CancellationToken ct,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 
     /// <summary>
     ///     Counts runs in <paramref name="scope" /> for <paramref name="architectureRequestId" /> that are not archived

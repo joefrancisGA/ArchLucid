@@ -40,7 +40,10 @@ import {
 } from "@/lib/infra-evidence/securenow-question-resource-identity-display";
 import { secureNowQuestionShowsExpired } from "@/lib/infra-evidence/securenow-question-expiration";
 import { diagramOutlineIncludesFocusResource } from "@/lib/architecture/architecture-diagram-camera-focus";
-import { SECURENOW_QUESTION_QUEUE_EMPTY_FILTER } from "@/lib/product-line/securenow-question-queue-empty-copy";
+import {
+  SECURENOW_DIAGRAM_QUESTION_EMPTY,
+  SECURENOW_QUESTION_QUEUE_EMPTY_FILTER,
+} from "@/lib/product-line/securenow-question-queue-empty-copy";
 import type { InfraEvidenceMermaidOutline } from "@/lib/infra-evidence/parse-infra-evidence-mermaid-outline";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
@@ -198,6 +201,8 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
     visitedQuestionKeys,
     busy,
     filteredQuestions,
+    openQuestions,
+    reviewableQuestions,
     advanceWithoutPersistence,
     submitAction,
     currentQuestionMatchesInferredConnection,
@@ -568,7 +573,9 @@ export function SecureNowQuestionQueueBar(props: SecureNowQuestionQueueBarProps)
         </div>
       ) : (
         <p className={cn("m-0 mt-2 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
-          {SECURENOW_QUESTION_QUEUE_EMPTY_FILTER}
+          {openQuestions.length === 0 && reviewableQuestions.length === 0
+            ? SECURENOW_DIAGRAM_QUESTION_EMPTY
+            : SECURENOW_QUESTION_QUEUE_EMPTY_FILTER}
           {" "}
           <Link className={OPERATOR_LINK.inline} href="/administration/securenow-first-hour#first-useful-answer">
             First useful answer

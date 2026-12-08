@@ -1768,6 +1768,8 @@ public sealed partial class RemediationInstanceServiceTests
     private sealed class InMemoryRemediationInstanceRepository : IRemediationInstanceRepository
     {
         internal Action<IDbConnection?, IDbTransaction?>? OnEnlistedApprovalCommit { get; set; }
+
+        internal Action<IDbConnection?, IDbTransaction?>? OnEnlistedScopedUpdate { get; set; }
         public List<RemediationInstanceRecord> Instances { get; } = [];
 
         public List<RemediationEvidenceRecord> Evidence { get; } = [];
@@ -1785,9 +1787,12 @@ public sealed partial class RemediationInstanceServiceTests
         public Task UpdateInstanceInScopeAsync(
             ProjectScopeKey scope,
             RemediationInstanceMutation mutation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            OnEnlistedScopedUpdate?.Invoke(connection, transaction);
             int index = Instances.FindIndex(row =>
                 row.InstanceId == mutation.InstanceId
                 && scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId));
@@ -2035,7 +2040,11 @@ public sealed partial class RemediationInstanceServiceTests
             set;
         }
 
-        public Task InsertAsync(OperationalSecurityExceptionRecord record, CancellationToken cancellationToken = default) =>
+        public Task InsertAsync(
+            OperationalSecurityExceptionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
 
         public Task<OperationalSecurityExceptionRecord?> TryGetByIdAsync(

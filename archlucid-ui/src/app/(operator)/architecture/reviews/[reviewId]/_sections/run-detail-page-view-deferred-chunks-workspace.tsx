@@ -6,6 +6,8 @@ import { DEFERRED_CHUNK_LOADING_SURFACE_CLASS } from "@/components/ui/deferred-c
 import type { RunDetailPresenterElicitationBridgeProps } from "@/components/reviews/RunDetailPresenterElicitationBridge";
 import type { RunDetailInFlightPipelineChromeProps } from "@/components/reviews/RunDetailInFlightPipelineChrome";
 import type { ReviewDefensibilityStripProps } from "@/components/reviews/ReviewDefensibilityStrip";
+import type { OperatorRelatedSurfacesDisclosureProps } from "@/components/operator/OperatorRelatedSurfacesDisclosure";
+import type { RunDetailActivityTabSectionNavProps } from "@/components/runs/RunDetailActivityTabSectionNav";
 import { createDeferredComponentFromManifest } from "@/lib/operator/load-deferred-chunk-from-manifest";
 import { cn } from "@/lib/utils";
 
@@ -159,6 +161,18 @@ export const RunDetailTabbedSectionNavDeferred = createDeferredComponentFromMani
   "run-detail-tabbed-section-nav",
   { loadingClassName: "h-10" },
 );
+
+/** Activity-tab in-page section nav — off sync First Load until Activity opens. */
+export const RunDetailActivityTabSectionNavDeferred: ComponentType<RunDetailActivityTabSectionNavProps> =
+  createDeferredComponentFromManifest("run-detail-activity-tab-section-nav", {
+    suppressLoading: true,
+  }) as ComponentType<RunDetailActivityTabSectionNavProps>;
+
+/** Eval-desk related surfaces — below primary workspace; buyer-polished never mounts. */
+export const OperatorRelatedSurfacesDisclosureDeferred: ComponentType<OperatorRelatedSurfacesDisclosureProps> =
+  createDeferredComponentFromManifest("run-detail-related-surfaces-disclosure", {
+    suppressLoading: true,
+  }) as ComponentType<OperatorRelatedSurfacesDisclosureProps>;
 
 /** Perf wave 14 — create-home evidence archTab off sync First Load JS. */
 export const RunDetailCreateHomeEvidencePanelDeferred = createDeferredComponentFromManifest(

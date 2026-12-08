@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -767,15 +768,8 @@ public sealed class IntendedReachabilityEngineTests
             .Setup(repository => repository.TryGetSnapshotDetailAsync(scope, SnapshotId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(snapshot);
 
-        Mock<IAuditService> auditService = new();
-        auditService
-            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        OperationalSecurityFindingIngestService ingestService = new(
-            findingRepository,
-            auditService.Object,
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+        OperationalSecurityFindingIngestService ingestService =
+            OperationalSecurityFindingIngestTestFactory.Create(findingRepository);
 
         return new IntendedReachabilityEngine(
             snapshotRepository.Object,
@@ -955,7 +949,9 @@ public sealed class IntendedReachabilityEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord observation,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null)
         {
             StoredFindings.Add(finding);
             return Task.CompletedTask;
@@ -965,7 +961,9 @@ public sealed class IntendedReachabilityEngineTests
             OperationalSecurityFindingRecord finding,
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata,
             OperationalSecurityFindingObservationRecord? observation,
-            CancellationToken cancellationToken = default) =>
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
             Task.CompletedTask;
     }
 }

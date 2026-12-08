@@ -30,4 +30,11 @@ export const ALERT_RULES_HUB_CHUNK_MANIFEST: readonly DeferredChunkManifestEntry
     modulePath: "@/components/alerts/AlertSimulationTuningSection",
     exportName: "AlertSimulationTuningSection",
   },
+  {
+    id: "alert-rules-hub-vocabulary-rail",
+    label: "Loading alerts vocabulary rail",
+    variant: "panel",
+    modulePath: "@/components/AlertRulesAlertsInboxVocabularyRail",
+    exportName: "AlertRulesAlertsInboxVocabularyRail",
+  },
 ] as const;

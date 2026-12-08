@@ -11,7 +11,6 @@ import {
 } from "@/lib/review-detail-page-copy";
 
 import { GovernanceModePresentationGate } from "@/components/governance/GovernanceModePresentationGate";
-import { OperatorRelatedSurfacesDisclosure } from "@/components/operator/OperatorRelatedSurfacesDisclosure";
 import { resolveRunDetailDeferredSurfaceFindingCount } from "@/lib/runs/run-detail-findings-tab-badge-count";
 import {
   resolveRunDetailOutcomeCardsFindingCountDisplay,
@@ -23,6 +22,7 @@ import { detectStalledReview } from "@/lib/usability/stalled-review-detection";
 import { RunDetailDeferredScopeNoticeClient } from "@/components/reviews/RunDetailDeferredScopeNoticeClient";
 import {
   ArchitectureIntelligenceReviewToolStripDeferred,
+  OperatorRelatedSurfacesDisclosureDeferred,
   RunDetailBuyerChromeDeferred,
   RunDetailBuyerModeFallbackBannerDeferred,
   RunDetailBuyerPilotConversionSectionDeferred,
@@ -453,13 +453,13 @@ export function RunDetailPageViewShell(props: RunDetailPageViewShellProps): Reac
         </RunDetailWorkspaceDisclosureProvider>
 
         {!reviewPipelineIncomplete && !buyerPolishedShell ? (
-          <OperatorRelatedSurfacesDisclosure testId="review-detail-related-surfaces-disclosure">
+          <OperatorRelatedSurfacesDisclosureDeferred testId="review-detail-related-surfaces-disclosure">
             <ArchitectureIntelligenceReviewToolStripDeferred
               runId={m.resolvedDetail.run.runId}
               currentSurfaceId="review-workspace"
             />
             <SignedRecordsReviewDetailVocabularyRailDeferred currentSurfaceId="review-detail" />
-          </OperatorRelatedSurfacesDisclosure>
+          </OperatorRelatedSurfacesDisclosureDeferred>
         ) : null}
 
         {showArchitectureCreatedHome ? (

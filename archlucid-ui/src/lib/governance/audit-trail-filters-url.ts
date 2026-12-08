@@ -3,24 +3,19 @@ import { AUDIT_TRAIL_CURSOR_PARAM } from "@/lib/governance/audit-trail-cursor-ur
 import { AUDIT_TRAIL_FROM_PARAM, AUDIT_TRAIL_TO_PARAM } from "@/lib/governance/audit-trail-custom-date-url";
 import { AUDIT_TRAIL_DATE_RANGE_PARAM } from "@/lib/governance/audit-trail-date-range-url";
 import { AUDIT_TRAIL_RUN_ID_PARAM } from "@/lib/governance/audit-trail-run-id-url";
+import { normalizeGovernanceFilterSearchToken } from "@/lib/governance/governance-filter-search-token";
 import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-from-search";
 
 export const AUDIT_TRAIL_ACTION_PARAM = "action";
 export const AUDIT_TRAIL_ACTOR_PARAM = "actor";
 export const AUDIT_TRAIL_SEARCH_PARAM = "q";
 
-const AUDIT_TRAIL_FILTER_INVISIBLE_FORMAT_CHARS = /[\u200B-\u200D\u2060\uFEFF]/gu;
-
-function normalizeAuditTrailFilterToken(raw: string): string {
-  return raw.replace(AUDIT_TRAIL_FILTER_INVISIBLE_FORMAT_CHARS, "").trim();
-}
-
 export function parseAuditTrailActionFromSearch(raw: string | null | undefined): string {
   if (raw === null || raw === undefined) {
     return "";
   }
 
-  return normalizeAuditTrailFilterToken(raw);
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function parseAuditTrailActorFromSearch(raw: string | null | undefined): string {
@@ -28,7 +23,7 @@ export function parseAuditTrailActorFromSearch(raw: string | null | undefined): 
     return "";
   }
 
-  return normalizeAuditTrailFilterToken(raw);
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefined): string {
@@ -36,7 +31,7 @@ export function parseAuditTrailSearchQueryFromSearch(raw: string | null | undefi
     return "";
   }
 
-  return normalizeAuditTrailFilterToken(raw);
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function auditTrailActionHrefFromSearch(
@@ -47,12 +42,12 @@ export function auditTrailActionHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = action.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(action);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_ACTION_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_ACTION_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_ACTION_PARAM, normalized);
     }
     },
   });
@@ -66,12 +61,12 @@ export function auditTrailActorHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = actor.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(actor);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_ACTOR_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_ACTOR_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_ACTOR_PARAM, normalized);
     }
     },
   });
@@ -85,12 +80,12 @@ export function auditTrailSearchHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = query.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(query);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_SEARCH_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_SEARCH_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_SEARCH_PARAM, normalized);
     }
     },
   });

@@ -48,6 +48,9 @@ import {
 import { isReviewPipelineTerminalFailure } from "@/lib/review-pipeline-terminal-state";
 import type { RunDetailDeferredSectionContext, RunDetailPageModel } from "./run-detail-page-model";
 import { resolveReviewPackagePipelineInFlight } from "./resolve-review-package-pipeline-in-flight";
+import { readAnalysisCoverage } from "@/lib/analysis-coverage";
+import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
+
 import { RunDetailAssessmentCorrectionStatusStrip } from "./RunDetailAssessmentCorrectionStatusStrip";
 
 export type RunDetailBelowFoldSectionsProps = {
@@ -123,6 +126,11 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
       buyerPolishedArtifactTable: m.buyerPolishedArtifactTable,
     }),
   );
+  const assessmentCorrectionPin = resolveRunDetailAssessmentCorrectionPin({
+    routeRunId: m.routeRunId,
+    manifestHashForUi: m.manifestSummaryForUi?.manifestHash,
+    manifestHashFallback: m.manifestSummary?.manifestHash,
+  });
 
   return (
     <>
@@ -155,12 +163,10 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
         <GovernanceModePresentationGate>
           <RunDetailAssessmentCorrectionStatusStrip
             manifestId={m.manifestId}
-            assessmentId={m.routeRunId}
-            descriptorSha256={
-              m.manifestSummaryForUi?.manifestHash?.trim()
-              || m.manifestSummary?.manifestHash?.trim()
-              || null
-            }
+            assessmentId={assessmentCorrectionPin.assessmentId}
+            descriptorSha256={assessmentCorrectionPin.descriptorSha256}
+            runId={m.routeRunId}
+            tabbedWorkspace={ownedByAnotherTab}
           />
         </GovernanceModePresentationGate>
       ) : null}
@@ -244,7 +250,7 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
       {m.manifestId && !ownedByAnotherTab ? (
         <RunDetailArtifactsExportsSectionDeferred
           manifestId={m.manifestId}
-          runId={m.resolvedDetail.run.runId}
+          runId={m.routeRunId}
           buyerPolishedArtifactTable={m.buyerPolishedArtifactTable}
           artifacts={m.artifacts}
           artifactsFailure={m.artifactsFailure}
@@ -261,6 +267,12 @@ export function RunDetailBelowFoldSections(props: RunDetailBelowFoldSectionsProp
           graphSnapshot={m.resolvedDetail.graphSnapshot}
           findingsSnapshot={m.resolvedDetail.findingsSnapshot}
           contextSnapshot={m.resolvedDetail.contextSnapshot}
+          analysisCoverage={
+            readAnalysisCoverage(m.resolvedDetail)
+            ?? readAnalysisCoverage(m.resolvedDetail.findingCoverageSummary)
+          }
+          assessmentCorrectionAssessmentId={assessmentCorrectionPin.assessmentId}
+          assessmentCorrectionDescriptorSha256={assessmentCorrectionPin.descriptorSha256}
           pagePrimaryOwnedElsewhere
         />
       ) : null}

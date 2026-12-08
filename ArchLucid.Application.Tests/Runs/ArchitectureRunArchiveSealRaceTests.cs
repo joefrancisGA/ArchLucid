@@ -3,6 +3,7 @@ using ArchLucid.Application.Common;
 using ArchLucid.Application.Runs;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Repositories;
 
@@ -43,8 +44,21 @@ public sealed class ArchitectureRunArchiveSealRaceTests
         Mock<IAuditService> audit = new();
         audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
+        Mock<IArchLucidUnitOfWork> unitOfWork = new();
+        unitOfWork.SetupGet(u => u.SupportsExternalTransaction).Returns(false);
+        unitOfWork.Setup(u => u.CommitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        unitOfWork.Setup(u => u.DisposeAsync()).Returns(ValueTask.CompletedTask);
+        Mock<IArchLucidUnitOfWorkFactory> unitOfWorkFactory = new();
+        unitOfWorkFactory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
+
         ArchitectureRunArchiveService service = new(
-            runs, scopeProvider.Object, audit.Object, Mock.Of<IActorContext>(), authorization.Object,
+            runs,
+            scopeProvider.Object,
+            audit.Object,
+            Mock.Of<IActorContext>(),
+            authorization.Object,
+            unitOfWorkFactory.Object,
             NullLogger<ArchitectureRunArchiveService>.Instance);
 
         ArchitectureRunArchiveOutcome outcome = await service.TryArchiveAsync(runId, CancellationToken.None);

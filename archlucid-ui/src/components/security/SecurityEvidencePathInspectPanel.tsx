@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { CopyIdButton } from "@/components/CopyIdButton";
+import { InfraDiagramUnresolvedContradictionReport } from "@/components/infra-evidence/InfraDiagramUnresolvedContradictionReport";
 import { EnterpriseCompactEmptyState } from "@/components/EnterpriseCompactEmptyState";
 import { SecurityEvidencePathRankReasonDisclosure } from "@/components/security/SecurityEvidencePathRankReasonDisclosure";
 import { SecurityEvidencePathRankSortKeyDisclosure } from "@/components/security/SecurityEvidencePathRankSortKeyDisclosure";
@@ -28,6 +29,8 @@ import { useOperationalSecurityFindingDetailQuery } from "@/hooks/use-operationa
 import { useAgentExecutionMode } from "@/hooks/use-agent-execution-mode";
 import { useSecurityEvidencePathDetailQuery } from "@/hooks/use-security-evidence-path-detail-query";
 import { useSecurityEvidencePathRankQuery } from "@/hooks/use-security-evidence-path-rank-query";
+import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidence-path-report-query";
+import { readVerifiedSnapshotResourceCoverageFromAttackPathReport } from "@/lib/analysis-coverage";
 import { OPERATOR_TYPOGRAPHY, OPERATOR_LINK } from "@/lib/design-tokens-shell-typography";
 import type { RemediationPrioritizedFinding } from "@/lib/remediation-factory-types";
 import {
@@ -60,6 +63,8 @@ import {
   SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD,
   SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG,
   SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED,
+  SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_LEAD,
+  SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_TAG,
   SECURENOW_PATH_INSPECT_EXPLANATION_TITLE,
   SECURENOW_PATH_INSPECT_FRAMEWORK_THEME,
   SECURENOW_PATH_INSPECT_EXPECTATION_KEYS_HREF,
@@ -114,6 +119,7 @@ import {
   formatSecurityEvidencePathRelationshipLabel,
   isSecurityEvidenceStoredFieldOmission,
   securityEvidencePathConfidenceBandCode,
+  securityEvidencePathKindCode,
   formatSecurityEvidenceProvenanceKindLabel,
   securityEvidencePathConfidenceBandStatusKind,
   securityEvidencePathStoredText,
@@ -177,10 +183,55 @@ import {
   secureNowPathInspectHopEvidenceReferenceLabel,
 } from "@/lib/product-line/securenow-hop-evidence-reference-copy";
 
+function PathInspectSnapshotEvidenceContradiction(props: {
+  readonly snapshotId: string;
+  readonly linkedRunId: string;
+}): React.JSX.Element | null {
+  const snapshotId = props.snapshotId.trim();
+  const linkedRunId = props.linkedRunId.trim();
+
+  if (snapshotId.length === 0 || linkedRunId.length === 0) {
+    return null;
+  }
+
+  return (
+    <ScopedPathInspectSnapshotEvidenceContradiction snapshotId={snapshotId} linkedRunId={linkedRunId} />
+  );
+}
+
+function ScopedPathInspectSnapshotEvidenceContradiction(props: {
+  readonly snapshotId: string;
+  readonly linkedRunId: string;
+}): React.JSX.Element | null {
+  const report = useSecurityEvidencePathReportQuery(props.snapshotId);
+
+  if (report.isPending || report.isError) {
+    return null;
+  }
+
+  const resourceCoverage = readVerifiedSnapshotResourceCoverageFromAttackPathReport(
+    props.snapshotId,
+    report.data,
+  );
+
+  if (resourceCoverage == null) {
+    return null;
+  }
+
+  return (
+    <InfraDiagramUnresolvedContradictionReport
+      runId={props.linkedRunId}
+      snapshotId={props.snapshotId}
+      coverage={resourceCoverage}
+    />
+  );
+}
+
 function PathHopsTable(props: {
   readonly hops: ReadonlyArray<SecurityEvidencePathHop>;
   readonly weakestHopOrdinal: number | null;
   readonly snapshotId: string;
+  readonly linkedRunId?: string | null;
 }) {
   const internetHopOrdinal = props.hops.find(
     (hop) =>
@@ -267,6 +318,7 @@ function PathHopsTable(props: {
                     <Link
                       href={buildResourceHubOverviewHref(hop.cloudResourceId, {
                         snapshotId: props.snapshotId,
+                        runId: props.linkedRunId,
                       })}
                       className={OPERATOR_LINK.inline}
                       data-testid="security-evidence-path-hop-resource-evidence"
@@ -440,6 +492,7 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
 
 function PathExplanationSection(props: {
   readonly pathId: string;
+  readonly pathKind: string;
   readonly targetLabel: string;
   readonly explanation: SecurityEvidencePathExplanation | null;
   readonly explanationError: string | null;
@@ -451,15 +504,22 @@ function PathExplanationSection(props: {
   readonly onGenerate: () => void;
 }) {
   const isModelExplanation = props.explanation?.provenanceKind === "AiInference";
+  const isStoredReachabilityExplanation = !props.useSimulator
+    && props.explanation?.provenanceKind === "DeterministicInference"
+    && securityEvidencePathKindCode(props.pathKind) === "IntendedReachability";
   const storedExplanationSource = props.explanation?.simulatorLabel?.trim() ?? "";
-  const explanationTag = isModelExplanation
-    ? SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_TAG
-    : !props.useSimulator && storedExplanationSource.length === 0
-      ? SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED
-      : SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG;
-  const explanationLead = props.useSimulator
-    ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
-    : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
+  const explanationTag = isStoredReachabilityExplanation
+    ? SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_TAG
+    : isModelExplanation
+      ? SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_TAG
+      : !props.useSimulator && storedExplanationSource.length === 0
+        ? SECURENOW_PATH_INSPECT_EXPLANATION_SOURCE_NOT_STORED
+        : SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_TAG;
+  const explanationLead = isStoredReachabilityExplanation
+    ? SECURENOW_PATH_INSPECT_EXPLANATION_STORED_REACHABILITY_LEAD
+    : props.useSimulator
+      ? SECURENOW_PATH_INSPECT_EXPLANATION_SIMULATOR_LEAD
+      : SECURENOW_PATH_INSPECT_EXPLANATION_MODEL_LEAD;
   const rankContext = formatSecurityEvidencePathRankNextStoredContext(props.nextStoredPathRankContext ?? "") ?? "";
   const citedEvidenceRefs = props.explanation?.citedEvidenceRefs.filter((ref) => ref.trim().length > 0) ?? [];
   const executiveSummaryLine =
@@ -492,6 +552,7 @@ function PathExplanationSection(props: {
     props.explanation?.provenanceKind === "DeterministicInference" && modelOutputRejectionLine !== null;
   const showRealSessionFallbackDiscipline =
     !props.useSimulator
+    && !isStoredReachabilityExplanation
     && props.explanation !== null
     && props.explanation.provenanceKind !== "AiInference";
 
@@ -813,6 +874,8 @@ export function SecurityEvidencePathInspectPanel(props: {
   readonly hasInventoryRows?: boolean;
   readonly selectPromptPreset?: EnterpriseCompactEmptyStateProps;
   readonly showFocusPathInspectShortcutHint?: boolean;
+  /** Optional architecture run id for FND-115 contradiction hydration on this path's snapshot. */
+  readonly linkedRunId?: string | null;
 }) {
   const selectedFinding = props.selectedFinding ?? props.selectedFindingSummary;
   const selectedPath = props.selectedPath ?? props.selectedPathSummary;
@@ -1064,6 +1127,15 @@ export function SecurityEvidencePathInspectPanel(props: {
             securityEvidencePathId={resolvedPathId}
             disabled={partialCapture}
           />
+          {props.linkedRunId != null
+          && props.linkedRunId.trim().length > 0
+          && pathQuery.data.snapshotId != null
+          && pathQuery.data.snapshotId.trim().length > 0 ? (
+            <PathInspectSnapshotEvidenceContradiction
+              snapshotId={pathQuery.data.snapshotId.trim()}
+              linkedRunId={props.linkedRunId.trim()}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             <StatusTag kind="neutral" label={formatSecurityEvidencePathKindLabel(pathQuery.data.pathKind)} title={pathQuery.data.pathKind} />
             <StatusTag
@@ -1150,6 +1222,7 @@ export function SecurityEvidencePathInspectPanel(props: {
 
           <PathExplanationSection
             pathId={resolvedPathId}
+            pathKind={pathQuery.data.pathKind}
             targetLabel={`Path ${resolvedPathId}`}
             explanation={explanation}
             explanationError={explanationError}
@@ -1205,6 +1278,7 @@ export function SecurityEvidencePathInspectPanel(props: {
               hops={pathQuery.data.hops}
               weakestHopOrdinal={pathQuery.data.weakestHopOrdinal}
               snapshotId={pathQuery.data.snapshotId}
+              linkedRunId={props.linkedRunId}
             />
           ) : (
             <p

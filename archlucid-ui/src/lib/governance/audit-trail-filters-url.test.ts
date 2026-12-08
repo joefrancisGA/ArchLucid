@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  auditTrailActionHrefFromSearch,
   parseAuditTrailActionFromSearch,
   parseAuditTrailActorFromSearch,
   parseAuditTrailSearchQueryFromSearch,
@@ -14,6 +15,13 @@ describe("audit-trail-filters-url parsers", () => {
   it("trims padded actor and search query tokens", () => {
     expect(parseAuditTrailActorFromSearch(" architect@contoso.com ")).toBe("architect@contoso.com");
     expect(parseAuditTrailSearchQueryFromSearch(" correlation-1 ")).toBe("correlation-1");
+  });
+
+  it("writes normalized audit action chips without invisible format characters in the URL", () => {
+    const zwj = "\u200D";
+    const href = auditTrailActionHrefFromSearch("", `${zwj}ReviewCompleted${zwj}`);
+
+    expect(href).toBe("/governance/audit?action=ReviewCompleted");
   });
 
   it("strips zero-width format characters from pasted audit filter tokens", () => {

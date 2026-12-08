@@ -86,6 +86,21 @@ class SecureNowCognitiveLoadTests(unittest.TestCase):
             errors = validate(root)
             self.assertTrue(any("blank-list boundary" in error for error in errors))
 
+    def test_missing_diagram_question_empty_boundary_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_tree(root)
+            path = root / "archlucid-ui/src/lib/product-line/securenow-question-queue-empty-copy.ts"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "No diagram question yet. Name the review question, then attach it to one path.",
+                    "",
+                ),
+                encoding="utf-8",
+            )
+            errors = validate(root)
+            self.assertTrue(any("diagram question empty state" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

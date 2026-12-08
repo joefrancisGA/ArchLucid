@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "findingId": "severe",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Critical",
+      "obligation": "RecordedNone",
+      "expectPending": true,
+      "expectNotice": "review-required",
+      "expectPreview": "review-required"
+    },
+    {
+      "findingId": "stable",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Info",
+      "obligation": "RecordedNone",
+      "expectPending": false,
+      "expectNotice": "log-only",
+      "expectPreview": "log-only"
+    },
+    {
+      "findingId": "stable",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Info",
+      "obligation": "RecordedNone",
+      "hasComparableEvidenceCoverage": false,
+      "expectPending": true,
+      "expectNotice": "review-required",
+      "expectPreview": "review-required"
+    },
+    {
+      "findingId": "severe",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Critical",
+      "obligation": "RecordedNone",
+      "scopeVerified": false,
+      "expectPending": true,
+      "expectNotice": "review-required",
+      "expectPreview": "review-required"
+    },
+    {
+      "findingId": "severe",
+      "originalSeverity": "Info",
+      "correctedSeverity": "Warning",
+      "obligation": "RecordedRequired",
+      "expectPending": false,
+      "expectNotice": "notice-required",
+      "expectPreview": "notice-required"
+    }
+  ]
+}

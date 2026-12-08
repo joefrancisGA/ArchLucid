@@ -257,6 +257,7 @@ public sealed class ExportReplayServiceReplayAsyncTests
                 It.IsAny<PersistedAnalysisExportRequest?>(),
                 It.IsAny<string?>(),
                 It.IsAny<bool>(),
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(persistedRow);
 
@@ -279,6 +280,7 @@ public sealed class ExportReplayServiceReplayAsyncTests
                 It.IsAny<PersistedAnalysisExportRequest?>(),
                 It.IsAny<string?>(),
                 It.IsAny<bool>(),
+                It.IsAny<Guid?>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
         consultingDocx.Verify(

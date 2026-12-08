@@ -107,39 +107,109 @@ public sealed class SqlSecureNowAnalysisRecoveryJobs(ISqlConnectionFactory facto
         );
         IF @Capacity > 4 SET @Capacity = 4;
 
-        INSERT dbo.SecureNowAnalysisRecoveryJobs
-            (TenantId, WorkspaceId, ProjectId, SnapshotId, SubscriptionId, FullRecompute,
-             InputVersion, AdmittedUtc, DeadlineUtc)
-        OUTPUT INSERTED.TenantId, INSERTED.WorkspaceId, INSERTED.ProjectId, INSERTED.SnapshotId,
-               INSERTED.SubscriptionId, INSERTED.FullRecompute, INSERTED.InputVersion,
-               INSERTED.AdmittedUtc, INSERTED.DeadlineUtc, INSERTED.Outcome
-        SELECT TOP (@Capacity) s.TenantId, s.WorkspaceId, s.ProjectId, s.SnapshotId, s.SubscriptionId,
-               @FullRecompute, @InputVersion, @Now, DATEADD(second, @RunTimeoutSeconds, @Now)
-        FROM dbo.AzureInventorySnapshots s
-        INNER JOIN dbo.Projects p ON p.Id = s.ProjectId AND p.TenantId = s.TenantId
-            AND p.WorkspaceId = s.WorkspaceId AND p.IsDeleted = 0
-        WHERE @Capacity > 0 AND s.TenantId = @TenantId
-          AND s.WorkspaceId <> @Empty AND s.ProjectId <> @Empty AND s.SnapshotId <> @Empty
-          AND s.CaptureStatus = @SucceededStatus AND s.ErrorCount = 0 AND s.CompletenessScore = 1
-          AND DATALENGTH(s.ContentHashSha256) = 32 AND s.CapturedUtc <= @Now
-          AND DATALENGTH(s.SubscriptionId) = 72
-          AND TRY_CONVERT(uniqueidentifier, s.SubscriptionId) <> @Empty
-          AND NOT EXISTS (
-              SELECT 1 FROM dbo.AzureInventorySnapshots newer
-              WHERE newer.TenantId = s.TenantId AND newer.WorkspaceId = s.WorkspaceId AND newer.ProjectId = s.ProjectId
-                AND newer.SnapshotId <> s.SnapshotId
-                AND DATALENGTH(newer.SubscriptionId) = 72
-                AND TRY_CONVERT(uniqueidentifier, newer.SubscriptionId) = TRY_CONVERT(uniqueidentifier, s.SubscriptionId)
-                AND newer.CaptureStatus IN (@SucceededStatus, @PartialStatus)
-                AND (newer.CapturedUtc >= s.CapturedUtc
-                     OR (newer.CapturedUtc IS NULL AND newer.UpdatedUtc >= s.UpdatedUtc))
-          )
-          AND NOT EXISTS (
-              SELECT 1 FROM dbo.SecureNowAnalysisRecoveryJobs j WITH (UPDLOCK, HOLDLOCK)
-              WHERE j.TenantId = s.TenantId AND j.WorkspaceId = s.WorkspaceId AND j.ProjectId = s.ProjectId
-                AND j.SnapshotId = s.SnapshotId
-          )
-        ORDER BY s.UpdatedUtc, s.SnapshotId;
+        DECLARE @inserted TABLE
+        (
+            TenantId UNIQUEIDENTIFIER NOT NULL,
+            WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+            ProjectId UNIQUEIDENTIFIER NOT NULL,
+            SnapshotId UNIQUEIDENTIFIER NOT NULL,
+            SubscriptionId NVARCHAR(128) NULL,
+            FullRecompute BIT NOT NULL,
+            InputVersion CHAR(64) NOT NULL,
+            AdmittedUtc DATETIME2(7) NOT NULL,
+            DeadlineUtc DATETIME2(7) NOT NULL,
+            Outcome NVARCHAR(16) NULL
+        );
+
+        IF @Capacity > 0
+        BEGIN
+            INSERT dbo.SecureNowAnalysisRecoveryJobs
+                (TenantId, WorkspaceId, ProjectId, SnapshotId, SubscriptionId, FullRecompute,
+                 InputVersion, AdmittedUtc, DeadlineUtc)
+            OUTPUT INSERTED.TenantId, INSERTED.WorkspaceId, INSERTED.ProjectId, INSERTED.SnapshotId,
+                   INSERTED.SubscriptionId, INSERTED.FullRecompute, INSERTED.InputVersion,
+                   INSERTED.AdmittedUtc, INSERTED.DeadlineUtc, INSERTED.Outcome
+              INTO @inserted
+            SELECT TOP (@Capacity) s.TenantId, s.WorkspaceId, s.ProjectId, s.SnapshotId, s.SubscriptionId,
+                   @FullRecompute, @InputVersion, @Now, DATEADD(second, @RunTimeoutSeconds, @Now)
+            FROM dbo.AzureInventorySnapshots s
+            INNER JOIN dbo.Projects p ON p.Id = s.ProjectId AND p.TenantId = s.TenantId
+                AND p.WorkspaceId = s.WorkspaceId AND p.IsDeleted = 0
+            WHERE s.TenantId = @TenantId
+              AND s.WorkspaceId <> @Empty AND s.ProjectId <> @Empty AND s.SnapshotId <> @Empty
+              AND s.CaptureStatus = @SucceededStatus AND s.ErrorCount = 0 AND s.CompletenessScore = 1
+              AND DATALENGTH(s.ContentHashSha256) = 32 AND s.CapturedUtc <= @Now
+              AND DATALENGTH(s.SubscriptionId) = 72
+              AND TRY_CONVERT(uniqueidentifier, s.SubscriptionId) <> @Empty
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.AzureInventorySnapshots newer
+                  WHERE newer.TenantId = s.TenantId AND newer.WorkspaceId = s.WorkspaceId AND newer.ProjectId = s.ProjectId
+                    AND newer.SnapshotId <> s.SnapshotId
+                    AND DATALENGTH(newer.SubscriptionId) = 72
+                    AND TRY_CONVERT(uniqueidentifier, newer.SubscriptionId) = TRY_CONVERT(uniqueidentifier, s.SubscriptionId)
+                    AND newer.CaptureStatus IN (@SucceededStatus, @PartialStatus)
+                    AND (newer.CapturedUtc >= s.CapturedUtc
+                         OR (newer.CapturedUtc IS NULL AND newer.UpdatedUtc >= s.UpdatedUtc))
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.SecureNowAnalysisRecoveryJobs j WITH (UPDLOCK, HOLDLOCK)
+                  WHERE j.TenantId = s.TenantId AND j.WorkspaceId = s.WorkspaceId AND j.ProjectId = s.ProjectId
+                    AND j.SnapshotId = s.SnapshotId
+              )
+            ORDER BY s.UpdatedUtc, s.SnapshotId;
+        END;
+
+        DECLARE @Remaining int = @Capacity - (SELECT COUNT(*) FROM @inserted);
+
+        IF @Remaining > 0
+          AND OBJECT_ID(N'dbo.InventoryChangeDeliveryCheckpointApplied', N'U') IS NOT NULL
+        BEGIN
+            INSERT dbo.SecureNowAnalysisRecoveryJobs
+                (TenantId, WorkspaceId, ProjectId, SnapshotId, SubscriptionId, FullRecompute,
+                 InputVersion, AdmittedUtc, DeadlineUtc)
+            OUTPUT INSERTED.TenantId, INSERTED.WorkspaceId, INSERTED.ProjectId, INSERTED.SnapshotId,
+                   INSERTED.SubscriptionId, INSERTED.FullRecompute, INSERTED.InputVersion,
+                   INSERTED.AdmittedUtc, INSERTED.DeadlineUtc, INSERTED.Outcome
+              INTO @inserted
+            SELECT TOP (@Remaining) s.TenantId, s.WorkspaceId, s.ProjectId, s.SnapshotId, s.SubscriptionId,
+                   @FullRecompute, @InputVersion, @Now, DATEADD(second, @RunTimeoutSeconds, @Now)
+            FROM dbo.InventoryChangeDeliveryCheckpointApplied obs
+            INNER JOIN dbo.AzureInventorySnapshots s ON s.TenantId = obs.TenantId
+                AND s.WorkspaceId = obs.WorkspaceId AND s.ProjectId = obs.ProjectId
+                AND s.SubscriptionId = obs.SubscriptionId
+                AND LOWER(obs.ObservationId) = LOWER(CONVERT(nvarchar(36), s.SnapshotId))
+            INNER JOIN dbo.Projects p ON p.Id = s.ProjectId AND p.TenantId = s.TenantId
+                AND p.WorkspaceId = s.WorkspaceId AND p.IsDeleted = 0
+            WHERE s.TenantId = @TenantId
+              AND s.WorkspaceId <> @Empty AND s.ProjectId <> @Empty AND s.SnapshotId <> @Empty
+              AND s.CaptureStatus = @SucceededStatus AND s.ErrorCount = 0 AND s.CompletenessScore = 1
+              AND DATALENGTH(s.ContentHashSha256) = 32 AND s.CapturedUtc <= @Now
+              AND DATALENGTH(s.SubscriptionId) = 72
+              AND TRY_CONVERT(uniqueidentifier, s.SubscriptionId) <> @Empty
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.AzureInventorySnapshots newer
+                  WHERE newer.TenantId = s.TenantId AND newer.WorkspaceId = s.WorkspaceId AND newer.ProjectId = s.ProjectId
+                    AND newer.SnapshotId <> s.SnapshotId
+                    AND DATALENGTH(newer.SubscriptionId) = 72
+                    AND TRY_CONVERT(uniqueidentifier, newer.SubscriptionId) = TRY_CONVERT(uniqueidentifier, s.SubscriptionId)
+                    AND newer.CaptureStatus IN (@SucceededStatus, @PartialStatus)
+                    AND (newer.CapturedUtc >= s.CapturedUtc
+                         OR (newer.CapturedUtc IS NULL AND newer.UpdatedUtc >= s.UpdatedUtc))
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM dbo.SecureNowAnalysisRecoveryJobs j WITH (UPDLOCK, HOLDLOCK)
+                  WHERE j.TenantId = s.TenantId AND j.WorkspaceId = s.WorkspaceId AND j.ProjectId = s.ProjectId
+                    AND j.SnapshotId = s.SnapshotId
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM @inserted already WHERE already.SnapshotId = s.SnapshotId
+              )
+            ORDER BY obs.Ordinal, s.SnapshotId;
+        END;
+
+        SELECT TenantId, WorkspaceId, ProjectId, SnapshotId, SubscriptionId, FullRecompute, InputVersion,
+               AdmittedUtc, DeadlineUtc, Outcome
+        FROM @inserted;
         """;
 
     public async Task<SecureNowAnalysisRecoveryJob?> TryGetAsync(ProjectScopeKey scope, Guid snapshotId, CancellationToken ct)

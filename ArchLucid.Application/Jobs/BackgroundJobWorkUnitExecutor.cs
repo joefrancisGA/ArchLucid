@@ -8,23 +8,28 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.Jobs;
 
 /// <summary>
 ///     Loads run detail from persistence and runs DOCX export pipelines for queued work units.
 /// </summary>
+/// <remarks>
+///     <paramref name="workUnitScopeResolver"/> is optional so stale PR tips keep compiling after the
+///     scope-resolver DI dependency landed (FND-061 CS7036). Hosted DI still injects the real resolver;
+///     omitted resolvers fail closed on <see cref="ExecuteAsync"/>.
+/// </remarks>
 public sealed class BackgroundJobWorkUnitExecutor(
     IRunDetailQueryService runDetailQuery,
     IArchitectureAnalysisService architectureAnalysisService,
     IArchitectureAnalysisDocxExportService docxExportService,
     IArchitectureAnalysisConsultingDocxExportService consultingDocxExportService,
     IAuditService auditService,
+    IRunExportAuditService runExportAuditService,
     ITenantDeletionService tenantDeletionService,
     IItsmOutboundIssueCreationService itsmOutboundIssueCreationService,
     IFindingVerificationService findingVerificationService,
-    IBackgroundJobWorkUnitScopeResolver workUnitScopeResolver) : IBackgroundJobWorkUnitExecutor
+    IBackgroundJobWorkUnitScopeResolver? workUnitScopeResolver = null) : IBackgroundJobWorkUnitExecutor
 {
     private readonly IRunDetailQueryService _runDetailQuery = runDetailQuery ?? throw new ArgumentNullException(nameof(runDetailQuery));
 
@@ -39,6 +44,9 @@ public sealed class BackgroundJobWorkUnitExecutor(
 
     private readonly IAuditService _auditService = auditService ?? throw new ArgumentNullException(nameof(auditService));
 
+    private readonly IRunExportAuditService _runExportAuditService =
+        runExportAuditService ?? throw new ArgumentNullException(nameof(runExportAuditService));
+
     private readonly ITenantDeletionService _tenantDeletionService =
         tenantDeletionService ?? throw new ArgumentNullException(nameof(tenantDeletionService));
 
@@ -49,7 +57,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         findingVerificationService ?? throw new ArgumentNullException(nameof(findingVerificationService));
 
     private readonly IBackgroundJobWorkUnitScopeResolver _workUnitScopeResolver =
-        workUnitScopeResolver ?? throw new ArgumentNullException(nameof(workUnitScopeResolver));
+        workUnitScopeResolver ?? MissingBackgroundJobWorkUnitScopeResolver.Instance;
 
     public async Task<BackgroundJobFile> ExecuteAsync(BackgroundJobWorkUnit workUnit, CancellationToken cancellationToken)
     {
@@ -151,7 +159,16 @@ public sealed class BackgroundJobWorkUnitExecutor(
             throw new InvalidOperationException($"Run '{unit.Payload.RunId}' was not found.");
         request.PreloadedRunDetail = detail;
         byte[] bytes = await _docxExportService.GenerateDocxAsync(await _architectureAnalysisService.BuildAsync(request, cancellationToken), cancellationToken);
-        await LogArchitectureDocxExportGeneratedAsync(unit.Payload.RunId, "analysis-report-docx-async", bytes.Length, unit.FileName, cancellationToken);
+        await RecordAsyncDocxExportAsync(
+            unit.Payload.RunId,
+            RunExportAuditNames.AnalysisReportDocxAsync,
+            unit.FileName,
+            detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
+            BackgroundJobDocxExportAuditMapper.FromAnalysisPayload(unit.Payload),
+            bytes.Length,
+            templateProfile: null,
+            cancellationToken);
         return new BackgroundJobFile(unit.FileName, unit.ContentType, bytes);
     }
 
@@ -191,32 +208,62 @@ public sealed class BackgroundJobWorkUnitExecutor(
             throw new InvalidOperationException(brandingError);
 
         byte[] bytes = await _consultingDocxExportService.GenerateDocxAsync(report, branding, cancellationToken);
-        await LogArchitectureDocxExportGeneratedAsync(p.RunId, "analysis-report-consulting-docx-async", bytes.Length, unit.FileName, cancellationToken);
+        await RecordAsyncDocxExportAsync(
+            p.RunId,
+            RunExportAuditNames.AnalysisReportConsultingDocxAsync,
+            unit.FileName,
+            detail.Run.CurrentManifestVersion,
+            detail.Run.GoldenManifestId,
+            BackgroundJobDocxExportAuditMapper.FromConsultingPayload(p),
+            bytes.Length,
+            templateProfile: p.TemplateProfile,
+            cancellationToken);
         return new BackgroundJobFile(unit.FileName, unit.ContentType, bytes);
     }
 
-    private async Task LogArchitectureDocxExportGeneratedAsync(string runId, string exportChannel, int byteCount, string fileName,
+    private async Task RecordAsyncDocxExportAsync(
+        string runId,
+        string exportType,
+        string fileName,
+        string? manifestVersion,
+        Guid? manifestId,
+        PersistedAnalysisExportRequest analysisRequest,
+        int byteCount,
+        string? templateProfile,
         CancellationToken cancellationToken)
     {
-        Guid correlationSuffix = Guid.NewGuid();
-        DateTime occurredUtc = TimeProvider.System.UtcNowDateTime();
-        Guid? auditRunId = TryParseRunGuid(runId);
-        await _auditService.LogAsync(
-            new AuditEvent
-            {
-                OccurredUtc = occurredUtc,
-                EventType = AuditEventTypes.ArchitectureDocxExportGenerated,
-                CorrelationId = $"{exportChannel}:{runId}:{correlationSuffix:N}",
-                RunId = auditRunId,
-                DataJson = JsonSerializer.Serialize(new { runId, exportChannel, byteCount, fileName }, AuditJsonSerializationOptions.Instance)
-            }, cancellationToken);
+        await _runExportAuditService.RecordAsync(
+            runId,
+            exportType,
+            RunExportAuditNames.FormatDocx,
+            fileName,
+            templateProfile,
+            templateProfileDisplayName: null,
+            wasAutoSelected: false,
+            resolutionReason: RunExportAuditNames.ResolutionAsyncBackgroundJob,
+            manifestVersion,
+            analysisRequest,
+            notes: $"byteCount={byteCount}",
+            emitArchitectureDocxExportGeneratedAudit: true,
+            manifestId,
+            cancellationToken);
     }
 
-    private static Guid? TryParseRunGuid(string runId)
+    /// <summary>
+    ///     Fail-closed stand-in when tests omit the resolver after the DI dependency was added.
+    /// </summary>
+    private sealed class MissingBackgroundJobWorkUnitScopeResolver : IBackgroundJobWorkUnitScopeResolver
     {
-        if (Guid.TryParseExact(runId, "N", out Guid guid) || Guid.TryParse(runId, out guid))
-            return guid;
+        public static MissingBackgroundJobWorkUnitScopeResolver Instance { get; } = new();
 
-        return null;
+        public Task<ScopeContext> ResolveAsync(
+            BackgroundJobWorkUnit workUnit,
+            CancellationToken cancellationToken = default)
+        {
+            _ = workUnit;
+            _ = cancellationToken;
+            throw new InvalidOperationException(
+                "IBackgroundJobWorkUnitScopeResolver was not provided to BackgroundJobWorkUnitExecutor.");
+        }
     }
 }

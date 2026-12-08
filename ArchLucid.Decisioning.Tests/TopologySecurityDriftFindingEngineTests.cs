@@ -19,6 +19,18 @@ namespace ArchLucid.Decisioning.Tests;
 public sealed class TopologySecurityDriftFindingEngineTests
 {
     [Fact]
+    public async Task AnalyzeAsync_when_prior_graph_snapshot_bound_but_load_returns_null_throws()
+    {
+        TopologySecurityDriftFindingEngine engine = CreateEngine(null);
+        FindingAnalysisContext context = BuildContext(Guid.NewGuid());
+
+        Func<Task> act = () => engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*requires prior graph snapshot*");
+    }
+
+    [Fact]
     public async Task AnalyzeAsync_without_prior_graph_records_held_check_and_returns_empty()
     {
         HeldCheckLedger ledger = new();

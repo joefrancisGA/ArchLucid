@@ -2,21 +2,20 @@
 
 import { AssessmentCorrectionStatusPanel } from "@/components/governance/AssessmentCorrectionStatusPanel";
 import {
-  isAssessmentCorrectionDescriptorSha256,
-  isAssessmentCorrectionGuid,
-} from "@/lib/historical-revalidation/assessment-correction-status-api";
+  RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID,
+  sealedAssessmentCorrectionPinReady,
+} from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
 
 import { RunDetailAssessmentCorrectionStatusHonestyStrip } from "./RunDetailAssessmentCorrectionStatusHonestyStrip";
+import { RunDetailAssessmentCorrectionStatusArtifactsAffordance } from "./RunDetailAssessmentCorrectionStatusArtifactsAffordance";
 
 export type RunDetailAssessmentCorrectionStatusStripProps = {
   readonly manifestId: string | null;
   readonly assessmentId?: string | null;
   readonly descriptorSha256?: string | null;
+  readonly runId?: string | null;
+  readonly tabbedWorkspace?: boolean;
 };
-
-function sealedAssessmentPinReady(assessmentId: string, descriptorSha256: string): boolean {
-  return isAssessmentCorrectionGuid(assessmentId) && isAssessmentCorrectionDescriptorSha256(descriptorSha256);
-}
 
 export function RunDetailAssessmentCorrectionStatusStrip(
   props: RunDetailAssessmentCorrectionStatusStripProps,
@@ -31,17 +30,37 @@ export function RunDetailAssessmentCorrectionStatusStrip(
   const trimmedDescriptor =
     typeof props.descriptorSha256 === "string" ? props.descriptorSha256.trim().toLowerCase() : "";
 
-  if (sealedAssessmentPinReady(trimmedAssessmentId, trimmedDescriptor)) {
+  if (sealedAssessmentCorrectionPinReady(trimmedAssessmentId, trimmedDescriptor)) {
     return (
-      <div data-testid="run-detail-assessment-correction-panel">
+      <div
+        id={RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID}
+        className="scroll-mt-24"
+        data-testid="run-detail-assessment-correction-panel"
+      >
         <AssessmentCorrectionStatusPanel
           initialOriginalAssessmentId={trimmedAssessmentId}
           initialOriginalDescriptorSha256={trimmedDescriptor}
           autoLoad
         />
+        {props.tabbedWorkspace === true && typeof props.runId === "string" && props.runId.trim().length > 0 ? (
+          <RunDetailAssessmentCorrectionStatusArtifactsAffordance
+            runId={props.runId.trim()}
+            assessmentId={trimmedAssessmentId}
+            descriptorSha256={trimmedDescriptor}
+            tabbedWorkspace
+          />
+        ) : null}
       </div>
     );
   }
 
-  return <RunDetailAssessmentCorrectionStatusHonestyStrip manifestId={manifestId} />;
+  return (
+    <div
+      id={RUN_DETAIL_ASSESSMENT_CORRECTION_STATUS_SECTION_ID}
+      className="scroll-mt-24"
+      data-testid="run-detail-assessment-correction-honesty-wrap"
+    >
+      <RunDetailAssessmentCorrectionStatusHonestyStrip manifestId={manifestId} />
+    </div>
+  );
 }

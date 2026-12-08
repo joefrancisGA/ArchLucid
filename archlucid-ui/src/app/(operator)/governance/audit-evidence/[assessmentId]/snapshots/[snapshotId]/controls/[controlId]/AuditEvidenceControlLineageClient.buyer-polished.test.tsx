@@ -51,8 +51,23 @@ vi.mock("@/components/product-line/ProductLineProvider", () => ({
   useProductLine: () => ({ productLine: "architecture" }),
 }));
 
+vi.mock("@/lib/demo-ui-env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/demo-ui-env")>();
+
+  return {
+    ...actual,
+    isBuyerPolishedOperatorShellEnv: (): boolean => true,
+  };
+});
+
+vi.mock("@/components/LayerHeader", () => ({
+  LayerHeader: () => <div data-testid="layer-header-stub" />,
+}));
+
 import {
   AUDIT_EVIDENCE_CONTROL_LINEAGE_BACK_TO_LOOKUP_ACTION,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_START_HERE_HELPER,
+  AUDIT_EVIDENCE_CONTROL_LINEAGE_FIRST_VIEWPORT_TEST_ID,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_PRIMARY_CONTENT_ID,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_RETRY_ACTION,
   AUDIT_EVIDENCE_CONTROL_LINEAGE_SKIP_LINK_LABEL,
@@ -82,6 +97,7 @@ describe("AuditEvidenceControlLineageClient buyer-polished chrome", () => {
     );
     expect(screen.getByTestId("audit-evidence-control-lineage-claim-discipline")).toBeInTheDocument();
     expect(screen.getByTestId("audit-evidence-lineage-error-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("audit-evidence-control-lineage-orientation-bottom")).toBeInTheDocument();
     expect(screen.getByTestId("audit-evidence-control-lineage-sources")).toBeInTheDocument();
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
 
@@ -134,6 +150,11 @@ describe("AuditEvidenceControlLineageClient buyer-polished chrome", () => {
     render(<AuditEvidenceControlLineageClient {...ids} />);
 
     expect(screen.queryByText(/assessmentId=/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId("audit-evidence-lineage-route-metadata")).not.toBeInTheDocument();
+    expect(screen.getByTestId(AUDIT_EVIDENCE_CONTROL_LINEAGE_FIRST_VIEWPORT_TEST_ID)).toBeInTheDocument();
+    expect(screen.getByTestId("audit-evidence-control-lineage-buyer-start-here-helper")).toHaveTextContent(
+      AUDIT_EVIDENCE_CONTROL_LINEAGE_BUYER_START_HERE_HELPER,
+    );
     expect(screen.getByTestId("audit-evidence-positive-checkbox")).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(screen.getByTestId("audit-evidence-positive-checkbox"));

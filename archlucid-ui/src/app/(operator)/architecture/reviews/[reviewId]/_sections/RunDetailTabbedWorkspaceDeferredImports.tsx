@@ -29,6 +29,7 @@ export {
   RunDetailWorkspaceBlockingBannerDeferred,
   RunDetailWorkspaceSummaryStripDeferred,
   RunDetailTabbedSectionNavDeferred,
+  RunDetailActivityTabSectionNavDeferred,
 } from "./run-detail-page-view-deferred-chunks";
 export { RunDetailBelowFoldSectionsDeferred } from "./RunDetailBelowFoldSectionsDeferred";
 export { resolveRunDetailSponsorBriefingSection } from "./resolve-run-detail-sponsor-briefing-section";

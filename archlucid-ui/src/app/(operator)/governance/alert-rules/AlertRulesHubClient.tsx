@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-import { AlertRulesAlertsInboxVocabularyRail } from "@/components/AlertRulesAlertsInboxVocabularyRail";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WhyDisabledCtaHint } from "@/components/usability/WhyDisabledCtaHint";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
@@ -26,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { AlertRulesHubRefreshProvider, useAlertRulesHubRefresh } from "@/lib/alerts-hub-refresh-context";
 import {
   AlertRoutingContentDeferred,
+  AlertRulesAlertsInboxVocabularyRailDeferred,
   AlertRulesContentDeferred,
   AlertSimulationTuningSectionDeferred,
   CompositeAlertRulesContentDeferred,
@@ -264,7 +264,7 @@ function AlertRulesHubTabShell(props: {
         </div>
 
         {buyerPolishedShell ? null : (
-          <AlertRulesAlertsInboxVocabularyRail currentSurfaceId="alert-rules" />
+          <AlertRulesAlertsInboxVocabularyRailDeferred currentSurfaceId="alert-rules" />
         )}
 
         <div data-testid="alert-rules-hub-orientation-bottom">

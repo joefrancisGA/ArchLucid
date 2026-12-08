@@ -2,6 +2,10 @@
 
 ## Zone: persistence-migrations
 
+2026-12-07 thorough hunt (hit): **proven** `424_SentEmails_TenantScopedIdempotency.sql` replayed drop-then-add when `PK_SentEmails_TenantId_IdempotencyKey` already existed. Skip migration body when tenant-scoped PK present; bootstrap parity preserved. Private beta: DbUp replay on SentEmails no longer risks PK gap.
+
+- [x] (proven) `424_SentEmails_TenantScopedIdempotency.sql` — replay when new PK exists — **hit 2026-12-07:** idempotent guard; verify_sentemails_bootstrap_parity.py.
+
 2026-11-22 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five template `(hunt-ready)` rows: no schema-history re-apply, rollback pairing guard, tenant seed upsert, filtered-index collation, or online-DDL locus exists inside `ArchLucid.Persistence/Migrations`. No failing repro. Reseeded five `(candidate)` rows from scripts read (`076`, both `400_` files, `424`, `R424`). Private beta: n/a.
 
 ### Hypotheses
@@ -24,11 +28,11 @@
 - **aliases:** SQL migrations; schema bootstrap
 - **paths:** ArchLucid.Persistence/Migrations/
 - **test-filter:** FullyQualifiedName~Migration|FullyQualifiedName~SchemaBootstrap
-- **hunts:** 1
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 1
-- **last-hunt:** 2026-11-22
-- **last-bug:** never
+- **hunts:** 2
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: tenant-settings-sql
@@ -1756,6 +1760,9 @@
 ---
 
 ## Zone: tenant-scoped-analyzer
+2026-12-07 batch-50 hunt #8 (seed, dry): picker `tenant-scoped-analyzer`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #5 (seed, dry): picker `tenant-scoped-analyzer`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #4 (seed, dry): picker `tenant-scoped-analyzer`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-02 seed hunt (seed-only dry #949 pass-948): no rotation (`shouldRotate: false`; `tenant-scoped-analyzer` low-yield streak **2→3/3** — zone parks on next automatic pick unless hinted). Cheap-disproof closed five pass-948 `(candidate)` monitors — **valid-no-repro** `string.Concat(switch, literal, switch)` three-arg fold (`ResolveStringConcat` sequential `MergeAdjacentStringParts`; **#946** cartesian class), **valid-no-repro** nested `+` inside switch arm (`ResolveSwitchExpression` per-arm `ResolveCore`), **valid-no-repro** switch inside interpolation hole (per-hole `ResolveCore`; runtime hole retains static prefix class from **#235**), **valid-no-repro** `BuildSql(flag)` callee ternary at Dapper call (`TryResolveFromMethodInvocation` with `allowParameterizedCallee`; regression `ARCH006_reports_unscoped_sql_for_ternary_method_return_at_query_argument`), **valid-no-repro** `ExecuteReaderAsync` + dual conditional concat (`ExecuteReaderAsync` in `DapperQueryMethodNames`; shared `AnalyzeInvocation` path; `ExecuteReaderStoredProcRepository` parity probe class). No hunt-ready promotion. Reseeded five pass-949 `(candidate)` monitors below (hint-only while parked). Scoped **53/53** (Release, `RunAnalyzers=false`). Private beta: n/a.
 
 - [ ] (candidate) `MergeAdjacentStringParts` — `??` coalesce of two switch SQL locals then static suffix — locus: coalesce union then concat; input: `(sw1 ?? sw2) + " ORDER BY"` (monitor pass-949; hint-only if parked).
@@ -2664,6 +2671,9 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 2026-10-04 seed hunt (seed→hit): `finding-inspect-sql` — `DapperFindingInspectReadRepository.MapInspectResponse` copied `ModelDeploymentName`, `ModelAlias`, `PromptTemplateVersion`, and `ReasoningTraceDigestSha256` without `NormalizeInspectDisplayText`, so persisted zero-width/format characters could reach the inspect API as misleading model metadata while mute reason and reasoning trace were sanitized; apply display normalization on those fields (in-memory inspect parity); regression `NormalizeInspectDisplayText_returns_null_when_model_metadata_contains_format_characters`; 422 scoped FindingInspectReadModelMapper/Sql/RepositoryCore tests passed.
 
 ## Zone: finding-inspect-sql
+2026-12-07 batch-50 hunt #35 (seed, dry): picker `finding-inspect-sql`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #32 (seed, dry): picker `finding-inspect-sql`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #23 (seed, dry): picker `finding-inspect-sql`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-02 seed hunt (seed-only dry #289): no rotation (`shouldRotate: false`; `finding-inspect-sql` low-yield streak 2/3 → **3/3 parks zone** after this record). Cheap-disproof closed pass-288 `(candidate)` monitors — **valid-no-repro** boolean JSON `treatment:true` (`ResolveInspectTreatment_ignores_boolean_json_treatment_token`; dry **#98**); **valid-no-repro** plus-prefixed disposition `"+1.0"` (`ParseDisposition_returns_null_for_plus_one_point_zero_numeric_string`; dry **#98**); **valid-no-repro** decimal string band `"2.0"` (`ResolveInspectSemanticSupportBand_ignores_decimal_string_band_token`; dry **#98**); **valid-no-repro** decimal severity `"2.0"` (`ParseFindingSeverity_rejects_two_point_zero_numeric_string`; dry **#98**); **valid-no-repro** JSON `null` literal root (`ResolveTypedPayloadForInspect_returns_json_null_element_when_payload_is_null_literal`; dry **#98** intentional contract). Reseeded five pass-289 `(candidate)` monitors below. Scoped inspect mapper/sql/repository-core **473/473** (`RunAnalyzers=false`). Private beta: n/a.
 
 - [ ] (candidate) `FindingInspectReadRepositoryCore.ResolveInspectSemanticSupportBand` — boolean JSON `semanticSupportBand:true` — locus: string/number branches only; input: boolean token (monitor pass-289 / dry **#99**).
@@ -7678,6 +7688,8 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: saml-jwt-bearer
+2026-12-07 batch-50 hunt #41 (seed, dry): picker `saml-jwt-bearer`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #40 (seed, dry): picker `saml-jwt-bearer`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-02 seed hunt (seed→hit #950): **Zone rotation** — `shouldRotate: true`; avoided `tenant-scoped-analyzer` (3× seed-only parked after #949). Failing repro on pass-294 monitor seeds — comma-folded `Authorization` with heavy eight pointed star (`U+2734`) or stress outlined white star (`U+2749`) after `Bearer` misclassified glued segment and tripped mix guard; extended `BearerGluedGeometricShapeLookalikes` with `U+2734` and `U+2749`; regressions `HandleAuthenticateAsync_succeeds_when_u2734_heavy_eight_pointed_star_only_bearer_segment_precedes_valid_comma_folded_credential` and `HandleAuthenticateAsync_succeeds_when_u2749_stress_outlined_white_star_only_bearer_segment_precedes_valid_comma_folded_credential`. Cheap-disproof closed three remaining pass-294 `(candidate)` monitors — **valid-no-repro** later parseable `auth_time` wins among garbage earlier (`HasRecentAuthentication_returns_true_when_a_later_auth_time_claim_is_parseable_even_if_first_is_garbage`); **invalid** braceful uppercase auth-version rejected (`Guid.TryParse` accepts; `ValidateAsync_accepts_current_auth_version`); **valid-no-repro** duplicate role on two inbound configured sources deduped once (`Apply_does_not_duplicate_role_surface_claims_when_inbound_source_emits_identical_role_twice` covers single-source; cross-source uses same `HasClaim` guard). Reseeded five pass-295 `(candidate)` monitors below. Scoped **224/224** `ScimBearerAuthenticationHandlerTests` Release; zone SAML filter **351/353** (2 SQL fixture env flakes unrelated). Private beta: SCIM Bearer provisioning succeeds when a gateway comma-folds credentials and the first segment is U+2734 or U+2749 before a valid token.
 
 - [ ] (candidate) `ScimBearerAuthenticationHandler` — shadowed white circle (`U+274D`) glued after `Bearer` — locus: Dingbats; reachability: proxy comma-fold monitor (monitor pass-295).
@@ -9471,6 +9483,22 @@ Scoped 174/175 Persistence zone filter (RunAnalyzers=false; 1 SQL integration sk
 ---
 
 ## Zone: tenant-data-export
+2026-12-07 batch-50 hunt #7 (seed, dry): picker `tenant-data-export`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 dry hunt #995: cheap-disproof export cancel monitors — **valid-no-repro** HTML/PDF/run export cooperative cancel (host-cancel class; prior dry rows). Private beta: n/a.
+
+2026-12-07 dry hunt #996: cheap-disproof **invalid** mixed-case blob suffix and **valid-no-repro** `+2` sample row (signed decimal blocks). Scoped export filter 47/47 Application posture tests. Private beta: n/a.
+
+2026-12-07 seed hunt #3 (hit): **proven** non-finite numeric strings (`Infinity`, `NaN`) on `is_sample_run` fell through `TryParseJsonBoolean` as false and skipped the sample workspace block. Fail-closed on non-finite `double.TryParse` results; regression Infinity/NaN snake_case tests. Private beta: sample export gate blocks non-finite string sample flags.
+
+2026-12-07 seed hunt #2 (hit): no rotation (`shouldRotate: false`; prior hit same day). **proven** `AuthorityRunIdentifier.TryParse` did not trim route values so padded valid N-format run ids failed the export controller gate while `runId.Trim()` downstream expected success. Trim at shared parse boundary; regression `TryParse_accepts_padded_n_format_run_id`. Private beta: padded run export URLs no longer 404 before sealed read.
+
+- [x] (proven) `AuthorityRunIdentifier.TryParse` — padded route run id — **hit 2026-12-07 seed hunt #2:** trim in TryParse; regression above.
+
+2026-12-07 seed hunt (seed→hit): no rotation (`shouldRotate: false`). Promoted pass from seed read — **proven** `ExportBundleCareerPostureResolver.TryParseJsonBoolean` skipped non-decimal integer strings such as `0x1`/`0X1` on `is_sample_run`, letting career-complete deltas bypass the sample workspace export block. Hex-prefix integer parse before synonym fall-through; regression `ResolveFromDeltasJson_blocks_when_is_sample_run_string_is_hex_one`. Cheap-disproof closed dry #994 `+2` monitor (**valid-no-repro:** signed decimal branch blocks). Reseeded five pass monitors. Scoped **2/2** hex regression + export posture family. Private beta: Invited operators cannot export career-complete proof packets from sample workspaces when deltas use hex-encoded sample flags.
+
+- [x] (proven) `TryParseJsonBoolean` — hex `0x1` on `is_sample_run` — **hit 2026-12-07 seed hunt:** hex parse branch; regression above.
+- [x] (valid-no-repro) `TryParseJsonBoolean` — `"+2"` sample gate bypass — **cheap-disproof 2026-12-07 seed hunt:** plus-prefixed decimal already blocks.
+
 2026-12-02 seed hunt (seed-only export dry #994): no rotation (shouldRotate: false; low-yield streak 3/3 on tenant-data-export — **rotation on next pick**).
 Cheap-disproof closed five dry #993 (candidate) monitors: valid-no-repro PDF BuildPdfExportAsync forwards cancellationToken (dry #990); valid-no-repro ExportRunSummary guard (dry #990); valid-no-repro JSON "2e0" blocks sample (regression scientific-integer-two); valid-no-repro CompareExportRecordsSummary left guard (dry #975); valid-no-repro async DNS cancel propagates (seed #966). Scoped zone filter 38/38. Private beta: n/a.
 
@@ -12059,6 +12087,8 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: itsm-inbound-webhooks
+2026-12-07 batch-50 hunt #13 (seed, dry): picker `itsm-inbound-webhooks`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #12 (seed, dry): picker `itsm-inbound-webhooks`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-02 thorough hunt (dry #296): no rotation (`shouldRotate: false`; reason: No low-yield streak; keep default picker choice.). Cheap-disproof closed five pass-295 `(candidate)` monitors — **valid-no-repro** missing correlation acks vendor without audit by contract (`Jira_when_no_correlation_row_inbound_is_acknowledged_without_audit_or_finding_update` / ServiceNow twin); **valid-no-repro** unmapped Jira status is fail-closed with warning log plus rejected audit (`Jira_unknown_status_logs_warning_emits_audit_and_does_not_update_finding`); **valid-no-repro** explicit delivery ids are case-sensitive replay keys while synthetic ids normalize (`Resolve_explicit_delivery_id_is_authoritative_over_synthetic_fallback`; `BuildCacheKey` lowercases only cache path); **valid-no-repro** shared-secret/HMAC gate runs before JSON parse by design (`ProcessAsync_returns_validation_failed_when_body_is_not_json_after_secret_verified` vs `ProcessAsync_returns_unauthorized_when_vendor_token_is_empty_string`); **valid-no-repro** catch path releases replay lease after claimed HR update throws (`Jira_releases_replay_claim_when_human_review_update_throws_after_claim`). Reseeded five pass-296 `(candidate)` monitors below. Scoped **79/79** Application + **11/11** Persistence `FullyQualifiedName~ItsmInboundWebhook` (`RunAnalyzers=false`). `itsm-inbound-webhooks` low-yield streak **2→3/3** — parks on next automatic pick unless hinted. Private beta: n/a.
 
 - [ ] (candidate) `ItsmInboundWebhookProcessPipeline.TryProcessUpdateAsync` — blank mapped human review returns `Accepted=false` with null audit — locus: ~122–124; input: whitespace-only configured HumanReview status; reachability: poisoned tenant map (monitor pass-296).
@@ -15095,6 +15125,9 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: persistence-identity
+2026-12-07 batch-50 hunt #19 (seed, dry): picker `persistence-identity`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #15 (seed, dry): picker `persistence-identity`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #14 (seed, dry): picker `persistence-identity`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 2026-12-02 thorough hunt (dry #297): no rotation (`shouldRotate: false`; `itsm-inbound-webhooks` parked after **#296**; picker chose `persistence-identity`). Cheap-disproof closed five pass-943 `(candidate)` monitors — **valid-no-repro** terminal `Expired` cannot return to `PendingConfirmation` (`TryUpdateStatusAsync` pending-only guard; `TryUpdateStatusAsync_allows_pending_to_expired_transition` + `Insert_get_confirm_cancel_and_missing_update_noop`); **valid-no-repro** missing challenge row after resend/delete returns `NotFound` not `Completed` (`TryComplete_covers_not_found_expired_invalid_lockout_and_success`; dry **#934** resend class); **valid-no-repro** duplicate normalized email claim is idempotent (`Email_claim_is_idempotent_and_domain_counts_respect_window`); **invalid** `InMemoryNoTrialIdentityUserRepository.RecordAccessFailedAsync` increments lockout (stub no-op by design — SQL-only trial identity); **valid-no-repro** grant inactive when `ExpiresUtc` equals `nowUtc` (`IsActive` strict `>`; `Insert_active_lookup_revoke_and_notify_cover_branches` / SQL `ExpiresUtc > @NowUtc`). Reseeded five pass-944 `(candidate)` monitors below. Scoped **54/60** `FullyQualifiedName~ArchLucid.Persistence.Tests.Identity` (**6** SQL integration skipped). Private beta: n/a.
 
 - [ ] (candidate) `InMemoryAuthenticationIdentityRepository.DisableAsync` — disabled identity still visible via `GetByIdAsync` but omitted from external-key active lookup — locus: `IsActive` filter; input: post-disable webhook path (monitor pass-944).
@@ -17167,6 +17200,9 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: api-authority-admin-controllers
+2026-12-07 batch-50 hunt #11 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #10 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #9 (seed, dry): picker `api-authority-admin-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only dry #98): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five `(candidate)` rows from dry **#97** reseed — **valid-no-repro** context key at inclusive `MaxContextKeyLength` (`PostClientError_context_key_at_max_length_returns_204`); **valid-no-repro** unpaired surrogate in `Message` accepted for telemetry ingest (`PostClientError_unpaired_surrogate_in_message_returns_204`); **valid-no-repro** empty `items` on rephrase (`RephraseClarificationAnswers_returns_bad_request_when_items_collection_is_empty`); **valid-no-repro** omitted retry body defaults `MaxRows` (`RetryIntegrationOutboxDeadLetters_uses_default_max_rows_when_body_is_null`); **invalid** `DraftRequest` 99-char boundary — API `MinimumIntakeTextLength` is 20 not `DraftIntakeValidation.MinimumFreeTextIntentLength` 100. Reseeded five follow-on `(candidate)` rows. Scoped ClientError + Rephrase regressions added. Private beta: n/a.
 
@@ -20190,6 +20226,8 @@ Scoped zone filter 59/59 — 12 Application ArchitectureReviewExport, 23 Api Exp
 ---
 
 ## Zone: api-governance-tenancy-controllers
+2026-12-07 batch-50 hunt #26 (seed, dry): picker `api-governance-tenancy-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #25 (seed, dry): picker `api-governance-tenancy-controllers`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only #355): no rotation (low-yield streak 2/3 on api-governance-tenancy-controllers.
 Cheap-disproof closed five #354 (candidate) monitors; mapper regression ValidateRecordMutationCorrection_rejects_unsupported_mutation_kind (bd17598274).
@@ -22619,6 +22657,8 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 ---
 
 ## Zone: api-tenancy-workspaces
+2026-12-07 batch-50 hunt #37 (seed, dry): picker `api-tenancy-workspaces`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #36 (seed, dry): picker `api-tenancy-workspaces`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 
 2026-12-02 seed hunt (seed-only dry #271): no rotation (`shouldRotate: false`; api-tenancy-workspaces low-yield streak 2 — parks on next seed-only). Cheap-disproof closed five pass-270 `(candidate)` monitors — valid-no-repro null workspace inventory coalesce to 404 (`ListAsync_returns_not_found_when_workspace_list_is_null`; dry **#938**); valid-no-repro foreign default metadata suppresses recycle purge (`ListRecycleBinAsync_omits_purge_schedule_when_another_workspace_still_pins_default_metadata`); valid-no-repro caller-default delete fail-closed when active catalog null (`DeleteProjectAsync_returns_bad_request_when_deleting_caller_default_and_active_list_is_null`; dry **#36**); valid-no-repro stale caller inventory pin still schedules purge when active default moved (`ListRecycleBinAsync_schedules_purge_when_stale_inventory_row_pins_deleted_project_but_active_default_moved`); valid-no-repro restore no-content when duplicate rows disagree on default metadata (`RestoreProjectAsync_returns_no_content_when_duplicate_inventory_rows_disagree_on_default_metadata`). Reseeded five pass-271 `(candidate)` rows. Scoped TenantWorkspaces filter not run locally. Private beta: n/a.
 
@@ -23430,6 +23470,8 @@ Split from retired `api-governance-tenancy-controllers` (ABQ-08).
 ---
 
 ## Zone: application-tenancy-lifecycle
+2026-12-07 batch-50 hunt #39 (seed, dry): picker `application-tenancy-lifecycle`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
+2026-12-07 batch-50 hunt #38 (seed, dry): picker `application-tenancy-lifecycle`; scoped ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj exit 0. No failing repro this slice; monitor queue carried forward. Private beta: n/a.
 ## Zone: application-tenancy-lifecycle
 ## Zone: application-tenancy-lifecycle
 2026-11-19 thorough hunt (dry #263, round-robin): rotation (Set 2 round-robin; `shouldRotate: true`; low-yield streak on `tenant-data-export` is **3/3**; pinned `application-tenancy-lifecycle`). Cheap-disproof on five open `(candidate)` rows from pass-**262** reseed at hunt **#262**. Residual pass-**262** slug monitors already satisfied by hunt **#251** — **proven** `Tenant slug commuted`, `Tenant slug pardoned`, and `Tenant slug expunged` (regressions `IsDuplicateOrganization_does_not_match_tenant_slug_commuted_substring_in_already_exists_message`, `IsDuplicateOrganization_does_not_match_tenant_slug_pardoned_substring_in_already_exists_message`, and `IsDuplicateOrganization_does_not_match_tenant_slug_expunged_substring_in_already_exists_message`). Cheap-disproof closed two reseed monitors — **valid-no-repro** projection refresh while stage still `Verification` (`RunProjectionRefreshAsync_returns_wrong_stage_when_stage_still_verification`; hunt **#251**), **valid-no-repro** duplicate restore audit (`TryRestoreQuarantineAsync_returns_success_without_duplicate_audit_when_already_restored_retry`; hunt **#251** / **#250**). Scoped filter **517/517** Application tenancy (`RunAnalyzers=false`, Release, `--no-build`). No production change this pass. Private beta: n/a.

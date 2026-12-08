@@ -97,7 +97,9 @@ public interface IProjectScopedOperationalSecurityFindingRepository
         OperationalSecurityFindingMutation mutation,
         IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
         OperationalSecurityFindingObservationMutation? observation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        IDbConnection? connection = null,
+        IDbTransaction? transaction = null);
 }
 
 public interface IProjectScopedRemediationInstanceRepository
@@ -130,7 +132,9 @@ public interface IProjectScopedRemediationInstanceRepository
     Task UpdateInScopeAsync(
         ProjectScopeKey scope,
         RemediationInstanceMutation mutation,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null);
 
     Task<RemediationInstanceRecord?> TryGetByIdInScopeAsync(
         ProjectScopeKey scope,

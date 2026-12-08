@@ -37,6 +37,10 @@ export function parseGovernanceApprovalStatusFilter(raw: string | null | undefin
 
   const trimmed = raw.trim().toLowerCase();
 
+  if (trimmed === "in_review" || trimmed === "in-review") {
+    return "pending";
+  }
+
   if (!GOVERNANCE_APPROVAL_STATUS_FILTER_VALUES.has(trimmed as GovernanceApprovalStatusFilter)) {
     return null;
   }

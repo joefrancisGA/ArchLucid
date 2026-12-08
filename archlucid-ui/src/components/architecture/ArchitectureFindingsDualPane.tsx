@@ -37,7 +37,7 @@ import {
   type QuickDecisionFinding} from "@/lib/quick-decision-summary-derive";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY, OPERATOR_SELECTION } from "@/lib/design-tokens";
 import { EvidenceContradictionReviewMount } from "@/components/findings/EvidenceContradictionReviewMount";
-import type { EvidenceContradictionReview } from "@/lib/findings/evidence-contradiction-review";
+import type { ScopedEvidenceContradictionReviewItem } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import { cn } from "@/lib/utils";
 
 export type ArchitectureFindingsDualPaneProps = {
@@ -49,7 +49,9 @@ export type ArchitectureFindingsDualPaneProps = {
   readonly diagramNodes?: readonly ArchitectureFindingsDualPaneDiagramNode[];
   readonly onHighlightedNodeIdChange?: (nodeId: string | null) => void;
   /** FND-115 scoped reviews from checklist coverage (advisory; not a diagram topology edge). */
-  readonly scopedEvidenceContradictionReviews?: readonly EvidenceContradictionReview[];
+  readonly scopedEvidenceContradictionReviews?: readonly ScopedEvidenceContradictionReviewItem[];
+  /** When set (e.g. authorized graph snapshot), threads into engineering impacts deep links. */
+  readonly evidenceGraphSnapshotId?: string | null;
   readonly className?: string;
 };
 
@@ -237,10 +239,13 @@ export function ArchitectureFindingsDualPane(props: ArchitectureFindingsDualPane
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-3" data-testid="architecture-findings-dual-pane-diagram">
-          {(props.scopedEvidenceContradictionReviews ?? []).map((review, index) => (
+          {(props.scopedEvidenceContradictionReviews ?? []).map((item, index) => (
             <EvidenceContradictionReviewMount
-              key={`${review.observations[0]?.evidenceReference ?? index}:${index}`}
-              review={review}
+              key={`${item.findingId}:${item.review.observations[0]?.evidenceReference ?? index}`}
+              review={item.review}
+              runId={props.runId}
+              findingId={item.findingId}
+              snapshotId={props.evidenceGraphSnapshotId?.trim() || undefined}
               testId={`architecture-findings-dual-pane-contradiction-${index}`}
             />
           ))}

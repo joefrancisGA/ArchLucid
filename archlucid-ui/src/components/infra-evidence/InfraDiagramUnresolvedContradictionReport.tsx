@@ -9,9 +9,11 @@ import {
   matchesSelectedCoverageArtifact,
   type ResourceAnalysisCoverageDetail,
 } from "@/lib/analysis-coverage";
-import { selectScopedEvidenceContradictionReviews } from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 import { resolveFindingsSnapshotInsightDensityView } from "@/lib/findings/findings-snapshot-insight-density";
-import type { EvidenceContradictionReview } from "@/lib/findings/evidence-contradiction-review";
+import {
+  selectScopedEvidenceContradictionReviews,
+  type ScopedEvidenceContradictionReviewItem,
+} from "@/lib/findings/select-scoped-evidence-contradiction-reviews";
 
 export type InfraDiagramUnresolvedContradictionReportProps = {
   readonly runId: string;
@@ -36,11 +38,23 @@ export function InfraDiagramUnresolvedContradictionReport(
     return null;
   }
 
-  return <ScopedContradictionReport key={JSON.stringify([runId, snapshotId])} runId={runId} />;
+  return (
+    <ScopedContradictionReport
+      key={JSON.stringify([runId, snapshotId])}
+      runId={runId}
+      snapshotId={snapshotId}
+    />
+  );
 }
 
-function ScopedContradictionReport({ runId }: { readonly runId: string }): ReactElement | null {
-  const [reviews, setReviews] = useState<readonly EvidenceContradictionReview[]>([]);
+function ScopedContradictionReport({
+  runId,
+  snapshotId,
+}: {
+  readonly runId: string;
+  readonly snapshotId: string;
+}): ReactElement | null {
+  const [reviews, setReviews] = useState<readonly ScopedEvidenceContradictionReviewItem[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,10 +87,13 @@ function ScopedContradictionReport({ runId }: { readonly runId: string }): React
 
   return (
     <div className="space-y-2" data-testid="infra-diagram-unresolved-contradiction-report">
-      {reviews.map((review, index) => (
+      {reviews.map((item, index) => (
         <EvidenceContradictionReviewMount
-          key={`${review.observations[0]?.evidenceReference ?? index}:${index}`}
-          review={review}
+          key={`${item.findingId}:${item.review.observations[0]?.evidenceReference ?? index}`}
+          review={item.review}
+          runId={runId}
+          snapshotId={snapshotId}
+          findingId={item.findingId}
           testId={`infra-diagram-evidence-contradiction-review-${index}`}
         />
       ))}

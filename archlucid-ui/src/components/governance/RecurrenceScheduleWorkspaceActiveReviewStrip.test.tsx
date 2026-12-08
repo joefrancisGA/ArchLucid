@@ -13,5 +13,7 @@ describe("RecurrenceScheduleWorkspaceActiveReviewStrip", () => {
 
     expect(screen.getByTestId("recurrence-schedule-workspace-active-review-strip")).toBeInTheDocument();
     expect(screen.getByTestId("recurrence-schedule-workspace-active-schedule")).toBeInTheDocument();
+    expect(screen.getByText(/Use the workspace active review you are working in/i)).toBeInTheDocument();
+    expect(screen.queryByText(/finalized review/i)).not.toBeInTheDocument();
   });
 });

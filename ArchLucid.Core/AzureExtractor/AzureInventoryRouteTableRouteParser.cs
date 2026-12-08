@@ -18,7 +18,7 @@ public static class AzureInventoryRouteTableRouteParser
 
         if (explicitRoutes.Count > 0 && ExplicitRoutesSpecifyNextHop(explicitRoutes))
         {
-            return explicitRoutes;
+            return NormalizeRouteNextHopArmIds(explicitRoutes);
         }
 
         if (!TryGetRoutesJson(properties, out string? routesJson))
@@ -26,7 +26,33 @@ public static class AzureInventoryRouteTableRouteParser
             return [];
         }
 
-        return ParseRoutesJson(routesJson!);
+        return NormalizeRouteNextHopArmIds(ParseRoutesJson(routesJson!));
+    }
+
+    private static List<AzureInventoryRouteTableRoute> NormalizeRouteNextHopArmIds(
+        IReadOnlyList<AzureInventoryRouteTableRoute> routes)
+    {
+        List<AzureInventoryRouteTableRoute> normalized = [];
+
+        foreach (AzureInventoryRouteTableRoute route in routes)
+        {
+            if (string.IsNullOrWhiteSpace(route.NextHopArmId))
+            {
+                normalized.Add(route);
+
+                continue;
+            }
+
+            normalized.Add(new AzureInventoryRouteTableRoute
+            {
+                AddressPrefix = route.AddressPrefix,
+                NextHopType = route.NextHopType,
+                NextHopIpAddress = route.NextHopIpAddress,
+                NextHopArmId = ArmResourceIdNormalizer.Normalize(route.NextHopArmId),
+            });
+        }
+
+        return normalized;
     }
 
     private static bool TryGetRoutesJson(

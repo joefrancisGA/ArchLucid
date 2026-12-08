@@ -15,6 +15,7 @@ import { HelpLazyDetails } from "@/components/help/HelpLazyDetails";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { REPORT_PROBLEM_V1_SURFACES } from "@/lib/report-problem-surfaces";
 import {
+  isRejectedReportProblemSurfaceTechKeyFromSearch,
   parseReportProblemSurfaceTechKeyFromSearch,
   reportProblemSurfaceTechDisclosureHrefFromSearch,
 } from "@/lib/support/report-problem-surface-tech-disclosure-url";
@@ -29,6 +30,7 @@ export function ReportProblemSurfaceCoverageTable(): React.JSX.Element {
   const pathname = usePathname() ?? "/";
   const searchParams = useSearchParams();
   const reportProblemSurfaceTechKeyParam = searchParams.get("reportProblemSurfaceTechKey");
+  const rejectedSurfaceTechKey = isRejectedReportProblemSurfaceTechKeyFromSearch(reportProblemSurfaceTechKeyParam);
   const [openSurfaceTechKey, setOpenSurfaceTechKeyState] = useState(() =>
     parseReportProblemSurfaceTechKeyFromSearch(reportProblemSurfaceTechKeyParam),
   );
@@ -55,6 +57,15 @@ export function ReportProblemSurfaceCoverageTable(): React.JSX.Element {
       <p className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}>
         Report problem is limited to these high-stakes failure surfaces. {VALIDATION_ONLY_400_EXCLUSION}
       </p>
+      {rejectedSurfaceTechKey ? (
+        <p
+          className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+          role="status"
+          data-testid="report-problem-surface-tech-invalid-key"
+        >
+          The technical-details link does not match a registered surface id. Choose a surface below.
+        </p>
+      ) : null}
       <EnterpriseTable ariaLabel="Report problem surface registry">
         <EnterpriseTableHead>
           <EnterpriseTableRow>

@@ -1,0 +1,189 @@
+name: FND assurance manual slice catalog
+
+# Docs-only catalog: lists workflow_dispatch-friendly assurance slices for operators.
+# Does not replace pr-* regression workflows.
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/fnd-assurance-manual-slice-catalog.yml'
+      - 'docs/assurance/FND_ASSURANCE_AGENT_SLICES.md'
+      - 'scripts/ci/run_optional_agent_slices.sh'
+      - 'scripts/ci/run_fnd115_workbench_contradiction_e2e.sh'
+      - 'scripts/assurance/print_fnd116_harness_evidence.py'
+      - 'scripts/tests/test_print_fnd116_harness_evidence.py'
+  workflow_dispatch:
+    inputs:
+      slice:
+        description: Slice to document (see job log)
+        required: true
+        type: choice
+        options:
+          - fnd-116-conflict-gate-oracle
+          - fnd-111-notice-preview-parity
+          - fnd-110-supersession-pin
+          - fnd-115-workbench-contradiction-mocks
+          - optional-agent-slices-script
+          - fnd-116-sql-pairing-evidence-summary
+          - fnd-115-drift-engineering-href-vitest
+          - fnd-115-contradiction-review-mock
+          - fnd-110-deliverables-correction-export-mock
+          - fnd-115-diagrams-coverage-vitest
+          - fnd-119-120-121-offline-oracles
+          - fnd-115-remediation-factory-attack-path-mock
+          - fnd-110-governance-correction-export-mock
+          - fnd-110-evidence-correction-export-mock
+          - fnd-122-offline-rollback-oracle
+          - fnd-122-operational-plan-review-workflow
+          - fnd-119-continuity-preview-oracle-smoke
+          - fnd-086-gops18-pilot-evidence-template
+          - fnd-086-incremental-shadow-pinned-case
+          - fnd-110-live-supersession-disposable-sql
+          - fnd-assurance-merge-hints
+          - fnd-115-diagrams-workbench-mock
+          - fnd-115-list-playwright-tags
+
+permissions:
+  contents: read
+
+jobs:
+  assurance-docs-smoke:
+    name: Assurance doc/script smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: print_fnd116_harness_evidence.py matches JSON oracle
+        run: python3 scripts/tests/test_print_fnd116_harness_evidence.py
+
+  catalog:
+    name: Print slice commands
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Emit selected slice commands (no secrets)
+        run: |
+          set -euo pipefail
+          slice="${{ inputs.slice }}"
+          echo "Selected slice: ${slice}"
+          case "${slice}" in
+            fnd-116-conflict-gate-oracle)
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd116CrossProductConflictGateHarnessTests'"
+              echo "python3 scripts/assurance/print_fnd116_harness_evidence.py --workflow-sha ${GITHUB_SHA}"
+              ;;
+            fnd-111-notice-preview-parity)
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~HistoricalCorrectionNoticePreviewParityHarnessTests'"
+              echo "python3 scripts/tests/test_evaluate_correction_notice_adjudication.py"
+              ;;
+            fnd-110-supersession-pin)
+              echo "dotnet test ArchLucid.Api.Tests -c Release --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'"
+              echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py"
+              ;;
+            fnd-115-workbench-contradiction-mocks)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-hub'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-drift-workbench'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagram-reconcile'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-case-deep-link'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-engineering-impacts-shell'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-architecture-create-home'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-remediation-factory-attack-path'"
+              echo "See also .github/workflows/pr-fnd115-architecture-hub-contradiction.yml (Playwright matrix)"
+              ;;
+            fnd-115-contradiction-review-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-contradiction-review'"
+              ;;
+            fnd-115-diagrams-workbench-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-diagrams-workbench'"
+              echo "See archlucid-ui/e2e/fnd115-diagrams-workbench-contradiction.mock.spec.ts"
+              ;;
+            fnd-110-deliverables-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-deliverables-correction-export'"
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-overview-correction-strip'"
+              ;;
+            fnd-115-diagrams-coverage-vitest)
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient.fnd115-snapshot-pin.test.tsx"
+              echo "cd archlucid-ui && npx vitest run src/components/infra-evidence/fnd115-linked-run-contradiction-mount.parity.test.tsx"
+              ;;
+            fnd-115-drift-engineering-href-vitest)
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.engineering-impacts-shell-href.test.tsx"
+              echo "cd archlucid-ui && npx vitest run src/app/(operator)/governance/infrastructure/drift/DriftSnapshotEvidenceCoverage.contradiction-snapshot.test.tsx"
+              ;;
+            fnd-119-120-121-offline-oracles)
+              echo "python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py"
+              echo "python3 scripts/tests/test_fnd120_policy_oracle_smoke.py"
+              echo "python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests|FullyQualifiedName~Fnd120PolicyOracleHarnessTests|FullyQualifiedName~Fnd121UncertaintyOracleHarnessTests'"
+              echo "See .github/workflows/fnd119-offline-assurance.yml, fnd120-offline-assurance.yml, fnd121-offline-assurance.yml"
+              ;;
+            fnd-115-remediation-factory-attack-path-mock)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh '@fnd115-remediation-factory-attack-path'"
+              ;;
+            fnd-110-governance-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-governance-correction-export'"
+              ;;
+            fnd-110-evidence-correction-export-mock)
+              echo "cd archlucid-ui && MOCK_E2E_SECURENOW_COUPLED=1 npx playwright test -c playwright.mock.config.ts --grep '@fnd110-evidence-correction-export'"
+              ;;
+            fnd-122-offline-rollback-oracle)
+              echo "python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd122RollbackReadinessOracleHarnessTests'"
+              echo "See .github/workflows/fnd122-offline-assurance.yml and pr-operational-plan-review.yml"
+              ;;
+            fnd-122-operational-plan-review-workflow)
+              echo "# Trigger via PR touching tests/assurance/fnd122/** or workflow file:"
+              echo "See .github/workflows/pr-operational-plan-review.yml (disposable SQL + SignedReviewedOperationalPlanSourceTests)"
+              echo "python3 scripts/tests/test_fnd122_rollback_honesty_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd122OperationalPlanPreflightOracleHarnessTests|FullyQualifiedName~Fnd122OperationalPlanApprovalScenarioHarnessTests'"
+              echo "Docs: docs/assurance/FND122_OFFLINE_SLICE.md"
+              ;;
+            fnd-119-continuity-preview-oracle-smoke)
+              echo "python3 scripts/tests/test_fnd119_continuity_preview_oracle_smoke.py"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~Fnd119ContinuityOracleHarnessTests.Pinned_preview_oracle_preserves_coverage_or_appends_modeled_continuity'"
+              ;;
+            fnd-086-gops18-pilot-evidence-template)
+              echo "python3 scripts/assurance/print_fnd086_gops18_pilot_evidence_template.py --pilot-scope '<scope>' --workflow-run-url '<url>' --commit-sha '<sha>'"
+              echo "python3 scripts/tests/test_fnd086_assurance_doc_smoke.py"
+              echo "python3 scripts/tests/test_fnd086_gops18_pilot_evidence_template.py"
+              ;;
+            fnd-086-incremental-shadow-pinned-case)
+              echo "python3 scripts/assurance/verify_incremental_equivalence.py --case scripts/assurance/regression-evidence/fnd086-new-path.json --case-sha256 ef0bdc7ff764bb849d56deb140811adfafe1e189aca5ec5a6740ec12b1a11843"
+              echo "dotnet test ArchLucid.Application.Tests -c Release --filter 'FullyQualifiedName~SecureNowArchitectProductReachabilityShadowTests'"
+              ;;
+            optional-agent-slices-script)
+              echo "bash scripts/ci/run_optional_agent_slices.sh"
+              echo "# Full runner covers FND assurance agent batches 10–32 (see finish-line banner in script)."
+              ;;
+            fnd-110-live-supersession-disposable-sql)
+              echo "python3 scripts/assurance/print_fnd110_live_supersession_proof_template.py --run-id <run> --descriptor-sha256 <sha> --api-base <staging>"
+              echo "dotnet test ArchLucid.Persistence.Tests -c Release --filter 'FullyQualifiedName~SqlAssessmentCorrectionSupersessionStoreTests'"
+              echo "dotnet test ArchLucid.Api.Tests -c Release --filter 'FullyQualifiedName~Fnd110AssessmentCorrectionPinHttpIntegrationTests'"
+              echo "# Trigger disposable SQL: pr-focused-api-sql on branch + FND110_LIVE_SUPERSESSION_PROOF.md checklist"
+              echo "Docs: docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md"
+              ;;
+            fnd-assurance-merge-hints)
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh"
+              echo "bash scripts/assurance/print_fnd_assurance_merge_hints.sh --json"
+              echo "See .github/workflows/fnd-assurance-merge-hints.yml (workflow_dispatch)"
+              echo "python3 scripts/tests/test_fnd_assurance_merge_hints.py"
+              ;;
+            fnd-115-list-playwright-tags)
+              echo "bash scripts/ci/run_fnd115_workbench_contradiction_e2e.sh --list-tags"
+              echo "python3 scripts/tests/test_fnd115_list_tags_ratchet.py"
+              ;;
+            fnd-116-sql-pairing-evidence-summary)
+              echo "Run pr-focused-api-sql with FND-116 selected; job summary includes print_fnd116_harness_evidence.py output"
+              echo "Local: python3 scripts/assurance/print_fnd116_harness_evidence.py --workflow-sha <sha>"
+              ;;
+            *)
+              echo "Unknown slice"
+              exit 1
+              ;;
+          esac

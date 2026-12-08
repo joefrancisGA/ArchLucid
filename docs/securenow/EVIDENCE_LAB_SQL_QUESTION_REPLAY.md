@@ -31,6 +31,14 @@
 
 **Increment 3h (multi-subscription disposition isolation):** materializes two subscription snapshots in the same project, answers the pack elicitation on the first subscription, and asserts SQL identity readback on the second subscription stays empty while \`ListQuestionsAsync\` on the second snapshot still lists the pack as \`Open\`.
 
+**Increment 3j (multi-subscription negative authorization):** extends the 3h corpus with tenant- and project-scoped negative controls: foreign-tenant disposition readback stays empty for the answered subscription, foreign-tenant \`ListQuestionsAsync\` on both snapshot ids returns no rows, and a foreign project cannot compile the still-open second-subscription queue.
+
+**Increment 3k (multi-subscription answer question counts):** materializes two subscription snapshots, asserts matching open \`ListQuestionsAsync\` counts before pack answer, answers the pack on the first subscription only, then asserts the first subscription drops by one open question while the second subscription keeps the original count and still lists the pack as \`Open\`.
+
+**Increment 3l (multi-subscription dismiss question counts):** same two-subscription corpus as 3k; dismisses the pack on the first subscription only and asserts the first subscription's open count drops by one while the second subscription keeps the pack elicitation and original count.
+
+**Increment 3m (multi-subscription dismiss negative authorization):** extends the dismiss isolation corpus with tenant- and project-scoped negative controls mirroring increment 3j: dismissed pack rows stay tenant-scoped, foreign tenants cannot list either subscription queue, and a foreign project cannot compile the still-open second-subscription queue.
+
 **Increment 3i (identical package replay):** materializes two separate package and snapshot rows from the same in-memory ZIP bytes (distinct ids, shared payload), seeds the scoped subscription-ownership pack, and asserts \`ListQuestionsAsync\` returns matching question keys, resource identities and evidence fingerprints on both snapshots.
 
 The test suite uses the repository's existing \`SqlServerPersistenceFixture\`, whose SQL catalog is migrated by DbUp. It does not create a separate Azure collector, modify production question storage, accept risk, or mark a question resolved.

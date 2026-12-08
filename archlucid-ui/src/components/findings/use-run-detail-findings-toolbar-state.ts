@@ -30,6 +30,7 @@ import {
 import {
   parseReviewFindingsToolbarSortFromSearch,
   REVIEW_FINDINGS_TOOLBAR_SORT_PARAM,
+  writeReviewFindingsToolbarSortToUrl,
 } from "@/lib/findings/review-findings-toolbar-sort-url";
 import type { FindingGroundingFilter, FindingOriginFilter } from "@/lib/findings/finding-trust-triage";
 import type {
@@ -267,6 +268,7 @@ export function useRunDetailFindingsToolbarState(options?: {
 
   const setSort = useCallback((value: RunDetailFindingsSortKind): void => {
     setSortState(value);
+    writeReviewFindingsToolbarSortToUrl(value);
   }, []);
 
   const setOriginFilter = useCallback((value: FindingOriginFilter): void => {

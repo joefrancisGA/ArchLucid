@@ -99,6 +99,7 @@ public sealed partial class Fnd118DependencyCoverageSqlIntegrationTests
                 "NetworkAttachment", ct);
 
             output.WriteLine("FND120: mounted policy with unknown staffing and a nonwaivable rollback obligation");
+            await VerifyMountedPolicyConstraintsAsync(owner, architectureRoute + selection, ArmNode(Site), ct);
             await VerifyMountedPolicyConstraintsAsync(owner, inventoryRoute + selection, ArmNode(Site), ct);
 
             output.WriteLine("FND119: a redundant grant survives one loss, not a combined loss");

@@ -1,4 +1,5 @@
 import { GOVERNANCE_AUDIT_PATH } from "@/lib/governance/governance-route-paths";
+import { normalizeGovernanceFilterSearchToken } from "@/lib/governance/governance-filter-search-token";
 import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-from-search";
 
 export const AUDIT_TRAIL_RUN_ID_PARAM = "runId";
@@ -8,7 +9,7 @@ export function parseAuditTrailRunIdFromSearch(raw: string | null | undefined): 
     return "";
   }
 
-  return raw.trim();
+  return normalizeGovernanceFilterSearchToken(raw);
 }
 
 export function auditTrailRunIdHrefFromSearch(
@@ -19,12 +20,12 @@ export function auditTrailRunIdHrefFromSearch(
   return buildOperatorHrefFromSearch(currentSearch, pathname, {
     selectionSwitch: { kind: "disclosure-only" },
     mutate: (params) => {
-    const trimmed = runId.trim();
+    const normalized = normalizeGovernanceFilterSearchToken(runId);
 
-    if (trimmed.length === 0) {
+    if (normalized.length === 0) {
       params.delete(AUDIT_TRAIL_RUN_ID_PARAM);
     } else {
-      params.set(AUDIT_TRAIL_RUN_ID_PARAM, trimmed);
+      params.set(AUDIT_TRAIL_RUN_ID_PARAM, normalized);
     }
     },
   });

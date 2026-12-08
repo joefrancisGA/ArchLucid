@@ -13,8 +13,8 @@ using ArchLucid.Api.Security;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
-using ArchLucid.Application.InfraEvidence.RemediationPatterns;
 using ArchLucid.Application.OperationalDependencies;
+using ArchLucid.Application.InfraEvidence.RemediationPatterns;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.InfraEvidence;
@@ -46,6 +46,8 @@ using Microsoft.IdentityModel.Tokens;
 
 using Moq;
 
+using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
+
 namespace ArchLucid.Api.Tests.Security;
 
 public sealed partial class SignedReviewedOperationalPlanSourceTests
@@ -55,13 +57,16 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
     private const string ScenarioExpiredAfterAudit = "expired-after-audit";
     private const string ScenarioExpiredBeforeReview = "expired-before-review";
     private const string ScenarioPlanOwner = "plan-owner";
-
+    private const string ScenarioReviewWindowExpiredAtApprove = "review-window-expired-at-approve";
+    private const string ScenarioDossierChangedDuringReview = "dossier-changed-during-review";
     [Theory]
     [InlineData(ScenarioCurrent)]
     [InlineData(ScenarioWithdrawnAfterAudit)]
     [InlineData(ScenarioExpiredAfterAudit)]
     [InlineData(ScenarioExpiredBeforeReview)]
     [InlineData(ScenarioPlanOwner)]
+    [InlineData(ScenarioReviewWindowExpiredAtApprove)]
+    [InlineData(ScenarioDossierChangedDuringReview)]
     public Task Approval_route_commits_only_a_current_independent_signed_review(string scenario) =>
         RunApprovalScenarioAsync(scenario);
 
@@ -90,7 +95,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         };
         var plan = proof.Dossier.Plan;
         var step = Assert.Single(Assert.Single(plan.Stages).Steps);
-        var storage = new ApprovalStorage(fixture, scope);
+        var storage = new ApprovalStorage(fixture, scope, scenario);
 
         if (sqlInstances is not null)
         {
@@ -166,14 +171,51 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         Assert.Empty(await ReceiptsAsync());
         Assert.Equal(new[] { "binding-requested" }, outcomes);
         outcomes.Clear();
-        if (scenario == "expired-before-review")
+        if (scenario == ScenarioExpiredBeforeReview)
             fixture.Clock.Now = proof.ExpiresAt;
         if (scenario == ScenarioWithdrawnAfterAudit)
             File.Delete(fixture.Path);
         if (scenario == ScenarioExpiredAfterAudit)
             fixture.Clock.Now = proof.ExpiresAt;
+        if (scenario == ScenarioReviewWindowExpiredAtApprove)
+        {
+            (bool _, OperationalPlanReviewBinding.Marker? marker) =
+                OperationalPlanReviewBinding.Read((await ReadAsync()).PreflightResultJson);
+            Assert.NotNull(marker);
+            DateTimeOffset expiredAt = marker.ReviewBeforeUtc.AddTicks(1);
+            DateTimeOffset attestationExpires = expiredAt.AddMinutes(5);
+            DateTimeOffset maxExpires = proof.IssuedAt.Add(SignedReviewedOperationalPlanSource.MaximumValidity).AddTicks(-1);
+            if (attestationExpires > maxExpires)
+                attestationExpires = maxExpires;
 
-        string actor = scenario == "plan-owner" ? fixture.Owner : fixture.Reviewer;
+            proof = proof with { ExpiresAt = attestationExpires };
+            fixture.Publish(proof);
+            fixture.Clock.Now = expiredAt;
+        }
+
+        if (scenario == ScenarioDossierChangedDuringReview)
+        {
+            StageAssessment assessment = Assert.Single(proof.Dossier.Assessments);
+
+            OperationalContinuityScenarioResult? maybeScenarioResult = assessment.Scenario;
+            Assert.NotNull(maybeScenarioResult);
+            OperationalContinuityScenarioResult scenarioResult = maybeScenarioResult;
+
+            OperationalContinuityScenarioResult rotatedScenario = scenarioResult with
+            {
+                RecoveryObjective = scenarioResult.RecoveryObjective with { CustomValue = "rotated-during-review-fixture" },
+            };
+            Dossier rotated = proof.Dossier with
+            {
+                Assessments = proof.Dossier.Assessments.Select(row =>
+                    row.StageId == assessment.StageId ? row with { Scenario = rotatedScenario } : row).ToArray(),
+            };
+            AuthorityPin rotatedPin = Assert.IsType<AuthorityPin>(PinReviewedDossier(rotated));
+            proof = proof with { Dossier = rotated, Pin = rotatedPin };
+            fixture.Publish(proof);
+        }
+
+        string actor = scenario == ScenarioPlanOwner ? fixture.Owner : fixture.Reviewer;
         using HttpClient client = app.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateApprovalToken(actor, signingKey));
         using HttpResponseMessage response = await client.PostAsync($"/v1/infra-evidence/remediation-instances/{step.InstanceId:D}/approve", null);
@@ -183,7 +225,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         var payload = result.RootElement;
 
         var after = await ReadAsync();
-        if (scenario == "current")
+        if (scenario == ScenarioCurrent)
         {
             Assert.True(payload.GetProperty("succeeded").GetBoolean());
             Assert.Equal(fixture.Reviewer, approvalIntentActor);
@@ -232,8 +274,13 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         {
             // This route represents business blockers as a 200 operation result, not as approval.
             Assert.False(payload.GetProperty("succeeded").GetBoolean());
-            string blocker = scenario == "plan-owner" ? "independent-operational-reviewer-and-current-preflight-required"
-                : "operational-plan-or-reviewer-not-authorized";
+            string blocker = scenario switch
+            {
+                ScenarioPlanOwner => "independent-operational-reviewer-and-current-preflight-required",
+                ScenarioReviewWindowExpiredAtApprove => "stale_or_future_dependencies_evidence",
+                ScenarioDossierChangedDuringReview => "operational-plan-evidence-policy-or-step-changed",
+                _ => "operational-plan-or-reviewer-not-authorized",
+            };
             Assert.Equal(blocker, Assert.Single(payload.GetProperty("blockers").EnumerateArray()).GetString());
             Assert.Null(approvalIntentActor);
             Assert.Equal(new[] { blocker }, outcomes);
@@ -248,12 +295,12 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             Assert.Empty(await ReceiptsAsync());
         }
 
-        if (scenario == "withdrawn-after-audit")
+        if (scenario == ScenarioWithdrawnAfterAudit)
             Assert.False(File.Exists(fixture.Path));
         if (sqlInstances is null)
             storage.Instances.Verify(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
             It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection>(), It.IsAny<IDbTransaction>()),
-            scenario == "current" ? Times.Once() : Times.Never());
+            scenario == ScenarioCurrent ? Times.Once() : Times.Never());
     }
 
     private static WebApplication BuildApprovalHost(Fixture fixture, ScopeContext scope, ApprovalStorage storage,
@@ -363,7 +410,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         internal RemediationInstanceRecord Record { get; private set; }
         internal List<RemediationEvidenceRecord> Receipts { get; } = [];
 
-        internal ApprovalStorage(Fixture fixture, ScopeContext scope)
+        internal ApprovalStorage(Fixture fixture, ScopeContext scope, string scenario)
         {
             var plan = fixture.Proof.Dossier.Plan;
             var step = Assert.Single(Assert.Single(plan.Stages).Steps);
@@ -391,8 +438,9 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
 
             Instances.Setup(r => r.TryGetByIdInScopeAsync(fixture.Scope, step.InstanceId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(() => Record);
-            Instances.Setup(r => r.UpdateInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(), It.IsAny<CancellationToken>()))
-                .Returns((ProjectScopeKey _, RemediationInstanceMutation mutation, CancellationToken ct) =>
+            Instances.Setup(r => r.UpdateInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(), It.IsAny<CancellationToken>(),
+                    It.IsAny<IDbConnection>(), It.IsAny<IDbTransaction>()))
+                .Returns((ProjectScopeKey _, RemediationInstanceMutation mutation, CancellationToken ct, IDbConnection? _, IDbTransaction? _) =>
                 {
                     ct.ThrowIfCancellationRequested();
                     Assert.Equal(step.InstanceId, mutation.InstanceId);

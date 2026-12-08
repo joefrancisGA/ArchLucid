@@ -78,8 +78,15 @@ public sealed class ProjectScopedOperationalSecurityFindingRepositoryAdapter(
         inner.TryCloseVerifiedAdvisoryInScopeAsync(scope, observedFinding, instanceId, verificationSnapshotId,
             snapshotCapturedUtc, verifiedUtc, cancellationToken);
 
-    public Task UpdateInScopeAsync(ProjectScopeKey scope, OperationalSecurityFindingMutation mutation, IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata, OperationalSecurityFindingObservationMutation? observation, CancellationToken cancellationToken = default) =>
-        inner.UpdateInScopeAsync(scope, mutation, metadata, observation, cancellationToken);
+    public Task UpdateInScopeAsync(
+        ProjectScopeKey scope,
+        OperationalSecurityFindingMutation mutation,
+        IReadOnlyList<OperationalSecurityFindingMetadataMutation> metadata,
+        OperationalSecurityFindingObservationMutation? observation,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null) =>
+        inner.UpdateInScopeAsync(scope, mutation, metadata, observation, cancellationToken, connection, transaction);
 }
 
 public sealed class ProjectScopedRemediationInstanceRepositoryAdapter(
@@ -107,8 +114,13 @@ public sealed class ProjectScopedRemediationInstanceRepositoryAdapter(
         CancellationToken cancellationToken = default) =>
         inner.CommitVerificationInScopeAsync(scope, mutation, evidence, cancellationToken);
 
-    public Task UpdateInScopeAsync(ProjectScopeKey scope, RemediationInstanceMutation mutation, CancellationToken cancellationToken = default) =>
-        inner.UpdateInstanceInScopeAsync(scope, mutation, cancellationToken);
+    public Task UpdateInScopeAsync(
+        ProjectScopeKey scope,
+        RemediationInstanceMutation mutation,
+        CancellationToken cancellationToken = default,
+        System.Data.IDbConnection? connection = null,
+        System.Data.IDbTransaction? transaction = null) =>
+        inner.UpdateInstanceInScopeAsync(scope, mutation, cancellationToken, connection, transaction);
 
     public Task<RemediationInstanceRecord?> TryGetByIdInScopeAsync(ProjectScopeKey scope, Guid instanceId, CancellationToken cancellationToken = default) =>
         inner.TryGetByIdInScopeAsync(scope, instanceId, cancellationToken);

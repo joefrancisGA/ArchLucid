@@ -52,3 +52,21 @@ export const OperatorHomeGateDeferred = createDeferredComponentFromManifest("ope
   loadingClassName: "min-h-[12rem]",
   loadingTestId: "operator-home-gate-deferred-chunk-loading",
 });
+
+/** Guided→Working graduation offer — conditional below primary cockpit. */
+export const WorkspaceModeGuidedWorkingOfferHostDeferred = createDeferredComponentFromManifest(
+  "operator-home-guided-working-offer",
+  { suppressLoading: true },
+);
+
+/** Working-mode in-flight resume cluster — hydrate after primary cockpit. */
+export const OperatorHomeInFlightSectionDeferred = createDeferredComponentFromManifest(
+  "operator-home-in-flight-section",
+  { suppressLoading: true },
+);
+
+/** Unfinished-work table rail — EnterpriseTable + draft registry off first paint. */
+export const UnfinishedWorkRailDeferred = createDeferredComponentFromManifest(
+  "operator-home-unfinished-work-rail",
+  { suppressLoading: true },
+);

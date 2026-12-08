@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 
+import { readAnalysisCoverage } from "@/lib/analysis-coverage";
+import { resolveRunDetailAssessmentCorrectionPin } from "@/lib/historical-revalidation/assessment-correction-status-run-detail";
+
 import type { RunDetailPageModel } from "./run-detail-page-model";
 import type { RunDetailPresentation } from "./run-detail-page-presentation";
+import { RunDetailArtifactsExportsSectionDeferred } from "./run-detail-page-view-deferred-chunks";
 import {
   BeforeAfterDeltaPanelDeferred,
   RunDetailCompareToBaselineCtaDeferred,
@@ -33,6 +37,46 @@ export function composeRunDetailGovernanceTab(
   const governanceCtaEl = showGovernanceCta ? (
     <RunDetailGovernanceCtaDeferred runId={m.resolvedDetail.run.runId} demoted />
   ) : null;
+
+  const assessmentCorrectionPin = resolveRunDetailAssessmentCorrectionPin({
+    routeRunId: m.routeRunId,
+    manifestHashForUi: m.manifestSummaryForUi?.manifestHash,
+    manifestHashFallback: m.manifestSummary?.manifestHash,
+  });
+
+  const artifactsExportsSectionEl =
+    m.manifestId ? (
+      <RunDetailArtifactsExportsSectionDeferred
+        manifestId={m.manifestId}
+        runId={m.routeRunId}
+        buyerPolishedArtifactTable={m.buyerPolishedArtifactTable}
+        artifacts={m.artifacts}
+        artifactsFailure={m.artifactsFailure}
+        artifactsMalformed={m.artifactsMalformed}
+        goldenManifestJsonForExport={m.goldenManifestJsonForExport}
+        manifestSummaryForUi={m.manifestSummaryForUi}
+        manifestSummary={m.manifestSummary}
+        trustEvidenceCard={m.resolvedDetail.trustEvidenceCard}
+        usedStaticDemoRun={m.usedStaticDemoRun}
+        requestId={
+          m.resolvedDetail.run.architectureRequestId ??
+          (m.resolvedDetail.run as { requestId?: string }).requestId
+        }
+        deliverablesDefaultOpen={false}
+        enginesSucceeded={findingCoverageSummary?.enginesSucceeded ?? null}
+        progressSummary={m.resolvedDetail.run}
+        graphSnapshot={m.resolvedDetail.graphSnapshot}
+        findingsSnapshot={m.resolvedDetail.findingsSnapshot}
+        contextSnapshot={m.resolvedDetail.contextSnapshot}
+        analysisCoverage={
+          readAnalysisCoverage(m.resolvedDetail)
+          ?? readAnalysisCoverage(m.resolvedDetail.findingCoverageSummary)
+        }
+        assessmentCorrectionAssessmentId={assessmentCorrectionPin.assessmentId}
+        assessmentCorrectionDescriptorSha256={assessmentCorrectionPin.descriptorSha256}
+        pagePrimaryOwnedElsewhere
+      />
+    ) : null;
 
   const governanceDecisionSectionEl = (
     <RunDetailGovernanceDecisionSectionDeferred
@@ -88,6 +132,7 @@ export function composeRunDetailGovernanceTab(
       {m.manifestId && !m.buyerPolishedArtifactTable ? (
         <BeforeAfterDeltaPanelDeferred variant="inline" runId={m.routeRunId} />
       ) : null}
+      {artifactsExportsSectionEl}
     </div>
   );
 }

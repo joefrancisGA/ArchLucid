@@ -23,7 +23,7 @@ public sealed partial class RunsController
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
-    [MutatingAuditExcluded("Audit: IArchitectureRunArchiveService logs ArchitectureReviewArchived via IAuditService.")]
+    [MutatingAuditExcluded("Audit: IArchitectureRunArchiveService co-commits ArchitectureReviewArchived with unsealed run archive.")]
     public async Task<IActionResult> ArchiveRun(
         [FromRoute] Guid runId,
         [FromServices] IArchitectureRunArchiveService archiveService,

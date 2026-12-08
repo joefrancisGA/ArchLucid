@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "description": "FND-120 independently authored policy evaluator oracle: precedence, schedule infeasibility, nonwaivable rollback, planning facts, and pin scope honesty.",
+  "anchorUtc": "2026-11-18T00:00:00Z",
+  "defaultScope": {
+    "tenantId": "a1200000-0000-4000-8000-000000000120",
+    "workspaceId": "b1200000-0000-4000-8000-000000000120",
+    "projectId": "c1200000-0000-4000-8000-000000000120"
+  },
+  "serviceId": "svc",
+  "cases": [
+    {
+      "id": "missing-outage-limit-stays-unknown",
+      "project": null,
+      "service": null,
+      "scenario": {
+        "criticality": "Critical",
+        "change": "new-modeled-outage",
+        "minimumNewCriticalOutages": 1,
+        "maximumNewCriticalOutages": 1
+      },
+      "modeledScopeComplete": true,
+      "expect": {
+        "verdict": "InsufficientEvidence",
+        "violatedRules": [],
+        "unknownRules": ["critical-service-outages"]
+      }
+    },
+    {
+      "id": "explicit-zero-outage-limit-infeasible",
+      "project": { "maximumCriticalOutages": 0 },
+      "service": null,
+      "scenario": {
+        "criticality": "Critical",
+        "change": "new-modeled-outage",
+        "minimumNewCriticalOutages": 1,
+        "maximumNewCriticalOutages": 1
+      },
+      "modeledScopeComplete": true,
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": ["critical-service-outages"],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "disjoint-maintenance-intersection-infeasible",
+      "project": { "maintenanceWindows": [{ "fromHours": 1, "toHours": 2 }] },
+      "service": { "maintenanceWindows": [{ "fromHours": 3, "toHours": 4 }] },
+      "scenario": null,
+      "modeledScopeComplete": false,
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": ["change-window"],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "freeze-consumes-maintenance-window",
+      "project": { "maintenanceWindows": [{ "fromHours": 1, "toHours": 2 }] },
+      "service": { "changeFreezes": [{ "fromHours": 0, "toHours": 3 }] },
+      "scenario": null,
+      "modeledScopeComplete": false,
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": ["change-window"],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "planning-facts-within-modeled-constraints",
+      "project": {
+        "maximumCriticalOutages": 0,
+        "minimumAvailabilityBasisPoints": 9999,
+        "maximumDowntimeSeconds": 60,
+        "maintenanceWindows": [{ "fromHours": 2, "toHours": 6 }],
+        "changeFreezes": [{ "fromHours": 4, "toHours": 5 }],
+        "maximumOperationalRisk": "Low",
+        "minimumAvailableOperators": 2,
+        "requireRollbackEvidence": true,
+        "preferReversibleChange": true
+      },
+      "service": null,
+      "scenario": {
+        "criticality": "Critical",
+        "change": "available-in-modeled-scope",
+        "minimumNewCriticalOutages": 0,
+        "maximumNewCriticalOutages": 0
+      },
+      "modeledScopeComplete": true,
+      "facts": {
+        "proposedWindow": { "fromHours": 2, "toHours": 4 },
+        "estimatedDowntimeSeconds": 60,
+        "modeledAvailabilityBasisPoints": 9999,
+        "knownOperationalRisk": "Low",
+        "availableOperators": 2,
+        "verifiedRollbackReadiness": true
+      },
+      "expect": {
+        "verdict": "WithinModeledConstraints",
+        "violatedRules": [],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "planning-facts-multi-violation-infeasible",
+      "project": {
+        "maximumCriticalOutages": 0,
+        "minimumAvailabilityBasisPoints": 9999,
+        "maximumDowntimeSeconds": 60,
+        "maintenanceWindows": [{ "fromHours": 2, "toHours": 6 }],
+        "changeFreezes": [{ "fromHours": 4, "toHours": 5 }],
+        "maximumOperationalRisk": "Low",
+        "minimumAvailableOperators": 2,
+        "requireRollbackEvidence": true,
+        "preferReversibleChange": true
+      },
+      "service": null,
+      "scenario": {
+        "criticality": "Critical",
+        "change": "available-in-modeled-scope",
+        "minimumNewCriticalOutages": 0,
+        "maximumNewCriticalOutages": 0
+      },
+      "modeledScopeComplete": true,
+      "facts": {
+        "proposedWindow": { "fromHours": 3, "toHours": 5 },
+        "estimatedDowntimeSeconds": 61,
+        "modeledAvailabilityBasisPoints": 9998,
+        "knownOperationalRisk": "High",
+        "availableOperators": 1,
+        "verifiedRollbackReadiness": false
+      },
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": [
+          "change-window",
+          "operational-risk",
+          "staffing",
+          "availability",
+          "downtime",
+          "verified-rollback"
+        ],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "tenant-critical-classification-infeasible-on-modeled-outage",
+      "project": { "criticalService": true, "maximumCriticalOutages": 0 },
+      "service": null,
+      "scenario": {
+        "criticality": "Unspecified",
+        "change": "new-modeled-outage",
+        "minimumNewCriticalOutages": 0,
+        "maximumNewCriticalOutages": 0
+      },
+      "modeledScopeComplete": false,
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": ["critical-service-outages"],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "nonwaivable-rollback-with-unknown-impact",
+      "project": {
+        "maximumCriticalOutages": 1,
+        "requireRollbackEvidence": false,
+        "preferStaffedWindow": true
+      },
+      "service": null,
+      "scenario": null,
+      "modeledScopeComplete": false,
+      "facts": {
+        "availableOperators": 0,
+        "verifiedRollbackReadiness": false
+      },
+      "expect": {
+        "verdict": "Infeasible",
+        "violatedRules": ["verified-rollback"],
+        "unknownRules": []
+      }
+    },
+    {
+      "id": "effective-policy-pin-scope-mismatch",
+      "project": { "maximumCriticalOutages": 0 },
+      "service": null,
+      "contextScope": {
+        "tenantId": "d1200000-0000-4000-8000-000000000120",
+        "workspaceId": "e1200000-0000-4000-8000-000000000120",
+        "projectId": "f1200000-0000-4000-8000-000000000120"
+      },
+      "scenario": {
+        "criticality": "Critical",
+        "change": "new-modeled-outage",
+        "minimumNewCriticalOutages": 1,
+        "maximumNewCriticalOutages": 1
+      },
+      "modeledScopeComplete": true,
+      "expect": {
+        "verdict": "InsufficientEvidence",
+        "violatedRules": [],
+        "unknownRules": ["policy-pin"]
+      }
+    }
+  ]
+}

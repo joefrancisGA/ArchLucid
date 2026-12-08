@@ -3,7 +3,6 @@
 import { cn } from "@/lib/utils";
 
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
-import { RunsListProofHeadline } from "@/components/runs/RunsListProofHeadline";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { InlineGuidanceText } from "@/components/InlineGuidanceText";
 import { isOperatorExperienceFullShellEnv } from "@/lib/demo-ui-env";
@@ -14,6 +13,7 @@ import { resolveSystemNotJobReviewsHubClaimDiscipline } from "@/lib/system-not-j
 import { ReviewsHubHeaderActions } from "./ReviewsHubHeaderActions";
 import { ReviewsHubWorkingInboxCaption } from "./ReviewsHubWorkingInboxCaption";
 import { resolveReviewsHubPageCopy } from "./reviews-hub-page-copy-resolver";
+import { RunsListProofHeadlineDeferred } from "./reviews-hub-deferred-chunks";
 
 type ReviewsHubPageHeaderProps = {
   readonly projectId: string;
@@ -46,7 +46,7 @@ export function ReviewsHubPageHeader(props: ReviewsHubPageHeaderProps): React.JS
               <InlineGuidanceText text={props.projectTitle} />
             </span>
           ) : null}
-          {isOperatorExperienceFullShellEnv() ? <RunsListProofHeadline /> : null}
+          {isOperatorExperienceFullShellEnv() ? <RunsListProofHeadlineDeferred /> : null}
         </>
       }
       actions={<ReviewsHubHeaderActions />}

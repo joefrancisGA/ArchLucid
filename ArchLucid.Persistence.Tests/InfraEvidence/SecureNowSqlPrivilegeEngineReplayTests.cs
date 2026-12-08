@@ -12,6 +12,8 @@ using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -142,15 +144,8 @@ public sealed class SecureNowSqlPrivilegeEngineReplayTests(SqlServerDisposablePe
             role => role.PrincipalId == PrincipalId
                 && role.RoleDefinitionId == ContributorRoleDefinitionId);
 
-        Mock<IAuditService> audit = new();
-        audit.Setup(x => x.LogAsync(
-            It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        OperationalSecurityFindingIngestService findings = new(
-            findingRepository,
-            audit.Object,
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+        OperationalSecurityFindingIngestService findings =
+            OperationalSecurityFindingIngestTestFactory.Create(findingRepository);
 
         PrivilegePathEngine engine = new(
             snapshotRepository,

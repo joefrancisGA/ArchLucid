@@ -6,6 +6,7 @@ import {
   evidenceContradictionEngineeringImpactsProxyHref,
   getEvidenceContradictionEngineeringCaseLink,
 } from "@/lib/api/evidence-contradiction-engineering-case-link-api";
+import { evidenceContradictionEngineeringImpactsShellHref } from "@/lib/findings/evidence-contradiction-engineering-impacts-shell-href";
 import { useOperatorNavAuthority } from "@/components/operator/OperatorNavAuthorityProvider";
 import { AUTHORITY_RANK } from "@/lib/nav-authority";
 
@@ -18,6 +19,7 @@ export type EvidenceContradictionEngineeringCaseLinkState = {
 export function useEvidenceContradictionEngineeringCaseLink(
   runId: string | undefined,
   findingId: string | undefined,
+  snapshotId?: string | undefined,
 ): EvidenceContradictionEngineeringCaseLinkState {
   const { callerAuthorityRank, isAuthorityLoading } = useOperatorNavAuthority();
   const normalizedRunId = runId?.trim() ?? "";
@@ -42,17 +44,25 @@ export function useEvidenceContradictionEngineeringCaseLink(
       }
 
       const impactsPath = response?.engineeringImpactsPath?.trim() ?? "";
+      const shellHref = impactsPath.length > 0 && normalizedRunId.length > 0
+        ? evidenceContradictionEngineeringImpactsShellHref(impactsPath, {
+            runId: normalizedRunId,
+            snapshotId: snapshotId?.trim() ?? "",
+            findingId: normalizedFindingId,
+          })
+        : null;
 
       setResult({
         key: requestKey,
-        href: impactsPath.length > 0 ? evidenceContradictionEngineeringImpactsProxyHref(impactsPath) : null,
+        href: shellHref
+          ?? (impactsPath.length > 0 ? evidenceContradictionEngineeringImpactsProxyHref(impactsPath) : null),
       });
     });
 
     return () => {
       cancelled = true;
     };
-  }, [normalizedFindingId, normalizedRunId, requestKey]);
+  }, [normalizedFindingId, normalizedRunId, requestKey, snapshotId]);
 
   // A prior result must not paint for another request or after authority is lost.
   const current = requestKey !== null && result?.key === requestKey ? result : null;

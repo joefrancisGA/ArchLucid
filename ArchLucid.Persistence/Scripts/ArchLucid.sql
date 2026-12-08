@@ -9219,6 +9219,18 @@ BEGIN
 END;
 GO
 
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = 'UX_LlmTenantWalletLedger_Consume_CorrelationId'
+      AND object_id = OBJECT_ID(N'dbo.LlmTenantWalletLedger'))
+BEGIN
+    CREATE UNIQUE NONCLUSTERED INDEX UX_LlmTenantWalletLedger_Consume_CorrelationId
+        ON dbo.LlmTenantWalletLedger (TenantId, CorrelationId)
+        WHERE EntryType = N'Consume';
+END;
+GO
+
 IF OBJECT_ID(N'dbo.StripeWebhookIdempotency', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.StripeWebhookIdempotency
@@ -13519,24 +13531,32 @@ GO
 */
 IF OBJECT_ID(N'dbo.SentEmails', N'U') IS NOT NULL
 BEGIN
-    DECLARE @PrimaryKeyName SYSNAME;
-
-    SELECT @PrimaryKeyName = kc.name
-    FROM sys.key_constraints kc
-    WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
-      AND kc.[type] = N'PK';
-
-    IF @PrimaryKeyName IS NOT NULL
+    IF NOT EXISTS (
+        SELECT 1
+        FROM sys.key_constraints kc
+        WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
+          AND kc.[type] = N'PK'
+          AND kc.name = N'PK_SentEmails_TenantId_IdempotencyKey')
     BEGIN
-        DECLARE @DropPrimaryKeySql NVARCHAR(MAX);
-        SET @DropPrimaryKeySql = N'ALTER TABLE dbo.SentEmails DROP CONSTRAINT '
-            + QUOTENAME(@PrimaryKeyName) + N';';
-        EXEC sys.sp_executesql @DropPrimaryKeySql;
-    END;
+        DECLARE @PrimaryKeyName SYSNAME;
 
-    ALTER TABLE dbo.SentEmails
-        ADD CONSTRAINT PK_SentEmails_TenantId_IdempotencyKey
-            PRIMARY KEY NONCLUSTERED (TenantId, IdempotencyKey);
+        SELECT @PrimaryKeyName = kc.name
+        FROM sys.key_constraints kc
+        WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
+          AND kc.[type] = N'PK';
+
+        IF @PrimaryKeyName IS NOT NULL
+        BEGIN
+            DECLARE @DropPrimaryKeySql NVARCHAR(MAX);
+            SET @DropPrimaryKeySql = N'ALTER TABLE dbo.SentEmails DROP CONSTRAINT '
+                + QUOTENAME(@PrimaryKeyName) + N';';
+            EXEC sys.sp_executesql @DropPrimaryKeySql;
+        END;
+
+        ALTER TABLE dbo.SentEmails
+            ADD CONSTRAINT PK_SentEmails_TenantId_IdempotencyKey
+                PRIMARY KEY NONCLUSTERED (TenantId, IdempotencyKey);
+    END;
 END;
 GO
 
@@ -14262,6 +14282,25 @@ BEGIN
     );
     CREATE INDEX IX_SecureNowAnalysisRecoveryJobs_Pending
         ON dbo.SecureNowAnalysisRecoveryJobs (TenantId, AdmittedUtc, SnapshotId) WHERE Outcome IS NULL;
+END;
+GO
+
+IF OBJECT_ID(N'dbo.InventoryChangeDeliveryCheckpointApplied', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.InventoryChangeDeliveryCheckpointApplied
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        SubscriptionId NVARCHAR(128) NOT NULL,
+        Ordinal INT NOT NULL,
+        ObservationId NVARCHAR(128) NOT NULL,
+        Payload NVARCHAR(MAX) NOT NULL,
+        CONSTRAINT PK_InventoryChangeDeliveryCheckpointApplied
+            PRIMARY KEY (TenantId, WorkspaceId, ProjectId, SubscriptionId, Ordinal),
+        CONSTRAINT UQ_InventoryChangeDeliveryCheckpointApplied_Observation
+            UNIQUE (TenantId, WorkspaceId, ProjectId, SubscriptionId, ObservationId)
+    );
 END;
 GO
 
