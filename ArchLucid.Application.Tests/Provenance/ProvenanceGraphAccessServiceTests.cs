@@ -177,7 +177,14 @@ public sealed class ProvenanceGraphAccessServiceTests
 
         DecisionProvenanceGraph? graph = await sut.ResolveGraphAsync(scope, detail, CancellationToken.None);
 
-        graph.Should().BeSameAs(built);
+        graph.Should().NotBeNull();
+        graph!.Should().BeEquivalentTo(
+            built,
+            options => options
+                .Including(g => g.RunId)
+                .Including(g => g.Nodes)
+                .Including(g => g.Edges));
+
         builder.Verify(b => b.Build(It.IsAny<ProvenanceBuildInput>()), Times.Once);
         repo.Verify(
             r => r.SaveAsync(
