@@ -19,15 +19,21 @@ public sealed class AgentHandlerDegradedResultFactoryTests
             AgentType = AgentType.Topology,
         };
 
+        const string operatorMessage =
+            "Agent output degraded due to upstream LLM latency or circuit-open state; review run telemetry.";
+
         AgentResult result = AgentHandlerDegradedResultFactory.Create(
             "run-1",
             task,
             AgentHandlerDegradationReasonCodes.HandlerTimeout,
-            "Agent output degraded due to upstream LLM latency or circuit-open state; review run telemetry.");
+            operatorMessage);
 
+        result.RunId.Should().Be("run-1");
+        result.TaskId.Should().Be("task-1");
+        result.AgentType.Should().Be(AgentType.Topology);
         result.Confidence.Should().Be(0);
         result.DegradationReasonCode.Should().Be(AgentHandlerDegradationReasonCodes.HandlerTimeout);
-        result.Claims.Should().ContainSingle(c => c.Contains("degraded", StringComparison.OrdinalIgnoreCase));
+        result.Claims.Should().ContainSingle(operatorMessage);
         result.EvidenceRefs.Should().BeEmpty();
         result.Findings.Should().BeEmpty();
     }

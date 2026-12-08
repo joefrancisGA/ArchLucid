@@ -1,4 +1,5 @@
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -30,10 +31,11 @@ internal static class TemporalPathEvidence
             path.SnapshotId != scope.SnapshotId || !scope.Project.Matches(path.TenantId, path.WorkspaceId, path.ProjectId))
             return Unknown("path-evidence-scope-mismatch");
 
-        // Other path kinds may encode sequencing or counterfactuals. Coincident evidence is
-        // insufficient to establish those semantics, and non-overlap cannot refute them.
-        if (path.PathKind != PathKind.IntendedReachability)
+        PathTemporalSemantics semantics = RetainedSecurityEvidencePathTemporalProducer.ResolveSemantics(path.PathKind);
+
+        if (semantics != PathTemporalSemantics.SimultaneousState)
             return Unknown("unsupported-path-temporal-semantics");
+
         if (!manifest.Complete || candidate.Hops.Count is 0 or > MaximumRequirements ||
             manifest.Hops.Count != candidate.Hops.Count ||
             manifest.AdditionalRequirements.Count > MaximumRequirements - candidate.Hops.Count ||
@@ -61,16 +63,24 @@ internal static class TemporalPathEvidence
             if (!Add(assertion))
                 return Unknown("unbound-path-dependency-evidence");
 
-        // A valid time window for the same subject from a different receipt cannot be substituted.
-        if (observations.Any(o => o is null || o.Subject is null ||
-            !expected.TryGetValue(o.Subject, out string? evidenceId) || !string.Equals(o.EvidenceId, evidenceId, StringComparison.Ordinal)))
-            return Unknown("path-evidence-identity-mismatch");
-        return TemporalEvidence.Assess(scope, expected.Keys.ToArray(), observations);
+        TemporalPathAssertionBinding[] pathBindings = expected
+            .Select(pair => new TemporalPathAssertionBinding(pair.Key.ToCore(), pair.Value))
+            .ToArray();
+
+        TemporalObservation[] coreObservations = observations.Select(o => o.ToCore()).ToArray();
+        TemporalAttackPathCompatibilityAssessment compatibility = TemporalAttackPathCompatibilityClassifier.Assess(
+            scope,
+            semantics,
+            pathBindings,
+            coreObservations);
+
+        return Map(compatibility);
 
         bool Add(Assertion? assertion)
         {
             if (assertion?.Requirement is not { } requirement || string.IsNullOrWhiteSpace(assertion.EvidenceId))
                 return false;
+
             return expected.TryAdd(requirement, assertion.EvidenceId) ||
                 string.Equals(expected[requirement], assertion.EvidenceId, StringComparison.Ordinal);
         }
@@ -80,4 +90,33 @@ internal static class TemporalPathEvidence
         Enum.IsDefined(band) && band != PathConfidenceBand.InsufficientEvidence;
 
     private static Assessment Unknown(string reason) => new(Outcome.Unknown, null, null, [], reason);
+
+    private static Assessment Map(TemporalAttackPathCompatibilityAssessment compatibility)
+    {
+        Requirement[] unresolved = compatibility.Unresolved
+            .Select(r => new Requirement(r.ResourceId, r.AssertionKey))
+            .ToArray();
+
+        return compatibility.Outcome switch
+        {
+            TemporalAttackPathCompatibilityOutcome.Compatible => new(
+                Outcome.Coherent,
+                compatibility.CommonEffectiveFromUtc,
+                compatibility.CommonEffectiveUntilUtc,
+                unresolved,
+                compatibility.Reason),
+            TemporalAttackPathCompatibilityOutcome.Incompatible => new(
+                Outcome.Incompatible,
+                null,
+                null,
+                unresolved,
+                compatibility.Reason),
+            _ => new(
+                Outcome.Unknown,
+                null,
+                null,
+                unresolved,
+                compatibility.Reason),
+        };
+    }
 }

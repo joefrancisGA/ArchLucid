@@ -20,7 +20,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Conflict",
             Status = StatusCodes.Status409Conflict,
             Detail = result.Reason ?? "Commit blocked by governance policy.",
-            Instance = controller.Request.Path,
+            Instance = RequestPathInstance(controller, null),
             Extensions = { ["blockingFindingIds"] = result.BlockingFindingIds.ToArray() }
         };
 

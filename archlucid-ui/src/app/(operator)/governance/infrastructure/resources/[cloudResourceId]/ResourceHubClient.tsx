@@ -730,7 +730,6 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
   }, [cloudResourceId, resolvedRunId, resolvedSnapshotId, router, searchParams]);
 
   useResourceHubShortcuts({
-    enabled: hub != null,
     setActiveTab,
     explorerHref: explorerBackHref,
   });

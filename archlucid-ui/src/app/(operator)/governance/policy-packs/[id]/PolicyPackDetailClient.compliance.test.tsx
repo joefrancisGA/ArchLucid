@@ -2,6 +2,14 @@ import { render, screen } from "@testing-library/react";
 import type { PolicyPack } from "@/types/policy-packs";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    listPolicyPacks: () => Promise.resolve([]),
+  };
+});
+
 vi.mock("@/hooks/use-policy-pack-detail-page-query", () => ({
   usePolicyPackDetailPageQuery: () => ({
     isPending: false,

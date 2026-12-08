@@ -7,6 +7,8 @@ using Moq;
 
 namespace ArchLucid.Integrations.GitHub.Tests;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AuthorityRunCompletedGitHubIntegrationEventHandlerTests
 {
     [Fact]
