@@ -1,0 +1,35 @@
+name: FND-138/139 conditional lifecycle slice
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/fnd138-139-lifecycle.yml'
+      - 'ArchLucid.Application/**/ConditionalRiskAcceptance*'
+      - 'ArchLucid.Application/Assurance/Fnd140/**'
+      - 'ArchLucid.Core/Governance/ConditionalRiskAcceptance/**'
+      - 'ArchLucid.Persistence/Governance/*ConditionalRiskAcceptance*'
+      - 'ArchLucid.Persistence/Migrations/458_RiskExceptionConditionalLifecycle.sql'
+      - 'docs/assurance/FND138_139_ENGINEERING_SLICE.md'
+      - 'archlucid-ui/src/**/conditional-risk-acceptance-lifecycle*'
+      - 'archlucid-ui/src/components/governance/ConditionalRiskAcceptanceLifecyclePanel.tsx'
+
+jobs:
+  slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Application tests
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~ConditionalRiskAcceptanceLifecycle|FullyQualifiedName~ConditionalRiskAcceptanceApprovedConditionsProducer'
+      - name: UI export test
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: archlucid-ui
+      - run: npm exec vitest run src/lib/governance/format-conditional-risk-acceptance-lifecycle.test.ts
+        working-directory: archlucid-ui

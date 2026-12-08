@@ -136,6 +136,33 @@ public sealed partial class GovernanceStickinessController
         }
     }
 
+    [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-lifecycle")]
+    [ProducesResponseType(typeof(ConditionalRiskAcceptanceLifecycleProjection.View), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetRiskExceptionConditionalLifecycle(
+        Guid riskExceptionId,
+        [FromQuery] string findingId,
+        [FromServices] ConditionalRiskAcceptanceLifecycleReadService lifecycleReadService,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            ConditionalRiskAcceptanceLifecycleProjection.View view =
+                await lifecycleReadService.GetForRiskExceptionAsync(riskExceptionId, findingId, cancellationToken);
+
+            return Ok(view);
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
     [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-approval-history")]
     [ProducesResponseType(typeof(RiskExceptionConditionalApprovalHistoryView), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
