@@ -10,13 +10,18 @@ export const REMEDIATION_FACTORY_PATH_VIEW_VALUES = [
   "public-exposure",
   "privilege",
   "insufficient-evidence",
+  "ai-agent-exposure",
 ] as const;
 
 export type RemediationFactoryPathView = (typeof REMEDIATION_FACTORY_PATH_VIEW_VALUES)[number];
 
 export function resolveRemediationFactoryPathViewForRankedPath(
-  row: Pick<SecurityEvidencePathRankSummary, "pathKind" | "pathConfidenceBand">,
+  row: Pick<SecurityEvidencePathRankSummary, "pathKind" | "pathConfidenceBand" | "aiAgentExposure">,
 ): RemediationFactoryPathView {
+  if (row.aiAgentExposure === true) {
+    return "ai-agent-exposure";
+  }
+
   if (isInsufficientEvidencePathConfidenceBand(row.pathConfidenceBand)) {
     return "insufficient-evidence";
   }
@@ -46,6 +51,8 @@ export function remediationFactoryPathViewLabel(view: RemediationFactoryPathView
       return "Privilege paths";
     case "insufficient-evidence":
       return "Insufficient evidence";
+    case "ai-agent-exposure":
+      return "AI agent exposure";
     case "all":
       return "All paths";
     default: {

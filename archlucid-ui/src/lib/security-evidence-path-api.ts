@@ -172,6 +172,7 @@ type SecurityEvidencePathRankCore = {
   pathKind: string;
   pathConfidenceBand: string;
   computedUtc: string;
+  aiAgentExposure?: boolean;
 };
 
 function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore {
@@ -190,6 +191,7 @@ function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore
     pathKind: mapRawCodeField(raw.pathKind),
     pathConfidenceBand: mapRawCodeField(raw.pathConfidenceBand),
     computedUtc: mapStoredUtc(raw.computedUtc),
+    aiAgentExposure: raw.aiAgentExposure === true,
   };
 }
 
@@ -324,10 +326,20 @@ export async function fetchOperationalSecurityFindingDetail(
     return null;
   }
 
+  const metadataRaw = Array.isArray(raw.metadata) ? raw.metadata : [];
+
   return {
     findingId: mapStoredLabel(findingRaw.findingId, findingId.trim()),
     pathId: mapOptionalTrimmedString(findingRaw.pathId),
     title: mapOptionalTrimmedString(findingRaw.title),
+    metadata: metadataRaw.map((row) => {
+      const record = row as Record<string, unknown>;
+
+      return {
+        metadataKey: mapStoredLabel(record.metadataKey, ""),
+        metadataValue: mapOptionalTrimmedString(record.metadataValue),
+      };
+    }),
   };
 }
 

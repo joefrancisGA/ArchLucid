@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using ArchLucid.Api.Models.Analytics;
 using ArchLucid.Core.Authorization;
@@ -61,6 +62,16 @@ public sealed class InternalCrossTenantAnalyticsEndpointTests
         HttpResponseMessage response = await client.GetAsync("/v1/internal/analytics/cross-tenant/daily");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        InternalCrossTenantRollupDailyListResponse? body =
+            await response.Content.ReadFromJsonAsync<InternalCrossTenantRollupDailyListResponse>(
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                {
+                    PropertyNameCaseInsensitive = true,
+                });
+
+        body.Should().NotBeNull();
+        body!.Rows.Should().NotBeNull();
     }
 
     [Fact]
