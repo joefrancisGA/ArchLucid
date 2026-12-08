@@ -111,9 +111,18 @@ import {
   type RemediationFactoryPathView,
 } from "@/lib/governance/remediation-factory-path-view";
 import {
+  computeRemediationFactoryPriorityViewCounts,
+  isRemediationFactoryPriorityViewFiltered,
+  normalizeRemediationFactoryPriorityViewQuery,
+  remediationFactoryPriorityFindingMatchesView,
+  remediationFactoryPriorityViewLabel,
+  type RemediationFactoryPriorityView,
+} from "@/lib/governance/remediation-factory-priority-view";
+import {
   SECURENOW_PATH_RANKED_PATHS_LEAD,
   SECURENOW_PATH_RANKED_PATHS_TITLE,
 } from "@/lib/product-line/securenow-path-inspect-copy";
+import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
 import { formatIsoUtcForDisplay } from "@/lib/format-iso-utc";
 import { cn } from "@/lib/utils";
 
@@ -148,13 +157,6 @@ import {
   resolveAttackPathReportSnapshotId,
   shouldShowAttackPathReportRankedSnapshotHint,
 } from "./resolve-attack-path-report-snapshot-id";
-
-const PATH_VIEWS = [
-  { value: "all", label: "All paths" },
-  { value: "public-exposure", label: "Public exposure" },
-  { value: "privilege", label: "Privilege paths" },
-  { value: "insufficient-evidence", label: "Insufficient evidence" },
-] as const;
 import {
   REMEDIATION_FACTORY_ARCHITECT_SNAPSHOTS_EMPTY,
   REMEDIATION_FACTORY_EXECUTIVE_METRICS_LOADING,
@@ -193,6 +195,19 @@ import {
 } from "./remediation-factory-page-copy";
 import { RemediationFactoryMetricsMeasurementDisclosure } from "./RemediationFactoryMetricsMeasurementDisclosure";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+
+const PRIORITY_VIEWS: ReadonlyArray<{ readonly value: RemediationFactoryPriorityView; readonly label: string }> = [
+  { value: "all", label: "All findings" },
+  { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
+];
+
+const PATH_VIEWS = [
+  { value: "all", label: "All paths" },
+  { value: "public-exposure", label: "Public exposure" },
+  { value: "privilege", label: "Privilege paths" },
+  { value: "insufficient-evidence", label: "Insufficient evidence" },
+  { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
+] as const;
 
 function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {
   const tiles = buildRemediationFactoryExecutiveMetricPresentations({
@@ -462,6 +477,18 @@ export function RemediationFactoryClient() {
   rankedRef.current = ranked;
   rankedPathsRef.current = rankedPaths;
   const pathView = normalizeRemediationFactoryPathViewQuery(searchParams.get("pathView"));
+  const priorityView = normalizeRemediationFactoryPriorityViewQuery(searchParams.get("priorityView"));
+  const priorityViewCounts = useMemo(
+    () => computeRemediationFactoryPriorityViewCounts(ranked),
+    [ranked],
+  );
+  const visiblePriorityFindings = useMemo(() => {
+    if (!isRemediationFactoryPriorityViewFiltered(priorityView)) {
+      return ranked;
+    }
+
+    return ranked.filter((row) => remediationFactoryPriorityFindingMatchesView(priorityView, row));
+  }, [priorityView, ranked]);
   const pathInspectFocusMode =
     productLine === "security" && selectedPathId !== null && selectedPathId.trim().length > 0;
   const pathViewCounts = useMemo(
@@ -542,6 +569,19 @@ export function RemediationFactoryClient() {
     const query = params.toString();
     router.replace(query.length > 0 ? `?${query}` : window.location.pathname, { scroll: false });
   }, [pathView, router, searchParams]);
+
+  const setPriorityView = useCallback((value: RemediationFactoryPriorityView) => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (value === "all") {
+      params.delete("priorityView");
+    } else {
+      params.set("priorityView", value);
+    }
+
+    const query = params.toString();
+    router.replace(query.length > 0 ? `?${query}` : window.location.pathname, { scroll: false });
+  }, [router, searchParams]);
 
   const selectPath = useCallback(
     (nextPathId: string) => {
@@ -1046,15 +1086,41 @@ export function RemediationFactoryClient() {
             {productLine === "security" ? <RemediationFactoryPriorityQueueEmptyPartialHonesty /> : null}
           </>
         ) : (
-          <RemediationFactoryPriorityTable
-            rows={ranked}
-            selectedFindingId={selectedFindingId}
-            onSelect={selectFinding}
-            scopeLabel="Priority queue"
-            totalCount={ranked.length}
-            workbenchSnapshotId={workbenchSnapshotId}
-            productLine={productLine}
-          />
+          <>
+            {productLine === "security" ? (
+              <div className="flex flex-wrap items-center gap-2" aria-label="Priority queue views">
+                {PRIORITY_VIEWS.map((view) => (
+                  <Button
+                    key={view.value}
+                    type="button"
+                    size="sm"
+                    variant={priorityView === view.value ? "default" : "outline"}
+                    aria-pressed={priorityView === view.value}
+                    data-testid={`remediation-priority-view-${view.value}`}
+                    onClick={() => setPriorityView(view.value)}
+                  >
+                    {rankedQuery.isSuccess
+                      ? `${view.label} · ${priorityViewCounts[view.value]}`
+                      : view.label}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+            {productLine === "security" && isRemediationFactoryPriorityViewFiltered(priorityView) ? (
+              <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-priority-view-active-line">
+                Queue view: {remediationFactoryPriorityViewLabel(priorityView)}.
+              </p>
+            ) : null}
+            <RemediationFactoryPriorityTable
+              rows={visiblePriorityFindings}
+              selectedFindingId={selectedFindingId}
+              onSelect={selectFinding}
+              scopeLabel="Priority queue"
+              totalCount={ranked.length}
+              workbenchSnapshotId={workbenchSnapshotId}
+              productLine={productLine}
+            />
+          </>
         )}
       </section>
 
@@ -1094,13 +1160,14 @@ export function RemediationFactoryClient() {
         )}
         {selectedPathId === null || pathViewFiltersExpanded ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Ranked path views">
-            {PATH_VIEWS.map((view) => (
+            {PATH_VIEWS.filter((view) => view.value !== "ai-agent-exposure" || productLine === "security").map((view) => (
               <Button
                 key={view.value}
                 type="button"
                 size="sm"
                 variant={pathView === view.value ? "default" : "outline"}
                 aria-pressed={pathView === view.value}
+                data-testid={`remediation-path-view-${view.value}`}
                 onClick={() => setPathView(view.value)}
               >
                 {rankedPathsQuery.isSuccess

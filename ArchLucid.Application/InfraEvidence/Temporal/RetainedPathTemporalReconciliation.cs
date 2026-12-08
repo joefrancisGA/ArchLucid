@@ -4,6 +4,8 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 using static ArchLucid.Application.InfraEvidence.Temporal.TemporalEvidence;
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
+
 namespace ArchLucid.Application.InfraEvidence.Temporal;
 
 /// <summary>Bounded reconciliation for retained security-evidence paths after persist-time classification.</summary>
@@ -23,6 +25,7 @@ internal static class RetainedPathTemporalReconciliation
         AzureInventorySnapshotRecord snapshotHeader,
         ITemporalObservationRefreshReader refreshReader,
         TimeProvider clock,
+        Placement maintenanceCapturePlacement = Placement.OutsideAllWindows,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -46,6 +49,22 @@ internal static class RetainedPathTemporalReconciliation
                     compatibility.Outcome.ToString(),
                     compatibility.Reason,
                     ScopedSnapshotTemporalReconciliationPolicy.DispositionSupportedWithoutRecollection,
+                    0,
+                    null,
+                    recordedUtc),
+                null);
+        }
+
+        if (MaintenanceAwareTemporalRecollectionGate.ShouldDeferRecollection(maintenanceCapturePlacement))
+        {
+            return new(
+                compatibility,
+                new TemporalSnapshotReconciliationReceipt(
+                    scope,
+                    SourceIntendedReachability,
+                    compatibility.Outcome.ToString(),
+                    compatibility.Reason,
+                    MaintenanceAwareTemporalRecollectionGate.DeferralDisposition,
                     0,
                     null,
                     recordedUtc),

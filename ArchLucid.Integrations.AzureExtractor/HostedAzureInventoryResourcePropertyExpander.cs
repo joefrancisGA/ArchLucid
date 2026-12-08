@@ -58,6 +58,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddBastionProperties(propertiesElement, properties);
         }
 
+        if (resourceType.Contains("virtualNetworkGateways", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("expressRouteGateways", StringComparison.OrdinalIgnoreCase))
+        {
+            AddGatewayIpConfigurationSubnetIds(propertiesElement, properties);
+        }
+
         if (resourceType.Contains("publicIPAddresses", StringComparison.OrdinalIgnoreCase))
         {
             AddPublicIpConfigurationProperty(propertiesElement, properties);
@@ -82,6 +88,11 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             || resourceType.Contains("databaseAccounts", StringComparison.OrdinalIgnoreCase))
         {
             AddJsonObjectProperty(propertiesElement, properties, "encryption");
+        }
+
+        if (resourceType.Contains("storageAccounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
         }
 
         if (resourceType.EndsWith("/virtualNetworks", StringComparison.OrdinalIgnoreCase))
@@ -256,6 +267,43 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         if (resourceType.Contains("accessConnectors", StringComparison.OrdinalIgnoreCase))
         {
             AddAccessConnectorProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSqlServerNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase))
+        {
+            AddKeyVaultNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.DataFactory/factories", StringComparison.OrdinalIgnoreCase))
+        {
+            AddDataFactoryNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Synapse/workspaces", StringComparison.OrdinalIgnoreCase))
+        {
+            AddSynapseNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.CognitiveServices/accounts", StringComparison.OrdinalIgnoreCase))
+        {
+            AddCognitiveServicesNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+        {
+            AddApiManagementNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals(
+                "Microsoft.Network/privateDnsZones",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkLinks");
         }
 
         return properties;
@@ -462,9 +510,67 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                     properties[$"ipConfiguration.publicIPAddress.id[{index}]"] = publicIpId;
                 }
 
+                AddNicApplicationSecurityGroupIds(ipConfigurationProperties, properties, index);
+
                 if (index == 0 && !string.IsNullOrWhiteSpace(subnetId))
                 {
                     properties["ipConfiguration.subnet.id"] = subnetId;
+                }
+            }
+
+            index++;
+        }
+    }
+
+    private static void AddNicApplicationSecurityGroupIds(
+        JsonElement ipConfigurationProperties,
+        Dictionary<string, object?> properties,
+        int ipConfigurationIndex)
+    {
+        if (!ipConfigurationProperties.TryGetProperty("applicationSecurityGroups", out JsonElement applicationSecurityGroups)
+            || applicationSecurityGroups.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int asgIndex = 0;
+
+        foreach (JsonElement applicationSecurityGroup in applicationSecurityGroups.EnumerateArray())
+        {
+            string? armId = TryReadNestedString(applicationSecurityGroup, "id");
+
+            if (!string.IsNullOrWhiteSpace(armId))
+            {
+                properties[$"ipConfiguration.applicationSecurityGroups.id[{asgIndex}]"] = armId.Trim();
+            }
+
+            asgIndex++;
+        }
+    }
+
+    private static void AddGatewayIpConfigurationSubnetIds(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("ipConfigurations", out JsonElement ipConfigurations)
+            || ipConfigurations.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int index = 0;
+
+        foreach (JsonElement ipConfiguration in ipConfigurations.EnumerateArray())
+        {
+            string? subnetId = TryReadNestedString(ipConfiguration, "properties", "subnet", "id");
+
+            if (!string.IsNullOrWhiteSpace(subnetId))
+            {
+                properties[$"ipConfiguration.subnet.id[{index}]"] = subnetId.Trim();
+
+                if (index == 0)
+                {
+                    properties["ipConfiguration.subnet.id"] = subnetId.Trim();
                 }
             }
 
@@ -543,6 +649,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         AddJsonArrayProperty(propertiesElement, properties, "privateDnsZoneGroups");
+        AddJsonArrayProperty(propertiesElement, properties, "customDnsConfigs");
         // Preserve only the target and approval state from each connection, not arbitrary descriptions.
         foreach (string key in new[] { "privateLinkServiceConnections", "manualPrivateLinkServiceConnections" })
         {
@@ -656,6 +763,19 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         if (!string.IsNullOrWhiteSpace(subnetId))
         {
             properties["virtualNetworkSubnetId"] = subnetId.Trim();
+        }
+
+        if (propertiesElement.TryGetProperty("siteConfig", out JsonElement siteConfig)
+            && siteConfig.ValueKind is JsonValueKind.Object
+            && siteConfig.TryGetProperty("virtualNetworkSubnetId", out JsonElement nestedSubnetId)
+            && nestedSubnetId.ValueKind is JsonValueKind.String)
+        {
+            string? nestedSubnet = nestedSubnetId.GetString();
+
+            if (!string.IsNullOrWhiteSpace(nestedSubnet))
+            {
+                properties["siteConfig.virtualNetworkSubnetId"] = nestedSubnet.Trim();
+            }
         }
     }
 
@@ -886,19 +1006,148 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         if (propertiesElement.TryGetProperty("configuration", out JsonElement configurationElement)
             && configurationElement.ValueKind is JsonValueKind.Object
             && configurationElement.TryGetProperty("ingress", out JsonElement ingressElement)
-            && ingressElement.ValueKind is JsonValueKind.Object
-            && ingressElement.TryGetProperty("fqdn", out JsonElement fqdnElement)
-            && fqdnElement.ValueKind is JsonValueKind.String)
+            && ingressElement.ValueKind is JsonValueKind.Object)
         {
-            string? fqdn = fqdnElement.GetString();
-
-            if (!string.IsNullOrWhiteSpace(fqdn))
+            if (ingressElement.TryGetProperty("fqdn", out JsonElement fqdnElement)
+                && fqdnElement.ValueKind is JsonValueKind.String)
             {
-                properties["configuration.ingress.fqdn"] = fqdn.Trim().ToLowerInvariant();
+                string? fqdn = fqdnElement.GetString();
+
+                if (!string.IsNullOrWhiteSpace(fqdn))
+                {
+                    properties["configuration.ingress.fqdn"] = fqdn.Trim().ToLowerInvariant();
+                }
+            }
+
+            if (ingressElement.TryGetProperty("external", out JsonElement externalElement)
+                && externalElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                properties["configuration.ingress.external"] = externalElement.GetBoolean();
             }
         }
 
         AddContainerImageProperties(propertiesElement, properties);
+    }
+
+    private static void AddSqlServerNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "firewallRules");
+        AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkRules");
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddKeyVaultNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddDataFactoryNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonObjectProperty(propertiesElement, properties, "managedVirtualNetwork");
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddSynapseNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddJsonObjectProperty(propertiesElement, properties, "managedVirtualNetwork");
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddCognitiveServicesNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+    }
+
+    private static void AddApiManagementNetworkProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("virtualNetworkType", out JsonElement vnetType)
+            && vnetType.ValueKind is JsonValueKind.String)
+        {
+            string? value = vnetType.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["virtualNetworkType"] = value.Trim();
+            }
+        }
+
+        if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
+            && publicAccess.ValueKind is JsonValueKind.String)
+        {
+            string? value = publicAccess.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["publicNetworkAccess"] = value.Trim();
+            }
+        }
+
+        AddArmReferenceProperty(propertiesElement, properties, "publicIpAddressId");
     }
 
     private static void AddContainerImageProperties(

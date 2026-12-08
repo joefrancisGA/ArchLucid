@@ -8,9 +8,15 @@ describe("buildRunScopedAuditExportParams", () => {
 
     expect(params.runId).toBe("run-abc");
     expect(params.maxRows).toBe(10_000);
-    expect(Date.parse(params.toUtcIso)).not.toBeNaN();
-    expect(Date.parse(params.fromUtcIso)).not.toBeNaN();
-    expect(new Date(params.toUtcIso).getTime()).toBeGreaterThan(new Date(params.fromUtcIso).getTime());
+    const toUtc = new Date(params.toUtcIso);
+    const fromUtc = new Date(params.fromUtcIso);
+
+    expect(toUtc.getTime()).toBeGreaterThan(fromUtc.getTime());
+
+    const fiveYearsMs = 5 * 365.25 * 24 * 60 * 60 * 1000;
+
+    expect(toUtc.getTime() - fromUtc.getTime()).toBeGreaterThanOrEqual(fiveYearsMs - 24 * 60 * 60 * 1000);
+    expect(toUtc.getTime() - fromUtc.getTime()).toBeLessThanOrEqual(fiveYearsMs + 24 * 60 * 60 * 1000);
   });
 
   it("throws when run id is missing", () => {
