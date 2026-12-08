@@ -1,5 +1,4 @@
 using ArchLucid.Application.Configuration;
-using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Findings;
 
 using FluentAssertions;
