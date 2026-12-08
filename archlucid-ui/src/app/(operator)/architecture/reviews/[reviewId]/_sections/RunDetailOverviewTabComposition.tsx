@@ -23,6 +23,7 @@ import { analysisStagesCompleteOnSummary } from "./pipeline-complete-on-summary"
 import { deriveDecisionSnapshotSuppressedReason, isReviewPipelineIncomplete } from "@/lib/run-detail-workspace-derive";
 import { resolveRunDetailOutcomeCardsFindingCountDisplay } from "./run-detail-outcome-cards-finding-count";
 import { shouldShowOverviewDemotedSponsorReportCta } from "./run-detail-overview-demoted-sponsor-cta";
+import { shouldSkipLiveAuthorityRunScopedApi } from "@/lib/operator-static-demo/run-scoped-live-api";
 import { isAssertedTransparencyTrailEmpty } from "@/lib/feasibility/transparency-trail-completeness";
 
 export type RunDetailOverviewTabCompositionInput = {
@@ -80,6 +81,9 @@ export function composeRunDetailOverviewTab(
       ) : null}
       <RunDetailInfeasibleDecisionLead feasibilityVerdict={feasibilityVerdict} runId={m.resolvedDetail.run.runId} />
       <RunDetailWorkspaceSummaryStripDeferred
+        runId={m.resolvedDetail.run.runId}
+        reconcileGovernanceOutcomeForProofGate={Boolean(m.manifestId)}
+        liveRunRecordVerified={!m.usedStaticDemoRun || shouldSkipLiveAuthorityRunScopedApi(m.routeRunId)}
         outcomeHeading={m.manifestId ? "Governance decision" : "Review posture"}
         reviewOutcome={m.manifestId ? governanceOutcomeLine : reviewStatusSummary.reviewOutcome}
         highestUnresolvedSeverity={reviewStatusSummary.highestUnresolvedSeverity}

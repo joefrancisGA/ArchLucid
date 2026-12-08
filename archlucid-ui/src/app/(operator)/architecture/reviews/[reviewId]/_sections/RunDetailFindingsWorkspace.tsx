@@ -419,6 +419,7 @@ export function RunDetailFindingsWorkspace(props: RunDetailFindingsWorkspaceProp
       runId={props.runId}
       architectureId={parentArchitectureId.length > 0 ? parentArchitectureId : null}
       findings={listFindings}
+      storedFindingsCount={props.findings.length}
       showDensityScore={architectWorkspaceChrome}
       structuralExecutionMode={props.structuralExecutionMode}
     />
