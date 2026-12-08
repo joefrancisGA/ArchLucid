@@ -121,6 +121,7 @@ internal sealed partial class SqlStorageProviderRegistrar
         services.AddScoped<IRiskExceptionRepository, SqlRiskExceptionRepository>();
         services.AddScoped<IRiskExceptionConditionalApprovalReader>(static sp =>
             (IRiskExceptionConditionalApprovalReader)sp.GetRequiredService<IRiskExceptionRepository>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexStore, SqlConditionalRiskAcceptanceRevalidationIndexStore>();
         services.AddScoped<IArchitectureReviewRecurrenceScheduleRepository, DapperArchitectureReviewRecurrenceScheduleRepository>();
         services.AddScoped<IArchitectureRiskRegisterQuery, ArchitectureRiskRegisterReader>();
         services.AddScoped<IArchitecturePostureReader, SqlArchitecturePostureReader>();

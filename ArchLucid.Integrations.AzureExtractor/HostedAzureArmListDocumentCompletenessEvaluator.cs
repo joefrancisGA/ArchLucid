@@ -38,20 +38,20 @@ internal static class HostedAzureArmListDocumentCompletenessEvaluator
             return true;
         }
 
-        bool hasNonProvisioningProperty = false;
-
         foreach (JsonProperty property in propertiesElement.EnumerateObject())
         {
-            if (property.Name.Equals("provisioningState", StringComparison.OrdinalIgnoreCase))
+            if (!IsStatusOnlyPropertyName(property.Name))
             {
-                continue;
+                return false;
             }
-
-            hasNonProvisioningProperty = true;
-
-            break;
         }
 
-        return !hasNonProvisioningProperty;
+        return true;
     }
+
+    private static bool IsStatusOnlyPropertyName(string propertyName) =>
+      propertyName.Equals("provisioningState", StringComparison.OrdinalIgnoreCase)
+      || propertyName.Equals("state", StringComparison.OrdinalIgnoreCase)
+      || propertyName.Equals("status", StringComparison.OrdinalIgnoreCase)
+      || propertyName.Equals("resourceState", StringComparison.OrdinalIgnoreCase);
 }

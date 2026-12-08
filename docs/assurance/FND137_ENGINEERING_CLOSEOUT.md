@@ -24,7 +24,7 @@
 
 ## Recommended next engineering slices
 
-1. **FND-136 trusted writer** — authorized SQL `INSERT` plus `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync` (see `RiskExceptionConditionalApprovalRecordedPublisherIntegrationTests`).
+1. **FND-136 trusted writer** — shipped on branch `cursor/fnd-136-trusted-approval-writer-7751` (`POST …/conditional-approval-history`, `ArchLucidConditionalApprovalWriter` role). Merge before owner closeout.
 2. **FND-140 product receipts** — four pipeline receipts per `FND140_CONDITIONAL_RISK_ACCEPTANCE.md`.
 3. **Backlog closure** — after owner accepts evidence, mark this closeout **closed** and remove the FND-137 row from `ACTIVE_TECHNICAL_BACKLOG.md` (row text refreshed slice 20; row remains open until gates pass).
 
