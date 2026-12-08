@@ -9,7 +9,10 @@
 | Independent harness | `scripts/assurance/evaluate_conditional_risk_acceptance.py`, pinned `tests/assurance/fnd140/waiver-worlds.json` |
 | Product receipts (4) | `scripts/assurance/fnd140-conditional-receipt/`, FND-138/139 + FND-137 selector on incremental |
 | CI | `.github/workflows/fnd140-conditional-risk-acceptance.yml`, `test_fnd140_product_receipt.py`, `test_fnd140_committed_evidence.py`, `test_fnd140_securenow_parity.py` |
-| First product verification slice | `test_fnd140_first_verification_slice.py` (`control-loss`, `expanded-surface`, `quiet-expiry`) |
+| First product verification slice | `test_fnd140_first_verification_slice.py` (three-world doc table) |
+| All-world checkpoint receipts | `test_fnd140_all_worlds_checkpoints.py` (seven worlds × full/incremental) |
+| Full vs incremental parity | `test_fnd140_incremental_matches_full.py` |
+| Local regression entry | `scripts/assurance/fnd140_regression.sh` |
 | Committed evidence | `docs/assurance/evidence/fnd140/<releaseSha>/` via `record_fnd140_evidence.py` |
 | SQL handoff (FND-136→137) | `SqlFnd140WriterIndexHandoffTests`, `.github/workflows/fnd140-sql-pipeline.yml`, `FND140_SQL_PIPELINE_SLICE.md` |
 | Waiver lifecycle compile check | `scripts/assurance/fnd140-waiver-lifecycle/` (scoped .NET primitives) |
@@ -27,19 +30,14 @@
 ## Recommended next engineering slices
 
 1. Merge open FND-140 SQL/closeout PRs; keep evidence manifest at latest `releaseSha` on `master`.
-2. Wire receipt CLI optional **SQL-backed** index hydration behind test-only flag (no promotion claim).
-3. Staging receipt job (owner credentials) — **not** implementable without environment secrets.
+2. Staging receipt job (owner credentials) — **not** implementable without environment secrets.
+3. Optional SQL-backed index hydration in receipt CLI — defer unless staging needs it; synthetic bindings remain the promotion path offline.
 
 ## Commands (local regression)
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
-python3 -m unittest \
-  scripts.ci.tests.test_fnd140_product_receipt \
-  scripts.ci.tests.test_fnd140_committed_evidence \
-  scripts.ci.tests.test_fnd140_securenow_parity \
-  scripts.ci.tests.test_fnd140_first_verification_slice -v
-python3 scripts/tests/test_fnd140_evidence_smoke.py
+bash scripts/assurance/fnd140_regression.sh
 bash scripts/assurance/generate_fnd140_product_receipts.sh
 python3 scripts/assurance/record_fnd140_evidence.py
 # Disposable SQL:
