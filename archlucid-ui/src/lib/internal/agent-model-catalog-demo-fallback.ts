@@ -53,5 +53,9 @@ export const WORKBOOK_AGENT_MODEL_CATALOG_DEMO_ROWS: readonly AgentModelCatalogR
 ] as const;
 
 export function tryWorkbookAgentModelCatalogDemoFallback(): AgentModelCatalogRow[] | null {
+  if (process.env.NODE_ENV !== "development") {
+    return null;
+  }
+
   return [...WORKBOOK_AGENT_MODEL_CATALOG_DEMO_ROWS];
 }

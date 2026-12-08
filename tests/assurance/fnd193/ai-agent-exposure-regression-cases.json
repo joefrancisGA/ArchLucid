@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "fnd": "FND-193",
+  "scope": "FND-187–FND-189 AI exposure slices (ranker-independent synthetic snapshots)",
+  "pinnedSnapshotId": "a1870000-0000-4000-8000-000000000187",
+  "cases": [
+    {
+      "id": "read-reach-positive",
+      "fixture": { "kind": "privilegeEngineReadReach" },
+      "expect": {
+        "aiExposureFindingCountMin": 1,
+        "requiresPathId": true,
+        "requiresAiAgentExposureMetadata": true
+      }
+    },
+    {
+      "id": "no-role-negative",
+      "fixture": { "kind": "privilegeEngineNoRole" },
+      "expect": {
+        "aiExposureFindingCount": 0,
+        "aiPrivilegeCandidateCount": 0
+      }
+    },
+    {
+      "id": "non-ai-storage-not-classified",
+      "fixture": { "kind": "storageOnlyClassifier" },
+      "expect": {
+        "aiWorkloadCount": 0
+      }
+    },
+    {
+      "id": "retrieval-store-write-positive",
+      "fixture": { "kind": "retrievalStoreWriteMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": true
+      }
+    },
+    {
+      "id": "retrieval-store-read-only-negative",
+      "fixture": { "kind": "retrievalStoreReadOnlyMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": false
+      }
+    },
+    {
+      "id": "retrieval-linked-backing-storage-write",
+      "fixture": { "kind": "retrievalStoreLinkedBackingWriteMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": true
+      }
+    },
+    {
+      "id": "retrieval-unlinked-storage-write",
+      "fixture": { "kind": "retrievalStoreUnlinkedBackingWriteMatcher" },
+      "expect": {
+        "isRetrievalStoreWritePath": false
+      }
+    },
+    {
+      "id": "retrieval-write-engine-tags-metadata",
+      "fixture": { "kind": "privilegeEngineRetrievalWrite" },
+      "expect": {
+        "retrievalWriteFindingCountMin": 1,
+        "requiresRetrievalWriteMetadata": true,
+        "requiresIndexAclInsufficientMetadata": true
+      }
+    },
+    {
+      "id": "influence-expired-skipped",
+      "fixture": { "kind": "declaredInfluenceExpired" },
+      "expect": {
+        "activeInfluenceBindingCount": 0
+      }
+    },
+    {
+      "id": "influence-active-graph-edge",
+      "fixture": { "kind": "declaredInfluenceActiveGraphEdge" },
+      "expect": {
+        "graphContainsInfluencedBy": true
+      }
+    },
+    {
+      "id": "influence-no-assertion-graph",
+      "fixture": { "kind": "declaredInfluenceNoAssertionGraph" },
+      "expect": {
+        "graphContainsInfluencedBy": false
+      }
+    },
+    {
+      "id": "privilege-engine-declared-influence",
+      "fixture": { "kind": "privilegeEngineDeclaredInfluence" },
+      "expect": {
+        "declaredInfluenceFindingCountMin": 1,
+        "requiresDeclaredInfluenceMetadata": true,
+        "requiresPersistedInfluencedByHop": true
+      }
+    },
+    {
+      "id": "ai-egress-capability-engine-positive",
+      "fixture": { "kind": "capabilityEngineAiEgress" },
+      "expect": {
+        "aiEgressFindingCountMin": 1,
+        "requiresAiEgressMetadata": true,
+        "descriptionMustContain": ["may reach"]
+      }
+    },
+    {
+      "id": "ai-egress-private-sql-negative",
+      "fixture": { "kind": "aiEgressMatcherPrivateSql" },
+      "expect": {
+        "shouldTagAiEgress": false
+      }
+    },
+    {
+      "id": "capability-copy-does-not-claim-leak",
+      "fixture": { "kind": "capabilityEngineHonestCopy" },
+      "expect": {
+        "findingTitleHonest": true,
+        "descriptionMustNotContain": ["data leaked", "exfiltrated", "observed traffic"]
+      }
+    }
+  ]
+}
