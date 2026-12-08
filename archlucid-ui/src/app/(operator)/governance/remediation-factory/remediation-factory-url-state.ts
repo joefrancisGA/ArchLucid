@@ -1,4 +1,5 @@
 import type { RemediationFactoryPathView } from "@/lib/governance/remediation-factory-path-view";
+import type { RemediationFactoryPriorityView } from "@/lib/governance/remediation-factory-priority-view";
 import { navHrefPathPart } from "@/lib/nav-href-path-part";
 import { applyOperatorUrlSelectionSwitch } from "@/lib/operator/operator-url-selection-switch";
 
@@ -69,6 +70,7 @@ export function remediationFactorySelectionHrefFromSearch(
     readonly toSnapshot?: string | null;
     readonly rankedPage?: number;
     readonly pathView?: RemediationFactoryPathView;
+    readonly priorityView?: RemediationFactoryPriorityView;
   },
   pathname: string,
 ): string {
@@ -120,6 +122,12 @@ export function remediationFactorySelectionHrefFromSearch(
     params.delete("pathView");
   } else if (patch.pathView !== undefined) {
     params.set("pathView", patch.pathView);
+  }
+
+  if (patch.priorityView === "all") {
+    params.delete("priorityView");
+  } else if (patch.priorityView !== undefined) {
+    params.set("priorityView", patch.priorityView);
   }
 
   const nextQuery = params.toString();

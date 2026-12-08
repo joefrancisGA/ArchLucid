@@ -7,9 +7,24 @@ on:
       - '.github/workflows/fnd133-maintenance-shadow.yml'
       - 'ArchLucid.Application/Alerts/GovernedMaintenance*.cs'
       - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
+      - 'ArchLucid.Application/InfraEvidence/MaintenanceCapturePlacementResolver.cs'
+      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotMaterializer.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityEngine.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/RetainedPathTemporalReconciliation.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IAzureInventorySnapshotMaterializer.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/MaintenanceCapturePlacementResolverTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RetainedPathTemporalReconciliationTests.cs'
       - 'ArchLucid.Core/Audit/AuditEventTypes.Alerts.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowReviewTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowPolicyTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowCohortTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/Fnd133MaintenanceShadowSqlTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/InventorySnapshotTemporalReconciliationTests.cs'
+      - 'ArchLucid.Core/InfraEvidence/Temporal/MaintenanceAwareTemporalRecollectionGate.cs'
+      - 'ArchLucid.Core/InfraEvidence/Temporal/MaintenanceWindowInstantClassification.cs'
+      - 'tests/assurance/fnd133/**'
+      - 'scripts/tests/test_fnd133_*.py'
+      - 'docs/assurance/FND133_ENGINEERING_CLOSEOUT.md'
 
 permissions:
   contents: read
@@ -30,10 +45,16 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - run: python3 scripts/tests/test_fnd133_cohort_manifest_smoke.py
+      - run: python3 scripts/tests/test_fnd133_closeout_doc_smoke.py
       - name: Run policy and shadow lifecycle cases
         run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~GovernedMaintenanceShadowReviewTests'
+          --filter 'FullyQualifiedName~GovernedMaintenanceShadowReviewTests|FullyQualifiedName~GovernedMaintenanceShadowPolicyTests|FullyQualifiedName~GovernedMaintenanceShadowCohortTests|FullyQualifiedName~MaintenanceCapturePlacementResolverTests|FullyQualifiedName~InventorySnapshotTemporalReconciliationTests.Defers_recollection_during_single_authorized_maintenance_window|FullyQualifiedName~RetainedPathTemporalReconciliationTests.Defers_path_recollection_during_single_authorized_maintenance_window'
+      - name: Run maintenance-aware temporal classification cases
+        run: >-
+          dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~MaintenanceWindowInstantClassificationTests|FullyQualifiedName~MaintenanceAwareTemporalRecollectionGateTests'
           --results-directory "$RUNNER_TEMP/fnd133" --logger 'trx;LogFileName=shadow.trx'
       - name: Start disposable audit SQL Server
         shell: bash
@@ -63,25 +84,24 @@ jobs:
           root = Path(os.environ["RUNNER_TEMP"]) / "fnd133"
           cases = ET.parse(root / "shadow.trx").findall(".//{*}UnitTestResult")
 
-          # Ensure the intended shadow review tests actually executed, and that none were skipped/failed.
-          expected_prefix = "GovernedMaintenanceShadowReviewTests."
+          allowed_prefixes = (
+              "GovernedMaintenanceShadowReviewTests.",
+              "GovernedMaintenanceShadowPolicyTests.",
+              "GovernedMaintenanceShadowCohortTests.",
+              "ArchLucid.Application.Tests.InfraEvidence.InventorySnapshotTemporalReconciliationTests.",
+          )
           matching = [
               row for row in cases
-              if expected_prefix in (row.get("testName", "") or "")
+              if any((row.get("testName", "") or "").startswith(prefix) for prefix in allowed_prefixes)
           ]
-
-          # Guard against the filter not applying / results not being produced as expected.
-          if not matching:
-              raise SystemExit("Expected at least one shadow case to execute (none found in trx)")
-
-          # Ensure no unrelated tests slipped into the run.
+          review = [row for row in matching if row.get("testName", "").startswith("GovernedMaintenanceShadowReviewTests.")]
+          if len(review) < 10:
+              raise SystemExit("Expected GovernedMaintenanceShadowReviewTests shadow lifecycle cases to execute")
           if len(matching) != len(cases):
-              raise SystemExit("Expected only GovernedMaintenanceShadowReviewTests results in shadow.trx")
-
-          # Require all executed shadow cases to pass (this also rejects Skipped).
+              raise SystemExit("Unexpected test cases in shadow.trx")
           if any((row.get("outcome") or "") != "Passed" for row in matching):
               bad = [(row.get("testName"), row.get("outcome")) for row in matching if (row.get("outcome") or "") != "Passed"]
-              raise SystemExit(f"Expected all shadow cases to pass; non-passing results: {bad}")
+              raise SystemExit(f"Expected all shadow slice cases to pass; non-passing results: {bad}")
 
           sql = ET.parse(root / "sql.trx").findall(".//{*}UnitTestResult")
           exact = ("ArchLucid.Application.Tests.InfraEvidence.Fnd133MaintenanceShadowSqlTests."

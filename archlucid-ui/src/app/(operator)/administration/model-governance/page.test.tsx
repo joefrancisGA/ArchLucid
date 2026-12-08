@@ -49,7 +49,7 @@ describe("ModelGovernanceSettingsPage", () => {
     expect(screen.getByTestId("model-governance-azure-openai-card-stub")).toBeInTheDocument();
     expect(screen.getByText(AI_MODELS_SETTINGS_PAGE_SUBTITLE)).toBeInTheDocument();
     expect(screen.getByTestId("model-governance-settings-claim-discipline")).toHaveTextContent(
-      MODEL_GOVERNANCE_SETTINGS_CLAIM_DISCIPLINE.slice(0, 40),
+      MODEL_GOVERNANCE_SETTINGS_CLAIM_DISCIPLINE,
     );
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
     expect(screen.getByTestId("model-governance-settings-orientation-bottom")).toBeInTheDocument();

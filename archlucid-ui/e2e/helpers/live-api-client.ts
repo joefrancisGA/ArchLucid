@@ -1605,6 +1605,7 @@ export async function searchAudit(
     correlationId?: string;
     eventType?: string;
     take?: string;
+    includeDataJson?: boolean;
     tenantId?: string;
     workspaceId?: string;
     projectId?: string;
@@ -1626,6 +1627,10 @@ export async function searchAudit(
 
   if (params.eventType) {
     query.eventType = params.eventType;
+  }
+
+  if (params.includeDataJson) {
+    query.includeDataJson = "true";
   }
 
   const scopeCandidate: LiveTenantScopeHeaders | null =
@@ -1681,6 +1686,10 @@ export async function listRecentAudit(
 export type AuditEventJson = {
   eventType?: string;
   correlationId?: string | null;
+  runId?: string | null;
+  actorUserId?: string;
+  actorUserName?: string;
+  dataJson?: string | null;
 };
 
 /** GET `/v1/artifacts/runs/{runId}/export` — ZIP of committed run (binary). */

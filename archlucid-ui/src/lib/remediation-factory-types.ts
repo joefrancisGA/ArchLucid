@@ -8,6 +8,7 @@ export type RemediationPrioritizedFinding = {
   cloudResourceId?: string | null;
   controlId?: string | null;
   patternKey?: string | null;
+  aiAgentExposure?: boolean;
 };
 
 export type RemediationFactoryMetrics = {
