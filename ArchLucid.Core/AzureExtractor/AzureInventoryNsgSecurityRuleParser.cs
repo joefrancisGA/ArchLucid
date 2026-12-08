@@ -113,6 +113,10 @@ public static class AzureInventoryNsgSecurityRuleParser
                     DestinationAddressPrefix = TryReadString(propertiesElement, "destinationAddressPrefix"),
                     SourceAddressPrefixes = TryReadStringArray(propertiesElement, "sourceAddressPrefixes"),
                     DestinationAddressPrefixes = TryReadStringArray(propertiesElement, "destinationAddressPrefixes"),
+                    SourceApplicationSecurityGroupArmIds =
+                        TryReadApplicationSecurityGroupArmIds(propertiesElement, "sourceApplicationSecurityGroups"),
+                    DestinationApplicationSecurityGroupArmIds =
+                        TryReadApplicationSecurityGroupArmIds(propertiesElement, "destinationApplicationSecurityGroups"),
                 });
             }
         }
@@ -247,5 +251,51 @@ public static class AzureInventoryNsgSecurityRuleParser
         }
 
         return values;
+    }
+
+    private static IReadOnlyList<string> TryReadApplicationSecurityGroupArmIds(
+        JsonElement propertiesElement,
+        string propertyName)
+    {
+        if (!propertiesElement.TryGetProperty(propertyName, out JsonElement value))
+        {
+            return [];
+        }
+
+        if (value.ValueKind is not JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        List<string> armIds = [];
+
+        foreach (JsonElement entry in value.EnumerateArray())
+        {
+            if (entry.ValueKind is JsonValueKind.String)
+            {
+                string? parsed = entry.GetString();
+
+                if (!string.IsNullOrWhiteSpace(parsed))
+                {
+                    armIds.Add(parsed.Trim());
+                }
+
+                continue;
+            }
+
+            if (entry.ValueKind is JsonValueKind.Object
+                && entry.TryGetProperty("id", out JsonElement idElement)
+                && idElement.ValueKind is JsonValueKind.String)
+            {
+                string? parsed = idElement.GetString();
+
+                if (!string.IsNullOrWhiteSpace(parsed))
+                {
+                    armIds.Add(parsed.Trim());
+                }
+            }
+        }
+
+        return armIds;
     }
 }

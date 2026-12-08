@@ -54,6 +54,33 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_public_ip_to_vmss_nic_association_strips_ip_configuration_suffix()
+    {
+        const string vmssNic =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachineScaleSets/aks/virtualMachines/0/networkInterfaces/aks-nic";
+        HostedAzureArmResourceRecord publicIp = new(
+            ResourceType: "Microsoft.Network/publicIPAddresses",
+            ResourceId: "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pip-aks",
+            Name: "pip-aks",
+            Location: "eastus",
+            Sku: null,
+            Tags: null,
+            Properties: new Dictionary<string, object?>
+            {
+                ["ipConfiguration.id"] = vmssNic + "/ipConfigurations/ipconfig1",
+            });
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build([publicIp]);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == "publicIpToNic"
+                   && row.FromResourceId == publicIp.ResourceId
+                   && row.ToResourceId == vmssNic);
+    }
+
+    [Fact]
     public void Build_emits_bastion_to_subnet_row()
     {
         HostedAzureArmResourceRecord bastion = new(

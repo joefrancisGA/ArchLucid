@@ -19,6 +19,8 @@ using ArchLucid.Notifications.Advisory;
 using ArchLucid.Persistence.Advisory;
 using ArchLucid.Persistence.IntegrationOutbox;
 
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 namespace ArchLucid.Host.Composition.Startup.Modules;
 
 /// <summary>
@@ -78,6 +80,7 @@ internal static class AdvisoryDigestSchedulingRegistrar
 
     internal static void RegisterDigestDelivery(IServiceCollection services, IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
         services.Configure<WebhookDeliveryOptions>(configuration.GetSection(WebhookDeliveryOptions.SectionName));
         services.Configure<ChatOpsIncomingWebhooksOptions>(
             configuration.GetSection(ChatOpsIncomingWebhooksOptions.SectionName));

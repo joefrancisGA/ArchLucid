@@ -259,7 +259,10 @@ describe("NewRunWizardClient", { timeout: 60_000 }, () => {
     );
 
     await waitFor(() => {
-      expect(getRunSummaryMock).toHaveBeenCalledWith("integration-run-1");
+      expect(getRunSummaryMock).toHaveBeenCalledWith(
+        "integration-run-1",
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+      );
     });
     },
     60_000,

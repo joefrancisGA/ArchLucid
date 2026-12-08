@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePathname } from "next/navigation";
 
-import { listPolicyPacks } from "@/lib/api";
+import { usePolicyPacksListQuery } from "@/hooks/use-policy-packs-list-query";
 import { policyPacksHubPathFromPathname } from "@/lib/product-line/securenow-compliance-routes";
 import { resolveNextPolicyPackInList } from "@/lib/resolve-next-policy-pack-in-list";
-import type { PolicyPack } from "@/types/policy-packs";
 
 import { PolicyPackDetailNextPackFooter } from "./PolicyPackDetailNextPackFooter";
 
@@ -19,21 +18,8 @@ export type PolicyPackDetailNextPackFooterClientProps = {
 export function PolicyPackDetailNextPackFooterClient(
   props: PolicyPackDetailNextPackFooterClientProps,
 ): React.JSX.Element | null {
-  const [packs, setPacks] = useState<readonly PolicyPack[]>([]);
-
-  const loadPacks = useCallback(async () => {
-    try {
-      const rows = await listPolicyPacks();
-      setPacks(rows);
-    } catch {
-      setPacks([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadPacks();
-  }, [loadPacks]);
-
+  const packsQuery = usePolicyPacksListQuery();
+  const packs = packsQuery.data ?? [];
   const hubPath = policyPacksHubPathFromPathname(usePathname());
   const nextPack = useMemo(
     () => resolveNextPolicyPackInList(packs, props.policyPackId, props.reviewId, hubPath),

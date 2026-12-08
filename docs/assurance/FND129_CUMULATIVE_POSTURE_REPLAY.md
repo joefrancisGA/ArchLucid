@@ -1,4 +1,4 @@
-> **Scope:** Advisory engineering assurance for independent cumulative posture and event-replay evidence; not customer data collection, production mutation, or promotion authorization.
+> **Scope:** Advisory engineering assurance for independent cumulative posture and event-replay evidence; not customer data collection, production mutation, or promotion authorization. Engineering row closed **2026-12-07** per [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md); release-custody receipts → **G-ASSURANCE-41**.
 
 # FND-129 cumulative posture and event-replay assurance
 

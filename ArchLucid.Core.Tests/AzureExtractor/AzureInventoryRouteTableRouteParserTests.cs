@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Core.AzureExtractor;
+using ArchLucid.Core.InfraEvidence;
 
 using FluentAssertions;
 
@@ -5940,5 +5941,23 @@ public sealed class AzureInventoryRouteTableRouteParserTests
         routes.Should().ContainSingle();
         routes[0].AddressPrefix.Should().Be("10.2.0.0/24");
         routes[0].NextHopType.Should().Be("VirtualNetworkGateway");
+    }
+
+    [Fact]
+    public void Parse_normalizes_next_hop_arm_id_with_trailing_slash()
+    {
+        const string firewall =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fw1";
+        Dictionary<string, string> properties = new(StringComparer.Ordinal)
+        {
+            ["inventory.policy.route.0.addressPrefix"] = "0.0.0.0/0",
+            ["inventory.policy.route.0.nextHopType"] = "VirtualAppliance",
+            ["inventory.policy.route.0.nextHopArmId"] = firewall + "/",
+        };
+
+        IReadOnlyList<AzureInventoryRouteTableRoute> routes = AzureInventoryRouteTableRouteParser.Parse(properties);
+
+        routes.Should().ContainSingle();
+        routes[0].NextHopArmId.Should().Be(ArmResourceIdNormalizer.Normalize(firewall));
     }
 }

@@ -2,6 +2,10 @@
 
 ## Zone: persistence-migrations
 
+2026-12-07 thorough hunt (hit): **proven** `424_SentEmails_TenantScopedIdempotency.sql` replayed drop-then-add when `PK_SentEmails_TenantId_IdempotencyKey` already existed. Skip migration body when tenant-scoped PK present; bootstrap parity preserved. Private beta: DbUp replay on SentEmails no longer risks PK gap.
+
+- [x] (proven) `424_SentEmails_TenantScopedIdempotency.sql` — replay when new PK exists — **hit 2026-12-07:** idempotent guard; verify_sentemails_bootstrap_parity.py.
+
 2026-11-22 thorough hunt (dry): no rotation (`shouldRotate: false`; reason: *No low-yield streak; keep default picker choice.*). Cheap-disproof closed five template `(hunt-ready)` rows: no schema-history re-apply, rollback pairing guard, tenant seed upsert, filtered-index collation, or online-DDL locus exists inside `ArchLucid.Persistence/Migrations`. No failing repro. Reseeded five `(candidate)` rows from scripts read (`076`, both `400_` files, `424`, `R424`). Private beta: n/a.
 
 ### Hypotheses
@@ -24,11 +28,11 @@
 - **aliases:** SQL migrations; schema bootstrap
 - **paths:** ArchLucid.Persistence/Migrations/
 - **test-filter:** FullyQualifiedName~Migration|FullyQualifiedName~SchemaBootstrap
-- **hunts:** 1
-- **bugs-found:** 0
-- **consecutive-dry-hunts:** 1
-- **last-hunt:** 2026-11-22
-- **last-bug:** never
+- **hunts:** 2
+- **bugs-found:** 1
+- **consecutive-dry-hunts:** 0
+- **last-hunt:** 2026-12-07
+- **last-bug:** 2026-12-07
 - **related-pd-tb:** none
 - **code-changed-since:** yes
 ## Zone: tenant-settings-sql

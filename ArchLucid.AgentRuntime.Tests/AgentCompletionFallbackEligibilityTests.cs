@@ -41,6 +41,24 @@ public sealed class AgentCompletionFallbackEligibilityTests
     }
 
     [Fact]
+    public void IsFallbackEligible_service_unavailable_is_true()
+    {
+        AgentCompletionFallbackEligibility.IsFallbackEligible(
+                new HttpRequestException("unavailable", null, System.Net.HttpStatusCode.ServiceUnavailable))
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void IsFallbackEligible_unauthorized_is_false()
+    {
+        AgentCompletionFallbackEligibility.IsFallbackEligible(
+                new HttpRequestException("denied", null, System.Net.HttpStatusCode.Unauthorized))
+            .Should()
+            .BeFalse();
+    }
+
+    [Fact]
     public void IsFallbackEligible_invalid_operation_is_false()
     {
         AgentCompletionFallbackEligibility.IsFallbackEligible(new InvalidOperationException("empty"))

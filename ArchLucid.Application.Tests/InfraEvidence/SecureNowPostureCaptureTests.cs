@@ -22,6 +22,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecureNowPostureCaptureTests
 {
     private static readonly ProjectSnapshotScopeKey Key =
@@ -41,12 +43,14 @@ public sealed class SecureNowPostureCaptureTests
         var exposure = Assert.Single(frozen.Exposures);
         Assert.Equal(AssetId, exposure.AssetId);
         Assert.Equal(new[] { first.Path.PathId, second.Path.PathId }.Order(), exposure.PathIds);
+        Assert.Equal(PostureLedger.IntendedExposureScenarioId, exposure.ScenarioId);
     }
 
     [Fact]
     public void Neither_ambiguous_inventory_nor_unsubstantiated_or_foreign_path_becomes_zero_exposure()
     {
         ProjectScopeKey foreign = ProjectScopeKey.Create(Key.TenantId, Key.WorkspaceId, Guid.NewGuid());
+
         foreach (var result in new[]
         {
             SecureNowPostureCapture.ProjectPaths(Key, [Path(Key.Project)], [Resource(Asset), Resource(Asset.ToLowerInvariant())]),
@@ -69,7 +73,9 @@ public sealed class SecureNowPostureCaptureTests
         ledger.Verify(x => x.AppendAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<PostureLedger.Observation>(), default), Times.Never);
         Assert.Equal(PostureLedger.WriteResult.Recorded, await capture.CaptureAsync(Key.SnapshotId, default));
         ledger.Verify(x => x.AppendAsync(Key.Project,
-            It.Is<PostureLedger.Observation>(o => o.Complete && o.CaptureId == Key.SnapshotId && o.Exposures.Length == 1),
+            It.Is<PostureLedger.Observation>(o => o.Complete && o.CaptureId == Key.SnapshotId && o.Exposures.Length == 1
+                && o.Format == PostureLedger.FormatCurrent && o.Comparison != null && o.Binding != null
+                && o.Exposures[0].ScenarioId == PostureLedger.IntendedExposureScenarioId && o.Exposures[0].SeverityBand == null),
             default), Times.Once);
     }
 

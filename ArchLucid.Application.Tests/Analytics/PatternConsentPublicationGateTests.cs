@@ -4,6 +4,8 @@ using Xunit;
 
 namespace ArchLucid.Application.Tests.Analytics;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class PatternConsentPublicationGateTests
 {
     [Fact]
@@ -16,6 +18,7 @@ public sealed class PatternConsentPublicationGateTests
         var second = old.Skip(1).ToArray();
         var current = prior.ToArray();
         current[2] = current[2] with { Version = Guid.NewGuid(), Permitted = false };
+
         foreach (var cohort in new[] { first, second })
         {
             Assert.Equal(5, PatternConsentPublicationGate.Evaluate(cohort, prior));

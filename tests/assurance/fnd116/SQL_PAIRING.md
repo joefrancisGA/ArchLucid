@@ -9,7 +9,7 @@ Cross-reference between the portable JSON oracle in `conflict-gate-cases.json` a
 | `storage-capture-conflict-sql-oracle-twin` | Duplicate portable expect pin for SQL pairing visibility (same fixture kind as storage row) | `Fnd116StorageConflictSqlIntegrationTests` (see `scripts/ci/focused-api-sql-cases.txt`) |
 | `authority-absence-cannot-seal` | Same harness — kinds tied to `canAssertAbsence: false` | Covered indirectly by storage capture + commit conflict suites; extend SQL when adding new absence cases |
 | `mounted-export-negative` | `Fnd116MountedExportConflictGateTests` (sealed historical + commit-blocking engine failure) | UI: `RunDetailArtifactsExportsSection.test.tsx`, `GoldenManifestExportMenu.behavior.test.tsx`, consulting DOCX blocked reason wiring |
-| `commit-output-integrity-conflict-gate` | `commitBlockingEngineFailureConflict` fixture kind | `Fnd116CommitConflictGateTests` (`CommitOutputIntegrityService` / merge engine failure lane) |
+| `commit-output-integrity-conflict-gate` | `commitBlockingEngineFailureConflict` fixture kind | `Fnd116CommitConflictGateTests` (Application.Tests) + `Fnd116CommitOutputIntegritySqlIntegrationTests` (disposable SQL HTTP finalize) |
 
 **Agent verification (scoped):**
 
@@ -30,12 +30,12 @@ Run SQL pairing only after the focused workflow succeeds on the same commit. Ora
 | `storage-resource-coverage-conflict` | `Fnd116StorageConflictSqlIntegrationTests.Storage_capture_conflict_is_not_adjudicated_by_finding_merge_and_fresh_control_can_seal` |
 | `storage-capture-conflict-sql-oracle-twin` | Same SQL test (portable twin pin) |
 | `sealed-historical-replay-conflict` | Same SQL test (historical replay authority semantics) |
-| `commit-output-integrity-conflict-gate` | `Fnd116CommitConflictGateTests` — `Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled` (Application.Tests, in-memory; SQL twin not in `focused-api-sql-cases.txt` yet) |
+| `commit-output-integrity-conflict-gate` | `Fnd116CommitOutputIntegritySqlIntegrationTests.Commit_blocking_merge_engine_failure_maps_evidence_conflict_on_finalize` + Application `Fnd116CommitConflictGateTests.Direct_commit_cannot_skip_the_conflict_hold_with_optional_quality_gate_disabled` |
 
-**Commit-output note:** `Fnd116CommitConflictGateTests` runs in `ArchLucid.Application.Tests` (in-memory). A dedicated Api.Tests twin for `commit-output-integrity-conflict-gate` is still open.
+**Commit-output note:** Application gate tests stay in-memory; disposable SQL HTTP twin is in `focused-api-sql-cases.txt`.
 
-| Oracle `id` | Adjunct SQL commit path (not 1:1 twin) |
+| Oracle `id` | Adjunct SQL commit path (supplemental) |
 | --- | --- |
-| `commit-output-integrity-conflict-gate` | `PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers` (pre-seal / queue checkpoint semantics on disposable SQL — see `focused-api-sql-cases.txt`) |
+| `commit-output-integrity-conflict-gate` | `PreSealFindingConflictSqlIntegrationTests.Approved_run_reuses_original_sql_queue_input_and_seals_only_without_other_blockers` (pre-seal queue checkpoint semantics) |
 
 Agent-only JSON harness does **not** substitute for SQL runs listed above. Attach workflow URL + SHA to release evidence when claiming FND-116 SQL pairing closure.

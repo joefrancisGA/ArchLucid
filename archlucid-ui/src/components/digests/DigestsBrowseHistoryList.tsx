@@ -95,7 +95,7 @@ export function DigestsBrowseHistoryList({
                   <span className={OPERATOR_TYPOGRAPHY.helper}>{formatDigestInstant(digest.generatedUtc)}</span>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
-                  <span className={OPERATOR_TYPOGRAPHY.helper}>{attempts === undefined ? "—" : uniqueRecipients(attempts)}</span>
+                  <span className={OPERATOR_TYPOGRAPHY.helper}>{attempts === undefined ? "Recipient count was not stored." : uniqueRecipients(attempts)}</span>
                 </EnterpriseTableCell>
                 <EnterpriseTableCell>
                   <StatusTag kind={status.kind} label={status.label} />

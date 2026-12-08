@@ -12,16 +12,18 @@ describe("operator-only preference provider route boundary (RC49 first-load budg
     const root = read("app/layout.tsx");
     expect(root).not.toContain("SampleReviewsOnOverviewPreferenceProvider");
     expect(root).not.toContain("WhereToGoNextPreferenceProvider");
-    // Color mode, workspace mode and the Working/Rehearsal context remain global.
+    // Color mode remains global. Workspace mode and Working/Rehearsal context are operator-scoped.
     // TanStack Query persistence and its operator-only seal effect must not hydrate
     // in public marketing routes.
-    expect(root).toContain("<WorkspaceModeProvider>");
-    expect(root).toContain("<WorkingCareerRehearsalIntentProvider>");
+    expect(root).not.toContain("WorkspaceModeProvider");
+    expect(root).not.toContain("WorkingCareerRehearsalIntentProvider");
     expect(root).not.toContain("OperatorQueryProvider");
   });
 
   it("retains the same ordered preference wrappers inside operator routes", () => {
     const layout = read("app/(operator)/layout.tsx");
+    expect(layout).toContain("<WorkspaceModeProvider>");
+    expect(layout).toContain("<WorkingCareerRehearsalIntentProvider>");
     expect(layout).toMatch(/<OperatorQueryProvider>\s*<WhereToGoNextPreferenceProvider>/u);
     expect(layout).toMatch(/<\/WhereToGoNextPreferenceProvider>\s*<\/OperatorQueryProvider>/u);
     expect(layout).toMatch(

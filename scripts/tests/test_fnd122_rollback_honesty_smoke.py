@@ -2,10 +2,14 @@
 """FND-122: pinned JSON fixtures (rollback, preflight, approval catalog)."""
 
 import json
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/tests"))
+
+from fnd_offline_oracle_schema_guard import assert_supported_schema  # noqa: E402
 CONTROLS_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-negative-controls.json"
 EVALUATOR_PATH = ROOT / "tests/assurance/fnd122/rollback-readiness-evaluator-cases.json"
 PREFLIGHT_PATH = ROOT / "tests/assurance/fnd122/operational-plan-preflight-oracle-cases.json"
@@ -24,7 +28,7 @@ EVALUATOR_EXPECT_KEYS = {"window", "rollback", "timingAndRollbackReady"}
 class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
     def test_negative_controls_schema_and_ids(self) -> None:
         document = json.loads(CONTROLS_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        assert_supported_schema(document)
         ids: set[str] = set()
         for control in document["controls"]:
             control_id = control["id"]
@@ -39,7 +43,7 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
 
     def test_evaluator_oracle_schema_and_ids(self) -> None:
         document = json.loads(EVALUATOR_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        assert_supported_schema(document)
         self.assertIn("planningStartUtc", document)
         ids: set[str] = set()
         for case_row in document["cases"]:
@@ -57,7 +61,7 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
 
     def test_preflight_oracle_schema_and_ids(self) -> None:
         document = json.loads(PREFLIGHT_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        assert_supported_schema(document)
         ids: set[str] = set()
         for case_row in document["cases"]:
             case_id = case_row["id"]
@@ -74,7 +78,7 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
 
     def test_approval_scenario_catalog_schema(self) -> None:
         document = json.loads(APPROVAL_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        assert_supported_schema(document)
         ids: set[str] = set()
         for scenario in document["scenarios"]:
             scenario_id = scenario["id"]
@@ -93,7 +97,7 @@ class Fnd122RollbackHonestySmokeTests(unittest.TestCase):
 
     def test_host_review_authority_defect_catalog(self) -> None:
         document = json.loads(HOST_DEFECTS_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(document["schemaVersion"], 1)
+        assert_supported_schema(document)
         ids: set[str] = set()
         for row in document["defects"]:
             defect_id = row["id"]
