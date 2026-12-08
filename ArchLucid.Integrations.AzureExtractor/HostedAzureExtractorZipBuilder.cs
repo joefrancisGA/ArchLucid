@@ -70,7 +70,8 @@ public static class HostedAzureExtractorZipBuilder
         IReadOnlyList<HostedAzureArmDefenderAttackPathRecord>? defenderAttackPaths = null,
         IReadOnlyList<HostedAzureArmDefenderVulnerabilityCountRecord>? defenderVulnerabilityCounts = null,
         IReadOnlyList<HostedAzureArmDefenderVulnerabilityFindingRecord>? defenderVulnerabilityFindings = null,
-        HostedAzurePolicyLinkCapture? policyLinks = null)
+        HostedAzurePolicyLinkCapture? policyLinks = null,
+        IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow>? forensicArmResourceDocuments = null)
     {
         bool hasSubscriptionId = !string.IsNullOrWhiteSpace(subscriptionId);
         bool hasManagementGroupId = !string.IsNullOrWhiteSpace(managementGroupId);
@@ -643,6 +644,19 @@ public static class HostedAzureExtractorZipBuilder
             })
             .ToArray<object>();
 
+        object[] forensicArmResourceDocumentRows = (forensicArmResourceDocuments ?? [])
+            .Select(static row => new
+            {
+                resourceId = row.ResourceId,
+                resourceType = row.ResourceType,
+                captureSource = row.CaptureSource,
+                status = row.Status,
+                apiVersion = row.ApiVersion,
+                document = row.DocumentJson,
+                warningCode = row.WarningCode,
+            })
+            .ToArray<object>();
+
         using MemoryStream zipStream = new();
 
         using (ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: true))
@@ -789,6 +803,14 @@ public static class HostedAzureExtractorZipBuilder
                 archive,
                 AzureExtractorPackageZipEntryNames.RecoveryServicesProtectedItems,
                 JsonSerializer.Serialize(recoveryServicesProtectedItemRows, SerializerOptions));
+
+            if (forensicArmResourceDocuments is not null)
+            {
+                AddUtf8Entry(
+                    archive,
+                    AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments,
+                    JsonSerializer.Serialize(forensicArmResourceDocumentRows, SerializerOptions));
+            }
 
             if (appSettingHosts is not null)
             {

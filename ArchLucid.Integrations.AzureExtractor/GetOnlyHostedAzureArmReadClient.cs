@@ -99,6 +99,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
         HostedAzureExtractorGuidValidator.RequireAzureGuid(nameof(subscriptionId), subscriptionId);
 
         List<HostedAzureArmResourceRecord> resources = [];
+        Dictionary<string, string> listDocumentsByResourceId = new(StringComparer.OrdinalIgnoreCase);
         string trimmedSubscriptionId = subscriptionId.Trim();
         string listingRelativePath = $"subscriptions/{trimmedSubscriptionId}/resources";
         string? nextLink =
@@ -168,6 +169,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
                     if (mapped is not null)
                     {
                         resources.Add(mapped);
+                        listDocumentsByResourceId[mapped.ResourceId] = item.GetRawText();
                         continue;
                     }
 
@@ -209,7 +211,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
                 trimmedSubscriptionId);
         }
 
-        return new HostedAzureArmResourceCollection(resources, partialCollection);
+        return new HostedAzureArmResourceCollection(resources, partialCollection, listDocumentsByResourceId);
     }
 
     public async Task<IReadOnlyList<HostedAzureArmRoleAssignmentRecord>> ListSubscriptionRoleAssignmentsAsync(

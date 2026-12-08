@@ -11,6 +11,31 @@ public static class AzureExtractorPackageSecretPathCatalog
 {
     public const string Placeholder = "[REDACTED_NOT_IN_PACKAGE]";
 
+    public static string RedactArmResourceDocument(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return json;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            using MemoryStream buffer = new();
+            using (Utf8JsonWriter writer = new(buffer))
+            {
+                List<string> ancestors = [];
+                WriteElement(writer, document.RootElement, ancestors);
+            }
+
+            return Encoding.UTF8.GetString(buffer.ToArray());
+        }
+        catch (JsonException)
+        {
+            return Placeholder;
+        }
+    }
+
     public static IReadOnlyDictionary<string, object?> RedactProperties(IReadOnlyDictionary<string, object?>? properties)
     {
         Dictionary<string, object?> redacted = new(StringComparer.Ordinal);

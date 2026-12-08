@@ -85,6 +85,8 @@ public static class AzureExtractorPackageZipEntryNames
 
     public const string RecoveryServicesProtectedItems = "recovery-services-protected-items.json";
 
+    public const string ForensicArmResourceDocuments = "arm-resource-documents.json";
+
     public static IReadOnlyCollection<string> OptionalInventoryEntryNames { get; } =
     [
         RoleAssignments,
@@ -126,5 +128,6 @@ public static class AzureExtractorPackageZipEntryNames
         DependencyObservations,
         SqlDatabasePrincipals,
         RecoveryServicesProtectedItems,
+        ForensicArmResourceDocuments,
     ];
 }
