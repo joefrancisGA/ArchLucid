@@ -19,8 +19,24 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
     : IConditionalRiskAcceptanceRevalidationListener,
         IConditionalRiskAcceptanceRevalidationFindingListener,
         IConditionalRiskAcceptanceRevalidationPolicyListener,
-        IConditionalRiskAcceptanceRevalidationControlListener
+        IConditionalRiskAcceptanceRevalidationControlListener,
+        IConditionalRiskAcceptanceRevalidationClockListener
 {
+    public Task NotifyClockCheckpointAsync(ScopeContext scope, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        inventoryContext.InventoryGraph = null;
+
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
+        return RunSelectionAsync(
+            scope,
+            ConditionalRiskAcceptanceRevalidationClockChangeAdapter.FromClockCheckpoint(atTick),
+            "clock checkpoint",
+            cancellationToken);
+    }
     public async Task NotifyInventoryMaterializedAsync(
         ScopeContext scope,
         Guid inventorySnapshotId,

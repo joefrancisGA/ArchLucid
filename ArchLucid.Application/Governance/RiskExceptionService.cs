@@ -16,4 +16,6 @@ public sealed partial class RiskExceptionService(
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<RiskExceptionService> logger,
-    IConditionalRiskAcceptanceRevalidationIndexMaintainer? revalidationIndexMaintainer = null) : IRiskExceptionService;
+    IConditionalRiskAcceptanceRevalidationIndexMaintainer? revalidationIndexMaintainer = null,
+    ConditionalRiskAcceptanceRevalidationTenantClockNotifier? revalidationTenantClockNotifier = null)
+    : IRiskExceptionService;
