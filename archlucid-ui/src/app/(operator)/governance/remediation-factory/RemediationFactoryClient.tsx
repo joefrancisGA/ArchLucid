@@ -122,7 +122,12 @@ import {
   SECURENOW_PATH_RANKED_PATHS_LEAD,
   SECURENOW_PATH_RANKED_PATHS_TITLE,
 } from "@/lib/product-line/securenow-path-inspect-copy";
-import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
+import {
+  SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
+} from "@/lib/product-line/securenow-ai-agent-exposure";
 import { formatIsoUtcForDisplay } from "@/lib/format-iso-utc";
 import { cn } from "@/lib/utils";
 
@@ -196,9 +201,19 @@ import {
 import { RemediationFactoryMetricsMeasurementDisclosure } from "./RemediationFactoryMetricsMeasurementDisclosure";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 
+const REMEDIATION_FACTORY_SECURITY_ONLY_VIEWS = new Set<string>([
+  "ai-agent-exposure",
+  "retrieval-store-write-exposure",
+  "ai-egress-exposure",
+  "declared-influence-exposure",
+]);
+
 const PRIORITY_VIEWS: ReadonlyArray<{ readonly value: RemediationFactoryPriorityView; readonly label: string }> = [
   { value: "all", label: "All findings" },
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
+  { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
+  { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
+  { value: "declared-influence-exposure", label: SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL },
 ];
 
 const PATH_VIEWS = [
@@ -207,6 +222,9 @@ const PATH_VIEWS = [
   { value: "privilege", label: "Privilege paths" },
   { value: "insufficient-evidence", label: "Insufficient evidence" },
   { value: "ai-agent-exposure", label: SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL },
+  { value: "retrieval-store-write-exposure", label: SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL },
+  { value: "ai-egress-exposure", label: SECURENOW_AI_EGRESS_EXPOSURE_STATUS_LABEL },
+  { value: "declared-influence-exposure", label: SECURENOW_AI_DECLARED_INFLUENCE_EXPOSURE_STATUS_LABEL },
 ] as const;
 
 function ExecutiveMetricsGrid(props: { readonly metrics: RemediationFactoryMetrics; readonly openFindingsHref: string; readonly productLine: ProductLineId }) {
@@ -1160,7 +1178,8 @@ export function RemediationFactoryClient() {
         )}
         {selectedPathId === null || pathViewFiltersExpanded ? (
           <div className="flex flex-wrap items-center gap-2" aria-label="Ranked path views">
-            {PATH_VIEWS.filter((view) => view.value !== "ai-agent-exposure" || productLine === "security").map((view) => (
+            {PATH_VIEWS.filter((view) =>
+              !REMEDIATION_FACTORY_SECURITY_ONLY_VIEWS.has(view.value) || productLine === "security").map((view) => (
               <Button
                 key={view.value}
                 type="button"

@@ -69,6 +69,7 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         // Demo host only — NoOpFindingDispositionConcurrencyRepository is not ADR 0076 CAS.
         services.AddSingleton<IFindingDispositionConcurrencyRepository, NoOpFindingDispositionConcurrencyRepository>();
         services.AddSingleton<IRiskExceptionRepository, NoOpRiskExceptionRepository>();
+        services.AddSingleton<IRiskExceptionConditionalApprovalReader, NoOpConditionalApprovalHistoryReader>();
         services.AddSingleton<IArchitectureRiskRegisterQuery, NoOpArchitectureRiskRegisterQuery>();
         services.AddSingleton<IArchitecturePostureReader, NoOpArchitecturePostureReader>();
         services.AddSingleton<IAgentToolInvocationRecordRepository, InMemoryAgentToolInvocationRecordRepository>();

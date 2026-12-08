@@ -28,6 +28,7 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal("known", result.Comparison);
         Assert.Equal(0, result.BaselineDelta);
         Assert.Equal(1, result.NewlyExposedCount);
+        Assert.Equal(1, result.NewlyResolvedCount);
         Assert.Equal(baseline.DesignationId, result.AcceptedBaseline?.DesignationId);
         Assert.Equal(latest.CaptureId, Assert.Single(result.CompleteObservations).CaptureId);
     }
@@ -82,6 +83,28 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal(1, result.LatestIntendedExposureCount);
         Assert.Equal(1, result.BaselineDelta);
         Assert.Equal(1, result.NewlyExposedCount);
+    }
+
+    [Fact]
+    public async Task Known_trend_surfaces_longitudinal_window_fields_and_canonical_reason()
+    {
+        var baseline = Accept(Capture(90, Projection, true));
+        Guid[] chain = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+        Observation[] history =
+        [
+            Capture(2, Projection, true, chain[2]),
+            Capture(31, Projection, true, chain[0], chain[1]),
+            Capture(60, Projection, true, chain[0]),
+            Capture(90, Projection, true),
+        ];
+
+        var result = await Create(baseline, history).ReadAsync(Subscription, CancellationToken.None);
+
+        Assert.Equal("known", result.Comparison);
+        Assert.Equal("comparable", result.Reason);
+        Assert.NotNull(result.RollingWindowDelta);
+        Assert.NotNull(result.ChangePerDay);
+        Assert.True(result.SustainedAboveBaseline);
     }
 
     [Theory]
