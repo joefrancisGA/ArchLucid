@@ -193,7 +193,8 @@ public sealed class TenantHomepageSettingsControllerTests
             },
             CancellationToken.None);
 
-        action.Should().BeOfType<ObjectResult>();
+        ObjectResult badRequest = action.Should().BeOfType<ObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
     }
 
     [Fact]
