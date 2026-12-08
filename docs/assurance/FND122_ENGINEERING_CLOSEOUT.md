@@ -10,7 +10,7 @@
 | Plan preflight oracle | `operational-plan-preflight-oracle-cases.json` (five cases), `Fnd122OperationalPlanPreflightOracleHarnessTests` |
 | Approval scenario catalog | `operational-plan-approval-scenarios.json` (six scenarios), `Fnd122OperationalPlanApprovalScenarioHarnessTests` |
 | Host review defect catalog | `host-review-authority-defects.json` (seven defects), `Fnd122HostOperationalPlanReviewDefectHarnessTests` |
-| Pairing + smoke | [ASSURANCE_PAIRING.md](../tests/assurance/fnd122/ASSURANCE_PAIRING.md), `scripts/tests/test_fnd122_rollback_honesty_smoke.py` |
+| Pairing + smoke | [ASSURANCE_PAIRING.md](../../tests/assurance/fnd122/ASSURANCE_PAIRING.md), `scripts/tests/test_fnd122_rollback_honesty_smoke.py` |
 | Mounted HTTP | `Fnd122RemediationInstanceTimingAdvisoryHttpTests`, `SignedRemediationTimingAdvisoryReaderTests` |
 | Disposable SQL approval | `SignedReviewedOperationalPlanSourceTests`, `pr-operational-plan-review.yml` |
 | PR assurance | `.github/workflows/fnd122-offline-assurance.yml` ([#10049](https://github.com/joefrancisGA/ArchLucid/pull/10049) and prior FND-122 batches) |

@@ -9,7 +9,7 @@
 | Solver | `BoundedRemediationPortfolioOptimizer.OptimizeUnderUncertainty`, `PortfolioUncertainty` contracts |
 | FND-120 policy capture | Pinned service policies in reviewed capture; tamper and drift fail closed (`RemediationPortfolioUncertaintyTests`) |
 | JSON uncertainty oracle | `tests/assurance/fnd121/uncertainty-oracle-cases.json` (six cases) + `Fnd121UncertaintyOracleHarnessTests` |
-| Oracle ↔ mounted pairing | [SQL_PAIRING.md](../tests/assurance/fnd121/SQL_PAIRING.md) |
+| Oracle ↔ mounted pairing | [SQL_PAIRING.md](../../tests/assurance/fnd121/SQL_PAIRING.md) |
 | JSON smoke | `scripts/tests/test_fnd121_uncertainty_oracle_smoke.py` |
 | Broader unit regression | `RemediationPortfolioUncertaintyTests` (exhaustive Pareto oracle, freezes, compensators, search limits) |
 | Mounted workbench HTTP | `RemediationPortfolioWorkbenchHttpTests.Mounted_workbench_requires_the_current_signed_review_and_live_policy` (in `fnd121-offline-assurance.yml`) |
