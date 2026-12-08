@@ -17,7 +17,11 @@ python3 -m unittest \
 python3 -m unittest \
   scripts.tests.test_fnd140_evidence_smoke \
   scripts.tests.test_fnd140_closeout_doc_smoke \
-  scripts.tests.test_fnd140_active_backlog_smoke -v
+  scripts.tests.test_fnd138_139_closeout_doc_smoke \
+  scripts.tests.test_fnd140_active_backlog_smoke \
+  scripts.tests.test_fnd140_regression_script_smoke \
+  scripts.tests.test_fnd140_workflows_registered_smoke \
+  scripts.tests.test_fnd140_preflight_gates_smoke -v
 dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release >/dev/null
 
 if [[ -n "${ARCHLUCID_SQL_TEST:-}" ]]; then

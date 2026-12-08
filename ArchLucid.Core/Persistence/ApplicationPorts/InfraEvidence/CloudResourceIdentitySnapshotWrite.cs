@@ -6,4 +6,5 @@ public sealed record CloudResourceIdentitySnapshotWrite(
     string? SubscriptionOrAccountId,
     string? ResourceGroupOrProject,
     string? Region,
-    string? DisplayName);
+    string? DisplayName,
+    string? AiWorkloadKind = null);

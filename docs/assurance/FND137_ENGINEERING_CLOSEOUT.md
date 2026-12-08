@@ -19,14 +19,14 @@
 | Item | Owner / dependency |
 | --- | --- |
 | Production writer principal + staging `PublishRecordedAsync` on live scopes | Owner ops (**FND-136** engineering on `master`) |
-| Owner accepts FND-140 offline receipts + staging promotion plan | **FND-140** (`FND140_ENGINEERING_CLOSEOUT.md`) |
+| Owner accepts FND-140 offline receipts + staging promotion plan | **FND-140** (`FND140_ENGINEERING_CLOSEOUT.md`, `FND140_STAGING_RECEIPT_CHECKLIST.md`) |
 | Remove **FND-137** from `docs/ACTIVE_TECHNICAL_BACKLOG.md` | Owner sign-off |
 
 ## Recommended next engineering slices
 
-1. **FND-136 trusted writer** — shipped on branch `cursor/fnd-136-trusted-approval-writer-7751` (`POST …/conditional-approval-history`, `ArchLucidConditionalApprovalWriter` role). Merge before owner closeout.
-2. **FND-140 product receipts** — FND-138/139 receipt CLI + CI oracle compare (`fnd140-conditional-receipt/`); owner-pinned promotion baselines and full SQL/dispatcher pipeline receipts still open per `FND140_CONDITIONAL_RISK_ACCEPTANCE.md`.
-3. **Backlog closure** — after owner accepts evidence, mark this closeout **closed** and remove the FND-137 row from `ACTIVE_TECHNICAL_BACKLOG.md` (row text refreshed slice 20; row remains open until gates pass).
+1. **FND-136 trusted writer** — engineering on `master`; owner ops for writer principal in target envs.
+2. **FND-140 offline receipts** — **shipped** (#10290, #10293, #10310); committed pins + `fnd140_regression.sh` on `master`. **Owner:** staging live receipts per `FND140_STAGING_RECEIPT_CHECKLIST.md`.
+3. **Backlog closure** — after owner accepts evidence, mark this closeout **closed** and remove the FND-137 row from `ACTIVE_TECHNICAL_BACKLOG.md`.
 
 ### Slice 20
 - Post-selection regression: payload `riskScore` above material threshold → FND-139 preview handoff log (`openReviews=1`).

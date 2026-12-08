@@ -1,0 +1,12 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/ehfixture",
+  "name": "ehfixture",
+  "type": "Microsoft.EventHub/namespaces",
+  "location": "eastus",
+  "properties": {
+    "publicNetworkAccess": "Disabled",
+    "networkRuleSets": {
+      "defaultAction": "Deny"
+    }
+  }
+}
