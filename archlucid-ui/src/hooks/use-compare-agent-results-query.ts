@@ -4,6 +4,7 @@ import { compareAgentResults } from "@/lib/api/architecture-runs-compare";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { compareAgentResultsBlockedReason } from "@/lib/compare/compare-agent-results-blocked-reason";
+import { isDistinctCompareRunPair } from "@/lib/compare/is-distinct-compare-run-pair";
 import { createOperatorQueryHook } from "@/lib/query/create-operator-query-hook";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 
@@ -16,7 +17,8 @@ type UseCompareAgentResultsQueryOptions = {
 export function useCompareAgentResultsQuery(options: UseCompareAgentResultsQueryOptions) {
   const leftRunId = options.leftRunId.trim();
   const rightRunId = options.rightRunId.trim();
-  const enabled = (options.enabled ?? true) && leftRunId.length > 0 && rightRunId.length > 0;
+  const enabled =
+    (options.enabled ?? true) && isDistinctCompareRunPair(leftRunId, rightRunId);
 
   const query = createOperatorQueryHook({
     queryKey: operatorQueryKeys.compareAgentResults(leftRunId, rightRunId),

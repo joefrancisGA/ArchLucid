@@ -29,6 +29,9 @@ internal static class SecureNowArchitectNeighborhoodExpander
 
         HashSet<Guid> seeds = [];
 
+        AiAgentExposureNeighborhoodSeedAugmenter.AppendAllAiWorkloadBindingSeeds(snapshot, seeds, cloudResourceIdByArmId);
+        AiAgentExposureNeighborhoodSeedAugmenter.AppendFromInventoryChanges(snapshot, changes, seeds, cloudResourceIdByArmId);
+
         foreach (AzureInventoryChangeRecord change in changes)
         {
 
@@ -70,6 +73,11 @@ internal static class SecureNowArchitectNeighborhoodExpander
                 expanded.Add(neighbor);
             }
         }
+
+        AiAgentExposureNeighborhoodSeedAugmenter.AppendIdentityBindingsForAiWorkloadsInSeeds(
+            snapshot,
+            expanded,
+            cloudResourceIdByArmId);
 
         return expanded;
     }

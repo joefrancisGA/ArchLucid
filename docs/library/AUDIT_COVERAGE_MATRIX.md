@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:477 -->
+<!-- audit-core-const-count:480 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -708,7 +708,13 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `AnalyticalDependencyCheckpointRecorded` | `Analysis.DependencyCheckpointRecorded` | `AnalysisDependencyAudit` (FND-083 versioned graph stages, transactionally paired with the scoped checkpoint) |
 | `SecureNowArchitectNeighborhoodRecomputed` | `SecureNowArchitect.NeighborhoodRecomputed` | `SecureNowArchitectNeighborhoodRunner` (infra-evidence neighborhood diff recompute) |
 | `SecureNowCollectionRunTriggered` | `SecureNowCollectionRun.Triggered` | `CollectionRunTriggerService` (`CollectionRunsController` `POST /v1/collection-runs:trigger`) |
+| `SecureNowQuestionDispositionAnswered` | `SecureNowQuestionDisposition.Answered` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/answer`; **Required** when SQL UoW can enlist) |
+| `SecureNowQuestionDispositionIgnored` | `SecureNowQuestionDisposition.Ignored` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/ignore`; **Required** when SQL UoW can enlist) |
+| `SecureNowQuestionDispositionReopened` | `SecureNowQuestionDisposition.Reopened` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/reopen`; **Required** when SQL UoW can enlist) |
 | `SecureNowPilotPathDispositionRecorded` | `SecureNowPilotPath.DispositionRecorded` | `SecureNowPilotPathDispositionService` (`PUT /v1/operational-security/paths/{pathId}/pilot-disposition`; operator Proceed / Extend / Stop choice; tenant/workspace/project-scoped `IAuditService.LogAsync`) |
+| `SecureNowQuestionDispositionAnswered` | `SecureNowQuestionDisposition.Answered` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/answer`; **Required**; same-TX with enlisted disposition MERGE when SQL UoW can enlist) |
+| `SecureNowQuestionDispositionIgnored` | `SecureNowQuestionDisposition.Ignored` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/ignore`; **Required**; same-TX when enlistment available) |
+| `SecureNowQuestionDispositionReopened` | `SecureNowQuestionDisposition.Reopened` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/reopen`; **Required**; same-TX when enlistment available) |
 | `SecureNowInvestigationEffortInputsRecorded` | `SecureNowInvestigationEffort.InputsRecorded` | `SecureNowInvestigationEffortInputService` (`PUT /v1/operational-security/investigation-effort-inputs`; operator-entered investigation effort inputs, not customer ROI; tenant/workspace/project-scoped `IAuditService.LogAsync`) |
 | `TenantProvisioned` | `TenantProvisioned` | `TenantProvisioningService` |
 | `TenantSelfRegistered` | `TenantSelfRegistered` | `RegistrationController` |

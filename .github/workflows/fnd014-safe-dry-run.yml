@@ -3,6 +3,11 @@ name: FND-014 Contract Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd014-safe-dry-run.yml"
+      - "schemas/operations/safe-dry-run/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd014_safe_dry_run.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

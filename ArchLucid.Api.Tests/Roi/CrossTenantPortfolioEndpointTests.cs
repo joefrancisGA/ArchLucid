@@ -27,8 +27,10 @@ public sealed class CrossTenantPortfolioEndpointTests
     [Fact]
     public async Task GetCrossTenantPortfolioSummaryAsync_without_directory_object_key_returns_problem_details_403()
     {
+        Mock<ISponsorRoiSummaryService> sponsorRoiSummary = new(MockBehavior.Strict);
+
         RoiController sut = new(
-            Mock.Of<ISponsorRoiSummaryService>(),
+            sponsorRoiSummary.Object,
             Mock.Of<ISponsorRoiBoardPackExporter>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IScopeContextProvider>(),
@@ -60,5 +62,7 @@ public sealed class CrossTenantPortfolioEndpointTests
         problem.Title.Should().Be("Portfolio directory key not configured");
         problem.Detail.Should().Contain("portfolio directory object key");
         problem.Type.Should().Be("https://archlucid.net/errors/portfolio-key-not-configured");
+
+        sponsorRoiSummary.VerifyNoOtherCalls();
     }
 }
