@@ -12,21 +12,19 @@ RULES = ROOT / "docs" / "samples" / "policy-packs" / "agentic-ai-mcp-rules-v1.js
 
 
 class Fnd191EngineeringCloseoutSmokeTests(unittest.TestCase):
-    def test_closeout_documents_v15_corpus_and_full_detail(self) -> None:
+    def test_closeout_documents_engineering_complete_and_corpus(self) -> None:
         text = CLOSEOUT.read_text(encoding="utf-8")
         lower = text.lower()
-        self.assertIn("v1.15", lower)
+        self.assertIn("engineering complete", lower)
         self.assertIn("1.1.2", text)
+        self.assertIn("#10284", text)
         self.assertIn("agenticlexeme", lower)
-        self.assertIn("full", lower)
-        self.assertIn("detail", lower)
-        self.assertNotIn("five-line", lower)
 
     def test_plan_links_closeout_and_lists_shipped_seams(self) -> None:
         text = PLAN.read_text(encoding="utf-8")
         self.assertIn("FND191_ENGINEERING_CLOSEOUT.md", text)
-        self.assertIn("agentic-ai-mcp", text)
-        self.assertIn("secureNowPathEvidence", text)
+        self.assertIn("engineering (complete", text.lower())
+        self.assertIn("AI-06", text)
 
     def test_curated_rules_version_matches_closeout(self) -> None:
         import json

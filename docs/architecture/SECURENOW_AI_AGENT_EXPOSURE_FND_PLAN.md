@@ -110,7 +110,7 @@ Every slice below reuses the architect plane:
 
 **Done when:** Pack tests cover one supported finding, one “guard enabled but no path evidence” non-pass, and the framework-mapping disclaimer. No `Critical` severity. No rule claims runtime resistance to prompt injection.
 
-**Engineering (partial, 2026-12-08, v1.15):** `agentic-ai-mcp` bundle (#50, corpus **1.1.2**), `secureNowPathEvidence`, pre-finalize loaders, GPI + `evidenceHints` (incl. `services[].Tags`, **`.agenticLexeme`** probes, `relationships[].Description`), structured checklist JSON, **full** coverage `Detail`, run-scoped pack-detail proof (`agenticPolicyPackId` deep link), `RelationshipType.InvokesTool`. Leftovers: owner sign-off for engineering closeout, optional OpenAPI snapshot regen, GTM dogfood. See [`../assurance/FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md).
+**Engineering (complete, 2026-12-08):** AI-06 corpus **1.1.2**, path + GPI coverage proof, pre-finalize and pack-detail operator UX, FND-191 smoke ratchet. See [`../assurance/FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md). GTM buyer dogfood remains open.
 
 ## FND-192 — Foundry agent, tool, and MCP visibility
 
@@ -160,7 +160,7 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
 | **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
 | **190** | **Engineering closed** — `INFLUENCED_BY` edges + persisted privilege-path hops, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM) only |
-| **191** | AI-06 v1.1 (33 rules), embedded bundle, path proof + coverage evaluator integration | Live operational finding feed into pre-finalize; GPI manifest rules; operator UX |
+| **191** | **Engineering closed** — AI-06 v1.1.2 (33 rules), path + GPI proof, pre-finalize/pack-detail UX ([#10277](https://github.com/joefrancisGA/ArchLucid/pull/10277)–[#10284](https://github.com/joefrancisGA/ArchLucid/pull/10284); [`FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md)) | GTM buyer dogfood; optional corpus/GPI tweaks on product request |
 | **192** | Decision doc shell | API verification and closed outcome |
 
 ## Session rule
