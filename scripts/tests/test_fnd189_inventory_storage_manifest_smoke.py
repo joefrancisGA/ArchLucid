@@ -44,6 +44,23 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(registry.get("reads", [])), 10)
 
+        oracle_path = FAMILY_DIR / "fnd189-engine-read-guard-oracle.json"
+        self.assertTrue(oracle_path.is_file())
+        oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
+        self.assertEqual(oracle.get("schemaVersion"), 1)
+        consumers = oracle.get("consumers", {})
+        self.assertGreaterEqual(len(consumers), 5)
+        for consumer_name, entry in consumers.items():
+            self.assertIsInstance(consumer_name, str)
+            paths = entry.get("sourceRelativePaths", [])
+            self.assertGreaterEqual(len(paths), 1)
+            for relative_path in paths:
+                full_path = ROOT / relative_path
+                self.assertTrue(
+                    full_path.is_file(),
+                    f"missing engine source for {consumer_name}: {relative_path}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

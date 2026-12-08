@@ -84,6 +84,10 @@ python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
 python3 scripts/tests/test_fnd188_inventory_auto_flatten_closeout_smoke.py
 python3 scripts/tests/test_fnd189_inventory_storage_manifest_smoke.py
 
+log_section "FND-189 inventory manifest + engine read guards (Integrations.AzureExtractor.Tests)"
+dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~InventoryFloorFnd189'
+
 log_section "FND-116 commit conflict gate (Application.Tests)"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd116CommitConflictGateTests'
