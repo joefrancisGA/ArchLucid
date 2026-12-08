@@ -129,6 +129,7 @@ internal static partial class HostedAzureInventoryNetworkAssociationBuilder
             AddDataCollectionRuleDestinationAssociations(resource, rows, keys);
             AddDatabricksAccessConnectorStorageAssociations(resource, rows, keys);
             AddAssociationTailBatch26(resource, rows, keys);
+            AddAssociationTailBatch27(resource, rows, keys);
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);

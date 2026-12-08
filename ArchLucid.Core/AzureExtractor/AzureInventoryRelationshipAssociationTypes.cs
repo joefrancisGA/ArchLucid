@@ -318,6 +318,46 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string ImageTemplateToSharedGallery = "imageTemplateToSharedGallery";
 
+    public const string DiskToSource = "diskToSource";
+
+    public const string VmssToProximityPlacementGroup = "vmssToProximityPlacementGroup";
+
+    public const string VmToDedicatedHost = "vmToDedicatedHost";
+
+    public const string DedicatedHostToHostGroup = "dedicatedHostToHostGroup";
+
+    public const string GalleryImageVersionToSource = "galleryImageVersionToSource";
+
+    public const string ImageTemplateToSource = "imageTemplateToSource";
+
+    public const string PublicIpToDdosProtectionPlan = "publicIpToDdosProtectionPlan";
+
+    public const string LoadBalancerOutboundRuleToBackendPool = "loadBalancerOutboundRuleToBackendPool";
+
+    public const string LoadBalancerInboundNatToFrontend = "loadBalancerInboundNatToFrontend";
+
+    public const string ApplicationGatewayListenerToFrontend = "applicationGatewayListenerToFrontend";
+
+    public const string ExpressRoutePortToCircuit = "expressRoutePortToCircuit";
+
+    public const string ConnectionMonitorToEndpoint = "connectionMonitorToEndpoint";
+
+    public const string PacketCaptureToTarget = "packetCaptureToTarget";
+
+    public const string NetworkGroupStaticMemberToVirtualNetwork = "networkGroupStaticMemberToVirtualNetwork";
+
+    public const string P2sVpnGatewayToVpnServerConfiguration = "p2sVpnGatewayToVpnServerConfiguration";
+
+    public const string SqlDatabaseToElasticPool = "sqlDatabaseToElasticPool";
+
+    public const string SingleServerToSubnet = "singleServerToSubnet";
+
+    public const string RedisEnterpriseToSubnet = "redisEnterpriseToSubnet";
+
+    public const string SqlManagedInstanceToPrivateDnsZone = "sqlManagedInstanceToPrivateDnsZone";
+
+    public const string AdfIntegrationRuntimeToSubnet = "adfIntegrationRuntimeToSubnet";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -1247,6 +1287,26 @@ public static class AzureInventoryRelationshipAssociationTypes
         Observed(DataCollectionRuleAssociationToRule, AzureInventoryRelationshipArmKind.DiagnosticDestination, AzureInventoryRelationshipArmKind.DiagnosticDestination, "CONNECTS_TO", "inventory-dcr-association-rule"),
         Observed(BackupInstanceToDataSource, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-backup-instance-data-source"),
         Observed(ImageTemplateToSharedGallery, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-image-template-shared-gallery"),
+        Observed(DiskToSource, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-disk-source"),
+        Observed(VmssToProximityPlacementGroup, AzureInventoryRelationshipArmKind.VirtualMachineScaleSet, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-vmss-proximity-placement-group"),
+        Observed(VmToDedicatedHost, AzureInventoryRelationshipArmKind.VirtualMachine, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-vm-dedicated-host"),
+        Observed(DedicatedHostToHostGroup, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-dedicated-host-host-group"),
+        Observed(GalleryImageVersionToSource, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-gallery-image-version-source"),
+        Observed(ImageTemplateToSource, AzureInventoryRelationshipArmKind.Compute, AzureInventoryRelationshipArmKind.Compute, "CONNECTS_TO", "inventory-image-template-source"),
+        Observed(PublicIpToDdosProtectionPlan, AzureInventoryRelationshipArmKind.PublicIpAddress, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-public-ip-ddos-plan"),
+        Observed(LoadBalancerOutboundRuleToBackendPool, AzureInventoryRelationshipArmKind.LoadBalancer, AzureInventoryRelationshipArmKind.LoadBalancer, "CONNECTS_TO", "inventory-lb-outbound-rule-backend-pool"),
+        Observed(LoadBalancerInboundNatToFrontend, AzureInventoryRelationshipArmKind.LoadBalancer, AzureInventoryRelationshipArmKind.LoadBalancer, "CONNECTS_TO", "inventory-lb-inbound-nat-frontend"),
+        Observed(ApplicationGatewayListenerToFrontend, AzureInventoryRelationshipArmKind.ApplicationGateway, AzureInventoryRelationshipArmKind.ApplicationGateway, "CONNECTS_TO", "inventory-agw-listener-frontend"),
+        Observed(ExpressRoutePortToCircuit, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-expressroute-port-circuit"),
+        Observed(ConnectionMonitorToEndpoint, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-connection-monitor-endpoint"),
+        Observed(PacketCaptureToTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-packet-capture-target"),
+        Observed(NetworkGroupStaticMemberToVirtualNetwork, AzureInventoryRelationshipArmKind.VirtualNetwork, AzureInventoryRelationshipArmKind.VirtualNetwork, "CONNECTS_TO", "inventory-network-group-static-member"),
+        Observed(P2sVpnGatewayToVpnServerConfiguration, AzureInventoryRelationshipArmKind.VirtualNetwork, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-p2s-vpn-server-configuration"),
+        Observed(SqlDatabaseToElasticPool, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-sql-database-elastic-pool"),
+        Observed(SingleServerToSubnet, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-single-server-subnet"),
+        Observed(RedisEnterpriseToSubnet, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-redis-enterprise-subnet"),
+        Observed(SqlManagedInstanceToPrivateDnsZone, AzureInventoryRelationshipArmKind.LinkedServiceTarget, AzureInventoryRelationshipArmKind.PrivateDnsZone, "CONNECTS_TO", "inventory-sql-mi-private-dns-zone"),
+        Observed(AdfIntegrationRuntimeToSubnet, AzureInventoryRelationshipArmKind.IntegrationRuntime, AzureInventoryRelationshipArmKind.Subnet, "CONNECTS_TO", "inventory-adf-integration-runtime-subnet"),
     ];
 
     private static readonly Dictionary<string, AzureInventoryRelationshipAssociationTypeDefinition> Lookup =

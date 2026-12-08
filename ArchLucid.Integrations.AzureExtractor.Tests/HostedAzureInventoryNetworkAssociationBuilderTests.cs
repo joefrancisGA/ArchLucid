@@ -1509,6 +1509,103 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch27_compute_network_and_data_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000006";
+        string Arm(string rest) => $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/{rest}";
+        string diskId = Arm("Microsoft.Compute/disks/disk1");
+        string sourceDiskId = Arm("Microsoft.Compute/disks/source");
+        string vmssId = Arm("Microsoft.Compute/virtualMachineScaleSets/vmss1");
+        string ppgId = Arm("Microsoft.Compute/proximityPlacementGroups/ppg1");
+        string vmId = Arm("Microsoft.Compute/virtualMachines/vm1");
+        string hostId = Arm("Microsoft.Compute/hostGroups/hg1/hosts/host1");
+        string hostGroupId = Arm("Microsoft.Compute/hostGroups/hg1");
+        string versionId = Arm("Microsoft.Compute/galleries/gal/images/img/versions/1.0.0");
+        string imageId = Arm("Microsoft.Compute/images/image1");
+        string templateId = Arm("Microsoft.VirtualMachineImages/imageTemplates/tmpl");
+        string pipId = Arm("Microsoft.Network/publicIPAddresses/pip1");
+        string ddosId = Arm("Microsoft.Network/ddosProtectionPlans/ddos1");
+        string lbId = Arm("Microsoft.Network/loadBalancers/lb1");
+        string poolId = $"{lbId}/backendAddressPools/pool1";
+        string frontendId = $"{lbId}/frontendIPConfigurations/fe1";
+        string agwId = Arm("Microsoft.Network/applicationGateways/agw1");
+        string agwFrontendId = $"{agwId}/frontendIPConfigurations/fe1";
+        string portId = Arm("Microsoft.Network/expressRoutePorts/port1");
+        string circuitId = Arm("Microsoft.Network/expressRouteCircuits/er1");
+        string monitorId = Arm("Microsoft.Network/networkWatchers/nw1/connectionMonitors/cm1");
+        string captureId = Arm("Microsoft.Network/networkWatchers/nw1/packetCaptures/cap1");
+        string memberId = Arm("Microsoft.Network/networkManagers/nm1/networkGroups/ng1/staticMembers/m1");
+        string vnetId = Arm("Microsoft.Network/virtualNetworks/vnet1");
+        string p2sId = Arm("Microsoft.Network/p2sVpnGateways/p2s1");
+        string vpnConfigId = Arm("Microsoft.Network/vpnServerConfigurations/cfg1");
+        string dbId = Arm("Microsoft.Sql/servers/sql1/databases/db1");
+        string poolSqlId = Arm("Microsoft.Sql/servers/sql1/elasticPools/pool1");
+        string mysqlId = Arm("Microsoft.DBforMySQL/servers/mysql1");
+        string subnetId = $"{vnetId}/subnets/db";
+        string redisId = Arm("Microsoft.Cache/redisEnterprise/re1");
+        string miId = Arm("Microsoft.Sql/managedInstances/mi1");
+        string zoneId = Arm("Microsoft.Network/privateDnsZones/privatelink.database.windows.net");
+        string irId = Arm("Microsoft.DataFactory/factories/adf1/integrationRuntimes/ssis");
+        const string creationJson = """{ "sourceResourceId": "PLACE" }""";
+        string creation = creationJson.Replace("PLACE", sourceDiskId, StringComparison.Ordinal);
+        string storageProfile = $$"""{ "source": { "id": "{{imageId}}" } }""";
+        string ddos = $$"""{ "ddosProtectionPlan": { "id": "{{ddosId}}" } }""";
+        string outbound = $$"""[ { "properties": { "backendAddressPool": { "id": "{{poolId}}" } } } ]""";
+        string inbound = $$"""[ { "properties": { "frontendIPConfiguration": { "id": "{{frontendId}}" } } } ]""";
+        string listeners = $$"""[ { "properties": { "frontendIPConfiguration": { "id": "{{agwFrontendId}}" } } } ]""";
+        string circuits = $$"""[ { "id": "{{circuitId}}" } ]""";
+        string endpoints = $$"""[ { "resourceId": "{{vmId}}" } ]""";
+        string typeProperties = $$"""{ "customerVirtualNetwork": { "subnetId": "{{subnetId}}" } }""";
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new("Microsoft.Compute/disks", diskId, "disk1", "eastus", null, null, new Dictionary<string, object?> { ["creationData"] = creation }),
+            new("Microsoft.Compute/virtualMachineScaleSets", vmssId, "vmss1", "eastus", null, null, new Dictionary<string, object?> { ["proximityPlacementGroup.id"] = ppgId }),
+            new("Microsoft.Compute/virtualMachines", vmId, "vm1", "eastus", null, null, new Dictionary<string, object?> { ["host.id"] = hostId }),
+            new("Microsoft.Compute/hostGroups/hosts", hostId, "host1", "eastus", null, null, new Dictionary<string, object?>()),
+            new("Microsoft.Compute/galleries/images/versions", versionId, "1.0.0", "eastus", null, null, new Dictionary<string, object?> { ["storageProfile"] = storageProfile }),
+            new("Microsoft.VirtualMachineImages/imageTemplates", templateId, "tmpl", "eastus", null, null, new Dictionary<string, object?> { ["source.id"] = imageId }),
+            new("Microsoft.Network/publicIPAddresses", pipId, "pip1", "eastus", null, null, new Dictionary<string, object?> { ["ddosSettings"] = ddos }),
+            new("Microsoft.Network/loadBalancers", lbId, "lb1", "eastus", null, null, new Dictionary<string, object?> { ["outboundRules"] = outbound, ["inboundNatRules"] = inbound }),
+            new("Microsoft.Network/applicationGateways", agwId, "agw1", "eastus", null, null, new Dictionary<string, object?> { ["httpListeners"] = listeners }),
+            new("Microsoft.Network/expressRoutePorts", portId, "port1", "eastus", null, null, new Dictionary<string, object?> { ["circuits"] = circuits }),
+            new("Microsoft.Network/networkWatchers/connectionMonitors", monitorId, "cm1", "eastus", null, null, new Dictionary<string, object?> { ["endpoints"] = endpoints }),
+            new("Microsoft.Network/networkWatchers/packetCaptures", captureId, "cap1", "eastus", null, null, new Dictionary<string, object?> { ["target"] = vmId }),
+            new("Microsoft.Network/networkManagers/networkGroups/staticMembers", memberId, "m1", "eastus", null, null, new Dictionary<string, object?> { ["resourceId"] = vnetId }),
+            new("Microsoft.Network/p2sVpnGateways", p2sId, "p2s1", "eastus", null, null, new Dictionary<string, object?> { ["vpnServerConfiguration.id"] = vpnConfigId }),
+            new("Microsoft.Sql/servers/databases", dbId, "db1", "eastus", null, null, new Dictionary<string, object?> { ["elasticPoolId"] = poolSqlId }),
+            new("Microsoft.DBforMySQL/servers", mysqlId, "mysql1", "eastus", null, null, new Dictionary<string, object?> { ["virtualNetworkSubnetId"] = subnetId }),
+            new("Microsoft.Cache/redisEnterprise", redisId, "re1", "eastus", null, null, new Dictionary<string, object?> { ["subnetId"] = subnetId }),
+            new("Microsoft.Sql/managedInstances", miId, "mi1", "eastus", null, null, new Dictionary<string, object?> { ["privateDnsZoneId"] = zoneId }),
+            new("Microsoft.DataFactory/factories/integrationRuntimes", irId, "ssis", "eastus", null, null, new Dictionary<string, object?> { ["typeProperties"] = typeProperties }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DiskToSource && row.ToResourceId == sourceDiskId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmssToProximityPlacementGroup && row.ToResourceId == ppgId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VmToDedicatedHost && row.ToResourceId == hostId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.DedicatedHostToHostGroup && row.ToResourceId == hostGroupId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.GalleryImageVersionToSource && row.ToResourceId == imageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ImageTemplateToSource && row.ToResourceId == imageId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PublicIpToDdosProtectionPlan && row.ToResourceId == ddosId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LoadBalancerOutboundRuleToBackendPool && row.ToResourceId == poolId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.LoadBalancerInboundNatToFrontend && row.ToResourceId == frontendId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationGatewayListenerToFrontend && row.ToResourceId == agwFrontendId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ExpressRoutePortToCircuit && row.ToResourceId == circuitId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ConnectionMonitorToEndpoint && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.PacketCaptureToTarget && row.ToResourceId == vmId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.NetworkGroupStaticMemberToVirtualNetwork && row.ToResourceId == vnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.P2sVpnGatewayToVpnServerConfiguration && row.ToResourceId == vpnConfigId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlDatabaseToElasticPool && row.ToResourceId == poolSqlId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SingleServerToSubnet && row.ToResourceId == subnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.RedisEnterpriseToSubnet && row.ToResourceId == subnetId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlManagedInstanceToPrivateDnsZone && row.ToResourceId == zoneId);
+        Assert.Contains(associations, row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.AdfIntegrationRuntimeToSubnet && row.ToResourceId == subnetId);
+    }
+
+    [Fact]
     public void Build_emits_batch26_firewall_data_monitor_and_backup_associations()
     {
         const string subscriptionId = "00000000-0000-0000-0000-000000000005";
