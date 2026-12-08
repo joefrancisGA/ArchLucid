@@ -6,6 +6,22 @@ namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 /// <summary>Adds AI workload and bound identity seeds for neighborhood recompute (FND-187).</summary>
 internal static class AiAgentExposureNeighborhoodSeedAugmenter
 {
+    /// <summary>Seeds every classified AI workload and its bound identity for neighborhood runs (FND-187).</summary>
+    public static void AppendAllAiWorkloadBindingSeeds(
+        AzureInventorySnapshotDetailReadModel snapshot,
+        ISet<Guid> seeds,
+        IReadOnlyDictionary<string, Guid> cloudResourceIdByArmId)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(seeds);
+        ArgumentNullException.ThrowIfNull(cloudResourceIdByArmId);
+
+        foreach (AzureAiWorkloadRecord workload in AzureAiWorkloadCatalog.List(snapshot))
+        {
+            AppendWorkloadAndIdentitySeeds(workload.Resource, snapshot, seeds, cloudResourceIdByArmId);
+        }
+    }
+
     public static void AppendFromInventoryChanges(
         AzureInventorySnapshotDetailReadModel snapshot,
         IReadOnlyList<AzureInventoryChangeRecord> changes,

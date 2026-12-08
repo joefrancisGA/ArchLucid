@@ -76,6 +76,28 @@ public sealed class SecureNowArchitectNeighborhoodExpanderTests
     }
 
     [Fact]
+    public void Expand_seeds_all_ai_workload_bindings_even_when_changes_are_unrelated()
+    {
+        AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshotWithCognitiveWorkload();
+
+        IReadOnlySet<Guid> seeds = SecureNowArchitectNeighborhoodExpander.Expand(
+            snapshot,
+            [
+                new AzureInventoryChangeRecord
+                {
+                    ChangeId = Guid.NewGuid(),
+                    ChangeType = AzureInventoryChangeType.NetworkExposureChanged,
+                    CloudResourceId = StorageRg2Id,
+                    AzureResourceId = StorageRg2Arm,
+                },
+            ]);
+
+        seeds.Should().Contain(CognitiveWorkloadId);
+        seeds.Should().Contain(ManagedIdentityId);
+        seeds.Should().Contain(StorageRg2Id);
+    }
+
+    [Fact]
     public void Expand_rbac_change_on_managed_identity_includes_one_hop_neighbor()
     {
         AzureInventorySnapshotDetailReadModel snapshot = BuildSnapshot();

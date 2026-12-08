@@ -111,15 +111,12 @@ public static class AiAgentExposurePathMatcher
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
+        SecureNowAnalysisSnapshot analysisSnapshot = new(snapshot);
         HashSet<Guid> seeds = [];
-
-        foreach (AzureAiWorkloadRecord workload in AzureAiWorkloadCatalog.List(snapshot))
-        {
-            if (workload.Resource.CloudResourceId is Guid cloudResourceId && cloudResourceId != Guid.Empty)
-            {
-                seeds.Add(cloudResourceId);
-            }
-        }
+        AiAgentExposureNeighborhoodSeedAugmenter.AppendAllAiWorkloadBindingSeeds(
+            snapshot,
+            seeds,
+            analysisSnapshot.CloudResourceIdsByArmId);
 
         return seeds;
     }
