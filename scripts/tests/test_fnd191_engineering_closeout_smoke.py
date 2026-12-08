@@ -31,10 +31,42 @@ class Fnd191EngineeringCloseoutSmokeTests(unittest.TestCase):
     def test_curated_rules_version_matches_closeout(self) -> None:
         import json
 
-        pack = json.loads(RULES.read_text(encoding="utf-8"))["pack"]
+        # Parse once and reuse to avoid repetition and make extending assertions easier.
+        rules_doc = json.loads(RULES.read_text(encoding="utf-8"))
+        pack = rules_doc["pack"]
         self.assertEqual(pack["version"], "1.1.2")
-        rule_ids = [r["id"] for r in json.loads(RULES.read_text(encoding="utf-8"))["rules"]]
+
+        rule_ids = [r["id"] for r in rules_doc["rules"]]
         self.assertEqual(len(rule_ids), 33)
+
+        # Drift guard: policy-pack JSONs embed pack.curatedRules.v1 as a JSON string.
+        # Parse those embedded blobs (when present) and ensure they match canonical (version + IDs).
+        canonical_signature = (pack["version"], sorted(rule_ids))
+        samples_dir = RULES.parent
+
+        for candidate in sorted(samples_dir.glob("*.json")):
+            if candidate.resolve() == RULES.resolve():
+                continue
+
+            candidate_doc = json.loads(candidate.read_text(encoding="utf-8"))
+            candidate_pack = candidate_doc.get("pack") or {}
+            curated_blob = candidate_pack.get("curatedRules") or {}
+            curated_v1 = curated_blob.get("v1")
+
+            # Only assert when the artifact actually contains the embedded blob.
+            if not isinstance(curated_v1, str):
+                continue
+
+            embedded_rules_doc = json.loads(curated_v1)
+            embedded_pack = embedded_rules_doc["pack"]
+            embedded_rule_ids = [r["id"] for r in embedded_rules_doc["rules"]]
+            embedded_signature = (embedded_pack["version"], sorted(embedded_rule_ids))
+
+            self.assertEqual(
+                embedded_signature,
+                canonical_signature,
+                msg=f"Embedded pack.curatedRules.v1 drift detected in {candidate}",
+            )
 
 
 if __name__ == "__main__":
