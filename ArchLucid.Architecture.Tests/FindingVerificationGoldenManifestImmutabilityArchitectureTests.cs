@@ -30,6 +30,11 @@ public sealed class FindingVerificationGoldenManifestImmutabilityArchitectureTes
 
             string text = ArchitectureSourceProbe.ReadPathWithPartials(absolutePath);
 
+            if (relativePath.EndsWith("373_FindingVerificationReports.sql", StringComparison.Ordinal))
+            {
+                text.Should().Contain("FindingVerificationReports");
+            }
+
             text.Should().NotContain(
                 "UPDATE dbo.GoldenManifests",
                 because: $"{relativePath} must remain append-only relative to sealed packages");

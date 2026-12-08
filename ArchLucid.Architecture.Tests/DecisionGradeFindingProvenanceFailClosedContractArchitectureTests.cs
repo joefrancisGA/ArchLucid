@@ -1,3 +1,5 @@
+using ArchLucid.Decisioning.Interfaces;
+
 using FluentAssertions;
 
 namespace ArchLucid.Architecture.Tests;
@@ -61,6 +63,10 @@ public sealed class DecisionGradeFindingProvenanceFailClosedContractArchitecture
 
         foreach (string path in paths)
             File.Exists(path).Should().BeTrue($"expected anchor {path}");
+
+        string validator = ArchitectureSourceProbe.ReadPathWithPartials(paths[1]);
+        validator.Should().Contain("class FindingProvenanceValidator");
+        validator.Should().Contain(nameof(IFindingProvenanceValidator));
     }
 
     private static string FindRepoRoot()
