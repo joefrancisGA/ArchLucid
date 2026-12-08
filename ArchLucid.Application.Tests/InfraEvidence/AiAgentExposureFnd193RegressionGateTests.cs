@@ -375,9 +375,17 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
             && hopExpect.GetBoolean())
         {
             persistedPaths.Should().NotBeEmpty();
-            persistedPaths.Should().Contain(pathWrite =>
+            SecurityEvidencePathWithHops taggedPathWrite = persistedPaths.First(pathWrite =>
                 pathWrite.Hops.Any(hop =>
                     string.Equals(hop.EdgeType, GraphEdgeTypes.InfluencedBy, StringComparison.OrdinalIgnoreCase)));
+            OperationalSecurityFindingRecord taggedFinding = influenceFindings
+                .Single(finding => finding.PathId == taggedPathWrite.Path.PathId);
+            string? hopCountMetadata = findingRepository.StoredMetadata
+                .FirstOrDefault(row =>
+                    row.FindingId == taggedFinding.FindingId && row.MetadataKey == "hopCount")
+                ?.MetadataValue;
+
+            hopCountMetadata.Should().Be(taggedPathWrite.Hops.Count.ToString());
         }
     }
 

@@ -6,7 +6,7 @@
 
 - **`INFLUENCED_BY`** graph edge (`GraphEdgeTypes.InfluencedBy`) materialized at analysis time from active `SecurityAssetAssertion` rows with `ai-influence:v1|sourceLabel=…` evidence references on AI workloads (`InventoryPrivilegePathInfluenceAppender`). Provenance is always **`HumanAssertion`**.
 - **Ingest guard:** collector materialization strips `INFLUENCED_BY` before snapshot persist (`AzureInventoryIngestRelationshipPolicy`); snapshot relationship rows are also ignored when building the privilege graph.
-- **Privilege engine:** loads tenant assertions, appends influence edges, tags findings with `aiDeclaredInfluenceExposure` and `aiDeclaredInfluenceSourceLabel` when declared influence coincides with AI-originating privilege reach; narratives clarify that absence of assertion means influence is unknown, not trusted.
+- **Privilege engine:** loads tenant assertions, appends influence edges, tags findings with `aiDeclaredInfluenceExposure` and `aiDeclaredInfluenceSourceLabel` when declared influence coincides with AI-originating privilege reach; `hopCount` finding metadata matches **persisted** hop rows (including prepended `INFLUENCED_BY`); narratives clarify that absence of assertion means influence is unknown, not trusted.
 - **Ranking / remediation factory:** `aiDeclaredInfluenceExposure` on path rank summaries and prioritized findings; resolver mirrors FND-188–189 pattern.
 - **Dependency fingerprint:** active declared-influence assertion ids participate in SecureNow ranking configuration digest.
 - **FND-193:** `influence-active-graph-edge`, `influence-no-assertion-graph`, `privilege-engine-declared-influence` oracle cases.

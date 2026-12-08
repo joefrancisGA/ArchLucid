@@ -148,7 +148,7 @@ public sealed class PrivilegePathEngine(
             Dictionary<string, string?> metadata = new()
             {
                 ["pathKind"] = PathKind.Privilege.ToString(),
-                ["hopCount"] = candidate.Hops.Count.ToString(),
+                ["hopCount"] = pathWrites[index].Hops.Count.ToString(),
                 ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
             };
 
