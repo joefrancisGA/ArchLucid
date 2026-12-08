@@ -83,6 +83,45 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             line.Contains("FND-137 revalidation selection after clock checkpoint", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task Control_touch_selects_binding_and_logs_handoff()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        ScopeContext scopeContext = ToScopeContext(scope);
+        Guid riskExceptionId = Guid.NewGuid();
+        TestListenerStack stack = CreateStack(scope, riskExceptionId, policyRevision: "policy-1");
+        List<string> logLines = [];
+        ConditionalRiskAcceptanceRevalidationListener sut =
+            stack.CreateListener(new CapturingLogger<ConditionalRiskAcceptanceRevalidationListener>(logLines));
+
+        await sut.NotifyControlTouchesAsync(scopeContext, ["control-a"]);
+
+        logLines.Should().Contain(line =>
+            line.Contains("FND-137 revalidation selection after control evaluation", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Inventory_diff_failure_widens_selection_across_synced_bindings()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        ScopeContext scopeContext = ToScopeContext(scope);
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        TestListenerStack stack = CreateDualBindingStack(scope, first, second, policyRevision: "policy-1");
+        List<string> logLines = [];
+        ConditionalRiskAcceptanceRevalidationListener sut =
+            stack.CreateListener(new CapturingLogger<ConditionalRiskAcceptanceRevalidationListener>(logLines));
+
+        await sut.NotifyInventoryMaterializedAsync(
+            scopeContext,
+            inventorySnapshotId: Guid.Empty,
+            diff: new AzureInventoryDiffComputeResult { Succeeded = false, ConsumerFanOutSucceeded = false });
+
+        logLines.Should().Contain(line =>
+            line.Contains("FND-137 revalidation selection after inventory materialize", StringComparison.Ordinal)
+            && line.Contains("2 risk exceptions", StringComparison.Ordinal));
+    }
+
     private static TestListenerStack CreateStack(
         ProjectScopeKey scope,
         Guid riskExceptionId,
@@ -104,30 +143,13 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
         };
 
-        RiskExceptionConditionalApprovalBasis basis = new(
-            SchemaVersion: 1,
-            Revision: 1,
-            PreviousRevision: null,
-            RiskExceptionId: riskExceptionId,
-            TenantId: scope.TenantId,
-            WorkspaceId: scope.WorkspaceId,
-            ProjectId: scope.ProjectId,
-            FindingId: "finding-a",
-            OwnerUserId: "owner",
-            ApproverUserId: "approver",
-            ApprovalReceiptId: Guid.NewGuid(),
-            ApprovedUtc: DateTimeOffset.UtcNow.AddDays(-1),
-            ExpiresUtc: expiry,
-            PolicyRevision: policyRevision,
-            PolicyLimitReference: "rule:waiver-maximum",
-            BusinessJustification: "why",
-            OriginalSeverity: FindingSeverity.Warning,
-            OriginalExposure: "edge-a",
-            AssetCriticality: "tier-1",
-            AcceptedEvidenceReference: "evidence://1",
-            AcceptedEvidenceSha256: new string('a', 64),
-            CompensatingControlId: "control-a",
-            ResourceId: Guid.NewGuid());
+        RiskExceptionConditionalApprovalBasis basis = CreateBasis(
+            scope,
+            riskExceptionId,
+            "finding-a",
+            "control-a",
+            expiry,
+            policyRevision);
 
         Mock<IRiskExceptionRepository> repository = new(MockBehavior.Strict);
         repository
@@ -173,6 +195,136 @@ public sealed class ConditionalRiskAcceptanceRevalidationListenerTests
             postSelection,
             graphQuery);
     }
+
+    private static TestListenerStack CreateDualBindingStack(
+        ProjectScopeKey scope,
+        Guid firstRiskExceptionId,
+        Guid secondRiskExceptionId,
+        string policyRevision)
+    {
+        DateTimeOffset expiry = DateTimeOffset.UtcNow.AddDays(7);
+
+        RiskExceptionRecord firstRecord = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            RiskExceptionId = firstRiskExceptionId,
+            FindingId = "finding-a",
+            OwnerUserId = "owner",
+            Status = RiskExceptionStatus.Active,
+            ExpiresAtUtc = expiry,
+            CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+        };
+
+        RiskExceptionRecord secondRecord = new()
+        {
+            TenantId = scope.TenantId,
+            WorkspaceId = scope.WorkspaceId,
+            ProjectId = scope.ProjectId,
+            RiskExceptionId = secondRiskExceptionId,
+            FindingId = "finding-b",
+            OwnerUserId = "owner",
+            Status = RiskExceptionStatus.Active,
+            ExpiresAtUtc = expiry,
+            CreatedAtUtc = DateTimeOffset.UtcNow.AddDays(-1),
+        };
+
+        RiskExceptionConditionalApprovalBasis firstBasis = CreateBasis(
+            scope,
+            firstRiskExceptionId,
+            "finding-a",
+            "control-a",
+            expiry,
+            policyRevision);
+
+        RiskExceptionConditionalApprovalBasis secondBasis = CreateBasis(
+            scope,
+            secondRiskExceptionId,
+            "finding-b",
+            "control-b",
+            expiry,
+            policyRevision);
+
+        Mock<IRiskExceptionRepository> repository = new(MockBehavior.Strict);
+        repository
+            .Setup(row => row.ListActiveForTenantAsync(scope.TenantId, scope.ProjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([firstRecord, secondRecord]);
+
+        Mock<IRiskExceptionConditionalApprovalReader> reader = new(MockBehavior.Strict);
+        reader
+            .Setup(row => row.ReadLatestAsync(scope, firstRiskExceptionId, "finding-a", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.Recorded, firstBasis));
+        reader
+            .Setup(row => row.ReadLatestAsync(scope, secondRiskExceptionId, "finding-b", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ConditionalApprovalHistoryRead(ConditionalApprovalHistoryStatus.Recorded, secondBasis));
+
+        Mock<IConditionalRiskAcceptanceCurrentPolicyRevisionResolver> policyResolver = new(MockBehavior.Strict);
+        policyResolver
+            .Setup(r => r.ResolveAsync(It.IsAny<ScopeContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(policyRevision);
+
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore indexStore = new();
+        ConditionalRiskAcceptanceRevalidationIndexSynchronizer synchronizer =
+            new(repository.Object, reader.Object, indexStore);
+
+        ConditionalRiskAcceptanceRevalidationCoordinator coordinator = new(
+            indexStore,
+            new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
+
+        ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelection = new(
+            indexStore,
+            reader.Object,
+            new ConditionalRiskAcceptanceObservedEvidenceProducer(),
+            new ConditionalRiskAcceptanceRevalidationInventoryContext(),
+            TimeProvider.System);
+
+        OperationalDependencyGraphQuery graphQuery = new(
+            Mock.Of<IRunRepository>(),
+            Mock.Of<IGraphSnapshotRepository>(),
+            Mock.Of<IAzureInventorySnapshotRepository>());
+
+        return new TestListenerStack(
+            repository,
+            reader,
+            policyResolver,
+            synchronizer,
+            coordinator,
+            postSelection,
+            graphQuery);
+    }
+
+    private static RiskExceptionConditionalApprovalBasis CreateBasis(
+        ProjectScopeKey scope,
+        Guid riskExceptionId,
+        string findingId,
+        string compensatingControlId,
+        DateTimeOffset expiry,
+        string policyRevision) =>
+        new(
+            SchemaVersion: 1,
+            Revision: 1,
+            PreviousRevision: null,
+            RiskExceptionId: riskExceptionId,
+            TenantId: scope.TenantId,
+            WorkspaceId: scope.WorkspaceId,
+            ProjectId: scope.ProjectId,
+            FindingId: findingId,
+            OwnerUserId: "owner",
+            ApproverUserId: "approver",
+            ApprovalReceiptId: Guid.NewGuid(),
+            ApprovedUtc: DateTimeOffset.UtcNow.AddDays(-1),
+            ExpiresUtc: expiry,
+            PolicyRevision: policyRevision,
+            PolicyLimitReference: "rule:waiver-maximum",
+            BusinessJustification: "why",
+            OriginalSeverity: FindingSeverity.Warning,
+            OriginalExposure: "edge-a",
+            AssetCriticality: "tier-1",
+            AcceptedEvidenceReference: "evidence://1",
+            AcceptedEvidenceSha256: new string('a', 64),
+            CompensatingControlId: compensatingControlId,
+            ResourceId: Guid.NewGuid());
 
     private static ScopeContext ToScopeContext(ProjectScopeKey scope) =>
         new()

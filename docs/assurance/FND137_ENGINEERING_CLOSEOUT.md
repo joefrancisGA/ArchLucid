@@ -35,6 +35,10 @@
 ### Slice 21
 - `ConditionalRiskAcceptanceRevalidationListenerTests` — end-to-end orchestration: index sync → selection → FND-138/139 preview log for finding touch; policy-pin dedupe; clock checkpoint expiry selection.
 
+### Slice 22
+- `ConditionalRiskAcceptanceInventoryChangeAdapterTests` — failed diff incomplete-lineage widen, empty diff, material resource/surface touches.
+- Listener: control touch + inventory diff-failure multi-binding selection; `test_fnd137_composition_smoke.py` for FindingsQuery DI registrations.
+
 ## FND-136 writer handoff (required before row close)
 
 After the **trusted** elevated role persists a row to `dbo.RiskExceptionConditionalApprovals` (ArchLucidApp runtime INSERT remains denied):
