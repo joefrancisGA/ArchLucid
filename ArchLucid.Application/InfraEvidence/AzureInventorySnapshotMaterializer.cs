@@ -80,6 +80,12 @@ public sealed class AzureInventorySnapshotMaterializer(
                 };
             }
 
+            int forensicArmResourceDocumentCount = inventory.ForensicArmResourceDocumentsFilePresent
+                ? inventory.ForensicArmResourceDocuments.Count
+                : 0;
+            int forensicArmResourceDocumentHydratedCount = inventory.ForensicArmResourceDocuments.Count(static row =>
+                !string.IsNullOrWhiteSpace(row.DocumentJson));
+
             if (inventory.ForensicArmResourceDocumentsFilePresent
                 && _artifactBlobStore is not null)
             {
@@ -88,6 +94,9 @@ public sealed class AzureInventorySnapshotMaterializer(
                         inventory.ForensicArmResourceDocuments,
                         _artifactBlobStore,
                         cancellationToken).ConfigureAwait(false);
+
+                forensicArmResourceDocumentHydratedCount = hydratedForensic.Count(static row =>
+                    !string.IsNullOrWhiteSpace(row.DocumentJson));
 
                 int missingBlobPayloadCount = hydratedForensic.Count(static row =>
                     row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledToArtifactBlob
@@ -500,6 +509,8 @@ public sealed class AzureInventorySnapshotMaterializer(
                 TemporalRecollectionDisposition = temporalReconciliation?.Receipt.RecollectionDisposition,
                 TemporalRecollectionAttempts = temporalReconciliation?.Receipt.RecollectionAttempts,
                 MaintenanceCapturePlacement = temporalHeader is null ? null : maintenancePlacement.ToString(),
+                ForensicArmResourceDocumentCount = forensicArmResourceDocumentCount,
+                ForensicArmResourceDocumentHydratedCount = forensicArmResourceDocumentHydratedCount,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -58,6 +58,12 @@ public sealed class AzureInventorySnapshotMaterializeResult
 
     /// <summary>Maintenance-window placement for the capture instant when operational safety settings were available.</summary>
     public string? MaintenanceCapturePlacement { get; init; }
+
+    /// <summary>Rows in <c>arm-resource-documents.json</c> when the package included forensic ARM JSON (inventory FND-187).</summary>
+    public int ForensicArmResourceDocumentCount { get; init; }
+
+    /// <summary>Forensic rows with non-empty <c>DocumentJson</c> after package and optional blob hydration.</summary>
+    public int ForensicArmResourceDocumentHydratedCount { get; init; }
 }
 
 public interface IAzureInventorySnapshotMaterializer
