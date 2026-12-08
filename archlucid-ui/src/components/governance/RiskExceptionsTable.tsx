@@ -1,5 +1,7 @@
 "use client";
 
+import { Fragment } from "react";
+
 import { cn } from "@/lib/utils";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { CopyIdButton } from "@/components/CopyIdButton";
@@ -17,6 +19,7 @@ import { StatusTag } from "@/components/ui/status-tag";
 import type { RiskExceptionRecord } from "@/lib/api/governance-stickiness-api";
 import type { WhyDisabledCtaReason } from "@/lib/why-disabled-cta";
 
+import { ConditionalRiskAcceptanceLifecyclePanel } from "./ConditionalRiskAcceptanceLifecyclePanel";
 import { RiskExceptionsRenewPanel } from "./RiskExceptionsRenewPanel";
 import { statusTagFor } from "./risk-exceptions-client-helpers";
 import {
@@ -41,6 +44,8 @@ export type RiskExceptionsTableProps = {
   readonly onCancelRenew: () => void;
   readonly onStartRenew: (riskExceptionId: string) => void;
   readonly onRequestRevoke: (record: RiskExceptionRecord) => void;
+  readonly lifecycleDetailId: string | null;
+  readonly onToggleLifecycleDetail: (riskExceptionId: string) => void;
 };
 
 export function RiskExceptionsTable({
@@ -58,6 +63,8 @@ export function RiskExceptionsTable({
   onCancelRenew,
   onStartRenew,
   onRequestRevoke,
+  lifecycleDetailId,
+  onToggleLifecycleDetail,
 }: RiskExceptionsTableProps): React.ReactElement {
   return (
     <EnterpriseTable ariaLabel="Risk exceptions">
@@ -110,9 +117,13 @@ export function RiskExceptionsTable({
           const tag = statusTagFor(displayStatus);
           const actionable = canActOnRiskException(record);
           const isRenewing = actionable && renewingId === record.riskExceptionId;
+          const showLifecycleDetail =
+            actionable
+            && (isRenewing || lifecycleDetailId === record.riskExceptionId);
 
           return (
-            <EnterpriseTableRow key={record.riskExceptionId} data-risk-exception-id={record.riskExceptionId}>
+            <Fragment key={record.riskExceptionId}>
+            <EnterpriseTableRow data-risk-exception-id={record.riskExceptionId}>
               <EnterpriseTableCell>
                 <div className="flex flex-wrap items-center gap-2">
                   <code className={cn("font-mono", OPERATOR_TYPOGRAPHY.helper)}>
@@ -161,6 +172,16 @@ export function RiskExceptionsTable({
                       type="button"
                       size="sm"
                       variant="outline"
+                      disabled={busyId === record.riskExceptionId}
+                      onClick={() => onToggleLifecycleDetail(record.riskExceptionId)}
+                      data-testid={`risk-exception-lifecycle-${record.riskExceptionId}`}
+                    >
+                      {lifecycleDetailId === record.riskExceptionId ? "Hide lifecycle" : "Conditional lifecycle"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
                       disabled={busyId === record.riskExceptionId || !canMutate}
                       aria-describedby={mutationDisabledReason === null ? undefined : mutationDisabledHintId}
                       onClick={() => onStartRenew(record.riskExceptionId)}
@@ -182,6 +203,17 @@ export function RiskExceptionsTable({
                 )}
               </EnterpriseTableCell>
             </EnterpriseTableRow>
+            {showLifecycleDetail ? (
+              <EnterpriseTableRow data-testid={`risk-exception-lifecycle-row-${record.riskExceptionId}`}>
+                <EnterpriseTableCell colSpan={6}>
+                  <ConditionalRiskAcceptanceLifecyclePanel
+                    riskExceptionId={record.riskExceptionId}
+                    findingId={record.findingId}
+                  />
+                </EnterpriseTableCell>
+              </EnterpriseTableRow>
+            ) : null}
+            </Fragment>
           );
         })}
       </EnterpriseTableBody>
