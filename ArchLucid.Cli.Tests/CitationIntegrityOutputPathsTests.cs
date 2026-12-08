@@ -56,6 +56,8 @@ public sealed class CitationIntegrityOutputPathsTests
 
         resolution.JsonPath.Should().Be(@"C:\tmp\custom.json");
         resolution.MarkdownPath.Should().Be(@"C:\tmp\custom.md");
+        resolution.WillWriteJson.Should().BeTrue();
+        resolution.WillWriteMarkdown.Should().BeTrue();
     }
 
     [Fact]
@@ -74,6 +76,8 @@ public sealed class CitationIntegrityOutputPathsTests
 
         resolution.JsonPath.Should().BeNull();
         resolution.MarkdownPath.Should().BeNull();
+        resolution.WillWriteJson.Should().BeFalse();
+        resolution.WillWriteMarkdown.Should().BeFalse();
     }
 
     [Fact]
@@ -91,5 +95,22 @@ public sealed class CitationIntegrityOutputPathsTests
         CitationIntegrityOutputPaths.ResolveArtifactKey(report)
             .Should()
             .Be(CitationIntegrityOutputPaths.LiveApiArtifactKey);
+    }
+
+    [Fact]
+    public void ResolveArtifactKey_UsesOfflineFixtureKeyWhenBaseUrlMissing()
+    {
+        CitationIntegrityReport report = new()
+        {
+            RepositoryRoot = RepositoryRoot,
+            BaseUrl = null,
+            GeneratedUtc = DateTime.UtcNow,
+            OverallVerdict = CitationIntegrityVerdict.Pass,
+            FailThreshold = 1,
+        };
+
+        CitationIntegrityOutputPaths.ResolveArtifactKey(report)
+            .Should()
+            .Be(CitationIntegrityOutputPaths.OfflineArtifactKey);
     }
 }
