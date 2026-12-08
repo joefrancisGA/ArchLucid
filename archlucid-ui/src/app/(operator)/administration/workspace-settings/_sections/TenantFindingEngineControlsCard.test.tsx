@@ -67,10 +67,17 @@ describe("TenantFindingEngineControlsCard", () => {
     fireEvent.click(portfolioToggle);
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining("finding-engine-controls"),
-        expect.objectContaining({ method: "PUT" }),
+      const putCall = fetchMock.mock.calls.find(
+        ([url, init]) => String(url).includes("finding-engine-controls") && init?.method === "PUT",
       );
+      expect(putCall).toBeDefined();
+      expect(JSON.parse(String(putCall?.[1]?.body))).toMatchObject({
+        portfolioRecurrenceEnabled: false,
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("finding-engine-toggle-Portfolio recurrence scan")).not.toBeChecked();
     });
   });
 
