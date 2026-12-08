@@ -10,6 +10,9 @@ internal static class AiAgentExposureSyntheticSnapshots
     public static readonly Guid PinnedSnapshotId = Guid.Parse("a1870000-0000-4000-8000-000000000187");
     public static readonly Guid PinnedTenantId = Guid.Parse("a1870001-0001-4001-8001-000000000187");
 
+    public static readonly Guid PinnedAiWorkloadCloudResourceId =
+        Guid.Parse("a1900000-0000-4000-8000-000000000190");
+
     public const string SubscriptionId = "11111111-1111-1111-1111-111111111111";
     public const string CognitiveArm =
         "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1";
@@ -46,7 +49,11 @@ internal static class AiAgentExposureSyntheticSnapshots
             [
                 Resource(storageRowId, StorageArm, "Microsoft.Storage/storageAccounts", Guid.NewGuid()),
                 Resource(managedIdentityRowId, ManagedIdentityArm, "Microsoft.ManagedIdentity/userAssignedIdentities"),
-                Resource(cognitiveRowId, CognitiveArm, "Microsoft.CognitiveServices/accounts"),
+                Resource(
+                    cognitiveRowId,
+                    CognitiveArm,
+                    "Microsoft.CognitiveServices/accounts",
+                    PinnedAiWorkloadCloudResourceId),
             ],
             Properties =
             [

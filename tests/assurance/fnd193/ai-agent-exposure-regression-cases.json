@@ -73,6 +73,28 @@
       }
     },
     {
+      "id": "influence-active-graph-edge",
+      "fixture": { "kind": "declaredInfluenceActiveGraphEdge" },
+      "expect": {
+        "graphContainsInfluencedBy": true
+      }
+    },
+    {
+      "id": "influence-no-assertion-graph",
+      "fixture": { "kind": "declaredInfluenceNoAssertionGraph" },
+      "expect": {
+        "graphContainsInfluencedBy": false
+      }
+    },
+    {
+      "id": "privilege-engine-declared-influence",
+      "fixture": { "kind": "privilegeEngineDeclaredInfluence" },
+      "expect": {
+        "declaredInfluenceFindingCountMin": 1,
+        "requiresDeclaredInfluenceMetadata": true
+      }
+    },
+    {
       "id": "ai-egress-capability-engine-positive",
       "fixture": { "kind": "capabilityEngineAiEgress" },
       "expect": {

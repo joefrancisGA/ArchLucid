@@ -287,9 +287,12 @@ public sealed class AzureInventorySnapshotMaterializer(
                 properties,
                 inventory.RecoveryServicesProtectedItems);
 
+            IReadOnlyList<AzureInventoryResourceRelationshipWrite> persistableRelationships =
+                AzureInventoryIngestRelationshipPolicy.ExcludeHumanDeclaredOnlyEdges(securityEdges.Relationships);
+
             byte[] contentHash = ComputeContentHash(
                 resources,
-                securityEdges.Relationships,
+                persistableRelationships,
                 securityEdges.AdfExternalSources);
             IReadOnlyList<string> collectionWarnings = manifest?.CollectionWarnings ?? [];
             string[] completenessWarnings = securityEdges.CompletenessWarnings
@@ -351,7 +354,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     DeliveryCheckpoint = deliveryCheckpoint,
                     CaptureStatus = status,
                     ResourceCount = resources.Count,
-                    RelationshipCount = securityEdges.Relationships.Count,
+                    RelationshipCount = persistableRelationships.Count,
                     CompletenessScore = resources.Count == 0 || incompleteCapture ? 0m : 1.0m,
                     WarningCount = completenessWarnings.Length,
                     CompletenessWarningsJson = AzureInventorySnapshotCompletenessWarningsJson.Serialize(
@@ -364,7 +367,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     SubscriptionName = subscriptionName,
                     Resources = resources,
                     Properties = properties,
-                    Relationships = securityEdges.Relationships,
+                    Relationships = persistableRelationships,
                     AdfExternalSources = securityEdges.AdfExternalSources,
                     RoleAssignments = roleAssignments,
                     Tags = tags,
@@ -425,7 +428,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                 CaptureStatus = status,
                 PostMaterializationAnalysisOutcome = analysisOutcome,
                 ResourceCount = resources.Count,
-                RelationshipCount = securityEdges.Relationships.Count,
+                RelationshipCount = persistableRelationships.Count,
                 ContentHashSha256 = contentHash,
             };
         }

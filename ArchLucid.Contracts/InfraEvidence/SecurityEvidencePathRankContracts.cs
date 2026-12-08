@@ -109,6 +109,13 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         init;
     }
 
+    /// <summary>True when an open finding on this path is tagged as declared untrusted influence exposure (FND-190).</summary>
+    public bool AiDeclaredInfluenceExposure
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints

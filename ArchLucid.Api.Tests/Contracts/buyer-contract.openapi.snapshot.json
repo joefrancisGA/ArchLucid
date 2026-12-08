@@ -32213,6 +32213,9 @@
           "aiEgressExposure": {
             "type": "boolean"
           },
+          "aiDeclaredInfluenceExposure": {
+            "type": "boolean"
+          },
           "breakdownJson": {
             "type": "string"
           },
@@ -37867,6 +37870,9 @@
             "type": "boolean"
           },
           "aiEgressExposure": {
+            "type": "boolean"
+          },
+          "aiDeclaredInfluenceExposure": {
             "type": "boolean"
           }
         },

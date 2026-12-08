@@ -148,6 +148,7 @@ public sealed class AiRetrievalStoreWriteExposureTests
             snapshots.Object,
             CreatePathRepositoryMock(),
             CreateIngestService(findingRepository),
+            new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             new NoOpSecurityEvidencePathSearchCoverageRepository());
     }

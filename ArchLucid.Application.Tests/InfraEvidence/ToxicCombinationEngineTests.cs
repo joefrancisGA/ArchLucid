@@ -571,6 +571,7 @@ public sealed class ToxicCombinationEngineTests
             snapshotRepository.Object,
             pathRepository,
             ingestService,
+            new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             new NoOpSecurityEvidencePathSearchCoverageRepository());
     }

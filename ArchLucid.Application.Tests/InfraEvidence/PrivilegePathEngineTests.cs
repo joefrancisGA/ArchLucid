@@ -447,6 +447,7 @@ public sealed class PrivilegePathEngineTests
             CreateSnapshotRepository(snapshot, scope).Object,
             pathRepository,
             ingest.Object,
+            new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             new NoOpSecurityEvidencePathSearchCoverageRepository());
 
@@ -713,6 +714,7 @@ public sealed class PrivilegePathEngineTests
             CreateSnapshotRepository(snapshot, scope).Object,
             pathRepository,
             ingestService,
+            new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             coverage ?? new NoOpSecurityEvidencePathSearchCoverageRepository());
     }

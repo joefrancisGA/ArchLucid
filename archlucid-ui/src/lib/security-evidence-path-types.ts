@@ -160,6 +160,7 @@ export type SecurityEvidencePathRankSummary = {
   aiAgentExposure?: boolean;
   aiRetrievalStoreWriteExposure?: boolean;
   aiEgressExposure?: boolean;
+  aiDeclaredInfluenceExposure?: boolean;
   relatedCutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
 };
 

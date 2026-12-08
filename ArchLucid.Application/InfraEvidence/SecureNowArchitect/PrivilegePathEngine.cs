@@ -12,6 +12,7 @@ public sealed class PrivilegePathEngine(
     IAzureInventorySnapshotRepository snapshotRepository,
     ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityFindingIngestService findingIngestService,
+    ISecurityAssetAssertionRepository assertionRepository,
     ILogger<PrivilegePathEngine> logger,
     ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : IPrivilegePathEngine
 {
@@ -44,7 +45,16 @@ public sealed class PrivilegePathEngine(
             return Failed("Snapshot was not found in the current tenant scope.");
         }
 
-        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot, analysisSnapshot);
+        DateTime utcNow = TimeProvider.System.UtcNowDateTime();
+        ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+        IReadOnlyList<SecurityAssetAssertionRecord> assertions =
+            await assertionRepository.ListByScopeAsync(projectScope, cancellationToken);
+
+        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(
+            snapshot,
+            analysisSnapshot,
+            assertions,
+            utcNow);
         bool continuationEnabled = options is null;
         PrivilegePathEngineOptions resolvedOptions = options ?? new PrivilegePathEngineOptions();
         PrivilegePathEnumerationResult enumeration = PrivilegePathEnumerator.EnumerateWithLimits(
@@ -87,8 +97,8 @@ public sealed class PrivilegePathEngine(
             };
         }
 
-        DateTime utcNow = TimeProvider.System.UtcNowDateTime();
         List<OperationalSecurityFindingIngestItem> ingestItems = [];
+        IReadOnlyList<AiDeclaredInfluenceBinding> declaredInfluenceBindings = graph.DeclaredInfluenceBindings;
         List<SecurityEvidencePathWithHops> pathWrites = [];
 
         foreach (PrivilegePathCandidate candidate in candidates)
@@ -142,6 +152,11 @@ public sealed class PrivilegePathEngine(
             metadata["eventGridPublisherReview"] = publisherReview;
 
             AiAgentExposureFindingProjector.ApplyToPrivilegePath(metadata, candidate, snapshot);
+            AiDeclaredInfluenceFindingProjector.ApplyToPrivilegePath(
+                metadata,
+                candidate,
+                snapshot,
+                declaredInfluenceBindings);
 
             bool retrievalIndexAclInsufficient = metadata.ContainsKey(
                 SecureNowArchitectConstants.AiRetrievalStoreIndexAclInsufficientMetadataKey);
@@ -162,9 +177,12 @@ public sealed class PrivilegePathEngine(
                 candidate,
                 snapshot);
 
+            description = AiDeclaredInfluenceExposureNarrative.AugmentDescription(description, metadata);
+
             string title = PrivilegePathNarrative.BuildTitle(candidate);
             title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata);
             title = AiRetrievalStoreWriteExposureNarrative.AugmentTitle(title, metadata);
+            title = AiDeclaredInfluenceExposureNarrative.AugmentTitle(title, metadata);
 
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {

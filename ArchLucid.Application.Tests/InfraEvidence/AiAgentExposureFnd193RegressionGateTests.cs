@@ -70,6 +70,15 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
                 case "declaredInfluenceExpired":
                     AssertInfluenceExpired(expect);
                     break;
+                case "declaredInfluenceActiveGraphEdge":
+                    AssertInfluenceActiveGraphEdge(expect);
+                    break;
+                case "declaredInfluenceNoAssertionGraph":
+                    AssertInfluenceNoAssertionGraph(expect);
+                    break;
+                case "privilegeEngineDeclaredInfluence":
+                    await AssertPrivilegeEngineDeclaredInfluenceAsync(expect);
+                    break;
                 case "capabilityEngineAiEgress":
                     await AssertCapabilityEngineAiEgressAsync(expect);
                     break;
@@ -271,6 +280,92 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
             .Should().Be(expect.GetProperty("activeInfluenceBindingCount").GetInt32());
     }
 
+    private static void AssertInfluenceActiveGraphEdge(JsonElement expect)
+    {
+        DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+
+        List<SecurityAssetAssertionRecord> assertions =
+        [
+            new()
+            {
+                AssertionId = Guid.NewGuid(),
+                CloudResourceId = AiAgentExposureSyntheticSnapshots.PinnedAiWorkloadCloudResourceId,
+                Status = SecurityAssetAssertionStatus.Active,
+                ExpirationUtc = utcNow.AddDays(30),
+                EvidenceReference = AiDeclaredInfluenceEvidenceReference.Format("public-web-corpus"),
+            },
+        ];
+
+        InventoryPrivilegePathGraphSnapshot graph =
+            InventoryPrivilegePathGraph.Build(snapshot, null, assertions, utcNow);
+
+        graph.DeclaredInfluenceBindings.Should().HaveCount(1);
+        AiDeclaredInfluenceExposureMatcher.GraphContainsInfluencedByEdge(graph.OutgoingEdges)
+            .Should().Be(expect.GetProperty("graphContainsInfluencedBy").GetBoolean());
+    }
+
+    private static void AssertInfluenceNoAssertionGraph(JsonElement expect)
+    {
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+
+        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot);
+
+        AiDeclaredInfluenceExposureMatcher.GraphContainsInfluencedByEdge(graph.OutgoingEdges)
+            .Should().Be(expect.GetProperty("graphContainsInfluencedBy").GetBoolean());
+    }
+
+    private static async Task AssertPrivilegeEngineDeclaredInfluenceAsync(JsonElement expect)
+    {
+        DateTime utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
+        ScopeContext scope = CreateScope();
+        AzureInventorySnapshotDetailReadModel snapshot =
+            AiAgentExposureSyntheticSnapshots.ReadReachFromAiWorkloadIdentity();
+        InMemoryOperationalSecurityFindingRepository findingRepository = new();
+
+        InMemorySecurityAssetAssertionRepository assertionRepository = new();
+        assertionRepository.Add(
+            new SecurityAssetAssertionRecord
+            {
+                AssertionId = Guid.NewGuid(),
+                TenantId = scope.TenantId,
+                WorkspaceId = scope.WorkspaceId,
+                ProjectId = scope.ProjectId,
+                CloudResourceId = AiAgentExposureSyntheticSnapshots.PinnedAiWorkloadCloudResourceId,
+                Status = SecurityAssetAssertionStatus.Active,
+                ExpirationUtc = utcNow.AddDays(30),
+                EvidenceReference = AiDeclaredInfluenceEvidenceReference.Format("public-web-corpus"),
+            });
+
+        PrivilegePathEngine engine = CreatePrivilegeEngine(snapshot, scope, findingRepository, assertionRepository);
+
+        PrivilegePathEngineResult result = await engine.RunAsync(
+            scope,
+            AiAgentExposureSyntheticSnapshots.PinnedSnapshotId,
+            SecureNowArchitectConstants.SystemActorId,
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        OperationalSecurityFindingRecord[] influenceFindings = findingRepository.StoredFindings
+            .Where(finding => finding.Title is not null
+                && finding.Title.Contains("Declared influence exposure", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        influenceFindings.Length.Should().BeGreaterThanOrEqualTo(
+            expect.GetProperty("declaredInfluenceFindingCountMin").GetInt32());
+
+        if (expect.GetProperty("requiresDeclaredInfluenceMetadata").GetBoolean())
+        {
+            findingRepository.StoredMetadata.Should().Contain(row =>
+                influenceFindings.Any(finding => finding.FindingId == row.FindingId)
+                && row.MetadataKey == SecureNowArchitectConstants.AiDeclaredInfluenceExposureMetadataKey
+                && row.MetadataValue == "true");
+        }
+    }
+
     private static async Task AssertCapabilityEngineAiEgressAsync(JsonElement expect)
     {
         ScopeContext scope = CreateScope();
@@ -366,7 +461,8 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
     private static PrivilegePathEngine CreatePrivilegeEngine(
         AzureInventorySnapshotDetailReadModel snapshot,
         ScopeContext scope,
-        InMemoryOperationalSecurityFindingRepository findingRepository)
+        InMemoryOperationalSecurityFindingRepository findingRepository,
+        ISecurityAssetAssertionRepository? assertionRepository = null)
     {
         Mock<IAzureInventorySnapshotRepository> snapshots = new();
         snapshots.Setup(repository => repository.TryGetSnapshotDetailAsync(
@@ -379,8 +475,75 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
             snapshots.Object,
             CreatePathRepositoryMock(),
             CreateIngestService(findingRepository),
+            assertionRepository ?? new NoOpSecurityAssetAssertionRepository(),
             NullLogger<PrivilegePathEngine>.Instance,
             new NoOpSecurityEvidencePathSearchCoverageRepository());
+    }
+
+    private sealed class InMemorySecurityAssetAssertionRepository : ISecurityAssetAssertionRepository
+    {
+        private readonly List<SecurityAssetAssertionRecord> _rows = [];
+
+        public void Add(SecurityAssetAssertionRecord record) => _rows.Add(record);
+
+        public Task InsertAsync(
+            SecurityAssetAssertionRecord record,
+            CancellationToken cancellationToken = default,
+            System.Data.IDbConnection? connection = null,
+            System.Data.IDbTransaction? transaction = null) =>
+            throw new NotSupportedException();
+
+        public Task<SecurityAssetAssertionRecord?> TryGetByIdAsync(
+            Guid tenantId,
+            Guid assertionId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<SecurityAssetAssertionRecord?>(
+                _rows.FirstOrDefault(row => row.TenantId == tenantId && row.AssertionId == assertionId));
+
+        public Task<IReadOnlyList<SecurityAssetAssertionRecord>> ListByTenantAsync(
+            Guid tenantId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<SecurityAssetAssertionRecord>>(
+                _rows.Where(row => row.TenantId == tenantId).ToList());
+
+        public Task<SecurityAssetAssertionRecord?> TryGetActiveByCloudResourceIdAsync(
+            Guid tenantId,
+            Guid cloudResourceId,
+            DateTime asOfUtc,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Guid>> ListActiveAssertionIdsAsync(
+            Guid tenantId,
+            DateTime asOfUtc,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SecurityAssetAssertionRecord>> MarkExpiredAsync(
+            Guid tenantId,
+            DateTime asOfUtc,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task MarkExpiryProcessedAsync(
+            Guid tenantId,
+            Guid assertionId,
+            DateTime processedUtc,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task RevokeAsync(
+            Guid tenantId,
+            Guid assertionId,
+            string revokedByActorKey,
+            DateTime revokedUtc,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task UpdateRenewalAsync(
+            SecurityAssetAssertionRecord record,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private static CapabilityToFlowEngine CreateCapabilityEngine(

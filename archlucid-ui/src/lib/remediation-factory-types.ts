@@ -11,6 +11,7 @@ export type RemediationPrioritizedFinding = {
   aiAgentExposure?: boolean;
   aiRetrievalStoreWriteExposure?: boolean;
   aiEgressExposure?: boolean;
+  aiDeclaredInfluenceExposure?: boolean;
 };
 
 export type RemediationFactoryMetrics = {

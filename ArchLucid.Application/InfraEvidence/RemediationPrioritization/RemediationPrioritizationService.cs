@@ -72,6 +72,13 @@ public sealed class RemediationPrioritizedFinding
         get;
         init;
     }
+
+    /// <summary>True when finding metadata or title marks declared untrusted influence exposure (FND-190).</summary>
+    public bool AiDeclaredInfluenceExposure
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class RemediationPrioritizationExplanation
@@ -227,6 +234,9 @@ public sealed class RemediationPrioritizationService(
                     finding,
                     findingMetadata),
                 AiEgressExposure = OperationalFindingAiEgressExposureDetector.IsTagged(finding, findingMetadata),
+                AiDeclaredInfluenceExposure = OperationalFindingAiDeclaredInfluenceExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
             });
         }
 

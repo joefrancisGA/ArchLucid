@@ -157,7 +157,7 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | **193** | FND-187-scoped JSON oracle + harness; partial matrix | Egress edge + influence graph cases (FND-189–FND-190) |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
 | **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
-| **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |
+| **190** | **Engineering closed** — `INFLUENCED_BY` analysis-time edges, ingest guard, privilege findings + factory/path flags, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Assertion authoring UX; optional create-time AI workload validation |
 | **191** | — | AI-06 pack rule extensions |
 | **192** | Decision doc shell | API verification and closed outcome |
 
