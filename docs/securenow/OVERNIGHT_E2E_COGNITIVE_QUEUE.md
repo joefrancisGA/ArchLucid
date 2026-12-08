@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 58 | Aspects-density-resolver | `cursor/test-aspects-insight-density-resolver-577a` | `InsightDensityGateOptionsResolverTests` — empty tenant, unparseable setting, host not mutated |
 
 ## Completed (merged / trunk)
 
@@ -44,6 +44,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 57 | Aspects-portfolio-resolver | #10334 | `cursor/test-aspects-portfolio-recurrence-resolver-577a` |
+| 56 | Aspects-engine-mutations | #10330 | `cursor/test-aspects-engine-controls-mutations-577a` |
 | 55 | Aspects-trial-oid | #10303 | `cursor/test-aspects-trial-entra-oid-577a` |
 
 ## Queued (dequeue in order)
