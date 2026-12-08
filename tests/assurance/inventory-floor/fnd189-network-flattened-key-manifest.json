@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "family": "networkControl",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Network/routeTables",
+      "promisedKeys": [
+        "routes"
+      ]
+    }
+  ]
+}

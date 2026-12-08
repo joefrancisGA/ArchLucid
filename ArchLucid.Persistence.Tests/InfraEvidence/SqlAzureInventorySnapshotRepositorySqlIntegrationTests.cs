@@ -661,6 +661,27 @@ public sealed class SqlAzureInventorySnapshotRepositorySqlIntegrationTests(SqlSe
   }
 
   [SkippableFact]
+  public async Task Identity_batch_persists_ai_workload_kind_for_classified_resource_types()
+  {
+    Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+    SqlCloudResourceIdentityDirectory directory = new(new SqlConnectionFactory(fixture.ConnectionString));
+    ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = WorkspaceId, ProjectId = ProjectA };
+    const string armId =
+      "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/fnd185-kind";
+    CloudResourceIdentitySnapshotWrite write = new(
+      armId,
+      "Microsoft.CognitiveServices/accounts",
+      "sub",
+      "rg",
+      "eastus",
+      "fnd185-kind",
+      AzureAiWorkloadKindWireNames.CognitiveServicesAccount);
+    IReadOnlyDictionary<string, CloudResourceIdentityRecord> batch =
+      await directory.UpsertSnapshotBatchAsync(scope, CloudProvider.Azure, Guid.NewGuid(), [write]);
+    batch.Values.Single().AiWorkloadKind.Should().Be(AzureAiWorkloadKindWireNames.CognitiveServicesAccount);
+  }
+
+  [SkippableFact]
   public async Task Identity_batch_crosses_buffer_boundary_reuses_ids_and_preserves_null_metadata_and_tenant_isolation()
   {
     Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);

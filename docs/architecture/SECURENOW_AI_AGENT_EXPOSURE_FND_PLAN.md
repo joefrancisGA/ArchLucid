@@ -155,10 +155,10 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 
 | FND | Shipped in repo | Not done yet |
 | --- | --- | --- |
-| **185** | `AzureAiWorkloadClassifier`, tests, explorer + hub AI workload tags, data-flow parity test | Optional persisted cloud-resource tag column |
-| **186** | `AzureAiWorkloadIdentityBinder`, hub `aiWorkloadExposure`, `GET …/ai-workload-identity-bindings` | Optional materialized binding table |
-| **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM); FND-186 binding API |
-| **193** | FND-187-scoped JSON oracle + harness; FND-188–190 influence/egress/write cases | Remaining matrix expansion only if product adds new exposure kinds |
+| **185** | **Engineering closed** — classifier, explorer/hub tags, list `aiWorkloadKind`, ML data-flow Transform ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | Optional SQL column on `CloudResourceIdentities` |
+| **186** | **Engineering closed** — binder, hub exposure, bindings list API + hub panel ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | Optional materialized binding table; Entra companion expansion (fail-soft) |
+| **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM) |
+| **193** | **Engineering closed** — JSON oracle + harness + CI + Python mirror ([`FND193_ENGINEERING_CLOSEOUT.md`](../assurance/FND193_ENGINEERING_CLOSEOUT.md)) | Live dogfood (GTM); oracle extension only when new exposure kinds ship |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
 | **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
 | **190** | **Engineering closed** — `INFLUENCED_BY` edges + persisted privilege-path hops, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM) only |

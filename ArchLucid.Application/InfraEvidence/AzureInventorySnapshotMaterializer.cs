@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.AzureExtractor;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Common;
@@ -128,7 +129,8 @@ public sealed class AzureInventorySnapshotMaterializer(
                     scope, CloudProvider.Azure, snapshotId,
                     inventory.Resources.Select(row => new CloudResourceIdentitySnapshotWrite(
                         ArmResourceIdNormalizer.Normalize(row.AzureResourceId), row.ResourceType,
-                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name)).ToList(),
+                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name,
+                        CloudResourceIdentityAiWorkloadKindResolver.ClassifyWireName(row.ResourceType))).ToList(),
                     cancellationToken);
 
             // Canonical evidence must retain imported resources independently of diagram visibility.
@@ -409,6 +411,9 @@ public sealed class AzureInventorySnapshotMaterializer(
                     snapshotId, contentHash, status, subscriptionId, resources.Count);
             }
 
+            IReadOnlyList<AzureAiWorkloadIdentityBindingWrite> aiWorkloadIdentityBindings =
+                AzureAiWorkloadIdentityBindingMaterializer.Materialize(resources, persistableRelationships);
+
             await snapshotRepository.MaterializeSnapshotAsync(
                 scope,
                 snapshotId,
@@ -450,6 +455,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     DefenderAttackPaths = defenderAttackPaths,
                     DefenderVulnerabilityCounts = defenderVulnerabilityCounts,
                     DefenderVulnerabilityFindings = defenderVulnerabilityFindings,
+                    AiWorkloadIdentityBindings = aiWorkloadIdentityBindings,
                 },
                 cancellationToken);
 

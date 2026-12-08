@@ -285,6 +285,28 @@ public sealed class TenantFindingEngineControlsServiceTests
   }
 
   [Fact]
+  public async Task SetAsync_throws_when_tenant_scope_is_missing()
+  {
+    TenantFindingEngineControlsService service = CreateServiceWithoutTenantScope();
+
+    Func<Task> act = () => service.SetAsync(true, false, true, CancellationToken.None);
+
+    await act.Should().ThrowAsync<InvalidOperationException>()
+      .WithMessage("*Tenant scope is required*");
+  }
+
+  [Fact]
+  public async Task ClearOverridesAsync_throws_when_tenant_scope_is_missing()
+  {
+    TenantFindingEngineControlsService service = CreateServiceWithoutTenantScope();
+
+    Func<Task> act = () => service.ClearOverridesAsync(CancellationToken.None);
+
+    await act.Should().ThrowAsync<InvalidOperationException>()
+      .WithMessage("*Tenant scope is required*");
+  }
+
+  [Fact]
   public async Task GetAsync_ignores_unparseable_tenant_settings_and_defaults_judge_on_in_real_mode()
   {
     Guid tenantId = Guid.Parse("88888888-8888-8888-8888-888888888888");
@@ -362,6 +384,19 @@ public sealed class TenantFindingEngineControlsServiceTests
 
     effective.Enabled.Should().BeFalse();
     effective.MinSystemCountToReport.Should().Be(3);
+  }
+
+  private static TenantFindingEngineControlsService CreateServiceWithoutTenantScope()
+  {
+    Mock<IScopeContextProvider> scope = new();
+    scope.Setup(s => s.GetCurrentScope()).Returns(new ScopeContext { TenantId = Guid.Empty });
+
+    return new TenantFindingEngineControlsService(
+      Options.Create(new InsightDensityGateOptions()),
+      Options.Create(new PortfolioRecurrenceFindingOptions()),
+      scope.Object,
+      new InMemoryTenantSettingsRepository(),
+      new FixedEffectiveAgentExecutionModeAccessor("Real"));
   }
 
   private static TenantFindingEngineControlsService CreateService(

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Smoke: inventory FND-190 data-flow floor oracle assurance cases."""
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+FLOOR_DIR = ROOT / "tests" / "assurance" / "inventory-floor"
+ALLOWED_GAP_KINDS = {"SourceCard", "MovementEdge", "StoreReachHop"}
+
+
+class Fnd190InventoryDataFlowFloorSmokeTests(unittest.TestCase):
+    def test_all_oracle_cases_are_well_formed(self) -> None:
+        cases = sorted(FLOOR_DIR.glob("fnd190-data-flow-floor-oracle-*-case.json"))
+        self.assertGreaterEqual(len(cases), 5)
+
+        seen_kinds: set[str] = set()
+
+        for case_path in cases:
+            case = json.loads(case_path.read_text(encoding="utf-8"))
+            self.assertEqual(case.get("schemaVersion"), 1)
+            self.assertTrue(case.get("caseId"))
+            self.assertIn("resources", case)
+            self.assertIn("relationships", case)
+            self.assertIn("expectedGapCount", case)
+            self.assertIn("expectedGapKinds", case)
+
+            kinds = case["expectedGapKinds"]
+            self.assertIsInstance(kinds, list)
+            for kind in kinds:
+                self.assertIn(kind, ALLOWED_GAP_KINDS)
+                seen_kinds.add(kind)
+
+            self.assertEqual(case["expectedGapCount"], len(kinds))
+
+        self.assertEqual(seen_kinds, ALLOWED_GAP_KINDS)
+
+
+if __name__ == "__main__":
+    unittest.main()
