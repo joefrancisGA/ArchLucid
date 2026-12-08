@@ -1,4 +1,3 @@
-using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
@@ -55,7 +54,9 @@ public sealed class CloudResourceExplorerQueryService(ICloudResourceIdentityDire
                     ? GetResourceName(row.Identity.ExternalResourceIdNormalized)
                     : row.Identity.DisplayName,
                 ResourceType = row.Identity.ResourceType,
-                AiWorkloadKind = TryMapAiWorkloadKind(row.Identity.ResourceType),
+                AiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.ResolveForExplorer(
+                    row.Identity.AiWorkloadKind,
+                    row.Identity.ResourceType),
                 ResourceGroup = row.Identity.ResourceGroupOrProject,
                 Region = row.Identity.Region,
                 LastSeenUtc = row.Identity.LastSeenUtc,
@@ -74,18 +75,4 @@ public sealed class CloudResourceExplorerQueryService(ICloudResourceIdentityDire
         return start < normalizedResourceId.Length ? normalizedResourceId[start..] : null;
     }
 
-    private static string? TryMapAiWorkloadKind(string? resourceType)
-    {
-        if (string.IsNullOrWhiteSpace(resourceType))
-        {
-            return null;
-        }
-
-        if (!AzureAiWorkloadClassifier.TryClassify(resourceType, out AzureAiWorkloadKind kind))
-        {
-            return null;
-        }
-
-        return AzureAiWorkloadKindWireNames.FromKind(kind);
-    }
 }

@@ -1,0 +1,9 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Web/sites/webfixture",
+  "name": "webfixture",
+  "type": "Microsoft.Web/sites",
+  "location": "eastus",
+  "properties": {
+    "virtualNetworkSubnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnetfixture/subnets/apps"
+  }
+}

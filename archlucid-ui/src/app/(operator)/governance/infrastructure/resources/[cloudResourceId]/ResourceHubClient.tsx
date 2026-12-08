@@ -71,6 +71,7 @@ import {
   RESOURCE_HUB_TERRAFORM_TAB_PARTIAL_CAPTURE_LINE,
 } from "@/lib/infra-evidence/resource-hub-tab-partial-capture-copy";
 import { SecureNowInfraPartialCaptureStrip } from "@/components/product-line/SecureNowInfraPartialCaptureStrip";
+import { AiWorkloadIdentityBindingsSnapshotPanel } from "@/components/infra-evidence/AiWorkloadIdentityBindingsSnapshotPanel";
 import { AzureAiWorkloadStatusTag } from "@/components/infra-evidence/AzureAiWorkloadStatusTag";
 import {
   isAzureAiWorkloadResourceType,
@@ -1437,6 +1438,13 @@ export function ResourceHubClient(props: ResourceHubClientProps) {
             )}
           </div>
         </section>
+      ) : null}
+
+      {hub?.aiWorkloadExposure != null && resolvedSnapshotId.length > 0 ? (
+        <AiWorkloadIdentityBindingsSnapshotPanel
+          snapshotId={resolvedSnapshotId}
+          highlightAzureResourceId={hub.currentConfiguration?.azureResourceId ?? null}
+        />
       ) : null}
 
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="infra-resource-hub-snapshot-honesty">
