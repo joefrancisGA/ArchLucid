@@ -1,0 +1,40 @@
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+
+using Microsoft.Extensions.Logging;
+
+namespace ArchLucid.Application.Governance;
+
+public sealed class ConditionalRiskAcceptanceRevalidationInventoryListener(
+    ConditionalRiskAcceptanceRevalidationCoordinator coordinator,
+    TimeProvider timeProvider,
+    ILogger<ConditionalRiskAcceptanceRevalidationInventoryListener>? logger = null) : IConditionalRiskAcceptanceRevalidationListener
+{
+    public Task NotifyInventoryMaterializedAsync(
+        ScopeContext scope,
+        AzureInventoryDiffComputeResult? diff,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+        int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+        ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changes =
+            ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null);
+
+        IReadOnlyList<Guid> selected = coordinator.SelectRiskExceptionIds(projectScope, changes);
+
+        if (selected.Count > 0)
+        {
+            logger?.LogInformation(
+                "FND-137 revalidation selection after inventory materialize scope {TenantId}/{WorkspaceId}/{ProjectId}: {Count} risk exceptions",
+                scope.TenantId,
+                scope.WorkspaceId,
+                scope.ProjectId,
+                selected.Count);
+        }
+
+        return Task.CompletedTask;
+    }
+}
