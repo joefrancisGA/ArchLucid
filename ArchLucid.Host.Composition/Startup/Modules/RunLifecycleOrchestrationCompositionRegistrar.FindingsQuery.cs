@@ -58,6 +58,8 @@ using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.Http;
 using ArchLucid.Core.Persistence.ApplicationPorts.Agents;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Core.Hosting;
 using ArchLucid.Core.Runs;
 using ArchLucid.Host.Core.Demo;
@@ -91,6 +93,35 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IFindingDispositionService, FindingDispositionService>();
         services.AddScoped<IRunOperatorGovernanceDispositionService, RunOperatorGovernanceDispositionService>();
         services.AddScoped<IRiskExceptionService, RiskExceptionService>();
+        services.AddScoped<IConditionalRiskAcceptanceCurrentPolicyRevisionResolver,
+            ConditionalRiskAcceptanceCurrentPolicyRevisionResolver>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationInventoryContext>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationPolicyPinState>();
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationChangeExpander, OperationalDependencyConditionalRiskAcceptanceChangeExpander>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationCoordinator>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationIndexSynchronizer>();
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexMaintainer, ConditionalRiskAcceptanceRevalidationIndexMaintainer>();
+        services.AddScoped<IRiskExceptionConditionalApprovalRecordedListener,
+            ConditionalRiskAcceptanceRevalidationApprovalRecordedListener>();
+        services.AddScoped<IConditionalRiskAcceptanceObservedEvidenceProducer>(static sp =>
+            new ConditionalRiskAcceptanceObservedEvidenceProducer(
+                sp.GetService<IAuditControlEvaluationRepository>(),
+                sp.GetRequiredService<IFindingInspectReadRepository>(),
+                sp.GetService<IAuditAssessmentRepository>(),
+                sp.GetService<IAuditEvidenceSnapshotRepository>(),
+                sp.GetService<IAuditFrameworkRepository>()));
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationListener>();
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationFindingListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationPolicyListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationControlListener>(static sp =>
+            sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());
+        services.AddScoped<ConditionalRiskAcceptanceAuditControlEvaluationRevalidationNotifier>();
+        services.AddScoped<ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier>();
         services.AddScoped<IArchitectureRiskRegisterService, ArchitectureRiskRegisterService>();
         services.AddScoped<IArchitectureDecisionRegisterService, ArchitectureDecisionRegisterService>();
         services.AddScoped<IFindingAnalysisContextBuilder, FindingAnalysisContextBuilder>();

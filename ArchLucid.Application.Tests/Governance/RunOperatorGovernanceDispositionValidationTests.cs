@@ -18,4 +18,26 @@ public sealed class RunOperatorGovernanceDispositionValidationTests
 
         act.Should().Throw<InvalidOperationException>();
     }
+
+    [Fact]
+    public void ValidateApproveAllowed_does_not_throw_when_not_approved_even_with_blocking_failures()
+    {
+        Action act = () =>
+            RunOperatorGovernanceDispositionValidation.ValidateApproveAllowed(
+                RunOperatorGovernanceDecision.Rejected,
+                hasCommitBlockingFailures: true);
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateApproveAllowed_does_not_throw_when_approved_without_blocking_failures()
+    {
+        Action act = () =>
+            RunOperatorGovernanceDispositionValidation.ValidateApproveAllowed(
+                RunOperatorGovernanceDecision.Approved,
+                hasCommitBlockingFailures: false);
+
+        act.Should().NotThrow();
+    }
 }
