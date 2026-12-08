@@ -52,9 +52,14 @@ internal static class Fnd140CanonicalJson
                 break;
             case JsonValueKind.Number:
                 if (value.TryGetInt64(out long integer))
+                {
                     writer.WriteNumberValue(integer);
+                }
                 else
-                    writer.WriteNumberValue(value.GetDouble());
+                {
+                    // Preserve numeric token exactly (avoid lossy floating-point conversion).
+                    writer.WriteRawValue(value.GetRawText(), skipInputValidation: false);
+                }
 
                 break;
             case JsonValueKind.True:
