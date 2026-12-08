@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Findings;
@@ -17,6 +19,38 @@ namespace ArchLucid.Application.Tests.Governance;
 [Trait("Category", "Unit")]
 public sealed class ConditionalRiskAcceptanceObservedEvidenceProducerTests
 {
+    [Fact]
+    public async Task Prefers_typed_payload_riskScore_over_live_severity_mapping()
+    {
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RiskExceptionConditionalApprovalBasis basis = CreateBasis(scope, compensatingControlId: string.Empty);
+
+        JsonElement payload = JsonDocument.Parse("""{"riskScore":16}""").RootElement;
+
+        Mock<IFindingInspectReadRepository> inspect = new(MockBehavior.Strict);
+        inspect.Setup(r => r.GetInspectAsync(
+                It.Is<ScopeContext>(s => s.ProjectId == scope.ProjectId),
+                "finding-a",
+                It.IsAny<CancellationToken>(),
+                FindingInspectReadOptions.MetadataOnly))
+            .ReturnsAsync(new FindingInspectResponse
+            {
+                Severity = FindingSeverity.Info,
+                SeverityStored = true,
+                TypedPayload = payload,
+            });
+
+        ConditionalRiskAcceptanceObservedEvidenceProducer sut = new(
+            auditControlEvaluationRepository: null,
+            findingInspectReadRepository: inspect.Object);
+
+        ConditionalRiskAcceptanceObservedEvidenceDto? evidence =
+            await sut.TryAssembleAsync(scope, inventoryGraph: null, basis);
+
+        evidence.Should().NotBeNull();
+        evidence!.Risk.Should().Be(16);
+    }
+
     [Fact]
     public async Task Uses_live_finding_severity_when_inspect_is_available()
     {

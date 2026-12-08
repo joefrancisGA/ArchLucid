@@ -26,7 +26,11 @@
 
 1. **FND-136 trusted writer** — authorized SQL `INSERT` plus `RiskExceptionConditionalApprovalRecordedPublisher.PublishRecordedAsync` (see `RiskExceptionConditionalApprovalRecordedPublisherIntegrationTests`).
 2. **FND-140 product receipts** — four pipeline receipts per `FND140_CONDITIONAL_RISK_ACCEPTANCE.md`.
-3. **Backlog closure** — update the FND-137 row in `ACTIVE_TECHNICAL_BACKLOG.md` after owner accepts evidence; mark this closeout **closed**.
+3. **Backlog closure** — after owner accepts evidence, mark this closeout **closed** and remove the FND-137 row from `ACTIVE_TECHNICAL_BACKLOG.md` (row text refreshed slice 20; row remains open until gates pass).
+
+### Slice 20
+- Post-selection regression: payload `riskScore` above material threshold → FND-139 preview handoff log (`openReviews=1`).
+- Active backlog row aligned with shipped engineering; `test_fnd137_active_backlog_smoke.py`.
 
 ## Commands (local regression)
 
