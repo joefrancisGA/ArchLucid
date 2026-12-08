@@ -6,6 +6,7 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -215,16 +216,8 @@ public sealed class SecureNowArchitectTwoSnapshotGoldenFixtureTests
     }
 
     private static OperationalSecurityFindingIngestService CreateIngestService(
-        InMemoryOperationalSecurityFindingRepository repository)
-    {
-        Mock<ArchLucid.Core.Audit.IAuditService> auditService = new();
-
-        return new OperationalSecurityFindingIngestService(
-            repository,
-            auditService.Object,
-            new InMemoryArchLucidUnitOfWorkFactory(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
-    }
+        InMemoryOperationalSecurityFindingRepository repository) =>
+        OperationalSecurityFindingIngestTestFactory.Create(repository);
 
     private static System.Text.Json.JsonElement ParseJson(string json)
     {

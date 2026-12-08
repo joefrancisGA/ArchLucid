@@ -19,7 +19,7 @@
 - **Live staging** walkthrough: adopt the **same** eligible observation twice via Infrastructure Overview; verify identical baseline id, one binding, prior designation still in history. → **[G-ASSURANCE-38](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)**.
 - **Common-version re-expression** across historical projections (explicit product/engineering batch).
 - **Severity / asset criticality** on ledger rows when path/inventory contracts provide evidenced values (format 2 fields exist; capture leaves them null today).
-- **FND-127+** longitudinal product receipts and alerting (build on format 2 history).
+- **FND-130+** temporal spine and downstream rows (longitudinal **FND-127**–**129** engineering closed per [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md); owner longitudinal follow-up → **G-ASSURANCE-39**–**41**).
 
 ## Commands (local)
 

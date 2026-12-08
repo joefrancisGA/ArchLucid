@@ -10,14 +10,28 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 REQUIRED_CSHARP_TEST_NAMES = (
     "CompareQuality_Analyze_detects_storage_encryption_mismatch_when_azure_inventory_nests_file_encryption_enabled_only",
-    "Scale_set_nic_public_ip_cites_direct_nsg_inbound_deny",
-    "Load_balancer_public_ip_attachment_recorded_from_ip_configuration_property",
-    "Nat_gateway_public_ip_attachment_recorded_from_nat_gateway_property",
-    "BuildZip_round_trips_service_bus_forward_target_names",
+    "Load_balancer_public_ip_cites_frontend_subnet_inbound_deny",
+    "Application_gateway_public_ip_cites_frontend_subnet_inbound_deny",
+    "Nat_gateway_public_ip_cites_associated_subnet_inbound_deny",
+    "Azure_firewall_public_ip_cites_ip_configuration_subnet_inbound_deny",
+    "Indexed_nic_public_ip_reference_records_nic_attachment_without_pip_ip_configuration",
+    "Materialize_emits_private_endpoint_edge_from_connections_json_without_flat_private_endpoint_id",
+    "Materialize_emits_private_endpoint_edge_for_key_vault_connections_json",
+    "Parse_normalizes_next_hop_arm_id_with_trailing_slash",
+    "Parse_reads_application_security_group_ids_from_security_rules_json",
+    "CompareQuality_Analyze_treats_sql_with_approved_private_endpoint_as_public_network_disabled",
+    "CompareQuality_Analyze_treats_postgresql_flexible_with_approved_private_endpoint_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_service_bus_network_rule_set_default_action_mismatch",
+    "CompareQuality_Analyze_treats_aks_private_cluster_as_public_network_disabled",
+    "Expand_preserves_storage_encryption_services_object",
+    "Build_public_ip_to_vmss_nic_association_strips_ip_configuration_suffix",
 )
 
 REQUIRED_SOURCE_FILES = (
     "ArchLucid.Core/AzureExtractor/AzureInventoryPublicIpAttachmentParentResolver.cs",
+    "ArchLucid.Core/AzureExtractor/AzureInventoryPublicIpReverseNicAttachmentResolver.cs",
+    "ArchLucid.Core/AzureExtractor/AzureInventoryPrivateEndpointConnectionIdsReader.cs",
+    "ArchLucid.Core/AzureExtractor/AzureInventoryJsonArmIdArrayReader.cs",
     "ArchLucid.Application/InfraEvidence/SecureNowArchitect/PublicIpAssessmentProjection.cs",
 )
 

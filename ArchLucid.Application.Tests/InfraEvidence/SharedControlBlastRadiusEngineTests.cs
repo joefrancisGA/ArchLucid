@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -292,19 +293,8 @@ public sealed class SharedControlBlastRadiusEngineTests
     }
 
     private static OperationalSecurityFindingIngestService CreateIngestService(
-        InMemoryOperationalSecurityFindingRepository repository)
-    {
-        Mock<IAuditService> auditService = new();
-        auditService
-            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        return new OperationalSecurityFindingIngestService(
-            repository,
-            auditService.Object,
-            new InMemoryArchLucidUnitOfWorkFactory(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
-    }
+        InMemoryOperationalSecurityFindingRepository repository) =>
+        OperationalSecurityFindingIngestTestFactory.Create(repository);
 
     private static AzureInventorySnapshotRecord CreateHeader() =>
         new()

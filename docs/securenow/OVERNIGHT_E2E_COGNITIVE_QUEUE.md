@@ -13,12 +13,14 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI (PR #10098) |
+| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI (PR **#10098**) |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 44 | EL-6c | #10106 |
+| 43 | EL-6b | #10095 |
 | 42 | EL-3m | #10078 |
 | 45 | Queue-sync | #10096 |
 | 41 | EL-3l | #10075 |
@@ -29,14 +31,13 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 43 | EL-6b | #10095 | `cursor/evidence-lab-full-coordinator-foreign-577a` |
+| 39 | EL-CLI | #10098 | `cursor/evidence-lab-sql-cli-577a` |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
 | 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
-| 44 | EL-6c | `EVIDENCE_LAB_FULL_SQL_COORDINATOR.md` | `evidence-lab-coordinator-search-coverage-577a` | Foreign-scope search-coverage ratchet (after **#43**) |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 

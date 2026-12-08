@@ -15,6 +15,7 @@ using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -75,14 +76,8 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         SqlRemediationPatternRepository remediationPatterns = new(factory);
         SqlAzureInventoryDiffRepository diffs = new(factory);
 
-        Mock<IAuditService> audit = new();
-        audit.Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        OperationalSecurityFindingIngestService findingIngest = new(
-            operationalFindings,
-            audit.Object,
-            new InMemoryArchLucidUnitOfWorkFactory(),
-            NullLogger<OperationalSecurityFindingIngestService>.Instance);
+        OperationalSecurityFindingIngestService findingIngest =
+            OperationalSecurityFindingIngestTestFactory.Create(operationalFindings);
 
         // All eight production security engines use real, SQL-backed path/finding
         // repositories. Empty approval/assertion inputs are legitimate for a new
@@ -224,6 +219,11 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         routingRows.Should().Contain(row =>
             row.Role == SecurityEvidencePathRoutingRole.BusinessOwner && row.PrincipalId == ownerTagValue);
 
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> ownSearchCoverage =
+            await searchCoverage.ListBySnapshotAsync(scope, snapshotId);
+        ownSearchCoverage.Should().NotBeEmpty(
+            "the coordinator replay must persist at least one SQL search-coverage row");
+
         // A zero-cutpoint result can be valid for some graph shapes; the SQL
         // cut-point query is still exercised. Do not claim a positive count.
         IReadOnlyList<SecurityEvidenceCutPointRecord> cuts =
@@ -267,7 +267,21 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
             {
                 (await operationalFindings.ListFindingIdsByPathIdInScopeAsync(
                     foreign, path.Path.PathId)).Should().BeEmpty();
+                (await routingRepository.ListByPathIdInScopeAsync(foreign, path.Path.PathId))
+                    .Should()
+                    .BeEmpty("routing rows must not leak across tenant, workspace, or project scope");
             }
+
+            ScopeContext foreignScopeContext = new()
+            {
+                TenantId = foreign.TenantId,
+                WorkspaceId = foreign.WorkspaceId,
+                ProjectId = foreign.ProjectId,
+            };
+
+            (await searchCoverage.ListBySnapshotAsync(foreignScopeContext, snapshotId))
+                .Should()
+                .BeEmpty("search-coverage rows must not leak across tenant, workspace, or project scope");
         }
 
         // Do not confuse one completed pass with exactly-once semantics.
