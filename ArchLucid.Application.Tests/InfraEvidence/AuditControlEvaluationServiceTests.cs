@@ -1,3 +1,4 @@
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.InfraEvidence.AuditEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -82,6 +83,89 @@ public sealed class AuditControlEvaluationServiceTests
         result.Evaluation!.HumanDisposition.Should().BeNull();
         evaluationRepository.LastRequest.Should().NotBeNull();
         evaluationRepository.LastRequest!.Evaluation.HumanDisposition.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TryEvaluateControlAsync_scoped_persist_notifies_conditional_risk_revalidation()
+    {
+        Guid snapshotId = Guid.NewGuid();
+        Guid frameworkId = Guid.NewGuid();
+        Guid controlId = Guid.NewGuid();
+        Guid requirementId = Guid.NewGuid();
+        ProjectScopeKey scopeKey = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        ScopeContext scope = new()
+        {
+            TenantId = scopeKey.TenantId,
+            WorkspaceId = scopeKey.WorkspaceId,
+            ProjectId = scopeKey.ProjectId,
+        };
+
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = new AzureInventorySnapshotRecord { SnapshotId = snapshotId },
+            Resources =
+            [
+                new AzureInventoryResourceRecord
+                {
+                    ResourceRowId = Guid.NewGuid(),
+                    AzureResourceId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1",
+                    ResourceType = "Microsoft.Storage/storageAccounts",
+                },
+            ],
+        };
+
+        Mock<IAzureInventorySnapshotRepository> snapshotRepository = new();
+        snapshotRepository
+            .Setup(r => r.TryGetSnapshotDetailAsync(scope, snapshotId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(snapshot);
+
+        Mock<IAuditEvidenceRequirementRepository> requirementRepository = new();
+        requirementRepository
+            .Setup(r => r.ListByControlIdAsync(scope.TenantId, controlId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new AuditEvidenceRequirementRecord
+                {
+                    RequirementId = requirementId,
+                    ControlId = controlId,
+                    FrameworkId = frameworkId,
+                    TenantId = scope.TenantId,
+                    Name = "Inventory",
+                    EvidenceType = AuditEvidenceTypeNames.Inventory,
+                },
+            ]);
+
+        CapturingEvaluationRepository evaluationRepository = new();
+
+        Mock<IConditionalRiskAcceptanceRevalidationControlListener> listener = new(MockBehavior.Strict);
+        listener.Setup(l => l.NotifyControlTouchesAsync(
+                scope,
+                It.Is<IReadOnlyList<string>>(ids => ids.Contains(controlId.ToString("D"))),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        ConditionalRiskAcceptanceAuditControlEvaluationRevalidationNotifier notifier = new(listener.Object);
+
+        AuditControlEvaluationService service = new(
+            snapshotRepository.Object,
+            requirementRepository.Object,
+            BuildRegistry(),
+            evaluationRepository,
+            Mock.Of<IAuditEvidenceSnapshotRepository>(),
+            NullLogger<AuditControlEvaluationService>.Instance,
+            notifier);
+
+        AuditControlEvaluationResult result = await service.TryEvaluateControlAsync(
+            scope,
+            snapshotId,
+            frameworkId,
+            controlId,
+            [],
+            []);
+
+        result.Succeeded.Should().BeTrue();
+        evaluationRepository.LastScope.Should().Be(scopeKey);
+        listener.VerifyAll();
     }
 
     [Theory]

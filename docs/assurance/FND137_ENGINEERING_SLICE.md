@@ -32,7 +32,7 @@
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
 | Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect; graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
 | Severity ingest | New findings at Warning+ on sealed snapshot diff |
-| Audit control evaluation | `AuditControlEvaluationService` → control touch selection (GUID + catalog control number) |
+| Audit control evaluation | `AuditControlEvaluationService` scoped persist paths → control touch selection (GUID + catalog control number) |
 | Clock checkpoint | `IConditionalRiskAcceptanceRevalidationClockListener` + tenant sweep before waiver expiry mark (`ListActive` path) |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
 | Tests | `ConditionalRiskAcceptance*` + offline slice tests |
