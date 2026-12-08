@@ -1,3 +1,4 @@
+using ArchLucid.Application.Governance.RiskExceptions;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -16,4 +17,5 @@ public sealed partial class RiskExceptionService(
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<RiskExceptionService> logger,
-    IRiskExceptionConditionalApprovalReader? conditionalApprovalReader = null) : IRiskExceptionService;
+    IRiskExceptionConditionalApprovalReader? conditionalApprovalReader = null,
+    IConditionalRiskAcceptanceRevalidationIndexMaintainer? revalidationIndexMaintainer = null) : IRiskExceptionService;
