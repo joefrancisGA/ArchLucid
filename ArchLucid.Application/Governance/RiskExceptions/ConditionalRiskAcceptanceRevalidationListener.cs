@@ -114,6 +114,9 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
                 projectScope.WorkspaceId,
                 projectScope.ProjectId,
                 selected.Count);
+
+            if (logger is not null)
+                ConditionalRiskAcceptanceRevalidationPostSelectionHandoff.LogDeferredValidityAndNoticePreview(logger, selected);
         }
     }
 }

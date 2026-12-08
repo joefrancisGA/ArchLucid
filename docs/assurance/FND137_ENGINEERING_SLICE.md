@@ -21,14 +21,17 @@
 | `ListBindingsForTouchesAsync` | SQL keys + in-memory narrow when policy/clock/lineage inert |
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
-| Tests | `ConditionalRiskAcceptanceRevalidationIndexTests` + existing offline slice tests |
+| `ConditionalRiskAcceptanceRevalidationPostSelectionHandoff` | Log-only FND-138/139 preview after non-empty selection |
+| `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
+| Policy pack publish | `TryPublishVersionAsync` → policy pin selection |
+| CI | `.github/workflows/fnd137-revalidation-selection.yml` |
+| Tests | `ConditionalRiskAcceptance*` + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
-- SQL-key–driven narrow in database (today: list bindings + in-memory narrow in coordinator)
-- Severity-only finding change producer (disposition wired; severity path open)
+- Run-finding severity ingest producer (review trail + disposition wired; automated severity-only ingest open)
 - Index sync on authorized approval append (blocked on publisher principal)
-- Hand-off to FND-138 validity evaluation and product receipts
+- FND-138 observed-evidence validity (handoff logs `ReviewRequired` preview only until evidence producer exists)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 

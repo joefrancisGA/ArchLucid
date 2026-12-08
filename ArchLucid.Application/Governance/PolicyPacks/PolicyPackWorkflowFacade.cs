@@ -123,7 +123,12 @@ public sealed partial class PolicyPackWorkflowFacade(
         if (!IsPackVisibleInScope(pack, scope))
             return null;
 
-        return await _policyPacksApp.PublishVersionAsync(policyPackId, version, contentJson, ct);
+        PolicyPackVersion? published = await _policyPacksApp.PublishVersionAsync(policyPackId, version, contentJson, ct);
+
+        if (published is not null && _conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
+
+        return published;
     }
 
     /// <inheritdoc />
