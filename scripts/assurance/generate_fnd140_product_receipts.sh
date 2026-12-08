@@ -13,14 +13,12 @@ HARNESS=(python3 scripts/assurance/evaluate_conditional_risk_acceptance.py
 PROJECT=scripts/assurance/fnd140-conditional-receipt/ArchLucidConditionalRiskReceipt.csproj
 OUT_DIR="${OUT_DIR:-$ROOT/.fnd140-receipts}"
 
-dotnet build "$PROJECT" -c Release -p:EngineRevision="$REVISION" >/dev/null
-DLL="$ROOT/scripts/assurance/fnd140-conditional-receipt/bin/Release/net10.0/ArchLucidConditionalRiskReceipt.dll"
 mkdir -p "$OUT_DIR"
 
 for product in ArchLucid SecureNow; do
   for mode in full incremental; do
     "${HARNESS[@]}" request --product "$product" --mode "$mode" \
-      | dotnet "$DLL" "$SUITE_PIN" "$product" \
+      | dotnet run --project "$PROJECT" -c Release -p:EngineRevision="$REVISION" -- "$SUITE_PIN" "$product" \
       >"$OUT_DIR/$product-$mode-receipt.json"
   done
 done
