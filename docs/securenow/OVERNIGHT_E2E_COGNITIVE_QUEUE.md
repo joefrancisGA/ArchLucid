@@ -15,12 +15,14 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | `cursor/evidence-lab-sql-cli-577a` | Disposable SQL catalog CLI (PR **#10098**) |
+| 46 | Aspects-0048 | `cursor/test-aspects-0048-fix-577a` | Vitest guards for ledger **D0097–D0103** (`TEST-ASPECTS-0048`) |
 
 ## Completed (merged / trunk)
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 40 | Aspects-next | **Trunk** `a32c818` + `4ecda4ca7a` (TEST-ASPECTS-0024/0025); verified scoped `dotnet test` 2026-12-08 |
+| 39 | EL-CLI | #10098 |
 | 44 | EL-6c | #10106 |
 | 43 | EL-6b | #10095 |
 | 42 | EL-3m | #10078 |
@@ -33,13 +35,13 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 39 | EL-CLI | #10098 | `cursor/evidence-lab-sql-cli-577a` |
+| — | — | — | — |
 
 ## Queued (dequeue in order)
 
 | # | ID | Prompt / source | Branch slug | Notes |
 | --- | --- | --- | --- | --- |
-| 40 | Aspects-next | `TEST-ASPECTS-0024+` | — | **Parked** |
+| — | — | — | — | *(empty — add next row when scoped)* |
 
 ## Dequeue prompt (paste to Cloud Agent / timer)
 
