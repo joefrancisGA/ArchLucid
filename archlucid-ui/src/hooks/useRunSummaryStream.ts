@@ -25,6 +25,12 @@ export type UseRunSummaryStreamResult = {
 type RunSummaryStreamOptions = { enabled: boolean; initialSummary?: RunSummary | null; retryToken?: number };
 type RunSummaryStreamTransport = UseRunSummaryStreamResult & { liveSummary: RunSummary | null | undefined };
 
+/** Map a fallback-read failure to sealed-summary blocked copy. Does not issue a second HTTP call. */
+function probeSealedManifestBlock(error: unknown): string | null {
+  const cause = error instanceof Error ? error.cause ?? error : error;
+  return runSummaryBlockedReason(toApiLoadFailure(cause));
+}
+
 export const RunSummaryStreamContext = createContext<{
   runId: string;
   transport: RunSummaryStreamTransport;
@@ -83,7 +89,9 @@ export function useRunSummaryStreamTransport(
 
     let disposed = false;
     let phase: RunSummaryStreamPhase = "streaming";
+    let sseOpened = false;
     let interval: number | undefined;
+    let connectingWatchdog: number | undefined;
     let fallbackRead: AbortController | undefined;
     let es: EventSource | null = null;
     setStreamPhase("streaming");
@@ -143,8 +151,7 @@ export function useRunSummaryStreamTransport(
           return;
         }
 
-        const cause = error instanceof Error ? error.cause ?? error : error;
-        const blockedReason = runSummaryBlockedReason(toApiLoadFailure(cause));
+        const blockedReason = probeSealedManifestBlock(error);
         if (blockedReason !== null) {
           setStreamBlockedReason(blockedReason);
           complete();
@@ -166,11 +173,19 @@ export function useRunSummaryStreamTransport(
       void tickFallback();
     };
 
+    const clearConnectingWatchdog = () => {
+      if (connectingWatchdog !== undefined) {
+        window.clearTimeout(connectingWatchdog);
+        connectingWatchdog = undefined;
+      }
+    };
+
     const startFallback = () => {
       if (!isActive()) {
         return;
       }
 
+      clearConnectingWatchdog();
       phase = "poll-fallback";
       setSseConnected(false);
       setStreamPhase(phase);
@@ -190,6 +205,7 @@ export function useRunSummaryStreamTransport(
     const cleanup = () => {
       disposed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      clearConnectingWatchdog();
       stopFallback();
       es?.close();
     };
@@ -203,11 +219,22 @@ export function useRunSummaryStreamTransport(
       return cleanup;
     }
 
+    // EventSource may neither open nor error. Until onopen, use HTTP fallback.
+    connectingWatchdog = window.setTimeout(() => {
+      connectingWatchdog = undefined;
+
+      if (!sseOpened && isActive()) {
+        startFallback();
+      }
+    }, 0);
+
     es.onopen = () => {
       if (!isActive()) {
         return;
       }
 
+      sseOpened = true;
+      clearConnectingWatchdog();
       phase = "streaming";
       stopFallback();
       setSseConnected(true);
@@ -235,6 +262,8 @@ export function useRunSummaryStreamTransport(
     es.addEventListener("error", (event) => {
       // Server-sent "error" messages are followed by "complete". Only a native
       // transport error starts the fallback, and the browser owns reconnection.
+      // Sealed-summary 409 is detected by the abortable fallback read so hidden
+      // tabs do not probe and outages stay at one HTTP call.
       if (!(event instanceof MessageEvent)) {
         startFallback();
       }

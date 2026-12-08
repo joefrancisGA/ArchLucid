@@ -23,7 +23,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Internal Server Error",
             Status = StatusCodes.Status500InternalServerError,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
         AttachAudienceSupportHint(problem, controller.HttpContext);
@@ -47,7 +47,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Service Unavailable",
             Status = StatusCodes.Status503ServiceUnavailable,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ApplyOptionalProblemExtensions(problem, extensions);
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -69,7 +69,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Service Unavailable",
             Status = StatusCodes.Status503ServiceUnavailable,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path,
+            Instance = RequestPathInstance(controller, instance),
         };
         problem.Extensions["errorCode"] = errorCode;
         AttachAudienceSupportHint(problem, controller.HttpContext);
@@ -91,7 +91,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Too Many Requests",
             Status = StatusCodes.Status429TooManyRequests,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path,
+            Instance = RequestPathInstance(controller, instance),
         };
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
         AttachAudienceSupportHint(problem, controller.HttpContext);
@@ -113,7 +113,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Too many requests",
             Status = StatusCodes.Status429TooManyRequests,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path,
+            Instance = RequestPathInstance(controller, instance),
         };
         problem.Extensions["errorCode"] = errorCode;
         AttachAudienceSupportHint(problem, controller.HttpContext);
@@ -136,7 +136,7 @@ public static partial class ProblemDetailsExtensions
             Title = title,
             Status = StatusCodes.Status403Forbidden,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path,
+            Instance = RequestPathInstance(controller, instance),
         };
         problem.Extensions["errorCode"] = errorCode;
         AttachAudienceSupportHint(problem, controller.HttpContext);

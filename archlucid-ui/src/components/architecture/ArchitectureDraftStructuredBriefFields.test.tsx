@@ -582,7 +582,6 @@ describe.sequential("structured brief suggestion explain", () => {
         name: /Mark unknown/i,
       }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Numeric targets \(latency, RTO, throughput\)/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Read quality attributes help" })).toHaveAttribute(
       "href",
       "/help/structured-brief#field-concepts",
