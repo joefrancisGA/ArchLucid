@@ -22,6 +22,7 @@
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
 | `IRiskExceptionConditionalApprovalRecordedListener` | FND-136 publisher seam → incremental index refresh |
+| `RiskExceptionConditionalApprovalRecordedPublisher` | Callable handoff after trusted durable append (not runtime ArchLucidApp INSERT) |
 | `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
 | `ConditionalRiskAcceptanceApprovedConditionsMapper` | Maps recorded basis + `rule:` policy limits into FND-138 approved conditions |
 | `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis via observed evidence producer |
@@ -30,11 +31,12 @@
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
 | Risk exception revoke / renew | `RiskExceptionService` → index maintainer remove / refresh |
 | Policy pin dedupe | `ConditionalRiskAcceptanceRevalidationPolicyPinState` skips unchanged pin hash |
-| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect; graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
+| Observed evidence | `ConditionalRiskAcceptanceObservedEvidenceProducer` + live inspect (`riskScore`/`risk` in typed payload when present, else severity); graph neighborhood; audit eval via active assessment snapshot + catalog control number or GUID |
 | Severity ingest | New findings at Warning+ on sealed snapshot diff |
-| Audit control evaluation | `AuditControlEvaluationService` → control touch selection (GUID + catalog control number) |
+| Audit control evaluation | `AuditControlEvaluationService` scoped persist paths → control touch selection (GUID + catalog control number) |
+| Clock checkpoint | `IConditionalRiskAcceptanceRevalidationClockListener` + tenant sweep before waiver expiry mark (`ListActive` path) |
 | CI | `.github/workflows/fnd137-revalidation-selection.yml` |
-| Tests | `ConditionalRiskAcceptance*` + offline slice tests |
+| Tests | `ConditionalRiskAcceptance*`, publisher integration, incomplete-lineage selection, closeout doc smoke + offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
@@ -48,6 +50,6 @@
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
-  --filter 'FullyQualifiedName~ConditionalRiskAcceptance'
-python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+  --filter 'FullyQualifiedName~ConditionalRiskAcceptance|FullyQualifiedName~RiskExceptionConditionalApprovalRecordedPublisher'
+python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
 ```
