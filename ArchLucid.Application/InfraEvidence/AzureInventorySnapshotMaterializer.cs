@@ -83,22 +83,25 @@ public sealed class AzureInventorySnapshotMaterializer(
             int forensicArmResourceDocumentCount = inventory.ForensicArmResourceDocumentsFilePresent
                 ? inventory.ForensicArmResourceDocuments.Count
                 : 0;
-            int forensicArmResourceDocumentHydratedCount = inventory.ForensicArmResourceDocuments.Count(static row =>
+            IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> forensicArmResourceDocuments =
+                inventory.ForensicArmResourceDocuments;
+
+            int forensicArmResourceDocumentHydratedCount = forensicArmResourceDocuments.Count(static row =>
                 !string.IsNullOrWhiteSpace(row.DocumentJson));
 
             if (inventory.ForensicArmResourceDocumentsFilePresent
                 && _artifactBlobStore is not null)
             {
-                IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> hydratedForensic =
+                forensicArmResourceDocuments =
                     await AzureExtractorForensicArmDocumentBlobHydrator.HydrateAsync(
                         inventory.ForensicArmResourceDocuments,
                         _artifactBlobStore,
                         cancellationToken).ConfigureAwait(false);
 
-                forensicArmResourceDocumentHydratedCount = hydratedForensic.Count(static row =>
+                forensicArmResourceDocumentHydratedCount = forensicArmResourceDocuments.Count(static row =>
                     !string.IsNullOrWhiteSpace(row.DocumentJson));
 
-                int missingBlobPayloadCount = hydratedForensic.Count(static row =>
+                int missingBlobPayloadCount = forensicArmResourceDocuments.Count(static row =>
                     row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledToArtifactBlob
                     && string.IsNullOrWhiteSpace(row.DocumentJson));
 
@@ -110,6 +113,9 @@ public sealed class AzureInventorySnapshotMaterializer(
                         packageId);
                 }
             }
+
+            Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> forensicDocumentsByArmId =
+                BuildForensicDocumentIndex(forensicArmResourceDocuments);
 
             List<AzureInventoryResourceRecord> resources = [];
             List<AzureInventoryResourcePropertyWrite> properties = [];
@@ -160,14 +166,29 @@ public sealed class AzureInventorySnapshotMaterializer(
                     });
                 }
 
-                foreach (KeyValuePair<string, string> property in row.Properties)
+                Dictionary<string, string> mergedProperties =
+                    new(row.Properties, StringComparer.OrdinalIgnoreCase);
+
+                if (forensicDocumentsByArmId.TryGetValue(normalizedArmId, out AzureInventoryForensicArmResourceDocumentRow? forensicRow))
                 {
-                    if (!IsAllowedImportedRuntimeProperty(row.ResourceType, property.Key))
+                    AzureInventoryForensicArmPropertyAutoFlattener.MergeFromForensicDocument(
+                        mergedProperties,
+                        row.ResourceType,
+                        forensicRow.DocumentJson);
+                }
+
+                foreach (KeyValuePair<string, string> property in mergedProperties)
+                {
+                    if (!AzureInventoryImportedSnapshotPropertyGate.IsAllowedPropertyKey(row.ResourceType, property.Key))
                     {
                         continue;
                     }
 
-                    bool redacted = AzureExtractorSensitivePropertyRedactor.IsSensitiveKey(property.Key);
+                    bool redacted = AzureExtractorSensitivePropertyRedactor.IsSensitiveKey(property.Key)
+                        || string.Equals(
+                            property.Value,
+                            AzureExtractorPackageSecretPathCatalog.Placeholder,
+                            StringComparison.Ordinal);
 
                     properties.Add(new AzureInventoryResourcePropertyWrite
                     {
@@ -189,8 +210,10 @@ public sealed class AzureInventorySnapshotMaterializer(
                         AzureResourceId = normalizedArmId,
                         ResourceType = row.ResourceType,
                         ResourceGroup = row.ResourceGroup,
-                        CappedPropertiesJson = JsonSerializer.Serialize(row.Properties
-                            .Where(property => IsAllowedImportedRuntimeProperty(row.ResourceType, property.Key))
+                        CappedPropertiesJson = JsonSerializer.Serialize(mergedProperties
+                            .Where(property => AzureInventoryImportedSnapshotPropertyGate.IsAllowedPropertyKey(
+                                row.ResourceType,
+                                property.Key))
                             .ToDictionary(property => property.Key, property => property.Value)),
                         SourceEvidenceReference = AzureExtractorPackageZipEntryNames.Resources,
                     });
@@ -526,30 +549,24 @@ public sealed class AzureInventorySnapshotMaterializer(
         }
     }
 
-    // Imported inventory properties are not an authenticated runtime observation channel.
-    // Reserve the runtime namespace; allow only the configuration fields collected from ARM.
-    private static bool IsAllowedImportedRuntimeProperty(string resourceType, string key)
+    private static Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> BuildForensicDocumentIndex(
+        IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> rows)
     {
-        string normalized = key.Trim();
+        Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> index =
+            new(StringComparer.OrdinalIgnoreCase);
 
-        if (!normalized.Equals("runtime", StringComparison.OrdinalIgnoreCase)
-            && !normalized.StartsWith("runtime.", StringComparison.OrdinalIgnoreCase))
+        foreach (AzureInventoryForensicArmResourceDocumentRow row in rows)
         {
-            return true;
+            if (string.IsNullOrWhiteSpace(row.ResourceId))
+            {
+                continue;
+            }
+
+            string normalized = ArmResourceIdNormalizer.Normalize(row.ResourceId);
+            index[normalized] = row;
         }
 
-        if (!resourceType.Equals("Microsoft.Web/sites", StringComparison.OrdinalIgnoreCase)
-            && !resourceType.Equals("Microsoft.Web/sites/slots", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        // Reject noncanonical spellings rather than letting different consumers normalize differently.
-        return key is "runtime.configured.linuxFxVersion" or "runtime.configured.windowsFxVersion"
-            or "runtime.configured.javaVersion" or "runtime.configured.javaContainer"
-            or "runtime.configured.javaContainerVersion" or "runtime.configured.netFrameworkVersion"
-            or "runtime.configured.nodeVersion" or "runtime.configured.pythonVersion"
-            or "runtime.configured.phpVersion" or "runtime.configured.powerShellVersion";
+        return index;
     }
 
     private static byte[] ComputeContentHash(
