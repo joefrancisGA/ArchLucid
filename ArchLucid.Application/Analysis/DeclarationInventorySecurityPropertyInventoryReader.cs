@@ -144,7 +144,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureKeyVault(inventoryRow)
+            && IsAzureKeyVaultResource(inventoryRow)
             && TryReadAzureKeyVaultEffectivePublicNetworkAccess(properties, out string? keyVaultPublicAccess))
         {
             value = keyVaultPublicAccess;
@@ -153,7 +153,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureKeyVault(inventoryRow))
+            && IsAzureKeyVaultResource(inventoryRow))
         {
             value = "Enabled";
             return true;
@@ -163,7 +163,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && cloudProvider is InventoryTopologyCloudProvider.Azure
             && (IsAzureSqlServer(inventoryRow)
                 || IsAzureStorageAccount(inventoryRow)
-                || IsAzureKeyVault(inventoryRow)
+                || IsAzureKeyVaultResource(inventoryRow)
                 || IsAzureFlexibleDatabase(inventoryRow)
                 || IsAzureSingleServerDatabase(inventoryRow)
                 || IsAzureRedisCache(inventoryRow)
@@ -300,7 +300,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureKeyVault(inventoryRow)
+            && IsAzureKeyVaultResource(inventoryRow)
             && TryReadNestedNetworkAclDefaultAction(properties, out string? keyVaultDefaultAction))
         {
             value = keyVaultDefaultAction;
@@ -385,6 +385,10 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         return string.Equals(resourceType, "Microsoft.KeyVault/vaults", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsAzureKeyVaultResource(JsonElement inventoryRow) =>
+        IsAzureKeyVault(inventoryRow)
+        || ResourceTypeEquals(inventoryRow, "Microsoft.KeyVault/managedHSMs");
 
     private static bool IsAzureSqlServer(JsonElement inventoryRow)
     {

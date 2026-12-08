@@ -1003,6 +1003,199 @@ public sealed class HostedAzureInventoryNetworkAssociationBuilderTests
     }
 
     [Fact]
+    public void Build_emits_batch22_cmk_router_vpn_eventgrid_nat_synapse_hubroute_agw_associations()
+    {
+        const string subscriptionId = "00000000-0000-0000-0000-000000000001";
+        const string keyVaultId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv1";
+        const string sqlServerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Sql/servers/sql1";
+        const string encryptionProtectorId = $"{sqlServerId}/encryptionProtector/current";
+        const string storageId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string routerId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualRouters/vr1";
+        const string routerSubnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/RouterSubnet";
+        const string vpnConnectionId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnGateways/vpngw1/vpnConnections/conn1";
+        const string vpnSiteId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/vpnSites/site1";
+        const string systemTopicId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.EventGrid/systemTopics/topic1";
+        const string eventSourceId = storageId;
+        const string vnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1";
+        const string subnetId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/data";
+        const string natGatewayId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/natGateways/nat1";
+        const string synapseWorkspaceId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Synapse/workspaces/syn1";
+        const string synapseMpeId =
+            $"{synapseWorkspaceId}/managedPrivateEndpoints/mpe1";
+        const string synapseTargetId = sqlServerId;
+        const string hubRouteTableId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualHubs/hub1/hubRouteTables/default";
+        const string applicationGatewayId =
+            $"/subscriptions/{subscriptionId}/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/agw1";
+        const string hubRoutesJson = """
+            [
+              {
+                "name": "default-route",
+                "properties": { "nextHop": "10.0.0.4" }
+              }
+            ]
+            """;
+        const string sslCertificatesJson = $$"""
+            [
+              {
+                "properties": {
+                  "keyVaultSecretId": "https://kv1.vault.azure.net/secrets/cert1"
+                }
+              }
+            ]
+            """;
+        const string subnetsJson = $$"""
+            [
+              {
+                "id": "{{subnetId}}",
+                "properties": {
+                  "natGateway": { "id": "{{natGatewayId}}" }
+                }
+              }
+            ]
+            """;
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            new(
+                ResourceType: "Microsoft.Sql/servers/encryptionProtector",
+                ResourceId: encryptionProtectorId,
+                Name: "current",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["serverKeyType"] = "AzureKeyVault",
+                    ["uri"] = "https://kv1.vault.azure.net/keys/sql-tde-key",
+                }),
+            new(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "st1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["encryption.keyVaultProperties.keyVaultUri"] = "https://kv1.vault.azure.net/",
+                }),
+            new(
+                ResourceType: "Microsoft.Network/virtualRouters",
+                ResourceId: routerId,
+                Name: "vr1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["ipConfiguration.subnet.id"] = routerSubnetId }),
+            new(
+                ResourceType: "Microsoft.Network/vpnConnections",
+                ResourceId: vpnConnectionId,
+                Name: "conn1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["remoteVpnSite.id"] = vpnSiteId }),
+            new(
+                ResourceType: "Microsoft.EventGrid/systemTopics",
+                ResourceId: systemTopicId,
+                Name: "topic1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["source"] = eventSourceId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualNetworks",
+                ResourceId: vnetId,
+                Name: "vnet1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["subnets"] = subnetsJson }),
+            new(
+                ResourceType: "Microsoft.Synapse/workspaces/managedPrivateEndpoints",
+                ResourceId: synapseMpeId,
+                Name: "mpe1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["privateLinkResourceId"] = synapseTargetId }),
+            new(
+                ResourceType: "Microsoft.Network/virtualHubs/hubRouteTables",
+                ResourceId: hubRouteTableId,
+                Name: "default",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["routes"] = hubRoutesJson }),
+            new(
+                ResourceType: "Microsoft.Network/applicationGateways",
+                ResourceId: applicationGatewayId,
+                Name: "agw1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?> { ["sslCertificates"] = sslCertificatesJson }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> associations =
+            HostedAzureInventoryNetworkAssociationBuilder.Build(resources);
+
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SqlEncryptionProtectorToKeyVault
+                   && row.FromResourceId == sqlServerId
+                   && row.ToResourceId == keyVaultId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.StorageAccountToKeyVault
+                   && row.ToResourceId == keyVaultId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VirtualRouterToSubnet
+                   && row.ToResourceId == routerSubnetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.VpnConnectionToVpnSite
+                   && row.ToResourceId == vpnSiteId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.EventGridSystemTopicToSource
+                   && row.ToResourceId == eventSourceId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SubnetToNatGateway
+                   && row.FromResourceId == subnetId
+                   && row.ToResourceId == natGatewayId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.SynapseManagedPrivateEndpointToTarget
+                   && row.FromResourceId == synapseWorkspaceId
+                   && row.ToResourceId == synapseTargetId);
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.HubRouteToNextHop
+                   && row.FromResourceId == hubRouteTableId
+                   && row.ToResourceId == "10.0.0.4");
+        Assert.Contains(
+            associations,
+            row => row.AssociationType == AzureInventoryRelationshipAssociationTypes.ApplicationGatewayToKeyVault
+                   && row.ToResourceId == keyVaultId);
+    }
+
+    [Fact]
     public void Build_emits_batch20_vpn_sql_frontend_nat_and_flow_log_associations()
     {
         const string gatewayId =

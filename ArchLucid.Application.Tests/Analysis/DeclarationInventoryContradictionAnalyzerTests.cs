@@ -1931,6 +1931,50 @@ public sealed class DeclarationInventoryContradictionAnalyzerTests
     }
 
     [Fact]
+    public void CompareQuality_Analyze_detects_public_network_mismatch_when_managed_hsm_omits_public_network_access()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "mhs-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "mhsmprod",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["resourceId"] =
+                            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.KeyVault/managedHSMs/mhsmprod",
+                        ["tf.public_network_access"] = "Disabled",
+                    },
+                },
+            ],
+        };
+
+        const string resourcesJson =
+            """
+            [
+              {
+                "resourceType": "Microsoft.KeyVault/managedHSMs",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.KeyVault/managedHSMs/mhsmprod",
+                "properties": {}
+              }
+            ]
+            """;
+
+        IReadOnlyList<DeclarationInventoryContradictionMismatch> mismatches =
+            DeclarationInventoryContradictionAnalyzer.Analyze(
+                InventoryTopologyCloudProvider.Azure,
+                resourcesJson,
+                graph);
+
+        DeclarationInventoryContradictionMismatch mismatch = mismatches.Should().ContainSingle().Subject;
+        mismatch.InventoryValue.Should().Be("Enabled");
+        mismatch.SecurityTheme.Should().Be("data-protection");
+    }
+
+    [Fact]
     public void CompareQuality_Analyze_treats_sql_with_approved_private_endpoint_as_public_network_disabled()
     {
         GraphSnapshot graph = new()
