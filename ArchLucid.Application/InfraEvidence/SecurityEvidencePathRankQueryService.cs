@@ -121,6 +121,13 @@ public sealed class SecurityEvidencePathRankQueryService(
             findingRepository,
             cancellationToken);
 
+        HashSet<Guid> retrievalWriteExposurePathIds =
+            await OperationalSecurityPathAiRetrievalStoreWriteExposureResolver.ResolvePathIdsAsync(
+                projectScope,
+                rankedPathKeys,
+                findingRepository,
+                cancellationToken);
+
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
         foreach (SecurityEvidencePathRankRecord rank in ranks)
@@ -135,7 +142,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                 rank,
                 path,
                 relatedCutPoints ?? [],
-                aiAgentExposurePathIds.Contains(rank.PathId)));
+                aiAgentExposurePathIds.Contains(rank.PathId),
+                retrievalWriteExposurePathIds.Contains(rank.PathId)));
         }
 
         return new SecurityEvidencePathRankedPageResponse
@@ -242,7 +250,8 @@ public sealed class SecurityEvidencePathRankQueryService(
         SecurityEvidencePathRankRecord rank,
         SecurityEvidencePathRecord path,
         IReadOnlyList<SecurityEvidenceCutPointRecord> relatedCutPoints,
-        bool aiAgentExposure) =>
+        bool aiAgentExposure,
+        bool aiRetrievalStoreWriteExposure) =>
         new()
         {
             PathId = rank.PathId,
@@ -263,5 +272,6 @@ public sealed class SecurityEvidencePathRankQueryService(
                 .Select(SecurityEvidenceCutPointResponseMapper.MapSummary)
                 .ToList(),
             AiAgentExposure = aiAgentExposure,
+            AiRetrievalStoreWriteExposure = aiRetrievalStoreWriteExposure,
         };
 }

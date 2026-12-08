@@ -32207,6 +32207,9 @@
           "aiAgentExposure": {
             "type": "boolean"
           },
+          "aiRetrievalStoreWriteExposure": {
+            "type": "boolean"
+          },
           "breakdownJson": {
             "type": "string"
           },
@@ -37855,6 +37858,9 @@
             ]
           },
           "aiAgentExposure": {
+            "type": "boolean"
+          },
+          "aiRetrievalStoreWriteExposure": {
             "type": "boolean"
           }
         },

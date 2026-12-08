@@ -95,6 +95,13 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         init;
     }
 
+    /// <summary>True when an open finding on this path is tagged as retrieval store write exposure (FND-188).</summary>
+    public bool AiRetrievalStoreWriteExposure
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints

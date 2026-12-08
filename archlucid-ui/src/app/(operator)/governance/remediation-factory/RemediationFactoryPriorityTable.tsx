@@ -22,8 +22,11 @@ import {
   resolveRemediationPriorityQueueRankOrder,
 } from "@/lib/remediation-priority-when-band";
 
+import {
+  SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL,
+  SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL,
+} from "@/lib/product-line/securenow-ai-agent-exposure";
 import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
-import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
 
 export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
@@ -121,6 +124,13 @@ export function RemediationFactoryPriorityTable(props: {
                         kind="needs-attention"
                         label={SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL}
                         data-testid={`remediation-priority-ai-exposure-${row.findingId}`}
+                      />
+                    ) : null}
+                    {row.aiRetrievalStoreWriteExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_RETRIEVAL_WRITE_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-retrieval-write-${row.findingId}`}
                       />
                     ) : null}
                     {selected ? <StatusTag kind="ready" label="Inspecting" /> : null}

@@ -58,6 +58,13 @@ public sealed class RemediationPrioritizedFinding
         get;
         init;
     }
+
+    /// <summary>True when finding metadata or title marks retrieval store write exposure (FND-188).</summary>
+    public bool AiRetrievalStoreWriteExposure
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class RemediationPrioritizationExplanation
@@ -209,6 +216,9 @@ public sealed class RemediationPrioritizationService(
                 ControlId = finding.ControlId,
                 PatternKey = match?.PatternKey,
                 AiAgentExposure = OperationalFindingAiAgentExposureDetector.IsTagged(finding, findingMetadata),
+                AiRetrievalStoreWriteExposure = OperationalFindingAiRetrievalStoreWriteExposureDetector.IsTagged(
+                    finding,
+                    findingMetadata),
             });
         }
 

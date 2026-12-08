@@ -158,6 +158,7 @@ export type SecurityEvidencePathRankSummary = {
   pathConfidenceBand: string;
   computedUtc: string;
   aiAgentExposure?: boolean;
+  aiRetrievalStoreWriteExposure?: boolean;
   relatedCutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
 };
 

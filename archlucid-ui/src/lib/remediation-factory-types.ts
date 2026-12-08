@@ -9,6 +9,7 @@ export type RemediationPrioritizedFinding = {
   controlId?: string | null;
   patternKey?: string | null;
   aiAgentExposure?: boolean;
+  aiRetrievalStoreWriteExposure?: boolean;
 };
 
 export type RemediationFactoryMetrics = {

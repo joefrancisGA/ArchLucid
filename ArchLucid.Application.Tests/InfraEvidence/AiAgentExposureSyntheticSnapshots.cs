@@ -106,17 +106,41 @@ internal static class AiAgentExposureSyntheticSnapshots
     public static AzureInventorySnapshotDetailReadModel SearchWriteViaManagedIdentity()
     {
         string principalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+        Guid managedIdentityRowId = Guid.NewGuid();
+        const string searchContributorRole =
+            "/subscriptions/sub/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c";
 
         return new AzureInventorySnapshotDetailReadModel
         {
             Header = new AzureInventorySnapshotRecord { SnapshotId = PinnedSnapshotId, TenantId = PinnedTenantId },
             Resources =
             [
-                Resource(Guid.NewGuid(), SearchArm, "Microsoft.Search/searchServices"),
+                Resource(Guid.NewGuid(), SearchArm, "Microsoft.Search/searchServices", Guid.NewGuid()),
+                Resource(managedIdentityRowId, ManagedIdentityArm, "Microsoft.ManagedIdentity/userAssignedIdentities"),
                 Resource(Guid.NewGuid(), CognitiveArm, "Microsoft.CognitiveServices/accounts"),
+            ],
+            Properties =
+            [
+                new AzureInventoryResourcePropertyReadModel
+                {
+                    ResourceRowId = managedIdentityRowId,
+                    PropertyKey = "principalId",
+                    PropertyValue = ManagedIdentityPrincipalId,
+                },
+            ],
+            RoleAssignments =
+            [
+                new AzureInventoryRoleAssignmentReadModel
+                {
+                    PrincipalId = ManagedIdentityPrincipalId,
+                    Scope = SearchArm,
+                    RoleDefinitionId = searchContributorRole,
+                },
             ],
             Relationships =
             [
+                Relationship(CognitiveArm, ManagedIdentityArm, GraphEdgeTypes.UsesIdentity),
+                Relationship(principalNode, SearchArm, GraphEdgeTypes.HasRole, ProvenanceKind.ObservedFact),
                 Relationship(principalNode, SearchArm, GraphEdgeTypes.CanWrite, ProvenanceKind.DerivedFact),
             ],
         };
@@ -133,6 +157,66 @@ internal static class AiAgentExposureSyntheticSnapshots
             Relationships =
             [
                 Relationship(principalNode, SearchArm, GraphEdgeTypes.CanRead, ProvenanceKind.DerivedFact),
+            ],
+        };
+    }
+
+    public static AzureInventorySnapshotDetailReadModel LinkedBackingStorageWriteViaManagedIdentity()
+    {
+        string principalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+
+        return new AzureInventorySnapshotDetailReadModel
+        {
+            Header = new AzureInventorySnapshotRecord { SnapshotId = PinnedSnapshotId, TenantId = PinnedTenantId },
+            Resources =
+            [
+                Resource(Guid.NewGuid(), SearchArm, "Microsoft.Search/searchServices"),
+                Resource(Guid.NewGuid(), StorageArm, "Microsoft.Storage/storageAccounts"),
+            ],
+            Relationships =
+            [
+                Relationship(SearchArm, StorageArm, GraphEdgeTypes.DependsOn),
+                Relationship(principalNode, StorageArm, GraphEdgeTypes.CanWrite, ProvenanceKind.DerivedFact),
+            ],
+        };
+    }
+
+    public static AzureInventorySnapshotDetailReadModel UnlinkedStorageWriteViaManagedIdentity()
+    {
+        string principalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+
+        return new AzureInventorySnapshotDetailReadModel
+        {
+            Header = new AzureInventorySnapshotRecord { SnapshotId = PinnedSnapshotId, TenantId = PinnedTenantId },
+            Resources = [Resource(Guid.NewGuid(), StorageArm, "Microsoft.Storage/storageAccounts")],
+            Relationships =
+            [
+                Relationship(principalNode, StorageArm, GraphEdgeTypes.CanWrite, ProvenanceKind.DerivedFact),
+            ],
+        };
+    }
+
+    public static AzureInventorySnapshotDetailReadModel SearchWriteWithIndexAclEvidence()
+    {
+        Guid searchRowId = Guid.NewGuid();
+        string principalNode = AzureInventoryPrincipalNodeId.Format(ManagedIdentityPrincipalId);
+
+        return new AzureInventorySnapshotDetailReadModel
+        {
+            Header = new AzureInventorySnapshotRecord { SnapshotId = PinnedSnapshotId, TenantId = PinnedTenantId },
+            Resources = [Resource(searchRowId, SearchArm, "Microsoft.Search/searchServices")],
+            Properties =
+            [
+                new AzureInventoryResourcePropertyReadModel
+                {
+                    ResourceRowId = searchRowId,
+                    PropertyKey = "disableLocalAuth",
+                    PropertyValue = "false",
+                },
+            ],
+            Relationships =
+            [
+                Relationship(principalNode, SearchArm, GraphEdgeTypes.CanWrite, ProvenanceKind.DerivedFact),
             ],
         };
     }

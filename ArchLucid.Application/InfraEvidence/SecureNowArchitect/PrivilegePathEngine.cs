@@ -131,28 +131,40 @@ public sealed class PrivilegePathEngine(
             SecurityEvidencePathInsertResult insertResult = insertResults[index];
             byte[] canonicalHash = SecurityEvidencePathCanonicalHash.ComputeSha256(pathWrites[index].Hops);
 
-            PrivilegePathSeverityResult severity = PrivilegePathSeverityTable.Resolve(
-                candidate.EffectiveRoleName,
-                candidate.HasInsufficientEvidenceHop,
-                candidate.ScopeTaggedProduction);
-
-            string? publisherReview = EventGridPublisherPrivilegeReview.Evaluate(candidate);
-            string description = PrivilegePathNarrative.BuildDescription(candidate);
-
-            if (publisherReview is not null)
-                description += " " + EventGridPublisherPrivilegeReview.Describe(publisherReview);
-
             Dictionary<string, string?> metadata = new()
             {
                 ["pathKind"] = PathKind.Privilege.ToString(),
                 ["hopCount"] = candidate.Hops.Count.ToString(),
                 ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
-                ["eventGridPublisherReview"] = publisherReview,
             };
+
+            string? publisherReview = EventGridPublisherPrivilegeReview.Evaluate(candidate);
+            metadata["eventGridPublisherReview"] = publisherReview;
 
             AiAgentExposureFindingProjector.ApplyToPrivilegePath(metadata, candidate, snapshot);
 
+            bool retrievalIndexAclInsufficient = metadata.ContainsKey(
+                SecureNowArchitectConstants.AiRetrievalStoreIndexAclInsufficientMetadataKey);
+
+            PrivilegePathSeverityResult severity = PrivilegePathSeverityTable.Resolve(
+                candidate.EffectiveRoleName,
+                candidate.HasInsufficientEvidenceHop || retrievalIndexAclInsufficient,
+                candidate.ScopeTaggedProduction);
+
+            string description = PrivilegePathNarrative.BuildDescription(candidate);
+
+            if (publisherReview is not null)
+                description += " " + EventGridPublisherPrivilegeReview.Describe(publisherReview);
+
+            description = AiRetrievalStoreWriteExposureNarrative.AugmentDescription(
+                description,
+                metadata,
+                candidate,
+                snapshot);
+
             string title = PrivilegePathNarrative.BuildTitle(candidate);
+            title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata);
+            title = AiRetrievalStoreWriteExposureNarrative.AugmentTitle(title, metadata);
 
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
@@ -166,7 +178,7 @@ public sealed class PrivilegePathEngine(
                 SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
                 ControlId = SecureNowArchitectConstants.PrivilegePathControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
+                Title = title,
                 Description = description,
                 Severity = severity.Severity,
                 BusinessCriticality = severity.BusinessCriticality,
