@@ -3,6 +3,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ArchLucid.Application.Governance;
 
@@ -154,7 +155,9 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
 
         if (selected.Count > 0)
         {
-            logger?.LogInformation(
+            ILogger log = logger ?? NullLogger<ConditionalRiskAcceptanceRevalidationListener>.Instance;
+
+            log.LogInformation(
                 "FND-137 revalidation selection after {Trigger} scope {TenantId}/{WorkspaceId}/{ProjectId}: {Count} risk exceptions",
                 trigger,
                 projectScope.TenantId,
@@ -162,14 +165,11 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
                 projectScope.ProjectId,
                 selected.Count);
 
-            if (logger is not null)
-            {
-                await postSelectionEvaluator.EvaluateAndLogPreviewAsync(
-                    projectScope,
-                    selected,
-                    logger,
-                    cancellationToken);
-            }
+            await postSelectionEvaluator.EvaluateAndLogPreviewAsync(
+                projectScope,
+                selected,
+                log,
+                cancellationToken);
         }
     }
 }

@@ -22,6 +22,7 @@
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
 | `IRiskExceptionConditionalApprovalRecordedListener` | FND-136 publisher seam → incremental index refresh |
+| `RiskExceptionConditionalApprovalRecordedPublisher` | Callable handoff after trusted durable append (not runtime ArchLucidApp INSERT) |
 | `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
 | `ConditionalRiskAcceptanceApprovedConditionsMapper` | Maps recorded basis + `rule:` policy limits into FND-138 approved conditions |
 | `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis via observed evidence producer |
