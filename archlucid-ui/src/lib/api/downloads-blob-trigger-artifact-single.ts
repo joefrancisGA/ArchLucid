@@ -7,6 +7,7 @@ export async function downloadArtifactFile(manifestId: string, artifactId: strin
   await downloadScopedProxyFileGet(getArtifactDownloadUrl(manifestId, artifactId), {
     accept: "application/octet-stream, application/json",
     defaultFileName: `artifact-${artifactId}`,
+    expectedContentTypePrefixes: ["application/octet-stream", "application/json"],
     resolveBlockedReason: exportRecordBlockedReason,
   });
 }
