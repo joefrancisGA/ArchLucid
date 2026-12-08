@@ -19,12 +19,15 @@ internal static class ConditionalRiskAcceptanceApprovalBasisToValidityMapper
             return null;
         }
 
+        ConditionalRiskAcceptanceConditionValidity.ApprovedConditions? conditions =
+            ConditionalRiskAcceptanceApprovedConditionsMapper.TryMap(basis);
+
         return new ConditionalRiskAcceptanceConditionValidity.Approval(
             ScopeTokens(scope),
             basis.ApproverUserId.Trim(),
             ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(basis.ApprovedUtc),
             ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(basis.ExpiresUtc),
-            Conditions: null);
+            conditions);
     }
 
     internal static IReadOnlyList<string> ScopeTokens(ProjectScopeKey scope) =>

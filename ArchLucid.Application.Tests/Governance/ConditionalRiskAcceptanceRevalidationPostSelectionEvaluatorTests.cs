@@ -16,7 +16,7 @@ namespace ArchLucid.Application.Tests.Governance;
 public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorTests
 {
     [Fact]
-    public async Task Recorded_basis_without_conditions_maps_to_legacy_unverified()
+    public async Task Recorded_basis_with_rule_policy_limit_runs_validity_with_evidence_insufficient_when_controls_required()
     {
         ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         Guid riskExceptionId = Guid.NewGuid();
@@ -35,10 +35,10 @@ public sealed class ConditionalRiskAcceptanceRevalidationPostSelectionEvaluatorT
             ApprovedUtc: DateTimeOffset.UtcNow.AddDays(-1),
             ExpiresUtc: DateTimeOffset.UtcNow.AddDays(30),
             PolicyRevision: "p1",
-            PolicyLimitReference: "limit",
+            PolicyLimitReference: "rule:waiver-maximum",
             BusinessJustification: "justification",
             OriginalSeverity: FindingSeverity.Warning,
-            OriginalExposure: "edge-a",
+            OriginalExposure: "edge-a, edge-b",
             AssetCriticality: "high",
             AcceptedEvidenceReference: "evidence://1",
             AcceptedEvidenceSha256: "sha",

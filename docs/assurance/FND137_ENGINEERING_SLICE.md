@@ -21,7 +21,9 @@
 | `ListBindingsForTouchesAsync` | SQL keys + in-memory narrow when policy/clock/lineage inert |
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
+| `IRiskExceptionConditionalApprovalRecordedListener` | FND-136 publisher seam → incremental index refresh |
 | `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
+| `ConditionalRiskAcceptanceApprovedConditionsMapper` | Maps recorded basis + `rule:` policy limits into FND-138 approved conditions |
 | `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis (no observed evidence yet) |
 | `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
 | Policy pack publish / assign / archive | Workflow facade → policy pin selection |
@@ -34,8 +36,8 @@
 
 ## Not closed (remainder for FND-137 row)
 
-- FND-136 trusted publisher must call `IConditionalRiskAcceptanceRevalidationIndexMaintainer` (maintainer shipped; writer still SQL-test-only)
-- FND-138 full observed-evidence producer (control observations, live risk scores; interim graph assembler only)
+- FND-136 trusted publisher must invoke `IRiskExceptionConditionalApprovalRecordedListener` after durable append (listener shipped; SQL writer still test-only)
+- FND-138 control observations + live risk scores beyond interim graph/basis assembler
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 

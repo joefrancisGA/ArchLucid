@@ -66,7 +66,7 @@ internal static class ConditionalRiskAcceptanceObservedEvidenceAssembler
         surfaces.Add(token.Trim());
     }
 
-    private static int MapSeverityToRiskScore(FindingSeverity severity) =>
+    internal static int MapSeverityToRiskScore(FindingSeverity severity) =>
         severity switch
         {
             FindingSeverity.Info => 0,
