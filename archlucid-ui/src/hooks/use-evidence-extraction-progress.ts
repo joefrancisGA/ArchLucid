@@ -36,7 +36,11 @@ export function useEvidenceExtractionProgress() {
 
   const clearDismissTimer = useCallback(() => {
     if (dismissTimerIdRef.current !== null) {
-      window.clearTimeout(dismissTimerIdRef.current);
+
+      if (typeof window !== "undefined") {
+        window.clearTimeout(dismissTimerIdRef.current);
+      }
+
       dismissTimerIdRef.current = null;
     }
   }, []);
@@ -87,6 +91,10 @@ export function useEvidenceExtractionProgress() {
 
   const complete = useCallback(
     (input: { readonly suggestedAnswerCount: number }) => {
+      if (typeof window === "undefined") {
+        return;
+      }
+
       setCompletion({
         extractedCharacterCount: extractedCharacterCountRef.current,
         suggestedAnswerCount: input.suggestedAnswerCount,

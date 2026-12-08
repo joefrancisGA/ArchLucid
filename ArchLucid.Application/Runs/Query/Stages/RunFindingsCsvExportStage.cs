@@ -87,6 +87,7 @@ public sealed class RunFindingsCsvExportStage(
 
         RunDetailDto? sealedRun = await authorityQueryService.GetRunDetailForManifestCompareAsync(
             scope, runGuidForSnapshot, cancellationToken);
+
         if (sealedRun?.GoldenManifest is not ManifestDocument sealedManifest)
             return FindingsConflict("The committed golden manifest is missing.");
 
@@ -103,15 +104,18 @@ public sealed class RunFindingsCsvExportStage(
         var runRecord = await authorityRunRepository.GetByIdAsync(scope, runGuidForSnapshot, cancellationToken);
         Guid? findingsSnapshotId = runRecord?.FindingsSnapshotId;
         IReadOnlyList<Finding> snapshotFindings = [];
+
         if (findingsSnapshotId is Guid snapshotId)
         {
             // Verify the sealed pointer and full scope before entering the findings cache.
+
             if (snapshotId == Guid.Empty || sealedManifest.FindingsSnapshotId != snapshotId
                 || runRecord!.RunId != runGuidForSnapshot || runRecord.TenantId != scope.TenantId
                 || runRecord.WorkspaceId != scope.WorkspaceId || runRecord.ScopeProjectId != scope.ProjectId)
                 return FindingsConflict("The committed findings snapshot is unavailable for this review.");
 
             FindingsSnapshot? snapshot = await findingsSnapshotRepository.GetByIdAsync(scope, snapshotId, cancellationToken);
+
             if (snapshot is null || snapshot.RunId != runGuidForSnapshot || snapshot.FindingsSnapshotId != snapshotId)
                 return FindingsConflict("The committed findings snapshot is unavailable for this review.");
 
@@ -179,16 +183,19 @@ public sealed class RunFindingsCsvExportStage(
         // An otherwise verified AgentResult representation cannot override a retained hold.
         var heldIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool omitted = false;
+
         foreach (var finding in eligible)
         {
             if (TemporalConclusionGate.BlockingReason(finding) is null)
                 continue;
+
             if (!string.IsNullOrWhiteSpace(finding.FindingId))
                 heldIds.Add(finding.FindingId.Trim());
             omitted |= DecisionGradeFindingExportFilter.IsDecisionGradeForExport(finding);
         }
 
         var authorized = PrepareAuthorizedFindingRows(detail, runId, scope);
+
         if (heldIds.Count != 0)
         {
             foreach (var result in authorized.Results ?? [])

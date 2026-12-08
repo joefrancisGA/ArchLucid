@@ -55,7 +55,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    expect(screen.getByTestId("wizard-azure-optional-toggle")).toBeInTheDocument();
+    expect(screen.getByTestId("wizard-cloud-inventory-toggle")).toBeInTheDocument();
     expect(screen.getByText("Add cloud inventory ZIP")).toBeInTheDocument();
     expect(screen.queryByText("Add Azure inventory ZIP")).not.toBeInTheDocument();
     expect(screen.getByText("optional")).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    const toggle = screen.getByTestId("wizard-azure-optional-toggle");
+    const toggle = screen.getByTestId("wizard-cloud-inventory-toggle");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -79,7 +79,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    const toggle = screen.getByTestId("wizard-azure-optional-toggle");
+    const toggle = screen.getByTestId("wizard-cloud-inventory-toggle");
 
     fireEvent.click(toggle);
 
@@ -93,7 +93,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    fireEvent.click(screen.getByTestId("wizard-azure-optional-toggle"));
+    fireEvent.click(screen.getByTestId("wizard-cloud-inventory-toggle"));
 
     await waitFor(() => {
       expect(screen.getByTestId("wizard-inventory-select-cloud-hint")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    fireEvent.click(screen.getByTestId("wizard-azure-optional-toggle"));
+    fireEvent.click(screen.getByTestId("wizard-cloud-inventory-toggle"));
 
     fireEvent.click(screen.getByTestId("wizard-inventory-cloud-target-select"));
     fireEvent.click(await screen.findByRole("option", { name: WIZARD_CLOUD_PROVIDER_OPTIONS.azure }));
@@ -131,7 +131,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    fireEvent.click(screen.getByTestId("wizard-azure-optional-toggle"));
+    fireEvent.click(screen.getByTestId("wizard-cloud-inventory-toggle"));
 
     await waitFor(() => {
       expect(screen.getByTestId("tier1-inventory-upload-panel-aws")).toBeInTheDocument();
@@ -150,7 +150,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    fireEvent.click(screen.getByTestId("wizard-azure-optional-toggle"));
+    fireEvent.click(screen.getByTestId("wizard-cloud-inventory-toggle"));
 
     await waitFor(() => {
       expect(screen.getByTestId("tier1-inventory-upload-panel-gcp")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("WizardStepAzureContext", () => {
       </WizardFormTestHarness>,
     );
 
-    fireEvent.click(screen.getByTestId("wizard-azure-optional-toggle"));
+    fireEvent.click(screen.getByTestId("wizard-cloud-inventory-toggle"));
 
     fireEvent.click(screen.getByTestId("wizard-ingest-extractor-copy"));
 

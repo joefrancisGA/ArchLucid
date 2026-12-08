@@ -4,7 +4,7 @@
 
 **Policy (2026-12-07):** Do not keep FND rows open when no Cursor-deliverable engineering remains. Sections 1–6 below are **archive** for shipped agent slices; **do not** reopen those FND IDs for owner-only work.
 
-**Current engineering head:** **FND-131** temporal spine through **FND-184** (and High test-governance **FND-167**–**FND-172**). Longitudinal **FND-127**–**129** closed per [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md). See [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) for optional agent catalog.
+**Current engineering head:** **FND-132** temporal spine through **FND-184** (and High test-governance **FND-167**–**FND-172**). Longitudinal **FND-127**–**129** closed per [FND127_128_129 engineering closeout](FND127_128_129_ENGINEERING_CLOSEOUT.md). See [FND_ASSURANCE_AGENT_SLICES.md](FND_ASSURANCE_AGENT_SLICES.md) for optional agent catalog.
 
 ## 1. FND-086 — incremental equivalence (**closed** → **G-OPS-18**, closeout)
 

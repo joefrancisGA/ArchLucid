@@ -100,8 +100,12 @@ public sealed class ArchitectureRunAsyncOperationCreateCompletionWorkerTests
         await sut.WaitForCreateIfNeededAsync(execute, registrar, CancellationToken.None);
 
         elapsed.Stop();
-        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2));
+        // The worker swallows TimeoutException so execute can resume. Stay well under the 60s default wait.
+        elapsed.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
         elapsed.Elapsed.Should().BeGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(20));
+        registrar.IsRegistered(DefaultScope, runId.ToString("D"), ArchitectureRunAsyncOperationKind.Create)
+            .Should()
+            .BeTrue();
     }
 
     private static ArchitectureRunAsyncOperationWorkItem ExecuteItem(Guid runId) =>

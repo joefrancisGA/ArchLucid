@@ -1,0 +1,144 @@
+using System.Text.Json;
+
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+
+using static ArchLucid.Core.InfraEvidence.PostureLedger;
+
+namespace ArchLucid.Persistence.InfraEvidence;
+
+/// <summary>In-memory posture observations for demo/dev hosts. SQL remains the durable ledger.</summary>
+public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scopes) : IPostureObservationLedger
+{
+    private readonly object _gate = new();
+    private readonly Dictionary<ObservationKey, StoredObservation> _observations = [];
+    private readonly Dictionary<AcceptanceKey, Accepted> _acceptances = [];
+
+    public Task<WriteResult> AppendAsync(ProjectScopeKey scope, Observation observation, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+        Observation frozen = Freeze(observation);
+        string json = JsonSerializer.Serialize(frozen);
+        ObservationKey key = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, frozen.SubscriptionId,
+            frozen.CaptureId, frozen.ProjectionSha256);
+
+        lock (_gate)
+        {
+            if (_observations.TryGetValue(key, out StoredObservation? existing))
+            {
+                return Task.FromResult(existing.Json == json ? WriteResult.Duplicate : WriteResult.Conflict);
+            }
+
+            _observations[key] = new StoredObservation(json, frozen);
+            return Task.FromResult(WriteResult.Recorded);
+        }
+    }
+
+    public Task<WriteResult> AcceptAsync(ProjectScopeKey scope, Guid designationId, Guid captureId,
+        Guid subscriptionId, string projectionSha256, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+
+        if (designationId == Guid.Empty || captureId == Guid.Empty || subscriptionId == Guid.Empty ||
+            !IsSha256(projectionSha256))
+            throw new ArgumentException("A designation and its exact scoped observation projection are required.");
+
+        ObservationKey observationKey = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, subscriptionId,
+            captureId, projectionSha256);
+        AcceptanceKey acceptanceKey = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, designationId);
+
+        lock (_gate)
+        {
+            if (_acceptances.TryGetValue(acceptanceKey, out Accepted? existing))
+            {
+                bool sameBinding = existing.Observation.CaptureId == captureId &&
+                    existing.Observation.SubscriptionId == subscriptionId &&
+                    existing.Observation.ProjectionSha256 == projectionSha256;
+                return Task.FromResult(sameBinding ? WriteResult.Duplicate : WriteResult.Conflict);
+            }
+
+            if (!_observations.TryGetValue(observationKey, out StoredObservation? stored) ||
+                !stored.Observation.Complete)
+            {
+                return Task.FromResult(WriteResult.SourceUnavailable);
+            }
+
+            Accepted accepted = new(designationId, TimeProvider.System.GetUtcNow().UtcDateTime, stored.Observation);
+            _acceptances[acceptanceKey] = accepted;
+            return Task.FromResult(WriteResult.Recorded);
+        }
+    }
+
+    public Task<Accepted?> ReadAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId, Guid designationId,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+
+        if (subscriptionId == Guid.Empty || designationId == Guid.Empty)
+            throw new ArgumentException("Subscription and designation are required.");
+
+        AcceptanceKey key = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, designationId);
+
+        lock (_gate)
+        {
+            if (!_acceptances.TryGetValue(key, out Accepted? accepted) ||
+                accepted.Observation.SubscriptionId != subscriptionId)
+            {
+                return Task.FromResult<Accepted?>(null);
+            }
+
+            return Task.FromResult<Accepted?>(accepted);
+        }
+    }
+
+    public Task<IReadOnlyList<Observation>> ListAsync(ProjectScopeKey scope, Guid subscriptionId, DateTime fromUtc,
+        DateTime throughUtc, int limit, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+
+        if (subscriptionId == Guid.Empty || fromUtc.Kind != DateTimeKind.Utc ||
+            throughUtc.Kind != DateTimeKind.Utc || fromUtc > throughUtc || limit is < 1 or > MaxObservations)
+            throw new ArgumentException("A bounded, UTC observation window and subscription are required.");
+
+        lock (_gate)
+        {
+            Observation[] rows = _observations
+                .Where(pair =>
+                    pair.Key.TenantId == scope.TenantId &&
+                    pair.Key.WorkspaceId == scope.WorkspaceId &&
+                    pair.Key.ProjectId == scope.ProjectId &&
+                    pair.Key.SubscriptionId == subscriptionId &&
+                    pair.Value.Observation.EffectiveUtc >= fromUtc &&
+                    pair.Value.Observation.EffectiveUtc <= throughUtc)
+                .Select(pair => pair.Value.Observation)
+                .OrderByDescending(observation => observation.EffectiveUtc)
+                .ThenBy(observation => observation.CaptureId)
+                .ThenBy(observation => observation.ProjectionSha256, StringComparer.Ordinal)
+                .Take(limit)
+                .ToArray();
+            return Task.FromResult<IReadOnlyList<Observation>>(rows);
+        }
+    }
+
+    private void DemandScope(ProjectScopeKey scope)
+    {
+        ArgumentNullException.ThrowIfNull(scopes);
+        ArgumentNullException.ThrowIfNull(scope);
+        ScopeContext active = scopes.GetCurrentScope();
+
+        if (!scope.Matches(active.TenantId, active.WorkspaceId, active.ProjectId))
+            throw new InvalidOperationException("The active project scope must match the posture ledger scope.");
+    }
+
+    private readonly record struct ObservationKey(
+        Guid TenantId, Guid WorkspaceId, Guid ProjectId, Guid SubscriptionId, Guid CaptureId, string ProjectionSha256);
+
+    private readonly record struct AcceptanceKey(
+        Guid TenantId, Guid WorkspaceId, Guid ProjectId, Guid DesignationId);
+
+    private sealed record StoredObservation(string Json, Observation Observation);
+}
