@@ -372,6 +372,12 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                                                 AND SnapshotId = @SnapshotId;
                                               """;
 
+        const string deleteAiWorkloadBindingsSql = """
+                                                     DELETE FROM dbo.AzureAiWorkloadIdentityBindings
+                                                     WHERE TenantId = @TenantId
+                                                       AND SnapshotId = @SnapshotId;
+                                                     """;
+
         const string deleteIdentitiesSql = """
                                            DELETE FROM dbo.AzureInventoryIdentities
                                            WHERE TenantId = @TenantId
@@ -430,6 +436,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
             deleteExternalSourcesSql,
             deleteResourcesSql,
             deleteRelationshipsSql,
+            deleteAiWorkloadBindingsSql,
             deleteIdentitiesSql,
             deleteRoleAssignmentsSql,
             deleteDiagnosticsSql,

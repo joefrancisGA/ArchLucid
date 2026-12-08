@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 
+using ArchLucid.Application.Assurance.Fnd140;
+
 using ArchLucid.Assurance.Fnd140;
 
 const string Scope = "fnd140-synthetic-risk-acceptance";
@@ -47,7 +49,7 @@ try
 
     JsonElement receipt = product == "SecureNow"
         ? SecureNowFnd140ReceiptBoundary.Evaluate(request)
-        : Fnd140ProductReceiptEvaluator.EvaluateRequest(request, product);
+        : ConditionalRiskAcceptanceProductReceiptEvaluator.EvaluateRequest(request, product);
     byte[] receiptCanonical = Fnd140CanonicalJson.CanonicalBytes(receipt);
     Console.OpenStandardOutput().Write(receiptCanonical);
     Environment.Exit(0);
