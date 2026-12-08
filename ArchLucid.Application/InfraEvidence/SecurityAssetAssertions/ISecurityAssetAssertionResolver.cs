@@ -20,4 +20,9 @@ public interface ISecurityAssetAssertionResolver
         Guid assertionId,
         DateTime asOfUtc,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlySet<Guid>> GetActiveDeclaredInfluenceAssertionIdsAsync(
+        ProjectScopeKey scope,
+        DateTime asOfUtc,
+        CancellationToken cancellationToken = default);
 }

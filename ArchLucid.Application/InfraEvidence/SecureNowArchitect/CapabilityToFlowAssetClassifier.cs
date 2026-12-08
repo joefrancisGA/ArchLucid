@@ -23,6 +23,11 @@ internal static class CapabilityToFlowAssetClassifier
 
     public static string ResolveAssetLabel(string? resourceType, string assetNodeId)
     {
+        if (AiEgressDestinationClassifier.IsEgressDestination(resourceType))
+        {
+            return AiEgressDestinationClassifier.ResolveDestinationLabel(resourceType, assetNodeId);
+        }
+
         if (resourceType?.Contains("Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase) == true)
         {
             return "data-bearing SQL asset";

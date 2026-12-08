@@ -78,6 +78,39 @@ public sealed partial class GovernanceStickinessController
         }
     }
 
+    [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-approval-history")]
+    [ProducesResponseType(typeof(RiskExceptionConditionalApprovalHistoryView), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetRiskExceptionConditionalApprovalHistory(
+        Guid riskExceptionId,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            RiskExceptionConditionalApprovalHistoryView view =
+                await _facade.GetRiskExceptionConditionalApprovalHistoryAsync(riskExceptionId, cancellationToken);
+
+            if (view.Status == RiskExceptionConditionalApprovalHistoryStatus.NotFound)
+                return NotFound();
+
+            return Ok(view);
+        }
+        catch (ConflictException ex)
+        {
+            return MapGovernanceStickinessSealedManifestConflict(ex);
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
+        }
+    }
+
     [HttpGet("risk-exceptions")]
     [ProducesResponseType(typeof(IReadOnlyList<RiskExceptionRecord>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

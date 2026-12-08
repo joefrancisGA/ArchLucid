@@ -124,6 +124,30 @@ public sealed partial class GovernanceStickinessFacade
             ct);
     }
 
+    /// <inheritdoc />
+    public async Task<RiskExceptionConditionalApprovalHistoryView> GetRiskExceptionConditionalApprovalHistoryAsync(
+        Guid riskExceptionId,
+        CancellationToken ct)
+    {
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        await EnsureRiskExceptionInScopeAsync(scope, riskExceptionId, ct);
+
+        RiskExceptionRecord? existing = await _riskExceptionService.GetByIdAsync(scope.TenantId, riskExceptionId, ct);
+
+        if (existing?.RunId is { } runId && runId != Guid.Empty)
+        {
+            await GovernanceDispositionSealedManifestGuard.EnsureRunSealedManifestHashOrThrowAsync(
+                runId,
+                scope,
+                _authorityQueryService,
+                _manifestHashService,
+                ct);
+        }
+
+        return await _riskExceptionService.GetConditionalApprovalHistoryAsync(scope.TenantId, riskExceptionId, ct);
+    }
+
     private async Task EnsureRiskExceptionInScopeAsync(ScopeContext scope, Guid riskExceptionId, CancellationToken ct)
     {
         RiskExceptionRecord? record = await _riskExceptionService.GetByIdAsync(scope.TenantId, riskExceptionId, ct);
