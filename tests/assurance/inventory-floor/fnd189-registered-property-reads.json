@@ -17,24 +17,9 @@
       "propertyKey": "subnet.id"
     },
     {
-      "consumer": "InventoryStorageMinimumTlsVerifier",
-      "resourceType": "Microsoft.Storage/storageAccounts",
-      "propertyKey": "minimumTlsVersion"
-    },
-    {
-      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
-      "resourceType": "Microsoft.Storage/storageAccounts",
-      "propertyKey": "privateEndpointConnections"
-    },
-    {
-      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
-      "resourceType": "Microsoft.Network/routeTables",
-      "propertyKey": "routes"
-    },
-    {
-      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
-      "resourceType": "Microsoft.Network/virtualNetworks",
-      "propertyKey": "subnets"
+      "consumer": "HostedAzureInventoryResourcePropertyExpander",
+      "resourceType": "Microsoft.Network/privateEndpoints",
+      "propertyKey": "privateLinkServiceConnections"
     },
     {
       "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
@@ -43,13 +28,53 @@
     },
     {
       "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
+      "resourceType": "Microsoft.Network/virtualNetworks",
+      "propertyKey": "subnets"
+    },
+    {
+      "consumer": "AzureInventorySnapshotSubnetPlacementEdgeHydrator",
       "resourceType": "Microsoft.Web/sites",
       "propertyKey": "virtualNetworkSubnetId"
     },
     {
       "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Network/routeTables",
+      "propertyKey": "routes"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets",
+      "resourceType": "Microsoft.Network/routeTables",
+      "propertyKey": "routes"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
       "resourceType": "Microsoft.Sql/servers",
       "propertyKey": "virtualNetworkRules"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.DocumentDB/databaseAccounts",
+      "propertyKey": "virtualNetworkRules"
+    },
+    {
+      "consumer": "InventoryStorageMinimumTlsVerifier",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "propertyKey": "minimumTlsVersion"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.ContainerService/managedClusters",
+      "propertyKey": "agentPoolProfiles"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.EventHub/namespaces",
+      "propertyKey": "networkRuleSets"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.ServiceBus/namespaces",
+      "propertyKey": "networkRuleSets"
     }
   ]
 }
