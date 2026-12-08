@@ -47,6 +47,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         {
             AddVirtualMachineNetworkProfileProperties(propertiesElement, properties);
             AddVirtualMachineStorageProfileProperties(propertiesElement, properties);
+            AddVirtualMachinePlacementAndDiagnosticsProperties(propertiesElement, properties);
         }
 
         if (resourceType.Contains("networkInterfaces", StringComparison.OrdinalIgnoreCase))
@@ -308,6 +309,7 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddManagedDiskNetworkProperties(propertiesElement, properties);
             AddJsonObjectProperty(propertiesElement, properties, "encryption");
             AddJsonObjectProperty(propertiesElement, properties, "creationData");
+            AddArmReferenceProperty(propertiesElement, properties, "diskAccessId");
         }
 
         if (resourceType.Equals("Microsoft.Network/ipGroups", StringComparison.OrdinalIgnoreCase))
@@ -646,6 +648,41 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddJsonArrayProperty(propertiesElement, properties, "secrets");
         }
 
+        if (resourceType.Equals("Microsoft.Web/serverFarms", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.Web/serverfarms", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "hostingEnvironmentProfile");
+        }
+
+        if (resourceType.Contains("virtualHubs", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/routingIntent", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "routingPolicies");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/components", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "WorkspaceResourceId");
+        }
+
+        if (resourceType.Equals("Microsoft.Insights/dataCollectionRules", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonObjectProperty(propertiesElement, properties, "destinations");
+        }
+
+        if (resourceType.Contains("/linkedServers", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("Microsoft.Cache/redis", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "linkedRedisCacheId");
+        }
+
+        if (resourceType.Contains("/replicationLinks", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("Microsoft.Sql/servers", StringComparison.OrdinalIgnoreCase))
+        {
+            AddArmReferenceProperty(propertiesElement, properties, "partnerServer");
+            AddArmReferenceProperty(propertiesElement, properties, "partnerDatabase");
+        }
+
         return properties;
     }
 
@@ -875,6 +912,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                 }
 
                 AddNicApplicationSecurityGroupIds(ipConfigurationProperties, properties, index);
+                AddNicBackendAttachmentIds(ipConfigurationProperties, properties, index);
 
                 if (index == 0 && !string.IsNullOrWhiteSpace(subnetId))
                 {
@@ -883,6 +921,94 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             }
 
             index++;
+        }
+    }
+
+    private static void AddVirtualMachinePlacementAndDiagnosticsProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "availabilitySet");
+        AddArmReferenceProperty(propertiesElement, properties, "proximityPlacementGroup");
+
+        if (!propertiesElement.TryGetProperty("diagnosticsProfile", out JsonElement diagnosticsProfile)
+            || diagnosticsProfile.ValueKind is not JsonValueKind.Object
+            || !diagnosticsProfile.TryGetProperty("bootDiagnostics", out JsonElement bootDiagnostics)
+            || bootDiagnostics.ValueKind is not JsonValueKind.Object)
+        {
+            return;
+        }
+
+        if (bootDiagnostics.TryGetProperty("storageUri", out JsonElement storageUriElement)
+            && storageUriElement.ValueKind is JsonValueKind.String)
+        {
+            string? storageUri = storageUriElement.GetString();
+
+            if (!string.IsNullOrWhiteSpace(storageUri))
+            {
+                properties["diagnosticsProfile.bootDiagnostics.storageUri"] = storageUri.Trim();
+            }
+        }
+    }
+
+    private static void AddNicBackendAttachmentIds(
+        JsonElement ipConfigurationProperties,
+        Dictionary<string, object?> properties,
+        int ipConfigurationIndex)
+    {
+        AddNicReferenceArrayIds(
+            ipConfigurationProperties,
+            properties,
+            ipConfigurationIndex,
+            "loadBalancerBackendAddressPools",
+            "loadBalancerBackendAddressPool.id");
+
+        AddNicReferenceArrayIds(
+            ipConfigurationProperties,
+            properties,
+            ipConfigurationIndex,
+            "applicationGatewayBackendAddressPools",
+            "applicationGatewayBackendAddressPool.id");
+
+        if (ipConfigurationProperties.TryGetProperty("gatewayLoadBalancer", out JsonElement gatewayLoadBalancer)
+            && gatewayLoadBalancer.ValueKind is JsonValueKind.Object
+            && gatewayLoadBalancer.TryGetProperty("id", out JsonElement gatewayIdElement)
+            && gatewayIdElement.ValueKind is JsonValueKind.String)
+        {
+            string? gatewayId = gatewayIdElement.GetString();
+
+            if (!string.IsNullOrWhiteSpace(gatewayId))
+            {
+                properties[$"gatewayLoadBalancer.id[{ipConfigurationIndex}]"] = gatewayId.Trim();
+            }
+        }
+    }
+
+    private static void AddNicReferenceArrayIds(
+        JsonElement ipConfigurationProperties,
+        Dictionary<string, object?> properties,
+        int ipConfigurationIndex,
+        string arrayPropertyName,
+        string flattenedKeyPrefix)
+    {
+        if (!ipConfigurationProperties.TryGetProperty(arrayPropertyName, out JsonElement pools)
+            || pools.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int poolIndex = 0;
+
+        foreach (JsonElement pool in pools.EnumerateArray())
+        {
+            string? poolId = TryReadNestedString(pool, "id");
+
+            if (!string.IsNullOrWhiteSpace(poolId))
+            {
+                properties[$"{flattenedKeyPrefix}[{ipConfigurationIndex}:{poolIndex}]"] = poolId.Trim();
+            }
+
+            poolIndex++;
         }
     }
 
@@ -2338,6 +2464,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
     {
         AddJsonArrayProperty(propertiesElement, properties, "virtualNetworkLinks");
         AddJsonArrayProperty(propertiesElement, properties, "forwardingRules");
+        AddJsonArrayProperty(propertiesElement, properties, "dnsResolverOutboundEndpoints");
     }
 
     private static void AddVirtualNetworkDdosProperties(
