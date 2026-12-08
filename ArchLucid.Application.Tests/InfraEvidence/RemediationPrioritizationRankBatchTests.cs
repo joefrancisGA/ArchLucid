@@ -1,6 +1,7 @@
 using ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -103,6 +104,66 @@ public sealed class RemediationPrioritizationRankBatchTests
                 It.Is<IReadOnlyList<RemediationPrioritizationScoreMutation>>(rows => rows.Count == 2),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task RankOpenFindings_sets_ai_agent_exposure_from_metadata()
+    {
+        Guid findingId = Guid.NewGuid();
+
+        Mock<IProjectScopedOperationalSecurityFindingRepository> findingRepository = new();
+        findingRepository
+            .Setup(item => item.ListByScopeAsync(It.IsAny<ProjectScopeKey>(), OperationalSecurityFindingStatus.Open, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([CreateFinding(findingId)]);
+
+        findingRepository
+            .Setup(item => item.ListMetadataByFindingIdsInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.IsAny<IReadOnlyList<Guid>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([
+                new OperationalSecurityFindingMetadataRecord
+                {
+                    FindingId = findingId,
+                    TenantId = TenantId,
+                    MetadataKey = SecureNowArchitectConstants.AiAgentExposureMetadataKey,
+                    MetadataValue = "true",
+                },
+            ]);
+
+        Mock<IOperationalSecurityExceptionRepository> exceptionRepository = new();
+        exceptionRepository
+            .Setup(item => item.ListByScopeAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        Mock<IRemediationPatternMatchRepository> matchRepository = new();
+        matchRepository
+            .Setup(item => item.ListActiveMatchesByOpenFindingInScopeAsync(It.IsAny<ProjectScopeKey>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, RemediationPatternMatchResultRecord>());
+
+        Mock<IRemediationPatternRepository> patternRepository = new();
+        patternRepository
+            .Setup(item => item.TryGetVersionsAsync(
+                TenantId,
+                It.IsAny<IReadOnlyList<RemediationPatternVersionKey>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        Mock<IRemediationPrioritizationRepository> prioritizationRepository = new();
+        prioritizationRepository
+            .Setup(item => item.TryGetWeightsAsync(TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((RemediationPrioritizationWeightsRecord?)null);
+
+        RemediationPrioritizationService sut = new(
+            findingRepository.Object,
+            exceptionRepository.Object,
+            matchRepository.Object,
+            patternRepository.Object,
+            prioritizationRepository.Object);
+
+        IReadOnlyList<RemediationPrioritizedFinding> ranked = await sut.RankOpenFindingsAsync(CreateScope(), "operator");
+
+        ranked.Should().ContainSingle().Which.AiAgentExposure.Should().BeTrue();
     }
 
     [Fact]

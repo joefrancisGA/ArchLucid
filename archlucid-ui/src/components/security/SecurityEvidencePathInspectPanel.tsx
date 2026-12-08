@@ -91,6 +91,7 @@ import {
 } from "@/lib/product-line/path-inspect-long-path-id-honesty-copy";
 import { PATH_INSPECT_PARTIAL_CAPTURE_LINE } from "@/lib/product-line/path-inspect-partial-capture-honesty-copy";
 import { SecureNowInfraPartialCaptureStrip } from "@/components/product-line/SecureNowInfraPartialCaptureStrip";
+import { SecureNowAiAgentExposureStatusTags } from "@/components/security/SecureNowAiAgentExposureStatusTags";
 import { RemediationFactoryRankedPathAskHandoff } from "@/components/remediation-factory/RemediationFactoryRankedPathAskHandoff";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { useLatestSnapshotCaptureIsPartial } from "@/hooks/use-latest-snapshot-capture-partial";
@@ -1141,6 +1142,10 @@ export function SecurityEvidencePathInspectPanel(props: {
             <StatusTag
               kind={securityEvidencePathConfidenceBandStatusKind(pathQuery.data.pathConfidenceBand)}
               label={formatSecurityEvidencePathConfidenceBandLabel(pathQuery.data.pathConfidenceBand)}
+            />
+            <SecureNowAiAgentExposureStatusTags
+              title={findingQuery.data?.title ?? null}
+              metadata={findingQuery.data?.metadata ?? null}
             />
             <PathConfidenceWhy band={pathQuery.data.pathConfidenceBand} />
             <PathBandWeakestHopLimitNote pathBand={pathQuery.data.pathConfidenceBand} weakestHop={pathQuery.data.weakestHop} />
