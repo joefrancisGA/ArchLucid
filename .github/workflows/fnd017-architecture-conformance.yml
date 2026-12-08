@@ -2,6 +2,20 @@ name: FND-017 Architecture Conformance Advisory
 on:
   pull_request:
     branches: [master, main]
+    paths:
+      - ".github/workflows/fnd017-architecture-conformance.yml"
+      - "ArchLucid.Api/Security/CentralAuthorizationDecisions.cs"
+      - "ArchLucid.Api/Security/SqlCentralAuthorizationAudit.cs"
+      - "config/architecture/fnd017-conformance-rules.json"
+      - "scripts/architecture/fnd010_adoption_census.py"
+      - "scripts/architecture/fnd017_conformance.py"
+      - "scripts/ci/**"
+      - "scripts/integration/fnd014_isolated_dry_run.py"
+      - "scripts/integration/fnd015_rollback_planner.py"
+      - "scripts/integration/fnd016_recovery_stop_gate.py"
+      - "scripts/integration/fnd016_remediation_safety_controller.py"
+      - "scripts/tests/test_fnd010_adoption_census.py"
+      - "scripts/tests/test_fnd017_conformance.py"
   workflow_dispatch:
 permissions:
   contents: read
