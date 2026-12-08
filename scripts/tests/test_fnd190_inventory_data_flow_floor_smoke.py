@@ -48,6 +48,16 @@ class Fnd190InventoryDataFlowFloorSmokeTests(unittest.TestCase):
         self.assertIn("adf-linked-services.json", companions)
         self.assertIn("adf-pipeline-flows.json", companions)
 
+    def test_hosted_golden_zip_expected_json_is_present(self) -> None:
+        path = FLOOR_DIR / "fnd190-hosted-golden-zip-expected.json"
+        self.assertTrue(path.is_file())
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload.get("schemaVersion"), 1)
+        self.assertEqual(payload.get("zipBuilder"), "HostedAzureExtractorZipBuilder")
+        entries = payload.get("expectZipEntries")
+        self.assertIn("manifest.json", entries)
+        self.assertIn("adf-linked-services.json", entries)
+
 
 if __name__ == "__main__":
     unittest.main()
