@@ -229,7 +229,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             reachability.Object,
             Mock.Of<IToxicCombinationEngine>(e => e.RunAsync(It.IsAny<ScopeContext>(), Id(72), Actor, It.IsAny<CancellationToken>(), null)
                 == Task.FromResult(new PrivilegePathEngineResult { Succeeded = true })),
-            Mock.Of<ICapabilityToFlowEngine>(e => e.RunAsync(It.IsAny<ScopeContext>(), Id(72), Actor, It.IsAny<CancellationToken>())
+            Mock.Of<ICapabilityToFlowEngine>(e => e.RunAsync(It.IsAny<ScopeContext>(), Id(72), Actor, It.IsAny<CancellationToken>(), null)
                 == Task.FromResult(new PrivilegePathEngineResult { Succeeded = true })),
             Mock.Of<ISharedControlBlastRadiusEngine>(e => e.RunAsync(It.IsAny<ScopeContext>(), Id(72), Actor, It.IsAny<CancellationToken>())
                 == Task.FromResult(new PrivilegePathEngineResult { Succeeded = true })),

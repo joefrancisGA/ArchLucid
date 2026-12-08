@@ -17,7 +17,8 @@ public sealed class CapabilityToFlowEngine(
         ScopeContext scope,
         Guid snapshotId,
         string actorId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SecureNowArchitectEngineRunScope? runScope = null)
     {
         ArgumentNullException.ThrowIfNull(scope);
 
@@ -41,7 +42,7 @@ public sealed class CapabilityToFlowEngine(
         }
 
         IReadOnlyList<CapabilityToFlowCandidate> candidates =
-            CapabilityToFlowEnumerator.Enumerate(snapshot, new PrivilegePathEngineOptions(), analysisSnapshot);
+            CapabilityToFlowEnumerator.Enumerate(snapshot, new PrivilegePathEngineOptions(), analysisSnapshot, runScope);
 
         if (candidates.Count == 0)
         {
