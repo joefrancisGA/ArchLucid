@@ -15,7 +15,7 @@ import {
   type CompareFindingLifecycleSummary,
 } from "@/lib/compare-finding-lifecycle";
 import { coerceCompareQualityDeltaCounts, type CompareQualityDeltaCounts } from "@/lib/review-quality/compare-quality-delta";
-import { canonicalizeDemoRunId } from "@/lib/demo-run-canonical";
+import { isDistinctCompareRunPair } from "@/lib/compare/is-distinct-compare-run-pair";
 import { createOperatorQueryHook } from "@/lib/query/create-operator-query-hook";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 
@@ -67,24 +67,13 @@ async function fetchCompareFindingCorrelation(
   }
 }
 
-function isComparePairEnabled(baselineRunId: string | null, targetRunId: string | null): boolean {
-  const baseline = baselineRunId?.trim() ?? "";
-  const target = targetRunId?.trim() ?? "";
-
-  if (baseline.length === 0 || target.length === 0) {
-    return false;
-  }
-
-  return canonicalizeDemoRunId(baseline).toLowerCase() !== canonicalizeDemoRunId(target).toLowerCase();
-}
-
 export function useCompareFindingCorrelationQuery(
   baselineRunId: string | null,
   targetRunId: string | null,
 ) {
   const baseline = baselineRunId?.trim() ?? "";
   const target = targetRunId?.trim() ?? "";
-  const enabled = isComparePairEnabled(baselineRunId, targetRunId);
+  const enabled = isDistinctCompareRunPair(baseline, target);
 
   return createOperatorQueryHook<CompareFindingCorrelationQueryData>({
     queryKey: operatorQueryKeys.compareRunsEndToEnd(baseline, target),
