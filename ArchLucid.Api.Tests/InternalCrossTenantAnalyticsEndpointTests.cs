@@ -1,7 +1,9 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 using ArchLucid.Api.Models.Analytics;
+using ArchLucid.Core.Authorization;
 
 using FluentAssertions;
 
@@ -12,6 +14,21 @@ namespace ArchLucid.Api.Tests;
 [Trait("Suite", "Core")]
 public sealed class InternalCrossTenantAnalyticsEndpointTests
 {
+    [SkippableFact]
+    public async Task GetCrossTenant_with_tenant_admin_jwt_returns_forbidden()
+    {
+        await using JwtLocalSigningWebAppFactory factory = new();
+        string token = factory.MintLocalBearerJwt("TenantAdminUser", [ArchLucidRoles.Admin]);
+
+        using HttpClient client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        IntegrationTestBase.WireDefaultSqlIntegrationScopeHeaders(client);
+
+        HttpResponseMessage response = await client.GetAsync("/v1/internal/analytics/cross-tenant");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     [Fact]
     public async Task GetCrossTenant_returns_ok_with_numeric_shape()
     {
