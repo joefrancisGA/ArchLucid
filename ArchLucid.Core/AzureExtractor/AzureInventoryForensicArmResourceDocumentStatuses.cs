@@ -8,4 +8,6 @@ public static class AzureInventoryForensicArmResourceDocumentStatuses
     public const string ReaderGetFailed = "readerGetFailed";
 
     public const string OmittedPackageSizeCap = "omittedPackageSizeCap";
+
+    public const string SpilledInPackage = "spilledInPackage";
 }

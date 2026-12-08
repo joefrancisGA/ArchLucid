@@ -747,4 +747,40 @@ public sealed class HostedAzureExtractorZipBuilderTests
         Assert.Contains(armId, forensicJson, StringComparison.Ordinal);
         Assert.Contains("supportsHttpsTrafficOnly", forensicJson, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void BuildZip_writes_spilled_forensic_arm_document_to_package_entry()
+    {
+        const string armId =
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string document =
+            """{"id":"ARM","type":"Microsoft.Storage/storageAccounts","properties":{"provisioningState":"Succeeded","padding":"xxxxxxxxxx"}}""";
+        string spillEntry = AzureInventoryForensicArmResourceDocumentSpillPaths.BuildEntryPath(armId);
+        AzureInventoryForensicArmResourceDocumentRow forensicRow = new()
+        {
+            ResourceId = armId,
+            ResourceType = "Microsoft.Storage/storageAccounts",
+            CaptureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet,
+            Status = AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage,
+            DocumentJson = document,
+            PackageSpillEntry = spillEntry,
+        };
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            Array.Empty<HostedAzureArmResourceRecord>(),
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            forensicArmResourceDocuments: [forensicRow]);
+
+        using MemoryStream stream = new(zipBytes);
+        AzureExtractorPackageInventoryReadResult inventory = AzureExtractorPackageInventoryReader.TryReadFromZip(stream);
+
+        Assert.True(inventory.Succeeded);
+        Assert.True(inventory.ForensicArmResourceDocumentsFilePresent);
+        AzureInventoryForensicArmResourceDocumentRow resolved = Assert.Single(inventory.ForensicArmResourceDocuments);
+        Assert.Equal(armId, resolved.ResourceId);
+        Assert.Equal(spillEntry, resolved.PackageSpillEntry);
+        Assert.Contains("padding", resolved.DocumentJson, StringComparison.Ordinal);
+    }
 }

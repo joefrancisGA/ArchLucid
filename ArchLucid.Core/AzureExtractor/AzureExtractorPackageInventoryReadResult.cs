@@ -382,6 +382,18 @@ public sealed class AzureExtractorPackageInventoryReadResult
         init;
     }
 
+    public IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> ForensicArmResourceDocuments
+    {
+        get;
+        init;
+    } = [];
+
+    public bool ForensicArmResourceDocumentsFilePresent
+    {
+        get;
+        init;
+    }
+
     public static AzureExtractorPackageInventoryReadResult Failed(string error) =>
         new() { Succeeded = false, Error = error };
 }
