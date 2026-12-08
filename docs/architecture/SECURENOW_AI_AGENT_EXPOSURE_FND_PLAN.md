@@ -153,7 +153,7 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 | --- | --- | --- |
 | **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
 | **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
-| **187** | Matchers, seed augmenter (all AI workload + identity binding seeds on every neighborhood expand), finding projector, factory filters + UI tags | Buyer-demo workspace; capability-to-flow neighborhood scope |
+| **187** | Matchers, seed augmenter, finding projector, factory filters + UI tags, neighborhood capability-to-flow with `runScope`, privilege E2E + regression negatives | Buyer-demo workspace; FND-193 full matrix |
 | **188** | Write matcher + `aiRetrievalStoreWriteExposure` metadata on tagged privilege findings | Pack copy; standalone finding type if product wants split |
 | **189** | — | Capability-to-flow from AI-bound identities |
 | **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |

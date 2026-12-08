@@ -233,7 +233,7 @@ public sealed class SecureNowAnalysisPipelineTests(ITestOutputHelper output)
             _ranking = new PathRankingEngine(paths.Object, ranks.Object, assertions.Object, snapshots.Object, NullLogger<PathRankingEngine>.Instance);
             _routing = new SecurityEvidencePathRoutingSyncService(snapshots.Object, paths.Object, Mock.Of<ISecurityEvidencePathRoutingRepository>());
             _cut = new CutPointAnalysisEngine(paths.Object, ranks.Object, cuts.Object, snapshots.Object, patterns.Object, NullLogger<CutPointAnalysisEngine>.Instance);
-            NeighborhoodRunner = new(snapshots.Object, new(paths.Object), _privilege, _reachability, _toxic, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
+            NeighborhoodRunner = new(snapshots.Object, new(paths.Object), _privilege, _reachability, _capability, _toxic, Mock.Of<IAuditService>(), NullLogger<SecureNowArchitectNeighborhoodRunner>.Instance);
             Mock<IScopeContextProvider> scopes = new();
             scopes.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
             IOptions<SecureNowArchitectNeighborhoodOptions> options = Options.Create(new SecureNowArchitectNeighborhoodOptions { FullRecompute = !hasPrior });
