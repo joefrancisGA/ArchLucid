@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | *(empty)* |
+| 46 | Aspects-0048 | `cursor/test-aspects-0048-fix-577a` | Vitest guards for ledger **D0097–D0103** (`TEST-ASPECTS-0048`) |
 
 ## Completed (merged / trunk)
 

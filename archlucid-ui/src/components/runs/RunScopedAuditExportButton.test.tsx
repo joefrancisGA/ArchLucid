@@ -93,6 +93,28 @@ describe("RunScopedAuditExportButton", () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it("does not hide the control while authority is loading for a Reader principal", () => {
+    mockUseOperatorNavAuthority.mockReturnValue({
+      isAuthorityLoading: true,
+      currentPrincipal: {
+        roleClaimValues: ["Reader"],
+        primaryAppRole: "Reader",
+      },
+    } as ReturnType<typeof useOperatorNavAuthority>);
+
+    render(<RunScopedAuditExportButton runId="run-123" manifestVersion="manifest-123" enginesSucceeded={41} />);
+
+    expect(screen.getByTestId("run-scoped-audit-export")).toBeInTheDocument();
+  });
+
+  it("renders nothing when run id is whitespace-only", () => {
+    mockPrincipal(["Auditor"], "Auditor");
+
+    const { container } = render(<RunScopedAuditExportButton runId="   " />);
+
+    expect(container.firstChild).toBeNull();
+  });
+
   it("shows role hint when Operator lacks Auditor claims", () => {
     mockPrincipal(["Operator"], "Operator");
 
