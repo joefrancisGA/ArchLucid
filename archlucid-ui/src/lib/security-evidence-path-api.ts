@@ -324,10 +324,20 @@ export async function fetchOperationalSecurityFindingDetail(
     return null;
   }
 
+  const metadataRaw = Array.isArray(raw.metadata) ? raw.metadata : [];
+
   return {
     findingId: mapStoredLabel(findingRaw.findingId, findingId.trim()),
     pathId: mapOptionalTrimmedString(findingRaw.pathId),
     title: mapOptionalTrimmedString(findingRaw.title),
+    metadata: metadataRaw.map((row) => {
+      const record = row as Record<string, unknown>;
+
+      return {
+        metadataKey: mapStoredLabel(record.metadataKey, ""),
+        metadataValue: mapOptionalTrimmedString(record.metadataValue),
+      };
+    }),
   };
 }
 
