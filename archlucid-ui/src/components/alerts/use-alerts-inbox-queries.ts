@@ -41,6 +41,7 @@ export function useAlertsInboxPageQuery(args: {
   readonly status: string;
   readonly cursor: string;
   readonly initialModel: AlertsInboxPageModel | null;
+  readonly enabled?: boolean;
 }) {
   const scope = useOperatorScopeQueryKey();
   const statusFilter = args.status === ALERTS_INBOX_ALL_STATUSES_VALUE ? null : args.status;
@@ -52,6 +53,7 @@ export function useAlertsInboxPageQuery(args: {
   const query = useQuery({
     queryKey: operatorQueryKeys.alertsInboxPage(scope, { statusFilter, cursor: args.cursor }),
     queryFn: () => fetchAlertsInboxPage(statusFilter, args.cursor),
+    enabled: args.enabled ?? true,
     initialData:
       matchesInitialSnapshot && args.initialModel !== null
         ? {

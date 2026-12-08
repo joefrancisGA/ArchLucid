@@ -6,13 +6,15 @@ export type RemediationFactoryRankedPathViewCounts = {
   readonly publicExposure: number;
   readonly privilege: number;
   readonly insufficientEvidence: number;
+  readonly aiAgentExposure: number;
 };
 
 export type RemediationFactoryRankedPathViewValue =
   | "all"
   | "public-exposure"
   | "privilege"
-  | "insufficient-evidence";
+  | "insufficient-evidence"
+  | "ai-agent-exposure";
 
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
@@ -23,6 +25,7 @@ export function isRemediationFactoryRankedPathViewFiltered(
     normalized === "public-exposure"
     || normalized === "privilege"
     || normalized === "insufficient-evidence"
+    || normalized === "ai-agent-exposure"
   );
 }
 
@@ -33,6 +36,10 @@ export function remediationFactoryRankedPathMatchesView(
 ): boolean {
   if (view === "all") {
     return true;
+  }
+
+  if (view === "ai-agent-exposure") {
+    return row.aiAgentExposure === true;
   }
 
   return resolveRemediationFactoryPathViewForRankedPath(row) === view;
@@ -46,6 +53,7 @@ export function computeRemediationFactoryRankedPathViewCounts(
     publicExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("public-exposure", row)).length,
     privilege: rows.filter((row) => remediationFactoryRankedPathMatchesView("privilege", row)).length,
     insufficientEvidence: rows.filter((row) => remediationFactoryRankedPathMatchesView("insufficient-evidence", row)).length,
+    aiAgentExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("ai-agent-exposure", row)).length,
   };
 }
 
@@ -58,6 +66,7 @@ export function normalizeRemediationFactoryPathViewQuery(
     trimmed === "public-exposure"
     || trimmed === "privilege"
     || trimmed === "insufficient-evidence"
+    || trimmed === "ai-agent-exposure"
   ) {
     return trimmed;
   }
@@ -117,6 +126,8 @@ export function remediationFactoryRankedPathViewFilteredCount(
       return counts.privilege;
     case "insufficient-evidence":
       return counts.insufficientEvidence;
+    case "ai-agent-exposure":
+      return counts.aiAgentExposure;
     default: {
       const _exhaustive: never = view;
 
