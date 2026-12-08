@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "family": "privateEndpoints",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Network/privateEndpoints",
+      "promisedKeys": [
+        "subnet.id",
+        "privateLinkServiceId",
+        "privateLinkServiceId[0]",
+        "privateLinkServiceConnections"
+      ]
+    }
+  ]
+}
