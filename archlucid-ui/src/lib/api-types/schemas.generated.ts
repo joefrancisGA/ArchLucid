@@ -13006,6 +13006,7 @@ export interface components {
         PolicyPackCoverageProofChecklistPayload: {
             headline?: null | string;
             unprovenAgentRules?: components["schemas"]["PolicyPackCoverageProofUnprovenAgentRuleRow"][];
+            agenticPolicyPackId?: null | string;
         };
     };
     responses: never;

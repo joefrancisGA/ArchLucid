@@ -36,4 +36,27 @@ public static class AgenticAiMcpGovernanceScopeAssignedRuleKeys
 
         return keys;
     }
+
+    public static Guid? TryGetFirstAgenticPolicyPackId(string? governanceScopeJson)
+    {
+        if (string.IsNullOrWhiteSpace(governanceScopeJson))
+            return null;
+
+        ExecutedEffectiveGovernanceSnapshotDescriptor? descriptor =
+            ExecutedEffectiveGovernanceSnapshotJson.TryDeserialize(governanceScopeJson);
+
+        if (descriptor?.PackAssignments is not { Count: > 0 } assignments)
+            return null;
+
+        foreach (CommittedGovernancePackAssignmentSnapshot assignment in assignments)
+        {
+            if (!AgenticAiMcpPackAssignmentDetector.ContainsAgenticRuleKeys(assignment))
+                continue;
+
+            if (assignment.PolicyPackId != Guid.Empty)
+                return assignment.PolicyPackId;
+        }
+
+        return null;
+    }
 }

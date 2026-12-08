@@ -7,7 +7,15 @@ on:
       - '.github/workflows/fnd136-conditional-approval-history.yml'
       - 'ArchLucid.Contracts/Governance/RiskExceptionConditionalApprovalBasis.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/IRiskExceptionConditionalApprovalReader.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/IRiskExceptionConditionalApprovalWriter.cs'
       - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/NoOpConditionalApprovalHistoryReader.cs'
+      - 'ArchLucid.Core/Persistence/ApplicationPorts/Data/Repositories/UnavailableRiskExceptionConditionalApprovalWriter.cs'
+      - 'ArchLucid.Contracts/Governance/RecordRiskExceptionConditionalApprovalRequest.cs'
+      - 'ArchLucid.Application/Governance/RiskExceptionConditionalApprovalRecordingService.cs'
+      - 'ArchLucid.Application.Tests/Governance/RiskExceptionConditionalApprovalRecordingServiceTests.cs'
+      - 'ArchLucid.Persistence/Migrations/*_RiskExceptionConditionalApprovalWriterRole.sql'
+      - 'ArchLucid.Host.Composition/Configuration/SqlStorageProviderRegistrar.ConditionalApprovalWriter.cs'
+      - 'ArchLucid.Api/Controllers/Governance/GovernanceStickinessController.Exceptions.cs'
       - 'ArchLucid.Persistence/Data/Repositories/*ConditionalApproval*.cs'
       - 'ArchLucid.Persistence/Data/Repositories/SqlRiskExceptionRepository*.cs'
       - 'ArchLucid.Persistence/Migrations/*_RiskExceptionConditionalApprovalHistory.sql'
@@ -55,7 +63,7 @@ jobs:
       - name: Run the exact scoped contract and disposable SQL tests
         run: >-
           dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~ConditionalApprovalBasisCodecTests|FullyQualifiedName~RiskExceptionConditionalApprovalSqlTests'
+          --filter 'FullyQualifiedName~ConditionalApprovalBasisCodecTests|FullyQualifiedName~RiskExceptionConditionalApprovalSqlTests|FullyQualifiedName~SqlRiskExceptionConditionalApprovalWriterTests'
           --results-directory "$RUNNER_TEMP/fnd136" --logger 'trx;LogFileName=approval-history.trx'
       - name: Require the contract and all five named SQL cases without skips
         run: |

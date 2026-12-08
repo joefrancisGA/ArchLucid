@@ -14696,6 +14696,21 @@ BEGIN
 END;
 GO
 
+/* FND-136: append-only writer principal (ConnectionStrings:ArchLucidConditionalApprovalWriter). */
+IF DATABASE_PRINCIPAL_ID(N'ArchLucidConditionalApprovalWriter') IS NULL
+   AND HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'ALTER ANY ROLE') = 1
+    CREATE ROLE [ArchLucidConditionalApprovalWriter] AUTHORIZATION [dbo];
+GO
+
+IF DATABASE_PRINCIPAL_ID(N'ArchLucidConditionalApprovalWriter') IS NOT NULL
+   AND OBJECT_ID(N'dbo.RiskExceptionConditionalApprovals', N'U') IS NOT NULL
+   AND HAS_PERMS_BY_NAME(N'dbo.RiskExceptionConditionalApprovals', N'OBJECT', N'CONTROL') = 1
+BEGIN
+    GRANT SELECT, INSERT ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidConditionalApprovalWriter];
+    DENY UPDATE, DELETE ON OBJECT::dbo.RiskExceptionConditionalApprovals TO [ArchLucidConditionalApprovalWriter];
+END;
+GO
+
 /* FND-137: derived per-project revalidation bindings and reverse lookup keys (application-maintained projection). */
 IF OBJECT_ID(N'dbo.RiskExceptionConditionalRevalidationBindings', N'U') IS NULL
 BEGIN

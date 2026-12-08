@@ -110,6 +110,9 @@ public sealed partial class PreFinalizeChecklistService
                 Headline = AgenticAiMcpPackCoverageProofDiagnostics.FormatCoverageProofHeadline(
                     proof.UnprovenAssignmentCount),
                 UnprovenAgentRules = proof.UnprovenAgentRules,
+                AgenticPolicyPackId = AgenticAiMcpGovernanceScopeAssignedRuleKeys
+                    .TryGetFirstAgenticPolicyPackId(updatedScopeJson)
+                    ?.ToString("D"),
             },
         };
     }

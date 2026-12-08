@@ -78,6 +78,7 @@ internal sealed partial class SqlStorageProviderRegistrar : IStorageProviderRegi
             scriptPath,
             enforceServerCertificateTrust);
         RegisterTenantRepositories(services, configuration);
+        RegisterConditionalApprovalWriter(services, configuration);
 
         RegisterAdvisoryDraftOperations(services);
 

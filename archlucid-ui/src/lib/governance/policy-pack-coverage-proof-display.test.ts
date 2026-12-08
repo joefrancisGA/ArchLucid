@@ -21,6 +21,7 @@ describe("resolvePolicyPackCoverageProofDisplay", () => {
       baseItem({
         policyPackCoverageProof: {
           headline: "1 assigned pack(s) lack evaluation proof.",
+          agenticPolicyPackId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
           unprovenAgentRules: [
             { ruleId: "agent-registry-001", proofKind: "GPI manifest", reason: "missing surface" },
           ],
@@ -32,6 +33,7 @@ describe("resolvePolicyPackCoverageProofDisplay", () => {
     expect(display?.unprovenRuleSummaries).toEqual([
       "agent-registry-001 (GPI manifest): missing surface",
     ]);
+    expect(display?.agenticPolicyPackId).toBe("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
   });
 
   it("falls back to detail parsing when structured payload absent", () => {

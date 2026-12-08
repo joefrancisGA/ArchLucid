@@ -3,6 +3,7 @@ using ArchLucid.Api.Http.Governance;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
 using ArchLucid.Application.Governance.Stickiness;
+using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
@@ -71,6 +72,63 @@ public sealed partial class GovernanceStickinessController
         catch (GoldenManifestVersionNotFoundException ex)
         {
             return this.NotFoundProblem(ex.Message, ProblemTypes.ManifestNotFound);
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
+    // idempotency-posture: operator-documented-safe-retry
+    [HttpPost("risk-exceptions/{riskExceptionId:guid}/conditional-approval-history")]
+    [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
+    [ProducesResponseType(typeof(RiskExceptionConditionalApprovalHistoryView), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [MutatingAuditExcluded("Audit: RiskExceptionConditionalApprovalRecordingService logs RiskExceptionConditionalApprovalRecorded.")]
+    public async Task<IActionResult> RecordRiskExceptionConditionalApproval(
+        Guid riskExceptionId,
+        [FromBody] RecordRiskExceptionConditionalApprovalRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? bodyProblem =
+            GovernanceStickinessControllerCore.ValidateRequestBodyRequired(request).ToBadRequestProblemOrNull(this);
+
+        if (bodyProblem is not null)
+            return bodyProblem;
+
+        IActionResult? validation =
+            GovernanceStickinessHttpMapper.ValidateRecordRiskExceptionConditionalApproval(request!)
+                .ToBadRequestProblemOrNull(this);
+
+        if (validation is not null)
+            return validation;
+
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            RiskExceptionConditionalApprovalHistoryView view =
+                await _facade.RecordRiskExceptionConditionalApprovalAsync(riskExceptionId, request!, cancellationToken);
+
+            return Ok(view);
+        }
+        catch (ConflictException ex)
+        {
+            return MapGovernanceStickinessSealedManifestConflict(ex);
+        }
+        catch (InvalidOperationException ex) when (ex is ConditionalApprovalWriterUnavailableException)
+        {
+            return this.ServiceUnavailableProblem(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.NotFoundProblem(ex.Message, ProblemTypes.ResourceNotFound);
         }
         catch (ArgumentException ex)
         {

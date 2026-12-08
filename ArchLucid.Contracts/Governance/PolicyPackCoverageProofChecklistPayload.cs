@@ -14,4 +14,11 @@ public sealed class PolicyPackCoverageProofChecklistPayload
         get;
         init;
     } = [];
+
+    /// <summary>First in-scope pack id for an assignment with <c>agent-*</c> rule keys (pack detail deep link).</summary>
+    public string? AgenticPolicyPackId
+    {
+        get;
+        init;
+    }
 }

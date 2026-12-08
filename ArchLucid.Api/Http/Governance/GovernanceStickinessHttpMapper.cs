@@ -106,6 +106,55 @@ public static class GovernanceStickinessHttpMapper
         return null;
     }
 
+    public static GovernanceHttpValidation? ValidateRecordRiskExceptionConditionalApproval(
+        RecordRiskExceptionConditionalApprovalRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (string.IsNullOrWhiteSpace(request.OwnerUserId))
+            return new GovernanceHttpValidation("ownerUserId is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.ApproverUserId))
+            return new GovernanceHttpValidation("approverUserId is required.", ProblemTypes.ValidationFailed);
+
+        if (request.ApprovalReceiptId == Guid.Empty)
+            return new GovernanceHttpValidation("approvalReceiptId is required.", ProblemTypes.ValidationFailed);
+
+        if (request.ResourceId == Guid.Empty)
+            return new GovernanceHttpValidation("resourceId is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.PolicyRevision))
+            return new GovernanceHttpValidation("policyRevision is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.PolicyLimitReference))
+            return new GovernanceHttpValidation("policyLimitReference is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.BusinessJustification))
+            return new GovernanceHttpValidation("businessJustification is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.OriginalExposure))
+            return new GovernanceHttpValidation("originalExposure is required.", ProblemTypes.ValidationFailed);
+
+        if (string.IsNullOrWhiteSpace(request.AcceptedEvidenceReference))
+            return new GovernanceHttpValidation("acceptedEvidenceReference is required.", ProblemTypes.ValidationFailed);
+
+        if (request.AcceptedEvidenceSha256 is not { Length: 64 })
+            return new GovernanceHttpValidation("acceptedEvidenceSha256 must be 64 characters.", ProblemTypes.ValidationFailed);
+
+        if (request.ApprovedUtc == default || request.ApprovedUtc.Offset != TimeSpan.Zero)
+            return new GovernanceHttpValidation("approvedUtc must be UTC (offset +00:00).", ProblemTypes.ValidationFailed);
+
+        GovernanceHttpValidation? expiryValidation = ValidateRiskExceptionExpiry(request.ExpiresUtc);
+
+        if (expiryValidation is not null)
+            return expiryValidation;
+
+        if (request.ApprovedUtc >= request.ExpiresUtc)
+            return new GovernanceHttpValidation("approvedUtc must be before expiresUtc.", ProblemTypes.ValidationFailed);
+
+        return null;
+    }
+
     public static GovernanceHttpValidation? ValidateRenewRiskException(RenewRiskExceptionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
