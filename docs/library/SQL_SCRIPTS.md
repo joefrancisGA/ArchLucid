@@ -238,6 +238,7 @@ sequenceDiagram
 | **457_RiskExceptionConditionalApprovalWriterRole.sql** | FND-136 append-only writer role `ArchLucidConditionalApprovalWriter` (`GRANT SELECT, INSERT`; `DENY UPDATE, DELETE`). Used via `ConnectionStrings:ArchLucidConditionalApprovalWriter`, separate from `ArchLucidApp`. |
 | **458_CloudResourceIdentities_AiWorkloadKind.sql** | FND-185 optional `AiWorkloadKind` on `dbo.CloudResourceIdentities` with classifier backfill for existing rows. |
 | **452_RepairPostureBaselineDesignationForeignKey.sql** | Repairs the posture binding foreign key to the scoped `AzureInventoryBaselines.BaselineId`. DbUp prepends the same idempotent SQL when applying an unjournaled 449, which keeps the original 449 resource and journal name unchanged. Catalogs with 449 already journaled receive the forward repair. No binding rows are rewritten. Retiring a baseline removes only the binding. The underlying posture observation remains until its inventory snapshot is removed. [Recovery procedure](../../ArchLucid.Persistence/Migrations/Rollback/R452_RepairPostureBaselineDesignationForeignKey.sql) refuses to reinstate the unsafe legacy key. |
+| **459_AzureAiWorkloadIdentityBindings.sql** | FND-186 optional materialized `dbo.AzureAiWorkloadIdentityBindings` per inventory snapshot. |
 
 ### 4.3 Adding a new migration `0NN_…`
 
