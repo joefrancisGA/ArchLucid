@@ -219,6 +219,11 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         routingRows.Should().Contain(row =>
             row.Role == SecurityEvidencePathRoutingRole.BusinessOwner && row.PrincipalId == ownerTagValue);
 
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> ownSearchCoverage =
+            await searchCoverage.ListBySnapshotAsync(scope, snapshotId);
+        ownSearchCoverage.Should().NotBeEmpty(
+            "privilege, reachability, and toxic engines must persist SQL search-coverage rows");
+
         // A zero-cutpoint result can be valid for some graph shapes; the SQL
         // cut-point query is still exercised. Do not claim a positive count.
         IReadOnlyList<SecurityEvidenceCutPointRecord> cuts =
@@ -266,6 +271,17 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
                     .Should()
                     .BeEmpty("routing rows must not leak across tenant, workspace, or project scope");
             }
+
+            ScopeContext foreignScopeContext = new()
+            {
+                TenantId = foreign.TenantId,
+                WorkspaceId = foreign.WorkspaceId,
+                ProjectId = foreign.ProjectId,
+            };
+
+            (await searchCoverage.ListBySnapshotAsync(foreignScopeContext, snapshotId))
+                .Should()
+                .BeEmpty("search-coverage rows must not leak across tenant, workspace, or project scope");
         }
 
         // Do not confuse one completed pass with exactly-once semantics.
