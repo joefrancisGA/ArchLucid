@@ -23,6 +23,7 @@ import {
 } from "@/lib/remediation-priority-when-band";
 
 import { remediationFactoryRankedFindingMatchesSelectedFindingId } from "./remediation-factory-ranked-path-view-counts";
+import { SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL } from "@/lib/product-line/securenow-ai-agent-exposure";
 
 export const REMEDIATION_CONTROL_ID_NOT_STORED = "Control id was not stored.";
 
@@ -115,6 +116,13 @@ export function RemediationFactoryPriorityTable(props: {
                 <EnterpriseTableCell className="tabular-nums text-right">
                   <span className="inline-flex items-center gap-2">
                     {storedRankOrder ?? queueRankOrder}
+                    {row.aiAgentExposure === true ? (
+                      <StatusTag
+                        kind="needs-attention"
+                        label={SECURENOW_AI_AGENT_EXPOSURE_STATUS_LABEL}
+                        data-testid={`remediation-priority-ai-exposure-${row.findingId}`}
+                      />
+                    ) : null}
                     {selected ? <StatusTag kind="ready" label="Inspecting" /> : null}
                   </span>
                 </EnterpriseTableCell>

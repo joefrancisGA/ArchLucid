@@ -17,6 +17,15 @@ public static class SecureNowArchitectConstants
 
     public const string CapabilityToFlowControlId = "securenow.capability-to-flow";
 
+    /// <summary>Operational finding metadata: path originates from an AI workload identity chain (FND-187).</summary>
+    public const string AiAgentExposureMetadataKey = "aiAgentExposure";
+
+    /// <summary>Operational finding metadata: privilege path may modify an AI retrieval store (FND-188).</summary>
+    public const string AiRetrievalStoreWriteExposureMetadataKey = "aiRetrievalStoreWriteExposure";
+
+    /// <summary>Operational finding metadata: originating AI workload ARM resource id.</summary>
+    public const string AiWorkloadAzureResourceIdMetadataKey = "aiWorkloadAzureResourceId";
+
     public const string SharedControlBlastRadiusControlId = "securenow.shared-control-blast-radius";
 
     public const string MaliciousDependencyControlId = "securenow.malicious-dependency";

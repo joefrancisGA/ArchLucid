@@ -23,6 +23,7 @@ export function useCorePilotCommitContextQuery(options?: UseCorePilotCommitConte
   const queryClient = useQueryClient();
   const seedRunItems = options?.seedRunItems;
   const hasSeed = seedRunItems !== undefined;
+  const seedRunIds = hasSeed ? seedRunItems.map((run) => run.runId) : null;
   const skipArchitectureOnlyApi = shouldSkipArchitectureOnlyProxyApi();
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export function useCorePilotCommitContextQuery(options?: UseCorePilotCommitConte
   }, [queryClient]);
 
   return useQuery<CorePilotCommitContext>({
-    queryKey: operatorQueryKeys.corePilotCommitContext,
+    queryKey: operatorQueryKeys.corePilotCommitContextQueryKey(seedRunIds),
     queryFn: () =>
       hasSeed
         ? resolveCorePilotCommitContextFromRunItems(seedRunItems)
