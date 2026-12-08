@@ -1,0 +1,46 @@
+> **Scope:** Owner decisions (2026-12-07) for Azure inventory completeness and the Data flow diagram floor. Engineering rows are **FND-185**–**FND-192** in [`ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md). A backlog row does not authorize implementation.
+> **Spine:** [`../library/INFRA_EVIDENCE_PLANE.md`](../library/INFRA_EVIDENCE_PLANE.md) · [`TECHNICAL_BACKLOG.md`](TECHNICAL_BACKLOG.md)
+
+# Inventory completeness and Data flow floor
+
+## Why these rows exist
+
+Normalized inventory keeps a **curated flatten** (`HostedAzureInventoryResourcePropertyExpander`). Subscription list payloads are often thin. Data-flow staging **omits** whole providers that are not pipeline stages. Those choices dropped ARM fields and hid data participants. The owner asked for comprehensive collection and a Data flow diagram that cannot drop sources, movement, or network access to data.
+
+These rows are **Medium**. They are not release blockers and must not jump the Critical FND-130+ queue.
+
+## Locked decisions
+
+| Topic | Decision |
+| --- | --- |
+| Forensic package | Whole ARM resource JSON per inventoried resource |
+| Secrets | Never store secret values. Replace classified paths with the placeholder `[REDACTED_NOT_IN_PACKAGE]` so JSON shape remains |
+| Snapshot | Auto-flatten non-secret property paths. Keep indexed association keys until the manifest proves parity |
+| Manifest | Strict promised flattened keys for supported ARM types. CI fails when a fixture is missing a promised key |
+| Data flow floor | Show every evidenced **data source**, **data movement** edge, and **network access path to a data store** |
+| Data flow ceiling | Do **not** require every inventory type on Data flow |
+| Architecture diagram | Keep the comprehensive inventory forest. Do not move that job onto Data flow |
+
+## Slice order
+
+1. **FND-185** — this record (no collector change).
+2. **FND-186** — secret-path catalog and placeholder.
+3. **FND-187** — forensic whole-resource JSON; type-scoped Reader GET when list properties are empty or truncated.
+4. **FND-188** — auto-flatten into snapshot keys, with a row-size cap that points at the forensic document.
+5. **FND-189** — strict manifest and fixture CI, phased by ARM family.
+6. **FND-190** — Data flow floor oracle (sources, movement, hops to stores). Missing evidence is a gap caption, not a silent omit.
+7. **FND-191** — collector companions the floor needs (firewall subnet, private-endpoint target, app VNet integration, ADF and Logic App links). Reuse DFV-26/27 and IE-RF. Do not greenfield SN-DF or SN-PE.
+8. **FND-192** — Reader-only GET budget and package-size warnings. Stopped collection is a completeness warning.
+
+## Constraints
+
+- One Azure collector family. No second ZIP product, no ARM writes, no `terraform apply`.
+- `runtime.*` stays reserved. Only the existing App Service allowlist is imported runtime configuration.
+- Comprehensive collection still has a **cost and size bound** (FND-192). Overflow goes to the existing artifact blob store with a package pointer.
+- Re-fetch of secret values from Azure stays a separate authorized read. The package never holds the secret.
+
+## Non-goals
+
+- Showing every ARM type on the Data flow canvas.
+- Replacing or simplifying the comprehensive architecture / inventory diagram.
+- Treating control-plane composition as observed packet flow.
