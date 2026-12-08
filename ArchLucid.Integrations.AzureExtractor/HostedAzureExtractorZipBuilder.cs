@@ -881,6 +881,87 @@ public static class HostedAzureExtractorZipBuilder
         return zipStream.ToArray();
     }
 
+    public static byte[] AppendManifestWarnings(byte[] zipBytes, IReadOnlyList<string> additionalWarnings)
+    {
+        ArgumentNullException.ThrowIfNull(zipBytes);
+        ArgumentNullException.ThrowIfNull(additionalWarnings);
+
+        if (additionalWarnings.Count == 0)
+        {
+            return zipBytes;
+        }
+
+        using MemoryStream input = new(zipBytes, writable: false);
+        using MemoryStream output = new();
+        string? rewrittenManifest = null;
+
+        using (ZipArchive readArchive = new(input, ZipArchiveMode.Read, leaveOpen: true))
+        using (ZipArchive writeArchive = new(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            ZipArchiveEntry? manifestEntry = readArchive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest);
+
+            if (manifestEntry is not null)
+            {
+                using Stream manifestStream = manifestEntry.Open();
+                using JsonDocument manifestDocument = JsonDocument.Parse(manifestStream);
+                Dictionary<string, object?> manifestObject = new(StringComparer.Ordinal);
+                List<string> mergedWarnings = [];
+
+                foreach (JsonProperty property in manifestDocument.RootElement.EnumerateObject())
+                {
+                    if (property.Name.Equals("warnings", StringComparison.OrdinalIgnoreCase)
+                        && property.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (JsonElement warning in property.Value.EnumerateArray())
+                        {
+                            if (warning.ValueKind == JsonValueKind.String
+                                && warning.GetString() is string existing)
+                            {
+                                mergedWarnings.Add(existing);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    manifestObject[property.Name] = JsonSerializer.Deserialize<object>(property.Value.GetRawText());
+                }
+
+                foreach (string warning in additionalWarnings)
+                {
+                    if (!string.IsNullOrWhiteSpace(warning))
+                    {
+                        mergedWarnings.Add(warning);
+                    }
+                }
+
+                manifestObject["warnings"] = mergedWarnings.Distinct(StringComparer.Ordinal).ToArray();
+                rewrittenManifest = JsonSerializer.Serialize(manifestObject, SerializerOptions);
+            }
+
+            foreach (ZipArchiveEntry entry in readArchive.Entries)
+            {
+                string entryPath = string.IsNullOrEmpty(entry.FullName) ? entry.Name : entry.FullName;
+                bool isManifest = string.Equals(entryPath, AzureExtractorPackageZipEntryNames.Manifest, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(entry.Name, AzureExtractorPackageZipEntryNames.Manifest, StringComparison.OrdinalIgnoreCase);
+
+                if (isManifest && rewrittenManifest is not null)
+                {
+                    AddUtf8Entry(writeArchive, AzureExtractorPackageZipEntryNames.Manifest, rewrittenManifest);
+
+                    continue;
+                }
+
+                ZipArchiveEntry copied = writeArchive.CreateEntry(entryPath, CompressionLevel.Optimal);
+                using Stream source = entry.Open();
+                using Stream destination = copied.Open();
+                source.CopyTo(destination);
+            }
+        }
+
+        return output.ToArray();
+    }
+
     private static object DescribePolicyLinks(HostedAzurePolicyLinkList capture) => new
     {
         status = capture.Status,

@@ -28739,12 +28739,7 @@
             "type": "string"
           },
           "policyPackCoverageProof": {
-            "type": [
-              "null",
-              {
-                "$ref": "#/components/schemas/PolicyPackCoverageProofChecklistPayload"
-              }
-            ]
+            "$ref": "#/components/schemas/PolicyPackCoverageProofChecklistPayload"
           }
         },
         "type": "object"
