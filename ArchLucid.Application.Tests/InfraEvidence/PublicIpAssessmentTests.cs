@@ -407,6 +407,64 @@ public sealed class PublicIpAssessmentTests
     }
 
     [Fact]
+    public void Bastion_public_ip_cites_ip_configuration_subnet_inbound_deny()
+    {
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/bastion", PublicIpType);
+        AzureInventoryResourceRecord bastion = Resource("bastionHosts/hub", "Microsoft.Network/bastionHosts");
+        AzureInventoryResourceRecord subnet = Resource("virtualNetworks/hub/subnets/AzureBastionSubnet", "Microsoft.Network/virtualNetworks/subnets");
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/bastion", NsgType);
+        string ipConfig = bastion.AzureResourceId + "/ipConfigurations/configuration";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 4),
+            Resources = [pip, bastion, subnet, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.9.9.9"),
+                Property(pip, "ipConfiguration.id", ipConfig),
+                Property(bastion, "ipConfiguration.subnet.id", subnet.AzureResourceId),
+                Property(subnet, "networkSecurityGroup.id", nsg.AzureResourceId),
+                Property(nsg, "securityRules", """[{"properties":{"direction":"Inbound","access":"Deny"}}]"""),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+    }
+
+    [Fact]
+    public void Nic_application_security_group_membership_cites_inbound_deny_on_matching_nsg_rule()
+    {
+        const string asgArmId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationSecurityGroups/web";
+        AzureInventoryResourceRecord pip = Resource("publicIPAddresses/worker", PublicIpType);
+        AzureInventoryResourceRecord nic = Resource("networkInterfaces/worker", NicType);
+        AzureInventoryResourceRecord nsg = Resource("networkSecurityGroups/asg-scope", NsgType);
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = Header(_scope, 3),
+            Resources = [pip, nic, nsg],
+            Properties =
+            [
+                Property(pip, "ipAddress", "20.10.10.10"),
+                Property(pip, "ipConfiguration.id", nic.AzureResourceId + "/ipConfigurations/primary"),
+                Property(nic, "ipConfiguration.applicationSecurityGroups.id[0]", asgArmId),
+                Property(
+                    nsg,
+                    "securityRules",
+                    "[{\"properties\":{\"direction\":\"Inbound\",\"access\":\"Deny\",\"destinationApplicationSecurityGroups\":[{\"id\":\"" + asgArmId + "\"}]}}]"),
+            ],
+            Relationships = [],
+        };
+
+        PublicIpAssessmentItem item = Assert.Single(PublicIpAssessmentProjection.Build(snapshot, 1, 10, default).Items);
+
+        Assert.Equal("restrictiveControlPresent", item.IntendedReachability);
+    }
+
+    [Fact]
     public void Indexed_nic_public_ip_reference_records_nic_attachment_without_pip_ip_configuration()
     {
         AzureInventoryResourceRecord pip = Resource("publicIPAddresses/nic-index", PublicIpType);
