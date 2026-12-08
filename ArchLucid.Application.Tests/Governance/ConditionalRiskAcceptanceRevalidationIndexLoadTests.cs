@@ -57,4 +57,50 @@ public sealed class ConditionalRiskAcceptanceRevalidationIndexLoadTests
 
         selected.Should().ContainSingle().Which.Should().Be(primary);
     }
+
+    [Fact]
+    public async Task Incremental_narrow_matches_full_select_for_equivalent_touch_only_change()
+    {
+        Guid primary = Guid.NewGuid();
+        Guid unaffected = Guid.NewGuid();
+        InMemoryConditionalRiskAcceptanceRevalidationIndexStore store = new();
+
+        await store.ReplaceProjectScopeAsync(
+            Scope,
+            [
+                ConditionalRiskAcceptanceRevalidationBindingRows.FromSelectorBinding(
+                    new ConditionalRiskAcceptanceRevalidationSelector.Binding(
+                        primary.ToString("D"), "finding-a", "control-a", Guid.NewGuid().ToString("D"), ["primary"], 100, "p1")),
+                ConditionalRiskAcceptanceRevalidationBindingRows.FromSelectorBinding(
+                    new ConditionalRiskAcceptanceRevalidationSelector.Binding(
+                        unaffected.ToString("D"), "finding-b", "control-b", Guid.NewGuid().ToString("D"), ["edge-b"], 100, "p1")),
+            ]);
+
+        ConditionalRiskAcceptanceRevalidationCoordinator coordinator = new(
+            store,
+            new PassThroughConditionalRiskAcceptanceRevalidationChangeExpander());
+
+        ConditionalRiskAcceptanceRevalidationSelector.ChangeSet changes = new(
+            ["finding-a"],
+            [],
+            [],
+            [],
+            CurrentPolicyRevision: null,
+            AtTick: 0,
+            IncompleteLineage: false);
+
+        IReadOnlyList<Guid> incremental = await coordinator.SelectRiskExceptionIdsAsync(Scope, changes);
+
+        IReadOnlyList<ConditionalRiskAcceptanceRevalidationBindingRow> fullRows =
+            await store.ListBindingsAsync(Scope);
+
+        List<ConditionalRiskAcceptanceRevalidationSelector.Binding> fullBindings = fullRows
+            .Select(ConditionalRiskAcceptanceRevalidationBindingRows.ToSelectorBinding)
+            .ToList();
+
+        IReadOnlyList<string> fullAcceptanceIds =
+            ConditionalRiskAcceptanceRevalidationSelector.Select(fullBindings, changes);
+
+        incremental.Select(id => id.ToString("D")).Should().BeEquivalentTo(fullAcceptanceIds);
+    }
 }

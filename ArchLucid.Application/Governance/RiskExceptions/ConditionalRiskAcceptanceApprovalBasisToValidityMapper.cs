@@ -1,0 +1,36 @@
+using ArchLucid.Contracts.Governance;
+using ArchLucid.Core.Scoping;
+
+namespace ArchLucid.Application.Governance;
+
+internal static class ConditionalRiskAcceptanceApprovalBasisToValidityMapper
+{
+    internal static ConditionalRiskAcceptanceConditionValidity.Approval? TryMapApproval(
+        ProjectScopeKey scope,
+        RiskExceptionConditionalApprovalBasis basis)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(basis);
+
+        if (scope.TenantId != basis.TenantId
+            || scope.WorkspaceId != basis.WorkspaceId
+            || scope.ProjectId != basis.ProjectId)
+        {
+            return null;
+        }
+
+        return new ConditionalRiskAcceptanceConditionValidity.Approval(
+            ScopeTokens(scope),
+            basis.ApproverUserId.Trim(),
+            ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(basis.ApprovedUtc),
+            ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(basis.ExpiresUtc),
+            Conditions: null);
+    }
+
+    internal static IReadOnlyList<string> ScopeTokens(ProjectScopeKey scope) =>
+    [
+        scope.TenantId.ToString("D"),
+        scope.WorkspaceId.ToString("D"),
+        scope.ProjectId.ToString("D"),
+    ];
+}

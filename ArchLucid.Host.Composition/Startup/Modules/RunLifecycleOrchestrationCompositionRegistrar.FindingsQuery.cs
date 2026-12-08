@@ -97,6 +97,8 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IConditionalRiskAcceptanceRevalidationChangeExpander, OperationalDependencyConditionalRiskAcceptanceChangeExpander>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationCoordinator>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationIndexSynchronizer>();
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexMaintainer, ConditionalRiskAcceptanceRevalidationIndexMaintainer>();
+        services.AddScoped<ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator>();
         services.AddScoped<ConditionalRiskAcceptanceRevalidationListener>();
         services.AddScoped<IConditionalRiskAcceptanceRevalidationListener>(static sp =>
             sp.GetRequiredService<ConditionalRiskAcceptanceRevalidationListener>());

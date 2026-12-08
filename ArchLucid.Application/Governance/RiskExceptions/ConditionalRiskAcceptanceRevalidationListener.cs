@@ -9,6 +9,7 @@ namespace ArchLucid.Application.Governance;
 public sealed class ConditionalRiskAcceptanceRevalidationListener(
     ConditionalRiskAcceptanceRevalidationCoordinator coordinator,
     ConditionalRiskAcceptanceRevalidationIndexSynchronizer indexSynchronizer,
+    ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator postSelectionEvaluator,
     ConditionalRiskAcceptanceRevalidationInventoryContext inventoryContext,
     OperationalDependencyGraphQuery dependencyGraphQuery,
     IConditionalRiskAcceptanceCurrentPolicyRevisionResolver policyRevisionResolver,
@@ -116,7 +117,13 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
                 selected.Count);
 
             if (logger is not null)
-                ConditionalRiskAcceptanceRevalidationPostSelectionHandoff.LogDeferredValidityAndNoticePreview(logger, selected);
+            {
+                await postSelectionEvaluator.EvaluateAndLogPreviewAsync(
+                    projectScope,
+                    selected,
+                    logger,
+                    cancellationToken);
+            }
         }
     }
 }

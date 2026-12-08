@@ -21,7 +21,8 @@
 | `ListBindingsForTouchesAsync` | SQL keys + in-memory narrow when policy/clock/lineage inert |
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
-| `ConditionalRiskAcceptanceRevalidationPostSelectionHandoff` | Log-only FND-138/139 preview after non-empty selection |
+| `IConditionalRiskAcceptanceRevalidationIndexMaintainer` | Incremental index projector hook for FND-136 publisher |
+| `ConditionalRiskAcceptanceRevalidationPostSelectionEvaluator` | FND-138 validity + FND-139 preview from recorded basis (no observed evidence yet) |
 | `FindingReviewTrailAppendService` hook | Approve / reject / override / escalate → finding touch selection |
 | Policy pack publish / assign / archive | Workflow facade → policy pin selection |
 | Run findings severity | `ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier` after sealed snapshot vs prior committed run |
@@ -30,9 +31,8 @@
 
 ## Not closed (remainder for FND-137 row)
 
-- Trusted approval publisher → incremental index projector (FND-136 writer still SQL-test-only)
-- Index sync on authorized approval append (blocked on publisher principal)
-- FND-138 observed-evidence validity (handoff logs `ReviewRequired` preview only until evidence producer exists)
+- FND-136 trusted publisher must call `IConditionalRiskAcceptanceRevalidationIndexMaintainer` (maintainer shipped; writer still SQL-test-only)
+- FND-138 observed-evidence producer (evaluator runs `LegacyUnverified` / `EvidenceInsufficient` without live facts)
 - FND-140 incremental vs full equivalence proof on product pipelines
 - Workflow + engineering closeout removing active backlog row
 
