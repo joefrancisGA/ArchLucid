@@ -172,6 +172,8 @@ internal static class HostedAzureInventoryResourcePropertyExpander
         {
             AddJsonArrayProperty(propertiesElement, properties, "backendAddressPools");
             AddJsonArrayProperty(propertiesElement, properties, "frontendIPConfigurations");
+            AddArmReferenceProperty(propertiesElement, properties, "firewallPolicy");
+            AddJsonObjectProperty(propertiesElement, properties, "webApplicationFirewallConfiguration");
         }
 
         if (resourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase))
@@ -262,9 +264,33 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddBatchPoolNetworkProperties(propertiesElement, properties);
         }
 
-        if (resourceType.Equals("Microsoft.Compute/disks", StringComparison.OrdinalIgnoreCase))
+        if (resourceType.Equals("Microsoft.Compute/disks", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Equals("Microsoft.Compute/snapshots", StringComparison.OrdinalIgnoreCase))
         {
             AddManagedDiskNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Equals("Microsoft.Network/ipGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "ipAddresses");
+        }
+
+        if (resourceType.Contains("firewallPolicies", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/ruleCollectionGroups", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "ruleCollections");
+        }
+
+        if (resourceType.Contains("expressRouteCircuits", StringComparison.OrdinalIgnoreCase)
+            && resourceType.Contains("/peerings", StringComparison.OrdinalIgnoreCase))
+        {
+            AddExpressRoutePeeringProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("expressRouteCircuits", StringComparison.OrdinalIgnoreCase)
+            && !resourceType.Contains("/peerings", StringComparison.OrdinalIgnoreCase))
+        {
+            AddJsonArrayProperty(propertiesElement, properties, "peerings");
         }
 
         if (resourceType.Contains("privateLinkServices", StringComparison.OrdinalIgnoreCase))
@@ -415,6 +441,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             || resourceType.Equals("Microsoft.DBforMySQL/flexibleServers", StringComparison.OrdinalIgnoreCase))
         {
             AddFlexibleServerNetworkProperties(propertiesElement, properties);
+        }
+
+        if (resourceType.Contains("Microsoft.DBforPostgreSQL/flexibleServers/firewallRules", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("Microsoft.DBforMySQL/flexibleServers/firewallRules", StringComparison.OrdinalIgnoreCase))
+        {
+            AddFlexibleServerFirewallRuleProperties(propertiesElement, properties);
         }
 
         if (resourceType.Equals("Microsoft.Cache/redisEnterprise", StringComparison.OrdinalIgnoreCase))
@@ -1123,6 +1155,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
         AddJsonObjectProperty(propertiesElement, properties, "privateLinkService");
+        AddJsonArrayProperty(propertiesElement, properties, "securityPolicies");
     }
 
     private static void AddContainerAppProperties(
@@ -1267,6 +1300,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
 
         if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
             && publicAccess.ValueKind is JsonValueKind.String)
@@ -1478,6 +1512,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         Dictionary<string, object?> properties)
     {
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddJsonArrayProperty(propertiesElement, properties, "firewallRules");
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
         AddArmReferenceProperty(propertiesElement, properties, "delegatedSubnetResourceId");
         AddArmReferenceProperty(propertiesElement, properties, "privateDnsZoneArmResourceId");
@@ -1672,6 +1707,37 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             && scmRestrictions.ValueKind is JsonValueKind.Array)
         {
             properties["siteConfig.scmIpSecurityRestrictions"] = scmRestrictions.GetRawText();
+            properties["scmIpSecurityRestrictions"] = scmRestrictions.GetRawText();
+        }
+    }
+
+    private static void AddFlexibleServerFirewallRuleProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        AddArmReferenceProperty(propertiesElement, properties, "startIpAddress");
+        AddArmReferenceProperty(propertiesElement, properties, "endIpAddress");
+    }
+
+    private static void AddExpressRoutePeeringProperties(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("peeringType", out JsonElement peeringType)
+            && peeringType.ValueKind is JsonValueKind.String)
+        {
+            string? value = peeringType.GetString();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                properties["peeringType"] = value.Trim();
+            }
+        }
+
+        if (propertiesElement.TryGetProperty("peerASN", out JsonElement peerAsn)
+            && peerAsn.ValueKind is JsonValueKind.Number)
+        {
+            properties["peerASN"] = peerAsn.GetInt64();
         }
     }
 

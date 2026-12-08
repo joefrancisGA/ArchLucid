@@ -82,6 +82,18 @@ public static class AzureInventoryRelationshipAssociationTypes
 
     public const string DnsForwardingRulesetToVirtualNetwork = "dnsForwardingRulesetToVirtualNetwork";
 
+    public const string ApplicationGatewayToFirewallPolicy = "applicationGatewayToFirewallPolicy";
+
+    public const string FrontDoorToWebApplicationFirewallPolicy = "frontDoorToWebApplicationFirewallPolicy";
+
+    public const string FirewallPolicyToIpGroup = "firewallPolicyToIpGroup";
+
+    public const string FirewallPolicyToDestination = "firewallPolicyToDestination";
+
+    public const string ExpressRouteConnectionToCircuit = "expressRouteConnectionToCircuit";
+
+    public const string VirtualHubToVirtualNetwork = "virtualHubToVirtualNetwork";
+
     public const string AdfLinkedService = "adfLinkedService";
 
     public const string AdfLinkedServiceInferred = "adfLinkedServiceInferred";
@@ -311,6 +323,42 @@ public static class AzureInventoryRelationshipAssociationTypes
             AzureInventoryRelationshipArmKind.VirtualNetwork,
             "CONNECTS_TO",
             "inventory-dns-forwarding-ruleset-vnet"),
+        Observed(
+            ApplicationGatewayToFirewallPolicy,
+            AzureInventoryRelationshipArmKind.ApplicationGateway,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-application-gateway-waf-policy"),
+        Observed(
+            FrontDoorToWebApplicationFirewallPolicy,
+            AzureInventoryRelationshipArmKind.FrontDoor,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "APPLIES_TO",
+            "inventory-front-door-waf-policy"),
+        Observed(
+            FirewallPolicyToIpGroup,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "REFERENCES",
+            "inventory-firewall-policy-ip-group"),
+        Observed(
+            FirewallPolicyToDestination,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            AzureInventoryRelationshipArmKind.BackendPoolMember,
+            "MAY_ROUTE_TO",
+            "inventory-firewall-policy-destination"),
+        Observed(
+            ExpressRouteConnectionToCircuit,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.LinkedServiceTarget,
+            "CONNECTS_TO",
+            "inventory-express-route-connection-circuit"),
+        Observed(
+            VirtualHubToVirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            AzureInventoryRelationshipArmKind.VirtualNetwork,
+            "CONNECTS_TO",
+            "inventory-virtual-hub-vnet"),
         Observed(AdfLinkedService, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service"),
         Inferred(AdfLinkedServiceInferred, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CONNECTS_TO", "inventory-adf-linked-service-inferred", ProvenanceKind.DeterministicInference),
         Inferred(AdfReadsFrom, AzureInventoryRelationshipArmKind.DataFactory, AzureInventoryRelationshipArmKind.LinkedServiceTarget, "CAN_READ", "inventory-adf-reads-from", ProvenanceKind.DerivedFact),

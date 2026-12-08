@@ -37,7 +37,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
             && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureManagedDisk(inventoryRow)
+            && (IsAzureManagedDisk(inventoryRow) || IsAzureManagedSnapshot(inventoryRow))
             && TryReadManagedDiskEffectivePublicNetworkAccess(properties, out string? managedDiskPublicAccess))
         {
             value = managedDiskPublicAccess;
@@ -244,6 +244,24 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
             && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureFlexibleDatabase(inventoryRow)
+            && TryReadFlexibleServerFirewallRulesDefaultAction(properties, out string? flexibleFirewallAction))
+        {
+            value = flexibleFirewallAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureCognitiveServicesAccount(inventoryRow)
+            && TryReadCognitiveServicesNetworkAclDefaultAction(properties, out string? cognitiveDefaultAction))
+        {
+            value = cognitiveDefaultAction;
+            return true;
+        }
+
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.NetworkAclDefaultAction
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
             && IsAzureAppService(inventoryRow)
             && TryReadAppServiceIpSecurityRestrictionsDefaultAction(properties, out string? appServiceDefaultAction))
         {
@@ -426,6 +444,12 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
     private static bool IsAzureManagedDisk(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.Compute/disks");
+
+    private static bool IsAzureManagedSnapshot(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.Compute/snapshots");
+
+    private static bool IsAzureCognitiveServicesAccount(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.CognitiveServices/accounts");
 
     private static bool ResourceTypeEquals(JsonElement inventoryRow, string expected)
     {
@@ -728,6 +752,35 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (TryGetPropertyIgnoreCase(properties, "scmIpSecurityRestrictions", out JsonElement scmRestrictions))
+        {
+            if (scmRestrictions.ValueKind is JsonValueKind.Array
+                && scmRestrictions.GetArrayLength() > 0)
+            {
+                value = "Deny";
+                return true;
+            }
+
+            if (scmRestrictions.ValueKind is JsonValueKind.String
+                && TryParseJsonElement(scmRestrictions.GetString(), out JsonElement parsedScm)
+                && parsedScm.ValueKind is JsonValueKind.Array
+                && parsedScm.GetArrayLength() > 0)
+            {
+                value = "Deny";
+                return true;
+            }
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "siteConfig.scmIpSecurityRestrictions", out JsonElement siteConfigScmRestrictions)
+            && siteConfigScmRestrictions.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(siteConfigScmRestrictions.GetString(), out JsonElement parsedSiteConfigScm)
+            && parsedSiteConfigScm.ValueKind is JsonValueKind.Array
+            && parsedSiteConfigScm.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
         return false;
     }
 
@@ -803,6 +856,56 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
 
         if (TryReadPropertyIgnoreCase(properties, "restrictOutboundNetworkAccess", out string? restrictOutbound)
             && string.Equals(restrictOutbound, "Enabled", StringComparison.OrdinalIgnoreCase))
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryReadFlexibleServerFirewallRulesDefaultAction(JsonElement properties, out string? value)
+    {
+        return TryReadRedisFirewallRulesDefaultAction(properties, out value);
+    }
+
+    private static bool TryReadCognitiveServicesNetworkAclDefaultAction(JsonElement properties, out string? value)
+    {
+        value = null;
+
+        if (TryReadNestedNetworkAclDefaultAction(properties, out string? defaultAction))
+        {
+            value = defaultAction;
+            return true;
+        }
+
+        if (!TryGetPropertyIgnoreCase(properties, "networkAcls", out JsonElement networkAcls))
+        {
+            return false;
+        }
+
+        if (networkAcls.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(networkAcls.GetString(), out JsonElement parsed))
+        {
+            networkAcls = parsed;
+        }
+
+        if (networkAcls.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkAcls, "virtualNetworkRules", out JsonElement virtualNetworkRules)
+            && virtualNetworkRules.ValueKind is JsonValueKind.Array
+            && virtualNetworkRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkAcls, "ipRules", out JsonElement ipRules)
+            && ipRules.ValueKind is JsonValueKind.Array
+            && ipRules.GetArrayLength() > 0)
         {
             value = "Deny";
             return true;
