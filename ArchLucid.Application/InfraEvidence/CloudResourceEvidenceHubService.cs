@@ -213,6 +213,7 @@ public sealed class CloudResourceEvidenceHubService(
                 ? identity.ResourceType
                 : selectedResource.ResourceType,
             CurrentConfiguration = currentConfiguration,
+            AiWorkloadExposure = resourceSlice?.AiWorkloadExposure,
             TerraformAddress = terraformAddress,
             TerraformGenerationMethod = terraformGenerationMethod,
             DiagramCorrespondence = diagramCorrespondence,
@@ -320,10 +321,14 @@ public sealed class CloudResourceEvidenceHubService(
                 externalResourceId,
                 cancellationToken);
 
+        CloudResourceAiWorkloadExposureSection? aiWorkloadExposure =
+            CloudResourceAiWorkloadExposureMapper.TryMap(resourceRow, visibleRelationships);
+
         return new ResourceHubSlice
         {
             ResourceRow = resourceRow,
             CurrentConfiguration = currentConfiguration,
+            AiWorkloadExposure = aiWorkloadExposure,
             RbacAssignments = MapRbacAssignments(roleAssignments, externalResourceId),
             NetworkRelationships = MapNetworkRelationships(visibleRelationships, externalResourceId),
         };
@@ -365,6 +370,12 @@ public sealed class CloudResourceEvidenceHubService(
         }
 
         public CloudResourceCurrentConfigurationSection? CurrentConfiguration
+        {
+            get;
+            init;
+        }
+
+        public CloudResourceAiWorkloadExposureSection? AiWorkloadExposure
         {
             get;
             init;

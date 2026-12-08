@@ -155,15 +155,15 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 
 | FND | Shipped in repo | Not done yet |
 | --- | --- | --- |
-| **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
-| **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
+| **185** | `AzureAiWorkloadClassifier`, tests, explorer + hub AI workload tags, data-flow parity test | Optional persisted cloud-resource tag column |
+| **186** | `AzureAiWorkloadIdentityBinder`, hub `aiWorkloadExposure`, `GET …/ai-workload-identity-bindings` | Optional materialized binding table |
 | **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM); FND-186 binding API |
 | **193** | FND-187-scoped JSON oracle + harness; FND-188–190 influence/egress/write cases | Remaining matrix expansion only if product adds new exposure kinds |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
 | **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
 | **190** | **Engineering closed** — `INFLUENCED_BY` edges + persisted privilege-path hops, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM) only |
 | **191** | **Engineering closed** — AI-06 v1.1.2 (33 rules), path + GPI proof, pre-finalize/pack-detail UX ([#10277](https://github.com/joefrancisGA/ArchLucid/pull/10277)–[#10284](https://github.com/joefrancisGA/ArchLucid/pull/10284); [`FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md)) | GTM buyer dogfood; optional corpus/GPI tweaks on product request |
-| **192** | Decision doc shell | API verification and closed outcome |
+| **192** | **Engineering closed** — **Not visible** decision + lab runbook ([#10288](https://github.com/joefrancisGA/ArchLucid/pull/10288)) | Optional owner lab capture for future companion FND |
 
 ## Session rule
 

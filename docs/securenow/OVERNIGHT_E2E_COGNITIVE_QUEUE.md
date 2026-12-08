@@ -21,6 +21,8 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 54 | Aspects-tenant-bool | #10298 |
+| 53 | Aspects-density-merger | #10291 |
 | 52 | Aspects-engine-controls | #10282 |
 | 51 | Aspects-trial-abuse | #10276 |
 | 50 | Aspects-tenancy-slug | #10261 |
@@ -42,8 +44,6 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 53 | Aspects-density-merger | #10291 | `cursor/test-aspects-insight-density-merger-577a` |
-| 54 | Aspects-tenant-bool | #10298 | `cursor/test-aspects-tenant-boolean-parser-577a` |
 | 55 | Aspects-trial-oid | #10303 | `cursor/test-aspects-trial-entra-oid-577a` |
 
 ## Queued (dequeue in order)
