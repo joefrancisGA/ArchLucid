@@ -18,6 +18,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.Findings;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class FindingVerificationReportIndependentAssessmentTests
 {
     [Theory]
@@ -91,11 +93,13 @@ public sealed class FindingVerificationReportIndependentAssessmentTests
         using var stream = new MemoryStream(bytes);
         using var document = WordprocessingDocument.Open(stream, false);
         var word = document.MainDocumentPart!.Document.Body!.InnerText;
+
         foreach (string output in new[] { markdown, word })
         {
             Assert.Contains("Materialized", output);
             Assert.Contains("original trace", output);
             Assert.DoesNotContain("Independent deterministic verification", output);
+
             if (expected)
             {
                 Assert.Contains($"Independent model assessment ({verifierVersion})", output);

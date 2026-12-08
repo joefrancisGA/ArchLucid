@@ -46,7 +46,7 @@ resource "azurerm_container_registry" "archlucid" {
   public_network_access_enabled = local.private_endpoint_enabled ? false : var.public_network_access_enabled
   tags                          = module.finops_tags.merged_tags
 
-  dynamic "georeplication" {
+  dynamic "georeplications" {
     for_each = local.geo_replication_enabled ? [1] : []
 
     content {

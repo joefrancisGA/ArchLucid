@@ -8,7 +8,12 @@ on:
       - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalEvidence.cs'
       - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionPlanner.cs'
       - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionRunner.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/InventorySnapshotTemporalReconciliation.cs'
+      - 'ArchLucid.Application/InfraEvidence/Temporal/RetainedPathTemporalReconciliation.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/TemporalRecollectionRunnerTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/InventorySnapshotTemporalReconciliationTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RetainedPathTemporalReconciliationTests.cs'
+      - 'scripts/tests/test_fnd132_closeout_doc_smoke.py'
 
 permissions:
   contents: read
@@ -29,9 +34,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - run: python3 scripts/tests/test_fnd132_closeout_doc_smoke.py
+      - run: python3 scripts/ci/tests/test_scoped_decision_boundaries.py
       - run: >-
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
-          --filter 'FullyQualifiedName~TemporalRecollectionRunnerTests'
+          --filter 'FullyQualifiedName~TemporalRecollectionRunnerTests|FullyQualifiedName~InventorySnapshotTemporalReconciliationTests|FullyQualifiedName~RetainedPathTemporalReconciliationTests'
           --results-directory "$RUNNER_TEMP/fnd132" --logger 'trx;LogFileName=recollection.trx'
       - name: Require the scoped cases to execute
         run: |
@@ -42,9 +49,8 @@ jobs:
 
           path = Path(os.environ["RUNNER_TEMP"]) / "fnd132/recollection.trx"
           rows = ET.parse(path).findall(".//{*}UnitTestResult")
-          if len(rows) != 12 or any(row.get("outcome") != "Passed"
-              or "TemporalRecollectionRunnerTests." not in row.get("testName", "") for row in rows):
-              raise SystemExit("Expected twelve passing recollection cases and no skipped cases")
+          if len(rows) != 15 or any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Expected fifteen passing FND-132 reconciliation cases and no skipped cases")
           PY
       - uses: actions/upload-artifact@v7
         if: always()
