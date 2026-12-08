@@ -1,7 +1,7 @@
 name: FND-010 Ask Share Authorization
 on:
   pull_request:
-    branches: [master, main, audit/fnd010-retrieval-prefilter-share-20261124]
+    branches: [master, main]
     paths:
       - 'ArchLucid.Api/Support/*ShareAccessGate.cs'
       - 'ArchLucid.Api/Support/AskEvidenceAccess.cs'

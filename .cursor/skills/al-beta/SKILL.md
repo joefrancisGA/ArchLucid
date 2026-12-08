@@ -12,15 +12,15 @@ description: Rank private-beta priority top 10 plus at least 15 Cursor suggestio
 
 Run this workflow **once per invocation**. Produce the **current top 10 tasks** (human **or** Cursor) that best mitigate ArchLucid's standing weaknesses and move the product to **private beta**. Then **stop**. Do **not** implement, edit tracked files, commit, push, or run a fresh assessment.
 
-This command is **read-only prioritization** for the private-beta milestone. It blends assessment weaknesses, ship gates, GTM proof work, and **live `RC35` CI** — not the general `/ship-next-improvement` backlog queue.
+This command is **read-only prioritization** for the private-beta milestone. It blends assessment weaknesses, ship gates, GTM proof work, and **live trunk CI** — not the general `/ship-next-improvement` backlog queue.
 
-**Release branch:** inspect **`RC35`** (the private-beta release cut). Do **not** rank from `master` / `main` CI.
+**Release branch:** inspect **`master`** (default branch push corset + manual full CI). Numbered **`RC*`** cuts are optional; do not assume an active RC branch exists.
 
 ---
 
 ## Private-beta definition (scope boundary)
 
-**Private beta** means: an invited user can reliably get from invitation → authentication → correct tenant → Operator first meaningful action, with JwtBearer (not DevelopmentBypass-only), while **`RC35`** corset + beta-readiness wiring stay green.
+**Private beta** means: an invited user can reliably get from invitation → authentication → correct tenant → Operator first meaningful action, with JwtBearer (not DevelopmentBypass-only), while **trunk** push corset + beta-readiness wiring stay green.
 
 Authoritative references:
 
@@ -45,9 +45,9 @@ Same standing exclusions as other assessment commands:
 
 - **Never** promote GTM assessment items **#2, #3, #5, #6** (**M-90**, **M-44**, **M-91**, **M-92**) per `.cursor/rules/GTM-V1_1-assessment-exclusions.mdc`.
 - **Never** treat absent CPA SOC 2 or third-party pen-test publication as private-beta blockers per `.cursor/rules/V1_1-assurance-backlog.mdc`.
-- **Do not** re-open items marked **shipped this cycle** in `LATEST_GPT55.md` §17 preamble (e.g. AV suppressions, Gate 5 typecheck batch, azurerm pin, conflict-marker hotfix) unless **live `RC35` CI** or a newer merged PR proves regression.
+- **Do not** re-open items marked **shipped this cycle** in `LATEST_GPT55.md` §17 preamble unless **live trunk CI** or a newer merged PR proves regression.
 - **Do not** list **V2**, **DEFERRED**, or **Hold for reassessment** engineering rows unless they block the private-beta access path today.
-- **Do not** rank prefix-family / `typed-engine-protected` / deep engine-corpus themes (**LATEST_GPT55.md** §8 #2, #8, #10) above **red `RC35` jobs**, **Gate 1 UNKNOWN**, or **private-beta JwtBearer failures** — those are design debt, not invite-wave blockers.
+- **Do not** rank prefix-family / `typed-engine-protected` / deep engine-corpus themes (**LATEST_GPT55.md** §8 #2, #8, #10) above **red trunk jobs**, **Gate 1 UNKNOWN**, or **private-beta JwtBearer failures** — those are design debt, not invite-wave blockers.
 - **Human vs Cursor:** label **Human** when only an owner can execute (GitHub ruleset UI apply, staging deploy approval, live pilot runs, screenshot capture, founder sign-off). Label **Cursor** when a coding agent can land code/tests/CI/docs in-repo without live customer participation.
 
 ---
@@ -63,15 +63,15 @@ Same standing exclusions as other assessment commands:
 
 ## Data sources (read in this order)
 
-### 1 — Live RC35 CI (required)
+### 1 — Live trunk CI (required)
 
-Inspect **current** `RC35` health before ranking. Prefer **completed** runs from the last ~48h. Do **not** substitute `master` / `main`.
+Inspect **current** `master` health before ranking. Prefer **completed** runs from the last ~48h.
 
 ```bash
-gh run list --branch RC35 --limit 15
-gh run list --workflow ui-typecheck-on-push.yml --branch RC35 --limit 5
-gh run list --workflow private-beta-access-on-push.yml --branch RC35 --limit 5
-gh run list --workflow openapi-snapshot-refresh.yml --branch RC35 --limit 5
+gh run list --branch master --limit 15
+gh run list --workflow ui-typecheck-on-push.yml --branch master --limit 5
+gh run list --workflow ci.yml --branch master --limit 5
+gh run list --workflow openapi-snapshot-refresh.yml --branch master --limit 5
 ```
 
 For any **failure** or **action_required** on beta-critical workflows, pull job names:
@@ -84,7 +84,7 @@ gh run view <run-id> --log-failed
 
 | Check / workflow | Why it matters |
 | --- | --- |
-| `Operator UI: private-beta access-path (JwtBearer)` | Invite-wave Playwright (`private-beta-access-on-push.yml`) |
+| `Operator UI: private-beta access-path (JwtBearer)` | JwtBearer Playwright (`ci.yml` manual full CI) |
 | `.NET: OpenAPI v1 contract snapshot (fail-fast)` | Contract drift blocks push corset |
 | `CI: beta-readiness wiring guards` | Python guards for private-beta + OpenAPI-on-push wiring |
 | `.NET: fast core (corset)` / `.NET: push corset (build + fast core Core/Decisioning)` | Trunk compile + Core/Decisioning slice |
@@ -114,10 +114,10 @@ Use `docs/assessments/LATEST_EXPOSURE.md` §20 only when a private-beta-specific
 ### 4 — Recent merges (lightweight)
 
 ```bash
-git log origin/RC35 -15 --oneline
+git log origin/master -15 --oneline
 ```
 
-Close or downgrade tasks fixed on **`RC35`** in the last few merges (e.g. Playwright ESM `createRequire`, OpenAPI snapshot regen). Do not list them as `open`.
+Close or downgrade tasks fixed on **`master`** in the last few merges. Do not list them as `open`.
 
 ---
 
@@ -127,7 +127,7 @@ Score each candidate task on **private-beta impact** (not general V1.1 polish):
 
 | Signal | Weight |
 | --- | --- |
-| Red **beta-critical** CI job on `RC35` | Highest — usually ranks 1–3 |
+| Red **beta-critical** CI job on `master` | Highest — usually ranks 1–3 |
 | **Gate 1 UNKNOWN** (no observed staging first review) | Highest human |
 | **G-REAL-06** zero pilots (commercial proof for beta cohort) | High human |
 | **§8 weakness #1** — corset decoupled from required checks | High human (apply ruleset) + Cursor (keep jobs green) |
@@ -144,7 +144,7 @@ Score each candidate task on **private-beta impact** (not general V1.1 polish):
 
 Prefer these Cursor-actionable items (skip if `shipped`):
 
-- Fix red **`private-beta-access-on-push`** / Playwright / JWT harness wiring
+- Fix red **`ci.yml` private-beta** / Playwright / JWT harness wiring
 - Regenerate **OpenAPI** snapshot + `npm run generate:api-types` when API drift fails push corset
 - **Dependabot** groups + `semver-major` ignore (`.github/dependabot.yml`)
 - **Verification blind spots:** `AGENTS.md` Release note + `npm ls @tanstack/query-core` CI assert
@@ -166,12 +166,12 @@ Prefer these Cursor-actionable items (skip if `shipped`):
 
 ## Report format
 
-Lead with a one-paragraph **RC35 snapshot** (last corset + private-beta job + OpenAPI job + staging CD if visible). Then **two tables**.
+Lead with a one-paragraph **trunk CI snapshot** (last corset + private-beta job + OpenAPI job + staging CD if visible). Then **two tables**.
 
 ```markdown
 ## /al-beta — private-beta readiness
 
-**RC35 snapshot:** <1–3 sentences — corset green/red, private-beta job, OpenAPI, ruleset lag, Gate 1, G-REAL-06>
+**Trunk snapshot:** <1–3 sentences — corset green/red, private-beta job, OpenAPI, ruleset lag, Gate 1, G-REAL-06>
 **Primary weakness driving priority #1:** <§8 # or CI job name>
 
 ### Priority top 10
@@ -225,4 +225,4 @@ Lead with a one-paragraph **RC35 snapshot** (last corset + private-beta job + Op
 - Do **not** implement, commit, push, or update backlog/assessment files.
 - Do **not** run compile, test, or assessment generation.
 - Do **not** ask which branch to commit to (no commit will occur).
-- Do **not** substitute a generic weakness list without checking **live** `RC35` CI first.
+- Do **not** substitute a generic weakness list without checking **live** trunk CI first.

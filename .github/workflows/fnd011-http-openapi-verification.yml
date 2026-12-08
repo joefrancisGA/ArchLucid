@@ -5,10 +5,6 @@ on:
     branches:
       - master
       - main
-      - integration/fnd011-http-contract-hardening
-      - integration/fnd011-tenant-openapi-verification
-      - integration/fnd011-seeded-tenant-isolation
-      - integration/fnd011-persisted-http-seed
   workflow_dispatch:
 
 permissions:

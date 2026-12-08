@@ -1,5 +1,5 @@
-# Regenerate the OpenAPI snapshots and optionally commit them to a numbered RC.
-# Run explicitly on the RC that needs regeneration. No PR or push trigger.
+# Regenerate the OpenAPI snapshots and optionally commit them to trunk or a numbered RC.
+# Run explicitly on the ref that needs regeneration. No PR or push trigger.
 # See docs/library/OPENAPI_CONTRACT_DRIFT.md
 name: "Refresh OpenAPI v1 snapshot"
 
@@ -36,7 +36,11 @@ jobs:
     name: "Regenerate OpenAPI v1 contract snapshot"
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/RC')
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      && (startsWith(github.ref, 'refs/heads/RC')
+        || github.ref == 'refs/heads/master'
+        || github.ref == 'refs/heads/main')
 
     steps:
       - name: Validate the selected RC branch

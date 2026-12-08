@@ -35,7 +35,7 @@ name: CI
 # PR (main/master): pre-corset checks except GitLeaks + trimmed `dotnet-fast-core`.
 # merge_group (main/master): GitLeaks plus the trimmed corset, with no .NET path skip (semantic conflict guard).
 # Full CI: workflow_dispatch on a numbered RC includes full post-corset regression gates.
-# RC49 remains dispatch-only; ordinary RC49 fix commits must not trigger full CI.
+# Numbered RC branches use workflow_dispatch only; pushes never start full CI.
 # Full CI: Actions â†’ CI â†’ Run workflow (pick branch/ref).
 # Retired RC branches do not trigger full CI on push. No production deployment.
 on:
@@ -53,7 +53,7 @@ on:
 
 # An RC dispatch queues behind the active branch witness. Only PR revisions supersede active runs.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/RC49') && 'rc49-dispatch') || (github.event.pull_request.number || github.ref) }}
+  group: ci-${{ github.workflow }}-${{ (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/RC') && format('rc-dispatch-{0}', github.ref)) || (github.event.pull_request.number || github.ref) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # PR path lanes (ci-path-lanes) can soft-skip .NET corset on unrelated PRs.
@@ -87,11 +87,17 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - name: Require a numbered RC branch
+      - name: Block dispatch when repository kill-switch is set
+        if: vars.ARCHLUCID_CI_FULL_DISPATCH_DISABLED == 'true'
+        run: |
+          echo "::error::Full CI workflow_dispatch is disabled (set repository variable ARCHLUCID_CI_FULL_DISPATCH_DISABLED)."
+          exit 1
+
+      - name: Require master, main, or a numbered RC branch
         shell: bash
         run: |
-          if [[ ! "$GITHUB_REF" =~ ^refs/heads/RC[0-9]+$ ]]; then
-            echo "::error::Full CI must be dispatched on a numbered RC branch, such as RC53."
+          if [[ ! "$GITHUB_REF" =~ ^refs/heads/(RC[0-9]+|master|main)$ ]]; then
+            echo "::error::Full CI must be dispatched on master, main, or a numbered RC branch (e.g. RC53)."
             exit 1
           fi
 
@@ -3278,11 +3284,11 @@ jobs:
         && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
       }}
     name: "CI: guards pre-corset (text)"
-    # RC43/RC44/RC45/RC46/RC47/RC49 diagnostic branches: blocking — guard failure fails the workflow; jobs that
+    # Numbered RC workflow_dispatch: blocking — guard failure fails the workflow; jobs that
     # need guards-pre-corset are skipped. Other refs: warn-only (deploy gate exclusion).
     # Critical path: start after gitleaks only so this runs in parallel with OpenAPI + Terraform validate
     # (warn-only docs/IaC/demo jobs must not delay text guards or the corset build).
-    continue-on-error: ${{ github.ref != 'refs/heads/RC43' && github.ref != 'refs/heads/RC44' && github.ref != 'refs/heads/RC45' && github.ref != 'refs/heads/RC46' && github.ref != 'refs/heads/RC47' && github.ref != 'refs/heads/RC49' }}
+    continue-on-error: ${{ !startsWith(github.ref, 'refs/heads/RC') }}
     needs:
       - gitleaks
     runs-on: ubuntu-latest
@@ -3363,9 +3369,9 @@ jobs:
         && (needs.terraform-validate-private.result == 'success'
           || (github.event_name == 'pull_request' && needs.terraform-validate-private.result == 'skipped'))
         && needs.guards-pre-corset.result == 'success'
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.terraform-validate-public-stacks.result == 'success'
+        && (startsWith(github.ref, 'refs/heads/RC') || needs.terraform-validate-public-stacks.result == 'success'
           || (github.event_name == 'pull_request' && needs.terraform-validate-public-stacks.result == 'skipped'))
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
+        && (startsWith(github.ref, 'refs/heads/RC') || needs.openapi-contract-snapshot.result == 'success'
           || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
     runs-on: ubuntu-latest
@@ -3456,7 +3462,7 @@ jobs:
         && needs.ci-path-lanes.result == 'success'
         && needs.dotnet-fast-core-build.result == 'success'
         && needs.dotnet-fast-core-build.outputs.pr_core_mode != 'focused'
-        && (github.ref == 'refs/heads/RC43' || github.ref == 'refs/heads/RC44' || github.ref == 'refs/heads/RC46' || github.ref == 'refs/heads/RC47' || github.ref == 'refs/heads/RC49' || needs.openapi-contract-snapshot.result == 'success'
+        && (startsWith(github.ref, 'refs/heads/RC') || needs.openapi-contract-snapshot.result == 'success'
           || ((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.openapi-contract-snapshot.result == 'skipped'))
       }}
     runs-on: ubuntu-latest
@@ -4720,7 +4726,7 @@ jobs:
       - chaos-tests
       - real-mode-ci-flags
     # Fork PR workflows do not receive repository secrets â€” full CI only (`workflow_dispatch`).
-    if: ${{ needs.real-mode-ci-flags.outputs.aoai_live_opted_in == 'true' && github.ref != 'refs/heads/RC43' && github.ref != 'refs/heads/RC44' && github.ref != 'refs/heads/RC45' && github.ref != 'refs/heads/RC46' && github.ref != 'refs/heads/RC47' && github.ref != 'refs/heads/RC49' }}
+    if: ${{ needs.real-mode-ci-flags.outputs.aoai_live_opted_in == 'true' && !startsWith(github.ref, 'refs/heads/RC') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: dev
