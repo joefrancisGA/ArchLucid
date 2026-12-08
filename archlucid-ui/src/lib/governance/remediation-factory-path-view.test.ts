@@ -104,8 +104,19 @@ describe("remediation-factory-path-view", () => {
     ).toBe("all");
   });
 
+  it("prefers ai agent exposure view when the ranked row is flagged", () => {
+    expect(
+      resolveRemediationFactoryPathViewForRankedPath({
+        pathKind: "Privilege",
+        pathConfidenceBand: "HighlyLikely",
+        aiAgentExposure: true,
+      }),
+    ).toBe("ai-agent-exposure");
+  });
+
   it("labels path views for operator copy", () => {
     expect(remediationFactoryPathViewLabel("public-exposure")).toBe("Public exposure");
+    expect(remediationFactoryPathViewLabel("ai-agent-exposure")).toBe("AI agent exposure");
   });
 
   it("does not say a hidden path matches the view", () => {
