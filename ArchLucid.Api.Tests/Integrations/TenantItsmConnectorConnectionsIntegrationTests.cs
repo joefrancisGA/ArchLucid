@@ -22,6 +22,27 @@ public sealed class TenantItsmConnectorConnectionsIntegrationTests(JwtLocalSigni
     };
 
     [SkippableFact]
+    public async Task Post_jira_connection_with_reader_jwt_returns_forbidden()
+    {
+        string token = factory.MintLocalBearerJwt("ReaderUser", [ArchLucidRoles.Reader]);
+        HttpClient client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        TenantItsmConnectorConnectionUpsertRequest body = new()
+        {
+            InstanceBaseUrl = "https://tenant.atlassian.net",
+            AuthUserName = "bot@example.com",
+            CredentialKeyVaultSecretName = "kv-tenant-jira-token",
+        };
+
+        HttpResponseMessage res = await client.PostAsJsonAsync(
+            new Uri($"/{ApiV1Routes.ItsmConnectorConnections}/jira", UriKind.Relative),
+            body);
+
+        res.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [SkippableFact]
     public async Task Post_jira_connection_with_https_secret_name_returns_bad_request()
     {
         string token = factory.MintLocalBearerJwt("OperatorUser", [ArchLucidRoles.Operator]);

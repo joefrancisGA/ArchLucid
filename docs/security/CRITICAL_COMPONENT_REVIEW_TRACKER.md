@@ -2,15 +2,15 @@
 
 Living register for **architecture-critical** surfaces that share the same review bar as database routing, auth, and transactional audit (INV-003). Method: code read against `ARCHITECTURE_INVARIANTS.md`, `TENANT_ISOLATION_DEFENSE_IN_DEPTH.md`, `SAME_TX_GOVERNANCE_AUDIT_DESIGN.md`, plus focused unit/architecture tests.
 
-**Program status:** **Complete** (waves 1–2). No `finding_open` rows.
+**Program status:** **Wave 3 complete** (waves 1–3 complete; wave 4 queued). No open product defects; one **remediated** architecture-gate drift on trunk (see wave 3).
 
 **Status legend:** `not_started` | `in_review` | `pass_with_notes` | `finding_open` | `remediated`
 
 | Wave | Component | Invariants | Primary files | Tests (scoped) | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | SQL catalog routing | INV-001 | `ScopedRoutingSqlConnectionFactory.cs`, `SqlCatalogRoutingGuard.cs`, `CatalogGuardedTenantDatabaseResolver.cs` | `SqlCatalogRoutingGuardUnitTests` (9), `ScopedRoutingSqlConnectionFactoryUnitTests` (2) | pass_with_notes | Per-tenant mode: empty `TenantId` opens **control-plane** catalog; tenant opens resolver CS with `RequireTenantProductCatalog`. Guard is **Initial Catalog** equality only — correct per ADR 0037. Resolver decorator repeats guard for workers that bypass factory. |
-| 1 | Scope resolution guard (HTTP) | INV-001, TB-304 | `ScopeResolutionGuardMiddleware.cs`, `ScopeResolutionGuard.cs` | Api security suite (104 filtered) | pass_with_notes | Prod/staging-like only. `AllowCrossTenantRoute` does **not** skip middleware (only `AllowUnscopedRoute`). Probe path normalization preserves `..` segments. |
-| 1 | Route tenant binding | TB-276 | `RouteTenantScopeBindingFilter.cs` | Same Api filter suite | pass_with_notes | Forbids `{tenantId}` route ≠ ambient scope; no `/internal/` carve-out; platform deletion policy skip documented. |
+| 1 | Scope resolution guard (HTTP) | INV-001, TB-304 | `ScopeResolutionGuardMiddleware.cs`, `ScopeResolutionGuard.cs` | Api security suite (104 filtered; `dotnet test --filter "FullyQualifiedName~ApiSecurity"`) | pass_with_notes | Prod/staging-like only. `AllowCrossTenantRoute` does **not** skip middleware (only `AllowUnscopedRoute`). Probe path normalization preserves `..` segments. |
+| 1 | Route tenant binding | TB-276 | `RouteTenantScopeBindingFilter.cs` | Same Api filter suite (`dotnet test --filter "FullyQualifiedName~ApiSecurity"`) | pass_with_notes | Forbids `{tenantId}` route ≠ ambient scope; no `/internal/` carve-out; platform deletion policy skip documented. |
 | 1 | Unit of work (SQL) | INV-003 (SAME_TX) | `DapperArchLucidUnitOfWork.cs`, `DapperArchLucidUnitOfWorkFactory.cs` | UoW lifecycle tests (when run) | pass_with_notes | `SupportsExternalTransaction => true` enables enlisted audit+dbo commit. `CommitAsync` ignores `CancellationToken` (sync ADO); dispose rolls back if pending. |
 | 1 | Durable audit retry | INV-003, TB-954 | `DurableAuditLogRetry.cs` | `DurableAuditLogRetryTests` (20) | pass_with_notes | `LogOrThrowAsync` fail-closed vs `TryLogAsync` best-effort; architecture tests police Required types. |
 | 2 | Production startup safety | INV-005 | `ProductionSafetyRules.cs`, `ArchLucidConfigurationRules.cs` | `ProductionSafetyRulesCoverageTests`, `ScopeDerivationProductionSafetyRulesTests`, `FailClosedScopeDerivationArchitectureTests` (12+9+6) | pass_with_notes | Prod-like: rejects `SingleCatalog`, `DevelopmentBypass`, `AllowTestActorHeaders`. Staging in-memory exception documented in rules. Closes wave-1 residual on SingleCatalog ban at startup. |
@@ -22,6 +22,12 @@ Living register for **architecture-critical** surfaces that share the same revie
 | 2 | Job ambient scope | INV-001 | `BackgroundJobWorkUnitExecutor.cs`, `BackgroundJobWorkUnitScopeResolver`, `AmbientScopeContext`, `ScopedRepositoryScopeValidation.TrustedJobScope` | `BackgroundJobWorkUnitExecutorScopeBindingTests` (1) | pass_with_notes | Each work unit resolves scope then `AmbientScopeContext.Push`; trusted empty tenant only for approved backfill paths (`TrustedJobScope`), not general API. |
 | 2 | Identity admin (SCIM / roles) | Authz / INV-003 | `ScimUserService`, custom roles admin controllers | `ScimUserRoleOverrideSameTxAuditTests` (4), `ScimUsersServiceUnitTests` (sampled) | pass_with_notes | SCIM mutations tenant-scoped via repositories; role override Required audits same-TX in dedicated tests. |
 | 2 | Execution mode honesty | INV-002 | `StructuralExecutionModeCommitGuard`, commit integrity pipeline | `StructuralExecutionModeCommitGuardTests`, `ExecutionModeCrossSurfaceInvariantTests` (within 16 filtered) | pass_with_notes | Mixed/Fallback blocked at commit; cross-surface tests pin OpenAPI/SQL/UI contract for structural mode presence. |
+| 3 | Commit output integrity gates | INV-002, INV-003 | `CommitOutputIntegrityService.cs`, `AuthorityCommitDecisionMaterializationStage.cs` | `CommitOutputIntegrityGateMapArchitectureTests` (6), `CommitOutputIntegrity*` Application tests (6) | pass_with_notes | Fail-closed before seal: structural mode, authority lifecycle phase, architecture/create-time pins, provenance, evidence conflicts; semantic judge runs after blocking gates per architecture tests. |
+| 3 | InMemory unit of work | INV-003 (TB-956) | `InMemoryArchLucidUnitOfWork.cs` | `InMemoryArchLucidUnitOfWorkTests` (4) | pass_with_notes | `SupportsExternalTransaction => false`; no ADO enlistment — SAME_TX doc documents post-commit Required audit for InMemory (intentional test/dev split). |
+| 3 | Read-only SQL routing | INV-001 | `ReadOnlyDbConnectionFactory.cs` | `TenantProductSqlRoutingTests` (7) | pass_with_notes | Per-tenant mode: **empty tenant throws** (stricter than writable factory); replica CS passes `RequireTenantProductCatalog`; primary fallback when read template unset. |
+| 3 | Dapper repository scope predicates | INV-001, ARCH006 | `PersistenceTenantScope.cs`, `RepositoryScopePredicate` | `RepositoryScopePredicateTests` (4) | pass_with_notes | Triple-scope AND clauses; empty tenant omits filter only for trusted-job paths; run-child joins scoped via `RunChildRunScopeSql`. |
+| 3 | Tenant hard purge | INV-001 | `SqlTenantHardPurgeService.cs` | `SqlTenantHardPurgeServiceTests` (unit, 7) | pass_with_notes | Tenant-scoped `DELETE TOP` only on frozen allow-list table names; rejects non-approved identifiers. |
+| 3 | INV-003 audit path classifier | INV-003, TB-954 | `AuditPathClassificationArchitectureTests.cs` | `AuditPathClassificationArchitectureTests` (2) | remediated | **2026-12-07:** `master` failed until three transactional audit owners were allow-listed (maintenance shadow journal, assessment supersession recorder, failed-run retry admission). Fixed on branch `cursor/critical-component-reviews-wave3-ca45` (also PR #10085). |
 
 ## Wave 1 verification (2026-12-07)
 
@@ -61,7 +67,25 @@ dotnet test ArchLucid.Architecture.Tests --filter 'FullyQualifiedName~FailClosed
 4. **Scope identity binding integration tests** were not run green on Cloud Agent (API test factory); unit coverage passes.
 5. **TrustedJobScope** is a deliberate escape hatch for approved jobs — must stay narrow (backfill/migration list).
 
-## Optional follow-up (out of scope for this review pass)
+## Wave 3 verification (2026-12-07)
+
+```bash
+dotnet test ArchLucid.Architecture.Tests --filter 'FullyQualifiedName~CommitOutputIntegrityGateMap'
+dotnet test ArchLucid.Application.Tests --filter 'FullyQualifiedName~CommitOutputIntegrity'
+dotnet test ArchLucid.Persistence.Tests --filter 'FullyQualifiedName~InMemoryArchLucidUnitOfWork|FullyQualifiedName~TenantProductSqlRoutingTests|FullyQualifiedName~RepositoryScopePredicateTests|FullyQualifiedName~SqlTenantHardPurgeServiceTests&FullyQualifiedName!~SqlIntegration'
+dotnet test ArchLucid.Architecture.Tests --filter 'FullyQualifiedName~AuditPathClassificationArchitectureTests'
+```
+
+**Passed:** 6 + 6 + 4 + 7 + 4 + 7 + 2 = **36** scoped tests.
+
+## Wave 4 queue (not started)
+
+- Platform cross-tenant RBAC surfaces (`AllowCrossTenantRoute` inventory + negative tests).
+- `AuthorityDrivenArchitectureRunCommitOrchestrator` end-to-end SQL commit path (`Fnd116CommitOutputIntegritySqlIntegrationTests` on hosted SQL).
+- Scope identity binding **integration** suite (API factory — environment-dependent).
+- Historical replay / audit-SOT Required events (documented non-dual-write per tranche 42–43).
+
+## Optional follow-up
 
 - Full-solution / integration CI for scope binding and manifest finalize on SQL.
 - Periodic re-run when touching listed files (release checklist).

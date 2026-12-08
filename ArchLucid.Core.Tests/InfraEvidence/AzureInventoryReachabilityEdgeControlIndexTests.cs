@@ -7236,6 +7236,44 @@ public sealed class AzureInventoryReachabilityEdgeControlIndexTests
         index.SubnetRequiresEdgeControlEvidence(subnet).Should().BeTrue();
     }
 
+    [Fact]
+    public void SubnetRequiresEdgeControlEvidence_true_when_route_table_resource_key_has_trailing_slash()
+    {
+        string vnet = BuildVnet("vnet");
+        string subnet = BuildSubnet(vnet, "app");
+        string routeTable = BuildRouteTable("routes");
+        string paddedRouteTable = routeTable + "/";
+
+        Dictionary<string, AzureInventoryReachabilityResourceProperties> resources =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                [paddedRouteTable] = new AzureInventoryReachabilityResourceProperties
+                {
+                    ResourceType = "Microsoft.Network/routeTables",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["routes"] = """
+                            [
+                              {
+                                "properties": {
+                                  "addressPrefix": "0.0.0.0/0",
+                                  "nextHopType": "VirtualNetworkGateway"
+                                }
+                              }
+                            ]
+                            """,
+                    },
+                },
+            };
+
+        AzureInventoryReachabilityEdgeControlIndex index = AzureInventoryReachabilityEdgeControlIndex.Build(
+        [
+            new AzureInventoryRelationshipArmTriple(subnet, routeTable, "inventory-subnet-route-table"),
+        ], resources);
+
+        index.SubnetRequiresEdgeControlEvidence(subnet).Should().BeTrue();
+    }
+
     private static string BuildVnet(string name) =>
         $"/subscriptions/{SubscriptionId}/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/{name}";
 

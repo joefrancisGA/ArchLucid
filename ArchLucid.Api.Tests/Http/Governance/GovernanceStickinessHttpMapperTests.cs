@@ -187,6 +187,37 @@ public sealed class GovernanceStickinessHttpMapperTests
     }
 
     [Fact]
+    public void ValidateRecordDisposition_rejects_needs_evidence_without_evidence_request_text()
+    {
+        GovernanceHttpValidation? validation = GovernanceStickinessHttpMapper.ValidateRecordDisposition(
+            new RecordFindingDispositionRequest
+            {
+                FindingId = "finding-1",
+                Disposition = FindingDisposition.NeedsEvidence,
+            });
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+        validation.Message.Should().Contain("evidenceRequestText");
+    }
+
+    [Fact]
+    public void ValidateRecordDisposition_rejects_accepted_without_trade_off_acknowledgment()
+    {
+        GovernanceHttpValidation? validation = GovernanceStickinessHttpMapper.ValidateRecordDisposition(
+            new RecordFindingDispositionRequest
+            {
+                FindingId = "finding-1",
+                Disposition = FindingDisposition.Accepted,
+                Rationale = "accepted risk with compensating controls",
+            });
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+        validation.Message.Should().Contain("tradeOffAcknowledgment");
+    }
+
+    [Fact]
     public void ValidateRecordDisposition_rejects_optional_evidence_request_text_on_non_needs_evidence_disposition()
     {
         GovernanceHttpValidation? validation = GovernanceStickinessHttpMapper.ValidateRecordDisposition(

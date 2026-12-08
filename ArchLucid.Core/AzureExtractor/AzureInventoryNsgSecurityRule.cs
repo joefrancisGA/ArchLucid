@@ -74,4 +74,16 @@ public sealed class AzureInventoryNsgSecurityRule
         get;
         init;
     } = [];
+
+    public IReadOnlyList<string> SourceApplicationSecurityGroupArmIds
+    {
+        get;
+        init;
+    } = [];
+
+    public IReadOnlyList<string> DestinationApplicationSecurityGroupArmIds
+    {
+        get;
+        init;
+    } = [];
 }

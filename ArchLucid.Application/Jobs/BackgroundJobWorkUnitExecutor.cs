@@ -14,6 +14,11 @@ namespace ArchLucid.Application.Jobs;
 /// <summary>
 ///     Loads run detail from persistence and runs DOCX export pipelines for queued work units.
 /// </summary>
+/// <remarks>
+///     <paramref name="workUnitScopeResolver"/> is optional so stale PR tips keep compiling after the
+///     scope-resolver DI dependency landed (FND-061 CS7036). Hosted DI still injects the real resolver;
+///     omitted resolvers fail closed on <see cref="ExecuteAsync"/>.
+/// </remarks>
 public sealed class BackgroundJobWorkUnitExecutor(
     IRunDetailQueryService runDetailQuery,
     IArchitectureAnalysisService architectureAnalysisService,
@@ -24,7 +29,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
     ITenantDeletionService tenantDeletionService,
     IItsmOutboundIssueCreationService itsmOutboundIssueCreationService,
     IFindingVerificationService findingVerificationService,
-    IBackgroundJobWorkUnitScopeResolver workUnitScopeResolver) : IBackgroundJobWorkUnitExecutor
+    IBackgroundJobWorkUnitScopeResolver? workUnitScopeResolver = null) : IBackgroundJobWorkUnitExecutor
 {
     private readonly IRunDetailQueryService _runDetailQuery = runDetailQuery ?? throw new ArgumentNullException(nameof(runDetailQuery));
 
@@ -52,7 +57,7 @@ public sealed class BackgroundJobWorkUnitExecutor(
         findingVerificationService ?? throw new ArgumentNullException(nameof(findingVerificationService));
 
     private readonly IBackgroundJobWorkUnitScopeResolver _workUnitScopeResolver =
-        workUnitScopeResolver ?? throw new ArgumentNullException(nameof(workUnitScopeResolver));
+        workUnitScopeResolver ?? MissingBackgroundJobWorkUnitScopeResolver.Instance;
 
     public async Task<BackgroundJobFile> ExecuteAsync(BackgroundJobWorkUnit workUnit, CancellationToken cancellationToken)
     {
@@ -242,5 +247,23 @@ public sealed class BackgroundJobWorkUnitExecutor(
             emitArchitectureDocxExportGeneratedAudit: true,
             manifestId,
             cancellationToken);
+    }
+
+    /// <summary>
+    ///     Fail-closed stand-in when tests omit the resolver after the DI dependency was added.
+    /// </summary>
+    private sealed class MissingBackgroundJobWorkUnitScopeResolver : IBackgroundJobWorkUnitScopeResolver
+    {
+        public static MissingBackgroundJobWorkUnitScopeResolver Instance { get; } = new();
+
+        public Task<ScopeContext> ResolveAsync(
+            BackgroundJobWorkUnit workUnit,
+            CancellationToken cancellationToken = default)
+        {
+            _ = workUnit;
+            _ = cancellationToken;
+            throw new InvalidOperationException(
+                "IBackgroundJobWorkUnitScopeResolver was not provided to BackgroundJobWorkUnitExecutor.");
+        }
     }
 }

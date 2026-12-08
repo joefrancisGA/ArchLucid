@@ -40,13 +40,15 @@ public sealed class AgentExecutionResilienceTests
     [SkippableFact]
     public async Task Bulkhead_max_concurrency_one_serializes_slow_handlers()
     {
+        ConcurrencyObservingSlowStubHandler.ResetObservation();
+
         IOptions<AgentExecutionResilienceOptions> ro = Options.Create(
             new AgentExecutionResilienceOptions { MaxConcurrentHandlers = 1, PerHandlerTimeoutSeconds = 0 });
 
         RealAgentExecutor sut = new(
             [
-                new SlowStubHandler(AgentType.Topology, 120),
-                new SlowStubHandler(AgentType.Compliance, 120)
+                new ConcurrencyObservingSlowStubHandler(AgentType.Topology, 120),
+                new ConcurrencyObservingSlowStubHandler(AgentType.Compliance, 120)
             ],
             NullLogger<RealAgentExecutor>.Instance,
             new StubPromptMonitor(new AgentPromptCatalogOptions()),
@@ -75,18 +77,21 @@ public sealed class AgentExecutionResilienceTests
         await sut.ExecuteAsync(runId, request, evidence, [taskTopology, taskCompliance], CancellationToken.None);
 
         sw.Elapsed.Should().BeGreaterThan(TimeSpan.FromMilliseconds(200));
+        ConcurrencyObservingSlowStubHandler.PeakConcurrentExecutions.Should().Be(1);
     }
 
     [SkippableFact]
     public async Task Bulkhead_unlimited_allows_parallel_slow_handlers()
     {
+        ConcurrencyObservingSlowStubHandler.ResetObservation();
+
         IOptions<AgentExecutionResilienceOptions> ro = Options.Create(
             new AgentExecutionResilienceOptions { MaxConcurrentHandlers = 0, PerHandlerTimeoutSeconds = 0 });
 
         RealAgentExecutor sut = new(
             [
-                new SlowStubHandler(AgentType.Topology, 150),
-                new SlowStubHandler(AgentType.Compliance, 150)
+                new ConcurrencyObservingSlowStubHandler(AgentType.Topology, 150),
+                new ConcurrencyObservingSlowStubHandler(AgentType.Compliance, 150)
             ],
             NullLogger<RealAgentExecutor>.Instance,
             new StubPromptMonitor(new AgentPromptCatalogOptions()),
@@ -114,8 +119,9 @@ public sealed class AgentExecutionResilienceTests
 
         await sut.ExecuteAsync(runId, request, evidence, [taskTopology, taskCompliance], CancellationToken.None);
 
-        // Two ~150ms handlers in parallel: allow thread-pool / full-solution parallel test load (not serial ~300ms+).
-        sw.Elapsed.Should().BeLessThan(TimeSpan.FromMilliseconds(5000));
+        // Disabled bulkhead must admit both handlers concurrently (serial admission would peak at 1).
+        ConcurrencyObservingSlowStubHandler.PeakConcurrentExecutions.Should().Be(2);
+        sw.Elapsed.Should().BeLessThan(TimeSpan.FromMilliseconds(280));
     }
 
     [SkippableFact]
@@ -292,8 +298,19 @@ public sealed class AgentExecutionResilienceTests
         }
     }
 
-    private sealed class SlowStubHandler(AgentType agentType, int delayMs) : IAgentHandler
+    private sealed class ConcurrencyObservingSlowStubHandler(AgentType agentType, int delayMs) : IAgentHandler
     {
+        private static int _inFlight;
+        private static int _peakInFlight;
+
+        public static int PeakConcurrentExecutions => Volatile.Read(ref _peakInFlight);
+
+        public static void ResetObservation()
+        {
+            Volatile.Write(ref _inFlight, 0);
+            Volatile.Write(ref _peakInFlight, 0);
+        }
+
         public AgentType AgentType => agentType;
 
         public string AgentTypeKey => AgentTypeKeys.FromEnum(agentType);
@@ -305,16 +322,42 @@ public sealed class AgentExecutionResilienceTests
             AgentTask task,
             CancellationToken cancellationToken = default)
         {
-            await Task.Delay(delayMs, cancellationToken);
+            int concurrent = Interlocked.Increment(ref _inFlight);
 
-            return new AgentResult
+            UpdatePeak(concurrent);
+
+            try
             {
-                RunId = runId,
-                TaskId = task.TaskId,
-                AgentType = agentType,
-                Claims = [],
-                EvidenceRefs = []
-            };
+                await Task.Delay(delayMs, cancellationToken);
+
+                return new AgentResult
+                {
+                    RunId = runId,
+                    TaskId = task.TaskId,
+                    AgentType = agentType,
+                    Claims = [],
+                    EvidenceRefs = []
+                };
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _inFlight);
+            }
+        }
+
+        private static void UpdatePeak(int concurrent)
+        {
+            int observedPeak;
+            int priorPeak = Volatile.Read(ref _peakInFlight);
+
+            do
+            {
+                if (concurrent <= priorPeak)
+                    return;
+
+                observedPeak = priorPeak;
+            }
+            while (Interlocked.CompareExchange(ref _peakInFlight, concurrent, observedPeak) != observedPeak);
         }
     }
 

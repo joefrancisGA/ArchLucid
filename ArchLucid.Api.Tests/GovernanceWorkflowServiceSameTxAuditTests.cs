@@ -92,6 +92,85 @@ public sealed class GovernanceWorkflowServiceSameTxAuditTests
     }
 
     [Fact]
+    public async Task Reject_WhenSqlUnitOfWorkAvailable_LogsRequiredAuditInsideTransactionBeforeCommit()
+    {
+        Mock<IGovernanceApprovalRequestRepository> approvalRepo = new();
+        Mock<IAuditService> durableAudit = new();
+        Mock<IArchLucidUnitOfWork> uow = new();
+        Mock<IDbConnection> connection = new();
+        Mock<IDbTransaction> transaction = new();
+        int commitCount = 0;
+
+        uow.SetupGet(x => x.SupportsExternalTransaction).Returns(true);
+        uow.SetupGet(x => x.Connection).Returns(connection.Object);
+        uow.SetupGet(x => x.Transaction).Returns(transaction.Object);
+        uow.Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commitCount++)
+            .Returns(Task.CompletedTask);
+        uow.Setup(x => x.RollbackAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        uow.Setup(x => x.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+        Mock<IArchLucidUnitOfWorkFactory> uowFactory = new();
+        uowFactory.Setup(x => x.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(uow.Object);
+
+        GovernanceApprovalRequest existing = new()
+        {
+            ApprovalRequestId = "apr-same-tx-reject",
+            RunId = "run-1",
+            Status = GovernanceApprovalStatus.Submitted,
+            RequestedBy = "alice",
+        };
+
+        approvalRepo.Setup(r => r.GetByIdAsync("apr-same-tx-reject", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+        approvalRepo
+            .Setup(r => r.TryTransitionFromReviewableAsync(
+                "apr-same-tx-reject",
+                GovernanceApprovalStatus.Rejected,
+                "bob",
+                "bob",
+                "not ready",
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                transaction.Object))
+            .ReturnsAsync(true);
+
+        MockSequence sequence = new();
+
+        durableAudit
+            .InSequence(sequence)
+            .Setup(a => a.LogAsync(It.IsAny<AuditEvent>(), uow.Object, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        uow
+            .InSequence(sequence)
+            .Setup(x => x.CommitAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commitCount++)
+            .Returns(Task.CompletedTask);
+
+        GovernanceWorkflowService sut = BuildSut(approvalRepo, durableAudit, uowFactory);
+
+        GovernanceApprovalRequest result = await sut.RejectAsync(
+            "apr-same-tx-reject",
+            "bob",
+            "bob",
+            "not ready",
+            reviewedByMailbox: null);
+
+        result.Status.Should().Be(GovernanceApprovalStatus.Rejected);
+        commitCount.Should().Be(1);
+        durableAudit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == CoreAuditEventTypes.GovernanceApprovalRejected),
+                uow.Object,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        durableAudit.Verify(
+            a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task Approve_WhenSqlUnitOfWorkAuditFails_RollsBackWithoutCommit()
     {
         Mock<IGovernanceApprovalRequestRepository> approvalRepo = new();

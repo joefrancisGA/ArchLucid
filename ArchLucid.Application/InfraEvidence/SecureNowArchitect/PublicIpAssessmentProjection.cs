@@ -77,9 +77,7 @@ internal static class PublicIpAssessmentProjection
         if (address is not null)
             evidence.Add(Citation(publicIp, "ipAddress"));
 
-        string[] targetIds = GetEdges(graph, publicIp.AzureResourceId)
-            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
-            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+        string[] targetIds = ResolveAttachmentTargetIds(graph, publicIp, properties);
 
         // Attachment and public network controls describe stored configuration, not a live packet path.
         if (targetIds.Length == 1 && graph.ResourcesByArmId.TryGetValue(targetIds[0], out AzureInventoryResourceRecord? target)
@@ -93,7 +91,7 @@ internal static class PublicIpAssessmentProjection
             if (graph.PublicNetworkAccessDisabledArmIds.Contains(target.AzureResourceId))
                 evidence.Add(Citation(target, "publicNetworkAccessDisabled"));
 
-            foreach (AzureInventoryResourceRecord nsg in FindAttachedNsgs(graph, target).DistinctBy(row => row.ResourceRowId))
+            foreach (AzureInventoryResourceRecord nsg in FindAttachedNsgs(graph, target, properties).DistinctBy(row => row.ResourceRowId))
                 if (HasStoredInboundDeny(graph, nsg))
                     evidence.Add(Citation(nsg, "inboundDenyRulePresent"));
 
@@ -140,32 +138,182 @@ internal static class PublicIpAssessmentProjection
     }
 
     private static IEnumerable<AzureInventoryResourceRecord> FindAttachedNsgs(
-        InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord target)
+        InventoryReachabilityPathGraphSnapshot graph,
+        AzureInventoryResourceRecord target,
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties)
     {
         // AKS node addresses use scale-set NIC ids (Microsoft.Compute/.../networkInterfaces/...),
         // not the standalone Microsoft.Network/networkInterfaces type.
 
-        if (!IsNetworkInterface(target))
+        if (IsNetworkInterface(target))
+        {
+            if (TryGetNsg(graph, target.AzureResourceId) is { } directNsg)
+                yield return directNsg;
+
+            // A NIC may have multiple IP configurations. A subnet is only relevant here
+            // when the stored NIC relationships unambiguously identify one subnet.
+            string[] subnets = GetEdges(graph, target.AzureResourceId)
+                .Where(edge => edge.InferenceSource == GraphEdgeInferenceSources.InventoryNicSubnet)
+                .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+
+            if (subnets.Length == 1 && InventoryReachabilityPathGraph.IsSubnetNode(subnets[0])
+                && TryGetNsg(graph, subnets[0]) is { } subnetNsg)
+                yield return subnetNsg;
+
             yield break;
+        }
 
-        if (TryGetNsg(graph, target.AzureResourceId) is { } directNsg)
-            yield return directNsg;
+        if (IsNatGateway(target))
+        {
+            foreach (string subnetArmId in ReadNatGatewaySubnetArmIds(properties, target))
+            {
+                if (TryGetNsg(graph, subnetArmId) is { } natSubnetNsg)
+                {
+                    yield return natSubnetNsg;
+                }
+            }
 
-        // A NIC may have multiple IP configurations. A subnet is only relevant here
-        // when the stored NIC relationships unambiguously identify one subnet.
-        string[] subnets = GetEdges(graph, target.AzureResourceId)
-            .Where(edge => edge.InferenceSource == GraphEdgeInferenceSources.InventoryNicSubnet)
-            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
-        if (subnets.Length == 1 && InventoryReachabilityPathGraph.IsSubnetNode(subnets[0])
-            && TryGetNsg(graph, subnets[0]) is { } subnetNsg)
-            yield return subnetNsg;
+            yield break;
+        }
+
+        if (!IsLoadBalancerOrApplicationGateway(target) && !IsAzureFirewall(target))
+        {
+            yield break;
+        }
+
+        foreach (string subnetArmId in ReadFrontendSubnetArmIds(properties, target))
+        {
+            if (TryGetNsg(graph, subnetArmId) is { } frontendSubnetNsg)
+                yield return frontendSubnetNsg;
+        }
     }
 
-    private static AzureInventoryResourceRecord? TryGetNsg(InventoryReachabilityPathGraphSnapshot graph, string id) =>
-        graph.ReachabilityResourcesByArmId.TryGetValue(id, out AzureInventoryReachabilityResourceProperties? scopedResource)
-        && scopedResource.Properties.TryGetValue("networkSecurityGroup.id", out string? nsgId)
-        && graph.ResourcesByArmId.TryGetValue(ArmResourceIdNormalizer.Normalize(nsgId), out AzureInventoryResourceRecord? nsg)
-        && IsResourceType(nsg, NsgType) ? nsg : null;
+    private static IEnumerable<string> ReadFrontendSubnetArmIds(
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties,
+        AzureInventoryResourceRecord target)
+    {
+        Dictionary<string, string> propertyBag = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[target.ResourceRowId])
+        {
+            if (row.IsRedacted || string.IsNullOrWhiteSpace(row.PropertyValue))
+            {
+                continue;
+            }
+
+            propertyBag[row.PropertyKey] = row.PropertyValue;
+        }
+
+        HashSet<string> subnetArmIds = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string subnetId in AzureInventoryIndexedPropertyValueReader.ReadValues(
+                     propertyBag,
+                     "ipConfiguration.subnet.id"))
+        {
+            subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+        }
+
+        foreach (string subnetId in AzureInventoryIndexedPropertyValueReader.ReadValues(
+                     propertyBag,
+                     "managementIpConfiguration.subnet.id"))
+        {
+            subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+        }
+
+        foreach (string subnetArmId in subnetArmIds)
+        {
+            yield return subnetArmId;
+        }
+    }
+
+    private static bool IsLoadBalancerOrApplicationGateway(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("loadBalancers", StringComparison.OrdinalIgnoreCase)
+        || row.ResourceType.Contains("applicationGateways", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsNatGateway(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("natGateways", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsAzureFirewall(AzureInventoryResourceRecord row) =>
+        row.ResourceType.Contains("azureFirewalls", StringComparison.OrdinalIgnoreCase);
+
+    private static IEnumerable<string> ReadNatGatewaySubnetArmIds(
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties,
+        AzureInventoryResourceRecord target)
+    {
+        Dictionary<string, string> propertyBag = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[target.ResourceRowId])
+        {
+            if (row.IsRedacted || string.IsNullOrWhiteSpace(row.PropertyValue))
+            {
+                continue;
+            }
+
+            propertyBag[row.PropertyKey] = row.PropertyValue;
+        }
+
+        HashSet<string> subnetArmIds = new(StringComparer.OrdinalIgnoreCase);
+
+        if (propertyBag.TryGetValue("subnets", out string? subnetsJson))
+        {
+            foreach (string subnetId in AzureInventoryJsonArmIdArrayReader.ReadArmIds(subnetsJson))
+            {
+                subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+            }
+        }
+
+        foreach (string subnetId in AzureInventoryIndexedPropertyValueReader.ReadValues(propertyBag, "subnet.id"))
+        {
+            subnetArmIds.Add(ArmResourceIdNormalizer.Normalize(subnetId));
+        }
+
+        foreach (string subnetArmId in subnetArmIds)
+        {
+            yield return subnetArmId;
+        }
+    }
+
+    private static AzureInventoryResourceRecord? TryGetNsg(InventoryReachabilityPathGraphSnapshot graph, string id)
+    {
+        string normalizedId = ArmResourceIdNormalizer.Normalize(id);
+
+        if (!graph.ReachabilityResourcesByArmId.TryGetValue(normalizedId, out AzureInventoryReachabilityResourceProperties? scopedResource)
+            || !TryReadPropertyIgnoreCase(scopedResource.Properties, "networkSecurityGroup.id", out string? nsgId))
+        {
+            return null;
+        }
+
+        return graph.ResourcesByArmId.TryGetValue(ArmResourceIdNormalizer.Normalize(nsgId), out AzureInventoryResourceRecord? nsg)
+            && IsResourceType(nsg, NsgType) ? nsg : null;
+    }
+
+    private static bool TryReadPropertyIgnoreCase(
+        IReadOnlyDictionary<string, string> properties,
+        string propertyName,
+        out string? value)
+    {
+        if (properties.TryGetValue(propertyName, out value) && !string.IsNullOrWhiteSpace(value))
+        {
+            return true;
+        }
+
+        foreach (KeyValuePair<string, string> entry in properties)
+        {
+            if (!entry.Key.Equals(propertyName, StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(entry.Value))
+            {
+                continue;
+            }
+
+            value = entry.Value;
+
+            return true;
+        }
+
+        value = null;
+
+        return false;
+    }
 
     private static bool HasStoredInboundDeny(InventoryReachabilityPathGraphSnapshot graph, AzureInventoryResourceRecord nsg)
     {
@@ -180,6 +328,59 @@ internal static class PublicIpAssessmentProjection
             // A malformed JSON member is not evidence of an effective denial.
             return false;
         }
+    }
+
+    private static string[] ResolveAttachmentTargetIds(
+        InventoryReachabilityPathGraphSnapshot graph,
+        AzureInventoryResourceRecord publicIp,
+        ILookup<Guid, AzureInventoryResourcePropertyReadModel> properties)
+    {
+        string[] fromEdges = GetEdges(graph, publicIp.AzureResourceId)
+            .Where(edge => IsPublicIpAttachment(edge.EdgeType, edge.InferenceSource))
+            .Select(edge => edge.ToNodeId).Distinct(StringComparer.OrdinalIgnoreCase).Take(2).ToArray();
+
+        if (fromEdges.Length > 0)
+        {
+            return fromEdges;
+        }
+
+        HashSet<string> fromProperties = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (AzureInventoryResourcePropertyReadModel row in properties[publicIp.ResourceRowId])
+        {
+            AzureInventoryPublicIpAttachmentParentResolver.TryCollectParentArmId(
+                row.PropertyKey, row.PropertyValue, row.IsRedacted, fromProperties);
+        }
+
+        List<(string ResourceArmId, IReadOnlyDictionary<string, string> Properties)> reverseLookupResources = [];
+
+        foreach (AzureInventoryResourceRecord resource in graph.ResourcesByArmId.Values)
+        {
+            Dictionary<string, string> propertyBag = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (AzureInventoryResourcePropertyReadModel row in properties[resource.ResourceRowId])
+            {
+                if (row.IsRedacted || string.IsNullOrWhiteSpace(row.PropertyValue))
+                {
+                    continue;
+                }
+
+                propertyBag[row.PropertyKey] = row.PropertyValue;
+            }
+
+            reverseLookupResources.Add((resource.AzureResourceId, propertyBag));
+        }
+
+        AzureInventoryPublicIpReverseNicAttachmentResolver.CollectNicParentsReferencingPublicIp(
+            publicIp.AzureResourceId,
+            reverseLookupResources,
+            fromProperties);
+
+        return fromProperties
+            .Where(armId => graph.ResourcesByArmId.ContainsKey(armId))
+            .OrderBy(armId => armId, StringComparer.OrdinalIgnoreCase)
+            .Take(2)
+            .ToArray();
     }
 
     private static IEnumerable<PrivilegePathEdge> GetEdges(InventoryReachabilityPathGraphSnapshot graph, string id) =>

@@ -24,7 +24,7 @@ public static partial class ProblemDetailsExtensions
                 Title = "Bad Request",
                 Status = StatusCodes.Status400BadRequest,
                 Detail = detail,
-                Instance = instance ?? controller.Request.Path
+                Instance = RequestPathInstance(controller, instance)
             };
             ApplyOptionalProblemExtensions(problem, extensions);
             ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -50,7 +50,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Not Found",
             Status = StatusCodes.Status404NotFound,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ApplyOptionalProblemExtensions(problem, extensions);
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -72,7 +72,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Conflict",
             Status = StatusCodes.Status409Conflict,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ApplyOptionalProblemExtensions(problem, extensions);
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -95,7 +95,7 @@ public static partial class ProblemDetailsExtensions
             Title = title ?? "Not Implemented",
             Status = StatusCodes.Status501NotImplemented,
             Detail = detail,
-            Instance = controller.Request.Path.Value
+            Instance = RequestPathInstance(controller, null)
         };
 
         if (extensions is not null)
@@ -133,7 +133,7 @@ public static partial class ProblemDetailsExtensions
                     result.Errors.Count <= 5
                         ? result.Errors
                         : result.Errors.Take(5).Concat([$"(+{result.Errors.Count - 5} more)"])),
-            Instance = controller.Request.Path.Value,
+            Instance = RequestPathInstance(controller, null),
             Extensions =
             {
                 ["errors"] = result.Errors.ToArray(),
@@ -162,7 +162,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Unprocessable Entity",
             Status = StatusCodes.Status422UnprocessableEntity,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ApplyOptionalProblemExtensions(problem, extensions);
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -187,7 +187,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Payload Too Large",
             Status = StatusCodes.Status413PayloadTooLarge,
             Detail = detail,
-            Instance = instance ?? controller.Request.Path
+            Instance = RequestPathInstance(controller, instance)
         };
         ApplyOptionalProblemExtensions(problem, extensions);
         ProblemErrorCodes.AttachErrorCode(problem, problem.Type);
@@ -207,7 +207,7 @@ public static partial class ProblemDetailsExtensions
         if (exception is ConflictException)
             return controller.ConflictProblem(exception.Message, ProblemTypes.Conflict);
 
-        string? instance = controller.Request.Path.Value;
+        string? instance = RequestPathInstance(controller, null);
         return ApplicationProblemMapper.MapInvalidOperation(
             exception,
             instance,
@@ -229,7 +229,7 @@ public static partial class ProblemDetailsExtensions
             Title = "Bad Request",
             Status = StatusCodes.Status400BadRequest,
             Detail = $"Upload exceeds the maximum allowed file count of {maxAllowed}.",
-            Instance = controller.Request.Path,
+            Instance = RequestPathInstance(controller, null),
             Extensions =
             {
                 ["maxAllowed"] = maxAllowed,

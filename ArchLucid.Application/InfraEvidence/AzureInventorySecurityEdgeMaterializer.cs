@@ -610,27 +610,51 @@ public static class AzureInventorySecurityEdgeMaterializer
             return;
         }
 
-        if (!resource.Properties.ContainsKey("privateEndpointConnections"))
+        if (!resource.Properties.ContainsKey("privateEndpointConnections")
+            && !resource.Properties.Keys.Any(
+                key => key.Equals("privateEndpointConnections", StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
 
         string? privateEndpointId = TryReadLinkedResourceId(resource.Properties, "privateEndpoint.id");
 
-        if (string.IsNullOrWhiteSpace(privateEndpointId))
+        if (!string.IsNullOrWhiteSpace(privateEndpointId))
         {
+            AddRelationship(
+                relationships,
+                relationshipKeys,
+                privateEndpointId,
+                normalizedArmId,
+                GraphEdgeTypes.ConnectsTo,
+                ProvenanceKind.ObservedFact,
+                ObservedFactConfidence,
+                GraphEdgeInferenceSources.InventoryPrivateEndpoint);
+
             return;
         }
 
-        AddRelationship(
-            relationships,
-            relationshipKeys,
-            privateEndpointId,
-            normalizedArmId,
-            GraphEdgeTypes.ConnectsTo,
-            ProvenanceKind.ObservedFact,
-            ObservedFactConfidence,
-            GraphEdgeInferenceSources.InventoryPrivateEndpoint);
+        foreach (KeyValuePair<string, string> property in resource.Properties)
+        {
+            if (!property.Key.Equals("privateEndpointConnections", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (string connectionPrivateEndpointId in AzureInventoryPrivateEndpointConnectionIdsReader.ReadPrivateEndpointArmIds(
+                         property.Value))
+            {
+                AddRelationship(
+                    relationships,
+                    relationshipKeys,
+                    ArmResourceIdNormalizer.Normalize(connectionPrivateEndpointId),
+                    normalizedArmId,
+                    GraphEdgeTypes.ConnectsTo,
+                    ProvenanceKind.ObservedFact,
+                    ObservedFactConfidence,
+                    GraphEdgeInferenceSources.InventoryPrivateEndpoint);
+            }
+        }
     }
 
     private static void AddObservedNicSubnet(

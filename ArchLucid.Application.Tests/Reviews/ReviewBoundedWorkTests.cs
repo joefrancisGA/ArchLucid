@@ -6,6 +6,8 @@ using Xunit;
 
 namespace ArchLucid.Application.Tests.Reviews;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class ReviewBoundedWorkTests
 {
     private static ReviewWorkBudget Budget() => new(0, new(10, 100), new(2, 20),
@@ -136,6 +138,7 @@ public sealed class ReviewBoundedWorkTests
         Assert.Equal(confirmed, await admission.TryReleaseCriticalFloorAsync(scope, receipt, ct));
 
         int points = confirmed ? 10 : 0;
+
         if (await admission.TryAdmitAsync(scope, Guid.NewGuid(), routine.Cost, false, ct) is { } routineLease)
         {
             Assert.True(await admission.TrySettleAsync(scope, routineLease, routine.Cost));
@@ -163,6 +166,7 @@ public sealed class ReviewBoundedWorkTests
         {
             Assert.Equal(expectedScope, project);
             Assert.Equal(expectedRevision, State.Revision);
+
             if (RejectNextWrite)
             {
                 RejectNextWrite = false;

@@ -22,6 +22,17 @@ public sealed class PolicyPacksHttpMapperTests
     }
 
     [Fact]
+    public void ValidateDemoteCatalogEntry_rejects_empty_catalog_entry_id()
+    {
+        GovernanceHttpValidation? validation = PolicyPacksHttpMapper.ValidateDemoteCatalogEntry(
+            new DemotePolicyPackCatalogEntryRequest { PolicyPackCatalogEntryId = Guid.Empty });
+
+        validation.Should().NotBeNull();
+        validation!.Message.Should().Contain("policyPackCatalogEntryId");
+        validation.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+    }
+
+    [Fact]
     public void ValidatePromoteCatalogEntry_requires_source_pack_id()
     {
         GovernanceHttpValidation? validation = PolicyPacksHttpMapper.ValidatePromoteCatalogEntry(

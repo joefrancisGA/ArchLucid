@@ -1,7 +1,6 @@
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json;
 
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
@@ -40,19 +39,14 @@ public sealed class EvidenceBulkUploadIntegrationTests(ArchLucidApiFactory facto
         content.Add(new ByteArrayContent([1]), "files", "after.txt");
 
         using HttpResponseMessage response = await createdRun.PostEvidenceBulkHttpAsync(Client, content);
-        string body = await response.Content.ReadAsStringAsync();
-        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
-
-        using JsonDocument receipt = JsonDocument.Parse(body);
-        JsonElement[] inputs = receipt.RootElement.GetProperty("fileOutcomes").EnumerateArray().ToArray();
-        Assert.Equal(new[] { 0, 1 }, inputs.Select(row => row.GetProperty("fileIndex").GetInt32()));
-        Assert.All(inputs, row => Assert.Equal("uploaded", row.GetProperty("status").GetString()));
-        Assert.Equal(2, inputs[0].GetProperty("evidenceItems").GetArrayLength());
-        Assert.Equal("after.txt", inputs[1].GetProperty("evidenceItems")[0].GetProperty("fileName").GetString());
+        BulkUploadReceiptDto receipt = await response.ReadJsonForTestAsync<BulkUploadReceiptDto>(JsonOptions);
+        Assert.Equal(new[] { 0, 1 }, receipt.FileOutcomes.Select(row => row.FileIndex));
+        Assert.All(receipt.FileOutcomes, row => Assert.Equal("uploaded", row.Status));
+        Assert.Equal(2, receipt.FileOutcomes[0].EvidenceItems.Count);
+        Assert.Equal("after.txt", receipt.FileOutcomes[1].EvidenceItems[0].FileName);
         Assert.Equal(
-            receipt.RootElement.GetProperty("evidenceItemIds").EnumerateArray().Select(item => item.GetString()),
-            inputs.SelectMany(row => row.GetProperty("evidenceItems").EnumerateArray())
-                .Select(item => item.GetProperty("evidenceItemId").GetString()));
+            receipt.EvidenceItemIds,
+            receipt.FileOutcomes.SelectMany(row => row.EvidenceItems).Select(item => item.EvidenceItemId));
     }
 
     [SkippableFact]
@@ -144,5 +138,24 @@ public sealed class EvidenceBulkUploadIntegrationTests(ArchLucidApiFactory facto
             .Where(e => e.RunId == createdRun.RunGuid && e.EventType == AuditEventTypes.EvidenceBulkAttached)
             .ToList();
         bulkEvents.Should().BeEmpty();
+    }
+
+    private sealed class BulkUploadReceiptDto
+    {
+        public IReadOnlyList<string> EvidenceItemIds { get; set; } = [];
+        public IReadOnlyList<BulkFileOutcomeDto> FileOutcomes { get; set; } = [];
+    }
+
+    private sealed class BulkFileOutcomeDto
+    {
+        public int FileIndex { get; set; }
+        public string Status { get; set; } = "";
+        public IReadOnlyList<BulkEvidenceItemDto> EvidenceItems { get; set; } = [];
+    }
+
+    private sealed class BulkEvidenceItemDto
+    {
+        public string? FileName { get; set; }
+        public string? EvidenceItemId { get; set; }
     }
 }

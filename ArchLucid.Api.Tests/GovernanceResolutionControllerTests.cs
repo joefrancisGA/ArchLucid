@@ -1,6 +1,8 @@
 using ArchLucid.Api.Controllers.Governance;
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Common;
+using ArchLucid.Application;
 using ArchLucid.Application.Common;
 using ArchLucid.Contracts.Governance.Resolution;
 using ArchLucid.Core.Audit;
@@ -100,6 +102,54 @@ public sealed class GovernanceResolutionControllerTests
         IActionResult result = await controller.Resolve(CancellationToken.None);
 
         result.Should().BeOfType<OkObjectResult>();
+        resolver.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Resolve_maps_resolver_ConflictException_to_409()
+    {
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
+
+        Mock<ITenantRepository> tenants = new();
+        tenants
+            .Setup(repository => repository.GetByIdAsync(Scope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TenantRecord { Id = Scope.TenantId, Name = "contoso" });
+        tenants
+            .Setup(repository => repository.ListWorkspacesAsync(Scope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new TenantWorkspaceListItem
+                {
+                    WorkspaceId = Scope.WorkspaceId,
+                    Name = "primary",
+                },
+            ]);
+
+        Mock<IEffectiveGovernanceResolver> resolver = new(MockBehavior.Strict);
+        resolver
+            .Setup(r => r.ResolveAsync(Scope.TenantId, Scope.WorkspaceId, Scope.ProjectId, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConflictException("governance resolution conflict"));
+
+        GovernanceResolutionController controller = new(
+            scopeProvider.Object,
+            resolver.Object,
+            Mock.Of<IActorContext>(),
+            Mock.Of<IAuditService>(),
+            tenants.Object,
+            SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
+            SealedManifestHashTestSupport.CreateManifestHashService(),
+            SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        IActionResult result = await controller.Resolve(CancellationToken.None);
+
+        ObjectResult conflict = result.Should().BeOfType<ObjectResult>().Subject;
+        conflict.StatusCode.Should().Be(StatusCodes.Status409Conflict);
+        conflict.Value.Should().BeOfType<Microsoft.AspNetCore.Mvc.ProblemDetails>()
+            .Which.Type.Should().Be(ProblemTypes.Conflict);
         resolver.VerifyAll();
     }
 

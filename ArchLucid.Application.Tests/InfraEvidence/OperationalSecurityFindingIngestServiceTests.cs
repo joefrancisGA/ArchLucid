@@ -5,6 +5,7 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -21,6 +22,47 @@ public sealed class OperationalSecurityFindingIngestServiceTests
     private static readonly Guid TenantId = Guid.Parse("a1a1a1a1-a1a1-a1a1-a1a1-a1a1a1a1a1a1");
     private static readonly Guid WorkspaceId = Guid.Parse("b2b2b2b2-b2b2-b2b2-b2b2-b2b2b2b2b2b2");
     private static readonly Guid ProjectId = Guid.Parse("c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3c3c3");
+
+    [Fact]
+    public async Task Constructor_omitted_logger_still_ingests_via_null_logger_fallback()
+    {
+        // FND-061 CS7036 cascade: stale PR tips construct without logger after DI gained the parameter.
+        InMemoryOperationalSecurityFindingRepository repository = new();
+        Mock<IAuditService> auditService = new();
+        auditService
+            .Setup(service => service.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        OperationalSecurityFindingIngestService sut = new(
+            repository,
+            auditService.Object,
+            new InMemoryArchLucidUnitOfWorkFactory());
+
+        OperationalSecurityFindingBatchIngestResult result = await sut.IngestBatchAsync(
+            new ScopeContext { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId },
+            [CreateItem("scanner-a", "finding-omit-logger")],
+            "actor@test",
+            CancellationToken.None);
+
+        result.IngestedCount.Should().Be(1);
+        result.FailedCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Test_factory_create_omits_logger_and_still_ingests()
+    {
+        InMemoryOperationalSecurityFindingRepository repository = new();
+        OperationalSecurityFindingIngestService sut =
+            OperationalSecurityFindingIngestTestFactory.Create(repository);
+
+        OperationalSecurityFindingBatchIngestResult result = await sut.IngestBatchAsync(
+            new ScopeContext { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId },
+            [CreateItem("scanner-a", "finding-factory")],
+            "actor@test",
+            CancellationToken.None);
+
+        result.IngestedCount.Should().Be(1);
+    }
 
     [Fact]
     public async Task IngestBatchAsync_same_payload_twice_marks_second_item_deduplicated()

@@ -3,10 +3,12 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
@@ -419,6 +421,28 @@ public sealed class AzureInventorySnapshotMaterializer(
                 }
             }
 
+            InventorySnapshotTemporalReconciliation.Result? temporalReconciliation = null;
+            AzureInventorySnapshotRecord? temporalHeader =
+                await snapshotRepository.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+            if (temporalHeader is not null)
+            {
+                temporalReconciliation = await InventorySnapshotTemporalReconciliation.ReconcileAsync(
+                    temporalHeader,
+                    resources,
+                    DecliningTemporalObservationRefreshReader.Instance,
+                    TimeProvider.System,
+                    cancellationToken);
+
+                logger.LogDebug(
+                    "Scoped snapshot temporal coherence {Band} ({Reason}) recollection {Disposition} attempts={Attempts} for SnapshotId={SnapshotId}.",
+                    temporalReconciliation.Coherence.Band,
+                    temporalReconciliation.Coherence.Reason,
+                    temporalReconciliation.Receipt.RecollectionDisposition,
+                    temporalReconciliation.Receipt.RecollectionAttempts,
+                    snapshotId);
+            }
+
             return new AzureInventorySnapshotMaterializeResult
             {
                 Succeeded = true,
@@ -427,6 +451,10 @@ public sealed class AzureInventorySnapshotMaterializer(
                 ResourceCount = resources.Count,
                 RelationshipCount = securityEdges.Relationships.Count,
                 ContentHashSha256 = contentHash,
+                ScopedSnapshotTemporalCoherenceBand = temporalReconciliation?.Coherence.Band.ToString(),
+                ScopedSnapshotTemporalCoherenceReason = temporalReconciliation?.Coherence.Reason,
+                TemporalRecollectionDisposition = temporalReconciliation?.Receipt.RecollectionDisposition,
+                TemporalRecollectionAttempts = temporalReconciliation?.Receipt.RecollectionAttempts,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
