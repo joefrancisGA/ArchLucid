@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Configuration;
@@ -22,7 +24,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
 
         const string sql = """
                            SELECT WorkloadAzureResourceId, AiWorkloadKind, HasIdentityBinding,
-                               IdentityAzureResourceId, BindingProvenance
+                               IdentityAzureResourceId, BindingProvenance, EntraDirectGroupNodeIdsJson
                            FROM dbo.AzureAiWorkloadIdentityBindings
                            WHERE TenantId = @TenantId
                                AND SnapshotId = @SnapshotId
@@ -51,8 +53,31 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                         row.BindingProvenance.Value,
                         nameof(row.BindingProvenance)).ToString()
                     : null,
+                EntraDirectGroupNodeIds = DeserializeEntraDirectGroupNodeIds(row.EntraDirectGroupNodeIdsJson),
             })
             .ToList();
+    }
+
+    private static string? SerializeEntraDirectGroupNodeIds(IReadOnlyList<string> groupNodeIds)
+    {
+        ArgumentNullException.ThrowIfNull(groupNodeIds);
+
+        if (groupNodeIds.Count == 0)
+        {
+            return null;
+        }
+
+        return JsonSerializer.Serialize(groupNodeIds);
+    }
+
+    private static IReadOnlyList<string> DeserializeEntraDirectGroupNodeIds(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        return JsonSerializer.Deserialize<List<string>>(json) ?? [];
     }
 
     private sealed class AiWorkloadBindingRow
@@ -82,6 +107,12 @@ public sealed partial class SqlAzureInventorySnapshotRepository
         }
 
         public int? BindingProvenance
+        {
+            get;
+            init;
+        }
+
+        public string? EntraDirectGroupNodeIdsJson
         {
             get;
             init;

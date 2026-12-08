@@ -1,6 +1,8 @@
-# FND-185 / FND-186 — AI exposure remainder (after 2026-12-08 slice)
+# FND-185 / FND-186 — AI exposure remainder (optional follow-ups)
 
-**Scope:** Tracks what is still open on the SecureNow AI agent exposure plan after classifier UI tags and hub `aiWorkloadExposure` (read-only binding).
+**Engineering closeout:** [`FND185_FND186_ENGINEERING_CLOSEOUT.md`](FND185_FND186_ENGINEERING_CLOSEOUT.md) (2026-12-08).
+
+**Scope:** Optional polish only — not required for FND-187+ path engines or operator inspect surfaces.
 
 ## FND-185 — AI workload classification
 
@@ -11,9 +13,10 @@
 | Resource hub kind tag | Shipped (this slice) |
 | Data-flow stage parity test (classified types resolve a stage) | Shipped (this slice) |
 | Explorer list API `aiWorkloadKind` on `CloudResourceSummary` | Shipped (this slice) |
-| Persisted workload tag column on `CloudResourceIdentities` | **Open** — optional SQL polish; list API classifies from `resourceType` |
+| Persisted workload tag column on `CloudResourceIdentities` | Shipped — migration **458**; materialize upsert + explorer prefers stored `AiWorkloadKind` with `resourceType` fallback |
 | ML workspace data-flow stage parity | Shipped (Transform stage in `AzureInventoryDataFlowStageResolver`) |
-| Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped (this slice) |
+| Explorer prefers API `aiWorkloadKind` over client re-classify | Shipped |
+| Resource hub snapshot bindings panel | Shipped |
 
 ## FND-186 — Workload identity binding
 
@@ -22,8 +25,9 @@
 | `AzureAiWorkloadIdentityBinder` + tests | Shipped ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)) |
 | Hub `aiWorkloadExposure` (kind + `usesIdentity` on snapshot) | Shipped (this slice) |
 | `GET …/snapshots/{id}/ai-workload-identity-bindings` (snapshot-derived list) | Shipped (this slice) |
-| Persisted binding table (materialized rows) | **Open** — list API reads snapshot relationships; engines unchanged |
+| Persisted binding table (materialized rows) | Shipped — migration **459**; materialize writes rows; list API reads table when rows exist, else binder fallback |
 | Entra companion expansion | Shipped — `MemberOf` group node ids on binding + hub exposure when identity is an Entra principal node (fail-soft; empty when companion absent) |
+| Persist Entra group ids on materialized binding rows | Shipped — migration **460**; materialized list API fast path preserves `entraDirectGroupNodeIds` |
 
 ## Other AI exposure rows (unchanged)
 

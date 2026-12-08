@@ -178,6 +178,7 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                     BindingProvenance = binding.BindingProvenance.HasValue
                         ? (int?)binding.BindingProvenance.Value
                         : null,
+                    EntraDirectGroupNodeIdsJson = SerializeEntraDirectGroupNodeIds(binding.EntraDirectGroupNodeIds),
                 }),
                 cancellationToken);
 
