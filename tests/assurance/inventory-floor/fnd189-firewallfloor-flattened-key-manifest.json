@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "family": "firewallFloor",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Network/azureFirewalls",
+      "promisedKeys": [
+        "ipConfigurations",
+        "ipConfiguration.subnet.id[0]"
+      ]
+    }
+  ]
+}
