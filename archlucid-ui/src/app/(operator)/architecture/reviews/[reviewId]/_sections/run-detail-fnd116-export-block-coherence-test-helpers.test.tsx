@@ -1,6 +1,10 @@
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { runDetailDeliverablesEvidenceConflictExportBlockedReason } from "@/lib/runs/run-detail-deliverables-evidence-conflict-export-blocked-reason";
+import {
+  RUN_DETAIL_DELIVERABLES_EVIDENCE_CONFLICT_EXPORT_BLOCKED_LINE,
+  runDetailDeliverablesEvidenceConflictExportBlockedReason,
+} from "@/lib/runs/run-detail-deliverables-evidence-conflict-export-blocked-reason";
 
 import {
   RUN_DETAIL_FND116_CONFLICT_ANALYSIS_COVERAGE,
@@ -14,7 +18,16 @@ describe("run-detail FND-116 export block coherence test helpers", () => {
     expect(blocked).toMatch(/unresolved evidence conflict/i);
   });
 
-  it("exposes assert helper that requires both blocked-reason and golden-export test ids", () => {
-    expect(typeof assertRunDetailTabFnd116ExportBlockCoherence).toBe("function");
+  it("assert helper requires both blocked-reason and golden-export test ids", () => {
+    const view = render(
+      <>
+        <div data-testid="run-detail-review-export-blocked-reason">
+          {RUN_DETAIL_DELIVERABLES_EVIDENCE_CONFLICT_EXPORT_BLOCKED_LINE}
+        </div>
+        <div data-testid="fnd116-golden-export">Unresolved evidence conflict blocks export.</div>
+      </>,
+    );
+
+    expect(() => assertRunDetailTabFnd116ExportBlockCoherence(view, "fnd116-golden-export")).not.toThrow();
   });
 });
