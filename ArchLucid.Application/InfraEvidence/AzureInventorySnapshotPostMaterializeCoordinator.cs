@@ -188,19 +188,24 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
         }
         finally
         {
-            await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, diffResult, cancellationToken);
+            await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, snapshotId, diffResult, cancellationToken);
         }
     }
 
     private async Task NotifyConditionalRiskAcceptanceRevalidationAsync(
         ScopeContext scope,
+        Guid snapshotId,
         AzureInventoryDiffComputeResult? diffResult,
         CancellationToken cancellationToken)
     {
         if (conditionalRiskAcceptanceRevalidation is null)
             return;
 
-        await conditionalRiskAcceptanceRevalidation.NotifyInventoryMaterializedAsync(scope, diffResult, cancellationToken);
+        await conditionalRiskAcceptanceRevalidation.NotifyInventoryMaterializedAsync(
+            scope,
+            snapshotId,
+            diffResult,
+            cancellationToken);
     }
 
     private async Task RunVersionedAsync(ScopeContext scope, AzureInventorySnapshotRecord target, SecureNowDependencyVersions version,

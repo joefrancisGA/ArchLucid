@@ -8,6 +8,7 @@ public interface IConditionalRiskAcceptanceRevalidationListener
 {
     Task NotifyInventoryMaterializedAsync(
         ScopeContext scope,
+        Guid inventorySnapshotId,
         AzureInventoryDiffComputeResult? diff,
         CancellationToken cancellationToken = default);
 }

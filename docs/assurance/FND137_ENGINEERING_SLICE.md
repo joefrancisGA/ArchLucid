@@ -13,17 +13,18 @@
 | `ConditionalRiskAcceptanceRevalidationCoordinator` | Expand → index → select → `Guid` (async) |
 | `ConditionalRiskAcceptanceInventoryChangeAdapter` | Inventory diff → `ChangeSet` |
 | `ConditionalRiskAcceptanceRevalidationIndexSynchronizer` | Rebuild index from active exceptions + SQL approval reader |
-| `ConditionalRiskAcceptanceRevalidationInventoryListener` | Sync index, then post–inventory-materialize selection (log-only) |
+| `ConditionalRiskAcceptanceRevalidationListener` | Inventory + finding hooks; sync index; log-only selection |
+| `OperationalDependencyConditionalRiskAcceptanceChangeExpander` | FND-117 graph touch expansion on inventory materialize |
+| `FindingDispositionService` hook | `IConditionalRiskAcceptanceRevalidationFindingListener` after audit append |
 | `ConditionalRiskAcceptanceFindingChangeAdapter` | Finding touches → `ChangeSet` |
 | `IRiskExceptionConditionalApprovalReader` wiring | SQL repository cast + in-memory no-op |
-| `PassThroughConditionalRiskAcceptanceRevalidationChangeExpander` | Placeholder for FND-083 graph expansion |
 | Tests | `ConditionalRiskAcceptanceRevalidationIndexTests` + existing offline slice tests |
 
 ## Not closed (remainder for FND-137 row)
 
 - SQL-key–driven narrow in database (today: list bindings + in-memory narrow in coordinator)
-- FND-083 dependency-graph expander (transitive touch propagation)
-- Finding / policy `ChangeSet` producers beyond inventory resource/surface keys
+- Policy-revision `ChangeSet` producer (pinned policy drift source)
+- Severity-only finding change producer (disposition wired; severity path open)
 - Index sync on authorized approval append (blocked on publisher principal)
 - Hand-off to FND-138 validity evaluation and product receipts
 - FND-140 incremental vs full equivalence proof on product pipelines
