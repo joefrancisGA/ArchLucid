@@ -13,21 +13,27 @@ internal static class PreFinalizeActiveFindingCounter
     internal static int Count(
         IReadOnlyList<Finding> findings,
         FindingSeverity severity,
-        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId)
+        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentNullException.ThrowIfNull(latestDispositionsByFindingId);
 
-        return findings.Count(finding => IsActiveForChecklist(finding, severity, latestDispositionsByFindingId));
+        return findings.Count(finding =>
+            IsActiveForChecklist(finding, severity, latestDispositionsByFindingId, conditionalLifecycleSuppressedFindingIds));
     }
 
     internal static bool IsActiveForChecklist(
         Finding finding,
         FindingSeverity severity,
-        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId)
+        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(finding);
         ArgumentNullException.ThrowIfNull(latestDispositionsByFindingId);
+
+        if (IsConditionalLifecycleSuppressed(finding, conditionalLifecycleSuppressedFindingIds))
+            return false;
 
         if (finding.IsMuted)
             return false;
@@ -53,10 +59,14 @@ internal static class PreFinalizeActiveFindingCounter
     internal static bool IsBlockingForPreCommitGate(
         Finding finding,
         int effectiveMinimumSeverity,
-        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId)
+        IReadOnlyDictionary<string, Disposition> latestDispositionsByFindingId,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(finding);
         ArgumentNullException.ThrowIfNull(latestDispositionsByFindingId);
+
+        if (IsConditionalLifecycleSuppressed(finding, conditionalLifecycleSuppressedFindingIds))
+            return false;
 
         if (finding.IsMuted)
             return false;
@@ -74,5 +84,20 @@ internal static class PreFinalizeActiveFindingCounter
             return true;
 
         return !IsClosedForRiskRegister(disposition);
+    }
+
+    internal static bool IsConditionalLifecycleSuppressed(
+        Finding finding,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+
+        if (conditionalLifecycleSuppressedFindingIds is null || conditionalLifecycleSuppressedFindingIds.Count == 0)
+            return false;
+
+        if (string.IsNullOrWhiteSpace(finding.FindingId))
+            return false;
+
+        return conditionalLifecycleSuppressedFindingIds.Contains(finding.FindingId.Trim());
     }
 }

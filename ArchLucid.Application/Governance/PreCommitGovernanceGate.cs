@@ -35,7 +35,8 @@ public sealed class PreCommitGovernanceGate(
     IOptions<TechnologyConsistencyFindingEngineOptions> technologyConsistencyFindingEngineOptions,
     IFindingEvidenceLinkageFindingEngine findingEvidenceLinkageFindingEngine,
     IOptions<FindingEvidenceLinkageFindingEngineOptions> findingEvidenceLinkageFindingEngineOptions,
-    IFindingReviewTrailRepository findingReviewTrailRepository)
+    IFindingReviewTrailRepository findingReviewTrailRepository,
+    ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? conditionalSuppressionResolver = null)
     : IPreCommitGovernanceGate
 {
     private readonly IOptions<AuthorityCommitSchemaValidationOptions> _authorityCommitSchemaValidationOptions =
@@ -73,6 +74,9 @@ public sealed class PreCommitGovernanceGate(
 
     private readonly IFindingReviewTrailRepository _findingReviewTrailRepository =
         findingReviewTrailRepository ?? throw new ArgumentNullException(nameof(findingReviewTrailRepository));
+
+    private readonly ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? _conditionalSuppressionResolver =
+        conditionalSuppressionResolver;
 
     /// <inheritdoc/>
     public Task<PreCommitGateResult> EvaluateAsync(string runId, CancellationToken cancellationToken = default)
@@ -229,9 +233,23 @@ public sealed class PreCommitGovernanceGate(
                 findings,
                 cancellationToken).ConfigureAwait(false);
 
+        HashSet<string> conditionalSuppressedFindingIds = [];
+
+        if (_conditionalSuppressionResolver is not null)
+        {
+            conditionalSuppressedFindingIds = await _conditionalSuppressionResolver.ResolveSuppressedFindingIdsAsync(
+                scope.ToProjectScopeKey(),
+                findings.Select(finding => finding.FindingId),
+                cancellationToken).ConfigureAwait(false);
+        }
+
         if (enforcingAssignments.Length > 0)
             return PreCommitGateEvaluator.EvaluateAllAssignments(
-                findings, enforcingAssignments, _options.Value, latestDispositions);
+                findings,
+                enforcingAssignments,
+                _options.Value,
+                latestDispositions,
+                conditionalSuppressedFindingIds);
 
         FindingSeverity? globalThreshold = PreCommitGateThresholdParser.TryParseMinimumSeverity(_options.Value.PreCommitGateThreshold);
 
@@ -244,7 +262,8 @@ public sealed class PreCommitGovernanceGate(
             blockCommitMinimumSeverity: (int)globalThreshold.Value,
             policyPackIdLabel: "global-pre-commit-threshold",
             _options.Value.WarnOnlySeverities,
-            latestDispositions);
+            latestDispositions,
+            conditionalSuppressedFindingIds);
     }
 
     /// <summary>

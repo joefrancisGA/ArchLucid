@@ -22,6 +22,7 @@ import { commitHrefIfChanged, readWindowLocationSearch } from "@/lib/navigation/
 
 import { FindingInspectDispositionControls } from "./FindingInspectDispositionControls";
 import { FindingInspectDispositionBlockedCallout } from "./FindingInspectDispositionBlockedCallout";
+import { FindingInspectConditionalRiskSuppressionCallout } from "./FindingInspectConditionalRiskSuppressionCallout";
 import { FindingInspectStickinessSummary } from "./FindingInspectStickinessSummary";
 import {
   useFindingInspectGovernanceStickiness,
@@ -186,6 +187,10 @@ export function FindingInspectGovernanceStickinessPanel(
       <FindingInspectDispositionBlockedCallout
         blockedReason={stickiness.dispositionHistoryBlockedReason}
         failure={stickiness.dispositionHistoryFailure}
+      />
+      <FindingInspectConditionalRiskSuppressionCallout
+        findingSuppressed={stickiness.conditionalRiskAcceptanceFindingSuppressed}
+        lifecycleOutcomeWire={stickiness.conditionalRiskAcceptanceLifecycleOutcomeWire}
       />
       <FindingInspectStickinessSummary
         recentDispositionActors={stickiness.recentDispositionActors}

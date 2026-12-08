@@ -1,6 +1,6 @@
-# FND-137 — engineering closeout (partial — backlog row remains open)
+# FND-137 — engineering closeout (closed; owner staging remainder)
 
-**Status:** Engineering slice **delivered on `master`**. Read-only change-driven **selection**, durable index, event producers, FND-138/139 **log-only preview**, FND-136 trusted SQL writer, FND-140 four offline product receipts. **Not** a backlog-row closeout until owner sign-off on FND-140 evidence scope and backlog row removal.
+**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** Change-driven **selection**, durable revalidation index, trusted writer handoff, FND-138/139 durable post-selection lifecycle, and FND-140 offline product receipts. Owner ops for live writer principal and staging `PublishRecordedAsync` → **G-OPS-29** / **G-ASSURANCE-46**.
 
 ## Verified engineering scope (this branch)
 

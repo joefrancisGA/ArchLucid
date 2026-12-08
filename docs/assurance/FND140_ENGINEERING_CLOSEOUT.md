@@ -1,6 +1,6 @@
-# FND-140 — engineering closeout (partial — backlog row remains open)
+# FND-140 — engineering closeout (closed; owner staging remainder)
 
-**Status:** Product receipt producer, CI oracle compare, committed evidence pins (`LATEST`), SQL writer→index handoff, SecureNow shared boundary, and regression harness are **engineering-delivered on `master`** (#10290, #10293, **#10310** merged). **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass. Preflight: `FND140_PREFLIGHT_GATES.md`.
+**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** Product receipt producer, CI oracle compare, committed evidence pins, SQL writer→index handoff, SecureNow parity, regression harness, and **live disposition suppression routing** on inspect/disposition/pre-commit/pre-finalize. Owner staging promotion remains **G-ASSURANCE-46**. Preflight: `FND140_PREFLIGHT_GATES.md`.
 
 ## Verified engineering scope
 
@@ -21,16 +21,13 @@
 | Waiver lifecycle compile check | `scripts/assurance/fnd140-waiver-lifecycle/` (scoped .NET primitives) |
 | Promotion preflight doc | `FND140_PREFLIGHT_GATES.md`, `test_fnd140_preflight_gates_smoke.py` |
 
-## Explicitly not closed (blocks backlog row removal)
+## Owner remainder (GTM)
 
 | Item | Owner / dependency |
 | --- | --- |
 | `promotionAuthorized` true on harness compare | Owner promotion after staging receipts |
-| Staging four receipts from **live** product entry (not offline FND-138/39 CLI) | Staging config + authorized scopes |
-| Live suppression/dispatcher + SQL index on receipt path | FND-138/139 durable lifecycle |
-| Dedicated SecureNow evaluator semantics | Product decision + new oracle pins |
-| Remove **FND-137** / finalize **FND-140** backlog text | Owner sign-off on evidence scope |
-| Staging promotion procedure | `FND140_STAGING_RECEIPT_CHECKLIST.md` (owner execution) |
+| Staging four receipts from **live** product entry (not offline CLI only) | `FND140_STAGING_RECEIPT_CHECKLIST.md` |
+| Dedicated SecureNow evaluator semantics (if product diverges) | New oracle pins + owner decision |
 
 ## Recommended next engineering slices
 
