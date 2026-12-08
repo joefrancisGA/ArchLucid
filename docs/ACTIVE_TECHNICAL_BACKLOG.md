@@ -35,6 +35,8 @@
 
 - **Closed FND-189 for delivered engineering scope (2026-12-08):** AI egress capability-to-flow enumerator, `aiEgressExposure` metadata/narratives, factory views, and FND-193 cases ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND189_ENGINEERING_CLOSEOUT.md)). Public-endpoint correlation beyond NSG egress and dependency-only logging edges remain open. Row removed from the active High AI-exposure table.
 
+- **Closed FND-191 for delivered engineering scope (2026-12-08):** AI-06 agentic posture pack v1.1.2 — path + GPI coverage proof, pre-finalize and pack-detail operator UX ([#10277](https://github.com/joefrancisGA/ArchLucid/pull/10277)–[#10284](https://github.com/joefrancisGA/ArchLucid/pull/10284); [engineering closeout](assurance/FND191_ENGINEERING_CLOSEOUT.md)). GTM buyer dogfood remains open. Row removed from the active High AI-exposure table.
+
 - **Closed FND-192 (AI exposure) for delivered engineering scope (2026-12-08):** Foundry agent, tool, and MCP visibility decision — **Not visible** for SecureNow product purposes; MCP/tool posture stays on **AI-06** and human assertions. Microsoft ARM survey + collector code review in [decision record](architecture/FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md); optional [lab capture runbook](assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md) for a future companion FND. Row removed from the active High AI-exposure table.
 
 - **Closed FND-190 for delivered engineering scope (2026-12-08):** Declared `INFLUENCED_BY` graph edges, persisted privilege-path hops, resource-hub assertion panel (create/renew/revoke), create-time AI-workload validation, factory/path UX, and FND-193 oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND190_ENGINEERING_CLOSEOUT.md)). **Live demo SQL / GTM dogfood only** remains open (not engineering). Row removed from the active High AI-exposure table.
@@ -693,7 +695,7 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | TB-1900 | Internal developer tools — Vitest gate + catalog + CLI copy | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — with **TB-1896** |
 | TB-1941 | Sealed records list — traffic section honesty (not Marketing) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SI ~50 |
 
-#### 2.0 foundations — SecureNow AI agent exposure (5)
+#### 2.0 foundations — SecureNow AI agent exposure (3)
 
 Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). **FND-187**–**FND-190** engineering closed on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158) (closeouts under `docs/assurance/FND187`–`FND190_ENGINEERING_CLOSEOUT.md`). A row does not authorize implementation. Owner directs one FND per session. Do not pull these ahead of Critical QA.
 
@@ -701,7 +703,6 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | --- | --- | --- |
 | FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. Unknown types stay untagged. Reuse existing stage and baseline classifiers. No new collector. **Classifier shipped** on branch [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); remaining: UI inventory tag and resolver parity with existing surfaces per FND plan status table. |
 | FND-186 | AI workload identity binding | Join **FND-185** workloads to snapshot managed identities and role assignments. A missing identity is `InsufficientEvidence`, not “no access.” No Entra Graph call in this slice. **Binder shipped** in tests/analysis; remaining: persisted binding rows / API per plan. |
-| FND-191 | AI agent exposure posture pack | Extend **AI-06**. Rules pass only on cited path or configuration evidence. An enabled prompt filter alone is not a pass. Map to pinned ATLAS, OWASP, and NIST AI RMF entries where the mapping is real. Not a runtime safety certification. |
 | FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
 
 ### Medium
