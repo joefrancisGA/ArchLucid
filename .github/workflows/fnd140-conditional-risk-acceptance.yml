@@ -18,6 +18,10 @@ on:
       - 'ArchLucid.Contracts/Serialization/ContractCollectionDefaults.cs'
       - 'ArchLucid.Core/Scoping/ScopeContext.cs'
       - 'global.json'
+      - 'scripts/assurance/fnd140-conditional-receipt/**'
+      - 'scripts/assurance/generate_fnd140_product_receipts.sh'
+      - 'scripts/ci/tests/test_fnd140_product_receipt.py'
+      - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
   contents: read
 jobs:
@@ -34,4 +38,5 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
+          python -m unittest scripts.ci.tests.test_fnd140_product_receipt -v
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ArchLucid.Assurance.Fnd140</RootNamespace>
+    <AssemblyName>ArchLucidConditionalRiskReceipt</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../ArchLucid.Application/ArchLucid.Application.csproj" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>EngineRevision</_Parameter1>
+      <_Parameter2>$(EngineRevision)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>ReceiptProducer</_Parameter1>
+      <_Parameter2>Fnd140-ConditionalRiskAcceptance-v1</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>
