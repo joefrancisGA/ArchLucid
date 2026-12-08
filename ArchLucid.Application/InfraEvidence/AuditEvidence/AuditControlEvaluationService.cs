@@ -237,6 +237,28 @@ public sealed class AuditControlEvaluationService(
                 controlId,
                 cancellationToken);
 
+    private async Task PersistInventorySnapshotEvaluationAsync(
+        ScopeContext scope,
+        Guid frameworkId,
+        Guid controlId,
+        AuditControlEvaluationPersistRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (HasCompleteProjectScope(scope))
+        {
+            await evaluationRepository.InsertInScopeAsync(scope.ToProjectScopeKey(), request, cancellationToken);
+            await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, frameworkId, controlId, cancellationToken);
+            return;
+        }
+
+        await evaluationRepository.InsertAsync(request, cancellationToken);
+    }
+
+    private static bool HasCompleteProjectScope(ScopeContext scope) =>
+        scope.TenantId != Guid.Empty
+        && scope.WorkspaceId != Guid.Empty
+        && scope.ProjectId != Guid.Empty;
+
     private List<AuditEvidenceRequirementSelectionRecord> SelectEvidence(
         AzureInventorySnapshotDetailReadModel snapshot,
         IReadOnlyList<AuditEvidenceRequirementRecord> requirements)
@@ -344,13 +366,13 @@ public sealed class AuditControlEvaluationService(
                 createdUtc,
                 inventoryCaptureComplete: IsRequiredEvidenceComplete(snapshot, requirements));
 
-            await evaluationRepository.InsertAsync(
-                new AuditControlEvaluationPersistRequest
-                {
-                    Evaluation = build.Evaluation,
-                    EvidenceItems = build.EvidenceItems,
-                },
-                cancellationToken);
+            AuditControlEvaluationPersistRequest persistRequest = new()
+            {
+                Evaluation = build.Evaluation,
+                EvidenceItems = build.EvidenceItems,
+            };
+
+            await PersistInventorySnapshotEvaluationAsync(scope, frameworkId, controlId, persistRequest, cancellationToken);
 
             return new AuditControlEvaluationResult
             {

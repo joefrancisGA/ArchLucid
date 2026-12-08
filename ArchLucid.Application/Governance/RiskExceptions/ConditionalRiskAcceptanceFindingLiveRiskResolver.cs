@@ -32,6 +32,6 @@ internal static class ConditionalRiskAcceptanceFindingLiveRiskResolver
         if (inspect is null)
             return null;
 
-        return ConditionalRiskAcceptanceObservedEvidenceAssembler.MapSeverityToRiskScore(inspect.Severity);
+        return ConditionalRiskAcceptanceFindingInspectRiskScoreReader.TryRead(inspect);
     }
 }
