@@ -35,6 +35,10 @@
 
 **GTM:** **[G-ASSURANCE-41](../go-to-market/GTM_BACKLOG.md)** — archive paired ArchLucid/SecureNow cumulative replay receipts under release custody for an authorized candidate build (advisory gate input; not automatic promotion).
 
+## Product preview extension (FND-127 receipt)
+
+Posture preview (`SecureNowPostureOverview` / operator UI) exposes rolling-window delta, change-per-day, observed above-baseline days, sustained-above-baseline (bounded 7-day minimum span), asset churn (newly resolved), and **evidenced** critical-new counts via `PostureExposureAssetDelta`. Criticality is never inferred without a versioned method binding. This does not reopen the engineering row; live trajectory evidence remains **G-ASSURANCE-39**.
+
 ## Explicitly not closed in engineering
 
 - Customer-visible longitudinal alerting, notification delivery, or obligation enforcement.
