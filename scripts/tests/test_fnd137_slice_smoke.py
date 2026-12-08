@@ -17,6 +17,7 @@ REQUIRED_PATHS = (
     "ArchLucid.Application/Governance/RiskExceptions/ConditionalRiskAcceptanceFindingLiveRiskResolver.cs",
     "ArchLucid.Application/Governance/RiskExceptions/IConditionalRiskAcceptanceRevalidationClockListener.cs",
     "ArchLucid.Application/Governance/RiskExceptions/RiskExceptionConditionalApprovalRecordedPublisher.cs",
+    "ArchLucid.Application.Tests/Governance/ConditionalRiskAcceptanceRevalidationListenerTests.cs",
 )
 
 
